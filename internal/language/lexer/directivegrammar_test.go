@@ -190,3 +190,29 @@ func TestPulsarulesMarker(t *testing.T) {
 		})
 	}
 }
+
+func TestIsToolDirective(t *testing.T) {
+	t.Parallel()
+
+	testCases := []headerTestCase{
+		{name: "arguments after the name", line: "//mytool:signature 892 c9d7", want: true},
+		{name: "digit in the tool", line: "//aarch64lift:signature 1 ab", want: true},
+		{name: "bare name", line: "//sqlc:skip", want: true},
+		{name: "spaced form", line: "// mytool:signature 892", want: false},
+		{name: "uppercase tool", line: "//TODO:fix this", want: false},
+		{name: "space after the colon", line: "//mytool: signature", want: false},
+		{name: "no name", line: "//mytool:", want: false},
+		{name: "no tool", line: "//:name", want: false},
+		{name: "no colon", line: "//mytool", want: false},
+		{name: "todo note", line: "//todo:remove this hack", want: false},
+		{name: "block comment", line: "/*mytool:name*/", want: false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			if got := IsToolDirective(testCase.line); got != testCase.want {
+				t.Fatalf("IsToolDirective(%q) = %v, want %v", testCase.line, got, testCase.want)
+			}
+		})
+	}
+}

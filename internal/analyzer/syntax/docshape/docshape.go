@@ -33,7 +33,7 @@ func Classify(dialect lexer.Dialect, own, adjacent, text []string) Shape {
 			prose = append(prose, body)
 		}
 	}
-	if len(prose) == 0 {
+	if len(prose) == 0 || dialect.ToolchainText() && onlyToolDirectives(own) {
 		return Shape{Exempt: true}
 	}
 	if dialect.ToolchainText() {
@@ -45,6 +45,12 @@ func Classify(dialect lexer.Dialect, own, adjacent, text []string) Shape {
 			strings.HasPrefix(prose[0], lexer.SimplificationMarker),
 		Mixed: hasDirective,
 	}
+}
+
+func onlyToolDirectives(own []string) bool {
+	return !slices.ContainsFunc(own, func(line string) bool {
+		return !lexer.IsToolDirective(line)
+	})
 }
 
 func trimBlankEdges(bodies []string) []string {

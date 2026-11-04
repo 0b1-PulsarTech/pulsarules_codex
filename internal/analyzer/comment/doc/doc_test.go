@@ -326,6 +326,12 @@ func exemptionToolDirectiveCases() []checkFileCase {
 			0,
 		},
 		{
+			"tool directive with arguments is a directive",
+			"p.go",
+			"package p\n\n//mytool:signature 892 c9d7\nfunc f() {}\n",
+			0,
+		},
+		{
 			"todo directive-shaped prose is flagged",
 			"p.go",
 			"package p\n\n//todo:remove this hack once X lands\nfunc f() {}\n",

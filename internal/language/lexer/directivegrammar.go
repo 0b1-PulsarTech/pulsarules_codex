@@ -78,6 +78,25 @@ func isAtlasDirective(trimmed string) bool {
 	return ok && word != "" && word[0] != ' ' && word[0] != '\t'
 }
 
+func IsToolDirective(line string) bool {
+	body, ok := strings.CutPrefix(strings.TrimSpace(line), "//")
+	if !ok {
+		return false
+	}
+	tool, rest, found := strings.Cut(body, ":")
+	if !found || tool == "" || rest == "" || !isLowerAlnum(rest[:1]) || !isLowerAlnum(tool) {
+		return false
+	}
+	// go/ast reads these as directives too, but a person writing //todo:fix means a note.
+	return !slices.Contains([]string{"todo", "fixme", "hack", "xxx", "note", "bug"}, tool)
+}
+
+func isLowerAlnum(text string) bool {
+	return strings.IndexFunc(text, func(char rune) bool {
+		return (char < 'a' || char > 'z') && (char < '0' || char > '9')
+	}) < 0
+}
+
 func isWordChar(char rune) bool {
 	return char == '_' || char >= '0' && char <= '9' || char >= 'a' && char <= 'z' ||
 		char >= 'A' && char <= 'Z'
