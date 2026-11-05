@@ -60,6 +60,7 @@ tables list it.
 | `context-discipline` | commit | `concurrency` | warning |
 | `pprof-labels` | commit | `security` | error |
 | `error-flow` | commit | `dart-errors` | warning |
+| `missing-test-mirror` | commit | `dart-testing` | warning |
 | `arch-boundary` | changed | `dependency-rule` | error |
 | `import-cycle` | changed | `module-boundaries` | error |
 
@@ -102,6 +103,8 @@ Params, in the order each analyzer declares them:
 | `error-flow` | `allow_tags` | `// panic:`, `// framework:` |
 | `error-flow` | `never_throw` | none |
 | `error-flow` | `extensions` | `.dart .ts .svelte` |
+| `missing-test-mirror` | `exempt` | none |
+| `missing-test-mirror` | `extensions` | `.dart` |
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an
 invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
@@ -205,6 +208,15 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
   substrings of the throw line and the line above. Scope a project to its own paths with
   `overrides`; `extensions`: `.dart .ts .svelte`. The analyzer is idle until `edges` is set; an
   empty list `[]` turns it on with no catch allowed anywhere.
+
+## Dart tests
+
+- `missing-test-mirror`: a changed Dart source under `lib/src/` with no test at the mirrored path,
+  `<root>/lib/src/<path>.dart` to `<root>/test/<path>_test.dart`, where `<root>` is the package
+  directory (empty for a single package). A directory `<root>/test/<path>/` holding any
+  `_test.dart` also counts, for a source whose tests are split. Generated files, `.g.dart` files,
+  files that declare only typedefs and abstract signatures (no logic to test), and paths matching
+  an `exempt` glob are skipped. `exempt`: globs of source paths; `extensions`: `.dart`.
 
 ## Concurrency and security
 

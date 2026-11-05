@@ -1,0 +1,103 @@
+package testmirror
+
+import (
+	"fmt"
+	"path"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/dartlayout"
+)
+
+const (
+	ID          = "missing-test-mirror"
+	paramExempt = "exempt"
+)
+
+type Analyzer struct {
+	reporter finding.Reporter
+}
+
+func NewAnalyzer() *Analyzer {
+	return &Analyzer{reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST)}
+}
+
+func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
+	const configFile = ".pulsarules.yaml"
+
+	if ctx.Sources == nil {
+		return nil
+	}
+	exempt, problems := ctx.Params(ID).Globs(paramExempt)
+	var findings []finding.Finding
+	for _, problem := range problems {
+		findings = append(findings, analyzer.reporter.At(
+			configFile, 0, problem, "fix the exempt param",
+		))
+	}
+	eligible := pass.ExtensionFilter(ctx, ID, []string{".dart"})
+	var pending []wanted
+	ctx.EachSyntaxFile(func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+		if !eligible(fc) || fc.IsTest || fc.Generated || file.WithoutLogic ||
+			exempt.Match(fc.Path) {
+			return nil
+		}
+		if mirror, ok := dartlayout.TestFileOf(fc.Path); ok {
+			pending = append(pending, wanted{source: fc.Path, mirror: mirror})
+		}
+		return nil
+	})
+	if len(pending) == 0 {
+		return findings
+	}
+	covered := testPaths(ctx)
+	for _, item := range pending {
+		if covered.has(item.mirror) {
+			continue
+		}
+		findings = append(findings, analyzer.reporter.At(
+			item.source, 1,
+			fmt.Sprintf("no test at %s", item.mirror),
+			"add the mirrored _test.dart, or exempt the path",
+		))
+	}
+	return findings
+}
+
+type wanted struct {
+	source string
+	mirror string
+}
+
+type tests struct {
+	files map[string]bool
+	dirs  map[string]bool
+}
+
+func (found tests) has(mirror string) bool {
+	return found.files[mirror] || found.dirs[dartlayout.WithoutTestSuffix(mirror)]
+}
+
+func testPaths(ctx *pass.Context) tests {
+	found := tests{files: map[string]bool{}, dirs: map[string]bool{}}
+	ctx.Sources.Walk(func(file, _ string) bool {
+		if !dartlayout.IsTestFile(file) {
+			return true
+		}
+		found.files[file] = true
+		for dir := path.Dir(file); dir != "." && dir != "/"; dir = path.Dir(dir) {
+			found.dirs[dir] = true
+		}
+		return true
+	})
+	return found
+}
+
+func Describe() pass.Descriptor {
+	return pass.Descriptor{
+		ID:     ID,
+		Rule:   "dart-testing",
+		Params: []string{paramExempt, pass.ParamExtensions},
+	}
+}

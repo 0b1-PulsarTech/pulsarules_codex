@@ -7,6 +7,8 @@ tags:
     - testing
 references:
     - dart-test-package
+analyzers:
+    - missing-test-mirror
 ---
 
 # Dart testing
