@@ -9,6 +9,7 @@ analyzers:
     - file-size
     - text-markers
     - typographic-markers
+    - tool-reference
 ---
 
 # Source files

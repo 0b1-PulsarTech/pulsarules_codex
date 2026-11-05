@@ -63,6 +63,7 @@ tables list it.
 | `missing-test-mirror` | commit | `dart-testing` | warning |
 | `cross-package-src` | commit | `dart-placement` | warning |
 | `directory-name` | commit | `dart-style` | warning |
+| `tool-reference` | commit | `source-files` | warning |
 | `arch-boundary` | changed | `dependency-rule` | error |
 | `import-cycle` | changed | `module-boundaries` | error |
 
@@ -112,6 +113,8 @@ Params, in the order each analyzer declares them:
 | `directory-name` | `include` | none, so the analyzer is idle |
 | `directory-name` | `exempt` | none |
 | `directory-name` | `pattern` | `^[a-z][a-z0-9]*$` |
+| `tool-reference` | `terms` | none, so the analyzer is idle |
+| `tool-reference` | `exempt` | none |
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an
 invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
@@ -241,6 +244,14 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
   name, such as framework route trees (`web/src/routes/**`). One built-in allowance: under a
   `<root>/test/` tree a `snake_case` segment passes when `<root>/lib/src/<same path>.dart` exists,
   the directory of tests split out of one large source file.
+
+## Tool references
+
+- `tool-reference`: a line of any text file that contains one of the `terms`, matched
+  case-insensitively as a whole word (`co-authored-by` matches `Co-Authored-By:`). Meant for a
+  project that keeps agent and vendor names out of its versioned code and docs. With no `terms` the
+  analyzer is idle. One finding per line. Binary files and the config file that lists the terms
+  are never judged; `exempt`: globs of files that may name the terms, such as a denylist.
 
 ## Concurrency and security
 
