@@ -62,6 +62,7 @@ func TestParams_Golden(t *testing.T) {
 		"error-flow":          {"edges", "domain_root", "allow_tags", "never_throw", "extensions"},
 		"missing-test-mirror": {"exempt", "extensions"},
 		"cross-package-src":   {"packages", "extensions"},
+		"directory-name":      {"include", "exempt", "pattern"},
 		"control-flow":        {"forbid_else"},
 		"complexity":          {"max_complexity", "max_func_lines", "max_params"},
 		"magic-number":        {"allowed_numbers"},

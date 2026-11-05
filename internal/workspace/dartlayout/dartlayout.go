@@ -7,7 +7,6 @@ const (
 	testMarker   = "test/"
 	sourceSuffix = ".dart"
 	testSuffix   = "_test.dart"
-	generated    = ".g.dart"
 )
 
 func splitAt(path, marker string) (root, rest string, ok bool) {
@@ -24,10 +23,18 @@ func splitAt(path, marker string) (root, rest string, ok bool) {
 func TestFileOf(path string) (string, bool) {
 	root, rest, ok := splitAt(path, sourceMarker)
 	name, isDart := strings.CutSuffix(rest, sourceSuffix)
-	if !ok || !isDart || strings.HasSuffix(path, generated) {
+	if !ok || !isDart || strings.HasSuffix(path, ".g.dart") {
 		return "", false
 	}
 	return root + testMarker + name + testSuffix, true
+}
+
+func SourceOfTestDir(dir string) (string, bool) {
+	root, rest, ok := splitAt(dir+"/", testMarker)
+	if !ok {
+		return "", false
+	}
+	return root + sourceMarker + strings.TrimSuffix(rest, "/") + sourceSuffix, true
 }
 
 func IsTestFile(path string) bool { return strings.HasSuffix(path, testSuffix) }

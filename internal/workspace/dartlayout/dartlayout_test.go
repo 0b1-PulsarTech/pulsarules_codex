@@ -32,6 +32,37 @@ func TestTestFileOf(t *testing.T) {
 	}
 }
 
+func TestSourceOfTestDir(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		dir  string
+		want string
+		ok   bool
+	}{
+		{
+			"workspace package",
+			"packages/p/test/shell/load_alerts",
+			"packages/p/lib/src/shell/load_alerts.dart",
+			true,
+		},
+		{"single package", "test/load_alerts", "lib/src/load_alerts.dart", true},
+		{"outside a test tree", "packages/p/lib/src/shell", "", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, ok := SourceOfTestDir(testCase.dir)
+			if got != testCase.want || ok != testCase.ok {
+				t.Fatalf("SourceOfTestDir(%q) = %q, %v, want %q, %v",
+					testCase.dir, got, ok, testCase.want, testCase.ok)
+			}
+		})
+	}
+}
+
 func TestTestFileNames(t *testing.T) {
 	t.Parallel()
 

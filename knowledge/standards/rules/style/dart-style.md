@@ -7,6 +7,8 @@ tags:
     - style
 references:
     - effective-dart
+analyzers:
+    - directory-name
 ---
 
 # Dart style

@@ -62,6 +62,7 @@ tables list it.
 | `error-flow` | commit | `dart-errors` | warning |
 | `missing-test-mirror` | commit | `dart-testing` | warning |
 | `cross-package-src` | commit | `dart-placement` | warning |
+| `directory-name` | commit | `dart-style` | warning |
 | `arch-boundary` | changed | `dependency-rule` | error |
 | `import-cycle` | changed | `module-boundaries` | error |
 
@@ -108,6 +109,9 @@ Params, in the order each analyzer declares them:
 | `missing-test-mirror` | `extensions` | `.dart` |
 | `cross-package-src` | `packages` | the `name:` of every `pubspec.yaml` in the tree |
 | `cross-package-src` | `extensions` | `.dart` |
+| `directory-name` | `include` | none, so the analyzer is idle |
+| `directory-name` | `exempt` | none |
+| `directory-name` | `pattern` | `^[a-z][a-z0-9]*$` |
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an
 invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
@@ -228,6 +232,15 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
   Third-party packages are not judged, so a pinned `package:grpc/src/...` import passes.
   `packages`: the package names to protect, replacing the names found in the tree's pubspecs;
   `extensions`: `.dart`.
+
+## Directory names
+
+- `directory-name`: a directory segment that is not one lowercase word (`pattern`). Every directory
+  above a changed file matching an `include` glob is judged, once, and reported at the directory
+  path. With no `include` the analyzer is idle. `exempt`: globs of directory paths that keep their
+  name, such as framework route trees (`web/src/routes/**`). One built-in allowance: under a
+  `<root>/test/` tree a `snake_case` segment passes when `<root>/lib/src/<same path>.dart` exists,
+  the directory of tests split out of one large source file.
 
 ## Concurrency and security
 
