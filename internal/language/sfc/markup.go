@@ -16,6 +16,8 @@ type markup struct {
 	scanned     int
 	bounded     bool
 	plain       bool
+	fragments   []Fragment
+	collect     bool
 }
 
 func (scan *markup) run() error {
@@ -99,6 +101,9 @@ func (scan *markup) expression() {
 			scan.stop()
 			return
 		}
+	}
+	if braces.Closed {
+		scan.add(Fragment{Kind: Expression, Start: scan.pos + 1, End: braces.End - 1})
 	}
 	body := strings.TrimLeft(scan.lower[scan.pos+1:braces.End], blanks)
 	switch {

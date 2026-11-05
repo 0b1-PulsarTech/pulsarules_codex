@@ -87,6 +87,7 @@ type Else struct {
 
 type Number struct {
 	Value string
+	Attr  string
 	Line  int
 }
 

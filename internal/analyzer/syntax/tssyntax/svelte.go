@@ -29,6 +29,7 @@ func summarizeSvelte(summary *syntax.File, options facts.Options, text string) {
 			summary.ParseError = before
 		}
 	}
+	summarizeMarkup(summary, text)
 	if partial && summary.ParseError == "" {
 		summary.ParseError = err.Error()
 	}

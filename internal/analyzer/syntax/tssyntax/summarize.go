@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/sandbox"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/numbers"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/tsparse"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/budget"
@@ -74,6 +75,7 @@ func summarizeScript(summary *syntax.File, options facts.Options, script scriptB
 		summary.ParseError = fmt.Sprintf("skipped: %v", err)
 		return
 	}
+	part.Numbers = numbers.InScript(root, text)
 	merge(summary, part, script.index)
 	summary.ParseError = tsparse.FirstError(root, text)
 }
@@ -87,6 +89,7 @@ func merge(target *syntax.File, part syntax.File, block int) {
 	target.Throws = append(target.Throws, part.Throws...)
 	target.Catches = append(target.Catches, part.Catches...)
 	target.NullResults = append(target.NullResults, part.NullResults...)
+	target.Numbers = append(target.Numbers, part.Numbers...)
 	mergeImports(target, part, block)
 }
 

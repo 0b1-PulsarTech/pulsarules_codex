@@ -21,6 +21,9 @@ func (scan *markup) opening() error {
 		return nil
 	}
 	attrs := scan.lower[attrStart:end]
+	if !isRawElement(exact) {
+		scan.attributes(attrStart, end)
+	}
 	selfClosed := strings.HasSuffix(attrs, "/")
 	scan.pos = end + 1
 	switch {
