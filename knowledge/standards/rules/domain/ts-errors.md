@@ -5,6 +5,8 @@ description: A TypeScript or JavaScript function that can fail returns a result,
 tags:
     - typescript
     - errors
+analyzers:
+    - error-flow
 ---
 
 # Errors - TypeScript result

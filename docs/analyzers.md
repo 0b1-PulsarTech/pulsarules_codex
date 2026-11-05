@@ -59,6 +59,7 @@ tables list it.
 | `time-discipline` | commit | `concurrency` | warning |
 | `context-discipline` | commit | `concurrency` | warning |
 | `pprof-labels` | commit | `security` | error |
+| `error-flow` | commit | `dart-errors` | warning |
 | `arch-boundary` | changed | `dependency-rule` | error |
 | `import-cycle` | changed | `module-boundaries` | error |
 
@@ -96,6 +97,11 @@ Params, in the order each analyzer declares them:
 | `package-file-count` | `max_files` | 10 |
 | `package-file-count` | `exempt` | none |
 | `package-file-count` | `extensions` | `.go` |
+| `error-flow` | `edges` | unset, so the analyzer is idle |
+| `error-flow` | `domain_root` | `DomainError` |
+| `error-flow` | `allow_tags` | `// panic:`, `// framework:` |
+| `error-flow` | `never_throw` | none |
+| `error-flow` | `extensions` | `.dart .ts .svelte` |
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an
 invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
@@ -180,6 +186,25 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
 - `named-returns`: a Go function returning more than one unnamed result of the same type.
 - `too-many-results`: a Go function returning more than `max_results` (default 3) values.
 - `variadic-index`: positional indexing of a variadic parameter, such as `opts[0]`.
+
+## Errors
+
+- `error-flow`: Dart, TypeScript and Svelte code that throws or catches instead of returning a
+  result. Sub-ids, each configurable in `overrides`: `error-flow/throw` (a `throw`, or a SvelteKit
+  `error()`, `redirect()` or `this.error()` call, with no allow tag on its line or the line above;
+  a throw of a `domain_root` subtype or a `never_throw` type, tagged or not), `error-flow/rethrow`
+  (`rethrow`, `throwWithStackTrace`), `error-flow/catch` (a `catch`, `on` clause, `.catchError(`
+  or `.catch(` in a file not listed in `edges`; a catch of a `domain_root` subtype anywhere),
+  `error-flow/matcher` (a `throwsXxx` matcher), `error-flow/result` (a result record or object
+  with both `value` and `error` null, outside tests) and `error-flow/edge` (an `edges` entry with
+  no `# edge: <why>` reason, naming a missing file, or listing a file with no third-party catch).
+  `edges` is a list of `<path>  # edge: <why>` strings; the reason travels in the string so a
+  config reader sees why the file may catch. The subtypes of `domain_root` are found from the
+  `extends` and `implements` clauses of the files analyzed in the run, so a run over a few
+  changed files knows only the hierarchy those files declare. `allow_tags` are matched as
+  substrings of the throw line and the line above. Scope a project to its own paths with
+  `overrides`; `extensions`: `.dart .ts .svelte`. The analyzer is idle until `edges` is set; an
+  empty list `[]` turns it on with no catch allowed anywhere.
 
 ## Concurrency and security
 

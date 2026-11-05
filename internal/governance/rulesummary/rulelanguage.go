@@ -12,6 +12,11 @@ import (
 func languageRules() map[string]map[language.ID]string {
 	return map[string]map[language.ID]string{
 		"import-groups": {language.Dart: "dart-style"},
+		"error-flow": {
+			language.Dart:       "dart-errors",
+			language.TypeScript: "ts-errors",
+			language.Svelte:     "ts-errors",
+		},
 	}
 }
 

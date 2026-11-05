@@ -5,6 +5,8 @@ description: A Dart function that can fail returns a result record carrying the 
 tags:
     - dart
     - errors
+analyzers:
+    - error-flow
 ---
 
 # Errors - Dart result record
