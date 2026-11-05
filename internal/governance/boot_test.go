@@ -97,7 +97,7 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 		"forbidden-token",
 		"variadic-index", "too-many-results", "ungrouped-interfaces", "package-level-var",
 		"package-file-count", "time-discipline", "context-discipline", "pprof-labels",
-		"error-flow", "missing-test-mirror",
+		"error-flow", "cross-package-src", "missing-test-mirror",
 	}
 	arch := []string{"arch-boundary", "import-cycle"}
 

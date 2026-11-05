@@ -61,6 +61,7 @@ tables list it.
 | `pprof-labels` | commit | `security` | error |
 | `error-flow` | commit | `dart-errors` | warning |
 | `missing-test-mirror` | commit | `dart-testing` | warning |
+| `cross-package-src` | commit | `dart-placement` | warning |
 | `arch-boundary` | changed | `dependency-rule` | error |
 | `import-cycle` | changed | `module-boundaries` | error |
 
@@ -105,6 +106,8 @@ Params, in the order each analyzer declares them:
 | `error-flow` | `extensions` | `.dart .ts .svelte` |
 | `missing-test-mirror` | `exempt` | none |
 | `missing-test-mirror` | `extensions` | `.dart` |
+| `cross-package-src` | `packages` | the `name:` of every `pubspec.yaml` in the tree |
+| `cross-package-src` | `extensions` | `.dart` |
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an
 invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
@@ -217,6 +220,14 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
   `_test.dart` also counts, for a source whose tests are split. Generated files, `.g.dart` files,
   files that declare only typedefs and abstract signatures (no logic to test), and paths matching
   an `exempt` glob are skipped. `exempt`: globs of source paths; `extensions`: `.dart`.
+
+## Dart packages
+
+- `cross-package-src`: a Dart `import`, `export` or `part` of `package:<name>/src/...` where `<name>`
+  is a workspace package other than the one owning the file (the nearest `pubspec.yaml` above it).
+  Third-party packages are not judged, so a pinned `package:grpc/src/...` import passes.
+  `packages`: the package names to protect, replacing the names found in the tree's pubspecs;
+  `extensions`: `.dart`.
 
 ## Concurrency and security
 

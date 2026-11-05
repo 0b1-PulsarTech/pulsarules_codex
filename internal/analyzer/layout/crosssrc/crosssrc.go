@@ -1,0 +1,129 @@
+package crosssrc
+
+import (
+	"errors"
+	"fmt"
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/movepurity/dartsrc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+)
+
+const (
+	ID            = "cross-package-src"
+	paramPackages = "packages"
+)
+
+type Analyzer struct {
+	reporter finding.Reporter
+}
+
+func NewAnalyzer() *Analyzer {
+	return &Analyzer{reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST)}
+}
+
+type workspace struct {
+	packages map[string]bool
+	owners   map[string]string
+}
+
+func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
+	if ctx.Sources == nil {
+		return nil
+	}
+	eligible := pass.ExtensionFilter(ctx, ID, []string{".dart"})
+	var scoped []pass.FileChange
+	directives := map[string][]syntax.Import{}
+	ctx.EachSyntaxFile(func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+		if eligible(fc) && (len(file.Imports) > 0 || len(file.Exports) > 0) {
+			scoped = append(scoped, fc)
+			directives[fc.Path] = append(slices.Clone(file.Imports), file.Exports...)
+		}
+		return nil
+	})
+	if len(scoped) == 0 {
+		return nil
+	}
+	space := discover(ctx, ctx.Params(ID).Strings(paramPackages, nil))
+	var findings []finding.Finding
+	for _, fc := range scoped {
+		owner := space.ownerOf(fc.Path)
+		for _, directive := range directives[fc.Path] {
+			uri := strings.Trim(directive.Literal, `'"`)
+			target, isInternal := internalOf(uri)
+			if !isInternal || target == owner || !space.packages[target] {
+				continue
+			}
+			findings = append(findings, analyzer.reporter.At(
+				fc.Path, directive.Line,
+				fmt.Sprintf("imports %s, an internal of workspace package %s", uri, target),
+				"import the package's public library instead",
+			))
+		}
+	}
+	return findings
+}
+
+func internalOf(uri string) (string, bool) {
+	rest, isPackage := strings.CutPrefix(uri, "package:")
+	if !isPackage {
+		return "", false
+	}
+	name, tail, found := strings.Cut(rest, "/")
+	return name, found && strings.HasPrefix("/"+tail, "/src/")
+}
+
+func discover(ctx *pass.Context, listed []string) workspace {
+	var pubspecs []string
+	ctx.Sources.Walk(func(file, _ string) bool {
+		if path.Base(file) == "pubspec.yaml" {
+			pubspecs = append(pubspecs, file)
+		}
+		return true
+	})
+	read := func(file string) (string, error) {
+		content, ok := ctx.Sources.Read(file)
+		if !ok {
+			return "", errors.New("file unreadable")
+		}
+		return string(content), nil
+	}
+	roots := dartsrc.BuildRoots(pubspecs, read)
+	space := workspace{packages: map[string]bool{}, owners: map[string]string{}}
+	for name, dir := range roots {
+		space.packages[name] = true
+		if dir != "" {
+			space.owners[dir] = name
+		}
+	}
+	if len(listed) > 0 {
+		space.packages = map[string]bool{}
+		for _, name := range listed {
+			space.packages[name] = true
+		}
+	}
+	return space
+}
+
+func (space workspace) ownerOf(file string) string {
+	for dir := path.Dir(file); ; dir = path.Dir(dir) {
+		if name, found := space.owners[dir]; found {
+			return name
+		}
+		if dir == "." || dir == "/" {
+			return ""
+		}
+	}
+}
+
+func Describe() pass.Descriptor {
+	return pass.Descriptor{
+		ID:     ID,
+		Rule:   "dart-placement",
+		Params: []string{paramPackages, pass.ParamExtensions},
+	}
+}

@@ -5,6 +5,8 @@ description: A pubspec workspace (root pubspec.yaml workspace field) of Dart pac
 tags:
     - dart
     - layout
+analyzers:
+    - cross-package-src
 ---
 
 # Code placement - Dart pubspec workspace
