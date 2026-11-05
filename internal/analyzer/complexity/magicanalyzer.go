@@ -3,12 +3,10 @@ package complexity
 import (
 	"fmt"
 	"go/ast"
-	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const MagicID = "magic-number"
@@ -27,7 +25,7 @@ func NewMagicNumberAnalyzer() *MagicNumberAnalyzer {
 
 func (analyzer *MagicNumberAnalyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	allowed := ctx.Params(MagicID).Strings(paramAllowedNumbers, defaultAllowedNumbers())
-	findings := analyzer.analyzeSyntax(ctx, allowed)
+	findings := analyzer.analyzeSyntax(ctx, newSyntaxScope(ctx, allowed))
 	if ctx.ASTCache == nil {
 		return findings
 	}
@@ -57,16 +55,16 @@ func (analyzer *MagicNumberAnalyzer) Analyze(ctx *pass.Context) []finding.Findin
 }
 
 func (analyzer *MagicNumberAnalyzer) analyzeSyntax(
-	ctx *pass.Context, allowed []string,
+	ctx *pass.Context, scope syntaxScope,
 ) []finding.Finding {
 	return ctx.EachSyntaxFile(func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		// Go literals come from the AST walk, which knows const blocks and strconv.
-		if fc.IsTest || file.Language == language.Go {
+		if !scope.checks(fc, file) {
 			return nil
 		}
 		var findings []finding.Finding
 		for _, number := range file.Numbers {
-			if slices.Contains(allowed, number.Value) {
+			if !scope.flags(number) {
 				continue
 			}
 			findings = append(findings, analyzer.reporter.At(
@@ -84,6 +82,6 @@ func DescribeMagicNumber() pass.Descriptor {
 	return pass.Descriptor{
 		ID:     MagicID,
 		Rule:   "code-smells",
-		Params: []string{paramAllowedNumbers},
+		Params: []string{paramAllowedNumbers, paramExtraLanguages, paramExemptAttributes},
 	}
 }

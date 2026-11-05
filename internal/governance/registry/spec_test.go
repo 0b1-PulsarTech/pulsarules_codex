@@ -66,7 +66,7 @@ func TestParams_Golden(t *testing.T) {
 		"tool-reference":      {"terms", "exempt"},
 		"control-flow":        {"forbid_else"},
 		"complexity":          {"max_complexity", "max_func_lines", "max_params"},
-		"magic-number":        {"allowed_numbers"},
+		"magic-number":        {"allowed_numbers", "extra_languages", "exempt_attributes"},
 		"single-letter-name":  {"exported_only", "allowed_names"},
 		"forbidden-token":     {"tokens", "allowed_names"},
 		"too-many-results":    {"max_results"},

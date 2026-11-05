@@ -92,6 +92,8 @@ Params, in the order each analyzer declares them:
 | `complexity` | `max_params` | 5 |
 | `control-flow` | `forbid_else` | false |
 | `magic-number` | `allowed_numbers` | the built-in list, below |
+| `magic-number` | `extra_languages` | none; `typescript`, `javascript` and `svelte` opt in |
+| `magic-number` | `exempt_attributes` | the SVG geometry and paint names, below |
 | `body-header-comment` | `min_lines` | 2 |
 | `single-letter-name` | `exported_only` | false |
 | `single-letter-name` | `allowed_names` | none |
@@ -191,7 +193,15 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
   (`["0", "1", "24"]`). Test files are exempt. Go checks function bodies and skips `const`
   blocks, octal file modes and bit-size arguments of the standard library. Dart skips only the
   literals of a `const` declaration (a `const` expression elsewhere still counts), and a literal
-  inside a string interpolation counts. `--preset minimal` turns it off.
+  inside a string interpolation counts. TypeScript, JavaScript and Svelte are checked only when
+  `extra_languages` lists them; they skip `.d.ts` files, numeric literal types and the initializer
+  of a `const` named in upper case (`const MAX_RETRIES = 3`). Svelte also checks the markup: every
+  `{...}` expression, block header and attribute expression, and the numbers written in a quoted
+  attribute (`min="5"`, `maxHeight="24em"`, a unit is not part of the number), except in an
+  attribute named in `exempt_attributes` (default: `cx cy d fill-opacity offset opacity points r
+  rx ry stop-opacity stroke-opacity stroke-width transform viewBox x x1 x2 y y1 y2`; a configured
+  list replaces it). Text between tags, unquoted attribute values and `<style>` are not read.
+  `--preset minimal` turns it off.
 - `control-flow`: nesting deeper than 4, and an `else` after a branch that already returns,
   throws, breaks or continues (Go: an `else` block holding a return, a panic, a loop or a
   branch statement). The `else` findings carry the sub-id `control-flow/else`. With
