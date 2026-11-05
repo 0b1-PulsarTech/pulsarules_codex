@@ -60,6 +60,13 @@ type File struct {
 	DocSites         []DocSite
 	Elses            []Else
 	Numbers          []Number
+	Throws           []Throw
+	Catches          []Catch
+	Matchers         []Matcher
+	NullResults      []NullResult
+	Classes          []Class
+	Exports          []Import
+	WithoutLogic     bool
 }
 
 type Function struct {
@@ -102,6 +109,39 @@ type DocSite struct {
 	Line                   int
 	Exempt, MixedDirective bool
 }
+
+type ThrowKind string
+
+const (
+	ThrowRaise     ThrowKind = "throw"
+	ThrowRethrow   ThrowKind = "rethrow"
+	ThrowFramework ThrowKind = "framework"
+)
+
+type (
+	Throw struct {
+		Line int
+		Kind ThrowKind
+		Type string
+	}
+
+	Catch struct {
+		Line int
+		Type string
+	}
+
+	Matcher struct {
+		Line int
+		Name string
+	}
+
+	NullResult struct{ Line int }
+
+	Class struct {
+		Name   string
+		Supers []string
+	}
+)
 
 type Source struct {
 	Path    string

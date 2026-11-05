@@ -3,9 +3,11 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 
 import 'docs.dart';
 import 'elses.dart';
+import 'errors.dart';
 import 'functions.dart';
 import 'imports.dart';
 import 'lines.dart';
+import 'logicless.dart';
 import 'names.dart';
 import 'numbers.dart';
 
@@ -27,6 +29,8 @@ Map<String, Object> summarize(String path, String content, bool isTest) {
   unit.accept(docs);
   unit.accept(elses);
   unit.accept(numbers);
+  final errors = ErrorCollector(lines);
+  unit.accept(errors);
   return {
     'functions': functions.functions.map((frame) => frame.toJson()).toList(),
     'blocks': functions.blocks,
@@ -36,6 +40,13 @@ Map<String, Object> summarize(String path, String content, bool isTest) {
     'docSites': docs.sites,
     'elses': elses.elses,
     'numbers': numbers.numbers,
+    'throws': errors.throws,
+    'catches': errors.catches,
+    'matchers': errors.matchers,
+    'nullResults': errors.nullResults,
+    'classes': errors.classes,
+    'exports': exportsOf(unit, lines),
+    'withoutLogic': withoutLogic(unit),
     'parseError': _firstError(result, lines),
   };
 }

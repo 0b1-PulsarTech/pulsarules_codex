@@ -1,0 +1,117 @@
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+
+import 'lines.dart';
+
+const _throwKind = 'throw';
+const _rethrowKind = 'rethrow';
+const _throwWithTrace = 'throwWithStackTrace';
+const _catchError = 'catchError';
+
+final _matcher = RegExp(r'^throws[A-Z]\w*$');
+final _typeArguments = RegExp(r'<.*$|\?');
+
+class ErrorCollector extends RecursiveAstVisitor<void> {
+  ErrorCollector(this.lines);
+
+  final Lines lines;
+  final throws = <Map<String, Object>>[];
+  final catches = <Map<String, Object>>[];
+  final matchers = <Map<String, Object>>[];
+  final nullResults = <Map<String, Object>>[];
+  final classes = <Map<String, Object>>[];
+
+  @override
+  void visitThrowExpression(ThrowExpression node) {
+    throws.add({
+      'line': lines.of(node.throwKeyword),
+      'kind': _throwKind,
+      'type': _thrownType(node.expression),
+    });
+    super.visitThrowExpression(node);
+  }
+
+  @override
+  void visitRethrowExpression(RethrowExpression node) {
+    throws.add({
+      'line': lines.of(node.rethrowKeyword),
+      'kind': _rethrowKind,
+      'type': _rethrowKind,
+    });
+    super.visitRethrowExpression(node);
+  }
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    final name = node.methodName;
+    if (name.name == _throwWithTrace && node.target == null) {
+      throws.add({
+        'line': lines.of(name.token),
+        'kind': _rethrowKind,
+        'type': _throwWithTrace,
+      });
+    }
+    if (name.name == _catchError) {
+      catches.add({'line': lines.of(name.token), 'type': ''});
+    }
+    super.visitMethodInvocation(node);
+  }
+
+  @override
+  void visitCatchClause(CatchClause node) {
+    catches.add({
+      'line': lines.of(node.beginToken),
+      'type': _caughtType(node.exceptionType),
+    });
+    super.visitCatchClause(node);
+  }
+
+  @override
+  void visitSimpleIdentifier(SimpleIdentifier node) {
+    if (_matcher.hasMatch(node.name)) {
+      matchers.add({'line': lines.of(node.token), 'name': node.name});
+    }
+    super.visitSimpleIdentifier(node);
+  }
+
+  @override
+  void visitRecordLiteral(RecordLiteral node) {
+    final nulls = {
+      for (final field in node.fields2)
+        if (field is RecordLiteralNamedField &&
+            field.fieldExpression2 is NullLiteral)
+          field.name.lexeme,
+    };
+    if (nulls.containsAll(const ['value', 'error'])) {
+      nullResults.add({'line': lines.of(node.leftParenthesis)});
+    }
+    super.visitRecordLiteral(node);
+  }
+
+  @override
+  void visitClassDeclaration(ClassDeclaration node) {
+    classes.add({
+      'name': node.namePart.typeName.lexeme,
+      'supers': [
+        if (node.extendsClause case final extended?)
+          extended.superclass.name.lexeme,
+        if (node.implementsClause case final implemented?)
+          for (final type in implemented.interfaces) type.name.lexeme,
+      ],
+    });
+    super.visitClassDeclaration(node);
+  }
+}
+
+String _thrownType(Expression expression) {
+  var token = expression.beginToken;
+  if (token.lexeme == 'const' || token.lexeme == 'new') token = token.next!;
+  final name = token.lexeme;
+  if (name.isEmpty) return '';
+  return name[0] == name[0].toUpperCase() && name[0] != name[0].toLowerCase()
+      ? name
+      : '';
+}
+
+String _caughtType(TypeAnnotation? type) =>
+    type == null ? '' : type.toSource().replaceAll(_typeArguments, '');

@@ -17,3 +17,12 @@ List<Map<String, Object>> importsOf(CompilationUnit unit, Lines lines) => [
       'group': _group(directive.uri.stringValue ?? ''),
     },
 ];
+
+List<Map<String, Object>> exportsOf(CompilationUnit unit, Lines lines) => [
+  for (final directive in unit.directives)
+    if (directive is ExportDirective || directive is PartDirective)
+      {
+        'literal': (directive as UriBasedDirective).uri.toSource(),
+        'line': lines.of(directive.firstTokenAfterCommentAndMetadata),
+      },
+];

@@ -401,3 +401,45 @@ func TestScriptKind(t *testing.T) {
 		})
 	}
 }
+
+func TestSummarizeErrorFacts(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name        string
+		path        string
+		text        string
+		wantThrows  int
+		wantCatches int
+		wantNulls   int
+	}{
+		{
+			"typescript file",
+			"a.ts",
+			"throw new Error('x');\nf().catch(g);\nconst r = { value: null, error: null };\n",
+			1,
+			1,
+			1,
+		},
+		{
+			"svelte script",
+			"a.svelte",
+			"<script lang=\"ts\">\n\tthrow new Error('x');\n\ttry { f(); } catch (e) {}\n</script>\n<p>hi</p>\n",
+			1,
+			1,
+			0,
+		},
+		{"clean file", "b.ts", "export const a = 1;\n", 0, 0, 0},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := summarizeText(t, syntax.Source{Path: testCase.path}, testCase.text)
+			if len(got.Throws) != testCase.wantThrows || len(got.Catches) != testCase.wantCatches ||
+				len(got.NullResults) != testCase.wantNulls {
+				t.Fatalf("facts = %+v / %+v / %+v", got.Throws, got.Catches, got.NullResults)
+			}
+		})
+	}
+}
