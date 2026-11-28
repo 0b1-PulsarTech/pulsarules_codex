@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/gitexclude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/githook"
@@ -44,6 +45,7 @@ func installPostTargets(cmd *Command, cfg installConfig) error {
 		}
 		return nil
 	}
+	excludeInstalled(cmd, cfg)
 	if !cmd.noGitHooks {
 		rpt, hookErr := install.Git(cfg.absBase, cfg.gitHooks, githook.Options{
 			TypographicSeverity: cmd.tuning.TypographicSeverity,
@@ -64,4 +66,18 @@ func installPostTargets(cmd *Command, cfg installConfig) error {
 	}
 
 	return nil
+}
+
+func excludeInstalled(cmd *Command, cfg installConfig) {
+	note, err := gitexclude.Add(
+		cfg.absBase,
+		gitexclude.Plan{Targets: cmd.targets(), NoMCP: cmd.noMCP},
+	)
+	if err != nil {
+		printWarning(os.Stderr, "git exclude", err)
+		return
+	}
+	if note != "" {
+		_, _ = fmt.Println(note)
+	}
 }
