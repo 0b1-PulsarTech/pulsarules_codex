@@ -82,16 +82,21 @@ func TestSessionTransformsSortAndDedupe(t *testing.T) {
 
 func groupIDs() (arch, commitTail, fullTail []string) {
 	return []string{"arch-boundary", "import-cycle"},
-		[]string{"go-mod-version", "nolint-reason", "cli-exit-code"},
 		[]string{
-			"go-mod-version", "nolint-reason", "go-mod-sibling-replace", "cli-exit-code",
+			"go-mod-version", "nolint-reason",
+			"grpc-unknown-code", "migration-dml",
+			"cli-exit-code",
+		},
+		[]string{
+			"go-mod-version", "nolint-reason", "go-mod-sibling-replace",
+			"grpc-unknown-code", "migration-dml",
+			"cli-exit-code",
 			"cross-package-clone", "type-name-collision",
 		}
 }
 
 func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 	t.Parallel()
-
 	static := []string{
 		"file-size", "text-markers", "typographic-markers", "import-groups", "naming",
 		"top-of-file", "big-comment", "simplification-path", "commit-lint",
@@ -99,35 +104,13 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 	}
 	late := []string{"branch-name", "golangci-lint", "delegated-command"}
 	style := []string{
-		"go-syntax",
-		"dart-syntax",
-		"typescript-syntax",
-		"javascript-syntax",
-		"svelte-syntax",
-		"control-flow",
-		"shadowing",
-		"complexity",
-		"magic-number",
-		"named-returns",
-		"test-comment",
-		"single-use-declaration",
-		"doc-comment",
-		"body-header-comment",
-		"single-letter-name",
-		"forbidden-token",
-		"variadic-index",
-		"too-many-results",
-		"ungrouped-interfaces",
-		"package-level-var",
-		"package-file-count",
-		"time-discipline",
-		"context-discipline",
-		"pprof-labels",
-		"error-flow",
-		"tool-reference",
-		"directory-name",
-		"cross-package-src",
-		"missing-test-mirror",
+		"go-syntax", "dart-syntax", "typescript-syntax", "javascript-syntax", "svelte-syntax",
+		"control-flow", "shadowing", "complexity", "magic-number", "named-returns",
+		"test-comment", "single-use-declaration", "doc-comment", "body-header-comment",
+		"single-letter-name", "forbidden-token", "variadic-index", "too-many-results",
+		"ungrouped-interfaces", "package-level-var", "package-file-count", "time-discipline",
+		"context-discipline", "pprof-labels", "error-flow", "tool-reference",
+		"directory-name", "cross-package-src", "missing-test-mirror",
 	}
 	arch, commitTail, fullTail := groupIDs()
 

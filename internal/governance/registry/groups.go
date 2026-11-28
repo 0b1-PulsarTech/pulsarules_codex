@@ -7,6 +7,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/siblingreplace"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/version"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/typecollision"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/migrationdml"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/grpccode"
 )
 
 func historySpecs() []entry {
@@ -22,7 +24,10 @@ func toolingSpecs() []entry {
 }
 
 func infraSpecs() []entry {
-	return nil
+	return []entry{
+		plain(grpccode.Describe(), GateStatic, grpccode.NewAnalyzer),
+		plain(migrationdml.Describe(), GateStatic, migrationdml.NewAnalyzer),
+	}
 }
 
 func repoSpecs() []entry {

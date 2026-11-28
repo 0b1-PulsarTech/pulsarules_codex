@@ -37,7 +37,7 @@ func matchProcessLifetimeMarker(text string) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	reason, ok := strings.CutPrefix(marker, "process-lifetime")
+	reason, ok := strings.CutPrefix(marker, lexer.MarkerProcessLifetime)
 	if !ok {
 		return "", false
 	}

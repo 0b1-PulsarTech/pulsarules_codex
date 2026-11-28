@@ -19,6 +19,7 @@ linters:
     - sqlc
 analyzers:
     - golangci-lint
+    - migration-dml
 ---
 
 # Database
@@ -69,11 +70,20 @@ Applies to: persistence. Canonical reference stack: `entgo.io/ent`, `atlasgo.io`
     the zero value does not, and convert it before returning - no `*string`/`sql.Null*` reaches a
     use case or entity. This is [[effective-go]]'s zero-value-over-pointer rule at the one boundary
     that genuinely produces nulls.
+12. A migration MUST hold schema changes only: no `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `TRUNCATE` or `COPY ... FROM`, including
+    one inside a `DO` block or behind a `WITH` list or `EXPLAIN`. The one
+    exception is reference data the schema cannot work without, marked in the file as
+    `-- pulsarules:reference-seed <reason>` (a marker with no reason is itself a finding); the
+    `migration-dml` analyzer enforces both. A marker above the first statement covers the whole
+    file and every DML statement in it (including a `-- +goose Down` section), otherwise it
+    covers the statement that follows it. Any other data change is a backfill
+    command, not a migration.
 {{end}}
 
 {{define "forbidden"}}
 - A `tenant_id` column/mixin or `WHERE tenant_id = ?` on new tables (when isolation is
   connection-level).
+- `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `TRUNCATE` or `COPY ... FROM` in a migration, except a marked reference seed.
 - Editing generated query code, generated mapper code, deployed migrations, or the migration sum.
 - Returning generated row types from an exported repository method.
 - `*sql.DB.QueryContext` or string-built SQL outside the generated layer (gosec G201); importing
