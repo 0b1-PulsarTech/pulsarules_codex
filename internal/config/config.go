@@ -11,6 +11,8 @@ import (
 type GovernanceConfig struct {
 	pass.AnalysisConfig
 	Preset        string
+	Layout        string
+	Policy        Policy
 	SkipDirs      []string
 	SeverityRules []pass.Override
 }
