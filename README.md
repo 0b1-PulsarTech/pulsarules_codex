@@ -84,10 +84,23 @@ Every step is idempotent: re-running `install` overwrites what it wrote and neve
 settings entry. `uninstall` reverses it; with no `--target` it removes every layout it finds
 (`--global`: `claude` and `codex`), and `--keep-skills` keeps the rendered skills.
 
+### Where ignore entries go
+
+`--ignore-in auto|exclude|gitignore` (default `auto`) decides where `install` records what git must
+not track. Inside a git work tree (a subdirectory or a linked worktree counts), `auto` and `exclude`
+write the paths into the pulsarules block of `.git/info/exclude` and never create or append to a
+committed `.gitignore`; nested ignore files under `.claude/`, `.codex/`, `.opencode/` and the skill
+directories are not written either. `gitignore` writes `.gitignore` files as before, `auto` falls back
+to it outside git, and `--global` always does. An install in exclude mode removes only the lines
+`install` once put in a `.gitignore` (marked `# Installed by pulsarules_cli`), never yours, and
+`uninstall` cleans both places. Generated paths inside a directory the repository allowlists
+(for example `.claude/bin/` or a skill's `SKILL.md`) are listed one by one, and when the exclude file
+cannot be written the run says so and uses `.gitignore` files instead.
+
 ### MCP servers
 
 - The `claude` target merges `gopls` (Go) and `dart` (Dart) into `<project>/.mcp.json`. `.mcp.json`
-  is gitignored, and a re-run rewrites those two entries.
+  is kept out of git (see "Where ignore entries go") and a re-run rewrites those two entries.
 - Set `mcp: {tracker: true}` in `.pulsarules.yaml` to add a `tracker` server too. It is
   `type: http`, `url: ${TRACKER_URL}/mcp`, header `Authorization: Bearer ${TRACKER_TOKEN}`: Claude Code
   expands both variables when it loads the file, so the address and the token are never written

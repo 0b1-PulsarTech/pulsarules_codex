@@ -33,6 +33,14 @@ func TestPrune(t *testing.T) {
 			entries: []string{"z"}, wantContent: markerLine + "\na\n",
 		},
 		{
+			name: "keeps a user line above the marker", rawSeed: "a\n" + markerLine + "\na\nb\n",
+			entries: []string{"a"}, wantContent: "a\n" + markerLine + "\nb\n",
+		},
+		{
+			name: "matches lines that end in CRLF", rawSeed: markerLine + "\r\na\r\n",
+			entries: []string{"a"}, wantAbsent: true,
+		},
+		{
 			name: "no-op on a hand-authored file", rawSeed: "a\nb\n",
 			entries: []string{"a"}, wantContent: "a\nb\n",
 		},

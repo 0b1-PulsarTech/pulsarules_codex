@@ -10,6 +10,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/docs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
 
 const goplsBinary = "gopls"
@@ -33,6 +34,7 @@ func GoplsInstructions(ctx context.Context) (string, error) {
 func GenerateGoplsSkill(
 	templates fs.FS,
 	skillsDir, instructions string,
+	ignore gitignore.Mode,
 ) (backedUp []string, err error) {
 	var header []byte
 	header, err = fs.ReadFile(templates, "skills/gopls-navigation.header.md")
@@ -46,7 +48,7 @@ func GenerateGoplsSkill(
 	doc.WriteString("\n")
 
 	dir := filepath.Join(skillsDir, "gopls-navigation")
-	backedUp, err = docs.Write(dir, "SKILL.md", doc.String())
+	backedUp, err = docs.Write(dir, "SKILL.md", doc.String(), ignore)
 	if err != nil {
 		return backedUp, fmt.Errorf("write gopls-navigation skill: %w", err)
 	}

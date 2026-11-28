@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -20,6 +21,7 @@ type InstallResult struct {
 type InstallRequest struct {
 	IDs          []string
 	RouterFilter []string
+	Ignore       gitignore.Mode
 }
 
 func Install(
@@ -28,17 +30,22 @@ func Install(
 	dest string,
 	req InstallRequest,
 ) (InstallResult, error) {
-	result, err := installDocs(dest, "SKILL.md", req.IDs, func(id string) (string, bool, error) {
-		skill, ok := idx.Skill(id)
-		if !ok {
-			return "", false, nil
-		}
-		body, renderErr := rnd.RenderSkill(idx, skill, req.RouterFilter)
-		if renderErr != nil {
-			return "", true, fmt.Errorf("render %q: %w", id, renderErr)
-		}
-		return body, true, nil
-	})
+	result, err := installDocs(
+		dest,
+		"SKILL.md",
+		req,
+		func(id string) (string, bool, error) {
+			skill, ok := idx.Skill(id)
+			if !ok {
+				return "", false, nil
+			}
+			body, renderErr := rnd.RenderSkill(idx, skill, req.RouterFilter)
+			if renderErr != nil {
+				return "", true, fmt.Errorf("render %q: %w", id, renderErr)
+			}
+			return body, true, nil
+		},
+	)
 	if err == nil {
 		result.Stale = staleSkills(dest, req.IDs)
 	}
@@ -62,28 +69,33 @@ func InstallWorkflows(
 	idx *knowledge.Index,
 	rnd *render.Renderer,
 	dest string,
-	wfIDs []string,
+	req InstallRequest,
 ) (InstallResult, error) {
-	return installDocs(dest, "WORKFLOW.md", wfIDs, func(id string) (string, bool, error) {
-		wf, ok := idx.Workflow(id)
-		if !ok {
-			return "", false, nil
-		}
-		body, renderErr := rnd.RenderWorkflow(idx, wf)
-		if renderErr != nil {
-			return "", true, fmt.Errorf("render workflow %q: %w", id, renderErr)
-		}
-		return body, true, nil
-	})
+	return installDocs(
+		dest,
+		"WORKFLOW.md",
+		req,
+		func(id string) (string, bool, error) {
+			wf, ok := idx.Workflow(id)
+			if !ok {
+				return "", false, nil
+			}
+			body, renderErr := rnd.RenderWorkflow(idx, wf)
+			if renderErr != nil {
+				return "", true, fmt.Errorf("render workflow %q: %w", id, renderErr)
+			}
+			return body, true, nil
+		},
+	)
 }
 
 func installDocs(
 	dest, docName string,
-	ids []string,
+	req InstallRequest,
 	lookup func(id string) (body string, ok bool, err error),
 ) (InstallResult, error) {
 	var result InstallResult
-	for _, id := range ids {
+	for _, id := range req.IDs {
 		body, ok, renderErr := lookup(id)
 		if renderErr != nil {
 			// The render callbacks already wrap their errors with the id; do not wrap again.
@@ -93,7 +105,7 @@ func installDocs(
 			result.Skipped = append(result.Skipped, id)
 			continue
 		}
-		docBackups, writeErr := Write(filepath.Join(dest, id), docName, body)
+		docBackups, writeErr := Write(filepath.Join(dest, id), docName, body, req.Ignore)
 		result.BackedUp = append(result.BackedUp, docBackups...)
 		if writeErr != nil {
 			return result, fmt.Errorf("install %q: %w", id, writeErr)

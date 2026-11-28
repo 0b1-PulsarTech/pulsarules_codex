@@ -63,7 +63,12 @@ func (claudeTarget) Install(ctx Context) (Report, error) {
 			claudeDir,
 		)
 	}
-	sub, err := install.Claude(claudeDir, ctx.Templates, ctx.SettingsFile, loc)
+	sub, err := install.Claude(
+		claudeDir,
+		ctx.Templates,
+		loc,
+		install.Wiring{SettingsFile: ctx.SettingsFile, Ignore: ctx.Ignore},
+	)
 	report.Merge(sub)
 	if err != nil {
 		return report, fmt.Errorf("install hooks: %w", err)

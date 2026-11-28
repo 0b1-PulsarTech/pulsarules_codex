@@ -18,7 +18,9 @@ const pluginName = "pulsarules-governance.js"
 
 const pluginTemplate = "hooks/opencode-plugin.js"
 
-func InstallPlugin(dir string, templates fs.FS) (ledger ownedfile.Ledger, err error) {
+func InstallPlugin(
+	dir string, templates fs.FS, ignore gitignore.Mode,
+) (ledger ownedfile.Ledger, err error) {
 	pluginsDir := filepath.Join(dir, ".opencode", "plugins")
 	if err = os.MkdirAll(pluginsDir, disk.ModeDirPrivate); err != nil {
 		return ledger, fmt.Errorf("mkdir plugins: %w", err)
@@ -37,7 +39,7 @@ func InstallPlugin(dir string, templates fs.FS) (ledger ownedfile.Ledger, err er
 	if err = selfbin.Install(binDir(dir)); err != nil {
 		return ledger, fmt.Errorf("install binary: %w", err)
 	}
-	if err = gitignore.Ensure(filepath.Join(dir, ".opencode"), "/bin/"); err != nil {
+	if err = ignore.Ensure(filepath.Join(dir, ".opencode"), "/bin/"); err != nil {
 		return ledger, fmt.Errorf("ensure opencode gitignore: %w", err)
 	}
 	return ledger, nil

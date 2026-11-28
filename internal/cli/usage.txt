@@ -91,6 +91,14 @@ server into <target>/.mcp.json and regenerates the gopls-navigation skill from
 settings wiring (git hooks have their own --no-git-hooks), or --print-hooks to
 inspect the resolved hooks block without writing.
 
+--ignore-in picks where ignore entries go: auto (the default) and exclude write
+.git/info/exclude inside a git work tree and never create or append to a tracked
+.gitignore, nor write nested ones under .claude, .codex, .opencode or a skill
+directory; gitignore writes .gitignore files, which auto also does outside git and
+--global always does. An install in exclude mode removes only the marker-owned
+lines it earlier added to a .gitignore; uninstall cleans both places. If the exclude
+file cannot be written, install falls back to .gitignore files for that run and says so.
+
 Unless --no-subagents is given, install also writes the subagents (scout,
 reviewer, implementer, ...) for each target: <target>/.claude/agents/<id>.md,
 .codex/agents/<id>.toml and .opencode/agents/<id>.md, or the user directory

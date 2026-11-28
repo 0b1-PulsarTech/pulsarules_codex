@@ -50,7 +50,7 @@ func isOwnTracker(raw json.RawMessage) bool {
 		len(entry.Headers) == 1 && entry.Headers["Authorization"] == trackerAuth
 }
 
-func WriteTracker(repoDir string) (added bool, err error) {
+func WriteTracker(repoDir string, ignore gitignore.Mode) (added bool, err error) {
 	path := filepath.Join(repoDir, ".mcp.json")
 	var doc *jsondoc.Document
 	doc, err = jsondoc.Load(path)
@@ -81,7 +81,7 @@ func WriteTracker(repoDir string) (added bool, err error) {
 	if err = doc.Save(); err != nil {
 		return false, fmt.Errorf("save %q: %w", path, err)
 	}
-	if err = gitignore.Ensure(repoDir, ".mcp.json"); err != nil {
+	if err = ignore.Ensure(repoDir, ".mcp.json"); err != nil {
 		return false, fmt.Errorf("ensure mcp gitignore: %w", err)
 	}
 	return true, nil

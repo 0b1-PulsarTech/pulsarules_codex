@@ -31,7 +31,8 @@ func readMarked(dir string) (path string, lines []string, err error) {
 }
 
 func Entries(dir string) ([]string, error) {
-	_, lines, err := readMarked(dir)
+	_, raw, err := readMarked(dir)
+	lines := trimLines(raw)
 	return slices.DeleteFunc(lines, func(line string) bool {
 		return strings.TrimSpace(line) == "" || strings.HasPrefix(line, "#")
 	}), err
@@ -42,15 +43,11 @@ func Prune(dir string, entries ...string) error {
 	if err != nil {
 		return err
 	}
-	kept := slices.DeleteFunc(slices.Clone(lines), func(line string) bool {
-		return slices.Contains(entries, line)
-	})
-	if len(kept) == len(lines) {
+	kept, removed := dropOwned(lines, entries)
+	if len(removed) == 0 {
 		return nil
 	}
-	if len(
-		slices.DeleteFunc(slices.Clone(kept), func(line string) bool { return line == markerLine }),
-	) == 0 {
+	if onlyMarker(kept) {
 		if err = os.Remove(path); err != nil {
 			return fmt.Errorf("remove %q: %w", path, err)
 		}

@@ -11,6 +11,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
 
 func readCodexFile(tb testing.TB, path string) string {
@@ -34,7 +35,7 @@ func TestCodex_ReinstallKeepsTheBytesAndTheUsersHooks(t *testing.T) {
 	if err := os.WriteFile(hooksFile, []byte(mine), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	installed, err := Codex(codexDir, testTemplates(t), codex.Location{})
+	installed, err := Codex(codexDir, testTemplates(t), codex.Location{}, gitignore.ModeGitignore)
 	if err != nil {
 		t.Fatalf("Codex: %v", err)
 	}
@@ -42,7 +43,12 @@ func TestCodex_ReinstallKeepsTheBytesAndTheUsersHooks(t *testing.T) {
 		t.Errorf("Notes = %v, want %q", installed.Notes, want)
 	}
 	first := readCodexFile(t, hooksFile)
-	if _, err = Codex(codexDir, testTemplates(t), codex.Location{}); err != nil {
+	if _, err = Codex(
+		codexDir,
+		testTemplates(t),
+		codex.Location{},
+		gitignore.ModeGitignore,
+	); err != nil {
 		t.Fatalf("second Codex: %v", err)
 	}
 	if again := readCodexFile(t, hooksFile); again != first {
@@ -84,7 +90,7 @@ func TestCodex_GlobalWritesNoGitignoreAndAnAbsoluteCommand(t *testing.T) {
 
 	codexDir := filepath.Join(t.TempDir(), "codex-home")
 	loc := codex.Location{GlobalDir: codexDir, UserSkills: filepath.Join(t.TempDir(), "skills")}
-	if _, err := Codex(codexDir, testTemplates(t), loc); err != nil {
+	if _, err := Codex(codexDir, testTemplates(t), loc, gitignore.ModeGitignore); err != nil {
 		t.Fatalf("Codex: %v", err)
 	}
 	hooks := readCodexFile(t, filepath.Join(codexDir, codex.HooksFile))
@@ -123,7 +129,7 @@ func TestCodex_UnparseableHooksFile(t *testing.T) {
 	); err != nil {
 		t.Fatal(err)
 	}
-	_, installErr := Codex(codexDir, testTemplates(t), codex.Location{})
+	_, installErr := Codex(codexDir, testTemplates(t), codex.Location{}, gitignore.ModeGitignore)
 	if !errors.Is(installErr, jsondoc.ErrUnparseable) ||
 		!strings.HasPrefix(installErr.Error(), "wire codex hooks: ") {
 		t.Errorf("Codex err = %v, want a wrapped ErrUnparseable", installErr)
@@ -166,7 +172,7 @@ func TestCodex_SymlinkedHooksFileIsLeftAlone(t *testing.T) {
 	t.Parallel()
 
 	codexDir, link, target := linkedHooksDir(t)
-	installed, err := Codex(codexDir, testTemplates(t), codex.Location{})
+	installed, err := Codex(codexDir, testTemplates(t), codex.Location{}, gitignore.ModeGitignore)
 	if err != nil {
 		t.Fatalf("Codex must not abort over a symlinked hooks file: %v", err)
 	}
@@ -184,5 +190,27 @@ func TestCodex_SymlinkedHooksFileIsLeftAlone(t *testing.T) {
 	}
 	if got := readCodexFile(t, target); got != sharedHooks {
 		t.Errorf("the target = %q, want it untouched", got)
+	}
+}
+
+func TestCodex_ExcludeModeWritesNoGitignore(t *testing.T) {
+	t.Parallel()
+
+	codexDir := filepath.Join(t.TempDir(), ".codex")
+	if _, err := Codex(
+		codexDir,
+		testTemplates(t),
+		codex.Location{},
+		gitignore.ModeExclude,
+	); err != nil {
+		t.Fatalf("Codex: %v", err)
+	}
+	if _, statErr := os.Stat(
+		filepath.Join(codexDir, ".gitignore"),
+	); !errors.Is(
+		statErr,
+		fs.ErrNotExist,
+	) {
+		t.Errorf(".gitignore stat err = %v, want not exist", statErr)
 	}
 }

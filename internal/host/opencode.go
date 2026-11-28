@@ -57,7 +57,7 @@ func (opencodeTarget) Install(ctx Context) (Report, error) {
 		return report, fmt.Errorf("wire opencode config: %w", err)
 	}
 	if !ctx.NoHooks {
-		sub, installErr := install.Opencode(ctx.Base, ctx.Templates)
+		sub, installErr := install.Opencode(ctx.Base, ctx.Templates, ctx.Ignore)
 		report.Merge(sub)
 		if installErr != nil {
 			report.Warn("opencode plugin: %v", installErr)

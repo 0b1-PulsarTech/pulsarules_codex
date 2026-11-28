@@ -12,6 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -355,4 +356,18 @@ func TestInstall_DirectoryFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("Install must report a directory it cannot create")
 	}
+}
+
+func TestInstall_ExcludeModeWritesNoGitignore(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	req := request(t, "scout")
+	req.Ignore = gitignore.ModeExclude
+	var rep report.Report
+	if err := Install(req, Dest{subagent.HostClaude, dir}, &rep); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	assertMissing(t, filepath.Join(dir, ".gitignore"))
+	assertPresent(t, filepath.Join(dir, "scout.md"))
 }

@@ -19,7 +19,7 @@ type serverEntry struct {
 }
 
 func Write(
-	repoDir string, languages detect.Set,
+	repoDir string, languages detect.Set, ignore gitignore.Mode,
 ) (wired, skipped []string, err error) {
 	var available []mcpserver.Server
 	available, skipped = mcpserver.Available(languages.Sorted())
@@ -44,7 +44,7 @@ func Write(
 	if err = doc.Save(); err != nil {
 		return nil, skipped, fmt.Errorf("save %q: %w", path, err)
 	}
-	if err = gitignore.Ensure(repoDir, ".mcp.json"); err != nil {
+	if err = ignore.Ensure(repoDir, ".mcp.json"); err != nil {
 		return nil, skipped, fmt.Errorf("ensure mcp gitignore: %w", err)
 	}
 	wired = make([]string, len(available))

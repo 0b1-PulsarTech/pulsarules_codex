@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
 
 func readTrackerFile(t *testing.T, repoDir string) map[string]json.RawMessage {
@@ -63,7 +65,7 @@ func TestWriteTracker(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			added, err := WriteTracker(repoDir)
+			added, err := WriteTracker(repoDir, gitignore.ModeGitignore)
 			if err != nil {
 				t.Fatalf("WriteTracker: %v", err)
 			}
@@ -93,7 +95,7 @@ func TestWriteTracker_Unparseable(t *testing.T) {
 	if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := WriteTracker(repoDir); err == nil {
+	if _, err := WriteTracker(repoDir, gitignore.ModeGitignore); err == nil {
 		t.Fatal("WriteTracker() error = nil, want a parse error")
 	}
 	if got, _ := os.ReadFile(path); string(got) != "{not json" {
@@ -197,7 +199,7 @@ func TestWriteTracker_Failures(t *testing.T) {
 			t.Parallel()
 			repoDir := t.TempDir()
 			testCase.setup(t, repoDir)
-			added, err := WriteTracker(repoDir)
+			added, err := WriteTracker(repoDir, gitignore.ModeGitignore)
 			if err == nil || added {
 				t.Fatalf("WriteTracker() = %v, %v, want a failure", added, err)
 			}
@@ -233,5 +235,17 @@ func TestUnsetTrackerEnv(t *testing.T) {
 				t.Errorf("UnsetTrackerEnv() = %v, want %v", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestWriteTracker_ExcludeModeWritesNoGitignore(t *testing.T) {
+	t.Parallel()
+
+	repoDir := t.TempDir()
+	if _, err := WriteTracker(repoDir, gitignore.ModeExclude); err != nil {
+		t.Fatalf("WriteTracker: %v", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(repoDir, ".gitignore")); !os.IsNotExist(statErr) {
+		t.Errorf(".gitignore stat err = %v, want not exist", statErr)
 	}
 }

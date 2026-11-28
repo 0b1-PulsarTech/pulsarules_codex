@@ -86,7 +86,7 @@ func excludeLines(repo repoPaths, plan Plan) []string {
 				continue
 			}
 			seen[rel] = true
-			lines = append(lines, "/"+repo.prefix+entry)
+			lines = append(lines, pattern(repo.prefix+entry))
 		}
 	}
 	return lines
@@ -97,11 +97,15 @@ func updateExclude(base string, build func(repo repoPaths, current string) strin
 	if !ok {
 		return "", nil
 	}
+	return writeExclude(repo, func(current string) string { return build(repo, current) })
+}
+
+func writeExclude(repo repoPaths, build func(current string) string) (string, error) {
 	current, err := os.ReadFile(repo.exclude)
 	if err != nil && !os.IsNotExist(err) {
-		return "", fmt.Errorf("read %s: %w", repo.exclude, err)
+		return "", fmt.Errorf("read exclude: %w", err)
 	}
-	next := build(repo, string(current))
+	next := build(string(current))
 	if next == string(current) {
 		return "", nil
 	}
@@ -109,14 +113,14 @@ func updateExclude(base string, build func(repo repoPaths, current string) strin
 		return "", fmt.Errorf("create exclude dir: %w", err)
 	}
 	if err = os.WriteFile(repo.exclude, []byte(next), disk.ModeFile); err != nil {
-		return "", fmt.Errorf("write %s: %w", repo.exclude, err)
+		return "", fmt.Errorf("write exclude: %w", err)
 	}
 	return repo.exclude, nil
 }
 
 func Add(base string, plan Plan) (string, error) {
 	path, err := updateExclude(base, func(repo repoPaths, current string) string {
-		entries := mergeEntries(blockEntries(current), excludeLines(repo, plan))
+		entries := dropCovered(mergeEntries(blockEntries(current), excludeLines(repo, plan)))
 		return rewriteBlock(current, entries)
 	})
 	if err != nil || path == "" {
@@ -138,7 +142,7 @@ func Remove(base string) (string, error) {
 func stillInstalled(top string, entries []string) []string {
 	// Only a definite not-exist drops an entry; any other stat error errs toward ignoring.
 	return slices.DeleteFunc(slices.Clone(entries), func(entry string) bool {
-		_, err := os.Stat(filepath.Join(top, strings.TrimPrefix(entry, "/")))
+		_, err := os.Stat(filepath.Join(top, strings.TrimPrefix(literal(entry), "/")))
 		return errors.Is(err, fs.ErrNotExist)
 	})
 }

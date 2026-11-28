@@ -145,6 +145,20 @@ func TestRemove(t *testing.T) {
 			wantAbsent: true,
 		},
 		{
+			name:        "keeps a user line that sits above the marker",
+			rawSeed:     "/bin/\n" + markerLine + "\n/bin/\n/hooks/\n",
+			entries:     []string{"/bin/", "/hooks/"},
+			wantRemoved: []string{"/bin/", "/hooks/"},
+			wantContent: "/bin/\n",
+		},
+		{
+			name:        "matches lines that end in CRLF",
+			rawSeed:     markerLine + "\r\n/bin/\r\n/hooks/\r\n",
+			entries:     []string{"/bin/", "/hooks/"},
+			wantRemoved: []string{"/bin/", "/hooks/"},
+			wantAbsent:  true,
+		},
+		{
 			name:        "deletes the file once removal empties it",
 			seedEntries: []string{"/bin/", "/hooks/"},
 			entries:     []string{"/bin/", "/hooks/"},
@@ -305,5 +319,20 @@ func TestRemove_ReportsReadError(t *testing.T) {
 	}
 	if len(removed) != 0 {
 		t.Errorf("removed = %v, want none", removed)
+	}
+}
+
+func TestEnsure_ReadsCRLFLines(t *testing.T) {
+	t.Parallel()
+
+	dir := filepath.Join(t.TempDir(), "target")
+	seed := markerLine + "\r\n/bin/\r\n"
+	seedGitignore(t, dir, seed, nil)
+	if err := Ensure(dir, "/bin/", "/hooks/"); err != nil {
+		t.Fatalf("Ensure: %v", err)
+	}
+	want := seed + "/hooks/\n"
+	if got := readFile(t, filepath.Join(dir, ".gitignore")); got != want {
+		t.Fatalf("content = %q, want %q", got, want)
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
 
 //nolint:paralleltest // fakeOnPath needs t.Setenv, which bars t.Parallel.
@@ -23,6 +24,7 @@ func TestRemove_DeletesOurFile(t *testing.T) {
 	if _, _, err := Write(
 		repoDir,
 		detect.NewSet(language.Go),
+		gitignore.ModeGitignore,
 	); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -95,6 +97,7 @@ func TestRemove_StripsGitignore(t *testing.T) {
 	if _, _, err := Write(
 		repoDir,
 		detect.NewSet(language.Go),
+		gitignore.ModeGitignore,
 	); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -227,6 +230,7 @@ func TestRemove_Idempotent(t *testing.T) {
 	if _, _, err := Write(
 		repoDir,
 		detect.NewSet(language.Go),
+		gitignore.ModeGitignore,
 	); err != nil {
 		t.Fatalf("Write: %v", err)
 	}

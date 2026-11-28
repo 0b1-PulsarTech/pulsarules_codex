@@ -9,6 +9,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/docs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
 
 func TestInstallSkillsAndWorkflows_Backups(t *testing.T) {
@@ -84,7 +85,12 @@ func TestRemoveSkillsAndWorkflows_ReportsRestoredAndOrphaned(t *testing.T) {
 			docPath := filepath.Join(dir, testCase.docName)
 			seedFile(t, docPath, "# my own notes, no marker\n")
 			body := "# body\n" + ownedfile.Marker + "\n"
-			if _, err := docs.Write(dir, testCase.docName, body); err != nil {
+			if _, err := docs.Write(
+				dir,
+				testCase.docName,
+				body,
+				gitignore.ModeGitignore,
+			); err != nil {
 				t.Fatalf("Write: %v", err)
 			}
 			seedFile(t, docPath+ownedfile.BackupSuffix+".2", "older\n")
@@ -183,7 +189,12 @@ func TestRemoveKind_KindWording(t *testing.T) {
 			dest := t.TempDir()
 			dir := filepath.Join(dest, "security")
 			body := "# body\n" + ownedfile.Marker + "\n"
-			if _, err := docs.Write(dir, testCase.kind.docName, body); err != nil {
+			if _, err := docs.Write(
+				dir,
+				testCase.kind.docName,
+				body,
+				gitignore.ModeGitignore,
+			); err != nil {
 				t.Fatalf("Write: %v", err)
 			}
 

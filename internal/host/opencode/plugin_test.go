@@ -11,6 +11,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -36,7 +37,7 @@ func TestInstall(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	if _, err := InstallPlugin(dir, testTemplates(t)); err != nil {
+	if _, err := InstallPlugin(dir, testTemplates(t), gitignore.ModeGitignore); err != nil {
 		t.Fatalf("InstallPlugin: %v", err)
 	}
 
@@ -54,7 +55,7 @@ func TestInstall_BinaryPresent(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	if _, err := InstallPlugin(dir, testTemplates(t)); err != nil {
+	if _, err := InstallPlugin(dir, testTemplates(t), gitignore.ModeGitignore); err != nil {
 		t.Fatalf("InstallPlugin: %v", err)
 	}
 	binPath := filepath.Join(dir, ".opencode", "bin", "pulsarules_cli")
@@ -71,7 +72,7 @@ func TestInstall_GitignoreIgnoresBin(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	if _, err := InstallPlugin(dir, testTemplates(t)); err != nil {
+	if _, err := InstallPlugin(dir, testTemplates(t), gitignore.ModeGitignore); err != nil {
 		t.Fatalf("InstallPlugin: %v", err)
 	}
 	giPath := filepath.Join(dir, ".opencode", ".gitignore")
@@ -88,7 +89,7 @@ func TestUninstall_RemovesPluginAndGitignore(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	if _, err := InstallPlugin(dir, testTemplates(t)); err != nil {
+	if _, err := InstallPlugin(dir, testTemplates(t), gitignore.ModeGitignore); err != nil {
 		t.Fatalf("InstallPlugin: %v", err)
 	}
 
@@ -151,7 +152,7 @@ func TestUninstall_OrphanScanFailureIsBare(t *testing.T) {
 		t.Skip("root ignores directory permissions")
 	}
 	dir := t.TempDir()
-	if _, err := InstallPlugin(dir, testTemplates(t)); err != nil {
+	if _, err := InstallPlugin(dir, testTemplates(t), gitignore.ModeGitignore); err != nil {
 		t.Fatalf("InstallPlugin: %v", err)
 	}
 	pluginsDir := filepath.Join(dir, ".opencode", "plugins")
@@ -173,7 +174,7 @@ func TestInstall_MissingTemplate(t *testing.T) {
 
 	dir := t.TempDir()
 	empty := os.DirFS(t.TempDir())
-	if _, err := InstallPlugin(dir, empty); err == nil {
+	if _, err := InstallPlugin(dir, empty, gitignore.ModeGitignore); err == nil {
 		t.Fatal("expected an error when the plugin template is missing")
 	}
 }
@@ -192,7 +193,7 @@ func TestInstall_ForeignFileBackup(t *testing.T) {
 		t.Fatalf("seed foreign plugin: %v", err)
 	}
 
-	ledger, err := InstallPlugin(dir, testTemplates(t))
+	ledger, err := InstallPlugin(dir, testTemplates(t), gitignore.ModeGitignore)
 	if err != nil {
 		t.Fatalf("InstallPlugin: %v", err)
 	}
@@ -296,7 +297,7 @@ func TestUninstall_RestoresForeignPlugin(t *testing.T) {
 		t.Fatalf("seed foreign plugin: %v", err)
 	}
 
-	if _, err := InstallPlugin(dir, testTemplates(t)); err != nil {
+	if _, err := InstallPlugin(dir, testTemplates(t), gitignore.ModeGitignore); err != nil {
 		t.Fatalf("InstallPlugin: %v", err)
 	}
 	res, err := UninstallPlugin(dir)
@@ -337,5 +338,21 @@ func TestPluginScript_CallsOnlyModesTheBinaryHandles(t *testing.T) {
 		if !handled[call[1]] {
 			t.Errorf("plugin runs mode %q, which hook.Events() does not handle", call[1])
 		}
+	}
+}
+
+func TestInstallPlugin_ExcludeModeWritesNoGitignore(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	if _, err := InstallPlugin(dir, testTemplates(t), gitignore.ModeExclude); err != nil {
+		t.Fatalf("InstallPlugin: %v", err)
+	}
+	if _, statErr := os.Stat(
+		filepath.Join(dir, ".opencode", ".gitignore"),
+	); !os.IsNotExist(
+		statErr,
+	) {
+		t.Errorf(".gitignore stat err = %v, want not exist", statErr)
 	}
 }

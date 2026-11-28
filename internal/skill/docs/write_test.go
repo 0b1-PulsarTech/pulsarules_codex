@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
 
 func TestWriteFile(t *testing.T) {
@@ -49,7 +50,12 @@ func TestWrite_BacksUpForeignDir(t *testing.T) {
 		t.Fatalf("seed foreign doc: %v", err)
 	}
 
-	backedUp, err := Write(dir, "SKILL.md", "# rendered body\n"+ownedfile.Marker+"\n")
+	backedUp, err := Write(
+		dir,
+		"SKILL.md",
+		"# rendered body\n"+ownedfile.Marker+"\n",
+		gitignore.ModeGitignore,
+	)
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -80,12 +86,12 @@ func TestWrite_OwnDirOverwrittenWithoutBackup(t *testing.T) {
 	dest := t.TempDir()
 	dir := filepath.Join(dest, "go-style")
 	body := "# go-style\n" + ownedfile.Marker + "\nfirst render\n"
-	if _, err := Write(dir, "SKILL.md", body); err != nil {
+	if _, err := Write(dir, "SKILL.md", body, gitignore.ModeGitignore); err != nil {
 		t.Fatalf("first Write: %v", err)
 	}
 
 	updated := "# go-style\n" + ownedfile.Marker + "\nsecond render\n"
-	backedUp, err := Write(dir, "SKILL.md", updated)
+	backedUp, err := Write(dir, "SKILL.md", updated, gitignore.ModeGitignore)
 	if err != nil {
 		t.Fatalf("second Write: %v", err)
 	}
@@ -117,7 +123,12 @@ func TestWrite_NextNumberedSlot(t *testing.T) {
 	priorContent := "# an even earlier version of the user's notes\n"
 	seedFile(t, priorBackup, priorContent)
 
-	backedUp, err := Write(dir, "SKILL.md", "# rendered body\n"+ownedfile.Marker+"\n")
+	backedUp, err := Write(
+		dir,
+		"SKILL.md",
+		"# rendered body\n"+ownedfile.Marker+"\n",
+		gitignore.ModeGitignore,
+	)
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -146,7 +157,12 @@ func TestWrite_PreMarkerDoc(t *testing.T) {
 		t.Fatalf("seed legacy gitignore: %v", err)
 	}
 
-	backedUp, err := Write(dir, "SKILL.md", "# go-style\n"+ownedfile.Marker+"\n")
+	backedUp, err := Write(
+		dir,
+		"SKILL.md",
+		"# go-style\n"+ownedfile.Marker+"\n",
+		gitignore.ModeGitignore,
+	)
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -184,7 +200,7 @@ func TestWrite_GitignoreFailure(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chmod(target, 0o700) })
 
-	if _, err := Write(target, "SKILL.md", "new body"); err == nil {
+	if _, err := Write(target, "SKILL.md", "new body", gitignore.ModeGitignore); err == nil {
 		t.Skip("directory permissions are not enforced for this user")
 	}
 	got, err := os.ReadFile(docPath) //nolint:gosec // test fixture path.
@@ -214,7 +230,7 @@ func TestWrite_KeepsUserGitignoreLines(t *testing.T) {
 		t.Fatalf("add user line: %v", err)
 	}
 
-	backedUp, err := Write(dir, "SKILL.md", body)
+	backedUp, err := Write(dir, "SKILL.md", body, gitignore.ModeGitignore)
 	if err != nil {
 		t.Fatalf("second Write: %v", err)
 	}
@@ -222,4 +238,20 @@ func TestWrite_KeepsUserGitignoreLines(t *testing.T) {
 		t.Errorf("backedUp = %v, want none", backedUp)
 	}
 	assertContent(t, ignorePath, userLines)
+}
+
+func TestWrite_ExcludeModeWritesNoGitignore(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	if _, err := Write(
+		dir,
+		"SKILL.md",
+		"# body\n"+ownedfile.Marker+"\n",
+		gitignore.ModeExclude,
+	); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	assertPresent(t, filepath.Join(dir, "SKILL.md"))
+	assertMissing(t, filepath.Join(dir, ".gitignore"))
 }

@@ -10,10 +10,15 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
 
+type Wiring struct {
+	SettingsFile string
+	Ignore       gitignore.Mode
+}
+
 func Claude(
-	claudeDir string, templates fs.FS, settingsFile string, loc claude.Location,
+	claudeDir string, templates fs.FS, loc claude.Location, wiring Wiring,
 ) (report.Report, error) {
-	rpt, err := installClaude(claudeDir, templates, settingsFile, loc)
+	rpt, err := installClaude(claudeDir, templates, loc, wiring)
 	if err != nil {
 		return rpt, fmt.Errorf("install claude: %w", err)
 	}
@@ -29,20 +34,20 @@ func UninstallClaude(claudeDir, settingsFile string) (report.Report, error) {
 }
 
 func installClaude(
-	claudeDir string, templates fs.FS, settingsFile string, loc claude.Location,
+	claudeDir string, templates fs.FS, loc claude.Location, wiring Wiring,
 ) (report.Report, error) {
 	ledger, err := claude.InstallHook(templates, claudeDir, loc)
 	if err != nil {
 		return report.Report{}, fmt.Errorf("install claude hook: %w", err)
 	}
 	rpt := ledger.Report()
-	if err = claude.WireSettings(claudeDir, settingsFile, loc); err != nil {
+	if err = claude.WireSettings(claudeDir, wiring.SettingsFile, loc); err != nil {
 		return rpt, fmt.Errorf("wire claude settings: %w", err)
 	}
-	if err = ensureGitignore(claudeDir, loc); err != nil {
+	if err = ensureGitignore(claudeDir, loc, wiring.Ignore); err != nil {
 		return rpt, err
 	}
-	rpt.Note("wired hook into %s", filepath.Join(claudeDir, settingsFile))
+	rpt.Note("wired hook into %s", filepath.Join(claudeDir, wiring.SettingsFile))
 	return rpt, nil
 }
 
@@ -67,12 +72,12 @@ func uninstallClaude(claudeDir, settingsFile string) (report.Report, error) {
 	return rpt, nil
 }
 
-func ensureGitignore(claudeDir string, loc claude.Location) error {
+func ensureGitignore(claudeDir string, loc claude.Location, ignore gitignore.Mode) error {
 	if loc.GlobalDir != "" {
 		// A user-level directory is no repository, so it gets no .gitignore from us.
 		return nil
 	}
-	if err := gitignore.Ensure(claudeDir, "/bin/", "/hooks/"); err != nil {
+	if err := ignore.Ensure(claudeDir, "/bin/", "/hooks/"); err != nil {
 		return fmt.Errorf("ensure claude gitignore: %w", err)
 	}
 	return nil

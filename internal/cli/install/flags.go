@@ -16,6 +16,7 @@ type Command struct {
 	routerOnly     bool
 	noHooks        bool
 	noMCP          bool
+	ignoreIn       string
 	subagents      []string
 	subagentsGiven bool
 	noSubagents    bool
@@ -44,6 +45,7 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 	cmd.bindSelection(fs)
 	cmd.bindWiring(fs)
 	cmd.bindSubagents(fs)
+	cmd.bindIgnoreIn(fs)
 }
 
 func (cmd *Command) bindSelection(fs *flag.FlagSet) {

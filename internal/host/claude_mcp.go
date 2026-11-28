@@ -3,7 +3,6 @@ package host
 import (
 	"context"
 	"fmt"
-	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -42,7 +41,7 @@ func wireClaudeMCP(ctx Context, skillsDir string, report *Report) error {
 
 func writeMCPServers(ctx Context, report *Report) (wired, skipped []string, err error) {
 	if !ctx.Global {
-		return mcp.Write(ctx.Base, ctx.Languages)
+		return mcp.Write(ctx.Base, ctx.Languages, ctx.Ignore)
 	}
 	// Claude reads user-level servers from ~/.claude.json, which Claude itself rewrites;
 	// a file of ours there would race it, so the user adds the server with Claude's own command.
@@ -82,8 +81,10 @@ func goplsInstructions() (string, error) {
 	return instructions, nil
 }
 
-func generateGoplsSkill(templates fs.FS, skillsDir, instructions string, report *Report) error {
-	backedUp, genErr := mcp.GenerateGoplsSkill(templates, skillsDir, instructions)
+func generateGoplsSkill(
+	ctx Context, skillsDir, instructions string, report *Report,
+) error {
+	backedUp, genErr := mcp.GenerateGoplsSkill(ctx.Templates, skillsDir, instructions, ctx.Ignore)
 	// Backed-up foreign files must reach the report, or a hand-written skill is renamed silently.
 	report.Merge(ownedfile.Ledger{BackedUp: backedUp}.Report())
 	if genErr != nil {
@@ -102,7 +103,7 @@ func goplsSkill(ctx Context, dest string, report *Report) error {
 		if err != nil {
 			return err
 		}
-		return generateGoplsSkill(ctx.Templates, dest, instructions, report)
+		return generateGoplsSkill(ctx, dest, instructions, report)
 	default:
 		// A missing tool is a warning, never an install failure.
 		report.Warn(noGoplsWarning)
@@ -118,7 +119,7 @@ func wireTrackerMCP(ctx Context, report *Report) error {
 	for _, name := range mcp.UnsetTrackerEnv() {
 		report.Warn("%s is not set; the %s MCP server will not connect", name, mcp.TrackerName)
 	}
-	added, err := mcp.WriteTracker(ctx.Base)
+	added, err := mcp.WriteTracker(ctx.Base, ctx.Ignore)
 	if err != nil {
 		return fmt.Errorf("write tracker mcp: %w", err)
 	}
