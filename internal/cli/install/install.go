@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -33,7 +34,6 @@ func (cmd *Command) install(shared host.Context, registry *host.Registry) error 
 	if err != nil {
 		return err
 	}
-
 	targets := cmd.targets()
 	if cmd.printHooks {
 		return printHooksBlock(cfg, targets)
@@ -48,7 +48,6 @@ func (cmd *Command) install(shared host.Context, registry *host.Registry) error 
 			return err
 		}
 	}
-
 	console := newPrompter(os.Stdin, os.Stdout)
 	console.isTerminal = term.IsTerminal(int(os.Stdin.Fd()))
 	ctx, err := newTargetContext(cmd, cfg, shared, console)
@@ -114,6 +113,7 @@ func newTargetContext(
 	shared.Subagents = subagents
 	shared.RouterFilter = routerFilter
 	shared.NoMCP = cmd.noMCP
+	shared.Ignore = excludeInstalled(cmd, cfg).ignore
 	shared.TrackerMCP = trackerMCP(cfg)
 	shared.NoHooks = cmd.noHooks
 	shared.SettingsFile = cfg.settingsFile
@@ -130,6 +130,7 @@ type installConfig struct {
 	global         bool
 	settingsFile   string
 	gitHooks       []string
+	ignore         gitignore.Mode
 }
 
 func resolveInstallConfig(cmd *Command) (installConfig, error) {
@@ -161,6 +162,10 @@ func resolveInstallConfig(cmd *Command) (installConfig, error) {
 	if err != nil {
 		return installConfig{}, err
 	}
+	ignore, err := resolveIgnoreMode(cmd, absBase)
+	if err != nil {
+		return installConfig{}, err
+	}
 	return installConfig{
 		absBase:        absBase,
 		claudeDir:      claudeDir,
@@ -170,5 +175,6 @@ func resolveInstallConfig(cmd *Command) (installConfig, error) {
 		global:         cmd.global,
 		settingsFile:   hooksScope.File(),
 		gitHooks:       gitHooks,
+		ignore:         ignore,
 	}, nil
 }

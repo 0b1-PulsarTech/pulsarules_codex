@@ -9,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitexclude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
@@ -61,7 +62,12 @@ func uninstallProjectWide(absBase string) []error {
 	}
 	note, excludeErr := gitexclude.Remove(absBase)
 	if excludeErr != nil {
-		errs = append(errs, excludeErr)
+		// Install fell back to .gitignore files for this case, so a stuck exclude file is no failure.
+		_, _ = fmt.Fprintf(
+			os.Stderr,
+			"warning: git exclude: %s\n",
+			printable.Line(excludeErr.Error()),
+		)
 	}
 	if note != "" {
 		_, _ = fmt.Println(note)
