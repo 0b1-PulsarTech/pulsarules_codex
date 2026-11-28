@@ -563,6 +563,7 @@ Analyzers in the layout group.
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `raw-ui-element` | commit | `raw-ui-element` | warning |
+| `each-without-key` | commit | `svelte5-reactivity` | warning |
 
 | ID | Param | Default |
 | --- | --- | --- |
@@ -576,6 +577,11 @@ Analyzers in the layout group.
   it or contains it as a whole directory sequence, so a monorepo `web/src/lib/presentation/atoms`
   is exempt too. `atoms_dir` is normalised first (`./` stripped, backslashes read as `/`).
   Idle until `elements` is set.
+
+- `each-without-key`: a `.svelte` `{#each items as item}` block with no `(key)` expression, or keyed by
+  its own index variable (`{#each rows as row, idx (idx)}`). A key is looked for only after the
+  top-level `as`, so a cast inside parentheses and a call in a destructuring default are not read as
+  one. A block with no `as` is skipped. Script text, comments and attribute values are not markup.
 
 ### CLI analyzers
 

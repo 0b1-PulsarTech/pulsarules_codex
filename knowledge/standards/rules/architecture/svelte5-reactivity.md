@@ -5,6 +5,8 @@ description: Svelte 5 runes used for what each is for - $derived computes, $effe
 tags:
     - svelte
     - architecture
+analyzers:
+    - each-without-key
 ---
 
 # Svelte 5 reactivity
