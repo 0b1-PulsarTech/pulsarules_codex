@@ -61,6 +61,30 @@ use (
 )
 ```
 
+A thin `main.go`: it only builds the context and hands over to `bootstrap`, which owns the wiring:
+
+```go
+package main
+
+import (
+    "context"
+    "os"
+    "os/signal"
+    "syscall"
+
+    "example.test/acme/internal/bootstrap"
+)
+
+func main() {
+    ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+    defer stop()
+    if err := bootstrap.Run(ctx); err != nil {
+        panic(err)
+    }
+}
+```
+
+`bootstrap.Run` loads the typed config, opens the database, registers the injections and serves.
 `main.go` follows the bootstrap-and-di recipe. `panic` is allowed only here, on impossible boot
 states.
 {{end}}
