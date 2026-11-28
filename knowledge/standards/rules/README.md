@@ -71,6 +71,7 @@ multi-language variants.
 |-----------------------------------------------------------------------------------|----------------------------------------------------|
 | [code-placement.md](architecture/code-placement.md)                             | Language-neutral placement invariants (dependency direction, non-API code, capability naming, entry-point separation) |
 | [code-placement-go.md](architecture/code-placement-go.md)                       | Go concrete map: single-module cmd/internal/pkg  |
+| [code-placement-go-service.md](architecture/code-placement-go-service.md)       | Go concrete map: single-service layout add-on     |
 | [code-placement-monorepo.md](architecture/code-placement-monorepo.md)           | Go concrete map: monorepo variant                |
 | [code-placement-inner-modules.md](architecture/code-placement-inner-modules.md) | Go concrete map: inner-modules variant           |
 | [dart-placement.md](architecture/dart-placement.md)                             | Dart concrete map: pubspec workspace variant      |

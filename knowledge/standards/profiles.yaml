@@ -21,3 +21,15 @@ profiles:
     overrides:
       verification-before-done:
         compose_rules: [ verification, verification-go ]
+  - id: go-base
+    axis: code-layout
+    description: Base single-module Go layout (cmd, internal, pkg, build, tools, docs), the default intersection of the Go layouts.
+    overrides:
+      code-placement:
+        compose_rules: [ code-placement, code-placement-go, dependency-rule-go ]
+  - id: go-service
+    axis: code-layout
+    description: Single-deployable Go service - the base set plus database, api and test, root internal/, atlas+sqlc, tools module and Taskfile gates.
+    overrides:
+      code-placement:
+        compose_rules: [ code-placement, code-placement-go, code-placement-go-service, dependency-rule-go ]

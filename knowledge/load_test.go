@@ -20,10 +20,10 @@ func TestLoad_EmbeddedCountsAndTransclusionBodies(t *testing.T) {
 		name      string
 		got, want int
 	}{
-		{"rules", len(idx.Rules), 57},
+		{"rules", len(idx.Rules), 58},
 		{"patterns", len(idx.Patterns), 31},
 		{"workflows", len(idx.Workflows), 8},
-		{"skills", len(idx.Skills), 47},
+		{"skills", len(idx.Skills), 48},
 	}
 	for _, testCase := range testCases {
 		if testCase.got != testCase.want {
