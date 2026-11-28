@@ -44,6 +44,33 @@ checks live in the build tooling described by [[build]].
    function" is not one - delete it or make it deterministic.
 {{end}}
 
+{{define "examples"}}
+Clause 2 - an import-graph check as a plain `go test`, so the boundary fails CI instead of review.
+
+```go
+package arch_test
+
+import (
+	"go/build"
+	"strings"
+	"testing"
+)
+
+func TestDomainImportsNoInfra(t *testing.T) {
+	pkg, err := build.Import("example.test/acme/internal/domain/usecases", ".", 0)
+	if err != nil {
+		t.Fatalf("import: %v", err)
+	}
+	for _, path := range pkg.Imports {
+		infra := "example.test/acme/internal/infra"
+		if path == infra || strings.HasPrefix(path, infra+"/") {
+			t.Errorf("domain imports %s", path)
+		}
+	}
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - Stating an architectural rule with no automated check and no recorded review-only justification.
 - Boundary rules enforced only by code review or a wiki page.

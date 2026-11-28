@@ -68,6 +68,24 @@ connascence and Constantine's cohesion/coupling; see [[code-placement]], [[inter
    declared this keeps its compatibility promise.
 {{end}}
 
+{{define "examples"}}
+Clause 3 - a facade contract takes a typed DTO, not positional arguments.
+
+Bad:
+
+```go
+type Notifier interface{ Send(to, body string, urgent bool) error }
+```
+
+Good:
+
+```go
+type Message struct{ To, Body string }
+
+type Notifier interface{ Send(message Message) error }
+```
+{{end}}
+
 {{define "forbidden"}}
 - A deep import across a module boundary instead of a consumer-declared facade port.
 - `util`/`common`/`helpers` grab-bag packages; a `Manager`-per-entity component set (the entity trap).

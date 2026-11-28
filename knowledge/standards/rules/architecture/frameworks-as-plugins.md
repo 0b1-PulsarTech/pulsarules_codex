@@ -43,6 +43,43 @@ Adapter discipline in [[design-patterns]]; the wiring mechanism is [[dependency-
    path, so the choice can be made (or changed) late and proven by a plugin-swap test.
 {{end}}
 
+{{define "examples"}}
+Clause 4 - persistence tags and framework base types live on the adapter DTO, never on the entity.
+
+Bad:
+
+```go
+package entities
+
+import "gorm.io/gorm"
+
+type Thing struct {
+	gorm.Model
+	Name string `gorm:"column:name" json:"name"`
+}
+```
+
+Good:
+
+```go
+package entities
+
+type Thing struct {
+	ID   string
+	Name string
+}
+```
+
+```go
+package thingrepo
+
+type thingRow struct {
+	ID   string `db:"id"`
+	Name string `db:"name"`
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - Importing a web framework, ORM runtime, DB driver, or vendor SDK inside `internal/domain/`.
 - A domain entity embedding a framework base-type or carrying framework annotations/struct tags.
