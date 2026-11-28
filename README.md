@@ -84,6 +84,38 @@ Every step is idempotent: re-running `install` overwrites what it wrote and neve
 settings entry. `uninstall` reverses it; with no `--target` it removes every layout it finds
 (`--global`: `claude` and `codex`), and `--keep-skills` keeps the rendered skills.
 
+### MCP servers
+
+- The `claude` target merges `gopls` (Go) and `dart` (Dart) into `<project>/.mcp.json`. `.mcp.json`
+  is gitignored, and a re-run rewrites those two entries.
+- Set `mcp: {tracker: true}` in `.pulsarules.yaml` to add a `tracker` server too. It is
+  `type: http`, `url: ${TRACKER_URL}/mcp`, header `Authorization: Bearer ${TRACKER_TOKEN}`: Claude Code
+  expands both variables when it loads the file, so the address and the token are never written
+  to disk. Export `TRACKER_URL` and `TRACKER_TOKEN` yourself. A `tracker` entry you already have is
+  never replaced, and `uninstall` removes only the entry `install` wrote. The tracker project is a
+  per-call tool argument, so it is not part of the entry. The opt-in hooks that remind you to update
+  an issue switch on when a project configures a server named `tracker`. Codex and opencode do not
+  get this entry; their MCP writers only know stdio servers.
+- After a `claude` install, one stderr line per server warns when an installed skill uses an MCP
+  server (it names `mcp__<server>__` tools, or it is `gopls-navigation`) that neither
+  `.mcp.json` nor `~/.claude.json` (user or local scope) configures:
+  `warning: skill <id> uses MCP server <name>, which this project does not configure`. It never
+  fails the install, and it also runs under `--no-mcp`.
+- `prune-user-mcp` lists user-scope servers in `~/.claude.json` (or
+  `$CLAUDE_CONFIG_DIR/.claude.json`) that are bound to an IDE; they fail to connect whenever the IDE
+  is closed. A server is IDE-bound when its name has a `goland`, `intellij`, `webstorm`, `pycharm`,
+  `jetbrains` or `vscode` word (`reason=name-match`), or when its url is `localhost` or a loopback
+  address on port 63342 or 64342 (`reason=ide-port`). It is dry by default and prints one line per
+  candidate, the name and the reason only, never an entry's content, then `candidates=N`.
+  `--keep a,b` leaves the named servers alone. `--apply` first copies the file to
+  `~/.claude.json.pulsarules-backup-*` (unique name, mode 0600), then runs
+  `claude mcp remove --scope user <name>` for each candidate, so Claude Code rewrites its own file.
+  Without `claude` on `PATH` nothing changes: the commands are printed to run by hand and the exit
+  code is 1; a failing remove is reported by name, the rest still run, and the exit code is 1.
+  Passing `--apply` with `--dry-run`, or a stray argument, exits 2.
+- `install` warns when `tracker` is enabled and `TRACKER_URL` or `TRACKER_TOKEN` is unset, because the
+  server would never connect.
+
 ### Hooks
 
 `install` copies `skill-router-reminder.sh` to `.claude/hooks/` and merges its entries
@@ -128,6 +160,7 @@ flags are baked in at install time: `--typographic-severity error|warning|info` 
 | `package [--out FILE]` | zip every skill into `build/standards-skills.zip` |
 | `commitlint [--msg MSG \| --file FILE] [--project DIR]` | check a commit message |
 | `governance` | run the analyzers; exit 1 on any error finding |
+| `prune-user-mcp [--apply]` | show, then with `--apply` remove, IDE-bound user-scope MCP servers |
 | `clean [--project DIR] [--write]` | report AI watermark characters; `--write` removes some |
 | `evals --artifact FILE [--scenario ID]` | grade an artifact against the skill scenarios |
 | `hook <mode>` | the entry point the installed hook scripts call |
@@ -163,6 +196,7 @@ policy:                     # each key optional; an unset key changes nothing
   commit_gate: every-commit     # every-commit | final-tree
   generated_code: own-commit    # own-commit | ci
   tag_move: never               # never | unconsumed
+mcp: {tracker: true}        # add the tracker MCP server to .mcp.json on install
 include_generated: false
 skip_dirs: [vendor]         # directory basenames
 tests: ["**/fixtures/**"]   # extra globs that count as test files
