@@ -15,6 +15,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/typecollision"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/repo/agentfiles"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/repo/foreignsource"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/migrationdml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/grpccode"
 )
@@ -49,6 +50,9 @@ func repoSpecs() []entry {
 	return []entry{
 		viaDeps(agentfiles.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
 			return agentfiles.NewAnalyzer(deps.Repo)
+		}),
+		viaDeps(foreignsource.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
+			return foreignsource.NewAnalyzer(deps.Repo)
 		}),
 	}
 }

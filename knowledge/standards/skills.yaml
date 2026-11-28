@@ -119,6 +119,7 @@ skills:
     compose_rules:
       - commits
       - agent-tooling-files
+      - foreign-source
   - id: concurrency
     name: Concurrency
     description: Goroutine ownership and context discipline; errgroup/WaitGroup; worker loops on ctx.Done(); -race never silenced. Use when spawning goroutines, using channels/mutexes, or a worker loop.

@@ -91,6 +91,8 @@ Params, in the order each analyzer declares them:
 | `branch-name` | `extra_types` | none |
 | `agent-tooling-files` | `paths` | none; extra globs counted as AI tooling |
 | `agent-tooling-files` | `allow` | none; globs of tracked paths to accept |
+| `foreign-source` | `forbidden_languages` | none; the analyzer is idle until a language is listed |
+| `foreign-source` | `allow` | none; globs of tracked paths to accept |
 | `golangci-lint` | `config_path` | golangci-lint's own lookup |
 | `complexity` | `max_complexity` | 15 |
 | `complexity` | `max_func_lines` | 80 |
@@ -313,6 +315,9 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
   agent names above, in any case, so `.claude/settings.local.json` and `.claude*` count; those belong in
   `.git/info/exclude`. `pulsarules install` writes every one of them there except `CLAUDE.md`. `.pulsarules*` files are
   meant to be committed and are not checked.
+- `foreign-source`: a tracked file whose language is listed under `forbidden_languages` (names from the language table,
+  such as `python` or `javascript`, in any case; an unknown name is a config error). Idle until the list is set, and the list carries
+  no default. It lists the git index and maps each file by extension, case-insensitively. `allow` globs accept a path.
 
 ## Architecture and delegation
 
@@ -437,6 +442,7 @@ Analyzers in the repo group.
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `agent-tooling-files` | commit | `agent-tooling-files` | error |
+| `foreign-source` | commit | `foreign-source` | error |
 
 ### Layout analyzers
 
