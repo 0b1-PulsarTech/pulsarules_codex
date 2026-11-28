@@ -12,7 +12,7 @@ import (
 func topTemplates() []string {
 	return []string{
 		"SKILL.md.tmpl", "WORKFLOW.md.tmpl", "router.md.tmpl",
-		"SKILL.mdc.tmpl", "router.mdc.tmpl",
+		"SKILL.mdc.tmpl", "router.mdc.tmpl", "SUBAGENT.tmpl",
 	}
 }
 
