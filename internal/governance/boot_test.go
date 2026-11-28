@@ -80,6 +80,12 @@ func TestSessionTransformsSortAndDedupe(t *testing.T) {
 	}
 }
 
+func archIDs() (arch, toolingStatic, toolingArch []string) {
+	return []string{"arch-boundary", "import-cycle"},
+		[]string{"go-mod-version", "nolint-reason"},
+		[]string{"go-mod-sibling-replace"}
+}
+
 func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 	t.Parallel()
 
@@ -120,7 +126,7 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 		"cross-package-src",
 		"missing-test-mirror",
 	}
-	arch := []string{"arch-boundary", "import-cycle"}
+	arch, toolingStatic, toolingArch := archIDs()
 
 	testCases := []struct {
 		name  string
@@ -130,17 +136,17 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 		{
 			name:  "full",
 			scope: ScopeFull,
-			want:  slices.Concat(static, late, style, arch),
+			want:  slices.Concat(static, late, style, arch, toolingStatic, toolingArch),
 		},
 		{
 			name:  "commit",
 			scope: ScopeCommit,
-			want:  slices.Concat(static, style),
+			want:  slices.Concat(static, style, toolingStatic),
 		},
 		{
 			name:  "changed",
 			scope: ScopeChanged,
-			want:  slices.Concat(static, style, arch),
+			want:  slices.Concat(static, style, arch, toolingStatic, toolingArch),
 		},
 	}
 	for _, testCase := range testCases {
