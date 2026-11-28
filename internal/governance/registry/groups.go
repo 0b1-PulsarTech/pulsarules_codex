@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/migrationdml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/grpccode"
 )
 
@@ -15,6 +16,7 @@ func toolingSpecs() []entry {
 func infraSpecs() []entry {
 	return []entry{
 		plain(grpccode.Describe(), GateStatic, grpccode.NewAnalyzer),
+		plain(migrationdml.Describe(), GateStatic, migrationdml.NewAnalyzer),
 	}
 }
 

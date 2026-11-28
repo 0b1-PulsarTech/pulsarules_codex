@@ -82,7 +82,6 @@ func TestSessionTransformsSortAndDedupe(t *testing.T) {
 
 func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 	t.Parallel()
-
 	static := []string{
 		"file-size", "text-markers", "typographic-markers", "import-groups", "naming",
 		"top-of-file", "big-comment", "simplification-path", "commit-lint",
@@ -120,7 +119,8 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 		"cross-package-src",
 		"missing-test-mirror",
 	}
-	arch, infra := []string{"arch-boundary", "import-cycle"}, []string{"grpc-unknown-code"}
+	arch := []string{"arch-boundary", "import-cycle"}
+	infra := []string{"grpc-unknown-code", "migration-dml"}
 
 	testCases := []struct {
 		name  string

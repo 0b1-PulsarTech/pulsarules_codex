@@ -330,12 +330,22 @@ Analyzers in the infra group.
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `grpc-unknown-code` | commit | `grpc` | error |
+| `migration-dml` | commit | `database` | error |
 
 - `grpc-unknown-code`: a `codes.Unknown` reference whose package resolves to
   `google.golang.org/grpc/codes`, through any import alias or a dot import, that produces a code: a
   call argument, a return operand, an assignment or var value, or a composite-literal value.
   Comparisons, `case` clauses, composite-literal keys, dot-import selectors on other values and
   `_test.go` files are skipped. Known gap: `codes.Code(2)` and other numeric forms are not flagged.
+- `migration-dml`: an `INSERT`, `UPDATE`, `DELETE` or `MERGE` statement in a file matching `paths`
+  (default `**/migrations/**/*.sql`). Comments, quoted strings and dollar-quoted bodies are skipped,
+  and a keyword inside a statement (`ON DELETE CASCADE`, `FOR UPDATE`) is not a statement. A
+  `-- pulsarules:reference-seed <reason>` comment above the first statement allows the whole file,
+  above a later one only that statement; a marker with no reason is flagged and allows nothing.
+
+| ID | Param | Default |
+| --- | --- | --- |
+| `migration-dml` | `paths` | `**/migrations/**/*.sql` |
 
 ### Repo analyzers
 
