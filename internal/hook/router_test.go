@@ -1,10 +1,15 @@
 package hook
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
+	"testing/fstest"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
 )
 
 func fakeRouterIndex(t *testing.T) *knowledge.Index {
@@ -159,4 +164,169 @@ func sameSet(got, want []string) bool {
 	slices.Sort(gotSorted)
 	slices.Sort(wantSorted)
 	return slices.Equal(gotSorted, wantSorted)
+}
+
+func TestEmitPostSkill(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name  string
+		skill string
+		want  bool
+	}{
+		{"bare router skill", "project-router", true},
+		{"plugin-qualified router skill", "acme:project-router", true},
+		{"another skill", "go-style", false},
+		{"no skill name", "", false},
+		{"name that merely ends like the router", "my-project-router", false},
+		{"name that merely starts like the router", "project-router-extra", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			id := uniqueSessionID(t)
+			disp, _ := dispatchCapture(Deps{})
+			_ = disp.Dispatch("post-skill", fmt.Appendf(
+				nil,
+				`{"session_id":%q,"tool_name":"Skill","tool_input":{"skill":%q}}`,
+				id,
+				testCase.skill,
+			))
+			if got := newSessionTracker(id).SessionHas("router-loaded"); got != testCase.want {
+				t.Errorf("router-loaded = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
+
+type reminderStep struct {
+	mode         string
+	file         string
+	wantReminder bool
+	wantPreEdit  bool
+}
+
+type reminderCase struct {
+	name    string
+	dialect string
+	steps   []reminderStep
+}
+
+func reminderCases() []reminderCase {
+	const skill = "post-skill"
+	return []reminderCase{
+		{"first routed edit reminds", "", []reminderStep{
+			{mode: "pre-edit", file: "a.go", wantReminder: true, wantPreEdit: true},
+		}},
+		{"unrouted file neither reminds nor spends the turn", "", []reminderStep{
+			{mode: "pre-edit", file: "notes.txt"},
+			{mode: "pre-edit", file: "a.go", wantReminder: true, wantPreEdit: true},
+		}},
+		{"router loaded silences it", "", []reminderStep{
+			{mode: skill},
+			{mode: "pre-edit", file: "a.go", wantPreEdit: true},
+		}},
+		{"second edit in the turn does not repeat it", "", []reminderStep{
+			{mode: "pre-edit", file: "a.go", wantReminder: true, wantPreEdit: true},
+			{mode: "pre-edit", file: "b.go", wantPreEdit: true},
+		}},
+		{"a new turn repeats it, even for a file already announced", "", []reminderStep{
+			{mode: "pre-edit", file: "a.go", wantReminder: true, wantPreEdit: true},
+			{mode: "user-prompt"},
+			{mode: "pre-edit", file: "a.go", wantReminder: true},
+		}},
+		{"loading the router stays loaded across turns", "", []reminderStep{
+			{mode: skill},
+			{mode: "user-prompt"},
+			{mode: "pre-edit", file: "a.go", wantPreEdit: true},
+		}},
+		{"codex has no skill tool and reminds once per turn", dialect.Codex, []reminderStep{
+			{mode: "pre-edit", file: "a.go", wantReminder: true, wantPreEdit: true},
+			{mode: "pre-edit", file: "b.go", wantPreEdit: true},
+		}},
+	}
+}
+
+func TestEmitRouterReminder(t *testing.T) {
+	t.Parallel()
+
+	testCases := reminderCases()
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			id := uniqueSessionID(t)
+			disp, out := dispatchCapture(Deps{Index: preEditIndex(t), Dialect: testCase.dialect})
+			for idx, step := range testCase.steps {
+				out.Reset()
+				_ = disp.Dispatch(step.mode, fmt.Appendf(nil,
+					`{"session_id":%q,"tool_input":{"file_path":%q,"skill":"project-router"}}`,
+					id, step.file))
+				if step.mode != "pre-edit" {
+					continue
+				}
+				text := out.String()
+				if got := strings.Contains(text, "router reminder text"); got != step.wantReminder {
+					t.Errorf(
+						"step %d reminder = %v, want %v:\n%s",
+						idx,
+						got,
+						step.wantReminder,
+						text,
+					)
+				}
+				if got := strings.Contains(
+					text,
+					"pre-edit reminder text",
+				); got != step.wantPreEdit {
+					t.Errorf(
+						"step %d pre-edit text = %v, want %v:\n%s",
+						idx,
+						got,
+						step.wantPreEdit,
+						text,
+					)
+				}
+			}
+		})
+	}
+}
+
+func TestEmitRouterReminder_ComesBeforePreEditText(t *testing.T) {
+	t.Parallel()
+
+	disp, out := dispatchCapture(Deps{Index: preEditIndex(t)})
+	_ = disp.Dispatch("pre-edit", fmt.Appendf(nil,
+		`{"session_id":%q,"tool_input":{"file_path":"a.go"}}`, uniqueSessionID(t)))
+
+	text := extractContext(t, out.String())
+	if reminder, preEdit := strings.Index(text, "router reminder text"),
+		strings.Index(text, "pre-edit reminder text"); reminder < 0 || reminder > preEdit {
+		t.Errorf(
+			"reminder at %d, pre-edit at %d, want the reminder first:\n%s",
+			reminder,
+			preEdit,
+			text,
+		)
+	}
+}
+
+func TestEmitRouterReminder_MissingTemplate(t *testing.T) {
+	t.Parallel()
+
+	disp, _ := dispatchCapture(Deps{Templates: templates.New(fstest.MapFS{})})
+	session := newSessionTracker(uniqueSessionID(t))
+	if err := disp.emitRouterReminder(session, "PreToolUse"); err == nil {
+		t.Error("emitRouterReminder with no template = nil, want an error")
+	}
+}
+
+func TestEmitRouterReminder_MissingTemplateKeepsTheGate(t *testing.T) {
+	t.Parallel()
+
+	disp, _ := dispatchCapture(Deps{Templates: templates.New(fstest.MapFS{})})
+	session := newSessionTracker(uniqueSessionID(t))
+	_ = disp.emitRouterReminder(session, "PreToolUse")
+	if session.TurnHas("router-reminder") {
+		t.Error("failed read claimed the turn gate, the reminder is lost for the turn")
+	}
 }

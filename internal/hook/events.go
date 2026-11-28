@@ -12,8 +12,10 @@ type Event struct {
 	Host    string
 	Matcher string
 	Mode    string
-	Timeout int
-	handle  handler
+	// ClaudeOnly marks an event whose trigger exists only on Claude Code (the Skill tool, an MCP server).
+	ClaudeOnly bool
+	Timeout    int
+	handle     handler
 }
 
 func plain(run plainRun) handler {
@@ -53,6 +55,10 @@ func toolEvents() []Event {
 		{
 			Host: "PostToolUse", Matcher: "Write|Edit|MultiEdit", Mode: "post-edit",
 			handle: plain((*Dispatcher).emitPostEdit),
+		},
+		{
+			Host: "PostToolUse", Matcher: "Skill", Mode: "post-skill", ClaudeOnly: true,
+			handle: plain((*Dispatcher).emitPostSkill),
 		},
 	}
 }

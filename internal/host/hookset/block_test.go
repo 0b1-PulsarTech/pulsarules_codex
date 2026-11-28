@@ -94,3 +94,53 @@ func TestRenderBlock_RendersEveryEvent(t *testing.T) {
 		})
 	}
 }
+
+func TestBuildBlock_SkipsUnwiredEvents(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		wire      func(hook.Event) (string, bool)
+		wantModes int
+	}{
+		{
+			"every event wired",
+			func(event hook.Event) (string, bool) { return event.Matcher, true },
+			len(hook.Events()),
+		},
+		{
+			"nothing wired",
+			func(hook.Event) (string, bool) { return "", false },
+			0,
+		},
+		{
+			"claude-only events dropped",
+			func(event hook.Event) (string, bool) { return event.Matcher, !event.ClaudeOnly },
+			len(hook.Events()) - claudeOnlyCount(),
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			block := BuildBlock(func(mode string) string { return mode }, testCase.wire)
+			total := 0
+			for _, groups := range block.Hooks {
+				total += len(groups)
+			}
+			if total != testCase.wantModes {
+				t.Errorf("wired groups = %d, want %d", total, testCase.wantModes)
+			}
+		})
+	}
+}
+
+func claudeOnlyCount() int {
+	count := 0
+	for _, event := range hook.Events() {
+		if event.ClaudeOnly {
+			count++
+		}
+	}
+	return count
+}

@@ -80,7 +80,7 @@ func (loc Location) scriptValues(listSeparator rune) hookset.ScriptValues {
 }
 
 func (loc Location) block() hookset.Block {
-	hooksBlock := hookset.BuildBlock(loc.command, matcher)
+	hooksBlock := hookset.BuildBlock(loc.command, wiring)
 	for event, groups := range hooksBlock.Hooks {
 		seconds := timeoutSeconds(event)
 		for _, group := range groups {
@@ -117,4 +117,12 @@ func matcher(event hook.Event) string {
 	default:
 		return editMatcher
 	}
+}
+
+func wiring(event hook.Event) (string, bool) {
+	// The Skill tool and the Tracker MCP server have no Codex counterpart, so those events stay out.
+	if event.ClaudeOnly {
+		return "", false
+	}
+	return matcher(event), true
 }

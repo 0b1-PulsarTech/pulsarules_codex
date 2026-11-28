@@ -17,6 +17,9 @@ func (disp *Dispatcher) emitPreEdit(session *sessionTracker, in hookPayload, hos
 	if !in.patchOp.PreEdit() || !disp.router.Routes(filePath) {
 		return nil
 	}
+	if err := disp.emitRouterReminder(session, host); err != nil {
+		return err
+	}
 	// Gate per file path, not per session: the failure this hook guards
 	// against recurs at each routed file's first write, so muting after file 1
 	// would leave files 2..N unguarded. A re-edit of the same file stays silent.

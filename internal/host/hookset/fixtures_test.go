@@ -16,7 +16,7 @@ func testBlock() Block {
 		func(mode string) string {
 			return `bash "$CLAUDE_PROJECT_DIR/.claude/hooks/skill-router-reminder.sh" ` + mode
 		},
-		func(event hook.Event) string { return event.Matcher },
+		func(event hook.Event) (string, bool) { return event.Matcher, true },
 	)
 }
 

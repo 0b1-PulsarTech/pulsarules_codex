@@ -65,5 +65,7 @@ func (loc Location) scriptValues(listSeparator rune) hookset.ScriptValues {
 }
 
 func (loc Location) block() hookset.Block {
-	return hookset.BuildBlock(loc.command, func(event hook.Event) string { return event.Matcher })
+	return hookset.BuildBlock(
+		loc.command, func(event hook.Event) (string, bool) { return event.Matcher, true },
+	)
 }

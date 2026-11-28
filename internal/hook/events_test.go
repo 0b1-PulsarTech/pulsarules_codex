@@ -62,7 +62,7 @@ func TestEvents_EveryRowDispatches(t *testing.T) {
 func assertRowOutput(t *testing.T, event Event, session *sessionTracker, output []byte) {
 	t.Helper()
 
-	silentModes := map[string]bool{"user-prompt": true}
+	silentModes := map[string]bool{"user-prompt": true, "post-skill": true}
 	switch {
 	case event.Mode == "session-end":
 		if !session.OncePerSession("probe") {
