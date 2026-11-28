@@ -90,6 +90,8 @@ func fenceLangs(id language.ID) []string {
 		return []string{"dart"}
 	case language.TypeScript:
 		return []string{"ts", "typescript"}
+	case language.JavaScript:
+		return []string{"js", "javascript"}
 	case language.Svelte:
 		return []string{"svelte", "ts", "typescript"}
 	}
