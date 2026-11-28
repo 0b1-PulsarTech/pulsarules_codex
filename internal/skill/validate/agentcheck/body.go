@@ -5,17 +5,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
 const contractRuleID = "subagent-contract"
-
-func sectionKeys() []string {
-	return []string{
-		"when", "catalog", "must", "recipe", "approved", "rejected",
-		"examples", "forbidden", "validation", "outputs",
-	}
-}
 
 func hostNames() []string {
 	return []string{
@@ -48,7 +42,7 @@ func agentCompositions(idx *knowledge.Index, agent knowledge.Subagent) []string 
 		}
 	}
 	for _, key := range agent.Sections {
-		if !slices.Contains(sectionKeys(), key) {
+		if !slices.Contains(render.SectionKeys(), key) {
 			report("lists section %q, which is not a canonical section", key)
 		}
 	}

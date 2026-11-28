@@ -2,6 +2,7 @@ package render
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -55,5 +56,22 @@ func TestMergeSources_UnknownComposition(t *testing.T) {
 				t.Fatalf("err = %v, want %q", err, testCase.want)
 			}
 		})
+	}
+}
+
+func TestSectionKeys_FollowCanonicalOrder(t *testing.T) {
+	t.Parallel()
+
+	want := []string{
+		"when", "catalog", "must", "recipe", "approved", "rejected",
+		"examples", "forbidden", "validation", "outputs",
+	}
+	if got := SectionKeys(); !slices.Equal(got, want) {
+		t.Fatalf("SectionKeys() = %v, want %v", got, want)
+	}
+	for pos, canonical := range canonicalSections() {
+		if SectionKeys()[pos] != canonical.Key {
+			t.Errorf("key %d = %q, canonical %q", pos, SectionKeys()[pos], canonical.Key)
+		}
 	}
 }

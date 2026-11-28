@@ -24,6 +24,14 @@ func canonicalSections() []sectionSpec {
 	}
 }
 
+func SectionKeys() []string {
+	keys := make([]string, 0, len(canonicalSections()))
+	for _, canonical := range canonicalSections() {
+		keys = append(keys, canonical.Key)
+	}
+	return keys
+}
+
 type contribution struct {
 	Name string
 	Body string
