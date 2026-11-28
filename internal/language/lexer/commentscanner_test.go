@@ -309,3 +309,37 @@ func TestCommentScanner_NestedBlock(t *testing.T) {
 		})
 	}
 }
+
+func TestPulsarulesMarker(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		body      string
+		wantToken string
+		wantOK    bool
+	}{
+		{"bare marker", "pulsarules:process-lifetime", "process-lifetime", true},
+		{"marker with a reason", " pulsarules:reference-seed why", "reference-seed why", true},
+		{"unknown name", "pulsarules:hello world", "", false},
+		{"known name with a glued suffix", "pulsarules:process-lifetimeX", "", false},
+		{"space after the colon", "pulsarules: x", "", false},
+		{"tab after the colon", "pulsarules:\tx", "", false},
+		{"no token", "pulsarules:", "", false},
+		{"not a marker", "note pulsarules:x", "", false},
+		{"empty", "", "", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			token, ok := PulsarulesMarker(testCase.body)
+			if token != testCase.wantToken || ok != testCase.wantOK {
+				t.Fatalf(
+					"PulsarulesMarker(%q) = (%q, %v), want (%q, %v)",
+					testCase.body, token, ok, testCase.wantToken, testCase.wantOK,
+				)
+			}
+		})
+	}
+}

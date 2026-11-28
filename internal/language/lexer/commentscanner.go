@@ -95,3 +95,26 @@ func blockEnd(rest string, block BlockDelim, opened int) (end, depth int) {
 	}
 	return end, depth
 }
+
+const (
+	MarkerProcessLifetime = "process-lifetime"
+	MarkerReferenceSeed   = "reference-seed"
+)
+
+func pulsarulesMarkerNames() []string {
+	return []string{MarkerProcessLifetime, MarkerReferenceSeed}
+}
+
+func PulsarulesMarker(body string) (string, bool) {
+	token, ok := strings.CutPrefix(strings.TrimSpace(body), "pulsarules:")
+	if !ok {
+		return "", false
+	}
+	for _, name := range pulsarulesMarkerNames() {
+		reason, found := strings.CutPrefix(token, name)
+		if found && (reason == "" || reason[0] == ' ' || reason[0] == '\t') {
+			return token, true
+		}
+	}
+	return "", false
+}

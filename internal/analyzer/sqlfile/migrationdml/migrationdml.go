@@ -5,6 +5,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
 const (
@@ -53,7 +54,7 @@ func (analyzer *Analyzer) checkFile(path, src string) []finding.Finding {
 				stmt.keyword,
 			),
 			"move the data change to a seed or backfill command, or mark a reference seed with "+
-				"`-- pulsarules:"+seedMarker+" <reason>`",
+				"`-- pulsarules:"+lexer.MarkerReferenceSeed+" <reason>`",
 		))
 	}
 	for _, mark := range scanned.markers {
@@ -62,8 +63,8 @@ func (analyzer *Analyzer) checkFile(path, src string) []finding.Finding {
 		}
 		findings = append(findings, analyzer.reporter.At(
 			path, mark.line,
-			"pulsarules:"+seedMarker+" marker needs a reason",
-			"write `-- pulsarules:"+seedMarker+" <why this data is reference data>`",
+			"pulsarules:"+lexer.MarkerReferenceSeed+" marker needs a reason",
+			"write `-- pulsarules:"+lexer.MarkerReferenceSeed+" <why this data is reference data>`",
 		))
 	}
 	return findings

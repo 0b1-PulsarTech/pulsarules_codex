@@ -6,14 +6,12 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
-const seedMarker = "reference-seed"
-
 func parseMarker(body string) (string, bool) {
 	token, ok := lexer.PulsarulesMarker(body)
 	if !ok {
 		return "", false
 	}
-	reason, ok := strings.CutPrefix(token, seedMarker)
+	reason, ok := strings.CutPrefix(token, lexer.MarkerReferenceSeed)
 	if !ok || (reason != "" && reason[0] != ' ' && reason[0] != '\t') {
 		return "", false
 	}

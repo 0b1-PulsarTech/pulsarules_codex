@@ -102,14 +102,6 @@ func isWordChar(char rune) bool {
 		char >= 'A' && char <= 'Z'
 }
 
-func PulsarulesMarker(body string) (string, bool) {
-	token, ok := strings.CutPrefix(strings.TrimSpace(body), "pulsarules:")
-	if !ok || token == "" || token[0] == ' ' || token[0] == '\t' {
-		return "", false
-	}
-	return token, true
-}
-
 type Dialect string
 
 const (

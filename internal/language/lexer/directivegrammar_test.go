@@ -127,7 +127,7 @@ func tsDirectiveCases() []dialectCase {
 	rows := []headerTestCase{
 		{name: "eslint", line: "// eslint-disable-next-line", want: true},
 		{name: "ts", line: "/** @ts-expect-error */", want: true},
-		{name: "pulsarules", line: "// pulsarules:x", want: true},
+		{name: "pulsarules", line: "// pulsarules:process-lifetime", want: true},
 		{name: "ignore", line: "// ignore: unused", want: true},
 		{name: "ignore for file", line: "// ignore_for_file: foo", want: true},
 		{name: "prettier", line: " * prettier-ignore", want: true},
@@ -157,38 +157,6 @@ func dialectRows(dialect Dialect, rows []headerTestCase) []dialectCase {
 		})
 	}
 	return cases
-}
-
-func TestPulsarulesMarker(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name      string
-		body      string
-		wantToken string
-		wantOK    bool
-	}{
-		{"bare marker", "pulsarules:process-lifetime", "process-lifetime", true},
-		{"marker with a reason", " pulsarules:x reason", "x reason", true},
-		{"space after the colon", "pulsarules: x", "", false},
-		{"tab after the colon", "pulsarules:\tx", "", false},
-		{"no token", "pulsarules:", "", false},
-		{"not a marker", "note pulsarules:x", "", false},
-		{"empty", "", "", false},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			token, ok := PulsarulesMarker(testCase.body)
-			if token != testCase.wantToken || ok != testCase.wantOK {
-				t.Fatalf(
-					"PulsarulesMarker(%q) = (%q, %v), want (%q, %v)",
-					testCase.body, token, ok, testCase.wantToken, testCase.wantOK,
-				)
-			}
-		})
-	}
 }
 
 func TestIsToolDirective(t *testing.T) {

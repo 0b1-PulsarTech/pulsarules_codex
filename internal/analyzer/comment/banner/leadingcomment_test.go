@@ -49,6 +49,11 @@ func goBasicCases() []languageCase {
 		},
 		{name: "go build tag only", file: "a.go", src: "//go:build x\n\npackage a\n"},
 		{
+			name: "go unknown marker word", file: "a.go",
+			src:  "// pulsarules:hello world\npackage a\n",
+			want: 1, line: 1, severity: goSev,
+		},
+		{
 			name: "go pulsarules marker on line 1",
 			file: "a.go",
 			src:  "//pulsarules:process-lifetime\npackage a\n",
@@ -332,6 +337,11 @@ func sqlCases() []languageCase {
 			severity: warn,
 		},
 		{name: "goose up", file: "a.sql", src: "-- +goose Up\nSELECT 1;\n"},
+		{
+			name: "sql unknown marker words", file: "a.sql",
+			src:  "-- pulsarules:this file does things\nSELECT 1;\n",
+			want: 1, line: 1, severity: warn,
+		},
 		{
 			name: "pulsarules marker on line 1",
 			file: "a.sql",
