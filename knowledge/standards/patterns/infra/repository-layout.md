@@ -32,6 +32,18 @@ Per dialect (`internal/infra/repositories/<dialect>/<feature>repo/`):
 ```go
 package thingrepo
 
+import (
+    "context"
+    "database/sql"
+
+    "example.test/acme/dbgen"
+    "example.test/acme/dberr"
+    "example.test/acme/entities"
+    "example.test/acme/ids"
+    "example.test/acme/mappers"
+    "example.test/acme/thing"
+)
+
 type Repo struct {
     queries *dbgen.Queries
     cvt     mappers.Converter

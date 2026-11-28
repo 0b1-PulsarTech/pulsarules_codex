@@ -31,7 +31,7 @@ dependencies:
 ```go
 package oldpkg
 
-import "path/to/newpkg"
+import "example.test/acme/newpkg"
 
 // Deprecated: use newpkg.NewName.
 type OldName = newpkg.NewName

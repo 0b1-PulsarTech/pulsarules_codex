@@ -156,12 +156,16 @@ Good:
 ```go
 // ports.go
 type Store interface{ Get(id string) (string, error) }
+```
 
+```go
 // errors.go
 import "errors"
 
 var ErrNotFound = errors.New("not found")
+```
 
+```go
 // models.go
 type GetRequest struct{ ID string }
 ```

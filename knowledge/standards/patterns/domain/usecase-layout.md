@@ -86,6 +86,9 @@ remy.RegisterConstructorArgs2(inj, remy.Factory[UseCase], New)
 
 ```go
 //go:generate mockgen -source=thing.go -destination=thing_mock_test.go -package=thing
+type Repository interface {
+    Insert(ctx context.Context, thing entities.Thing) (entities.Thing, error)
+}
 ```
 {{end}}
 
