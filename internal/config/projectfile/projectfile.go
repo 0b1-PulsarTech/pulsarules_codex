@@ -25,6 +25,7 @@ type File struct {
 	Preset           string                   `yaml:"preset"`
 	Layout           string                   `yaml:"layout"`
 	Policy           PolicyEntry              `yaml:"policy"`
+	MCP              MCPEntry                 `yaml:"mcp"`
 	IncludeGenerated *bool                    `yaml:"include_generated"`
 	SkipDirs         []string                 `yaml:"skip_dirs"`
 	Tests            []string                 `yaml:"tests"`

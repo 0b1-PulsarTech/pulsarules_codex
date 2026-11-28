@@ -107,6 +107,7 @@ func newTargetContext(
 	shared.IDs = ids
 	shared.RouterFilter = routerFilter
 	shared.NoMCP = cmd.noMCP
+	shared.TrackerMCP = trackerMCP(cfg)
 	shared.NoHooks = cmd.noHooks
 	shared.SettingsFile = cfg.settingsFile
 	shared.Languages = languages

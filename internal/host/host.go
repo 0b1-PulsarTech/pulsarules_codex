@@ -21,6 +21,7 @@ type Context struct {
 	IDs           []string
 	RouterFilter  []string
 	NoMCP         bool
+	TrackerMCP    bool
 	NoHooks       bool
 	SettingsFile  string
 	Languages     detect.Set

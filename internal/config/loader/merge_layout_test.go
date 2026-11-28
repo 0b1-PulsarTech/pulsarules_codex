@@ -24,5 +24,17 @@ func mergeLayoutCases() []mergeCase {
 				CommitGate: "every-commit", GeneratedCode: "ci", TagMove: "unconsumed",
 			}},
 		},
+		{
+			name:    "mcp: tracker on in the base stays on",
+			base:    "version: 1\nmcp: {tracker: true}\n",
+			private: "version: 1\n",
+			want:    projectfile.File{MCP: projectfile.MCPEntry{Tracker: true}},
+		},
+		{
+			name:    "mcp: tracker on in the private file turns it on",
+			base:    "version: 1\n",
+			private: "version: 1\nmcp: {tracker: true}\n",
+			want:    projectfile.File{MCP: projectfile.MCPEntry{Tracker: true}},
+		},
 	}
 }
