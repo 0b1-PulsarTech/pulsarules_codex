@@ -11,3 +11,7 @@ func (repo *goldenRepo) StreamBlobs([]string, int, func(string, []byte)) (vcs.Sk
 }
 
 func (repo *goldenRepo) RangeNote(string) string { return "" }
+
+func (repo *goldenRepo) RootSubjects() ([]string, error) { return nil, nil }
+
+func (repo *goldenRepo) IsShallow() (bool, error) { return false, nil }

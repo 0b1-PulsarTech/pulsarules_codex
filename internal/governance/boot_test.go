@@ -201,7 +201,7 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 				style,
 				arch,
 				fullTail[:1],
-				[]string{"commit-order", "history-leak"},
+				[]string{"commit-order", "history-leak", "root-commit"},
 				fullTail[1:],
 			),
 		},

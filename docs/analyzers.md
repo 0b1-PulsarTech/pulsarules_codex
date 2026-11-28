@@ -356,6 +356,7 @@ Analyzers in the history group.
 | `generated-in-git` | commit | `generated-in-git` | error |
 | `commit-order` | history | `commits` | info |
 | `history-leak` | history | `history-leak` | error |
+| `root-commit` | history | `root-commit` | error |
 
 | ID | Param | Default |
 | --- | --- | --- |
@@ -369,6 +370,7 @@ Analyzers in the history group.
 | `commit-order` | `automation` | `.github/workflows/**`, and at any depth `.claude/**`, `.codex/**`, `.opencode/**`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `opencode.json` |
 | `commit-order` | `range` | `@{upstream}..HEAD` |
 | `history-leak` | `private_terms` | none; whole words, read only from the user and private config layers |
+| `root-commit` | `root_subject` | none; idle until set, read only from the user and private config layers |
 
 - `generated-in-git`: idle while `generated_in_git` is true (the default). Under `policy.generated_code: ci` it is false,
   and one error names the staged files that carry a generated header or match a `generated` glob, because CI produces
@@ -422,6 +424,14 @@ Analyzers in the history group.
   upstream is a remote-tracking ref; with no such upstream it is `HEAD --not --remotes`, and with no
   remotes the whole history, with an info line naming the range used. Replace refs are ignored. An
   unreadable explicit range is an error finding.
+- `root-commit`: runs only in `--scope history`. Every root commit of the repository (not only
+  those in `--range`) must have exactly the `root_subject` as its subject; idle while it is unset. The
+  value is read only from the user config and the private file in the git common dir; neither a
+  tracked `.pulsarules.yaml` nor a `--config` file inside the work tree may set it, `enabled`,
+  `severity` or an override for this id. A wrongly typed value is a config error, and the configured
+  subject is never printed, nor is the actual one: the finding names no value. The commits a
+  shallow clone cuts off are not roots; when no true root is visible in a shallow clone an info
+  finding says so. An unreadable repository is an error finding.
 
 ### Tooling analyzers
 

@@ -38,6 +38,8 @@ type HistoryReader interface {
 		oids []string, maxBytes int, visit func(oid string, content []byte),
 	) (vcs.Skipped, error)
 	RangeNote(rng string) string
+	RootSubjects() ([]string, error)
+	IsShallow() (bool, error)
 }
 
 type Deps struct {
