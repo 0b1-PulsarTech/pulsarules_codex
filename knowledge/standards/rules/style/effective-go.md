@@ -100,6 +100,36 @@ newest stable the module pins (source repos use `go 1.27`).
     needed (`package-level-var`; policy: [[code-smells]]).
 {{end}}
 
+{{define "examples"}}
+Clause 2 - early returns, and a default assigned directly instead of an `else`.
+
+Bad:
+
+```go
+func label(count int) string {
+	var text string
+	if count == 1 {
+		text = "item"
+	} else {
+		text = "items"
+	}
+	return text
+}
+```
+
+Good:
+
+```go
+func label(count int) string {
+	text := "items"
+	if count == 1 {
+		text = "item"
+	}
+	return text
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - Hand-formatting code or bypassing the formatter.
 - Deep nesting where an early return flattens it; functions past ~80 lines without justification.
