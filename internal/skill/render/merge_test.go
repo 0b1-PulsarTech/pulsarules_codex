@@ -1,6 +1,11 @@
 package render
 
-import "testing"
+import (
+	"errors"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+)
 
 func TestMergeSections_CanonicalOrder(t *testing.T) {
 	t.Parallel()
@@ -24,5 +29,31 @@ func TestMergeSections_CanonicalOrder(t *testing.T) {
 	}
 	if merged[1].Heading != "Forbidden" || len(merged[1].Items) != 1 {
 		t.Errorf("second section = %+v, want Forbidden with 1 item", merged[1])
+	}
+}
+
+func TestMergeSources_UnknownComposition(t *testing.T) {
+	t.Parallel()
+
+	const wantPrefix = `unknown composition: subagent "agent" composes unknown `
+	testCases := []struct {
+		name     string
+		rules    []string
+		patterns []string
+		want     string
+	}{
+		{"rule", []string{"nope"}, nil, wantPrefix + `rule "nope"`},
+		{"pattern", nil, []string{"nope"}, wantPrefix + `pattern "nope"`},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := mergeSources(newBodyParser(), &knowledge.Index{}, composition{
+				owner: `subagent "agent"`, rules: testCase.rules, patterns: testCase.patterns,
+			})
+			if !errors.Is(err, ErrUnknownComposition) || err.Error() != testCase.want {
+				t.Fatalf("err = %v, want %q", err, testCase.want)
+			}
+		})
 	}
 }

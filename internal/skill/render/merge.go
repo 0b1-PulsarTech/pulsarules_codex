@@ -34,15 +34,30 @@ type mergedSection struct {
 	Items   []contribution
 }
 
-func mergeSources(
+type composition struct {
+	owner    string
+	rules    []string
+	patterns []string
+}
+
+func skillSources(
 	parser *bodyParser, idx *knowledge.Index, skill knowledge.Skill,
 ) ([]source, error) {
+	return mergeSources(parser, idx, composition{
+		owner: fmt.Sprintf("skill %q", skill.ID),
+		rules: skill.ComposeRules, patterns: skill.ComposePatterns,
+	})
+}
+
+func mergeSources(
+	parser *bodyParser, idx *knowledge.Index, from composition,
+) ([]source, error) {
 	var sources []source
-	for entry := range composed(idx, skill.ComposeRules, skill.ComposePatterns) {
+	for entry := range composed(idx, from.rules, from.patterns) {
 		if !entry.Found {
 			return nil, fmt.Errorf(
-				"%w: skill %q composes unknown %s %q",
-				ErrUnknownComposition, skill.ID, entry.Label, entry.ID,
+				"%w: %s composes unknown %s %q",
+				ErrUnknownComposition, from.owner, entry.Label, entry.ID,
 			)
 		}
 		sections, err := parser.sections(idx.Body(entry.Kind, entry.ID))

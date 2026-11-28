@@ -48,7 +48,7 @@ func (renderer *Renderer) renderSkill(
 		Sidecar:       sidecar,
 		Linters:       composedLinters(idx, skill),
 	}
-	sources, err := mergeSources(renderer.parser, idx, skill)
+	sources, err := skillSources(renderer.parser, idx, skill)
 	if err != nil {
 		return "", err
 	}
