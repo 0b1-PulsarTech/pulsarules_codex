@@ -7,6 +7,7 @@ tags:
     - architecture
 analyzers:
     - each-without-key
+    - effect-only-assign
 ---
 
 # Svelte 5 reactivity
