@@ -1,7 +1,7 @@
 ---
 id: agent-orchestration
 name: Agent orchestration
-description: Delegate to agents safely - a read-only planner scopes the slices before any fan-out, the main session orchestrates and integrates, implementation runs the staged loop (implement, review, fix, test) inside the cheap tier before it returns, scouts and reviewers are read-only, parallel writers get isolated worktrees, git-history operations are never delegated, and delegated results are verified before they land.
+description: Delegate to agents safely - a read-only planner scopes the slices before any fan-out, the main session orchestrates and integrates, implementation runs the staged loop (implement, review, fix, test) before it returns, with the cheap tier implementing and fixing and the strongest tier reviewing, scouts and reviewers are read-only, parallel writers get isolated worktrees, git-history operations on main or shared refs are never delegated, and delegated results are verified before they land.
 tags:
     - process
     - agents
@@ -29,13 +29,16 @@ Applies to: any task that fans work out to subagents or runs agents in parallel.
 3. Isolate parallel writers: give each concurrent writer its own git worktree (or run them
    sequentially), and verify the tree with `git status` and `git reflog` after any parallel phase.
 4. NEVER delegate a git-history operation (rebase, squash, fold, reorder, reset, cherry-pick,
-   force-push) - these stay in the main session under direct control (see `[[git-history]]`).
+   force-push) on main, a shared ref or a published ref - these stay in the main session under
+   direct control (see `[[git-history]]`). The one exception is an agent folding its OWN unpublished
+   commits on its OWN branch against the merge base it was given, never against a moving main, and
+   never with `--fixup` (use `rebase -i` with a sequence editor); it reports a fold map too.
 5. Give each subagent a return contract (the structured data you need back) and integrate the
    results yourself.
 6. Verify delegated work before acting on it: re-read the diff, run the build and tests, confirm
    findings against the code.
-7. Run the staged loop in the cheap model tier, with a separate agent per stage - implement,
-   review, fix, test. A fresh agent brings an empty context, so it neither inherits the previous
+7. Run the staged loop with a separate agent per stage - implement, review, fix, test; the cheap
+   tier implements, fixes and tests, and the strongest tier reviews (rule 16). A fresh agent brings an empty context, so it neither inherits the previous
    agent's blind spots nor re-reads its rationalisations; the stages are adversarial by design, the
    reviewer's job being to find what the implementer missed. Never let one agent review its own
    work. Only a converged result returns to the orchestrator.
@@ -61,8 +64,10 @@ Applies to: any task that fans work out to subagents or runs agents in parallel.
     why.
 14. Close each finished or looping shell and agent, and list the survivors with the reason each is
     still running. Progress is files changed, not agents spawned or messages sent.
-15. Stop a review loop after the first round that returns no High or Medium finding; Low findings go
-    to the backlog, not to another round.
+15. Stop a review loop after the first round that returns no High and no Medium finding; Low findings
+    go to the backlog, not to another round. High means data loss, security or a crash; Medium means
+    a real defect a user would hit; test-strength gaps and wording are Low. Cap the loop at 3 fix
+    rounds, then escalate to the owner.
 16. Pick the model tier by task kind: the cheap tier implements, fixes and tests; the strongest tier
     reviews, and takes UI work and audits.
 {{end}}
@@ -70,9 +75,9 @@ Applies to: any task that fans work out to subagents or runs agents in parallel.
 {{define "recipe"}}
 planner (fresh agent, read-only), whenever more than one agent will run:
 
-0. Planner: survey the work and return the slice plan - the slices, the files each owns, the base
-   commit, the per-slice return contract, and the ordering between slices. It writes nothing and
-   decides nothing; it reports. The orchestrator reads the plan, checks that the ownership lists are
+0. Planner (the planner agent): survey the work and return the slice plan - the slices, the files each owns, the base
+   commit, the per-slice return contract, and the ordering between slices. It writes nothing except
+   the plan file the brief names, and decides nothing; it reports. The orchestrator reads the plan, checks that the ownership lists are
    genuinely disjoint, and amends what it disagrees with before anything else starts.
 
 Then the staged loop, for each bounded slice:
@@ -80,18 +85,24 @@ Then the staged loop, for each bounded slice:
 1. Orchestrator: bound the slice from the plan, name the files the agent owns (disjoint from every
    other concurrent writer), and state the return contract - commits, per-task status, the test that
    proves each item, and the verbatim output of the verification commands.
-2. Implementer (fresh agent): implement the slice.
-3. Reviewer (fresh agent, read-only, told nothing of the implementer's reasoning): review the diff
-   against the loaded skills' validation checklists and return findings as data. Its brief says to
+2. Implementer (the implementer agent, fresh): implement the slice.
+3. Reviewer (the reviewer agent, fresh, read-only, told nothing of the implementer's reasoning; for a
+   structure and patterns review stage run the structure-reviewer and patterns-reviewer agents in
+   parallel as one stage): review the diff against the loaded skills' validation checklists and return findings as data. Its brief says to
    find what is wrong, not to confirm the work.
-4. Fixer (fresh agent): apply the review's findings. Tester (fresh agent): re-run the gates and
-   prove each fix with a test that fails without it. Repeat 3-4 with new agents each round until a
-   review round returns nothing; only then return.
+4. Fixer (the fixer agent): apply the review's findings. The re-reviewer agent (fresh) then checks
+   each finding as closed, open or regressed; a plan is reviewed by the reviewer and amended by the
+   plan-fixer agent; the strongest tier runs audits, and the reviewer and re-reviewer agents run in
+   the strongest tier. Tester (fresh agent): re-run the gates and prove each fix with a test that
+   fails without it. Repeat 3-4 with new agents until the first review round with no High and no
+   Medium; Lows go to the backlog. Cap the loop at 3 fix rounds, then escalate to the owner.
+   Say in the last brief that it is the last round. After it, the orchestrator may verify a tiny
+   fix against the reviewer's reproducer instead of running a full review.
 5. Orchestrator: audit independently - re-read the diff, re-run build, race tests, linters and the
    governance gate on the integrated tree, and confirm each claimed fix has a test that fails
    without it. Treat "tests pass" in a report as a claim to check, not a result.
-6. Orchestrator: integrate. Every git-history operation (cherry-pick, rebase, fold, reset) happens
-   here, never in the agent.
+6. Orchestrator: integrate. Every git-history operation (cherry-pick, rebase, fold, reset) on main
+   or a shared ref happens here; an agent folds only its own unpublished commits on its own branch.
 
 Fixture-green is not correct: an agent can pass build, vet, race tests, lint and its own fixtures and
 still be wrong against a real repository. End every brief with a proof run against real data,
@@ -99,12 +110,14 @@ reported verbatim.
 {{end}}
 
 {{define "forbidden"}}
-- Delegating any git-history rewrite to an agent.
+- Delegating a git-history rewrite of main, a shared ref or a published ref to an agent (an agent
+  may fold only its own unpublished commits on its own branch against the given merge base).
+
 - Running two write-capable agents against the same working tree concurrently.
 - Giving a scout or reviewer write tools.
 - Merging a subagent's output without re-reading the diff and running the build and tests.
 - Letting one agent review, fix, or test its own implementation - each stage gets a fresh agent.
-- Returning a first draft to the orchestrator before a review round came back empty.
+- Returning a first draft to the orchestrator before a review round came back with no High and no Medium.
 - Accepting an agent's "tests pass" as verification instead of re-running them on the integrated
   tree.
 - Delegating a slice without naming the files it owns, or letting two writers own the same file.
@@ -113,14 +126,14 @@ reported verbatim.
 - Giving the planner write tools, or treating its plan as an authorisation rather than a proposal.
 - Ending a turn with owner asks that were evaluated but neither done nor queued.
 - Leaving finished shells or agents running without listing them.
-- Another review round after one that returned no High or Medium finding.
+- Another review round after one that returned no High and no Medium finding, or beyond 3 fix rounds.
 {{end}}
 
 {{define "validation"}}
 - [ ] The main session kept the decisions and integration; only bounded work was delegated.
 - [ ] Every scout/reviewer was read-only.
 - [ ] Parallel writers had isolated worktrees; the tree was verified via `git status`/`git reflog`.
-- [ ] No git-history operation was delegated.
+- [ ] No git-history operation on a shared or published ref was delegated.
 - [ ] Delegated results were verified (diff re-read, build and tests run) before landing.
 - [ ] The staged loop ran with a separate fresh agent per stage; nobody reviewed their own work.
 - [ ] The orchestrator audited independently rather than trusting the agent's own report.

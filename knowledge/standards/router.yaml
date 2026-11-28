@@ -97,7 +97,7 @@ router:
       note: one question at a time; do not build before shared understanding
     - signal: Delegating to subagents / running agents in parallel
       skills: [ agent-orchestration, git-history ]
-      note: scouts read-only; isolate writers in worktrees; never delegate git ops
+      note: scouts read-only; isolate writers in worktrees; never delegate git ops on shared refs; the structure and patterns review is one stage run by two agents
     - signal: Reporting a task done / finishing a change
       skills: [ verification-before-done ]
     - signal: Writing or editing a .dart file

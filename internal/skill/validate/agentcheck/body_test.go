@@ -113,23 +113,20 @@ func TestSubagents_Body(t *testing.T) {
 func TestSubagents_ContractRule(t *testing.T) {
 	t.Parallel()
 
-	extra := map[string]string{
-		"rules/subagent-contract.md": "---\nid: subagent-contract\nname: C\n---\n\n> C.\n",
-	}
 	testCases := []struct {
 		name        string
 		extra       string
 		wantProblem string
 	}{
 		{"composes the contract", "compose_rules: [subagent-contract]\n", ""},
-		{"missing the contract", "compose_rules: [naming]\n", "subagent-contract"},
+		{"missing the contract", "compose_rules: [naming]\n", "does not compose"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			spec := validAgent()
-			spec.extra = testCase.extra
-			assertSingleProblem(t, Subagents, agentIndexWith(t, extra, spec), testCase.wantProblem)
+			spec.extra, spec.noContract = testCase.extra, true
+			assertSingleProblem(t, Subagents, agentIndex(t, spec), testCase.wantProblem)
 		})
 	}
 }

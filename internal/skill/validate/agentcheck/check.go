@@ -19,6 +19,11 @@ func Subagents(idx *knowledge.Index) []string {
 		problems = append(problems, agentCompositions(idx, agent)...)
 		problems = append(problems, agentBody(idx, agent)...)
 	}
+	if len(idx.Subagents) > 0 && !idx.RuleExists(contractRuleID) {
+		problems = append(problems, fmt.Sprintf(
+			"subagents exist but rule %q is missing (renamed?)", contractRuleID,
+		))
+	}
 	if total > maxTotalDescriptions {
 		problems = append(problems, fmt.Sprintf(
 			"subagent descriptions total %d chars, over the %d budget", total, maxTotalDescriptions,

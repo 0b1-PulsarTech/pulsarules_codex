@@ -4,6 +4,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -13,6 +14,7 @@ import (
 
 type agentSpec struct {
 	stem, id, name, description, tier, access, extra, body string
+	noContract                                             bool
 }
 
 func validAgent() agentSpec {
@@ -36,7 +38,18 @@ func (spec agentSpec) doc() string {
 			front.WriteString(pair[0] + ": " + pair[1] + "\n")
 		}
 	}
-	return "---\n" + front.String() + spec.extra + "---\n\n" + spec.body
+	return "---\n" + front.String() + spec.withContract() + "---\n\n" + spec.body
+}
+
+func (spec agentSpec) withContract() string {
+	if spec.noContract {
+		return spec.extra
+	}
+	const key = "compose_rules: ["
+	if strings.Contains(spec.extra, key) {
+		return strings.Replace(spec.extra, key, key+"subagent-contract, ", 1)
+	}
+	return "compose_rules: [subagent-contract]\n" + spec.extra
 }
 
 func agentIndex(tb testing.TB, specs ...agentSpec) *knowledge.Index {
@@ -52,12 +65,18 @@ func agentIndexWith(tb testing.TB, extra map[string]string, specs ...agentSpec) 
 	files := map[string]string{
 		"skills.yaml": "skills:\n  - id: project-router\n    name: R\n    description: d\n" +
 			"  - id: s1\n    name: S\n    description: d\n",
-		"rules/naming.md":          "---\nid: naming\nname: Naming\n---\n\n> Names.\n",
-		"rules/review-findings.md": "---\nid: review-findings\nname: RF\n---\n\n> RF.\n",
-		"patterns/pat.md":          "---\nid: pat\nname: Pat\n---\n\n> Pat.\n",
-		"workflows/README.md":      "# w\n",
+		"rules/naming.md":            "---\nid: naming\nname: Naming\n---\n\n> Names.\n",
+		"rules/review-findings.md":   "---\nid: review-findings\nname: RF\n---\n\n> RF.\n",
+		"rules/subagent-contract.md": "---\nid: subagent-contract\nname: C\n---\n\n> C.\n",
+		"patterns/pat.md":            "---\nid: pat\nname: Pat\n---\n\n> Pat.\n",
+		"workflows/README.md":        "# w\n",
 	}
 	maps.Copy(files, extra)
+	for name, content := range extra {
+		if content == "" {
+			delete(files, name)
+		}
+	}
 	for _, spec := range specs {
 		files["subagents/"+spec.stem+".md"] = spec.doc()
 	}
@@ -80,6 +99,38 @@ func TestSubagents_EmbeddedIsClean(t *testing.T) {
 
 	if problems := Subagents(embeddedIndex(t)); len(problems) != 0 {
 		t.Errorf("embedded subagents should be clean, got %v", problems)
+	}
+}
+
+func TestSubagents_ContractRuleMissing(t *testing.T) {
+	t.Parallel()
+
+	const want = `rule "subagent-contract" is missing`
+	testCases := []struct {
+		name   string
+		agents []agentSpec
+		remove bool
+		want   bool
+	}{
+		{"agents present, rule absent", []agentSpec{validAgent()}, true, true},
+		{"agents present, rule present", []agentSpec{validAgent()}, false, false},
+		{"no agents, rule absent", nil, true, false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			extra := map[string]string{}
+			if testCase.remove {
+				extra["rules/subagent-contract.md"] = ""
+			}
+			problems := Subagents(agentIndexWith(t, extra, testCase.agents...))
+			got := slices.ContainsFunc(problems, func(problem string) bool {
+				return strings.Contains(problem, want)
+			})
+			if got != testCase.want {
+				t.Errorf("missing-rule problem = %v, want %v (%v)", got, testCase.want, problems)
+			}
+		})
 	}
 }
 
