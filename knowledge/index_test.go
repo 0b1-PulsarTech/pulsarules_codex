@@ -115,3 +115,15 @@ func TestFits(t *testing.T) {
 		})
 	}
 }
+
+func overlayIndex(tb testing.TB, files map[string]string) *Index {
+	tb.Helper()
+
+	dir := tb.TempDir()
+	writeFiles(tb, dir, files)
+	loaded, err := LoadOverlay(dir)
+	if err != nil {
+		tb.Fatalf("LoadOverlay: %v", err)
+	}
+	return loaded.Index
+}

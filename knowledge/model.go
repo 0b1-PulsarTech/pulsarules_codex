@@ -118,6 +118,10 @@ type RouterBaseline struct {
 	Conditional []RouterBaselineEntry `yaml:"conditional"`
 }
 
+func (baseline RouterBaseline) hasEntries() bool {
+	return len(baseline.Always)+len(baseline.CommitLast)+len(baseline.Conditional) > 0
+}
+
 type RouterDispatchRow struct {
 	Signal string   `yaml:"signal"`
 	Skills []string `yaml:"skills"`
