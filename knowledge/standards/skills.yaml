@@ -750,3 +750,17 @@ skills:
       - svelte
     compose_rules:
       - l10n-svelte
+  - id: svelte5-reactivity
+    name: Svelte 5 reactivity
+    description: Svelte 5 runes used for what each is for - $derived computes, $effect only touches the outside world, $state.raw holds server-sized data replaced whole, keyed each with stable ids, expensive derivations split from fast-changing inputs, and per-item UI rendered only when opened.
+    triggers:
+      - writing or editing a script with $state, $derived, $effect or $props
+      - rendering a list with an each block
+      - a component that keeps a local editable copy of a prop
+      - a screen that slows down while typing or after a server update
+    always_load: false
+    order: 64
+    languages:
+      - svelte
+    compose_rules:
+      - svelte5-reactivity
