@@ -187,11 +187,13 @@ func userModule() remy.Module {
     )
 }
 
-// In bootstrap, one call registers the whole feature. Registration runs inside
-// the void DoInjections above, and a bad wire-up is boot-fatal, so it panics
+// In bootstrap, one call registers the whole feature. registerDomain calls this
+// inside the void DoInjections above, and a bad wire-up is boot-fatal, so it panics
 // rather than returning - same as the composition root's other failures.
-if err := remy.RegisterModule(inj, userModule()); err != nil {
-    panic(fmt.Errorf("register user module: %w", err))
+func registerUser(inj remy.Injector) {
+    if err := remy.RegisterModule(inj, userModule()); err != nil {
+        panic(fmt.Errorf("register user module: %w", err))
+    }
 }
 ```
 

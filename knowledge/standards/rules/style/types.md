@@ -65,6 +65,43 @@ Applies to: type declarations and interface design.
     outright, however well it reads as a method.
 {{end}}
 
+{{define "examples"}}
+Clauses 1 to 3 - a named struct at the boundary, a small consumer-declared port, accept interfaces
+and return concrete types.
+
+Bad:
+
+```go
+type Port interface {
+	Get(id string) (map[string]any, error)
+	Put(id string, data map[string]any) error
+	Delete(id string) error
+	List() ([]map[string]any, error)
+}
+
+func NewStore() Port { return nil }
+```
+
+Good:
+
+```go
+type ThingID string
+
+type Thing struct {
+	ID   ThingID
+	Name string
+}
+
+type Store interface {
+	Get(id ThingID) (Thing, error)
+}
+
+type Service struct{ store Store }
+
+func NewService(store Store) *Service { return &Service{store: store} }
+```
+{{end}}
+
 {{define "forbidden"}}
 - `map[string]any` crossing a package boundary.
 - Fat interfaces exported from the implementor.

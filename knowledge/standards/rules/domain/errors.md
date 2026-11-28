@@ -58,6 +58,42 @@ Applies to: any function that returns an error. Canonical reference: a domain-er
    `err.Error()` flows into the log line, and high-cardinality text destroys log grouping.
 {{end}}
 
+{{define "examples"}}
+Clauses 1 to 4 - `(T, error)` last, a verb-led `%w` wrap, a sentinel compared with `errors.Is`.
+
+Bad:
+
+```go
+func Get(id string) (*Thing, error) {
+	thing, err := load(id)
+	if err != nil && err.Error() == "not found" {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("error while loading: %v", err)
+	}
+	return thing, nil
+}
+```
+
+Good:
+
+```go
+var ErrNotFound = errors.New("not found")
+
+func Get(id string) (Thing, error) {
+	thing, err := load(id)
+	if errors.Is(err, ErrNotFound) {
+		return Thing{}, apperr.NotFound("thing", id)
+	}
+	if err != nil {
+		return Thing{}, fmt.Errorf("get thing: %w", err)
+	}
+	return thing, nil
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - `(nil, nil)`-style soft failures instead of an error.
 - `panic` in libraries; `recover()` to mask bugs. The only sanctioned `recover()` sites are a

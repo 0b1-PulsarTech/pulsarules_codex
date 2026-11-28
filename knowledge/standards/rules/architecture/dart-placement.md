@@ -57,6 +57,32 @@ language-neutral invariants; see [[code-placement-go]], [[code-placement-monorep
    the violation [[dependency-rule]] forbids in the abstract.
 {{end}}
 
+{{define "examples"}}
+Clause 2 - one public barrel at `lib/<name>.dart`; everything else under `lib/src/`, never reached
+through another package's `src` path.
+
+Bad:
+
+```dart
+import 'package:billing/src/invoice/invoice.dart';
+```
+
+Good:
+
+```dart
+// packages/billing/lib/billing.dart
+library;
+
+export 'src/invoice/invoice.dart' show Invoice;
+export 'src/invoice/invoice_repository.dart' show InvoiceRepository;
+```
+
+```dart
+// packages/web/lib/src/checkout/checkout_page.dart
+import 'package:billing/billing.dart';
+```
+{{end}}
+
 {{define "forbidden"}}
 - A package with no exported public symbols, forcing every consumer to import `lib/src/...` directly.
 - A cross-package dependency pinned as a pub.dev version range instead of a relative `path:`.

@@ -40,6 +40,36 @@ binder.
    `conf.Providers[].Code`); no `switch driver` inside a repository's `di.go`.
 {{end}}
 
+{{define "examples"}}
+Clauses 1, 3 and 4 - a typed `Config` instead of `os.Getenv` outside the config package, and the
+secret zeroed after it is registered.
+
+Bad:
+
+```go
+func newMailer() *Mailer {
+	return &Mailer{Token: os.Getenv("MAILER_TOKEN")}
+}
+```
+
+Good:
+
+```go
+type Config struct {
+	Mailer MailerConfig
+}
+
+type MailerConfig struct {
+	Token string
+}
+
+func registerMailer(inj remy.Injector, conf *Config) {
+	remy.RegisterInstance(inj, NewMailer(conf.Mailer.Token))
+	conf.Mailer.Token = ""
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - `os.Getenv` outside the config package.
 - Mutating `Config` after boot.

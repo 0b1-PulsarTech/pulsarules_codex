@@ -53,6 +53,14 @@ constructor. The type lives in `internal/transport/rest/thinghandler/thinghandle
 ```go
 package thinghandler
 
+import (
+    "context"
+    "net/http"
+
+    "example.test/acme/thing"
+    "example.test/acme/web"
+)
+
 type Handlers struct {
     newSvc func(ctx context.Context) (thing.Service, error)
     perms  thing.Perms

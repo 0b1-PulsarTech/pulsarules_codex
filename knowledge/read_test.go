@@ -350,3 +350,32 @@ func TestIndexMerge_Dispatch(t *testing.T) {
 		t.Errorf("dispatch rows = %d, want %d", len(base.Router.Dispatch), rows+1)
 	}
 }
+
+func TestReadIndex_BodyOffset(t *testing.T) {
+	t.Parallel()
+
+	standards := fstest.MapFS{
+		"skills.yaml": {
+			Data: []byte("skills:\n  - id: real\n    name: Real\n    order: 1\n"),
+		},
+		"rules/one.md": {
+			Data: []byte("---\nid: one\nname: One\ndescription: d\n---\n\nbody\n"),
+		},
+		"patterns/README.md":  {Data: []byte("# patterns\n")},
+		"workflows/README.md": {Data: []byte("# workflows\n")},
+		"skills/real.md": {
+			Data: []byte("---\nid: real\nname: Real\n---\n## Mandatory workflow\n"),
+		},
+	}
+
+	idx, err := readIndex(standards, kindsRequired)
+	if err != nil {
+		t.Fatalf("readIndex: %v", err)
+	}
+	if got := idx.BodyOffset(KindRule, "one"); got != 5 {
+		t.Errorf("BodyOffset = %d, want 5 lines of frontmatter", got)
+	}
+	if got := idx.BodyOffset(KindRule, "missing"); got != 0 {
+		t.Errorf("BodyOffset of an unknown id = %d, want 0", got)
+	}
+}

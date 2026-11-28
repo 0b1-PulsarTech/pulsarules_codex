@@ -45,6 +45,46 @@ Applies to: any outbound HTTP call.
    are CGO-free and do not require it.
 {{end}}
 
+{{define "examples"}}
+Clauses 1 to 4 - one gateway with a per-request timeout; the client does not retry.
+
+Bad:
+
+```go
+var client = &http.Client{}
+
+func fetch(url string) (*http.Response, error) {
+	return http.Get(url)
+}
+```
+
+Good:
+
+```go
+type Request struct {
+	Method  string
+	URL     string
+	Headers map[string]string
+	Body    []byte
+	Timeout time.Duration
+}
+
+type Client interface {
+	Do(ctx context.Context, request Request) (Response, error)
+}
+
+func (gateway Gateway) Do(ctx context.Context, request Request) (Response, error) {
+	ctx, cancel := context.WithTimeout(ctx, cmp.Or(request.Timeout, defaultTimeout))
+	defer cancel()
+	httpReq, err := http.NewRequestWithContext(ctx, request.Method, request.URL, bytes.NewReader(request.Body))
+	if err != nil {
+		return Response{}, fmt.Errorf("build request: %w", err)
+	}
+	return gateway.send(httpReq)
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - `http.DefaultClient`; `http.Get`.
 - A package-level `var client = &http.Client{...}`; the gateway holds its client as a

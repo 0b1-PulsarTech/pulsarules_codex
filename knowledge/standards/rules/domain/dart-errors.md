@@ -56,6 +56,43 @@ this rule governs how that value reaches the caller, not what it is.
    [[dart-style]] - this rule changes delivery (returned, not thrown), never the type itself.
 {{end}}
 
+{{define "examples"}}
+Clauses 1 to 3 - a result record with the error last, and the caller checks the error before it
+reads the value.
+
+Bad:
+
+```dart
+Future<User> loadUser(String id) async {
+  final row = await store.find(id);
+  if (row == null) {
+    throw StateError('user $id missing');
+  }
+  return User.fromRow(row);
+}
+```
+
+Good:
+
+```dart
+Future<(User?, DomainError?)> loadUser(String id) async {
+  final row = await store.find(id);
+  if (row == null) {
+    return (null, NotFound('user', id));
+  }
+  return (User.fromRow(row), null);
+}
+
+Future<String> greeting(String id) async {
+  final result = await loadUser(id);
+  if (result.$2 case final error?) {
+    return 'unknown (${error.code})';
+  }
+  return 'hello ${result.$1!.name}';
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - `throw`ing a `DomainError` (or any recoverable failure) instead of returning it in the record.
 - A result record with both the value and the error non-null, or both null.

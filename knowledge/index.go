@@ -26,6 +26,7 @@ type Index struct {
 	references catalog.Catalog[Reference]
 	bodies     map[string]string
 	summaries  map[string]string
+	offsets    map[string]int
 }
 
 func NewIndex(skills []Skill) (*Index, error) {
@@ -92,6 +93,8 @@ func (idx *Index) publish() {
 }
 
 func (idx *Index) Body(kind Kind, id string) string { return idx.bodies[kind.key(id)] }
+
+func (idx *Index) BodyOffset(kind Kind, id string) int { return idx.offsets[kind.key(id)] }
 
 func (idx *Index) Summary(kind Kind, id string) string { return idx.summaries[kind.key(id)] }
 

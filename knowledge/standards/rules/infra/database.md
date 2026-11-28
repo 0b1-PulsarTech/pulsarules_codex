@@ -80,6 +80,42 @@ Applies to: persistence. Canonical reference stack: `entgo.io/ent`, `atlasgo.io`
     command, not a migration.
 {{end}}
 
+{{define "examples"}}
+Clause 1 - an ent schema with fields and the shared mixins, and no tenant column when the
+tenant is resolved by connection.
+
+```go
+package schema
+
+import (
+	"entgo.io/ent"
+	"entgo.io/ent/schema/field"
+)
+
+type Thing struct{ ent.Schema }
+
+func (Thing) Mixin() []ent.Mixin {
+	return []ent.Mixin{UUIDMixin{}, TimestampMixin{}, SoftDeleteMixin{}}
+}
+
+func (Thing) Fields() []ent.Field {
+	return []ent.Field{field.String("name").NotEmpty()}
+}
+```
+
+Clauses 5 and 7 - the repository calls the generated query; nothing hand-writes SQL.
+
+```go
+func (repo Repo) Get(ctx context.Context, id ids.HexID) (entities.Thing, error) {
+	row, err := repo.queries.GetThing(ctx, id)
+	if err != nil {
+		return entities.Thing{}, dberr.WrapSQLError(err, "thing", id.String())
+	}
+	return repo.cvt.ToEntity(row), nil
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - A `tenant_id` column/mixin or `WHERE tenant_id = ?` on new tables (when isolation is
   connection-level).

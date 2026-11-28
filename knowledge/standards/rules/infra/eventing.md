@@ -55,6 +55,59 @@ Applies to: any side effect that leaves a use-case boundary.
 9. Data erasure/DSAR runs as relay jobs, not inline; erasure records a `data.erased` event.
 {{end}}
 
+{{define "examples"}}
+Clauses 1 and 2 - the event is inserted in the same transaction as the write, with a deterministic
+idempotency key.
+
+Bad:
+
+```go
+func (usecase Create) Execute(ctx context.Context, input Input) error {
+	if err := usecase.repo.Insert(ctx, input); err != nil {
+		return err
+	}
+	go usecase.webhook.Post(input)
+	return nil
+}
+```
+
+Good:
+
+```go
+type thingCreated struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+func (usecase Create) Execute(ctx context.Context, input Input) (err error) {
+	tx, err := usecase.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin: %w", err)
+	}
+	defer func() { err = finish(tx, err) }()
+	if err = usecase.repo.InsertTx(ctx, tx, input); err != nil {
+		return fmt.Errorf("insert thing: %w", err)
+	}
+	payload, err := json.Marshal(thingCreated{ID: input.ID, Name: input.Name})
+	if err != nil {
+		return fmt.Errorf("encode payload: %w", err)
+	}
+	event := outbox.Event{
+		TenantID:       input.TenantID,
+		Type:           "thing.created",
+		AggregateID:    input.ID,
+		Payload:        payload,
+		IdempotencyKey: "thing.created:" + input.ID,
+		OccurredAt:     input.OccurredAt,
+	}
+	if err = usecase.outbox.InsertTx(ctx, tx, event); err != nil {
+		return fmt.Errorf("insert outbox event: %w", err)
+	}
+	return nil
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - Publishing an event outside the transaction, or a fire-and-forget goroutine to "publish later".
 - Calling an external webhook / another app directly from a use case or handler.

@@ -67,8 +67,9 @@ func TestMain(m *testing.M) {
 func withTestServer(engine *apptest.Engine) (apptest.Runner, error) {
     inj := remy.NewInjector(remy.Config{DuckTypeElements: true})
     remy.RegisterInstance(inj, engine.DB())
-    bootstrap.DoInjections(inj, appconf.Config{...})
-    return apptest.NewHTTPRunner(engine.DB(), bootstrap.NewWebServer(...)), nil
+    conf := testConfig() // a test config: local secrets, no external endpoints
+    bootstrap.DoInjections(inj, conf)
+    return apptest.NewHTTPRunner(engine.DB(), bootstrap.NewWebServer(conf, inj)), nil
 }
 
 func TestCreateLead_E2E(t *testing.T) {

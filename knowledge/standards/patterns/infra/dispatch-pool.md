@@ -76,13 +76,17 @@ func (pool *Pool[Work]) Run(ctx context.Context) error {
     return fmt.Errorf("dispatch: run stopped: %w", ctx.Err())
 }
 
-// drain: Pull batches until a short batch; ctx-guarded send is the backpressure + cancel point.
-for _, item := range items {
-    select {
-    case queues[pool.shard(pool.handler.Key(item))] <- item:
-    case <-ctx.Done():
-        return
+// enqueue, called by drain for each Pull batch: the ctx-guarded send is the backpressure + cancel
+// point, and the error stops drain from pulling again.
+func (pool *Pool[Work]) enqueue(ctx context.Context, queues []chan Work, items []Work) error {
+    for _, item := range items {
+        select {
+        case queues[pool.shard(pool.handler.Key(item))] <- item:
+        case <-ctx.Done():
+            return ctx.Err()
+        }
     }
+    return nil
 }
 ```
 

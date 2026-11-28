@@ -78,6 +78,31 @@ Applies to: spotting and clearing structural debt. This rule is the trigger list
    for the same shape - naming, error wrapping, guard-clause style - so the diff reads as one hand.
 {{end}}
 
+{{define "examples"}}
+Clauses 2 and 4 - a package-level var becomes a constructor-built field, and primitive obsession
+becomes a domain type.
+
+Bad:
+
+```go
+var cache = map[string]string{}
+
+func lookup(userID string) string { return cache[userID] }
+```
+
+Good:
+
+```go
+type UserID string
+
+type Directory struct{ names map[UserID]string }
+
+func NewDirectory() *Directory { return &Directory{names: map[UserID]string{}} }
+
+func (directory *Directory) Lookup(id UserID) string { return directory.names[id] }
+```
+{{end}}
+
 {{define "forbidden"}}
 - Suppressing a smell's linter with `//nolint` instead of refactoring.
 - Layering new behavior on top of a known smell instead of clearing it first.

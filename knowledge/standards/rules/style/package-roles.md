@@ -57,6 +57,32 @@ Every caller reads the role at the call site (`userserv.New`, `usererrs.ErrNotFo
 controller never shares a name with the use case it imports.
 {{end}}
 
+{{define "examples"}}
+Clauses 1 and 3 - a role suffix; a `fake` prefix.
+
+Bad:
+
+```go
+package helpers
+
+func Do() {}
+```
+
+Good:
+
+```go
+package authserv
+
+type Service struct{}
+```
+
+```go
+package fakemeta
+
+type Meta struct{}
+```
+{{end}}
+
 {{define "forbidden"}}
 - A `uc` prefix on a use-case package.
 - A controller sharing its use case's package name.

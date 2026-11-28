@@ -27,6 +27,8 @@ func Validate(idx *knowledge.Index, extra ...Check) Result {
 		emojiThemeShortcodes,
 		nonCanonicalSections,
 		patternExamples,
+		exampleParses,
+		codeShapedRuleExamples,
 		agentcheck.Subagents,
 	}
 	var result Result

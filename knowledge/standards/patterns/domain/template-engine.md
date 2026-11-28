@@ -78,7 +78,7 @@ compiled := tplate.CompileToPositional(body, defs)
 Hidden variables resolved separately, never inlined:
 
 ```go
-hidden, err := engine.RetrieveHiddenVariables(ctx, []tplate.HiddenVariable{{"{{"}}Name: "tracking_id", ...}})
+hidden, err := engine.RetrieveHiddenVariables(ctx, []tplate.HiddenVariable{{"{{"}}Name: "tracking_id"}})
 ```
 {{end}}
 

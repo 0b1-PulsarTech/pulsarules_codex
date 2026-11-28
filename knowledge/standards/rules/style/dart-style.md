@@ -58,6 +58,53 @@ Applies to: every `.dart` file in a project where Dart is the authorial language
    class covers `_app.tsx`, `[slug].tsx`, `__init__.py` and `Package.swift`.
 {{end}}
 
+{{define "examples"}}
+Clauses 1 and 3 - `Object?` with one cast at the boundary, an immutable value type with a `const`
+constructor (the Bad also shows clause 2's misordered imports).
+
+Bad:
+
+```dart
+import 'package:acme/money.dart';
+import 'dart:convert';
+
+dynamic parse(String raw) => jsonDecode(raw);
+
+class Price {
+  Price(this.cents);
+  int cents;
+}
+```
+
+Good:
+
+```dart
+import 'package:meta/meta.dart';
+
+sealed class DomainError {
+  const DomainError();
+}
+
+final class InvalidPrice extends DomainError {
+  const InvalidPrice();
+}
+
+@immutable
+final class Price {
+  const Price(this.cents);
+
+  final int cents;
+}
+
+(Price?, DomainError?) parsePrice(Object? json) {
+  if (json case {'cents': final int cents}) {
+    return (Price(cents), null);
+  }
+  return (null, const InvalidPrice());
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - `dynamic` anywhere in application code, including a generic type argument. Where an external
   package's own public API leaves no other spelling for a type argument, the call site is isolated in

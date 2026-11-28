@@ -41,6 +41,25 @@ Applies to: function and method bodies, helper/abstraction/dependency decisions,
    review. Never `//nolint:unused`/`//nolint:unparam` to keep a symbol nothing calls.
 {{end}}
 
+{{define "examples"}}
+Clause 3 - delete the dead symbol; an `unused` suppression only keeps code nothing calls.
+
+Bad:
+
+```go
+//nolint:unused
+func legacyFormat(value string) string { return strings.ToUpper(value) }
+
+func Format(value string, unusedFlag bool) string { return strings.TrimSpace(value) }
+```
+
+Good:
+
+```go
+func Format(value string) string { return strings.TrimSpace(value) }
+```
+{{end}}
+
 {{define "forbidden"}}
 - Patching a shared symbol's call sites one by one instead of running `go_symbol_references` and
   fixing the shared definition once.

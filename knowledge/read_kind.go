@@ -26,27 +26,25 @@ func loadKinds(standards fs.FS, idx *Index, presence kindPresence) error {
 	}{
 		{KindRule, func(fsys fs.FS) error {
 			return readKind(fsys, KindRule, kindSink[Rule]{
-				byID: &idx.rules, optional: optional,
-				bodies: idx.bodies, summaries: idx.summaries, idOf: ruleID,
+				byID: &idx.rules, optional: optional, withPath: ruleWithPath,
+				store: idx, idOf: ruleID,
 			})
 		}},
 		{KindPattern, func(fsys fs.FS) error {
 			return readKind(fsys, KindPattern, kindSink[Pattern]{
-				byID: &idx.patterns, optional: optional,
-				bodies: idx.bodies, summaries: idx.summaries, idOf: patternID,
+				byID: &idx.patterns, optional: optional, store: idx, idOf: patternID,
 			})
 		}},
 		{KindWorkflow, func(fsys fs.FS) error {
 			return readKind(fsys, KindWorkflow, kindSink[Workflow]{
-				byID: &idx.workflows, optional: optional,
-				bodies: idx.bodies, summaries: idx.summaries, idOf: workflowID,
+				byID: &idx.workflows, optional: optional, store: idx, idOf: workflowID,
 			})
 		}},
 		{KindSubagent, func(fsys fs.FS) error {
 			// Always optional: a tree or fixture without agents is valid.
 			return readKind(fsys, KindSubagent, kindSink[Subagent]{
 				byID: &idx.subagents, optional: true, strict: true, withPath: subagentWithPath,
-				bodies: idx.bodies, summaries: idx.summaries, idOf: subagentID,
+				store: idx, idOf: subagentID,
 			})
 		}},
 	}
@@ -69,13 +67,12 @@ func subagentWithPath(agent Subagent, path string) Subagent {
 }
 
 type kindSink[Item any] struct {
-	byID      *catalog.Catalog[Item]
-	bodies    map[string]string
-	summaries map[string]string
-	idOf      func(Item) string
-	optional  bool
-	strict    bool
-	withPath  func(Item, string) Item
+	byID     *catalog.Catalog[Item]
+	store    *Index
+	idOf     func(Item) string
+	optional bool
+	strict   bool
+	withPath func(Item, string) Item
 }
 
 func readKind[Item any](standards fs.FS, kind Kind, sink kindSink[Item]) error {
@@ -88,10 +85,11 @@ func readKind[Item any](standards fs.FS, kind Kind, sink kindSink[Item]) error {
 		return pathsErr
 	}
 	for _, path := range paths {
-		item, body, err := readItemWith[Item](standards, path, sink.decoder())
+		parsed, err := readItemWith[Item](standards, path, sink.decoder())
 		if err != nil {
 			return err
 		}
+		item := parsed.item
 		if sink.withPath != nil {
 			item = sink.withPath(item, path)
 		}
@@ -103,8 +101,8 @@ func readKind[Item any](standards fs.FS, kind Kind, sink kindSink[Item]) error {
 			return fmt.Errorf("duplicate %s id %q", kind, id)
 		}
 		key := kind.key(id)
-		sink.bodies[key] = body
-		sink.summaries[key] = firstBlockquote(body)
+		sink.store.bodies[key], sink.store.offsets[key] = parsed.body, parsed.lines
+		sink.store.summaries[key] = firstBlockquote(parsed.body)
 	}
 	return nil
 }
@@ -116,27 +114,31 @@ func (sink kindSink[Item]) decoder() func([]byte, any) error {
 	return safeyaml.Unmarshal
 }
 
-func readItem[Item any](standards fs.FS, path string) (Item, string, error) {
-	return readItemWith[Item](standards, path, safeyaml.Unmarshal)
+type parsedItem[Item any] struct {
+	item  Item
+	body  string
+	lines int
 }
 
 func readItemWith[Item any](
 	standards fs.FS, path string, decode func([]byte, any) error,
-) (Item, string, error) {
+) (parsedItem[Item], error) {
 	var item Item
 
 	raw, err := fs.ReadFile(standards, path)
 	if err != nil {
-		return item, "", fmt.Errorf("read %q: %w", path, err)
+		return parsedItem[Item]{}, fmt.Errorf("read %q: %w", path, err)
 	}
 	meta, body, err := splitFrontmatter(raw)
 	if err != nil {
-		return item, "", fmt.Errorf("frontmatter %q: %w", path, err)
+		return parsedItem[Item]{}, fmt.Errorf("frontmatter %q: %w", path, err)
 	}
 	if err = decode(meta, &item); err != nil {
-		return item, "", fmt.Errorf("parse %q: %w", path, err)
+		return parsedItem[Item]{}, fmt.Errorf("parse %q: %w", path, err)
 	}
-	return item, body, nil
+	// The body starts after the frontmatter; reports use file-relative lines.
+	lines := strings.Count(string(raw), "\n") - strings.Count(body, "\n")
+	return parsedItem[Item]{item: item, body: body, lines: lines}, nil
 }
 
 func markdownPaths(fsys fs.FS, dir string) ([]string, error) {
