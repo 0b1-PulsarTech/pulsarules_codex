@@ -2,6 +2,7 @@ package install
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -241,6 +242,44 @@ func TestInstallPostTargets_GlobalSkipNote(t *testing.T) {
 					got,
 					testCase.wantNote,
 				)
+			}
+		})
+	}
+}
+
+//nolint:paralleltest // captureStreams swaps os.Stdout and os.Stderr.
+func TestExcludeInstalled(t *testing.T) {
+	testCases := []struct {
+		name       string
+		broken     bool
+		wantStdout string
+		wantStderr string
+	}{
+		{name: "writes and notes", wantStdout: "excluded agent files from git"},
+		{name: "failure only warns", broken: true, wantStderr: "warning: git exclude: read "},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			dir := t.TempDir()
+			initCmd := exec.CommandContext(t.Context(), "git", "-C", dir, "init", "-q")
+			if out, err := initCmd.CombinedOutput(); err != nil {
+				t.Fatalf("git init: %v\n%s", err, out)
+			}
+			if testCase.broken {
+				path := filepath.Join(dir, ".git", "info", "exclude")
+				if err := os.Remove(path); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.MkdirAll(path, 0o750); err != nil {
+					t.Fatal(err)
+				}
+			}
+			stdout, stderr := captureStreams(t, func() {
+				excludeInstalled(&Command{target: []string{"cursor"}}, installConfig{absBase: dir})
+			})
+			if !strings.Contains(stdout, testCase.wantStdout) ||
+				!strings.Contains(stderr, testCase.wantStderr) {
+				t.Errorf("stdout = %q, stderr = %q", stdout, stderr)
 			}
 		})
 	}

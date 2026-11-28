@@ -89,6 +89,8 @@ Params, in the order each analyzer declares them:
 | `cli-exit-code` | `paths` | `cmd/**` |
 | `history-narration` | `extensions` | every source extension |
 | `branch-name` | `extra_types` | none |
+| `agent-tooling-files` | `paths` | none; extra globs counted as AI tooling |
+| `agent-tooling-files` | `allow` | none; globs of tracked paths to accept |
 | `golangci-lint` | `config_path` | golangci-lint's own lookup |
 | `complexity` | `max_complexity` | 15 |
 | `complexity` | `max_func_lines` | 80 |
@@ -302,6 +304,10 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
 - `branch-name`: a checked-out branch without a type prefix (`<type>/<description>`, a
   Conventional Commit type or a gitflow line). `main`, `master` and `develop` are exempt.
   `extra_types` adds prefixes; the `pre-push` hook can bake them with `--branch-extra-types`.
+- `agent-tooling-files`: a tracked path under `.claude/`, `.codex/`, `.opencode/`, `.agents/` or `.cursor/` (or a file
+  named like one), or named `CLAUDE.md`, `AGENTS.md`, `.mcp.json` or `opencode.json`, in any case. It lists the git index, so the default
+  skip dirs do not hide `.claude/`, and `AGENTS.md.tmpl` does not match. `allow` globs accept a
+  path and are case-sensitive, although detection is not; `paths` globs add more (for example `.github/copilot-instructions.md`, `GEMINI.md`). It reports every tracked match, not only the staged ones.
 
 ## Architecture and delegation
 
@@ -425,6 +431,7 @@ Analyzers in the repo group.
 
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
+| `agent-tooling-files` | commit | `agent-tooling-files` | error |
 
 ### Layout analyzers
 

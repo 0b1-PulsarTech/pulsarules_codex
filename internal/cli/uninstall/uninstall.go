@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/gitexclude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
@@ -56,6 +57,13 @@ func uninstallProjectWide(absBase string) []error {
 	}
 	if langErr := removeLanguageConfig(absBase); langErr != nil {
 		errs = append(errs, langErr)
+	}
+	note, excludeErr := gitexclude.Remove(absBase)
+	if excludeErr != nil {
+		errs = append(errs, excludeErr)
+	}
+	if note != "" {
+		_, _ = fmt.Println(note)
 	}
 	return errs
 }

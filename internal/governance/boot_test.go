@@ -84,13 +84,13 @@ func groupIDs() (arch, commitTail, fullTail []string) {
 	return []string{"arch-boundary", "import-cycle"},
 		[]string{
 			"commit-size", "go-mod-version", "nolint-reason",
-			"grpc-unknown-code", "migration-dml",
+			"grpc-unknown-code", "migration-dml", "agent-tooling-files",
 			"top-level-dirs", "cli-exit-code",
 			"forbidden-import", "assertion-position",
 		},
 		[]string{
 			"commit-size", "go-mod-version", "nolint-reason", "go-mod-sibling-replace",
-			"grpc-unknown-code", "migration-dml",
+			"grpc-unknown-code", "migration-dml", "agent-tooling-files",
 			"top-level-dirs",
 			"cli-exit-code",
 			"forbidden-import", "file-role", "assertion-position",

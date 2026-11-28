@@ -115,6 +115,7 @@ multi-language variants.
 
 | Rule                                         | Topic                                                       |
 |----------------------------------------------|-------------------------------------------------------------|
+| [agent-tooling-files.md](process/agent-tooling-files.md) | AI tooling files are never committed                  |
 | [code-smells.md](process/code-smells.md)     | Smell catalog + Go-linter remedies                          |
 | [commits.md](process/commits.md)             | Emoji-prefixed Conventional Commits                         |
 | [testing.md](process/testing.md)             | Colocated table-driven tests; real-DB integration tests     |

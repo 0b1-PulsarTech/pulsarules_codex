@@ -1,0 +1,45 @@
+---
+id: agent-tooling-files
+name: Agent tooling files
+description: AI and agent tooling files are never committed to a repository; a project may allowlist its own templates and fixtures.
+tags:
+    - git
+    - agents
+analyzers:
+    - agent-tooling-files
+---
+
+# Agent tooling files
+
+> Per-developer AI tooling stays out of the repository: `.claude/`, `.codex/`, `.opencode/`,
+> `.agents/`, `.cursor/`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json` and `opencode.json` are excluded locally, never committed.
+
+Applies to: every repository that is not itself shipping such files as its product.
+
+{{define "when"}}
+- Staging or committing a file under an agent tooling directory.
+- Setting up a new repository or a new checkout.
+- A project ships agent file templates or test fixtures that must stay tracked.
+{{end}}
+
+{{define "must"}}
+1. Keep `.claude/`, `.codex/`, `.opencode/`, `.agents/`, `.cursor/`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json` and
+   `opencode.json` untracked; list them in `.git/info/exclude`, not in a committed `.gitignore`.
+2. Match is by path segment or base name, case-insensitively, so a template such as `AGENTS.md.tmpl` is not an
+   agent file.
+3. A project that must track such a path allowlists it in `.pulsarules.yaml` through the
+   `agent-tooling-files` analyzer's `allow` globs, scoped as narrowly as the templates or fixtures
+   it covers. The `paths` param adds further globs to forbid, for example
+   `.github/copilot-instructions.md` or `GEMINI.md`, which are not forbidden by default.
+{{end}}
+
+{{define "forbidden"}}
+- Committing an agent tooling file without an allowlist entry.
+- Allowlisting a whole tooling directory to silence the check instead of the specific templates.
+  The analyzer cannot detect this; only review catches an `allow` such as `.claude/**`.
+{{end}}
+
+{{define "validation"}}
+- [ ] No tracked path matches an agent tooling name outside the project's allowlist.
+- [ ] Every allow glob names a template or fixture location, not a developer's own setup.
+{{end}}
