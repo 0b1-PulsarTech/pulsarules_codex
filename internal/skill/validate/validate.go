@@ -23,6 +23,7 @@ func Validate(idx *knowledge.Index, extra ...Check) Result {
 		routerSkillIDs,
 		emojiThemeShortcodes,
 		nonCanonicalSections,
+		patternExamples,
 	}
 	var result Result
 	for _, step := range pipeline {

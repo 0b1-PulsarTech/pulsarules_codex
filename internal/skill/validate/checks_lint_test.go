@@ -1,8 +1,6 @@
 package validate
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -50,29 +48,8 @@ func TestNonCanonicalSections_Fixture(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := t.TempDir()
-			standards := filepath.Join(root, "knowledge", "standards")
-			for _, dir := range []string{"rules", "patterns", "workflows"} {
-				if err := os.MkdirAll(filepath.Join(standards, dir), 0o755); err != nil {
-					t.Fatalf("mkdir %s: %v", dir, err)
-				}
-			}
-			writeFixtureFile(t,
-				filepath.Join(standards, string(testCase.kind), "fixture.md"),
-				"---\nid: fixture\nname: Fixture\ndescription: d\n---\n\n"+
-					"# Fixture\n\n"+testCase.body+"\n")
-			writeFixtureFile(t, filepath.Join(standards, "skills.yaml"),
-				"skills:\n  - id: s\n    name: S\n    description: d\n")
-			idx, _, err := knowledge.Load(root)
-			if err != nil {
-				t.Fatalf("Load: %v", err)
-			}
-			var problems []string
-			for _, problem := range Validate(idx).Errors {
-				if strings.Contains(problem, string(testCase.kind)+` "fixture"`) {
-					problems = append(problems, problem)
-				}
-			}
+			idx := newFixtureIndex(t, testCase.kind, testCase.body)
+			problems := nonCanonicalSections(idx)
 			if testCase.want == "" {
 				if len(problems) != 0 {
 					t.Errorf("problems = %v, want none", problems)

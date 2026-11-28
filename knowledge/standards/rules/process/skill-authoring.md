@@ -39,9 +39,15 @@ Applies to: adding or editing any skill, rule, pattern, or workflow in this repo
    clause, every Markdown file ends with a trailing newline.
 6. Validate and generate: run `pulsarules_cli validate` (integrity + clauselint) and `generate`, then
    spot-check the rendered skill and its mirror for every target.
-7. Back any objective rule with an analyzer under `internal/analyzer/**`, registered in
+7. Every pattern carries at least one closed, language-tagged fenced code example with content;
+   `validate` fails a pattern without one (`patternExamples`: a bare or `text` fence, an empty or
+   unclosed block, or a fence inside a comment does not count).
+8. Back any objective rule with an analyzer under `internal/analyzer/**`, registered in
    `internal/governance/registry/table.go` and gated in `internal/config` - a rule with no analyzer is a
    suggestion, not a guardrail.
+
+A code-shaped rule clause SHOULD show a bad/good pair whose good example compiles; no analyzer checks
+this yet, so it is an author duty.
 {{end}}
 
 {{define "forbidden"}}
@@ -56,5 +62,8 @@ Applies to: adding or editing any skill, rule, pattern, or workflow in this repo
 - [ ] Body has `id`/`name` frontmatter, no H1; a `skills.yaml` entry exists.
 - [ ] Normative clauses live in composed rules/patterns using only canonical section keys.
 - [ ] Router wired if the skill dispatches; `validate` and `generate` pass; mirrors spot-checked.
+- [ ] `validate` passes the `patternExamples` check: every pattern has a closed, tagged fenced example.
+- [ ] Author check, not enforced: a code-shaped clause should show a bad/good pair, and the good one
+  should compile.
 - [ ] Any objective rule is backed by a registered analyzer.
 {{end}}
