@@ -26,6 +26,9 @@ router:
     - signal: New deployable app/service
       skills: [ app-bootstrap, code-placement, integration-tests ]
       note: plus the feature skills for the area
+    - signal: New single-service Go repo / Taskfile and depguard gates
+      skills: [ go-service-layout, code-placement, build ]
+      note: instead of the monorepo layouts; combine with the New deployable app/service row
     - signal: Wiring main() / bootstrap/ / DI registration
       skills: [ app-bootstrap ]
       note: + security for config

@@ -17,8 +17,8 @@ analyzers:
 
 > A single Go module laid out as `cmd/` + `internal/` + `pkg/` + `build/`: a deployable binary lives
 > under `cmd/<binary>/` with `main.go` plus its own `internal/`; a reusable library lives under
-> `pkg/`, exposing a public API with the rest under `internal/`. This is the Go concrete instantiation
-> of [[code-placement]]'s language-neutral invariants.
+> `pkg/`, exposing a public API with the rest under `internal/`. This is the Go concrete
+> instantiation of [[code-placement]]'s language-neutral invariants.
 
 Applies to: a single-module Go project (one root `go.mod`). Composes with [[code-placement]] and
 [[dependency-rule-go]].
@@ -31,18 +31,22 @@ Applies to: a single-module Go project (one root `go.mod`). Composes with [[code
 {{end}}
 
 {{define "must"}}
-1. New code goes only in `cmd/`, `internal/`, `pkg/`, or `build/`. No new top-level dirs.
-2. A deployable binary lives under `cmd/<binary>/`, with `main.go` plus its own `internal/` - this is
-   the entry point [[code-placement]] requires kept separate from library code. A reusable module
-   lives under `pkg/`, exposing a public API with the rest under `internal/`; it never starts servers
-   or runs migrations (see [[code-placement]]).
+1. New code goes only in the base top-level set - `cmd/`, `internal/`, `pkg/`, `build/`, `tools/`,
+   `docs/` - plus the set the active layout adds. No other new top-level dirs.
+2. A deployable binary lives under `cmd/<binary>/`, with `main.go` plus its own `internal/` (unless
+   the active layout fixes the tree)
+   - this is the entry point [[code-placement]] requires kept separate from library code. A reusable
+   module lives under `pkg/`, exposing a public API with the rest under `internal/`; it never starts
+   servers or runs migrations (see [[code-placement]]).
 3. `build/` holds Dockerfiles, entrypoints, and init scripts - never schema, migrations, or codegen.
    `tools/` (Taskfile, linter config, codegen), where present, is never a runtime dependency.
-4. Schema authoring, migrations, and query files live under `build/{entschema,migrations}/`;
-   generated query code lands in the infra package.
-5. App internal layout: `internal/bootstrap/`,
+4. Schema authoring, migrations, and query files live under `build/{entschema,migrations}/` unless
+   the active layout places them elsewhere; never in both. Generated
+   query code lands in the infra package.
+5. Unless the active layout fixes the tree, the app internal layout is: `internal/bootstrap/`,
    `internal/domain/{entities,usecases/<feature>/,interop/}`,
-   `internal/infra/repositories/<dbms>/<feature>repo/`, `internal/transport/{rest,grpc}/<feature>*/`.
+   `internal/infra/repositories/<dbms>/<feature>repo/`,
+   `internal/transport/{rest,grpc}/<feature>*/`.
    Name each `<feature>` for its business capability (see [[code-placement]]), never a framework or
    technical layer.
 6. Repositories export nothing beyond their constructor; non-API code stays under `internal/`, which
@@ -56,15 +60,17 @@ Applies to: a single-module Go project (one root `go.mod`). Composes with [[code
 {{end}}
 
 {{define "forbidden"}}
-- A new top-level directory outside `cmd/`, `internal/`, `pkg/`, `build/`.
+- A new top-level directory outside the base set and the active layout's set.
 - `cmd/a` importing `cmd/b`; `pkg/` importing `cmd/`.
 - Exported API in a module root that should be under `internal/`.
-- Schema, migrations, or codegen placed in `build/` instead of `build/{entschema,migrations}/`.
+- Schema, migrations, or codegen placed outside the layout's schema location
+  (`build/{entschema,migrations}/` by default).
 - Domain/infra/transport code placed outside the standard `internal/` app layout.
 {{end}}
 
 {{define "validation"}}
-- [ ] New file/package lives under `cmd/`, `internal/`, `pkg/`, or `build/`.
+- [ ] New file/package lives under the base set (`cmd/`, `internal/`, `pkg/`, `build/`, `tools/`,
+  `docs/`) or the active layout's set.
 - [ ] No binary importing another binary; no `pkg/` importing `cmd/`.
 - [ ] Non-API code is under `internal/`.
 - [ ] Domain/infra/transport placed per the standard app layout, capability-named.

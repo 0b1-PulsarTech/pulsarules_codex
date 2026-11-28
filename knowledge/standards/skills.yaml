@@ -226,6 +226,20 @@ skills:
       - dependency-injection
     compose_patterns:
       - external-provider
+  - id: go-service-layout
+    name: Go service layout
+    description: Repository layout and gates for a single-service Go repo - thin cmd, internal/{bootstrap,domain,infra,transport}, database/ with atlas+sqlc, pkg/ public client, tools/ module with golangci and depguard from the first commit, Taskfile default/ci gates with gen:verify, layered tests, commit sizing. Use when bootstrapping a new service repo, adding a top-level directory, wiring lint or Taskfile, or deciding where a package goes in such a repo.
+    triggers:
+      - bootstrapping a new single-service Go repository
+      - adding a top-level directory or a package under internal/
+      - wiring golangci, depguard, the Taskfile or codegen gates
+      - deciding where a package goes in a single-deployable service
+    always_load: false
+    order: 80
+    languages:
+      - go
+    compose_rules:
+      - code-placement-go-service
   - id: go-style
     name: Go style
     description: Baseline Go style - formatting, identifier/package/file naming, three-group imports, named structs over map[string]any, consumer-declared small interfaces. Use when writing or editing any Go file.
