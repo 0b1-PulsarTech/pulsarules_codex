@@ -59,7 +59,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			))
 		}
 	}
-	return findings
+	return append(findings, gitignoreFindings(ctx, tracked, allow)...)
 }
 
 func Describe() pass.Descriptor {

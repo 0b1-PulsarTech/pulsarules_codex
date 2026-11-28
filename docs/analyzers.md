@@ -308,6 +308,11 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
   named like one), or named `CLAUDE.md`, `AGENTS.md`, `.mcp.json` or `opencode.json`, in any case. It lists the git index, so the default
   skip dirs do not hide `.claude/`, and `AGENTS.md.tmpl` does not match. `allow` globs accept a
   path and are case-sensitive, although detection is not; `paths` globs add more (for example `.github/copilot-instructions.md`, `GEMINI.md`). It reports every tracked match, not only the staged ones.
+  The `agent-tooling-files/gitignore` sub-id (warning, same `allow` globs matched on the `.gitignore` path) flags a tracked
+  `.gitignore` at any depth with a line one of whose path segments (after stripping `/`, `**` and `*`) is one of the
+  agent names above, in any case, so `.claude/settings.local.json` and `.claude*` count; those belong in
+  `.git/info/exclude`. `pulsarules install` writes every one of them there except `CLAUDE.md`. `.pulsarules*` files are
+  meant to be committed and are not checked.
 
 ## Architecture and delegation
 
