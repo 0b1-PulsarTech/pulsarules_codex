@@ -14,6 +14,7 @@ type Host string
 
 const (
 	HostClaude   Host = "claude"
+	HostCodex    Host = "codex"
 	HostOpencode Host = "opencode"
 )
 
@@ -27,6 +28,7 @@ type renderFunc func(agent knowledge.Subagent, body string) (File, error)
 func renderers() map[Host]renderFunc {
 	return map[Host]renderFunc{
 		HostClaude:   renderClaude,
+		HostCodex:    renderCodex,
 		HostOpencode: renderOpencode,
 	}
 }

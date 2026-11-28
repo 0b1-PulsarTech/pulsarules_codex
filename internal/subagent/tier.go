@@ -17,3 +17,15 @@ func claudeModel(tier knowledge.SubagentTier) (string, error) {
 	}
 	return model, nil
 }
+
+func codexEffort(tier knowledge.SubagentTier) (string, error) {
+	effort, ok := map[knowledge.SubagentTier]string{
+		knowledge.TierFast:     "low",
+		knowledge.TierStandard: "medium",
+		knowledge.TierDeep:     "high",
+	}[tier]
+	if !ok {
+		return "", fmt.Errorf("%w: %q", ErrUnknownTier, tier)
+	}
+	return effort, nil
+}

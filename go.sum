@@ -1,3 +1,5 @@
+github.com/BurntSushi/toml v1.6.0 h1:dRaEfpa2VI55EwlIW72hMRHdWouJeRF7TPYhI+AUQjk=
+github.com/BurntSushi/toml v1.6.0/go.mod h1:ukJfTF/6rtPPRCnwkur4qwRxa8vTRFBF0uk2lLoLwho=
 github.com/Zzzen/typescript-go v0.0.2-0.20251116002939-712898d9674b h1:NOJZwYY90G5AgYvJj5ilSHvcYlcSUfVoUNxccrgPw4o=
 github.com/Zzzen/typescript-go v0.0.2-0.20251116002939-712898d9674b/go.mod h1:A20JsDi/3aJlerbTtxdVpxId/+94fS0xCcL9Vg6kdn8=
 github.com/creack/pty v1.1.9/go.mod h1:oKZEueFk5CKHvIhNR5MUki03XCEU+Q6VDXinZuGJ33E=
