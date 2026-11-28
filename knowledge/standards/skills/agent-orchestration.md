@@ -14,4 +14,5 @@ first in view, and the collision shows up only after two agents have edited the 
 
 The rules - plan before fanning out, orchestrate-and-integrate, read-only scouts, worktree isolation
 verified via `git reflog`, never delegate a git-history op (see `git-history`), verify delegated
-results before they land - are the composed agent-orchestration rule.
+results before they land, queue every owner ask, close and list shells and agents, stop reviews at
+no High or Medium, tier the model by task kind - are the composed agent-orchestration rule.
