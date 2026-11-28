@@ -387,3 +387,27 @@ Analyzers in the clones group.
 
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
+| `cross-package-clone` | changed | `code-smells` | info |
+| `type-name-collision` | changed | `naming` | warning |
+
+| Analyzer | Param | Default |
+| --- | --- | --- |
+| `cross-package-clone` | `min_packages` | 3 (0 turns it off; 1 or a negative value is a config finding) |
+| `cross-package-clone` | `min_statements` | 4 (below 1 is a config finding) |
+| `cross-package-clone` | `allow` | none |
+| `type-name-collision` | `allow` | none |
+| `type-name-collision` | `min_packages` | 3 (0 turns it off; 1 or a negative value is a config finding) |
+| `type-name-collision` | `suffixes` | `Request Response Query Result Row Item Entry` |
+
+- `cross-package-clone`: a func or method body, hashed with identifiers and literals kept and
+  comments dropped, found in `min_packages` or more packages. Test and generated files, vendor
+  paths, `Error()`, `String()`, `main` and `init` are skipped. Only top-level statements and
+  control-flow bodies count toward `min_statements`; case clauses, empty statements and func
+  literal bodies do not. Every copy is its own finding, anchored at its own position; the other
+  sites are listed in the suggestion.
+- `type-name-collision`: an exported type named a qualifier plus one of `suffixes`, declared in
+  `min_packages` or more packages. A bare role name never qualifies, and a type alias
+  (`type X = Y`) is not a declaration. Every declaration is its own finding.
+- `allow` on both analyzers is an exact name match: there are no globs, and a name is exempt in
+  every package. An empty `suffixes` or `allow` list falls back to the defaults rather than
+  disabling the check; use `min_packages: 0` to turn the analyzer off.

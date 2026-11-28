@@ -1,0 +1,69 @@
+package clone
+
+import (
+	"cmp"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+)
+
+const (
+	ID                = "cross-package-clone"
+	paramMinPackages  = "min_packages"
+	paramMinStatement = "min_statements"
+	paramAllow        = "allow"
+)
+
+type Analyzer struct {
+	reporter finding.Reporter
+}
+
+func NewAnalyzer() *Analyzer {
+	return &Analyzer{reporter: finding.NewReporter(ID, finding.SeverityInfo, finding.CatArch)}
+}
+
+func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
+	if ctx.ProjectDir == "" || ctx.Sources == nil {
+		return nil
+	}
+	config, problems := analyzer.settings(ctx.Params(ID))
+	if len(problems) > 0 {
+		return problems
+	}
+	if config.minPackages == 0 {
+		return nil
+	}
+
+	var findings []finding.Finding
+	for _, group := range collect(ctx, config.minStatements, config.allowed) {
+		if len(group.packages()) < config.minPackages {
+			continue
+		}
+		for _, found := range group.sites {
+			findings = append(findings, analyzer.reporter.At(
+				found.file, found.line,
+				fmt.Sprintf("func %s is copied across packages", found.name),
+				"move the helper into one shared package and import it; other sites: "+
+					strings.Join(group.others(found), ", "),
+			))
+		}
+	}
+	slices.SortFunc(findings, func(left, right finding.Finding) int {
+		return cmp.Or(
+			strings.Compare(left.File, right.File), cmp.Compare(left.Line, right.Line),
+			strings.Compare(left.Message, right.Message),
+		)
+	})
+	return findings
+}
+
+func Describe() pass.Descriptor {
+	return pass.Descriptor{
+		ID:     ID,
+		Rule:   "code-smells",
+		Params: []string{paramMinPackages, paramMinStatement, paramAllow},
+	}
+}
