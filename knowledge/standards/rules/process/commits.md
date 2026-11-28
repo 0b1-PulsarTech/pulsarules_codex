@@ -42,8 +42,8 @@ Applies to: every commit in every project.
    area takes that area's emoji. Keep an area recognisable through a family rather than one fixed
    mascot, in specificity order: {{ emojiAnchors }}.
 5. No emoji may repeat within five commits. The hook blocks it, and rotating inside an area's family
-   is how you keep both variety and recognisability. Root commit is `:ghost:`, merges are
-   `:volcano:`; both are exempt.
+   is how you keep both variety and recognisability. The root commit is exactly
+   `:ghost: Initial Commit`, merges are `:volcano:`; both are exempt.
 6. Use a type from: feat, fix, chore, refactor, docs, test, perf, build, ci, style, revert. Add a
    scope (the module/feature) when it sharpens the message.
 7. One logical change per commit. Do not mix a refactor with a feature.

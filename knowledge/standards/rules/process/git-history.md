@@ -55,6 +55,12 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
    <pre-rewrite-snapshot> HEAD` is empty - the rewrite only moved commit boundaries, no content
    changed - or it equals exactly the intended new edits and nothing else. An unexpected non-empty
    diff means content was lost or misplaced; fix it before moving on.
+7. A consumed tag never moves: once anything has built, released or pinned to a tag, it names that
+   commit for good, and a rewrite leaves it where it is. A repository whose per-repository
+   settings allow it may move a tag nobody has consumed, and only with the owner's confirmation.
+8. Before a rewrite is published, run `governance --scope history --range <base>..HEAD`: it judges
+   every commit in the range for size and generated code (`commit-size`) and flags automation or
+   agent files committed before the code that follows (`commit-order`).
 {{end}}
 
 {{define "recipe"}}
@@ -76,6 +82,7 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
 {{define "forbidden"}}
 - Rewriting or force-pushing a pushed/shared branch (`main`) without explicit human consent.
 - Deleting backup refs before integration is confirmed.
+- Moving a tag that has been consumed, or any tag without the owner's confirmation.
 - A rebase that changes the final tree unintentionally (always verify the invariant).
 - A standalone commit that only "fixes up" a file to the form it should have had at creation.
 - Delegating any part of a history rewrite to a subagent (see `[[agent-orchestration]]`) - rebase,
@@ -90,6 +97,7 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
 - [ ] Each `:open_file_folder:` move shows only renames (`git show --name-status`); new code is separate
   commits.
 - [ ] Full sweep green on the final HEAD (build + lint + tests).
+- [ ] No consumed tag moved; `governance --scope history --range` reports nothing unexplained.
 - [ ] Every commit that does not build declares `[wip]`; the series ends unmarked and green.
 - [ ] Every rewritten message linted; no `(cherry picked from commit ...)` line survives.
 {{end}}
