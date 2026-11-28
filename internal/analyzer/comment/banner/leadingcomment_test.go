@@ -49,6 +49,11 @@ func goBasicCases() []languageCase {
 		},
 		{name: "go build tag only", file: "a.go", src: "//go:build x\n\npackage a\n"},
 		{
+			name: "go pulsarules marker on line 1",
+			file: "a.go",
+			src:  "//pulsarules:process-lifetime\npackage a\n",
+		},
+		{
 			name:     "go comment after build tag",
 			file:     "a.go",
 			src:      "//go:build x\n\n// Package a docs\npackage a\n",
@@ -327,6 +332,11 @@ func sqlCases() []languageCase {
 			severity: warn,
 		},
 		{name: "goose up", file: "a.sql", src: "-- +goose Up\nSELECT 1;\n"},
+		{
+			name: "pulsarules marker on line 1",
+			file: "a.sql",
+			src:  "-- pulsarules:reference-seed why\nINSERT INTO t VALUES (1);\n",
+		},
 		{name: "sqlc query doc", file: "a.sql", src: "-- name: X :one\n-- doc line\nSELECT 1;\n"},
 		{
 			name:     "hand comment above sqlc annotation",

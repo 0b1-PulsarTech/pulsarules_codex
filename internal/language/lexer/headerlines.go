@@ -46,7 +46,7 @@ func isDirectiveHeaderLine(line string) bool {
 	trimmed := strings.TrimSpace(line)
 	return IsContentStartLine(trimmed) || hasAnyPrefix(trimmed, directiveHeaderPrefixes()) ||
 		isNolintDirective(trimmed) || isGlobalDirective(trimmed) ||
-		isDartFormatDirective(trimmed) || isAtlasDirective(trimmed)
+		isDartFormatDirective(trimmed) || isAtlasDirective(trimmed) || isPulsarulesMarker(trimmed)
 }
 
 func IsMachineReadCommentLine(line string) bool {
@@ -142,6 +142,9 @@ func sqlcBody(trimmed string) (string, bool) {
 
 func isPulsarulesMarker(trimmed string) bool {
 	body, ok := strings.CutPrefix(trimmed, "//")
+	if !ok {
+		body, ok = strings.CutPrefix(trimmed, "--")
+	}
 	if !ok {
 		return false
 	}
