@@ -87,6 +87,9 @@ func TestSubagentIndex_Lookups(t *testing.T) {
 		agent.Access != AccessReadOnly {
 		t.Errorf("Subagent(alpha) = %+v, %v", agent, ok)
 	}
+	if agent, _ := idx.Subagent("zed"); agent.Path != "subagents/zed.md" {
+		t.Errorf("Path = %q, want subagents/zed.md", agent.Path)
+	}
 	if !idx.SubagentExists("zed") || idx.SubagentExists("ghost") {
 		t.Error("SubagentExists wrong")
 	}

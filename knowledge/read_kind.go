@@ -45,7 +45,7 @@ func loadKinds(standards fs.FS, idx *Index, presence kindPresence) error {
 		{KindSubagent, func(fsys fs.FS) error {
 			// Always optional: a tree or fixture without agents is valid.
 			return readKind(fsys, KindSubagent, kindSink[Subagent]{
-				byID: &idx.subagents, optional: true, strict: true,
+				byID: &idx.subagents, optional: true, strict: true, withPath: subagentWithPath,
 				bodies: idx.bodies, summaries: idx.summaries, idOf: subagentID,
 			})
 		}},
@@ -63,6 +63,11 @@ func patternID(pattern Pattern) string    { return pattern.ID }
 func workflowID(workflow Workflow) string { return workflow.ID }
 func subagentID(agent Subagent) string    { return agent.ID }
 
+func subagentWithPath(agent Subagent, path string) Subagent {
+	agent.Path = path
+	return agent
+}
+
 type kindSink[Item any] struct {
 	byID      *catalog.Catalog[Item]
 	bodies    map[string]string
@@ -70,6 +75,7 @@ type kindSink[Item any] struct {
 	idOf      func(Item) string
 	optional  bool
 	strict    bool
+	withPath  func(Item, string) Item
 }
 
 func readKind[Item any](standards fs.FS, kind Kind, sink kindSink[Item]) error {
@@ -85,6 +91,9 @@ func readKind[Item any](standards fs.FS, kind Kind, sink kindSink[Item]) error {
 		item, body, err := readItemWith[Item](standards, path, sink.decoder())
 		if err != nil {
 			return err
+		}
+		if sink.withPath != nil {
+			item = sink.withPath(item, path)
 		}
 		id := sink.idOf(item)
 		if id == "" {

@@ -81,6 +81,7 @@ func TestCommand_RunWithSubagentOverlay(t *testing.T) {
 			"---\nid: acme-scribe\nname: Scribe\nteir: fast\n---\n\n## Return contract\n",
 			"teir",
 		},
+		{"failing check", "---\nid: acme-scribe\nname: Scribe\n---\n\nbody\n", "validation failed"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

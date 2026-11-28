@@ -33,6 +33,7 @@ type Subagent struct {
 	Sections        []string       `yaml:"sections,omitempty"`
 	Languages       []string       `yaml:"languages,omitempty"`
 	Order           int            `yaml:"order"`
+	Path            string         `yaml:"-"`
 }
 
 func (agent Subagent) Skills() []string {
