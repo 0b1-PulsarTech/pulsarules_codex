@@ -62,3 +62,55 @@ func TestCommand_RunWithOverlay(t *testing.T) {
 		})
 	}
 }
+
+func TestCommand_RunWithSubagentOverlay(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		agent   string
+		wantErr string
+	}{
+		{
+			"valid agent",
+			"---\nid: acme-scribe\nname: Scribe\ndescription: Writes acme notes.\ntier: fast\naccess: plan-file\n---\n\n## Return contract\n\nReturn the notes.\n",
+			"",
+		},
+		{
+			"unknown key",
+			"---\nid: acme-scribe\nname: Scribe\nteir: fast\n---\n\n## Return contract\n",
+			"teir",
+		},
+		{"failing check", "---\nid: acme-scribe\nname: Scribe\n---\n\nbody\n", "validation failed"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			overlayDir := t.TempDir()
+			writeBrokenOverlay(t, overlayDir, "naming")
+			path := filepath.Join(overlayDir, "standards", "subagents", "acme-scribe.md")
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatalf("mkdir: %v", err)
+			}
+			if err := os.WriteFile(path, []byte(testCase.agent), 0o600); err != nil {
+				t.Fatalf("write: %v", err)
+			}
+			idx, _, err := knowledge.Load("")
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			cmd := &Command{env: flags.Environment{}, overlays: []string{overlayDir}}
+
+			err = cmd.Run(idx)
+			if testCase.wantErr == "" {
+				if err != nil {
+					t.Fatalf("err = %v, want nil", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
+				t.Fatalf("err = %v, want %q", err, testCase.wantErr)
+			}
+		})
+	}
+}

@@ -13,6 +13,7 @@ type Index struct {
 	Patterns  []Pattern
 	Workflows []Workflow
 	Skills    []Skill
+	Subagents []Subagent
 	Profiles  []Profile
 	Router    RouterSpec
 
@@ -20,6 +21,7 @@ type Index struct {
 	patterns   catalog.Catalog[Pattern]
 	workflows  catalog.Catalog[Workflow]
 	skills     catalog.Catalog[Skill]
+	subagents  catalog.Catalog[Subagent]
 	profiles   catalog.Catalog[Profile]
 	references catalog.Catalog[Reference]
 	bodies     map[string]string
@@ -44,6 +46,10 @@ func (idx *Index) Pattern(id string) (Pattern, bool) { return idx.patterns.Get(i
 func (idx *Index) Workflow(id string) (Workflow, bool) { return idx.workflows.Get(id) }
 
 func (idx *Index) Skill(id string) (Skill, bool) { return idx.skills.Get(id) }
+
+func (idx *Index) Subagent(id string) (Subagent, bool) { return idx.subagents.Get(id) }
+
+func (idx *Index) SubagentExists(id string) bool { return idx.subagents.Has(id) }
 
 func (idx *Index) Reference(id string) (Reference, bool) { return idx.references.Get(id) }
 
@@ -81,6 +87,7 @@ func (idx *Index) publish() {
 	idx.Patterns = slices.Collect(idx.patterns.All())
 	idx.Workflows = slices.Collect(idx.workflows.All())
 	idx.Skills = slices.Collect(idx.skills.All())
+	idx.Subagents = slices.Collect(idx.subagents.All())
 	idx.Profiles = slices.Collect(idx.profiles.All())
 }
 
@@ -92,6 +99,14 @@ func (idx *Index) SkillsOrdered() []Skill {
 	ordered := make([]Skill, len(idx.Skills))
 	copy(ordered, idx.Skills)
 	slices.SortFunc(ordered, func(left, right Skill) int {
+		return cmp.Or(cmp.Compare(left.Order, right.Order), cmp.Compare(left.ID, right.ID))
+	})
+	return ordered
+}
+
+func (idx *Index) SubagentsOrdered() []Subagent {
+	ordered := slices.Clone(idx.Subagents)
+	slices.SortFunc(ordered, func(left, right Subagent) int {
 		return cmp.Or(cmp.Compare(left.Order, right.Order), cmp.Compare(left.ID, right.ID))
 	})
 	return ordered

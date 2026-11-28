@@ -49,9 +49,13 @@ func (cmd *Command) Run(idx *knowledge.Index) error {
 		printProblems(os.Stderr, result.Errors)
 		return errors.New("validation failed")
 	}
-	fmt.Printf("ok: %d rules, %d patterns, %d workflows, %d skills\n",
-		len(idx.Rules), len(idx.Patterns), len(idx.Workflows), len(idx.Skills))
+	fmt.Println(summaryLine(idx))
 	return nil
+}
+
+func summaryLine(idx *knowledge.Index) string {
+	return fmt.Sprintf("ok: %d rules, %d patterns, %d workflows, %d skills, %d subagents",
+		len(idx.Rules), len(idx.Patterns), len(idx.Workflows), len(idx.Skills), len(idx.Subagents))
 }
 
 func printProblems(out io.Writer, problems []string) {

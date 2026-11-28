@@ -137,3 +137,26 @@ func TestKindOf(t *testing.T) {
 		})
 	}
 }
+
+func TestWriteList_Subagents(t *testing.T) {
+	t.Parallel()
+
+	const forged = "x\n[ERROR] forged"
+	idx := &knowledge.Index{Subagents: []knowledge.Subagent{
+		{
+			ID: "rev", Tier: knowledge.TierDeep, Access: knowledge.AccessReadOnly,
+			PreloadSkills: []string{"a"}, LoadSkills: []string{"b"},
+		},
+		{ID: forged, Order: 1},
+	}}
+	var out strings.Builder
+	if err := writeList(&out, idx, "subagents"); err != nil {
+		t.Fatalf("writeList: %v", err)
+	}
+	want := "ID                 TIER  ACCESS     SKILLS\n" +
+		"rev                deep  read-only  a, b\n" +
+		`x\n[ERROR] forged  -     -          -` + "\n"
+	if out.String() != want {
+		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+}

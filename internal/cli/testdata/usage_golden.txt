@@ -3,7 +3,7 @@ pulsarules_cli - render and manage engineering-standards skills
 Usage:
   pulsarules_cli generate [--root DIR] [--out DIR]
   pulsarules_cli validate [--root DIR] [--overlay NAME|DIR]
-  pulsarules_cli list [--root DIR] [skills|rules|patterns|workflows]
+  pulsarules_cli list [--root DIR] [skills|rules|patterns|workflows|subagents]
   pulsarules_cli install [--root DIR] (--global | --project PATH) [--target claude|codex|opencode|agents|cursor ...] (--all | --skills a,b,c | --router-only) [--no-hooks] [--no-mcp] [--print-hooks] [--hooks-scope project|local] [--layout PROFILE] [--overlay NAME|DIR] [--interactive] [--git-hooks commit-msg,pre-commit] [--no-git-hooks] [--languages a,b] [--typographic-severity error|warning|info] [--branch-extra-types a,b]
   pulsarules_cli uninstall (--global | --project PATH) [--target claude|codex|opencode|agents|cursor ...] [--hooks-scope project|local] [--keep-skills]
   pulsarules_cli package [--root DIR] [--out FILE]
