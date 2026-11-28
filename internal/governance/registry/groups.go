@@ -2,6 +2,7 @@ package registry
 
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/typecollision"
 )
 
 func historySpecs() []entry {
@@ -35,5 +36,6 @@ func strictSpecs() []entry {
 func clonesSpecs() []entry {
 	return []entry{
 		plain(clone.Describe(), GateArch, clone.NewAnalyzer),
+		plain(typecollision.Describe(), GateArch, typecollision.NewAnalyzer),
 	}
 }

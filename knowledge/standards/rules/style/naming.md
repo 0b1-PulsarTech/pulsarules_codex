@@ -12,6 +12,7 @@ analyzers:
     - naming
     - single-letter-name
     - forbidden-token
+    - type-name-collision
 ---
 
 # Naming
@@ -48,6 +49,10 @@ Applies to: all Go identifiers, packages, files, and tests.
     anti-`isAdmin` special case in [[authorization]] (which forbids a permission boolean outright) to
     every boolean identifier: even where a boolean is the right type, its name must ask the question
     it answers.
+11. Give an exported type a name unique to its package: a qualifier plus a role suffix (`Request`,
+    `Response`, `Query`, `Result`, `Row`, `Item`, `Entry`) declared in 3 or more packages
+    (`type-name-collision`) is renamed after what it carries (`ListUsersResponse`, not
+    `ListResponse`). A bare role name (`Analyzer`, `Result`) is not a collision.
 {{end}}
 
 {{define "forbidden"}}
@@ -60,6 +65,7 @@ Applies to: all Go identifiers, packages, files, and tests.
 - A `Get`-prefixed getter (`GetName()` instead of `Name()`).
 - A boolean variable or field whose name does not read as an `is`/`has`/`can` question (`admin bool`
   instead of `isAdmin`, `active bool` instead of `isActive`).
+- The same qualified-suffix type name (`ListResponse`) declared in 3 or more packages.
 {{end}}
 
 {{define "validation"}}
@@ -70,4 +76,5 @@ Applies to: all Go identifiers, packages, files, and tests.
 - [ ] No single-letter identifier of any kind; only `_` and a testing T/B/F/M/TB parameter.
 - [ ] Getters carry no `Get` prefix; boolean predicates use `Is`/`Has`/`Can`.
 - [ ] Boolean variables/fields read as an `is`/`has`/`can` true/false question.
+- [ ] No qualified-suffix type name is declared in 3 or more packages.
 {{end}}
