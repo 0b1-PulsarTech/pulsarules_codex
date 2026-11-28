@@ -32,5 +32,14 @@ func (cmd *Command) Run(index *knowledge.Index, renderer *render.Renderer) error
 		return fmt.Errorf("generate output: %w", err)
 	}
 	fmt.Printf("generated %d skills into %s\n", len(written), filepath.Join(out, "skills"))
+	agents, err := docs.GenerateSubagents(index, renderer, out)
+	if err != nil {
+		return fmt.Errorf("generate subagents: %w", err)
+	}
+	fmt.Printf(
+		"generated %d subagent files into %s\n",
+		len(agents),
+		filepath.Join(out, "subagents"),
+	)
 	return nil
 }

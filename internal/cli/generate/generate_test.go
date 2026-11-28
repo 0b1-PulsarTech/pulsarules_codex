@@ -2,8 +2,12 @@ package generate
 
 import (
 	"flag"
+	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
 func TestCommand_Bind(t *testing.T) {
@@ -36,5 +40,26 @@ func TestCommand_Bind(t *testing.T) {
 				t.Errorf("outDir() = %q, want %q", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestCommand_Run(t *testing.T) {
+	t.Parallel()
+
+	idx, templates, err := knowledge.Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	rnd, err := render.NewRenderer(templates)
+	if err != nil {
+		t.Fatalf("NewRenderer: %v", err)
+	}
+	cmd := Command{out: t.TempDir()}
+	if err = cmd.Run(idx, rnd); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	skill := filepath.Join(cmd.out, "skills", "project-router", "SKILL.md")
+	if _, err = os.Stat(skill); err != nil {
+		t.Errorf("router skill not generated: %v", err)
 	}
 }
