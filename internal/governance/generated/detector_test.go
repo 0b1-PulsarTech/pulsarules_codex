@@ -56,6 +56,11 @@ func TestDetector_IsGenerated(t *testing.T) {
 		{"non-sql file in the atlas dir", "db/migrations/README.md", false},
 		{"sql with a generated header and no atlas.sum", "gen.sql", true},
 		{"atlas dir sql that is not on disk", "db/migrations/gone.sql", true},
+		{"terraform lock file", "infra/.terraform.lock.hcl", true},
+		{"terraform lock file upper case", "INFRA/.Terraform.Lock.HCL", true},
+		{"terraform lock at the root", ".terraform.lock.hcl", true},
+		{"other hcl is hand-written", "infra/atlas.hcl", false},
+		{"lookalike name", "infra/x.terraform.lock.hcl", false},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -252,13 +257,17 @@ func TestDetector_MarkSeparatesHeaderFromAtlasDir(t *testing.T) {
 
 	provider := source.NewFSProvider(fixtureFS(), "", source.SkipSet{})
 	files := []pass.FileChange{
-		{Path: "gen.go"}, {Path: "hand.go"}, {Path: "db/migrations/20260101_init.sql"},
+		{Path: "gen.go"},
+		{Path: "hand.go"},
+		{Path: "db/migrations/20260101_init.sql"},
+		{Path: "infra/.terraform.lock.hcl"},
 	}
 	NewDetector(provider).Mark(files)
 	want := []pass.FileChange{
 		{Path: "gen.go", Generated: true, GeneratedHeader: true},
 		{Path: "hand.go"},
 		{Path: "db/migrations/20260101_init.sql", Generated: true},
+		{Path: "infra/.terraform.lock.hcl", Generated: true, GeneratedHeader: false},
 	}
 	if !reflect.DeepEqual(files, want) {
 		t.Fatalf("Mark() = %+v, want %+v", files, want)

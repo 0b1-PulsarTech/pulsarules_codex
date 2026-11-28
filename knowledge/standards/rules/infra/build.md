@@ -15,6 +15,7 @@ analyzers:
     - go-mod-version
     - go-mod-sibling-replace
     - nolint-reason
+    - build-tag-coverage
 linters:
     - golangci-lint
     - govulncheck
@@ -100,6 +101,25 @@ Applies to: build, tooling, and code generation.
     line; upgrade the installed Go instead of pinning one (`go-mod-version`). `go mod tidy` and
     `go get` may rewrite the `go` line to a patch version or add a `toolchain` line; after
     running them restore `go 1.N` and drop the `toolchain` line.
+11. Every custom build tag in the tree is compiled, vetted and tested by the gate: a file behind
+    `//go:build integration` that no gate run sets the tag for is dead code
+    (`build-tag-coverage`, once the `tags` param lists the gate's tags). The `exempt` param lists
+    tags never meant to build; it defaults to `tools`, the `//go:build tools` idiom.
+
+    ```go
+    // Bad: no gate run passes -tags integration, so this file is never compiled.
+    //go:build integration
+
+    package store
+    ```
+
+    ```yaml
+    # Good: the gate runs `go test -tags integration ./...` and the config says so.
+    analyzers:
+      build-tag-coverage:
+        params:
+          tags: [integration]
+    ```
 {{end}}
 
 {{define "forbidden"}}

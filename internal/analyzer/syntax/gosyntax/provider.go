@@ -61,11 +61,14 @@ func summarizeFile(
 	file *ast.File,
 	modulePath string,
 ) *syntax.File {
+	funcs := functions(fset, file)
 	summary := &syntax.File{
-		Functions: functions(fset, file),
-		Blocks:    blocks(fset, file),
-		Names:     names.Collect(fset, file),
-		DocSites:  docSites(fset, source, file),
+		Package:      file.Name.Name,
+		WithoutLogic: len(funcs) == 0,
+		Functions:    funcs,
+		Blocks:       blocks(fset, file),
+		Names:        names.Collect(fset, file),
+		DocSites:     docSites(fset, source, file),
 	}
 	summary.Imports, summary.ImportGroups = imports(fset, file, modulePath)
 	return summary

@@ -3,6 +3,7 @@ package testmirror
 import (
 	"fmt"
 	"path"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -43,7 +44,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			exempt.Match(fc.Path) {
 			return nil
 		}
-		if mirror, ok := dartlayout.TestFileOf(fc.Path); ok {
+		if mirror, ok := mirrorOf(fc.Path, file); ok {
 			pending = append(pending, wanted{source: fc.Path, mirror: mirror})
 		}
 		return nil
@@ -53,13 +54,13 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	}
 	covered := testPaths(ctx)
 	for _, item := range pending {
-		if covered.has(item.mirror) {
+		if covered.covers(item) {
 			continue
 		}
 		findings = append(findings, analyzer.reporter.At(
 			item.source, 1,
 			fmt.Sprintf("no test at %s", item.mirror),
-			"add the mirrored _test.dart, or exempt the path",
+			"add the mirrored test file, or exempt the path",
 		))
 	}
 	return findings
@@ -79,9 +80,16 @@ func (found tests) has(mirror string) bool {
 	return found.files[mirror] || found.dirs[dartlayout.WithoutTestSuffix(mirror)]
 }
 
+func (found tests) covers(item wanted) bool {
+	return found.has(item.mirror) || found.has(ownTest(item.source))
+}
+
 func testPaths(ctx *pass.Context) tests {
 	found := tests{files: map[string]bool{}, dirs: map[string]bool{}}
 	ctx.Sources.Walk(func(file, _ string) bool {
+		if isGoTest(file) {
+			found.files[file] = true
+		}
 		if !dartlayout.IsTestFile(file) {
 			return true
 		}
@@ -100,4 +108,11 @@ func Describe() pass.Descriptor {
 		Rule:   "dart-testing",
 		Params: []string{paramExempt, pass.ParamExtensions},
 	}
+}
+
+func ownTest(file string) string {
+	if !strings.HasSuffix(file, goSuffix) {
+		return ""
+	}
+	return strings.TrimSuffix(file, goSuffix) + "_test.go"
 }

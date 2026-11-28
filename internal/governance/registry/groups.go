@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddenimport"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/formatdrift"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/buildtag"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/siblingreplace"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/version"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/filerole"
@@ -45,6 +46,7 @@ func toolingSpecs() []entry {
 		viaDeps(lintconfig.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
 			return lintconfig.NewAnalyzer(deps.Repo)
 		}),
+		plain(buildtag.Describe(), GateStatic, buildtag.NewAnalyzer),
 		plain(siblingreplace.Describe(), GateArch, siblingreplace.NewAnalyzer),
 		plain(formatdrift.Describe(), GateArch, formatdrift.NewAnalyzer),
 	}

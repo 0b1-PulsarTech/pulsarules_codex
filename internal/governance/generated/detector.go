@@ -34,8 +34,11 @@ func (detector *Detector) judge(path string) marking {
 		return known
 	}
 	var got marking
-	// An Atlas directory file is marked without a read; it is never header-marked.
-	if got.isGenerated = detector.inAtlasDir(path); !got.isGenerated && detector.provider != nil {
+	// A lock or Atlas directory file is marked without a read and never header-marked, so
+	// generated-in-git does not ask to untrack a lock file that must be committed.
+	got.isGenerated = strings.EqualFold(filepath.Base(path), ".terraform.lock.hcl") ||
+		detector.inAtlasDir(path)
+	if !got.isGenerated && detector.provider != nil {
 		if src, found := detector.provider.Read(path); found {
 			got.hasHeader = lexer.IsGeneratedSource(src)
 			got.isGenerated = got.hasHeader

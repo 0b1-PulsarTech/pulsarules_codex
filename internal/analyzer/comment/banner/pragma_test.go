@@ -98,3 +98,33 @@ func pragmaPlacementCases() []languageCase {
 		flagged("pragma in ts", "a.ts", "// @flow\n// note\nconst a = 1\n", 2),
 	}
 }
+
+func TestIsParserDirective(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		line string
+		want bool
+	}{
+		{"syntax", "# syntax=docker/dockerfile:1", true},
+		{"escape", "# escape=`", true},
+		{"check", "# check=skip=JSONArgsRecommended", true},
+		{"upper case key", "# SYNTAX=docker/dockerfile:1", true},
+		{"spaced key", "#  syntax = docker/dockerfile:1", true},
+		{"indented", "  # syntax=x", true},
+		{"prose", "# Builds the app.", false},
+		{"unknown key", "# target=prod", false},
+		{"no equals", "# syntax", false},
+		{"not a comment", "FROM scratch", false},
+		{"empty", "", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			if got := isParserDirective(testCase.line); got != testCase.want {
+				t.Fatalf("isParserDirective(%q) = %v, want %v", testCase.line, got, testCase.want)
+			}
+		})
+	}
+}

@@ -1,9 +1,6 @@
 package source
 
-import (
-	"path/filepath"
-	"strings"
-)
+import "github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 
 type listedProvider struct {
 	base  Provider
@@ -25,7 +22,7 @@ func (provider *listedProvider) Walk(fn func(path string, ext string) bool) {
 		if provider.skips.SkipsPath(path) {
 			continue
 		}
-		if !fn(path, strings.ToLower(filepath.Ext(path))) {
+		if !fn(path, language.Extension(path)) {
 			return
 		}
 	}

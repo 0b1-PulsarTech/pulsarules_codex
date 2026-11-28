@@ -7,6 +7,7 @@ tags:
     - testing
 analyzers:
     - time-discipline
+    - missing-test-mirror
 ---
 
 # Testing
@@ -31,6 +32,8 @@ Applies to: all test code.
 1. Tests live in the same package as the code under test (no black-box `<pkg>_test`), colocated as
    `foo_test.go` next to `foo.go`, so they can reach unexported helpers. One `_test.go` per source
    file, name-matched; shared fakes/helpers live in a `<pkg>_test.go` named after the package.
+   `missing-test-mirror` checks it for Go once `extensions` lists `.go`; types-only, `main.go`,
+   `doc.go`, `ports.go`, `errors.go`, `models.go`, generated and mock files are skipped.
 2. Unit tests do no I/O (no DB, network, disk, real sleeps). Depend through an interface and pass a
    fake; generate mocks with `//go:generate mockgen` to `_mock_test.go` (same package). Hand-roll a
    mock only for <= 2 methods (see colocated-mocks pattern). Do not copy a multi-method fake/builder

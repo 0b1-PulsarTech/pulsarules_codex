@@ -16,6 +16,10 @@ type CommentSyntax struct {
 	Blocks []BlockDelim
 	// LineOpens keeps the "#" of a word or the "//" of a URL from opening a comment.
 	LineOpens func(src string, at int) bool
+	// Heredocs lists the openers, longest first, whose body is string data, not comments.
+	Heredocs []string
+	// HeredocLoose closes a heredoc on any trimmed match, as HCL does; unset, only "<<-" trims tabs.
+	HeredocLoose bool
 	// keepStars keeps a leading "*" as text, as go/ast does; unset, it is JSDoc gutter.
 	keepStars bool
 }

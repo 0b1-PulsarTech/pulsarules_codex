@@ -28,4 +28,6 @@ const (
 	Lua        ID = "lua"
 	HTML       ID = "html"
 	Nix        ID = "nix"
+	Terraform  ID = "terraform"
+	Dockerfile ID = "dockerfile"
 )

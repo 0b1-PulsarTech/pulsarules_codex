@@ -33,3 +33,14 @@ func pragmaArgsMatch(tag string, args []string) bool {
 func oneOf(args []string, values ...string) bool {
 	return len(args) == 1 && slices.Contains(values, args[0])
 }
+
+func isParserDirective(line string) bool {
+	// Docker reads these only from the first lines, so they cannot move below code.
+	body, ok := strings.CutPrefix(strings.TrimSpace(line), "#")
+	if !ok {
+		return false
+	}
+	key, _, found := strings.Cut(body, "=")
+	name := strings.ToLower(strings.TrimSpace(key))
+	return found && oneOf([]string{name}, "syntax", "escape", "check")
+}

@@ -14,6 +14,9 @@ func leadingCommentLine(extension string, src []byte) (int, bool) {
 	if isScript(lang.ID) {
 		skip = isToolPragma
 	}
+	if lang.ID == language.Dockerfile {
+		skip = isParserDirective
+	}
 	pos, ok := firstContentLine(lines, skip)
 	if !ok {
 		return 0, false

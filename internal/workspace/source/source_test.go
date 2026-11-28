@@ -154,3 +154,19 @@ func TestFSProvider_ReadAbsolutePaths(t *testing.T) {
 		})
 	}
 }
+
+func TestFSProvider_WalkKeysContainerFilesByName(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	writeTestFile(t, dir, "Containerfile", "FROM scratch\n")
+	writeTestFile(t, dir, "Dockerfile.dev", "FROM scratch\n")
+
+	provider := NewProvider(dir, NewSkipSet(DefaultSkipDirs()))
+	provider.Walk(func(path, ext string) bool {
+		if ext != ".dockerfile" {
+			t.Errorf("ext of %q = %q, want .dockerfile", path, ext)
+		}
+		return true
+	})
+}

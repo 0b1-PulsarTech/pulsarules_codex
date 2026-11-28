@@ -62,6 +62,7 @@ func TestParams_Golden(t *testing.T) {
 		"package-file-count":  {"max_files", "exempt", "extensions"},
 		"error-flow":          {"edges", "domain_root", "allow_tags", "never_throw", "extensions"},
 		"missing-test-mirror": {"exempt", "extensions"},
+		"build-tag-coverage":  {"tags", "exempt"},
 		"cross-package-src":   {"packages", "extensions"},
 		"directory-name":      {"include", "exempt", "pattern"},
 		"tool-reference":      {"terms", "exempt"},

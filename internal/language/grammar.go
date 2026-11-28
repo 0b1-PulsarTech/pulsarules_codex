@@ -13,6 +13,10 @@ func hashStyle() lexer.CommentSyntax {
 	return lexer.CommentSyntax{Line: []string{"#"}}
 }
 
+func dockerStyle() lexer.CommentSyntax {
+	return lexer.CommentSyntax{Line: []string{"#"}, Heredocs: []string{"<<-", "<<"}}
+}
+
 func sqlStyle() lexer.CommentSyntax {
 	syntax := lexer.SlashSyntax()
 	syntax.Line = []string{"--"}
@@ -22,6 +26,14 @@ func sqlStyle() lexer.CommentSyntax {
 func nixStyle() lexer.CommentSyntax {
 	syntax := lexer.SlashSyntax()
 	syntax.Line = []string{"#"}
+	return syntax
+}
+
+func hclStyle() lexer.CommentSyntax {
+	syntax := lexer.SlashSyntax()
+	syntax.Line = []string{"#", "//"}
+	syntax.Heredocs = []string{"<<-", "<<"}
+	syntax.HeredocLoose = true
 	return syntax
 }
 

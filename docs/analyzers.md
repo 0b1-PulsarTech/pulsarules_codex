@@ -77,7 +77,7 @@ Params, in the order each analyzer declares them:
 | `file-size` | `extensions` | every source extension |
 | `text-markers` | `extensions` | every source extension and `.md` |
 | `typographic-markers` | `extensions` | every source extension and `.md` |
-| `top-of-file` | `extensions` | `.go .proto .sql .nix .svelte .ts .tsx .dart .js .mjs .cjs .jsx` |
+| `top-of-file` | `extensions` | `.go .proto .sql .nix .svelte .ts .tsx .dart .js .mjs .cjs .jsx .tf .tfvars .hcl .dockerfile` |
 | `big-comment` | `max_lines` | 3 |
 | `big-comment` | `extensions` | every source extension |
 | `simplification-path` | `extensions` | every source extension |
@@ -117,7 +117,7 @@ Params, in the order each analyzer declares them:
 | `error-flow` | `never_throw` | none |
 | `error-flow` | `extensions` | `.dart .ts .svelte` |
 | `missing-test-mirror` | `exempt` | none |
-| `missing-test-mirror` | `extensions` | `.dart` |
+| `missing-test-mirror` | `extensions` | `.dart`; set `[".dart", ".go"]` to also check `foo.go` against `foo_test.go` |
 | `cross-package-src` | `packages` | the `name:` of every `pubspec.yaml` in the tree |
 | `cross-package-src` | `extensions` | `.dart` |
 | `directory-name` | `include` | none, so the analyzer is idle |
@@ -128,6 +128,13 @@ Params, in the order each analyzer declares them:
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an
 invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
+
+The `.dockerfile` extension is a pseudo-extension: list it (not `Dockerfile`) in `extensions`.
+It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
+`Containerfile.<suffix>` when the suffix is not a known language extension, `.md` or
+`.dockerignore` (so `Dockerfile.prod` counts, `Dockerfile.md` stays Markdown), and
+`<name>.Dockerfile` or `<name>.Containerfile`, case-insensitively. Heredoc bodies in
+`.dockerfile` and `.tf`/`.tfvars`/`.hcl` files are string data, never comments.
 
 ## Text and layout
 
@@ -249,6 +256,12 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
   `_test.dart` also counts, for a source whose tests are split. Generated files, `.g.dart` files,
   files that declare only typedefs and abstract signatures (no logic to test), and paths matching
   an `exempt` glob are skipped. `exempt`: globs of source paths; `extensions`: `.dart`.
+  Setting `extensions: [".dart", ".go"]` adds Go (the list replaces the default): a changed
+  `foo.go` with logic and no `foo_test.go` beside it; a `foo_linux.go` or `foo_linux_amd64.go`
+  mirrors `foo_test.go`, and its own `foo_linux_test.go` also counts. Types-only
+  files, `main.go` of a main package, `doc.go`, `ports.go`, `errors.go`, `models.go`, mock files
+  and generated files are skipped. Idle for Go by default: this repo alone would report dozens of
+  files whose tests are grouped, so a project opts in.
 
 ## Dart packages
 
@@ -397,6 +410,7 @@ Analyzers in the tooling group.
 | `go-mod-version` | commit | `build` | warning |
 | `nolint-reason` | commit | `build` | warning |
 | `lint-config-change` | commit | `lint-config-change` | warning |
+| `build-tag-coverage` | commit | `build` | error |
 | `go-mod-sibling-replace` | changed | `build` | error |
 | `formatter-drift` | changed | `formatter-drift` | error, info when a formatter cannot run |
 
@@ -407,6 +421,8 @@ Analyzers in the tooling group.
 | `formatter-drift` | `max_line_length` | the golines `max-len` (v2) or lll `line-length` (v2 `linters.settings`, v1 `linters-settings`) in `.golangci.yml`, else 100 |
 | `formatter-drift` | `concurrency` | 4 |
 | `formatter-drift` | `timeout_seconds` | 30 |
+| `build-tag-coverage` | `tags` | none, so the analyzer is idle |
+| `build-tag-coverage` | `exempt` | `tools`; tags that are never meant to be built |
 
 - `go-mod-version`: a `go` directive with a patch version (`go 1.26.1`; `go 1.26` and `go 1.27rc1`
   are fine) or any `toolchain` directive in a `go.mod`. A `go.mod` that does not parse is one
@@ -422,6 +438,14 @@ Analyzers in the tooling group.
   `analyzers` or in an `overrides` entry. The base is the HEAD blob and the files are compared as
   parsed YAML. A merge in progress, a file with no valid YAML and a deleted file are skipped.
   `//nolint` is `nolint-reason`'s. No params.
+- `build-tag-coverage`: idle until `tags` lists the build tags the gate compiles. A Go file whose
+  `//go:build` expression (or legacy `// +build` lines, when there is no `//go:build`) is false for
+  the `tags` plus the current platform is never built, vetted or tested by the gate; each custom
+  tag it uses positively and that is absent from `tags` is one finding, at the first file using
+  it. `linux || integration` builds by default, so it is silent. GOOS, GOARCH, `go1.N`, `cgo`,
+  `netgo` and similar toolchain tags are skipped, as are the `exempt` tags (default `tools`, the
+  `//go:build tools` idiom whose file must never compile; setting `exempt` replaces the default).
+  A leading BOM is ignored, and so is a constraint inside a leading `/* */` comment.
 - `go-mod-sibling-replace`: runs only when a `go.work` exists at the project root; a `go.work` in
   a sub-directory is not read. A workspace module that imports another workspace module without
   a `replace` for it in its own `go.mod` makes `go mod tidy` write a pseudo-version. A `replace`

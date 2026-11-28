@@ -51,6 +51,7 @@ const (
 
 type File struct {
 	Path, ParseError string
+	Package          string
 	Language         language.ID
 	Functions        []Function
 	Blocks           []Block
