@@ -42,6 +42,7 @@ func (disp *Dispatcher) emitPostEdit(session *sessionTracker, in hookPayload, ho
 	if !in.patchOp.PostEdit() {
 		return nil
 	}
+	session.MarkTurn("edited")
 
 	// Before the skills gate below, which returns early for any extension
 	// that routes no skill; no trigger names .md, where most markers live.

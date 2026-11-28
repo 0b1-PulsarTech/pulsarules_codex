@@ -383,3 +383,54 @@ func TestSessionTracker_CleanupRemovesEveryMarkerKind(t *testing.T) {
 		t.Error("Cleanup left a once-per-session or emission marker")
 	}
 }
+
+func TestEmitSessionStart_Tracker(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		servers string
+		sources []string
+		want    []bool
+	}{
+		{"configured, first start", `"tracker":{}`, []string{"startup"}, []bool{true}},
+		{
+			"configured, gated on resume",
+			`"tracker":{}`,
+			[]string{"startup", "resume"},
+			[]bool{true, false},
+		},
+		{
+			"configured, again after compact",
+			`"tracker":{}`,
+			[]string{"startup", "compact"},
+			[]bool{true, true},
+		},
+		{"not configured", `"gopls":{}`, []string{"startup"}, []bool{false}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			id := uniqueSessionID(t)
+			disp, out := dispatchCapture(Deps{
+				ProjectDir: t.TempDir(), MCPConfig: trackerConfig(t, testCase.servers),
+			})
+			for idx, source := range testCase.sources {
+				out.Reset()
+				_ = disp.Dispatch("session-start", fmt.Appendf(nil,
+					`{"session_id":%q,"source":%q}`, id, source))
+				if got := strings.Contains(
+					out.String(),
+					"tracker start text",
+				); got != testCase.want[idx] {
+					t.Errorf(
+						"source %q tracker start = %v, want %v",
+						source,
+						got,
+						testCase.want[idx],
+					)
+				}
+			}
+		})
+	}
+}

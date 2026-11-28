@@ -14,6 +14,7 @@ type Environment struct {
 	CodexHome   string
 	ProjectDir  string
 	SkillsDir   string
+	MCPConfig   string
 	LogPath     string
 	LogLevel    string
 	HookDialect string
@@ -32,6 +33,7 @@ func ReadEnvironment() Environment {
 		CodexHome:     os.Getenv("CODEX_HOME"),
 		ProjectDir:    os.Getenv("PULSARULES_PROJECT_DIR"),
 		SkillsDir:     os.Getenv("PULSARULES_SKILLS_DIR"),
+		MCPConfig:     os.Getenv("PULSARULES_MCP_CONFIG"),
 		LogPath:       os.Getenv("PULSARULES_LOG_PATH"),
 		LogLevel:      os.Getenv("PULSARULES_LOG_LEVEL"),
 		HookDialect:   readHookDialect(),

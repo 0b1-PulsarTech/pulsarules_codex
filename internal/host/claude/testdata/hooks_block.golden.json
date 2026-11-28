@@ -18,6 +18,15 @@
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-router-reminder.sh\" post-skill"
           }
         ]
+      },
+      {
+        "matcher": "mcp__tracker__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-router-reminder.sh\" post-tracker"
+          }
+        ]
       }
     ],
     "PreToolUse": [

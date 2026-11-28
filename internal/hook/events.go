@@ -1,6 +1,12 @@
 package hook
 
-import "slices"
+import (
+	"errors"
+	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
+)
 
 type handler func(
 	disp *Dispatcher, session *sessionTracker, in hookPayload, host string,
@@ -60,6 +66,13 @@ func toolEvents() []Event {
 			Host: "PostToolUse", Matcher: "Skill", Mode: "post-skill", ClaudeOnly: true,
 			handle: plain((*Dispatcher).emitPostSkill),
 		},
+		{
+			Host:       "PostToolUse",
+			Matcher:    "mcp__tracker__.*",
+			Mode:       "post-tracker",
+			ClaudeOnly: true,
+			handle:     plain((*Dispatcher).emitPostTracker),
+		},
 	}
 }
 
@@ -95,5 +108,28 @@ func stopHandler(
 	if in.StopHookActive {
 		return stopOutcome{}, nil
 	}
-	return disp.emitStop(host, session)
+	outcome, err := disp.emitStop(host, session)
+	return outcome, errors.Join(err, disp.emitLificStop(session, host))
+}
+
+func (disp *Dispatcher) trackerActive() bool {
+	return tracker.Configured(disp.mcpConfigs, disp.projectDir)
+}
+
+func (disp *Dispatcher) emitPostTracker(session *sessionTracker, in hookPayload, _ string) error {
+	if tracker.IsWrite(in.ToolName) {
+		session.MarkTurn("tracker-updated")
+	}
+	return nil
+}
+
+func (disp *Dispatcher) emitLificStop(session *sessionTracker, host string) error {
+	// Codex turns any Stop output into a block, and this reminder must never hold a turn open.
+	if disp.dialect == dialect.Codex || !disp.trackerActive() {
+		return nil
+	}
+	if !session.TurnHas("edited") || session.TurnHas("tracker-updated") {
+		return nil
+	}
+	return disp.emitContextOncePerTurn(session, "tracker-stop", "hooks/tracker-stop.txt", host)
 }

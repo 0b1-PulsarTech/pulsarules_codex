@@ -50,6 +50,20 @@ func (disp *Dispatcher) emitContext(asset, event string) error {
 	return disp.emitContextWithNotice(asset, event, "")
 }
 
+func (disp *Dispatcher) emitContextOncePerTurn(
+	session *sessionTracker, name, asset, event string,
+) error {
+	text, err := disp.templates.Text(asset)
+	if err != nil {
+		return err
+	}
+	if !session.OncePerTurn(name) {
+		return nil
+	}
+	disp.emitOutput(event, text)
+	return nil
+}
+
 func (disp *Dispatcher) emitContextWithNotice(asset, event, notice string) error {
 	text, err := disp.templates.Text(asset)
 	if err != nil {
@@ -86,4 +100,26 @@ func (disp *Dispatcher) record(session *sessionTracker, entry dispatchRecord) {
 		args = append(args, slog.String("error", entry.err.Error()))
 	}
 	disp.logger.Info("hook dispatched", args...)
+}
+
+func (disp *Dispatcher) emitSessionStart(
+	session *sessionTracker, in hookPayload, host string,
+) error {
+	// The model lost the contract and every reminder with the context, so all of them re-arm.
+	if in.Source == "compact" {
+		session.Cleanup()
+	}
+	if !session.OncePerSession("session-start") {
+		return nil
+	}
+	text, err := contract.Session(disp.templates)
+	if err != nil {
+		return fmt.Errorf("session contract: %w", err)
+	}
+	disp.emitOutput(host, text)
+	disp.emitKnowledgeDrift(host)
+	if disp.trackerActive() {
+		return disp.emitContext("hooks/tracker-start.txt", host)
+	}
+	return nil
 }

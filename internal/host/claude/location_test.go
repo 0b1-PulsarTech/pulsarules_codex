@@ -60,6 +60,7 @@ func TestLocation_ScriptValues(t *testing.T) {
 					`"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"`,
 				Log:         `"$CLAUDE_PROJECT_DIR/.claude/hook-execution.log"`,
 				ProjectRoot: `"$CLAUDE_PROJECT_DIR"`,
+				MCPConfig:   `"$CLAUDE_PROJECT_DIR/.mcp.json":"${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"`,
 			},
 		},
 		{
@@ -72,6 +73,7 @@ func TestLocation_ScriptValues(t *testing.T) {
 					`"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"`,
 				Log:         `"$CLAUDE_PROJECT_DIR/.claude/hook-execution.log"`,
 				ProjectRoot: `"$CLAUDE_PROJECT_DIR"`,
+				MCPConfig:   `"$CLAUDE_PROJECT_DIR/.mcp.json"";""${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"`,
 			},
 		},
 		{
@@ -84,6 +86,7 @@ func TestLocation_ScriptValues(t *testing.T) {
 				Log:         `'/home/user/.claude/hook-execution.log'`,
 				DeferTo:     `"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-router-reminder.sh"`,
 				ProjectRoot: `"$CLAUDE_PROJECT_DIR"`,
+				MCPConfig:   `"$CLAUDE_PROJECT_DIR/.mcp.json":"${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"`,
 			},
 		},
 		{
@@ -96,6 +99,7 @@ func TestLocation_ScriptValues(t *testing.T) {
 				Log:         `'C:/Users/user/.claude/hook-execution.log'`,
 				DeferTo:     `"$CLAUDE_PROJECT_DIR/.claude/hooks/skill-router-reminder.sh"`,
 				ProjectRoot: `"$CLAUDE_PROJECT_DIR"`,
+				MCPConfig:   `"$CLAUDE_PROJECT_DIR/.mcp.json"";""${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"`,
 			},
 		},
 	}

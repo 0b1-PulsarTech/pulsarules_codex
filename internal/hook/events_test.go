@@ -5,8 +5,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 )
 
 func rowProject(t *testing.T) (dir, skillsDir string) {
@@ -62,7 +66,7 @@ func TestEvents_EveryRowDispatches(t *testing.T) {
 func assertRowOutput(t *testing.T, event Event, session *sessionTracker, output []byte) {
 	t.Helper()
 
-	silentModes := map[string]bool{"user-prompt": true, "post-skill": true}
+	silentModes := map[string]bool{"user-prompt": true, "post-skill": true, "post-tracker": true}
 	switch {
 	case event.Mode == "session-end":
 		if !session.OncePerSession("probe") {
@@ -130,5 +134,176 @@ func TestDispatchUserPrompt_StartsANewTurn(t *testing.T) {
 	}
 	if !session.SessionHas("router-loaded") {
 		t.Error("user-prompt cleared a session marker")
+	}
+}
+
+func trackerConfig(t *testing.T, servers string) string {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), ".mcp.json")
+	if err := os.WriteFile(path, []byte(`{"mcpServers":{`+servers+`}}`), 0o600); err != nil {
+		t.Fatalf("write mcp config: %v", err)
+	}
+	return path
+}
+
+type trackerStep struct {
+	mode   string
+	fields string
+}
+
+func runSteps(disp *Dispatcher, out interface{ Reset() }, id string, steps []trackerStep) {
+	for _, step := range steps {
+		out.Reset()
+		_ = disp.Dispatch(step.mode, fmt.Appendf(nil, `{"session_id":%q,%s}`, id, step.fields))
+	}
+}
+
+type trackerStopCase struct {
+	name    string
+	servers string
+	dialect string
+	steps   []trackerStep
+	want    bool
+}
+
+func trackerStopCases() []trackerStopCase {
+	return slices.Concat(trackerSignalCases(), trackerTurnCases())
+}
+
+func trackerSignalCases() []trackerStopCase {
+	const (
+		edit     = `"tool_input":{"file_path":"a.go"}`
+		commit   = `"tool_name":"Bash","tool_input":{"command":"git add -A && git commit -m x"}`
+		noCommit = `"tool_name":"Bash","tool_input":{"command":"git status"}`
+		stop     = `"stop_hook_active":false`
+	)
+	return []trackerStopCase{
+		{
+			"edit without tracker update asks",
+			`"tracker":{}`,
+			"",
+			[]trackerStep{{"post-edit", edit}, {"stop", stop}},
+			true,
+		},
+		{"no edit stays silent", `"tracker":{}`, "", []trackerStep{{"stop", stop}}, false},
+		{"update_issue satisfies it", `"tracker":{}`, "", []trackerStep{
+			{"post-edit", edit},
+			{"post-tracker", `"tool_name":"mcp__tracker__update_issue"`},
+			{"stop", stop},
+		}, false},
+		{"add_comment satisfies it", `"tracker":{}`, "", []trackerStep{
+			{"post-edit", edit},
+			{"post-tracker", `"tool_name":"mcp__tracker__add_comment"`},
+			{"stop", stop},
+		}, false},
+		{"a read-only tracker call does not", `"tracker":{}`, "", []trackerStep{
+			{"post-edit", edit},
+			{"post-tracker", `"tool_name":"mcp__tracker__get_briefing"`},
+			{"stop", stop},
+		}, true},
+		{
+			"a commit counts as an edit",
+			`"tracker":{}`,
+			"",
+			[]trackerStep{{"pre-search", commit}, {"stop", stop}},
+			true,
+		},
+		{
+			"another shell command does not",
+			`"tracker":{}`,
+			"",
+			[]trackerStep{{"pre-search", noCommit}, {"stop", stop}},
+			false,
+		},
+	}
+}
+
+func trackerTurnCases() []trackerStopCase {
+	const (
+		edit = `"tool_input":{"file_path":"a.go"}`
+		stop = `"stop_hook_active":false`
+	)
+	return []trackerStopCase{
+		{"asks once per turn", `"tracker":{}`, "", []trackerStep{
+			{"post-edit", edit}, {"stop", stop}, {"stop", stop},
+		}, false},
+		{
+			"a new turn re-arms it",
+			`"tracker":{}`,
+			"",
+			[]trackerStep{
+				{
+					"post-edit",
+					edit,
+				},
+				{"stop", stop},
+				{"user-prompt", `"cwd":"."`},
+				{"post-edit", edit},
+				{"stop", stop},
+			},
+			true,
+		},
+		{"a new turn forgets the earlier edit", `"tracker":{}`, "", []trackerStep{
+			{"post-edit", edit}, {"user-prompt", `"cwd":"."`}, {"stop", stop},
+		}, false},
+		{"stop hook already active", `"tracker":{}`, "", []trackerStep{
+			{"post-edit", edit}, {"stop", `"stop_hook_active":true`},
+		}, false},
+		{
+			"tracker not configured",
+			`"gopls":{}`,
+			"",
+			[]trackerStep{{"post-edit", edit}, {"stop", stop}},
+			false,
+		},
+		{"codex never gets a blocking reminder", `"tracker":{}`, dialect.Codex, []trackerStep{
+			{"post-edit", edit}, {"stop", stop},
+		}, false},
+	}
+}
+
+func TestLificStop(t *testing.T) {
+	t.Parallel()
+
+	testCases := trackerStopCases()
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			disp, out := dispatchCapture(Deps{
+				ProjectDir: t.TempDir(), MCPConfig: trackerConfig(t, testCase.servers),
+				Dialect: testCase.dialect,
+			})
+			runSteps(disp, out, uniqueSessionID(t), testCase.steps)
+			if got := strings.Contains(out.String(), "tracker stop text"); got != testCase.want {
+				t.Errorf(
+					"tracker stop reminder = %v, want %v (output %q)",
+					got,
+					testCase.want,
+					out.String(),
+				)
+			}
+		})
+	}
+}
+
+func TestLificStop_CombinesWithGovernance(t *testing.T) {
+	t.Parallel()
+
+	dir, skillsDir := rowProject(t)
+	disp, out := dispatchCapture(Deps{
+		ProjectDir: dir, SkillsDir: skillsDir, MCPConfig: trackerConfig(t, `"tracker":{}`),
+		Governance: stubGovernance("\nGovernance checks:\n  - stub\n", 1),
+	})
+	runSteps(disp, out, uniqueSessionID(t), []trackerStep{
+		{"post-edit", `"tool_input":{"file_path":"dirty.go"}`},
+		{"stop", `"stop_hook_active":false`},
+	})
+
+	text := extractContext(t, out.String())
+	for _, want := range []string{"Governance checks", "tracker stop text"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("stop output lacks %q:\n%s", want, text)
+		}
 	}
 }

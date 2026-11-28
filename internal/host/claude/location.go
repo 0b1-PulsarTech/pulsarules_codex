@@ -36,6 +36,12 @@ func (loc Location) command(mode string) string {
 
 func (loc Location) scriptValues(listSeparator rune) hookset.ScriptValues {
 	const logFileName = "hook-execution.log"
+	// The user config follows CLAUDE_CONFIG_DIR as Claude itself does; the project file is .mcp.json.
+	mcpConfig := hookset.JoinShellList(
+		listSeparator,
+		`"$CLAUDE_PROJECT_DIR/.mcp.json"`,
+		`"${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"`,
+	)
 	if !loc.isGlobal() {
 		return hookset.ScriptValues{
 			Bin: projectDir + `/` + hookset.BinSubdir + `/` + selfbin.Name + `"`,
@@ -48,6 +54,7 @@ func (loc Location) scriptValues(listSeparator rune) hookset.ScriptValues {
 			),
 			Log:         projectDir + `/` + logFileName + `"`,
 			ProjectRoot: `"$CLAUDE_PROJECT_DIR"`,
+			MCPConfig:   mcpConfig,
 		}
 	}
 	dir := filepath.ToSlash(loc.GlobalDir)
@@ -61,6 +68,7 @@ func (loc Location) scriptValues(listSeparator rune) hookset.ScriptValues {
 		Log:         hookset.ShellQuote(path.Join(dir, logFileName)),
 		DeferTo:     projectDir + `/` + hookset.HooksSubdir + `/` + hookset.ScriptName + `"`,
 		ProjectRoot: `"$CLAUDE_PROJECT_DIR"`,
+		MCPConfig:   mcpConfig,
 	}
 }
 

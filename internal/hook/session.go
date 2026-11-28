@@ -3,14 +3,14 @@ package hook
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
 )
 
 const maxSessionIDBytes = 128
@@ -58,27 +58,6 @@ func isPlainToken(sessionID string) bool {
 
 func (tracker *sessionTracker) SessionID() string { return tracker.sessionID }
 
-func (tracker *sessionTracker) OncePerSession(event string) bool {
-	marker := tracker.markerPath("skill-route-" + event)
-	if _, err := os.Stat(marker); err == nil {
-		return false
-	}
-	_ = os.WriteFile(marker, nil, disk.ModeFilePrivate)
-	return true
-}
-
-func (tracker *sessionTracker) FirstEmission(event, content string) bool {
-	marker := tracker.markerPath("skill-hook-" + event)
-	hash := fingerprint([]byte(content))
-	//nolint:gosec // marker is a deterministic temp path under our control
-	if prev, err := os.ReadFile(marker); err == nil && string(prev) == hash {
-		return false
-	}
-	//nolint:gosec // the id is a plain token or a hash, see newSessionTracker.
-	_ = os.WriteFile(marker, []byte(hash), disk.ModeFilePrivate)
-	return true
-}
-
 func (tracker *sessionTracker) Cleanup() {
 	tracker.removeMarkers(
 		"skill-route-", "skill-hook-", sessionMarkerPrefix, turnMarkerPrefix,
@@ -123,14 +102,6 @@ func (tracker *sessionTracker) TurnHas(name string) bool {
 	return tracker.has(turnMarkerPrefix + name)
 }
 
-func (tracker *sessionTracker) OncePerTurn(name string) bool {
-	if tracker.TurnHas(name) {
-		return false
-	}
-	tracker.MarkTurn(name)
-	return true
-}
-
 func (tracker *sessionTracker) ResetTurn() { tracker.removeMarkers(turnMarkerPrefix) }
 
 func (tracker *sessionTracker) mark(prefix string) {
@@ -142,21 +113,49 @@ func (tracker *sessionTracker) has(prefix string) bool {
 	return err == nil
 }
 
-func (disp *Dispatcher) emitSessionStart(
-	session *sessionTracker, in hookPayload, host string,
-) error {
-	// The model lost the contract and every reminder with the context, so all of them re-arm.
-	if in.Source == "compact" {
-		session.Cleanup()
-	}
-	if !session.OncePerSession("session-start") {
-		return nil
-	}
-	text, err := contract.Session(disp.templates)
+func (tracker *sessionTracker) OncePerSession(event string) bool {
+	return claim(tracker.markerPath("skill-route-" + event))
+}
+
+func (tracker *sessionTracker) FirstEmission(event, content string) bool {
+	marker := tracker.markerPath("skill-hook-" + event)
+	hash := fingerprint([]byte(content))
+	staged, err := os.CreateTemp(os.TempDir(), "skill-stage-")
 	if err != nil {
-		return fmt.Errorf("session contract: %w", err)
+		return true
 	}
-	disp.emitOutput(host, text)
-	disp.emitKnowledgeDrift(host)
-	return nil
+	defer func() { _ = os.Remove(staged.Name()) }()
+	_, writeErr := staged.WriteString(hash)
+	_ = staged.Close()
+	if writeErr != nil {
+		return true
+	}
+	// Link fails if the marker exists, so of two racing identical emissions only one wins.
+	linkErr := os.Link(staged.Name(), marker)
+	if linkErr == nil {
+		return true
+	}
+	//nolint:gosec // marker is a deterministic temp path under our control
+	if prev, readErr := os.ReadFile(marker); errors.Is(linkErr, fs.ErrExist) && readErr == nil &&
+		string(prev) == hash {
+		return false
+	}
+	_ = os.Rename(staged.Name(), marker)
+	return true
+}
+
+func claim(marker string) bool {
+	//nolint:gosec // the id is a plain token or a hash, see newSessionTracker.
+	file, err := os.OpenFile(marker, os.O_CREATE|os.O_EXCL|os.O_WRONLY, disk.ModeFilePrivate)
+	if errors.Is(err, fs.ErrExist) {
+		return false
+	}
+	if err == nil {
+		_ = file.Close()
+	}
+	return true
+}
+
+func (tracker *sessionTracker) OncePerTurn(name string) bool {
+	return claim(tracker.markerPath(turnMarkerPrefix + name))
 }

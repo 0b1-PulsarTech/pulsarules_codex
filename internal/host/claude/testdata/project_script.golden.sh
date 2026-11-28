@@ -14,9 +14,11 @@ bin="$CLAUDE_PROJECT_DIR/.claude/bin/pulsarules_cli"
 [ -x "$bin" ] || exit 0
 
 # Generic Go reads only the host-neutral PULSARULES_PROJECT_DIR,
-# PULSARULES_SKILLS_DIR and PULSARULES_LOG_PATH; this script is where the
-# host's own project root and skills/log layout are translated into them.
+# PULSARULES_SKILLS_DIR, PULSARULES_MCP_CONFIG and PULSARULES_LOG_PATH; this
+# script is where the host's own project root, skills, MCP config and log
+# layout are translated into them.
 export PULSARULES_PROJECT_DIR="$CLAUDE_PROJECT_DIR"
 export PULSARULES_SKILLS_DIR="$CLAUDE_PROJECT_DIR/.claude/skills":"${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
 export PULSARULES_LOG_PATH="$CLAUDE_PROJECT_DIR/.claude/hook-execution.log"
+export PULSARULES_MCP_CONFIG="$CLAUDE_PROJECT_DIR/.mcp.json":"${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
 exec "$bin" hook "$1"
