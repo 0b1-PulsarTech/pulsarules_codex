@@ -84,6 +84,8 @@ Params, in the order each analyzer declares them:
 | `commit-lint` | `emoji_soft_window` | 20 |
 | `commit-lint` | `emoji_suggestions` | 7 |
 | `commit-move-purity` | `min_similarity` | 90 |
+| `cli-exit-code` | `allowed` | 0, 1, 2 |
+| `cli-exit-code` | `paths` | `cmd/**` |
 | `history-narration` | `extensions` | every source extension |
 | `branch-name` | `extra_types` | none |
 | `golangci-lint` | `config_path` | golangci-lint's own lookup |
@@ -373,6 +375,17 @@ Analyzers in the cli group.
 
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
+| `cli-exit-code` | commit | `cli-commands` | warning |
+
+- `cli-exit-code`: an `os.Exit` or `syscall.Exit` call whose argument is an integer literal
+  (a leading `-` or `+` included) outside `allowed` (default 0, 1, 2), in a non-test, non-generated
+  Go file matching `paths` (default `cmd/**`). A non-literal argument, including a named
+  constant such as `os.Exit(codeBusy)`, is skipped. Only the repository-root `cmd/` tree is
+  scanned by default, so an exit inside a helper package under `internal/` is out of scope.
+  `allowed` takes a list or a comma-separated string of whole numbers (ints or numeric strings).
+  An absent param means the defaults; an explicit empty list means no literal code is allowed.
+  A wrong type or a rejected entry is reported as a config finding naming the value, never
+  replaced by the defaults.
 
 ### Strict analyzers
 

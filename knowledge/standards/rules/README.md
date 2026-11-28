@@ -102,6 +102,7 @@ multi-language variants.
 | Rule                                         | Topic                                            |
 |----------------------------------------------|--------------------------------------------------|
 | [build.md](infra/build.md)                   | CGO-free build; Taskfile; reproducible codegen   |
+| [cli-commands.md](infra/cli-commands.md)     | Dry-by-default CLI commands; --apply; exit 0/1/2 |
 | [database.md](infra/database.md)             | ent schema + sqlc queries + Atlas migrations     |
 | [eventing.md](infra/eventing.md)             | Transactional outbox for cross-boundary effects  |
 | [grpc.md](infra/grpc.md)                     | Consuming/serving gRPC against a proto module    |

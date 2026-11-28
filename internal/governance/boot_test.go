@@ -80,10 +80,13 @@ func TestSessionTransformsSortAndDedupe(t *testing.T) {
 	}
 }
 
-func archIDs() (arch, toolingStatic, archTail []string) {
+func groupIDs() (arch, commitTail, fullTail []string) {
 	return []string{"arch-boundary", "import-cycle"},
-		[]string{"go-mod-version", "nolint-reason"},
-		[]string{"go-mod-sibling-replace", "cross-package-clone", "type-name-collision"}
+		[]string{"go-mod-version", "nolint-reason", "cli-exit-code"},
+		[]string{
+			"go-mod-version", "nolint-reason", "go-mod-sibling-replace", "cli-exit-code",
+			"cross-package-clone", "type-name-collision",
+		}
 }
 
 func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
@@ -126,7 +129,7 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 		"cross-package-src",
 		"missing-test-mirror",
 	}
-	arch, toolingStatic, archTail := archIDs()
+	arch, commitTail, fullTail := groupIDs()
 
 	testCases := []struct {
 		name  string
@@ -136,17 +139,17 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 		{
 			name:  "full",
 			scope: ScopeFull,
-			want:  slices.Concat(static, late, style, arch, toolingStatic, archTail),
+			want:  slices.Concat(static, late, style, arch, fullTail),
 		},
 		{
 			name:  "commit",
 			scope: ScopeCommit,
-			want:  slices.Concat(static, style, toolingStatic),
+			want:  slices.Concat(static, style, commitTail),
 		},
 		{
 			name:  "changed",
 			scope: ScopeChanged,
-			want:  slices.Concat(static, style, arch, toolingStatic, archTail),
+			want:  slices.Concat(static, style, arch, fullTail),
 		},
 	}
 	for _, testCase := range testCases {

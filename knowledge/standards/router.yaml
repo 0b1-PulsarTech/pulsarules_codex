@@ -46,6 +46,8 @@ router:
       skills: [ eventing-outbox, transactions, retry-backoff, concurrency, integration-tests ]
     - signal: Background worker / relay
       skills: [ eventing-outbox, concurrency, retry-backoff, observability, app-bootstrap, integration-tests ]
+    - signal: CLI subcommand / backfill / seed / import / purge / maintenance command
+      skills: [ cli-plan-apply, usecase-layout, transactions, security, integration-tests ]
     - signal: Permission check / new permission module
       skills: [ authorization ]
     - signal: Per-request principal / auth loading
