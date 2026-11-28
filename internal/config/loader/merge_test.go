@@ -27,6 +27,7 @@ type mergeCase struct {
 func mergeCases() []mergeCase {
 	return slices.Concat(
 		mergeScalarCases(), mergeListCases(), mergeEntryCases(), mergeAnalyzerCases(),
+		mergeLayoutCases(),
 	)
 }
 

@@ -77,7 +77,7 @@ func newTargetContext(
 	if err := applyOverlays(cmd, cfg.absBase, shared.Index, os.Stderr); err != nil {
 		return host.Context{}, err
 	}
-	if err := applySelectedLayout(cmd, shared.Index, console); err != nil {
+	if err := applySelectedLayout(cmd, cfg, shared.Index, console); err != nil {
 		return host.Context{}, fmt.Errorf("apply layout: %w", err)
 	}
 	languages, err := resolveLanguages(cfg, cmd.languages)

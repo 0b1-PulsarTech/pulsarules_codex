@@ -6,6 +6,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/siblingreplace"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/version"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/topdirs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/typecollision"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/migrationdml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/grpccode"
@@ -35,7 +36,9 @@ func repoSpecs() []entry {
 }
 
 func layoutSpecs() []entry {
-	return nil
+	return []entry{
+		plain(topdirs.Describe(), GateStatic, topdirs.NewAnalyzer),
+	}
 }
 
 func cliSpecs() []entry {

@@ -16,6 +16,7 @@ func (file *File) ApplyTo(govCfg *config.GovernanceConfig) error {
 }
 
 func (file *File) Apply(govCfg *config.GovernanceConfig) {
+	file.applyLayoutPolicy(govCfg)
 	if file.IncludeGenerated != nil {
 		govCfg.IncludeGenerated = *file.IncludeGenerated
 	}
@@ -110,4 +111,12 @@ func toCoreOverride(entry OverrideEntry) pass.Override {
 		analyzers[id] = override
 	}
 	return pass.NewOverride(entry.Files, analyzers)
+}
+
+func (file *File) applyLayoutPolicy(govCfg *config.GovernanceConfig) {
+	// Runs before the analyzer entries, so an explicit param of the file still wins.
+	govCfg.Layout = file.Layout
+	govCfg.ApplyLayout()
+	govCfg.Policy = config.Policy(file.Policy)
+	govCfg.ApplyPolicy()
 }

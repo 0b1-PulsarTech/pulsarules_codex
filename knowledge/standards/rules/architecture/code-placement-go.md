@@ -11,6 +11,7 @@ analyzers:
     - arch-boundary
     - import-cycle
     - package-file-count
+    - top-level-dirs
 ---
 
 # Code placement - single Go module

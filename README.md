@@ -156,6 +156,11 @@ A project tunes governance with an optional `.pulsarules.yaml` at its root:
 ```yaml
 version: 1                  # required; 1 is the only value
 preset: recommended         # recommended | strict | minimal
+layout: go-service          # go-base | go-service; unset keeps top-level-dirs idle
+policy:                     # each key optional; an unset key changes nothing
+  commit_gate: every-commit     # every-commit | final-tree
+  generated_code: own-commit    # own-commit | ci
+  tag_move: never               # never | unconsumed
 include_generated: false
 skip_dirs: [vendor]         # directory basenames
 tests: ["**/fixtures/**"]   # extra globs that count as test files
@@ -181,6 +186,26 @@ delegated:                  # see Delegated commands
 - `recommended` changes nothing. `strict` lowers the `complexity` limits to 10, 50 function lines
   and 4 parameters. `minimal` turns off the architecture analyzers, golangci-lint and most AST and
   comment checks, and limits `single-letter-name` to upper-case declaration names.
+- `layout` names the Go repository shape. It sets the `top-level-dirs` allowed set (`go-base`:
+  cmd, internal, pkg, build, tools, docs; `go-service` adds database, api, test) and exempts
+  `dbgen` directories up to `internal/<a>/<b>/dbgen` from `package-file-count`; deeper ones are
+  not exempt. It is applied after the preset and before the file's `analyzers`, so an explicit
+  param there wins, and an explicit `exempt` list replaces the layout's wholesale. A layout turns
+  `top-level-dirs` on even under `preset: minimal`; `enabled: false` in `analyzers` turns it off.
+  With no `layout`, nothing is
+  flagged. `install` reads it too: when `--layout` is not given it applies the install profile
+  of the same name, plus the `strict` profile when `preset: strict`, if those profiles exist.
+- `policy` records how a repository departs from the commit and release defaults. Only
+  `generated_code` changes an analyzer today: `own-commit` keeps flagging a commit that mixes
+  generated and hand-written code, `ci` expects CI to regenerate and flags generated files in a
+  commit (it sets the `commit-size` params `allow_mixed_generated`, false for both values because
+  `true` would allow mixing, and `generated_in_git`, read by that analyzer once it exists in the
+  build). The other
+  two keys are validated and stored, and inform the commits and git-history skills; nothing
+  enforces them. `commit_gate`: `every-commit` means each commit builds and passes tests,
+  `final-tree` means only the final tree has to. `tag_move`: `never` means a consumed tag never
+  moves, `unconsumed` means a tag nobody has consumed yet may be moved with the owner's
+  confirmation.
 - Without `--config`, three files are layered, each merged key by key over the one before:
   a user file, `<user-config-dir>/pulsarules/pulsarules.yaml` (`$XDG_CONFIG_HOME` or
   `~/.config` on Linux), then the project's `.pulsarules.yaml`, then a private file,
