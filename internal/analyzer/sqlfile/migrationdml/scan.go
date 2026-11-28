@@ -26,6 +26,8 @@ type scanner struct {
 	codeSeen   bool
 	fileSeeded bool
 	seeded     bool
+	plpgsql    bool
+	stmt       stmtState
 	out        result
 }
 
@@ -46,6 +48,7 @@ func (state *scanner) step() {
 	case char == ';':
 		state.atStart, state.seeded = true, false
 		state.codeSeen = true
+		state.stmt = stmtState{}
 		state.pos++
 	case isWordByte(char):
 		state.word()
@@ -65,41 +68,11 @@ func (state *scanner) skipLiteral() bool {
 	case char == '\'' || char == '"':
 		state.quoted(char)
 	case char == '$' && dollarTag(rest) != "":
-		tag := dollarTag(rest)
-		state.skipTo(tag, len(tag))
-		state.markCode()
+		state.dollarBody(dollarTag(rest))
 	default:
 		return false
 	}
 	return true
-}
-
-func (state *scanner) other(char byte) {
-	if char == '\n' {
-		state.line++
-	} else if char != ' ' && char != '\t' && char != '\r' {
-		state.markCode()
-	}
-	state.pos++
-}
-
-func (state *scanner) markCode() {
-	state.atStart, state.codeSeen = false, true
-}
-
-func (state *scanner) word() {
-	end := state.pos
-	for end < len(state.src) && isWordByte(state.src[end]) {
-		end++
-	}
-	keyword := strings.ToUpper(state.src[state.pos:end])
-	if state.atStart && isDML(keyword) {
-		state.out.statements = append(state.out.statements, statement{
-			keyword: keyword, line: state.line, covered: state.seeded || state.fileSeeded,
-		})
-	}
-	state.markCode()
-	state.pos = end
 }
 
 func (state *scanner) lineComment() {
@@ -132,7 +105,12 @@ func (state *scanner) skipTo(closer string, opener int) {
 
 func (state *scanner) quoted(quote byte) {
 	idx := state.pos + 1
+	escapes := quote == '\'' && state.escapeString()
 	for idx < len(state.src) {
+		if escapes && state.src[idx] == '\\' {
+			idx += 2
+			continue
+		}
 		if state.src[idx] != quote {
 			idx++
 			continue
@@ -144,11 +122,19 @@ func (state *scanner) quoted(quote byte) {
 		idx++
 		break
 	}
-	state.advance(idx)
+	state.advance(min(idx, len(state.src)))
 	state.markCode()
 }
 
 func (state *scanner) advance(end int) {
 	state.line += strings.Count(state.src[state.pos:end], "\n")
 	state.pos = end
+}
+
+func (state *scanner) escapeString() bool {
+	prefix := state.pos - 1
+	if prefix < 0 || (state.src[prefix] != 'E' && state.src[prefix] != 'e') {
+		return false
+	}
+	return prefix == 0 || !isWordByte(state.src[prefix-1])
 }

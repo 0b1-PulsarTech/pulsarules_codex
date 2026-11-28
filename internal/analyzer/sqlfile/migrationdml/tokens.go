@@ -33,7 +33,7 @@ func dollarTag(rest string) string {
 
 func isDML(keyword string) bool {
 	switch keyword {
-	case "INSERT", "UPDATE", "DELETE", "MERGE":
+	case "INSERT", "UPDATE", "DELETE", "MERGE", "TRUNCATE":
 		return true
 	}
 	return false
@@ -47,4 +47,16 @@ func isWordByte(char byte) bool {
 	return char == '_' || isDigit(char) ||
 		(char >= 'a' && char <= 'z') ||
 		(char >= 'A' && char <= 'Z')
+}
+
+func isExplainOption(keyword string) bool {
+	return keyword == "ANALYZE" || keyword == "VERBOSE"
+}
+
+func isBlockOpener(keyword string) bool {
+	switch keyword {
+	case "BEGIN", "THEN", "ELSE", "LOOP", "DECLARE":
+		return true
+	}
+	return false
 }

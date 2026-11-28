@@ -337,11 +337,15 @@ Analyzers in the infra group.
   call argument, a return operand, an assignment or var value, or a composite-literal value.
   Comparisons, `case` clauses, composite-literal keys, dot-import selectors on other values and
   `_test.go` files are skipped. Known gap: `codes.Code(2)` and other numeric forms are not flagged.
-- `migration-dml`: an `INSERT`, `UPDATE`, `DELETE` or `MERGE` statement in a file matching `paths`
-  (default `**/migrations/**/*.sql`). Comments, quoted strings and dollar-quoted bodies are skipped,
-  and a keyword inside a statement (`ON DELETE CASCADE`, `FOR UPDATE`) is not a statement. A
-  `-- pulsarules:reference-seed <reason>` comment above the first statement allows the whole file,
-  above a later one only that statement; a marker with no reason is flagged and allows nothing.
+- `migration-dml`: an `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `TRUNCATE` or `COPY ... FROM` statement in
+  a file matching `paths` (default `**/migrations/**/*.sql`). A `WITH` list or `EXPLAIN` in front, and
+  the body of a `DO $$ ... $$` block, are looked through; `CREATE FUNCTION` and trigger bodies are
+  skipped, as are comments and quoted strings (backslash escapes only in `E'...'`). A keyword
+  inside a statement (`ON DELETE CASCADE`, `FOR UPDATE`) is not a statement. A
+  `-- pulsarules:reference-seed <reason>` comment above the first statement allows every DML
+  statement in the file, above a later one only that statement; a marker with no reason is flagged
+  and allows nothing. Known gaps: `COPY ... FROM STDIN` data lines and `DELIMITER` trigger bodies are
+  scanned as SQL, and nested block comments are not nested.
 
 | ID | Param | Default |
 | --- | --- | --- |
