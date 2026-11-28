@@ -11,6 +11,7 @@ type Rule struct {
 	Linters      []string `yaml:"linters,omitempty"`
 	Analyzers    []string `yaml:"analyzers,omitempty"`
 	References   []string `yaml:"references,omitempty"`
+	Path         string   `yaml:"-"`
 }
 
 func (rule Rule) FitsLanguages(known map[string]bool, languages []string) bool {
@@ -28,6 +29,11 @@ func (rule Rule) FitsLanguages(known map[string]bool, languages []string) bool {
 		}
 	}
 	return !tagged
+}
+
+func ruleWithPath(rule Rule, path string) Rule {
+	rule.Path = path
+	return rule
 }
 
 type Pattern struct {

@@ -75,12 +75,13 @@ func readSkillSidecars(standards fs.FS, idx *Index) error {
 		return pathsErr
 	}
 	for _, path := range paths {
-		sidecar, body, err := readItem[struct {
+		parsed, err := readItemWith[struct {
 			ID string `yaml:"id"`
-		}](standards, path)
+		}](standards, path, safeyaml.Unmarshal)
 		if err != nil {
 			return err
 		}
+		sidecar, body := parsed.item, parsed.body
 		if sidecar.ID == "" {
 			return fmt.Errorf("skills file %q has empty id", path)
 		}

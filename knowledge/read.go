@@ -16,7 +16,11 @@ var (
 )
 
 func newIndex() *Index {
-	return &Index{bodies: map[string]string{}, summaries: map[string]string{}}
+	return &Index{
+		bodies:    map[string]string{},
+		summaries: map[string]string{},
+		offsets:   map[string]int{},
+	}
 }
 
 func readOverlayIndex(standards fs.FS) (*Index, error) {
@@ -81,6 +85,7 @@ func (idx *Index) Merge(overlay *Index) error {
 	}
 	maps.Copy(idx.bodies, overlay.bodies)
 	maps.Copy(idx.summaries, overlay.summaries)
+	maps.Copy(idx.offsets, overlay.offsets)
 	idx.Router.Dispatch = append(idx.Router.Dispatch, overlay.Router.Dispatch...)
 	idx.publish()
 	return nil

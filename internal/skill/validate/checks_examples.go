@@ -98,3 +98,71 @@ func (state *fenceState) consume(line string) bool {
 	}
 	return false
 }
+
+type codeFence struct {
+	lang string
+	text string
+	line int
+}
+
+func exampleFences(body string) []codeFence {
+	// Comments are blanked, not cut, so line numbers stay those of the body.
+	body = blankBetween(body, "{{/*", "*/}}")
+	body = blankBetween(body, "<!--", "-->")
+	// Escaped delimiters render as literal braces; read what the reader sees.
+	body = strings.NewReplacer(`{{"{{"}}`, "{{", `{{"}}"}}`, "}}").Replace(body)
+	var (
+		fences []codeFence
+		open   fenceState
+		lang   string
+		text   []string
+		start  int
+	)
+	for number, line := range strings.Split(body, "\n") {
+		if !open.active {
+			open = openFence(line)
+			lang, text, start = fenceLang(line), nil, number+1
+			continue
+		}
+		if open.consume(line) {
+			fences = append(
+				fences,
+				codeFence{lang: lang, text: strings.Join(text, "\n"), line: start},
+			)
+			continue
+		}
+		if open.active {
+			text = append(text, line)
+		}
+	}
+	return fences
+}
+
+func goFences(body string) []codeFence {
+	return slices.DeleteFunc(exampleFences(body), func(fence codeFence) bool {
+		return fence.lang != "go"
+	})
+}
+
+func blankBetween(text, start, end string) string {
+	var out strings.Builder
+	for {
+		before, rest, found := strings.Cut(text, start)
+		out.WriteString(before)
+		if !found {
+			return out.String()
+		}
+		inner, after, closed := strings.Cut(rest, end)
+		if !closed {
+			return out.String() + start + rest
+		}
+		out.WriteString(strings.Repeat("\n", strings.Count(inner, "\n")))
+		text = after
+	}
+}
+
+func fenceLang(line string) string {
+	tag := strings.ToLower(strings.Trim(strings.TrimSpace(line), "`~"))
+	tag, _, _ = strings.Cut(tag, " ")
+	return tag
+}
