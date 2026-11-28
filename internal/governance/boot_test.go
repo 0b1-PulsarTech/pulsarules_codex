@@ -120,7 +120,7 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 		"cross-package-src",
 		"missing-test-mirror",
 	}
-	arch := []string{"arch-boundary", "import-cycle"}
+	arch := []string{"arch-boundary", "import-cycle", "cross-package-clone"}
 
 	testCases := []struct {
 		name  string

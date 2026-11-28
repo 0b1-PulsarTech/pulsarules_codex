@@ -18,6 +18,7 @@ analyzers:
     - magic-number
     - golangci-lint
     - package-level-var
+    - cross-package-clone
 ---
 
 # Code smells and their remedies
@@ -69,7 +70,11 @@ Applies to: spotting and clearing structural debt. This rule is the trigger list
    package-level var becomes a constructor-built value, a field, or a parameter.
 5. Review-only smells (feature envy, repeated switch, primitive obsession) still count - name them in
    review even though no linter fires.
-6. After the local fixes land, zoom out one level: sweep every file and function the change touched
+6. A helper body copied into 3 or more packages (`cross-package-clone`, 4+ statements) moves into one
+   shared package that every site imports; a copy per package is the same defect `dupl` finds, spread
+   past the linter's one-package view. Skip `Error()`, `String()`, `main` and `init`, and list a
+   deliberate copy in the analyzer's `allow` param.
+7. After the local fixes land, zoom out one level: sweep every file and function the change touched
    for the same shape - naming, error wrapping, guard-clause style - so the diff reads as one hand.
 {{end}}
 
@@ -82,6 +87,7 @@ Applies to: spotting and clearing structural debt. This rule is the trigger list
   constant-argument calls to one callee, plus the one-name definition var that is their receiver),
   or an enum handle (`X = recv.M(<constants>)` where `recv` is a same-file `pkg.F(<constants>)`
   var).
+- Copying a helper into a new package instead of importing the one that already exists.
 - Mixing a behavior change into a refactor commit.
 - A "refactor" with no tests green between steps.
 - Stopping at the first fixed spot while sibling files/functions the change touched keep the old
@@ -92,6 +98,7 @@ Applies to: spotting and clearing structural debt. This rule is the trigger list
 - [ ] Smell-linter failures (`funlen`/`cyclop`/`nestif`/`dupl`/`goconst`) cleared, not suppressed.
 - [ ] No package-level `var` outside the exempt set (sentinel error, `//go:embed`, `var _ I = T{}`,
   `TestMain` test var, enum group or enum handle of constant-argument calls).
+- [ ] No helper body is copied across 3 or more packages (`cross-package-clone` is clean).
 - [ ] The catalog's remedy applied (Strategy/Registry, named struct, domain type, extraction).
 - [ ] The refactor landed before the feature, in its own commit.
 - [ ] One hat per edit; no refactor mixed with a behavior change.

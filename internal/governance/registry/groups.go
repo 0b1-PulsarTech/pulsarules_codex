@@ -1,5 +1,9 @@
 package registry
 
+import (
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
+)
+
 func historySpecs() []entry {
 	return nil
 }
@@ -29,5 +33,7 @@ func strictSpecs() []entry {
 }
 
 func clonesSpecs() []entry {
-	return nil
+	return []entry{
+		plain(clone.Describe(), GateArch, clone.NewAnalyzer),
+	}
 }
