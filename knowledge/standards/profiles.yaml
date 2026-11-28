@@ -33,3 +33,9 @@ profiles:
     overrides:
       code-placement:
         compose_rules: [ code-placement, code-placement-go, code-placement-go-service, dependency-rule-go ]
+  - id: strict
+    axis: strictness
+    description: Strict Go profile - go-strict clauses (never else, never regexp, role files, assertions first) win over the matching effective-go clauses.
+    overrides:
+      go-style:
+        compose_rules: [ effective-go, go-strict, naming, imports, types, flag-arguments, named-returns, safety, minimalism-go, comments, source-files ]

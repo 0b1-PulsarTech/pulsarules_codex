@@ -22,6 +22,7 @@ router:
       - { skill: concurrency, note: "goroutines, channels, worker loops, context fan-out." }
       - { skill: security, note: "secrets/config, PII, SQL, JWT/identity, Dockerfile." }
       - { skill: design-patterns, note: "architectural decision or review (DI vs singleton, new external dep, pattern)." }
+      - { skill: owner-go-patterns, note: "Go in a project on the strict preset." }
   dispatch:
     - signal: New deployable app/service
       skills: [ app-bootstrap, code-placement, integration-tests ]
