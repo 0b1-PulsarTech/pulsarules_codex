@@ -8,6 +8,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
+const contractRuleID = "subagent-contract"
+
 func sectionKeys() []string {
 	return []string{
 		"when", "catalog", "must", "recipe", "approved", "rejected",
@@ -50,14 +52,11 @@ func agentCompositions(idx *knowledge.Index, agent knowledge.Subagent) []string 
 			report("lists section %q, which is not a canonical section", key)
 		}
 	}
-	return append(problems, sharedRuleProblems(idx, agent)...)
+	return append(problems, sharedRuleProblems(agent)...)
 }
 
-func sharedRuleProblems(idx *knowledge.Index, agent knowledge.Subagent) []string {
-	const (
-		contractRuleID = "subagent-contract"
-		findingsRuleID = "review-findings"
-	)
+func sharedRuleProblems(agent knowledge.Subagent) []string {
+	const findingsRuleID = "review-findings"
 
 	var problems []string
 	report := func(format string, args ...any) {
@@ -66,8 +65,7 @@ func sharedRuleProblems(idx *knowledge.Index, agent knowledge.Subagent) []string
 			fmt.Sprintf("subagent %q "+format, append([]any{agent.ID}, args...)...),
 		)
 	}
-	// The shared rule lands with the public agent set; until it exists nothing can compose it.
-	if idx.RuleExists(contractRuleID) && !slices.Contains(agent.ComposeRules, contractRuleID) {
+	if !slices.Contains(agent.ComposeRules, contractRuleID) {
 		report("does not compose the %s rule", contractRuleID)
 	}
 	if slices.Contains(agent.ComposeRules, findingsRuleID) &&
