@@ -1,0 +1,27 @@
+package projectfile
+
+import (
+	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
+)
+
+func clip(value string) string {
+	return strictyaml.ClipValue(value)
+}
+
+func (val *validator) checkPolicy(policy PolicyEntry) {
+	chosen := []struct{ key, value string }{
+		{config.PolicyCommitGate, policy.CommitGate},
+		{config.PolicyGeneratedCode, policy.GeneratedCode},
+		{config.PolicyTagMove, policy.TagMove},
+	}
+	for _, entry := range chosen {
+		if entry.value == "" || slices.Contains(config.PolicyValues(entry.key), entry.value) {
+			continue
+		}
+		val.fail(val.root.Key("policy").Key(entry.key), "%s",
+			config.UnknownPolicy(entry.key, clip(entry.value)))
+	}
+}

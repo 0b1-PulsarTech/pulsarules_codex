@@ -29,6 +29,7 @@ func (file *File) check(rules Rules, root *strictyaml.Field, problems *strictyam
 		rules: rules, delegated: delegatedIDs(file.Delegated), root: root, problems: problems,
 	}
 	val.checkHeader(file)
+	val.checkLayoutPolicy(file)
 	for _, dir := range file.SkipDirs {
 		if dir == "" || strings.ContainsAny(dir, `/\`) {
 			val.fail(

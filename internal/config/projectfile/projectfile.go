@@ -23,12 +23,20 @@ type File struct {
 	PersonalOff      []string                 `yaml:"-"`
 	Version          int                      `yaml:"version"`
 	Preset           string                   `yaml:"preset"`
+	Layout           string                   `yaml:"layout"`
+	Policy           PolicyEntry              `yaml:"policy"`
 	IncludeGenerated *bool                    `yaml:"include_generated"`
 	SkipDirs         []string                 `yaml:"skip_dirs"`
 	Tests            []string                 `yaml:"tests"`
 	Analyzers        map[string]AnalyzerEntry `yaml:"analyzers"`
 	Overrides        []OverrideEntry          `yaml:"overrides"`
 	Delegated        []DelegatedEntry         `yaml:"delegated"`
+}
+
+type PolicyEntry struct {
+	CommitGate    string `yaml:"commit_gate"`
+	GeneratedCode string `yaml:"generated_code"`
+	TagMove       string `yaml:"tag_move"`
 }
 
 type AnalyzerEntry struct {

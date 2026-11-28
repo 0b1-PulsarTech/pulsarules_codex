@@ -25,6 +25,8 @@ func (stack layers) merge() (*projectfile.File, error) {
 		Sources:          slices.Concat(sourcesOf(base), sourcesOf(private)),
 		Version:          base.Version,
 		Preset:           cmp.Or(private.Preset, base.Preset),
+		Layout:           cmp.Or(private.Layout, base.Layout),
+		Policy:           mergePolicy(base.Policy, private.Policy),
 		IncludeGenerated: cmp.Or(private.IncludeGenerated, base.IncludeGenerated),
 		SkipDirs:         ordered.Dedupe(slices.Concat(base.SkipDirs, private.SkipDirs)),
 		Tests:            ordered.Dedupe(slices.Concat(base.Tests, private.Tests)),
@@ -161,4 +163,12 @@ func mergeDelegated(base, private []projectfile.DelegatedEntry) []projectfile.De
 		merged[at] = entry
 	}
 	return merged
+}
+
+func mergePolicy(base, private projectfile.PolicyEntry) projectfile.PolicyEntry {
+	return projectfile.PolicyEntry{
+		CommitGate:    cmp.Or(private.CommitGate, base.CommitGate),
+		GeneratedCode: cmp.Or(private.GeneratedCode, base.GeneratedCode),
+		TagMove:       cmp.Or(private.TagMove, base.TagMove),
+	}
 }
