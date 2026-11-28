@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -384,5 +385,79 @@ func TestWireClaudeMCP_WiresTracker(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(base, ".mcp.json")); err != nil {
 		t.Errorf("install did not write the tracker entry: %v", err)
+	}
+}
+
+func TestWarnMissingMCP(t *testing.T) {
+	t.Parallel()
+
+	const goplsWarning = "warning: skill gopls-navigation uses MCP server gopls, " +
+		"which this project does not configure"
+	testCases := []struct {
+		name    string
+		project string
+		user    string
+		global  bool
+		want    []string
+	}{
+		{name: "not configured anywhere", want: []string{goplsWarning}},
+		{name: "project configures it", project: `{"mcpServers":{"gopls":{}}}`},
+		{name: "user scope configures it", user: `{"mcpServers":{"gopls":{}}}`},
+		{name: "a global install has no project to check", global: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			base := t.TempDir()
+			skillDir := filepath.Join(base, ".claude", "skills", "gopls-navigation")
+			if err := os.MkdirAll(skillDir, 0o750); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(
+				filepath.Join(skillDir, "SKILL.md"),
+				[]byte("x"),
+				0o600,
+			); err != nil {
+				t.Fatal(err)
+			}
+			ctx := newTestContext(t, base, []string{"go-style"})
+			ctx.Global = testCase.global
+			ctx.UserClaudeJSON = filepath.Join(base, "home", ".claude.json")
+			if testCase.project != "" {
+				seedFile(t, filepath.Join(base, ".mcp.json"), testCase.project)
+			}
+			if testCase.user != "" {
+				seedFile(t, ctx.UserClaudeJSON, testCase.user)
+			}
+
+			var report Report
+			warnMissingMCP(ctx, filepath.Join(base, ".claude", "skills"), &report)
+			if !slices.Equal(report.Warnings, testCase.want) {
+				t.Errorf("Warnings = %q, want %q", report.Warnings, testCase.want)
+			}
+		})
+	}
+}
+
+func TestClaudeInstall_WarnsEvenWithNoMCP(t *testing.T) {
+	t.Parallel()
+
+	base := t.TempDir()
+	skillDir := filepath.Join(base, ".claude", "skills", "gopls-navigation")
+	if err := os.MkdirAll(skillDir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(skillDir, "SKILL.md"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx := newTestContext(t, base, []string{"go-style"})
+	ctx.NoMCP = true
+
+	report, err := (claudeTarget{}).Install(ctx)
+	if err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	if !strings.Contains(strings.Join(report.Warnings, "\n"), "uses MCP server gopls") {
+		t.Errorf("Warnings = %q, want the missing gopls server", report.Warnings)
 	}
 }

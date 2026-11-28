@@ -39,6 +39,7 @@ func (claudeTarget) Install(ctx Context) (Report, error) {
 			return report, err
 		}
 	}
+	warnMissingMCP(ctx, dest, &report)
 	warnShadowedSkills(ctx, claudeDir, &report)
 	if ctx.NoHooks {
 		return report, nil

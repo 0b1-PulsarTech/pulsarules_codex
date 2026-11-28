@@ -1,6 +1,7 @@
 package flags
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -52,6 +53,18 @@ func UserClaudeDir(scope Scope) (string, error) {
 		return "", nil
 	}
 	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return "", fmt.Errorf("absolute %q: %w", dir, err)
+	}
+	return abs, nil
+}
+
+func UserClaudeJSON(scope Scope) (string, error) {
+	dir := cmp.Or(scope.ConfigDir, scope.Home)
+	if dir == "" {
+		return "", nil
+	}
+	abs, err := filepath.Abs(filepath.Join(dir, ".claude.json"))
 	if err != nil {
 		return "", fmt.Errorf("absolute %q: %w", dir, err)
 	}

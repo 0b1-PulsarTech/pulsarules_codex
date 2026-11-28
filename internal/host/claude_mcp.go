@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 )
 
@@ -128,4 +130,16 @@ func wireTrackerMCP(ctx Context, report *Report) error {
 		)
 	}
 	return nil
+}
+
+func warnMissingMCP(ctx Context, skillsDir string, report *Report) {
+	// A user-level install has no project whose configuration could be missing a server.
+	if ctx.Global {
+		return
+	}
+	ids := ordered.Dedupe(append(slices.Clone(ctx.IDs), "gopls-navigation"))
+	configured := mcp.Configured(ctx.Base, ctx.UserClaudeJSON)
+	for _, line := range mcp.MissingWarnings(mcp.Uses(skillsDir, ids), configured) {
+		report.Warn("%s", line)
+	}
 }

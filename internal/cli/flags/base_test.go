@@ -106,6 +106,39 @@ func TestUserClaudeDir(t *testing.T) {
 	}
 }
 
+func TestUserClaudeJSON(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name  string
+		scope Scope
+		want  string
+	}{
+		{name: "default under home", scope: Scope{Home: "/h"}, want: "/h/.claude.json"},
+		{
+			name:  "config dir wins",
+			scope: Scope{Home: "/h", ConfigDir: "/cfg"},
+			want:  "/cfg/.claude.json",
+		},
+		{
+			name:  "relative config dir is made absolute",
+			scope: Scope{ConfigDir: "cfg"},
+			want:  filepath.Join(workDir(t), "cfg", ".claude.json"),
+		},
+		{name: "nothing known"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := UserClaudeJSON(testCase.scope)
+			if err != nil || got != testCase.want {
+				t.Errorf("UserClaudeJSON = %q, %v, want %q", got, err, testCase.want)
+			}
+		})
+	}
+}
+
 func TestUserCodexDir(t *testing.T) {
 	t.Parallel()
 
