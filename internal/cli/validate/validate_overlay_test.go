@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -30,6 +31,20 @@ func writeBrokenOverlay(tb testing.TB, dir, composedRule string) {
 	}
 }
 
+func loadKnowledge(tb testing.TB) (*knowledge.Index, *render.Renderer) {
+	tb.Helper()
+
+	idx, templates, err := knowledge.Load("")
+	if err != nil {
+		tb.Fatalf("Load: %v", err)
+	}
+	rnd, err := render.NewRenderer(templates)
+	if err != nil {
+		tb.Fatalf("NewRenderer: %v", err)
+	}
+	return idx, rnd
+}
+
 func TestCommand_RunWithOverlay(t *testing.T) {
 	t.Parallel()
 
@@ -46,13 +61,10 @@ func TestCommand_RunWithOverlay(t *testing.T) {
 			t.Parallel()
 			overlayDir := t.TempDir()
 			writeBrokenOverlay(t, overlayDir, testCase.rule)
-			idx, _, err := knowledge.Load("")
-			if err != nil {
-				t.Fatalf("Load: %v", err)
-			}
+			idx, rnd := loadKnowledge(t)
 			cmd := &Command{env: flags.Environment{}, overlays: []string{overlayDir}}
 
-			err = cmd.Run(idx)
+			err := cmd.Run(idx, rnd)
 			if testCase.wantErr != (err != nil) {
 				t.Fatalf("err = %v, wantErr %v", err, testCase.wantErr)
 			}
@@ -81,6 +93,14 @@ func TestCommand_RunWithSubagentOverlay(t *testing.T) {
 			"---\nid: acme-scribe\nname: Scribe\nteir: fast\n---\n\n## Return contract\n",
 			"teir",
 		},
+		{
+			"body too large to render",
+			"---\nid: acme-scribe\nname: Scribe\ndescription: Writes acme notes.\ntier: fast\naccess: plan-file\n---\n\n## Return contract\n\n" + strings.Repeat(
+				"Return the notes.\n",
+				1500,
+			),
+			"validation failed",
+		},
 		{"failing check", "---\nid: acme-scribe\nname: Scribe\n---\n\nbody\n", "validation failed"},
 	}
 	for _, testCase := range testCases {
@@ -95,13 +115,10 @@ func TestCommand_RunWithSubagentOverlay(t *testing.T) {
 			if err := os.WriteFile(path, []byte(testCase.agent), 0o600); err != nil {
 				t.Fatalf("write: %v", err)
 			}
-			idx, _, err := knowledge.Load("")
-			if err != nil {
-				t.Fatalf("Load: %v", err)
-			}
+			idx, rnd := loadKnowledge(t)
 			cmd := &Command{env: flags.Environment{}, overlays: []string{overlayDir}}
 
-			err = cmd.Run(idx)
+			err := cmd.Run(idx, rnd)
 			if testCase.wantErr == "" {
 				if err != nil {
 					t.Fatalf("err = %v, want nil", err)

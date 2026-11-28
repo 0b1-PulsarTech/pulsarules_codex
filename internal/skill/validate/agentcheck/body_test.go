@@ -34,6 +34,11 @@ func TestSubagents_Compositions(t *testing.T) {
 		},
 		{"known section", func(spec *agentSpec) { spec.extra = "sections: [must]\n" }, ""},
 		{
+			"last canonical section",
+			func(spec *agentSpec) { spec.extra = "sections: [outputs]\n" },
+			"",
+		},
+		{
 			"review findings on a writer",
 			func(spec *agentSpec) { spec.access, spec.extra = "writer", "compose_rules: [review-findings]\n" },
 			"must be read-only",

@@ -11,7 +11,9 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/evals"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/agentcheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/overlay"
 )
@@ -31,7 +33,7 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 	)
 }
 
-func (cmd *Command) Run(idx *knowledge.Index) error {
+func (cmd *Command) Run(idx *knowledge.Index, rnd *render.Renderer) error {
 	root, err := os.Getwd()
 	if err != nil {
 		return fmt.Errorf("working directory: %w", err)
@@ -44,6 +46,7 @@ func (cmd *Command) Run(idx *knowledge.Index) error {
 		idx,
 		registry.RuleAnalyzersCheck,
 		evals.ValidateCheck,
+		agentcheck.RenderCheck(rnd),
 	)
 	if !result.OK() {
 		printProblems(os.Stderr, result.Errors)

@@ -1,0 +1,28 @@
+---
+description: Writes a plan file.
+mode: subagent
+permissions:
+    - action: subagent
+      resource: '*'
+      effect: deny
+    - action: edit
+      resource: '*'
+      effect: deny
+    - action: shell
+      resource: '*'
+      effect: deny
+    - action: webfetch
+      resource: '*'
+      effect: deny
+    - action: websearch
+      resource: '*'
+      effect: deny
+---
+<!-- Installed by pulsarules_cli; re-run install to update, do not hand-edit. -->
+Write only the single plan file the brief names. If you cannot write it, return the plan as your final message.
+
+Write the plan.
+
+## Return contract
+
+Return the plan path.
