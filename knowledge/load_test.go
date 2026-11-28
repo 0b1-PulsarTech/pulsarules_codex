@@ -20,8 +20,8 @@ func TestLoad_EmbeddedCountsAndTransclusionBodies(t *testing.T) {
 		name      string
 		got, want int
 	}{
-		{"rules", len(idx.Rules), 58},
-		{"patterns", len(idx.Patterns), 31},
+		{"rules", len(idx.Rules), 59},
+		{"patterns", len(idx.Patterns), 36},
 		{"workflows", len(idx.Workflows), 8},
 		{"skills", len(idx.Skills), 48},
 	}
