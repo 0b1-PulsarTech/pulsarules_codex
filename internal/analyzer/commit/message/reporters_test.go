@@ -46,6 +46,7 @@ func TestDefaultRuleReporters_Severity(t *testing.T) {
 		{"commit-emoji-catalog", finding.SeverityError},
 		{"commit-emoji-repeat", finding.SeverityError},
 		{"commit-emoji-soft-repeat", finding.SeverityInfo},
+		{"commit-tool-mention", finding.SeverityError},
 	}
 	reporters := defaultRuleReporters()
 	if len(testCases) != len(reporters) {

@@ -1,6 +1,8 @@
 package vcs
 
 import (
+	"context"
+	"os/exec"
 	"slices"
 	"strings"
 	"testing"
@@ -234,5 +236,67 @@ func TestEntry_ErrorNamesTheSide(t *testing.T) {
 				t.Fatalf("err = %v, want prefix %q", err, testCase.want)
 			}
 		})
+	}
+}
+
+func TestAddedBlobs_EmptyTreeKeepsItsName(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	initRepo(t, dir)
+	writeAndCommit(t, dir, "base", map[string]string{"dir/file.txt": "x\n"})
+	tree := runGitInput(t, dir, "040000 tree "+emptyTreeSHA1+"\tzorblaxdir\n", "mktree")
+	commit, err := runGit(dir, "commit-tree", "-p", "HEAD", "-m", "empty dir", tree)
+	if err != nil {
+		t.Fatalf("commit-tree: %v", err)
+	}
+	runGitOrFatal(t, dir, "reset", "-q", "--soft", commit)
+	repo, err := Open(dir)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	added, err := repo.AddedBlobs("HEAD")
+	if err != nil {
+		t.Fatalf("AddedBlobs: %v", err)
+	}
+	paths := make([]string, 0, len(added))
+	for _, blob := range added {
+		paths = append(paths, blob.Path)
+	}
+	slices.Sort(paths)
+	if want := []string{"dir/file.txt", "zorblaxdir"}; !slices.Equal(paths, want) {
+		t.Fatalf("paths = %q, want %q", paths, want)
+	}
+}
+
+func runGitInput(t *testing.T, dir, input string, args ...string) string {
+	t.Helper()
+	cmd := exec.CommandContext(
+		context.Background(), "git", append([]string{"-C", dir}, args...)...,
+	)
+	cmd.Stdin = strings.NewReader(input)
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("git %v: %v", args, err)
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func TestParseAdded_NonEmptyTreesAreDropped(t *testing.T) {
+	t.Parallel()
+
+	const (
+		blob = "1111111111111111111111111111111111111111"
+		tree = "2222222222222222222222222222222222222222"
+	)
+	got := parseAdded([]string{
+		"\x01c1",
+		"\n:000000 040000 0000000 " + tree + " A", "dir",
+		":000000 100644 0000000 " + blob + " A", "dir/f",
+		":000000 040000 0000000 " + emptyTreeSHA256 + " A", "empty",
+	})
+	want := []AddedBlob{{"c1", "dir/f", blob}, {"c1", "empty", emptyTreeSHA256}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("parseAdded = %q, want %q", got, want)
 	}
 }

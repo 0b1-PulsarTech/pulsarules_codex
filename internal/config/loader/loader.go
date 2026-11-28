@@ -28,7 +28,7 @@ func (layered *Layered) Load(root, explicit, presetFlag string) (*projectfile.Fi
 
 func (layered *Layered) load(root, explicit, presetFlag string) (*projectfile.File, error) {
 	if explicit != "" {
-		return loadFile(explicit, explicit, layered.rules)
+		return loadExplicit(root, explicit, layered.rules)
 	}
 	if root == "" {
 		return nil, nil

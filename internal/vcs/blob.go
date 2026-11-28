@@ -48,7 +48,7 @@ func (repo *Repository) BlobHeads(refs []BlobRef) (map[BlobRef][]byte, error) {
 	// One cat-file process serves the whole list; a git call per file would not scale.
 	//nolint:gosec // G204: fixed subcommand, no shell.
 	cmd := exec.CommandContext(ctx, "git", "-C", repo.root, "cat-file", "--batch")
-	cmd.Env = append(os.Environ(), "LC_ALL=C")
+	cmd.Env = append(os.Environ(), "LC_ALL=C", "GIT_NO_REPLACE_OBJECTS=1")
 	stdin, stdout, err := startBatch(cmd)
 	if err != nil {
 		return nil, err
@@ -129,4 +129,24 @@ func readHeads(reader *bufio.Reader, asked []BlobRef) (map[BlobRef][]byte, error
 		heads[ref] = head
 	}
 	return heads, nil
+}
+
+func (repo *Repository) batchWithin(
+	timeout time.Duration, run func(stdin io.WriteCloser, stdout io.Reader) error,
+) error {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	//nolint:gosec // G204: fixed subcommand, no shell.
+	cmd := exec.CommandContext(ctx, "git", "-C", repo.root, "cat-file", "--batch")
+	cmd.Env = append(os.Environ(), "LC_ALL=C", "GIT_NO_REPLACE_OBJECTS=1")
+	stdin, stdout, err := startBatch(cmd)
+	if err != nil {
+		return err
+	}
+	runErr := run(stdin, stdout)
+	if runErr != nil {
+		cancel()
+	}
+	_ = cmd.Wait()
+	return runErr
 }

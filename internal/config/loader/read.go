@@ -4,7 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path/filepath"
+	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 )
@@ -24,4 +27,38 @@ func readFault(err error) error {
 		return fmt.Errorf("read config: %s: %w", pathErr.Op, pathErr.Err)
 	}
 	return fmt.Errorf("read config: %w", err)
+}
+
+func loadExplicit(root, explicit string, rules projectfile.Rules) (*projectfile.File, error) {
+	file, err := loadFile(explicit, explicit, rules)
+	if err != nil || !inWorkTree(root, explicit) {
+		return file, err
+	}
+	// A file inside the work tree can be committed, so it is held to the tracked-file rules.
+	if err = trackedFault(file); err != nil {
+		return nil, err
+	}
+	return file, nil
+}
+
+func inWorkTree(root, path string) bool {
+	if root == "" {
+		return false
+	}
+	absRoot, rootAbsErr := filepath.Abs(root)
+	absPath, absErr := filepath.Abs(path)
+	if rootAbsErr != nil || absErr != nil {
+		return false
+	}
+	realRoot, rootErr := filepath.EvalSymlinks(absRoot)
+	realPath, pathErr := filepath.EvalSymlinks(absPath)
+	if rootErr != nil || pathErr != nil {
+		return false
+	}
+	rel, err := filepath.Rel(realRoot, realPath)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return false
+	}
+	// The git dir holds the private file, which is never published.
+	return rel != ".git" && !strings.HasPrefix(rel, ".git"+string(filepath.Separator))
 }

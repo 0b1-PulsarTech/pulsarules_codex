@@ -123,6 +123,9 @@ multi-language variants.
 | [commits.md](process/commits.md)             | Emoji-prefixed Conventional Commits                         |
 | [formatter-drift.md](process/formatter-drift.md) | A changed Go file is already gofumpt and golines clean |
 | [lint-config-change.md](process/lint-config-change.md) | A weakened lint config states why in the commit body |
+| [commit-author.md](process/commit-author.md) | Commits carry the configured author email                   |
+| [history-leak.md](process/history-leak.md)   | No private term in a published blob or message              |
+| [root-commit.md](process/root-commit.md)     | The root commit subject is the configured one               |
 | [testing.md](process/testing.md)             | Colocated table-driven tests; real-DB integration tests     |
 
 ## How rules relate to skills

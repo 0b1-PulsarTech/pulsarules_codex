@@ -303,7 +303,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 - `commit-lint`: the commit message format, type, scope, emoji (from the catalog), length limits
   (subject 72, body line 100, body 150) and tool attribution trailers. The same emoji within the
   last `emoji_hard_window` (default 5) commits is an error; within `emoji_soft_window` (default 20)
-  it is info. `emoji_suggestions` (default 7) caps the suggested replacements.
+  it is info. `emoji_suggestions` (default 7) caps the suggested replacements. When the
+  `tool-reference` `terms` are set (the strict preset), a message that names one of them as a whole
+  word is a `commit-tool-mention` error; a merge subject and a message already reported for an
+  attribution trailer are skipped.
 - `commit-move-purity`: a staged rename below `min_similarity` (default 90) percent, a rename that
   carries an edit beyond its package clause and imports, renames mixed with unrelated edits, and
   moves that change build inclusion or what a `//go:embed` pattern includes. A Dart move is pure
@@ -353,8 +356,11 @@ Analyzers in the history group.
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `commit-size` | commit | `commits` | error |
+| `commit-author` | commit | `commit-author` | error |
 | `generated-in-git` | commit | `generated-in-git` | error |
 | `commit-order` | history | `commits` | info |
+| `history-leak` | history | `history-leak` | error |
+| `root-commit` | history | `root-commit` | error |
 
 | ID | Param | Default |
 | --- | --- | --- |
@@ -362,11 +368,14 @@ Analyzers in the history group.
 | `commit-size` | `generated` | `*.pb.go`, `*_gen.go`, `*.sql.go`, `*.g.dart` and similar, at any depth; a configured list adds to these |
 | `commit-size` | `exempt` | `go.sum`, `*.lock`, `package-lock.json`, `pubspec.lock`, at any depth; a configured list adds to these |
 | `commit-size` | `allow_mixed_generated` | false |
+| `commit-author` | `expected_email` | none; idle until set, read only from the user and private config layers |
 | `generated-in-git` | `generated_in_git` | true; `policy.generated_code: ci` sets it to false, which turns the analyzer on |
 | `generated-in-git` | `allow` | none; globs of staged or committed paths to accept |
 | `generated-in-git` | `generated` | `*.pb.go`, `*_gen.go`, `*.sql.go`, `*.g.dart` and similar, at any depth (the `commit-size` list); a configured list adds to these |
 | `commit-order` | `automation` | `.github/workflows/**`, and at any depth `.claude/**`, `.codex/**`, `.opencode/**`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `opencode.json` |
 | `commit-order` | `range` | `@{upstream}..HEAD` |
+| `history-leak` | `private_terms` | none; whole words, read only from the user and private config layers |
+| `root-commit` | `root_subject` | none; idle until set, read only from the user and private config layers |
 
 - `generated-in-git`: idle while `generated_in_git` is true (the default). Under `policy.generated_code: ci` it is false,
   and one error names the staged files that carry a generated header or match a `generated` glob, because CI produces
@@ -400,6 +409,45 @@ Analyzers in the history group.
   an error finding naming the range and the git error. Only the default `@{upstream}..HEAD` stays
   silent, because a branch with no upstream has nothing to order. It is not part of the commit, changed, full
   or pre-push runs. A malformed glob is a `config` finding.
+
+- `history-leak`: runs only in `--scope history`. Every blob added in the range and every commit
+  message is scanned, as whole words and case-insensitively, for the `tool-reference` `terms` and
+  the `private_terms`. A tracked `.pulsarules.yaml` that sets `private_terms` is a config error:
+  the list is read only from the user config (`pulsarules/pulsarules.yaml` under the user config
+  directory) and the private file in the git common dir. Neither that file nor a `--config` file inside
+  the work tree may set `enabled`, `severity` or an override for this id. A wrongly typed
+  `private_terms` is a config error. Idle while both lists are empty. A blob over 1 MiB is read up to
+  its first 1 MiB; binary and UTF-16 blobs are skipped and listed in one info finding with a count
+  and short ids. Each blob is streamed through one `git cat-file --batch`, files added by a merge are
+  covered, and at most ten hits are reported per blob. The path of every added blob is scanned too.
+  The `exempt` globs and `skip_dirs` of `tool-reference`, and `.pulsarules.yaml`, spare only the tool
+  terms, never a private term. A private term is never echoed: when a path holds one, the finding
+  names the short blob id and the commit instead of the path, and every path of a blob is checked,
+  so a copy or a move into a term-named directory is caught. The author and committer name and
+  email of each commit are scanned too, and a hit names only the commit and the field. A blank
+  private term is a config error. The range is `--range`, else `@{upstream}..HEAD` when that
+  upstream is a remote-tracking ref; with no such upstream it is `HEAD --not --remotes`, and with no
+  remotes the whole history, with an info line naming the range used. Replace refs are ignored. An
+  unreadable explicit range is an error finding.
+- `root-commit`: runs only in `--scope history`. Every root commit of the repository (not only
+  those in `--range`) must have exactly the `root_subject` as its subject; idle while it is unset. The
+  value is read only from the user config and the private file in the git common dir; neither a
+  tracked `.pulsarules.yaml` nor a `--config` file inside the work tree may set it, `enabled`,
+  `severity` or an override for this id. A wrongly typed value is a config error, and the configured
+  subject is never printed, nor is the actual one: the finding names no value. The commits a
+  shallow clone cuts off are not roots; when no true root is visible in a shallow clone an info
+  finding says so. An unreadable repository is an error finding.
+- `commit-author`: the author email of a commit must equal `expected_email`, compared
+  case-insensitively; idle while it is unset. At commit time it judges the identity git would use
+  (`git var GIT_AUTHOR_IDENT` and `GIT_COMMITTER_IDENT`, the email part only) while the index holds
+  staged changes or the commit-msg hook is running, so an empty commit is judged too; in
+  `--scope history` with a `--range` it judges the author and the committer of every commit of the
+  range, and with nothing staged and no range it is silent.
+  A merge in progress is not judged, and an unreadable identity stays silent at commit time. The
+  value is read only from the user config and the private file in the git common dir; neither a
+  tracked `.pulsarules.yaml` nor a `--config` file inside the work tree may set it, `enabled`,
+  `severity` or an override for this id. A wrongly typed value is a config error, and the configured
+  email is never printed, nor is the actual one.
 
 ### Tooling analyzers
 

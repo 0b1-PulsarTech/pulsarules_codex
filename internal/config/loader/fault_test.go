@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -174,5 +175,125 @@ func TestLocateFaultDropsTheRoot(t *testing.T) {
 				t.Fatalf("capReport() = %.120q, want the cause and no root", got)
 			}
 		})
+	}
+}
+
+func TestTrackedFault(t *testing.T) {
+	t.Parallel()
+
+	set := map[string]any{"private_terms": []any{"acme"}}
+	off := false
+	testCases := []struct {
+		name    string
+		file    *projectfile.File
+		wantErr string
+	}{
+		{"no analyzers", &projectfile.File{Path: "p.yaml"}, ""},
+		{
+			"public param only",
+			&projectfile.File{Path: "p.yaml", Analyzers: map[string]projectfile.AnalyzerEntry{
+				"history-leak": {Params: map[string]any{"other": 1}},
+			}},
+			"",
+		},
+		{
+			"private param in analyzers",
+			&projectfile.File{Path: "p.yaml", Analyzers: map[string]projectfile.AnalyzerEntry{
+				"history-leak": {Params: set},
+			}},
+			"p.yaml: analyzers.history-leak.params.private_terms",
+		},
+		{
+			"private param in overrides",
+			&projectfile.File{Path: "p.yaml", Overrides: []projectfile.OverrideEntry{
+				{Analyzers: map[string]projectfile.AnalyzerEntry{"history-leak": {Params: set}}},
+			}},
+			"p.yaml: overrides[0].analyzers.history-leak",
+		},
+		{
+			"unguarded id may be switched off",
+			&projectfile.File{Path: "p.yaml", Analyzers: map[string]projectfile.AnalyzerEntry{
+				"commit-size": {Enabled: &off, Severity: "info"},
+			}},
+			"",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := trackedFault(testCase.file)
+			if testCase.wantErr == "" {
+				if err != nil {
+					t.Fatalf("trackedFault = %v, want nil", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
+				t.Fatalf("trackedFault = %v, want %q", err, testCase.wantErr)
+			}
+		})
+	}
+}
+
+func TestTrackedFault_GuardedIDs(t *testing.T) {
+	t.Parallel()
+
+	off := false
+	testCases := []struct {
+		name    string
+		file    *projectfile.File
+		wantErr string
+	}{
+		{
+			"enabled on a guarded id",
+			&projectfile.File{Path: "p.yaml", Analyzers: map[string]projectfile.AnalyzerEntry{
+				"root-commit": {Enabled: &off},
+			}},
+			"p.yaml: analyzers.root-commit.enabled",
+		},
+		{
+			"severity on a guarded id",
+			&projectfile.File{Path: "p.yaml", Analyzers: map[string]projectfile.AnalyzerEntry{
+				"commit-author": {Severity: "info"},
+			}},
+			"p.yaml: analyzers.commit-author.severity",
+		},
+		{
+			"any override naming a guarded id",
+			&projectfile.File{Path: "p.yaml", Overrides: []projectfile.OverrideEntry{
+				{Analyzers: map[string]projectfile.AnalyzerEntry{"history-leak": {Enabled: &off}}},
+			}},
+			"p.yaml: overrides[0].analyzers.history-leak",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := trackedFault(testCase.file)
+			if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
+				t.Fatalf("trackedFault = %v, want %q", err, testCase.wantErr)
+			}
+		})
+	}
+}
+
+func TestLoadLayers_TrackedFileRefusesPrivateParam(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	write(
+		t,
+		filepath.Join(root, projectfile.Name),
+		"version: 1\nanalyzers:\n  history-leak:\n    params:\n      private_terms: [acme]\n",
+	)
+	rules := projectfile.Rules{
+		AnalyzerIDs: []string{"history-leak"},
+		Params:      map[string][]string{"history-leak": {"private_terms"}},
+	}
+	_, err := New(rules, "").Load(root, "", "")
+	if err == nil || !strings.Contains(err.Error(), "never a tracked file") {
+		t.Fatalf("Load error = %v, want the tracked-file refusal", err)
 	}
 }

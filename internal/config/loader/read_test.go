@@ -5,9 +5,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
 )
 
@@ -109,6 +111,71 @@ func TestReadFaultsNameTheStepNotThePath(t *testing.T) {
 			want := "read config: " + testCase.step + ": " + testCase.cause.Error()
 			if err == nil || err.Error() != want || !errors.Is(err, testCase.cause) {
 				t.Fatalf("readBounded() error = %v, want %q wrapping %v", err, want, testCase.cause)
+			}
+		})
+	}
+}
+
+type explicitCase struct {
+	name     string
+	inRoot   bool
+	viaLink  bool
+	relative bool
+	wantErr  string
+}
+
+func (testCase explicitCase) path(t *testing.T, root, outside string) string {
+	t.Helper()
+	const guarded = "version: 1\nanalyzers:\n  history-leak:\n    enabled: false\n"
+	dir := outside
+	if testCase.inRoot {
+		dir = root
+	}
+	got := writeConfig(t, dir, guarded)
+	if testCase.viaLink {
+		target := writeConfig(t, outside, guarded)
+		got = filepath.Join(root, "link.yaml")
+		if err := os.Symlink(target, got); err != nil {
+			t.Skipf("symlink unavailable: %v", err)
+		}
+	}
+	if !testCase.relative {
+		return got
+	}
+	cwd, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("getwd: %v", err)
+	}
+	if got, err = filepath.Rel(cwd, got); err != nil {
+		t.Skipf("no relative path: %v", err)
+	}
+	return got
+}
+
+func TestLoadExplicitInsideTheWorkTreeIsGuarded(t *testing.T) {
+	t.Parallel()
+
+	testCases := []explicitCase{
+		{"inside the work tree", true, false, false, "analyzers.history-leak.enabled"},
+		{"a relative path inside", true, false, true, "analyzers.history-leak.enabled"},
+		{"a link inside pointing outside is outside", true, true, false, ""},
+		{"outside the work tree", false, false, false, ""},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			root, outside := t.TempDir(), t.TempDir()
+			path := testCase.path(t, root, outside)
+			rules := projectfile.Rules{AnalyzerIDs: []string{"history-leak"}}
+			_, err := New(rules, "").Load(root, path, "")
+			if testCase.wantErr == "" {
+				if err != nil {
+					t.Fatalf("Load error = %v, want nil", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
+				t.Fatalf("Load error = %v, want %q", err, testCase.wantErr)
 			}
 		})
 	}

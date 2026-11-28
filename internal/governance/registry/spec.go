@@ -28,6 +28,7 @@ type Repository interface {
 	IsMerging() (bool, error)
 	RangeCommits(rng string) ([]vcs.Commit, error)
 	BlobHeads(refs []vcs.BlobRef) (map[vcs.BlobRef][]byte, error)
+	HistoryReader
 }
 
 type Deps struct {

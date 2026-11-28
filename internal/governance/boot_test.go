@@ -84,6 +84,7 @@ func groupIDs() (arch, commitTail, fullTail []string) {
 	return []string{"arch-boundary", "import-cycle"},
 		[]string{
 			"commit-size",
+			"commit-author",
 			"generated-in-git",
 			"go-mod-version",
 			"nolint-reason",
@@ -101,6 +102,7 @@ func groupIDs() (arch, commitTail, fullTail []string) {
 		},
 		[]string{
 			"commit-size",
+			"commit-author",
 			"generated-in-git",
 			"go-mod-version",
 			"nolint-reason",
@@ -196,7 +198,13 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 			name:  "history",
 			scope: ScopeHistory,
 			want: slices.Concat(
-				static, late, style, arch, fullTail[:1], []string{"commit-order"}, fullTail[1:],
+				static,
+				late,
+				style,
+				arch,
+				fullTail[:2],
+				[]string{"commit-order", "history-leak", "root-commit"},
+				fullTail[2:],
 			),
 		},
 	}

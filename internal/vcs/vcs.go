@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
 
 var ErrNoRepository = errors.New("vcs: not a git repository")
@@ -127,20 +125,53 @@ func parseCommitLog(fields []string) []Commit {
 	return commits
 }
 
-func gitReason(err error) string {
-	execErr, ok := errors.AsType[*process.Error](err)
-	if !ok {
-		return err.Error()
+type Message struct {
+	Hash           string
+	AuthorName     string
+	AuthorEmail    string
+	CommitterName  string
+	CommitterEmail string
+	Text           string
+}
+
+func (repo *Repository) RangeMessages(rng string) ([]Message, error) {
+	const rangeTimeout = 30 * time.Second
+	if strings.TrimSpace(rng) == "" {
+		return nil, errBlankRange
 	}
-	// The wrapped error carries the argv and the repo path; only git's fatal lines are safe to show.
-	var reasons []string
-	for line := range strings.SplitSeq(execErr.Stderr, "\n") {
-		if strings.HasPrefix(line, "fatal:") {
-			reasons = append(reasons, line)
+	revs, _ := repo.revArgs(rng)
+	args := append([]string{
+		"log", "--reverse", "-z", "--no-color", "--root", "--no-show-signature",
+		"--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B",
+	}, revs...)
+	out, err := runGitWithin(rangeTimeout, repo.root, args...)
+	if err != nil {
+		return nil, fmt.Errorf("read commit messages in %q: %s", rng, gitReason(err))
+	}
+	var messages []Message
+	for record := range strings.SplitSeq(out, "\x00") {
+		message, complete := parseRecord(strings.TrimPrefix(record, "\n"))
+		if complete {
+			messages = append(messages, message)
 		}
 	}
-	if len(reasons) == 0 {
-		return execErr.Err.Error()
+	return messages, nil
+}
+
+func parseRecord(record string) (Message, bool) {
+	var message Message
+	var text string
+	targets := []*string{
+		&message.Hash, &message.AuthorName, &message.AuthorEmail,
+		&message.CommitterName, &message.CommitterEmail, &text,
 	}
-	return strings.Join(reasons, "; ")
+	fields := strings.SplitN(record, "\x1f", len(targets))
+	if len(fields) < len(targets) {
+		return Message{}, false
+	}
+	for at, target := range targets {
+		*target = fields[at]
+	}
+	message.Text = strings.TrimRight(text, "\n")
+	return message, true
 }

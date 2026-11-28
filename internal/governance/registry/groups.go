@@ -3,10 +3,13 @@ package registry
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/cliexit"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/nolint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitauthor"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitorder"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitsize"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/generatedingit"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/historyleak"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/lintconfig"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/rootcommit"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/assertionposition"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddenimport"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/formatdrift"
@@ -30,8 +33,17 @@ func historySpecs() []entry {
 		viaDeps(commitsize.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
 			return commitsize.NewAnalyzer(deps.Repo, deps.History)
 		}),
+		viaDeps(commitauthor.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
+			return commitauthor.NewAnalyzer(deps.Repo, deps.History)
+		}),
 		viaDeps(commitorder.Describe(), GateHistory, func(deps Deps) pass.Analyzer {
 			return commitorder.NewAnalyzer(deps.Repo, deps.History)
+		}),
+		viaDeps(historyleak.Describe(), GateHistory, func(deps Deps) pass.Analyzer {
+			return historyleak.NewAnalyzer(deps.Repo, deps.History)
+		}),
+		viaDeps(rootcommit.Describe(), GateHistory, func(deps Deps) pass.Analyzer {
+			return rootcommit.NewAnalyzer(deps.Repo)
 		}),
 		viaDeps(generatedingit.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
 			return generatedingit.NewAnalyzer(deps.Repo, deps.History)
