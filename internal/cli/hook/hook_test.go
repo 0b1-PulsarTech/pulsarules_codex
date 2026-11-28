@@ -361,3 +361,53 @@ func TestCommand_Run_CodexDialectEndToEnd(t *testing.T) {
 		})
 	}
 }
+
+//nolint:paralleltest // t.Setenv bars t.Parallel.
+func TestRun_TrackerFollowsTheMCPConfig(t *testing.T) {
+	testCases := []struct {
+		name    string
+		servers string
+		want    bool
+	}{
+		{"tracker configured", `"tracker":{}`, true},
+		{"another server only", `"gopls":{}`, false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Setenv("TMPDIR", t.TempDir())
+			config := filepath.Join(t.TempDir(), ".mcp.json")
+			if err := os.WriteFile(
+				config,
+				[]byte(`{"mcpServers":{`+testCase.servers+`}}`),
+				0o600,
+			); err != nil {
+				t.Fatalf("write config: %v", err)
+			}
+			stdin, err := os.CreateTemp(t.TempDir(), "stdin")
+			if err != nil {
+				t.Fatalf("create stdin: %v", err)
+			}
+			if _, err = stdin.WriteString(
+				`{"session_id":"tracker-session","source":"startup"}`,
+			); err != nil {
+				t.Fatalf("write stdin: %v", err)
+			}
+			if _, err = stdin.Seek(0, 0); err != nil {
+				t.Fatalf("rewind stdin: %v", err)
+			}
+			savedStdin := os.Stdin
+			os.Stdin = stdin
+			defer func() { os.Stdin = savedStdin }()
+
+			env := flags.Environment{ProjectDir: t.TempDir(), MCPConfig: config}
+			out := captureStream(t, &os.Stdout, func() {
+				if err = New(env).Run(hookCollaborators(t), []string{"session-start"}); err != nil {
+					t.Errorf("Run() = %v, want nil", err)
+				}
+			})
+			if got := strings.Contains(out, "get_briefing"); got != testCase.want {
+				t.Errorf("tracker start text = %v, want %v:\n%s", got, testCase.want, out)
+			}
+		})
+	}
+}

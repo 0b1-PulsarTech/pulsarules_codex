@@ -113,3 +113,21 @@ func hasWord(text, word string) bool {
 	}
 	return false
 }
+
+func (disp *Dispatcher) emitPostSkill(session *sessionTracker, in hookPayload, _ string) error {
+	const routerSkill = "project-router"
+	name := in.ToolInput.Skill
+	if name == routerSkill || strings.HasSuffix(name, ":"+routerSkill) {
+		session.MarkSession("router-loaded")
+	}
+	return nil
+}
+
+func (disp *Dispatcher) emitRouterReminder(session *sessionTracker, host string) error {
+	if session.SessionHas("router-loaded") {
+		return nil
+	}
+	return disp.emitContextOncePerTurn(
+		session, "router-reminder", "hooks/router-reminder.txt", host,
+	)
+}

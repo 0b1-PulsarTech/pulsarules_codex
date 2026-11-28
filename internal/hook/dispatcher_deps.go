@@ -32,6 +32,7 @@ type Dispatcher struct {
 	errOut     io.Writer
 	projectDir string
 	skillsDirs []string
+	mcpConfigs []string
 	governance func(root string, status vcs.Status) (string, int)
 	open       func(dir string) (worktree, error)
 }
@@ -44,6 +45,7 @@ type Deps struct {
 	ErrOut     io.Writer
 	ProjectDir string
 	SkillsDir  string
+	MCPConfig  string
 	Dialect    string
 	Governance func(root string, status vcs.Status) (block string, count int)
 }
@@ -77,6 +79,7 @@ func NewDispatcher(deps Deps) *Dispatcher {
 		errOut:     errOut,
 		projectDir: deps.ProjectDir,
 		skillsDirs: filepath.SplitList(deps.SkillsDir),
+		mcpConfigs: filepath.SplitList(deps.MCPConfig),
 		governance: governance,
 		open:       func(dir string) (worktree, error) { return vcs.Open(dir) },
 	}

@@ -28,15 +28,21 @@ type Block struct {
 	Hooks map[string][]Group `json:"hooks"`
 }
 
-func BuildBlock(command func(mode string) string, matcher func(hook.Event) string) Block {
+func BuildBlock(
+	command func(mode string) string, wire func(hook.Event) (matcher string, wired bool),
+) Block {
 	block := Block{Hooks: map[string][]Group{}}
 	for _, row := range hook.Events() {
+		matcher, wired := wire(row)
+		if !wired {
+			continue
+		}
 		entry := Command{Type: "command", Command: command(row.Mode)}
 		if row.Timeout > 0 {
 			entry.Timeout = json.RawMessage(strconv.Itoa(row.Timeout))
 		}
 		block.Hooks[row.Host] = append(block.Hooks[row.Host],
-			Group{Matcher: matcher(row), Hooks: []Command{entry}})
+			Group{Matcher: matcher, Hooks: []Command{entry}})
 	}
 	return block
 }

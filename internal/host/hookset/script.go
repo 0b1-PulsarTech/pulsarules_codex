@@ -21,6 +21,7 @@ type ScriptValues struct {
 	Log         string
 	DeferTo     string
 	ProjectRoot string
+	MCPConfig   string
 }
 
 type hookAsset struct {

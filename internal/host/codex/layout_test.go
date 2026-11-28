@@ -148,8 +148,14 @@ func TestLocation_BlockSpeaksCodex(t *testing.T) {
 	if err = json.Unmarshal(raw, &block); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
-	if len(block.Hooks) != len(hook.Events())-1 {
-		t.Errorf("events = %d, want one per distinct host event", len(block.Hooks))
+	hosts := map[string]bool{}
+	for _, event := range hook.Events() {
+		if !event.ClaudeOnly {
+			hosts[event.Host] = true
+		}
+	}
+	if len(block.Hooks) != len(hosts) {
+		t.Errorf("events = %d, want one per distinct host event (%d)", len(block.Hooks), len(hosts))
 	}
 	for event, groups := range block.Hooks {
 		for _, group := range groups {
@@ -205,5 +211,55 @@ func TestMatcher(t *testing.T) {
 				t.Errorf("matcher = %q, want %q", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestWiring(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		event     hook.Event
+		wantMatch string
+		wantWired bool
+	}{
+		{"plain event wired", hook.Event{Mode: "stop"}, "", true},
+		{
+			"edit event wired with the patch matcher",
+			hook.Event{Matcher: "Edit", Mode: "pre-edit"},
+			"^(apply_patch|Edit|Write|MultiEdit)$",
+			true,
+		},
+		{
+			"claude-only event left out",
+			hook.Event{Matcher: "Skill", Mode: "post-skill", ClaudeOnly: true},
+			"",
+			false,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			gotMatch, gotWired := wiring(testCase.event)
+			if gotMatch != testCase.wantMatch || gotWired != testCase.wantWired {
+				t.Errorf("wiring = (%q, %v), want (%q, %v)",
+					gotMatch, gotWired, testCase.wantMatch, testCase.wantWired)
+			}
+		})
+	}
+}
+
+func TestLocation_BlockOmitsClaudeOnlyEvents(t *testing.T) {
+	t.Parallel()
+
+	raw, err := RenderHooksBlock(Location{})
+	if err != nil {
+		t.Fatalf("RenderHooksBlock: %v", err)
+	}
+	for _, event := range hook.Events() {
+		if event.ClaudeOnly && strings.Contains(string(raw), " "+event.Mode+"\"") {
+			t.Errorf("codex block wires the Claude-only mode %q", event.Mode)
+		}
 	}
 }

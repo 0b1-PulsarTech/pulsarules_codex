@@ -1,0 +1,1 @@
+This project tracks its work in the tracker. Before starting work, call get_briefing(since='last') to see what changed.

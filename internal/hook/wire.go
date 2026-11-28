@@ -12,12 +12,14 @@ type hookPayload struct {
 	CWD            string `json:"cwd"`
 	ToolName       string `json:"tool_name"`
 	StopHookActive bool   `json:"stop_hook_active"`
+	Source         string `json:"source"`
 	ToolInput      struct {
 		FilePath string `json:"file_path"`
 		Pattern  string `json:"pattern"`
 		Glob     string `json:"glob"`
 		Path     string `json:"path"`
 		Command  string `json:"command"`
+		Skill    string `json:"skill"`
 	} `json:"tool_input"`
 	// patchOp is how a Codex patch touches ToolInput.FilePath; the zero value means "not a patch".
 	patchOp applypatch.Op

@@ -27,6 +27,9 @@ func hookTemplates() fstest.MapFS {
 		"hooks/contract.txt":        {Data: []byte("contract text\n")},
 		"hooks/contract-tail.txt":   {Data: []byte("commit tail text\n")},
 		"hooks/pre-edit.txt":        {Data: []byte("pre-edit reminder text\n")},
+		"hooks/router-reminder.txt": {Data: []byte("router reminder text\n")},
+		"hooks/tracker-start.txt":   {Data: []byte("tracker start text\n")},
+		"hooks/tracker-stop.txt":    {Data: []byte("tracker stop text\n")},
 		"hooks/post-edit.txt":       {Data: []byte("post-edit generic reminder\n")},
 		"hooks/post-edit-other.txt": {Data: []byte("post-edit non-go reminder\n")},
 		"hooks/post-edit-checklist.txt.tmpl": {Data: []byte(
@@ -35,9 +38,8 @@ func hookTemplates() fstest.MapFS {
 				"{{if .IsGo}}  - go doc-comment reminder\n{{end -}}" +
 				"verify suite",
 		)},
-		"hooks/pre-search.txt":  {Data: []byte("pre-search gopls reminder\n")},
-		"hooks/user-prompt.txt": {Data: []byte("user-prompt routing reminder\n")},
-		"hooks/stop.txt":        {Data: []byte("Governance findings on the working tree.\n")},
+		"hooks/pre-search.txt": {Data: []byte("pre-search gopls reminder\n")},
+		"hooks/stop.txt":       {Data: []byte("Governance findings on the working tree.\n")},
 		"hooks/stop-checklist.txt.tmpl": {Data: []byte(
 			"{{if .Go}}- gofmt, go vet and go test green\n{{end}}{{if .SQL}}- sql bullet\n{{end}}" +
 				"{{if .YAML}}- yaml bullet\n{{end}}{{if .Markdown}}- md bullet\n{{end}}",

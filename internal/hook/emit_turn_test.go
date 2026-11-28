@@ -2,97 +2,13 @@ package hook
 
 import (
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
-	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
-
-func TestUserPromptNudge_ShortAndKeepsPhrases(t *testing.T) {
-	t.Parallel()
-
-	_, templates, err := knowledge.Load("")
-	if err != nil {
-		t.Fatalf("load knowledge: %v", err)
-	}
-	body, err := fs.ReadFile(templates, "hooks/user-prompt.txt")
-	if err != nil {
-		t.Fatalf("read user-prompt.txt: %v", err)
-	}
-	text := strings.TrimSpace(string(body))
-
-	const nudgeByteCeiling = 300
-	if got := len(text); got > nudgeByteCeiling {
-		t.Errorf(
-			"user-prompt.txt is %d bytes, want <= %d",
-			got,
-			nudgeByteCeiling,
-		)
-	}
-	if strings.ContainsRune(text, '\u2014') {
-		t.Error("user-prompt.txt contains an em dash (U+2014)")
-	}
-
-	testCases := []struct {
-		name string
-		want string
-	}{
-		{"routing question kept", "Have you invoked the project-router skill"},
-		{"go/sql/config trigger kept", "Go/SQL/config"},
-		{"skip consequence kept", "Skipping the router skips the rules"},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			if !strings.Contains(text, testCase.want) {
-				t.Errorf("user-prompt.txt missing %q:\n%s", testCase.want, text)
-			}
-		})
-	}
-
-	notWantedCases := []struct {
-		name   string
-		phrase string
-	}{
-		{"contract.txt's baseline skill list", "code-minimalism"},
-		{"contract.txt/pre-edit.txt already state the test shape", "testCase"},
-		{"pre-edit.txt's minimalism ladder", "ladder"},
-		{"pre-edit.txt's stdlib rung", "slices/maps/cmp"},
-		{"pre-edit.txt's named-domain-type rule", "minor-unit int64"},
-	}
-	for _, notWantedCase := range notWantedCases {
-		t.Run(notWantedCase.name, func(t *testing.T) {
-			t.Parallel()
-			if strings.Contains(text, notWantedCase.phrase) {
-				t.Errorf(
-					"user-prompt.txt duplicates contract.txt/pre-edit.txt phrase %q",
-					notWantedCase.phrase,
-				)
-			}
-		})
-	}
-}
-
-func TestDispatchUserPrompt_EveryDispatch(t *testing.T) {
-	t.Parallel()
-
-	payload := newSessionPayload(t)
-	disp, out := dispatchCapture(Deps{})
-
-	_ = disp.Dispatch("user-prompt", payload)
-	if !strings.Contains(extractContext(t, out.String()), "user-prompt routing reminder") {
-		t.Fatalf("first call did not fire: %q", out.String())
-	}
-	out.Reset()
-	_ = disp.Dispatch("user-prompt", payload)
-	if !strings.Contains(extractContext(t, out.String()), "user-prompt routing reminder") {
-		t.Errorf("second call did not fire: %q", out.String())
-	}
-}
 
 func TestDispatchPreSearch(t *testing.T) {
 	t.Parallel()

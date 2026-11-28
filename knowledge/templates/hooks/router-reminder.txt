@@ -1,0 +1,1 @@
+This is the first Go/SQL/config edit of the turn, and the project-router skill has not been invoked this session. Invoke it before writing.

@@ -1,5 +1,13 @@
 package hook
 
+import (
+	"errors"
+	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
+)
+
 type handler func(
 	disp *Dispatcher, session *sessionTracker, in hookPayload, host string,
 ) (stopOutcome, error)
@@ -10,8 +18,10 @@ type Event struct {
 	Host    string
 	Matcher string
 	Mode    string
-	Timeout int
-	handle  handler
+	// ClaudeOnly marks an event whose trigger exists only on Claude Code (the Skill tool, an MCP server).
+	ClaudeOnly bool
+	Timeout    int
+	handle     handler
 }
 
 func plain(run plainRun) handler {
@@ -23,18 +33,23 @@ func plain(run plainRun) handler {
 }
 
 func Events() []Event {
-	const stopTimeoutSeconds = 90
+	return slices.Concat(sessionEvents(), toolEvents(), turnEvents())
+}
 
+func sessionEvents() []Event {
 	return []Event{
 		{
-			Host: "SessionStart",
-			Mode: "session-start",
-			handle: plain(
-				func(disp *Dispatcher, session *sessionTracker, _ hookPayload, host string) error {
-					return disp.emitSessionStart(session, host)
-				},
-			),
+			Host:   "SessionStart",
+			Mode:   "session-start",
+			handle: plain((*Dispatcher).emitSessionStart),
 		},
+		{Host: "SubagentStart", Mode: "subagent-start", handle: plain(startSubagent)},
+		{Host: "SessionEnd", Mode: "session-end", handle: plain(endSession)},
+	}
+}
+
+func toolEvents() []Event {
+	return []Event{
 		{
 			Host: "PreToolUse", Matcher: "Write|Edit|MultiEdit", Mode: "pre-edit",
 			handle: plain((*Dispatcher).emitPreEdit),
@@ -48,39 +63,42 @@ func Events() []Event {
 			handle: plain((*Dispatcher).emitPostEdit),
 		},
 		{
-			Host: "UserPromptSubmit",
-			Mode: "user-prompt",
-			handle: plain(
-				func(disp *Dispatcher, _ *sessionTracker, _ hookPayload, host string) error {
-					return disp.emitUserPrompt(host)
-				},
-			),
+			Host: "PostToolUse", Matcher: "Skill", Mode: "post-skill", ClaudeOnly: true,
+			handle: plain((*Dispatcher).emitPostSkill),
 		},
 		{
-			Host: "SubagentStart",
-			Mode: "subagent-start",
-			handle: plain(
-				func(disp *Dispatcher, _ *sessionTracker, _ hookPayload, host string) error {
-					return disp.emitSubagentStart(host)
-				},
-			),
-		},
-		// The host default is 600s and it discards output past the timeout; the Stop
-		// deadline must stay under this by the margin the host/claude test pins.
-		{
-			Host: "Stop", Mode: "stop", Timeout: stopTimeoutSeconds, handle: stopHandler,
-		},
-		{
-			Host: "SessionEnd",
-			Mode: "session-end",
-			handle: plain(
-				func(_ *Dispatcher, session *sessionTracker, _ hookPayload, _ string) error {
-					session.Cleanup()
-					return nil
-				},
-			),
+			Host:       "PostToolUse",
+			Matcher:    "mcp__tracker__.*",
+			Mode:       "post-tracker",
+			ClaudeOnly: true,
+			handle:     plain((*Dispatcher).emitPostTracker),
 		},
 	}
+}
+
+func turnEvents() []Event {
+	const stopTimeoutSeconds = 90
+
+	return []Event{
+		{Host: "UserPromptSubmit", Mode: "user-prompt", handle: plain(startTurn)},
+		// The host default is 600s and it discards output past the timeout; the Stop
+		// deadline must stay under this by the margin the host/claude test pins.
+		{Host: "Stop", Mode: "stop", Timeout: stopTimeoutSeconds, handle: stopHandler},
+	}
+}
+
+func startTurn(_ *Dispatcher, session *sessionTracker, _ hookPayload, _ string) error {
+	session.ResetTurn()
+	return nil
+}
+
+func startSubagent(disp *Dispatcher, _ *sessionTracker, _ hookPayload, host string) error {
+	return disp.emitSubagentStart(host)
+}
+
+func endSession(_ *Dispatcher, session *sessionTracker, _ hookPayload, _ string) error {
+	session.Cleanup()
+	return nil
 }
 
 func stopHandler(
@@ -90,5 +108,28 @@ func stopHandler(
 	if in.StopHookActive {
 		return stopOutcome{}, nil
 	}
-	return disp.emitStop(host, session)
+	outcome, err := disp.emitStop(host, session)
+	return outcome, errors.Join(err, disp.emitLificStop(session, host))
+}
+
+func (disp *Dispatcher) trackerActive() bool {
+	return tracker.Configured(disp.mcpConfigs, disp.projectDir)
+}
+
+func (disp *Dispatcher) emitPostTracker(session *sessionTracker, in hookPayload, _ string) error {
+	if tracker.IsWrite(in.ToolName) {
+		session.MarkTurn("tracker-updated")
+	}
+	return nil
+}
+
+func (disp *Dispatcher) emitLificStop(session *sessionTracker, host string) error {
+	// Codex turns any Stop output into a block, and this reminder must never hold a turn open.
+	if disp.dialect == dialect.Codex || !disp.trackerActive() {
+		return nil
+	}
+	if !session.TurnHas("edited") || session.TurnHas("tracker-updated") {
+		return nil
+	}
+	return disp.emitContextOncePerTurn(session, "tracker-stop", "hooks/tracker-stop.txt", host)
 }

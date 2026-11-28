@@ -8,11 +8,15 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
 func (disp *Dispatcher) emitPreSearch(session *sessionTracker, in hookPayload, host string) error {
+	if tracker.IsCommit(in.ToolInput.Command) {
+		session.MarkTurn("edited")
+	}
 	if !searchTargetsGo(in) {
 		return nil
 	}
@@ -53,10 +57,6 @@ func searchTargetsGo(in hookPayload) bool {
 	default:
 		return false
 	}
-}
-
-func (disp *Dispatcher) emitUserPrompt(host string) error {
-	return disp.emitContext("hooks/user-prompt.txt", host)
 }
 
 func (disp *Dispatcher) emitStop(event string, session *sessionTracker) (stopOutcome, error) {

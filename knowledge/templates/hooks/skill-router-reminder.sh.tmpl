@@ -23,9 +23,13 @@ bin={{.Bin}}
 [ -x "$bin" ] || exit 0
 
 # Generic Go reads only the host-neutral PULSARULES_PROJECT_DIR,
-# PULSARULES_SKILLS_DIR and PULSARULES_LOG_PATH; this script is where the
-# host's own project root and skills/log layout are translated into them.
+# PULSARULES_SKILLS_DIR, PULSARULES_MCP_CONFIG and PULSARULES_LOG_PATH; this
+# script is where the host's own project root, skills, MCP config and log
+# layout are translated into them.
 export PULSARULES_PROJECT_DIR={{.ProjectRoot}}
 export PULSARULES_SKILLS_DIR={{.SkillsDirs}}
 export PULSARULES_LOG_PATH={{.Log}}
+{{- if .MCPConfig}}
+export PULSARULES_MCP_CONFIG={{.MCPConfig}}
+{{- end}}
 exec "$bin" hook "$1"
