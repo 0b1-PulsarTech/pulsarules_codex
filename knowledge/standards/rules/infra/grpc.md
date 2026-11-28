@@ -83,6 +83,44 @@ imported as `github.com/<org>/<project>proto/gen/<service>-go`.
     alias; a comparison, a `case` clause and a `_test.go` file are not flagged.
 {{end}}
 
+{{define "examples"}}
+Clauses 3, 4 and 8 - a domain-typed port, an adapter that maps in and out, and a specific code per
+error.
+
+Bad:
+
+```go
+type Lookup interface {
+	Find(ctx context.Context, req *foov1.FindRequest) (*foov1.FindResponse, error)
+}
+```
+
+Good:
+
+```go
+type Lookup interface {
+	Find(ctx context.Context, id string) (entities.Foo, error)
+}
+
+func (adapter Adapter) Find(ctx context.Context, id string) (entities.Foo, error) {
+	ctx, cancel := context.WithTimeout(ctx, adapter.timeout)
+	defer cancel()
+	reply, err := adapter.client.Find(ctx, &foov1.FindRequest{Id: id})
+	if err != nil {
+		return entities.Foo{}, fmt.Errorf("find foo: %w", err)
+	}
+	return toEntity(reply), nil
+}
+
+func toStatus(err error) error {
+	if errors.Is(err, ErrNotFound) {
+		return status.Error(codes.NotFound, "foo not found")
+	}
+	return status.Error(codes.Internal, "internal error")
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - Committing `.proto` files or copying generated Go from the proto repo.
 - Leaking proto types into domain code; calling a proto client directly from a use case.

@@ -102,6 +102,30 @@ Applies to: build, tooling, and code generation.
     running them restore `go 1.N` and drop the `toolchain` line.
 {{end}}
 
+{{define "examples"}}
+Clause 3 - a build tag keeps the integration tests out of the default `go test`, and the dev tools
+live in their own `tools/` module.
+
+```go
+//go:build integration
+
+package thingrepo
+
+import "testing"
+
+func TestRepoInsert(t *testing.T) {
+	t.Parallel()
+}
+```
+
+```text
+// tools/go.mod
+module example.test/acme/tools
+
+tool github.com/golangci/golangci-lint/v2/cmd/golangci-lint
+```
+{{end}}
+
 {{define "forbidden"}}
 - `go run` to launch a daemon - use the built binary.
 - `task` targets that hide implicit network calls.
