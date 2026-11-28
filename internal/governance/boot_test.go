@@ -104,6 +104,7 @@ func groupIDs() (arch, commitTail, fullTail []string) {
 			"nolint-reason",
 			"lint-config-change",
 			"go-mod-sibling-replace",
+			"formatter-drift",
 			"grpc-unknown-code",
 			"migration-dml",
 			"agent-tooling-files",

@@ -120,6 +120,7 @@ multi-language variants.
 | [generated-in-git.md](process/generated-in-git.md) | CI-generated code is never staged                  |
 | [code-smells.md](process/code-smells.md)     | Smell catalog + Go-linter remedies                          |
 | [commits.md](process/commits.md)             | Emoji-prefixed Conventional Commits                         |
+| [formatter-drift.md](process/formatter-drift.md) | A changed Go file is already gofumpt and golines clean |
 | [lint-config-change.md](process/lint-config-change.md) | A weakened lint config states why in the commit body |
 | [testing.md](process/testing.md)             | Colocated table-driven tests; real-DB integration tests     |
 

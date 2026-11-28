@@ -269,6 +269,7 @@ skills:
       - minimalism-go
       - comments
       - source-files
+      - formatter-drift
     compose_patterns:
       - iterator-seq
   - id: git-history

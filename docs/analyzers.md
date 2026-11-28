@@ -398,10 +398,15 @@ Analyzers in the tooling group.
 | `nolint-reason` | commit | `build` | warning |
 | `lint-config-change` | commit | `lint-config-change` | warning |
 | `go-mod-sibling-replace` | changed | `build` | error |
+| `formatter-drift` | changed | `formatter-drift` | error, info when a formatter cannot run |
 
 | ID | Param | Default |
 | --- | --- | --- |
 | `go-mod-sibling-replace` | `ignore` | none |
+| `formatter-drift` | `formatters` | none (idle); a list from `gofumpt`, `gofmt`, `goimports`, `golines`; the strict preset sets `gofumpt`, `golines`. Every argv is built from constants, and the old `commands` key is rejected |
+| `formatter-drift` | `max_line_length` | the golines `max-len` (v2) or lll `line-length` (v2 `linters.settings`, v1 `linters-settings`) in `.golangci.yml`, else 100 |
+| `formatter-drift` | `concurrency` | 4 |
+| `formatter-drift` | `timeout_seconds` | 30 |
 
 - `go-mod-version`: a `go` directive with a patch version (`go 1.26.1`; `go 1.26` and `go 1.27rc1`
   are fine) or any `toolchain` directive in a `go.mod`. A `go.mod` that does not parse is one
@@ -427,6 +432,20 @@ Analyzers in the tooling group.
   modules, so a member named `build/` is scanned. Findings sit on the `module` line. A `go.work`
   or member `go.mod` that does not parse is one warning naming the file. `ignore` lists module
   paths to skip.
+
+- `formatter-drift`: a changed, non-generated `.go` file that a configured formatter would change.
+  Each file is copied to a temp directory under the OS temp dir and every command runs on the copy
+  with the copy's path as its last argument; the file drifts when the command prints anything (the
+  `-l` and `--dry-run` forms) or rewrites the copy (a `-w` form). `{max}` in a command becomes
+  `max_line_length`. The analyzer is idle until `commands` is set. Each command's program must be a
+  bare name from `gofumpt`, `golines`, `gofmt`, `goimports` (no path), and no argument may carry
+  `;|&$`, a backtick or a newline; anything else, or a `timeout_seconds` of 0 or less, is an error
+  finding naming the key and nothing runs. The copy sits at its module-relative path beside a copy
+  of the nearest `go.mod`, so module paths and the Go version are known. A command whose binary is
+  not on PATH is one info finding, as is a command that fails or times out on a file, or a worker
+  that panics; none of them is ever an error. The formatters are run, not linked,
+  so they are not module dependencies. At most `concurrency` files run at once and each file's
+  commands share the `timeout_seconds` budget.
 
 ### Infra analyzers
 
