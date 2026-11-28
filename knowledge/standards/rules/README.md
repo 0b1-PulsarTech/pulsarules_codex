@@ -123,6 +123,7 @@ multi-language variants.
 | [commits.md](process/commits.md)             | Emoji-prefixed Conventional Commits                         |
 | [formatter-drift.md](process/formatter-drift.md) | A changed Go file is already gofumpt and golines clean |
 | [lint-config-change.md](process/lint-config-change.md) | A weakened lint config states why in the commit body |
+| [history-leak.md](process/history-leak.md)   | No private term in a published blob or message              |
 | [testing.md](process/testing.md)             | Colocated table-driven tests; real-DB integration tests     |
 
 ## How rules relate to skills

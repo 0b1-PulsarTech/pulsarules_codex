@@ -196,7 +196,13 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 			name:  "history",
 			scope: ScopeHistory,
 			want: slices.Concat(
-				static, late, style, arch, fullTail[:1], []string{"commit-order"}, fullTail[1:],
+				static,
+				late,
+				style,
+				arch,
+				fullTail[:1],
+				[]string{"commit-order", "history-leak"},
+				fullTail[1:],
 			),
 		},
 	}

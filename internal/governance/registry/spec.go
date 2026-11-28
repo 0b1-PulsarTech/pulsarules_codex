@@ -28,6 +28,16 @@ type Repository interface {
 	IsMerging() (bool, error)
 	RangeCommits(rng string) ([]vcs.Commit, error)
 	BlobHeads(refs []vcs.BlobRef) (map[vcs.BlobRef][]byte, error)
+	HistoryReader
+}
+
+type HistoryReader interface {
+	RangeMessages(rng string) ([]vcs.Message, error)
+	AddedBlobs(rng string) ([]vcs.AddedBlob, error)
+	StreamBlobs(
+		oids []string, maxBytes int, visit func(oid string, content []byte),
+	) (vcs.Skipped, error)
+	RangeNote(rng string) string
 }
 
 type Deps struct {

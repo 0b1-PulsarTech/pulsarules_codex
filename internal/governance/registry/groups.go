@@ -6,6 +6,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitorder"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitsize"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/generatedingit"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/historyleak"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/lintconfig"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/assertionposition"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddenimport"
@@ -32,6 +33,9 @@ func historySpecs() []entry {
 		}),
 		viaDeps(commitorder.Describe(), GateHistory, func(deps Deps) pass.Analyzer {
 			return commitorder.NewAnalyzer(deps.Repo, deps.History)
+		}),
+		viaDeps(historyleak.Describe(), GateHistory, func(deps Deps) pass.Analyzer {
+			return historyleak.NewAnalyzer(deps.Repo, deps.History)
 		}),
 		viaDeps(generatedingit.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
 			return generatedingit.NewAnalyzer(deps.Repo, deps.History)

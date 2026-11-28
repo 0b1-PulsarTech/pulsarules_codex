@@ -4,6 +4,7 @@ func wantHistoryParams() map[string][]string {
 	return map[string][]string{
 		"commit-order":     {"automation", "range"},
 		"generated-in-git": {"generated_in_git", "allow", "generated"},
+		"history-leak":     {"private_terms"},
 		"commit-size": {
 			"max_added",
 			"generated",
