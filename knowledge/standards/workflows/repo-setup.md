@@ -21,6 +21,7 @@ composes_rules:
     - build
     - database
     - commits
+    - agent-tooling-files
 composes_patterns:
     - app-skeleton
     - bootstrap-and-di
@@ -52,8 +53,10 @@ composes_patterns:
    formatters gofumpt + goimports + golines. `testpackage` disabled (tests are same-package).
    (rule: [[build]])
 5. **Add the docs tree:** `docs/rules/`, `docs/patterns/` (seed from this standards repo; keep
-   domain specs under `docs/specs/` in the app repo). Add `AGENTS.md` stop signs. (rule:
-   [[code-placement]])
+   domain specs under `docs/specs/` in the app repo). Put the stop signs in a tracked `docs/`
+   file, not in `AGENTS.md`: `AGENTS.md`, `CLAUDE.md` and the other agent files stay local and out of git: list them in `.git/info/exclude`
+   unless the project allowlists them in `.pulsarules.yaml`. (rules: [[code-placement]],
+   [[agent-tooling-files]])
 6. **Set up the data layer** (if persistent): `ent` schema dir, Atlas migrations, `sqlc.yaml`,
    goverter. (rule: [[database]])
 7. **Container build:** multi-stage, distroless, CGO-free `Containerfile` at the repo root; base
@@ -65,5 +68,5 @@ composes_patterns:
 
 ## References
 
-- rules: [[code-placement]], [[build]], [[database]], [[commits]]
+- rules: [[code-placement]], [[build]], [[database]], [[commits]], [[agent-tooling-files]]
 - patterns: [[app-skeleton]], [[bootstrap-and-di]], [[config-layout]], [[embedded-migrations]]
