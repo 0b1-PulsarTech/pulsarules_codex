@@ -409,17 +409,28 @@ Analyzers in the tooling group.
 | --- | --- | --- | --- |
 | `go-mod-version` | commit | `build` | warning |
 | `nolint-reason` | commit | `build` | warning |
+| `build-tag-coverage` | commit | `build` | error |
 | `go-mod-sibling-replace` | changed | `build` | error |
 
 | ID | Param | Default |
 | --- | --- | --- |
 | `go-mod-sibling-replace` | `ignore` | none |
+| `build-tag-coverage` | `tags` | none, so the analyzer is idle |
+| `build-tag-coverage` | `exempt` | `tools`; tags that are never meant to be built |
 
 - `go-mod-version`: a `go` directive with a patch version (`go 1.26.1`; `go 1.26` and `go 1.27rc1`
   are fine) or any `toolchain` directive in a `go.mod`. A `go.mod` that does not parse is one
   finding naming the file.
 - `nolint-reason`: a `//nolint` directive with no linter (bare, or an empty name in the list),
   `nolint:all`, or no reason after a second `//`, in any Go file, tests included.
+- `build-tag-coverage`: idle until `tags` lists the build tags the gate compiles. A Go file whose
+  `//go:build` expression (or legacy `// +build` lines, when there is no `//go:build`) is false for
+  the `tags` plus the current platform is never built, vetted or tested by the gate; each custom
+  tag it uses positively and that is absent from `tags` is one finding, at the first file using
+  it. `linux || integration` builds by default, so it is silent. GOOS, GOARCH, `go1.N`, `cgo`,
+  `netgo` and similar toolchain tags are skipped, as are the `exempt` tags (default `tools`, the
+  `//go:build tools` idiom whose file must never compile; setting `exempt` replaces the default).
+  A leading BOM is ignored, and so is a constraint inside a leading `/* */` comment.
 - `go-mod-sibling-replace`: runs only when a `go.work` exists at the project root; a `go.work` in
   a sub-directory is not read. A workspace module that imports another workspace module without
   a `replace` for it in its own `go.mod` makes `go mod tidy` write a pseudo-version. A `replace`

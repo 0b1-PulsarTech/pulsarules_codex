@@ -84,6 +84,7 @@ func groupIDs() (arch, commitTail, fullTail []string) {
 	return []string{"arch-boundary", "import-cycle"},
 		[]string{
 			"commit-size", "generated-in-git", "go-mod-version", "nolint-reason",
+			"build-tag-coverage",
 			"grpc-unknown-code", "migration-dml", "agent-tooling-files",
 			"foreign-source", "top-level-dirs", "cli-exit-code",
 			"forbidden-import", "assertion-position",
@@ -93,6 +94,7 @@ func groupIDs() (arch, commitTail, fullTail []string) {
 			"generated-in-git",
 			"go-mod-version",
 			"nolint-reason",
+			"build-tag-coverage",
 			"go-mod-sibling-replace",
 			"grpc-unknown-code",
 			"migration-dml",

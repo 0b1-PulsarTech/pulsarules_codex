@@ -9,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/assertionposition"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddenimport"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/buildtag"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/siblingreplace"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/version"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/filerole"
@@ -39,6 +40,7 @@ func toolingSpecs() []entry {
 	return []entry{
 		plain(version.Describe(), GateStatic, version.NewAnalyzer),
 		plain(nolint.Describe(), GateStatic, nolint.NewAnalyzer),
+		plain(buildtag.Describe(), GateStatic, buildtag.NewAnalyzer),
 		plain(siblingreplace.Describe(), GateArch, siblingreplace.NewAnalyzer),
 	}
 }
