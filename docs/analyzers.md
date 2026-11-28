@@ -322,6 +322,29 @@ Analyzers in the tooling group.
 
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
+| `go-mod-version` | commit | `build` | warning |
+| `nolint-reason` | commit | `build` | warning |
+| `go-mod-sibling-replace` | changed | `build` | error |
+
+| ID | Param | Default |
+| --- | --- | --- |
+| `go-mod-sibling-replace` | `ignore` | none |
+
+- `go-mod-version`: a `go` directive with a patch version (`go 1.26.1`; `go 1.26` and `go 1.27rc1`
+  are fine) or any `toolchain` directive in a `go.mod`. A `go.mod` that does not parse is one
+  finding naming the file.
+- `nolint-reason`: a `//nolint` directive with no linter (bare, or an empty name in the list),
+  `nolint:all`, or no reason after a second `//`, in any Go file, tests included.
+- `go-mod-sibling-replace`: runs only when a `go.work` exists at the project root; a `go.work` in
+  a sub-directory is not read. A workspace module that imports another workspace module without
+  a `replace` for it in its own `go.mod` makes `go mod tidy` write a pseudo-version. A `replace`
+  in `go.work` does not count. Direct imports (tests of the module itself included) are errors;
+  a sibling reached only through a third module is a warning, because the closure is computed per
+  module, not per package, and ignores the `_test.go` files of the intermediate modules. Each
+  member directory is walked pruning only `vendor`, `testdata`, dot directories and nested
+  modules, so a member named `build/` is scanned. Findings sit on the `module` line. A `go.work`
+  or member `go.mod` that does not parse is one warning naming the file. `ignore` lists module
+  paths to skip.
 
 ### Infra analyzers
 

@@ -11,6 +11,10 @@ tags:
     - build
 dependencies:
     - code-placement
+analyzers:
+    - go-mod-version
+    - go-mod-sibling-replace
+    - nolint-reason
 linters:
     - golangci-lint
     - govulncheck
@@ -53,9 +57,14 @@ Applies to: build, tooling, and code generation.
    return.
 6. Workspace: `go.work` declares no out-of-repo packages - fetch private modules via `GOPRIVATE` (env),
    never a `go.work use` of an external path. Run the workspace in GOWORK-on mode (do not force
-   `GOWORK=off`). Keep per-module `replace` directives in one grouped `replace ( ... )` block per
-   `go.mod` with clean `../` relative paths (tabs, not leading spaces; never `./../`). `go work sync`
-   needs the replaces, and a malformed `go.mod` silently breaks GoLand/gopls symbol resolution.
+   `GOWORK=off`). In a `go.work` workspace every sibling module a module imports needs a
+   `replace` in the importing module's own `go.mod`, otherwise `go mod tidy` writes a
+   pseudo-version (`go-mod-sibling-replace`). A `replace` in `go.work` does not count, by design,
+   and only a `go.work` at the repo root is read. A direct import is an error; a sibling reached
+   only through another module is a warning. Keep per-module `replace` directives in one grouped
+   `replace ( ... )` block per `go.mod` with clean `../` relative paths (tabs, not leading
+   spaces; never `./../`). `go work sync` needs the replaces, and a malformed `go.mod` silently
+   breaks GoLand/gopls symbol resolution.
 7. Container images are multi-stage, distroless-based, CGO-free; the Containerfile is at the repo
    root; base images pinned by digest.
 8. Tool dependencies come from a `tools/go.mod` (or `//go:build tools` file); no build-time
@@ -77,9 +86,8 @@ Applies to: build, tooling, and code generation.
    the testing rule's `t.Parallel()`/`t.Helper()` obligations become machine-checked in every
    consumer, not just here.
    `nolintlint`'s own `require-explanation`/`require-specific` settings cannot be forced through
-   `-E` - it only enables the linter at its permissive defaults - so a consumer wanting that
-   stricter enforcement sets those two settings itself; without them, the forced `nolintlint` still
-   catches unused and malformed `//nolint` directives, just not a bare unqualified one.
+   `-E`, so the `nolint-reason` analyzer enforces the same obligation in every consumer: a
+   `//nolint` names its linter, is never `nolint:all`, and carries a reason after a second `//`.
    `bodyclose` and `sqlclosecheck` are recommended, not forced: forcing them can flood a legacy
    project that never ran them, and a gate that floods is a gate people switch off. `revive` is
    recommended with its `defer` rule and the `loop` argument, which is what catches the
@@ -88,6 +96,10 @@ Applies to: build, tooling, and code generation.
    revive would list a guard that catches nothing. Enable it locally to get that clause enforced.
    If revive is enabled, disable its `exported` and `package-comments` rules; likewise staticcheck
    ST1000 and ST1020-ST1022: they demand the doc comments [[comments]] forbids.
+10. A `go.mod` carries the minor version only (`go 1.N`, never `go 1.N.P`) and no `toolchain`
+    line; upgrade the installed Go instead of pinning one (`go-mod-version`). `go mod tidy` and
+    `go get` may rewrite the `go` line to a patch version or add a `toolchain` line; after
+    running them restore `go 1.N` and drop the `toolchain` line.
 {{end}}
 
 {{define "forbidden"}}
@@ -100,6 +112,8 @@ Applies to: build, tooling, and code generation.
 - Gating new work on pre-existing lint debt; a broad global lint exclusion where an inline `//nolint`
   on the reported line would do.
 - `:latest` or unpinned base images; hand-edited generated code.
+- A `go 1.N.P` patch version or a `toolchain` line in a `go.mod`; a workspace module importing a
+  sibling with no `replace`; a bare, `nolint:all` or reasonless `//nolint`.
 {{end}}
 
 {{define "validation"}}
