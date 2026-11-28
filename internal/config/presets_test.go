@@ -68,6 +68,9 @@ func TestApplyPreset_Strict(t *testing.T) {
 	if !isEnabled(cfg, "complexity") {
 		t.Error("complexity should be enabled in strict preset")
 	}
+	if _, ok := cfg.Analyzers["formatter-drift"].Params["formatters"]; !ok {
+		t.Error("strict preset should set the formatter-drift formatters")
+	}
 }
 
 func TestApplyPreset_UnknownIsNoOp(t *testing.T) {

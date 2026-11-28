@@ -77,6 +77,7 @@ multi-language variants.
 | [code-placement-monorepo.md](architecture/code-placement-monorepo.md)           | Go concrete map: monorepo variant                |
 | [code-placement-inner-modules.md](architecture/code-placement-inner-modules.md) | Go concrete map: inner-modules variant           |
 | [dart-placement.md](architecture/dart-placement.md)                             | Dart concrete map: pubspec workspace variant      |
+| [raw-ui-element.md](architecture/raw-ui-element.md)                             | Raw UI elements live only in atoms               |
 | [dependency-injection.md](architecture/dependency-injection.md)                 | Constructor-based DI; bootstrap is the switchboard |
 | [dependency-rule.md](architecture/dependency-rule.md)                           | Inward-only layer dependencies                   |
 | [fitness-functions.md](architecture/fitness-functions.md)                       | Architecture invariants as automated CI checks   |
@@ -120,6 +121,8 @@ multi-language variants.
 | [generated-in-git.md](process/generated-in-git.md) | CI-generated code is never staged                  |
 | [code-smells.md](process/code-smells.md)     | Smell catalog + Go-linter remedies                          |
 | [commits.md](process/commits.md)             | Emoji-prefixed Conventional Commits                         |
+| [formatter-drift.md](process/formatter-drift.md) | A changed Go file is already gofumpt and golines clean |
+| [lint-config-change.md](process/lint-config-change.md) | A weakened lint config states why in the commit body |
 | [testing.md](process/testing.md)             | Colocated table-driven tests; real-DB integration tests     |
 
 ## How rules relate to skills

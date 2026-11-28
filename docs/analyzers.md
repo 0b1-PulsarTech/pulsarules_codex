@@ -396,17 +396,32 @@ Analyzers in the tooling group.
 | --- | --- | --- | --- |
 | `go-mod-version` | commit | `build` | warning |
 | `nolint-reason` | commit | `build` | warning |
+| `lint-config-change` | commit | `lint-config-change` | warning |
 | `go-mod-sibling-replace` | changed | `build` | error |
+| `formatter-drift` | changed | `formatter-drift` | error, info when a formatter cannot run |
 
 | ID | Param | Default |
 | --- | --- | --- |
 | `go-mod-sibling-replace` | `ignore` | none |
+| `formatter-drift` | `formatters` | none (idle); a list from `gofumpt`, `gofmt`, `goimports`, `golines`; the strict preset sets `gofumpt`, `golines`. Every argv is built from constants, and the old `commands` key is rejected |
+| `formatter-drift` | `max_line_length` | the golines `max-len` (v2) or lll `line-length` (v2 `linters.settings`, v1 `linters-settings`) in `.golangci.yml`, else 100 |
+| `formatter-drift` | `concurrency` | 4 |
+| `formatter-drift` | `timeout_seconds` | 30 |
 
 - `go-mod-version`: a `go` directive with a patch version (`go 1.26.1`; `go 1.26` and `go 1.27rc1`
   are fine) or any `toolchain` directive in a `go.mod`. A `go.mod` that does not parse is one
   finding naming the file.
 - `nolint-reason`: a `//nolint` directive with no linter (bare, or an empty name in the list),
   `nolint:all`, or no reason after a second `//`, in any Go file, tests included.
+- `lint-config-change`: a staged `.golangci.yml` or `.golangci.yaml` that adds an entry to
+  `linters.disable`, `linters.exclusions.rules`, `paths` or `presets`, or to `issues.exclude`,
+  `exclude-rules`, `exclude-dirs` or `exclude-files`; that removes an entry from `linters.enable` or
+  `formatters.enable`, moves `linters.default` down `all > standard > fast > none` or turns a v1
+  `enable-all` off or turns a v1 `disable-all` or `fast` on; or a staged `.pulsarules.yaml` that disables an
+  analyzer, sets a severity of `off`, downgrades a severity, or overrides one to below `error`, in
+  `analyzers` or in an `overrides` entry. The base is the HEAD blob and the files are compared as
+  parsed YAML. A merge in progress, a file with no valid YAML and a deleted file are skipped.
+  `//nolint` is `nolint-reason`'s. No params.
 - `go-mod-sibling-replace`: runs only when a `go.work` exists at the project root; a `go.work` in
   a sub-directory is not read. A workspace module that imports another workspace module without
   a `replace` for it in its own `go.mod` makes `go mod tidy` write a pseudo-version. A `replace`
@@ -417,6 +432,20 @@ Analyzers in the tooling group.
   modules, so a member named `build/` is scanned. Findings sit on the `module` line. A `go.work`
   or member `go.mod` that does not parse is one warning naming the file. `ignore` lists module
   paths to skip.
+
+- `formatter-drift`: a changed, non-generated `.go` file that a configured formatter would change.
+  Each file is copied to a temp directory under the OS temp dir and every command runs on the copy
+  with the copy's path as its last argument; the file drifts when the command prints anything (the
+  `-l` and `--dry-run` forms) or rewrites the copy (a `-w` form). `{max}` in a command becomes
+  `max_line_length`. The analyzer is idle until `commands` is set. Each command's program must be a
+  bare name from `gofumpt`, `golines`, `gofmt`, `goimports` (no path), and no argument may carry
+  `;|&$`, a backtick or a newline; anything else, or a `timeout_seconds` of 0 or less, is an error
+  finding naming the key and nothing runs. The copy sits at its module-relative path beside a copy
+  of the nearest `go.mod`, so module paths and the Go version are known. A command whose binary is
+  not on PATH is one info finding, as is a command that fails or times out on a file, or a worker
+  that panics; none of them is ever an error. The formatters are run, not linked,
+  so they are not module dependencies. At most `concurrency` files run at once and each file's
+  commands share the `timeout_seconds` budget.
 
 ### Infra analyzers
 
@@ -461,6 +490,20 @@ Analyzers in the layout group.
 
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
+| `raw-ui-element` | commit | `raw-ui-element` | warning |
+
+| ID | Param | Default |
+| --- | --- | --- |
+| `raw-ui-element` | `elements` | none, so the analyzer is idle |
+| `raw-ui-element` | `atoms_dir` | `src/lib/presentation/atoms` |
+
+- `raw-ui-element`: a `.svelte` file outside `atoms_dir` that opens one of the `elements` as a raw
+  HTML tag (`button`, `input`, `table`, ...). The match is the exact lower-case tag name, so a
+  `<Button>` component is never flagged. `<script>` and `<style>` bodies, comments, `{...}`
+  expressions and attribute values are not markup. A path is inside `atoms_dir` when it starts with
+  it or contains it as a whole directory sequence, so a monorepo `web/src/lib/presentation/atoms`
+  is exempt too. `atoms_dir` is normalised first (`./` stripped, backslashes read as `/`).
+  Idle until `elements` is set.
 
 ### CLI analyzers
 

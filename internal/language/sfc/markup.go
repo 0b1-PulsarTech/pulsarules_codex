@@ -3,21 +3,23 @@ package sfc
 import "strings"
 
 type markup struct {
-	text, lower string
-	pos         int
-	open        []string
-	blocks      int
-	scripts     []Script
-	regions     []Region
-	hasModule   bool
-	hasInstance bool
-	dropped     bool
-	unclosed    bool
-	scanned     int
-	bounded     bool
-	plain       bool
-	fragments   []Fragment
-	collect     bool
+	text, lower  string
+	pos          int
+	open         []string
+	blocks       int
+	scripts      []Script
+	regions      []Region
+	hasModule    bool
+	hasInstance  bool
+	dropped      bool
+	unclosed     bool
+	scanned      int
+	bounded      bool
+	plain        bool
+	fragments    []Fragment
+	collect      bool
+	elements     []Element
+	listElements bool
 }
 
 func (scan *markup) run() error {

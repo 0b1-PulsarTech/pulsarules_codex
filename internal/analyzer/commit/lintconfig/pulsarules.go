@@ -1,0 +1,87 @@
+package lintconfig
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"gopkg.in/yaml.v3"
+)
+
+type ruleEntry struct {
+	Enabled  *bool  `yaml:"enabled"`
+	Severity string `yaml:"severity"`
+}
+
+type ruleFile struct {
+	Analyzers map[string]ruleEntry `yaml:"analyzers"`
+	Overrides []struct {
+		Files     []string             `yaml:"files"`
+		Analyzers map[string]ruleEntry `yaml:"analyzers"`
+	} `yaml:"overrides"`
+}
+
+func severityRank(name string) (int, bool) {
+	rank, ok := map[string]int{"off": -1, "info": 0, "warning": 1, "error": 2}[name]
+	return rank, ok
+}
+
+func (file ruleFile) flatten() map[string]ruleEntry {
+	flat := map[string]ruleEntry{}
+	for id, entry := range file.Analyzers {
+		flat["analyzers."+id] = entry
+	}
+	for _, override := range file.Overrides {
+		scope := "overrides[" + strings.Join(override.Files, ",") + "]."
+		for id, entry := range override.Analyzers {
+			flat[scope+id] = entry
+		}
+	}
+	return flat
+}
+
+func pulsarulesWeakened(base, staged string) ([]string, error) {
+	var before, after ruleFile
+	if err := yaml.Unmarshal([]byte(base), &before); err != nil {
+		return nil, fmt.Errorf("decode base config: %w", err)
+	}
+	if err := yaml.Unmarshal([]byte(staged), &after); err != nil {
+		return nil, fmt.Errorf("decode staged config: %w", err)
+	}
+	had, now := before.flatten(), after.flatten()
+	var weakened []string
+	for key, entry := range now {
+		if reason := weakening(had[key], entry); reason != "" {
+			weakened = append(weakened, key+": "+reason)
+		}
+	}
+	slices.Sort(weakened)
+	return weakened, nil
+}
+
+func weakening(was, now ruleEntry) string {
+	isOffNow := now.Enabled != nil && !*now.Enabled
+	wasOff := was.Enabled != nil && !*was.Enabled
+	if isOffNow && !wasOff {
+		return "disables the analyzer"
+	}
+	return severityWeakening(was.Severity, now.Severity)
+}
+
+func severityWeakening(was, now string) string {
+	rank, known := severityRank(now)
+	if !known || now == was {
+		return ""
+	}
+	if now == "off" {
+		return "sets severity off"
+	}
+	oldRank, hadOld := severityRank(was)
+	switch {
+	case hadOld && rank < oldRank:
+		return fmt.Sprintf("downgrades severity from %s to %s", was, now)
+	case !hadOld && now != "error":
+		return "overrides severity to " + now
+	}
+	return ""
+}

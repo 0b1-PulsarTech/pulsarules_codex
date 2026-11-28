@@ -121,6 +121,7 @@ skills:
       - agent-tooling-files
       - foreign-source
       - generated-in-git
+      - lint-config-change
   - id: concurrency
     name: Concurrency
     description: Goroutine ownership and context discipline; errgroup/WaitGroup; worker loops on ctx.Done(); -race never silenced. Use when spawning goroutines, using channels/mutexes, or a worker loop.
@@ -268,6 +269,7 @@ skills:
       - minimalism-go
       - comments
       - source-files
+      - formatter-drift
     compose_patterns:
       - iterator-seq
   - id: git-history
@@ -719,6 +721,7 @@ skills:
       - svelte
     compose_rules:
       - atomic-design
+      - raw-ui-element
   - id: l10n
     name: Localization catalogue
     description: No user-facing literal outside the message catalogue; every message declares all locales together in one declaration so none can be left behind; locales are a closed enum. Language-neutral; see l10n-svelte for the SvelteKit server-resolution instantiation.

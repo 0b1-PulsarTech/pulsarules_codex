@@ -6,12 +6,15 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitorder"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitsize"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/generatedingit"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/lintconfig"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/assertionposition"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddenimport"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/formatdrift"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/siblingreplace"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/version"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/filerole"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/rawelement"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/topdirs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/typecollision"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -39,7 +42,11 @@ func toolingSpecs() []entry {
 	return []entry{
 		plain(version.Describe(), GateStatic, version.NewAnalyzer),
 		plain(nolint.Describe(), GateStatic, nolint.NewAnalyzer),
+		viaDeps(lintconfig.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
+			return lintconfig.NewAnalyzer(deps.Repo)
+		}),
 		plain(siblingreplace.Describe(), GateArch, siblingreplace.NewAnalyzer),
+		plain(formatdrift.Describe(), GateArch, formatdrift.NewAnalyzer),
 	}
 }
 
@@ -64,6 +71,7 @@ func repoSpecs() []entry {
 func layoutSpecs() []entry {
 	return []entry{
 		plain(topdirs.Describe(), GateStatic, topdirs.NewAnalyzer),
+		plain(rawelement.Describe(), GateStatic, rawelement.NewAnalyzer),
 	}
 }
 
