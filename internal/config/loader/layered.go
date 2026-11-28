@@ -27,6 +27,7 @@ type layerLoader func(rules projectfile.Rules) (*projectfile.File, error)
 func (layered *Layered) loadLayers(
 	root string, resolve commonDirResolver, presetFlag string,
 ) (*projectfile.File, error) {
+	const trackedLayer = 1
 	loaders := []layerLoader{
 		func(rules projectfile.Rules) (*projectfile.File, error) {
 			return layered.loadUser(root, rules)
@@ -52,6 +53,12 @@ func (layered *Layered) loadLayers(
 		}
 		if file == nil {
 			continue
+		}
+		if at == trackedLayer {
+			if err = trackedFault(file); err != nil {
+				faults = append(faults, err)
+				continue
+			}
 		}
 		rules = privateRules(rules, file)
 		if at == 0 {
