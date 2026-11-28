@@ -87,6 +87,50 @@ Applies to: any concurrent Go code.
     on. Plain `WithCancel`/`WithTimeout` stay correct where no caller inspects the reason.
 {{end}}
 
+{{define "examples"}}
+Clauses 1 to 5 - one owner per goroutine, the inbound context first, a ticker instead of a sleep.
+
+Bad:
+
+```go
+func Start(handler Handler) {
+	go func() {
+		for {
+			handler.Run(context.Background())
+			time.Sleep(time.Second)
+		}
+	}()
+}
+```
+
+Good:
+
+```go
+func Run(ctx context.Context, handler Handler, every time.Duration) error {
+	ticker := time.NewTicker(every)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-ticker.C:
+			if err := handler.Run(ctx); err != nil {
+				return fmt.Errorf("run handler: %w", err)
+			}
+		}
+	}
+}
+
+func FanOut(ctx context.Context, jobs []Job) error {
+	group, ctx := errgroup.WithContext(ctx)
+	for _, job := range jobs {
+		group.Go(func() error { return job.Do(ctx) })
+	}
+	return group.Wait()
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - `go f()` with no owner/stop tracking (leak).
 - `time.Sleep` to wait for an event in production code.

@@ -64,6 +64,38 @@ Applies to: any code touching secrets, input, SQL, auth, or containers.
    property of the code.
 {{end}}
 
+{{define "examples"}}
+Clauses 3 to 5 - validate at the boundary, never log the credential, never build SQL by hand.
+
+Bad:
+
+```go
+func find(db *sql.DB, req *http.Request, name string) (*sql.Rows, error) {
+	slog.Info("lookup", "authorization", req.Header.Get("Authorization"))
+	return db.Query("select id from things where name = '" + name + "'")
+}
+```
+
+Good:
+
+```go
+func (handlers Handlers) Find(ctx context.Context, name string) (Thing, error) {
+	if name == "" || len(name) > maxNameLen { // boundary: use cases assume valid input
+		return Thing{}, apperr.BadRequest("name", "invalid length")
+	}
+	return handlers.usecase.Find(ctx, name)
+}
+
+func (repo Repo) Find(ctx context.Context, name string) (Thing, error) {
+	row, err := repo.queries.FindThing(ctx, name)
+	if err != nil {
+		return Thing{}, fmt.Errorf("find thing: %w", err)
+	}
+	return toEntity(row), nil
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - Committing secrets; `os.Getenv` outside the config package.
 - Logging secrets, Authorization headers, JWTs, raw bodies, or PII.

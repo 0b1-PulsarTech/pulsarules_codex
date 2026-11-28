@@ -55,6 +55,56 @@ channel) is the same; only the shape differs. Dart states the same idea in [[dar
    changes delivery (returned, not thrown), never the type itself.
 {{end}}
 
+{{define "examples"}}
+Clauses 1, 3, 4 and 6 - a closed error type, a result with the error last, the check before the
+value, and the throwing API wrapped once at its boundary.
+
+Bad:
+
+```ts
+function parsePrice(raw: string): number {
+  const decoded = JSON.parse(raw);
+  if (typeof decoded.cents !== "number") {
+    throw new Error("invalid price");
+  }
+  return decoded.cents;
+}
+```
+
+Good:
+
+```ts
+type PriceError = { kind: "invalid_json" } | { kind: "invalid_shape" };
+type PriceResult = readonly [number, null] | readonly [null, PriceError];
+
+function parsePrice(raw: string): PriceResult {
+  let decoded: unknown;
+  try {
+    decoded = JSON.parse(raw);
+  } catch {
+    return [null, { kind: "invalid_json" }];
+  }
+  if (
+    typeof decoded !== "object" ||
+    decoded === null ||
+    !("cents" in decoded) ||
+    typeof decoded.cents !== "number"
+  ) {
+    return [null, { kind: "invalid_shape" }];
+  }
+  return [decoded.cents, null];
+}
+
+function doubled(raw: string): PriceResult {
+  const [cents, error] = parsePrice(raw);
+  if (error !== null) {
+    return [null, error];
+  }
+  return [cents * 2, null];
+}
+```
+{{end}}
+
 {{define "forbidden"}}
 - `throw`ing a domain error, or returning a rejected `Promise`, for a recoverable failure.
 - A result with both sides non-null, or both null.
