@@ -1,0 +1,32 @@
+package subagent
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+)
+
+type claudeFront struct {
+	Name            string   `yaml:"name"`
+	Description     string   `yaml:"description"`
+	Model           string   `yaml:"model"`
+	DisallowedTools string   `yaml:"disallowedTools"`
+	Skills          []string `yaml:"skills,omitempty"`
+}
+
+func renderClaude(agent knowledge.Subagent, body string) (File, error) {
+	model, err := claudeModel(agent.Tier)
+	if err != nil {
+		return File{}, fmt.Errorf("subagent %q: %w", agent.ID, err)
+	}
+	denied, err := claudeDenied(agent)
+	if err != nil {
+		return File{}, err
+	}
+	front := claudeFront{
+		Name: agent.ID, Description: agent.Description, Model: model,
+		DisallowedTools: strings.Join(denied, ", "), Skills: agent.PreloadSkills,
+	}
+	return markdownFile(agent.ID+".md", front, residualContract(agent.Access), body)
+}
