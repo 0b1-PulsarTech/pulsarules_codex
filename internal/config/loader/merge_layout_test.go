@@ -36,5 +36,22 @@ func mergeLayoutCases() []mergeCase {
 			private: "version: 1\nmcp: {tracker: true}\n",
 			want:    projectfile.File{MCP: projectfile.MCPEntry{Tracker: true}},
 		},
+		{
+			name:    "mcp: private names win over the base",
+			base:    "version: 1\nmcp: {tracker: true, tracker_server: base-tracker, tracker_url_env: BASE_URL}\n",
+			private: "version: 1\nmcp: {tracker_server: acme-tracker, tracker_token_env: ACME_TOKEN}\n",
+			want: projectfile.File{MCP: projectfile.MCPEntry{
+				Tracker: true, TrackerServer: new("acme-tracker"),
+				TrackerURLEnv: new("BASE_URL"), TrackerTokenEnv: new("ACME_TOKEN"),
+			}},
+		},
+		{
+			name:    "mcp: names from the base stay when private is silent",
+			base:    "version: 1\nmcp: {tracker: true, tracker_server: base-tracker}\n",
+			private: "version: 1\n",
+			want: projectfile.File{MCP: projectfile.MCPEntry{
+				Tracker: true, TrackerServer: new("base-tracker"),
+			}},
+		},
 	}
 }

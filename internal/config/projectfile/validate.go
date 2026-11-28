@@ -30,6 +30,7 @@ func (file *File) check(rules Rules, root *strictyaml.Field, problems *strictyam
 	}
 	val.checkHeader(file)
 	val.checkLayoutPolicy(file)
+	val.checkMCP(file.MCP)
 	for _, dir := range file.SkipDirs {
 		if dir == "" || strings.ContainsAny(dir, `/\`) {
 			val.fail(
