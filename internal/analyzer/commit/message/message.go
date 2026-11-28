@@ -3,6 +3,7 @@ package message
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/wordmatch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/commitmsg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 )
@@ -55,6 +56,10 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		config:    windowCfg,
 		reporters: analyzer.reporters,
 	}.validate()...)
+	findings = append(findings, validateToolMention(
+		msg, wordmatch.New(ctx.Params("tool-reference").Strings("terms", nil)),
+		analyzer.reporters,
+	)...)
 	for index := range findings {
 		findings[index].RuleID = commitRule
 	}

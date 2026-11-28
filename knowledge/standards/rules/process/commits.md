@@ -96,6 +96,15 @@ Applies to: every commit in every project.
 18. Automation and agent files land last: a commit that touches CI workflows, agent settings or
     instruction files (`commit-order`, param `automation`) is not followed by a commit that changes
     other paths. It is an info finding of `--scope history`, run before a rewrite or a publish.
+19. Do not name the tooling in a message: when `tool-reference` has `terms` (the strict preset),
+    `commit-lint` reports a whole-word match of any of them in the subject or body as
+    `commit-tool-mention`. Describe the change, not what helped make it. `history-leak` applies the
+    same terms to every message of a range.
+
+```text
+bad:  :memo: docs: Rewrite the guide with Claude
+good: :memo: docs: Rewrite the guide
+```
 {{end}}
 
 {{define "forbidden"}}

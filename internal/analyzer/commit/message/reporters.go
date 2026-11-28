@@ -25,6 +25,7 @@ const (
 	ruleEmojiCatalog
 	ruleEmojiRepeat
 	ruleEmojiSoftRepeat
+	ruleToolMention
 	ruleCount
 )
 
@@ -55,6 +56,7 @@ func ruleSpecs() [ruleCount]ruleSpec {
 		ruleEmojiCatalog:    {"commit-emoji-catalog", finding.SeverityError},
 		ruleEmojiRepeat:     {"commit-emoji-repeat", finding.SeverityError},
 		ruleEmojiSoftRepeat: {"commit-emoji-soft-repeat", finding.SeverityInfo},
+		ruleToolMention:     {"commit-tool-mention", finding.SeverityError},
 	}
 }
 

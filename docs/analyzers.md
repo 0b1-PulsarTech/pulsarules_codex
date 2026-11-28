@@ -303,7 +303,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 - `commit-lint`: the commit message format, type, scope, emoji (from the catalog), length limits
   (subject 72, body line 100, body 150) and tool attribution trailers. The same emoji within the
   last `emoji_hard_window` (default 5) commits is an error; within `emoji_soft_window` (default 20)
-  it is info. `emoji_suggestions` (default 7) caps the suggested replacements.
+  it is info. `emoji_suggestions` (default 7) caps the suggested replacements. When the
+  `tool-reference` `terms` are set (the strict preset), a message that names one of them as a whole
+  word is a `commit-tool-mention` error; a merge subject and a message already reported for an
+  attribution trailer are skipped.
 - `commit-move-purity`: a staged rename below `min_similarity` (default 90) percent, a rename that
   carries an edit beyond its package clause and imports, renames mixed with unrelated edits, and
   moves that change build inclusion or what a `//go:embed` pattern includes. A Dart move is pure
