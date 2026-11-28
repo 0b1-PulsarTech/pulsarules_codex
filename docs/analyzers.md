@@ -396,6 +396,7 @@ Analyzers in the tooling group.
 | --- | --- | --- | --- |
 | `go-mod-version` | commit | `build` | warning |
 | `nolint-reason` | commit | `build` | warning |
+| `lint-config-change` | commit | `lint-config-change` | warning |
 | `go-mod-sibling-replace` | changed | `build` | error |
 
 | ID | Param | Default |
@@ -407,6 +408,15 @@ Analyzers in the tooling group.
   finding naming the file.
 - `nolint-reason`: a `//nolint` directive with no linter (bare, or an empty name in the list),
   `nolint:all`, or no reason after a second `//`, in any Go file, tests included.
+- `lint-config-change`: a staged `.golangci.yml` or `.golangci.yaml` that adds an entry to
+  `linters.disable`, `linters.exclusions.rules`, `paths` or `presets`, or to `issues.exclude`,
+  `exclude-rules`, `exclude-dirs` or `exclude-files`; that removes an entry from `linters.enable` or
+  `formatters.enable`, moves `linters.default` down `all > standard > fast > none` or turns a v1
+  `enable-all` off or turns a v1 `disable-all` or `fast` on; or a staged `.pulsarules.yaml` that disables an
+  analyzer, sets a severity of `off`, downgrades a severity, or overrides one to below `error`, in
+  `analyzers` or in an `overrides` entry. The base is the HEAD blob and the files are compared as
+  parsed YAML. A merge in progress, a file with no valid YAML and a deleted file are skipped.
+  `//nolint` is `nolint-reason`'s. No params.
 - `go-mod-sibling-replace`: runs only when a `go.work` exists at the project root; a `go.work` in
   a sub-directory is not read. A workspace module that imports another workspace module without
   a `replace` for it in its own `go.mod` makes `go mod tidy` write a pseudo-version. A `replace`

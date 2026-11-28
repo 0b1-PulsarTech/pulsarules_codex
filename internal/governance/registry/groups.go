@@ -6,6 +6,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitorder"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitsize"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/generatedingit"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/lintconfig"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/assertionposition"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddenimport"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
@@ -39,6 +40,9 @@ func toolingSpecs() []entry {
 	return []entry{
 		plain(version.Describe(), GateStatic, version.NewAnalyzer),
 		plain(nolint.Describe(), GateStatic, nolint.NewAnalyzer),
+		viaDeps(lintconfig.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
+			return lintconfig.NewAnalyzer(deps.Repo)
+		}),
 		plain(siblingreplace.Describe(), GateArch, siblingreplace.NewAnalyzer),
 	}
 }
