@@ -67,6 +67,12 @@ func reportInstalled(
 	for _, id := range result.Skipped {
 		report.Warn(kind.skipped, id)
 	}
+	for _, id := range result.Stale {
+		report.Warn(
+			"%s is owned by pulsarules but not in this selection (left by an earlier install?)",
+			filepath.Join(dest, id),
+		)
+	}
 	return nil
 }
 

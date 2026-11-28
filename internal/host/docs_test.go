@@ -197,3 +197,53 @@ func TestRemoveKind_KindWording(t *testing.T) {
 		})
 	}
 }
+
+func TestInstallSkills_WarnsAboutOwnedSkillsOutsideTheSelection(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		first    []string
+		second   []string
+		wantWarn bool
+	}{
+		{
+			"a skill left by an earlier install",
+			[]string{"go-style"},
+			[]string{"code-minimalism"},
+			true,
+		},
+		{"the same selection again", []string{"go-style"}, []string{"go-style"}, false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dest := t.TempDir()
+			var first, second Report
+			if err := installSkills(
+				newTestContext(t, t.TempDir(), testCase.first),
+				dest,
+				&first,
+			); err != nil {
+				t.Fatalf("first install: %v", err)
+			}
+			if err := installSkills(
+				newTestContext(t, t.TempDir(), testCase.second),
+				dest,
+				&second,
+			); err != nil {
+				t.Fatalf("second install: %v", err)
+			}
+			got := hasWarning(second.Warnings, filepath.Join(dest, "go-style"))
+			if got != testCase.wantWarn {
+				t.Errorf(
+					"warned = %v, want %v; warnings = %q",
+					got,
+					testCase.wantWarn,
+					second.Warnings,
+				)
+			}
+		})
+	}
+}

@@ -2,7 +2,9 @@ package docs
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -12,6 +14,7 @@ type InstallResult struct {
 	Installed []string
 	Skipped   []string
 	BackedUp  []string
+	Stale     []string
 }
 
 type InstallRequest struct {
@@ -25,7 +28,7 @@ func Install(
 	dest string,
 	req InstallRequest,
 ) (InstallResult, error) {
-	return installDocs(dest, "SKILL.md", req.IDs, func(id string) (string, bool, error) {
+	result, err := installDocs(dest, "SKILL.md", req.IDs, func(id string) (string, bool, error) {
 		skill, ok := idx.Skill(id)
 		if !ok {
 			return "", false, nil
@@ -36,6 +39,23 @@ func Install(
 		}
 		return body, true, nil
 	})
+	if err == nil {
+		result.Stale = staleSkills(dest, req.IDs)
+	}
+	return result, err
+}
+
+func staleSkills(dest string, selected []string) []string {
+	// A read failure only costs the warning; the install itself already succeeded.
+	entries, _ := os.ReadDir(dest)
+	var stale []string
+	for _, entry := range entries {
+		if entry.IsDir() && !slices.Contains(selected, entry.Name()) &&
+			isOwnedDoc(filepath.Join(dest, entry.Name()), "SKILL.md") {
+			stale = append(stale, entry.Name())
+		}
+	}
+	return stale
 }
 
 func InstallWorkflows(
