@@ -65,6 +65,7 @@ multi-language variants.
 | [types.md](style/types.md)                   | Named structs and small consumer interfaces                    |
 | [minimalism.md](style/minimalism.md)         | Function-scope decision ladder                                 |
 | [flag-arguments.md](style/flag-arguments.md) | No flag/output args; small arity                               |
+| [go-strict.md](style/go-strict.md)           | Strict-profile Go clauses; wins over effective-go on strict    |
 
 ## `architecture/` - where code lives and how layers connect
 

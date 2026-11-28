@@ -5,9 +5,12 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/nolint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitorder"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitsize"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/assertionposition"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddenimport"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/siblingreplace"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/version"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/filerole"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/topdirs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/typecollision"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -58,7 +61,11 @@ func cliSpecs() []entry {
 }
 
 func strictSpecs() []entry {
-	return nil
+	return []entry{
+		plain(forbiddenimport.Describe(), GateStatic, forbiddenimport.NewAnalyzer),
+		plain(filerole.Describe(), GateArch, filerole.NewAnalyzer),
+		plain(assertionposition.Describe(), GateStatic, assertionposition.NewAnalyzer),
+	}
 }
 
 func clonesSpecs() []entry {

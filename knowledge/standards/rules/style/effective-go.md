@@ -48,7 +48,8 @@ newest stable the module pins (source repos use `go 1.27`).
 1. Format with the project formatter (gofumpt + goimports + golines) before finishing; never hand-format.
 2. Use early returns over deep nesting; keep functions under ~80 lines and cyclomatic complexity under ~15.
    `else` is fine when both branches do genuinely different work; when one branch only holds a default
-   that a condition overrides, assign the default value directly and drop the `else`.
+   that a condition overrides, assign the default value directly and drop the `else`. The strict tier
+   tightens this to no `else` at all, see go-strict.
 3. Go-only comment checks: no doc comment on a func, method, or type, exported or not (`doc-comment`);
    the exceptions are a `Deprecated:` note (3 lines at most), a directive-only group such as
    `//nolint:ireturn // reason`, and a simplification-path marker group; tests are owned by
@@ -71,7 +72,8 @@ newest stable the module pins (source repos use `go 1.27`).
     Spell type params only where inference cannot (no value of the type appears in the call).
 10. No `regexp` for simple string work (prefix/suffix/contains/split/trim/case): use the `strings`
     stdlib or a small generic `[T ~string]` helper shared in a `pkg/strutils`-style package. Reserve
-    `regexp` for genuinely pattern-based matching.
+    `regexp` for genuinely pattern-based matching. The strict tier
+    tightens this to no `regexp` import at all, see go-strict.
 11. Model an optional value with its zero value (`0`, `""`, `false`, a nil slice/map), never a
     pointer. Reach for `*T` only when a caller must distinguish "never set" from "set to the zero
     value" and that distinction changes behaviour - a partial-update payload, a tri-state flag.
