@@ -20,6 +20,7 @@ type Context struct {
 	UserClaudeJSON string
 	CodexDir       string
 	IDs            []string
+	Subagents      []string
 	RouterFilter   []string
 	NoMCP          bool
 	TrackerMCP     bool
@@ -29,6 +30,7 @@ type Context struct {
 }
 
 type UninstallContext struct {
+	Index         *knowledge.Index
 	Base          string
 	Global        bool
 	ClaudeDir     string

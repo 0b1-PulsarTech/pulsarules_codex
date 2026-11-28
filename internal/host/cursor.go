@@ -32,6 +32,7 @@ func (cursorTarget) Install(ctx Context) (Report, error) {
 	if err := writeCursorRules(ctx, &report); err != nil {
 		return report, err
 	}
+	noteSubagentsUnsupported(ctx, "cursor", &report)
 	return report, nil
 }
 

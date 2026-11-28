@@ -250,3 +250,34 @@ func assertFileEnds(tb testing.TB, path, suffix string) {
 		tb.Errorf("%s = %q, %v, want it to end with %q", path, got, err, suffix)
 	}
 }
+
+func TestAgentsInstall_NotesUnsupportedSubagents(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		ids  []string
+		want bool
+	}{
+		{"subagents requested", []string{"scout"}, true},
+		{"none requested", nil, false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			base := t.TempDir()
+			report, err := agentsTarget{}.Install(subagentContext(t, base, testCase.ids...))
+			if err != nil {
+				t.Fatalf("install: %v", err)
+			}
+			got := strings.Contains(
+				strings.Join(report.Notes, "\n"), "subagents: not supported by target agents",
+			)
+			if got != testCase.want {
+				t.Errorf("note present = %v, want %v (%v)", got, testCase.want, report.Notes)
+			}
+			assertMissing(t, filepath.Join(base, ".claude"))
+		})
+	}
+}

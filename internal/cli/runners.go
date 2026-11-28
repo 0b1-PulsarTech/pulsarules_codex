@@ -53,7 +53,7 @@ func installRunner(env flags.Environment) runner {
 func uninstallRunner(env flags.Environment) runner {
 	cmd := uninstall.New(env)
 	return runner{command: cmd, run: func(svc bootstrap.Services, _ []string) error {
-		return cmd.Run(svc.Targets)
+		return cmd.Run(svc.Index, svc.Targets)
 	}}
 }
 

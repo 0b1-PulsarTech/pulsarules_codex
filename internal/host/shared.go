@@ -8,11 +8,14 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agentfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agents"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -131,4 +134,38 @@ func shadowWarning(installed int, shadowed []string, userSkills string) string {
 	}
 	return fmt.Sprintf("%d of %d installed skills also installed in %s %s: %s",
 		len(shadowed), installed, userSkills, advice, text)
+}
+
+func unwireCodexMCP(codexDir string, report *Report) error {
+	changed, err := codex.RemoveMCP(codexDir)
+	config := filepath.Join(codexDir, codex.ConfigFile)
+	switch {
+	case errors.Is(err, codex.ErrUnterminatedBlock):
+		report.Warn("%v; left %s alone", err, config)
+	case errors.Is(err, codex.ErrSymlink):
+		report.Warn("%v; left it alone. Remove our managed block from the file it points to", err)
+	case err != nil:
+		return fmt.Errorf("remove mcp: %w", err)
+	case changed:
+		report.Note("unwired MCP servers from %s", config)
+	}
+	return nil
+}
+
+func installSubagents(ctx Context, host subagent.Host, dir string, report *Report) error {
+	req := agentfile.Request{
+		Index: ctx.Index, Renderer: ctx.Renderer, IDs: ctx.Subagents,
+		Global: ctx.Global, UserClaudeDir: ctx.UserClaudeDir,
+	}
+	// The user's own directory is not an override of itself.
+	if sameDir(ctx.UserClaudeDir, filepath.Dir(dir)) {
+		req.UserClaudeDir = ""
+	}
+	return agentfile.Install(req, agentfile.Dest{Host: host, Dir: dir}, report)
+}
+
+func noteSubagentsUnsupported(ctx Context, target string, report *Report) {
+	if len(ctx.Subagents) > 0 {
+		report.Note("subagents: not supported by target %s", target)
+	}
 }

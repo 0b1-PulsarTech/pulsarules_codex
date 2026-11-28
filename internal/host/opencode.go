@@ -6,9 +6,11 @@ import (
 	"path/filepath"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agentfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/opencode"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 )
 
 type opencodeTarget struct{}
@@ -44,6 +46,10 @@ func (opencodeTarget) Install(ctx Context) (Report, error) {
 	if err := writeAgents(ctx, &report); err != nil {
 		return report, err
 	}
+	agentsDir := agentfile.Dir(filepath.Join(ctx.Base, ".opencode"))
+	if err := installSubagents(ctx, subagent.HostOpencode, agentsDir, &report); err != nil {
+		return report, err
+	}
 	if err := retireLegacyAgents(ctx.Base, &report); err != nil {
 		return report, err
 	}
@@ -69,6 +75,11 @@ func (opencodeTarget) Uninstall(ctx UninstallContext) (Report, error) {
 			return report, err
 		}
 		if err := removeAgents(ctx.Base, &report); err != nil {
+			return report, err
+		}
+		if err := agentfile.Remove(
+			ctx.Index, agentfile.Dir(filepath.Join(ctx.Base, ".opencode")), &report,
+		); err != nil {
 			return report, err
 		}
 	}

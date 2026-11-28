@@ -234,3 +234,34 @@ func TestCursorUninstall_UserFile(t *testing.T) {
 		t.Errorf("expected %q to survive (holds a user file), stat err = %v", cursorDir, statErr)
 	}
 }
+
+func TestCursorInstall_NotesUnsupportedSubagents(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		ids  []string
+		want bool
+	}{
+		{"subagents requested", []string{"scout"}, true},
+		{"none requested", nil, false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			base := t.TempDir()
+			report, err := cursorTarget{}.Install(subagentContext(t, base, testCase.ids...))
+			if err != nil {
+				t.Fatalf("install: %v", err)
+			}
+			got := strings.Contains(
+				strings.Join(report.Notes, "\n"), "subagents: not supported by target cursor",
+			)
+			if got != testCase.want {
+				t.Errorf("note present = %v, want %v (%v)", got, testCase.want, report.Notes)
+			}
+			assertMissing(t, filepath.Join(base, ".claude"))
+		})
+	}
+}

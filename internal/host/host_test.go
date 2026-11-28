@@ -86,3 +86,10 @@ func assertNote(tb testing.TB, entries []string, substr string) {
 		tb.Errorf("entries = %v, want one containing %q", entries, substr)
 	}
 }
+
+func subagentContext(tb testing.TB, base string, ids ...string) Context {
+	tb.Helper()
+	ctx := newTestContext(tb, base, nil)
+	ctx.Subagents = ids
+	return ctx
+}
