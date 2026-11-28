@@ -24,7 +24,7 @@ func Ensure(dir string, entries ...string) error {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("read %q: %w", path, err)
 	}
-	lines := splitLines(string(existing))
+	lines := trimLines(splitLines(string(existing)))
 	missing := missingEntries(lines, entries)
 	if len(missing) == 0 {
 		return nil
@@ -83,20 +83,13 @@ func Remove(dir string, entries ...string) (removed []string, err error) {
 		return nil, nil
 	}
 
-	lines := splitLines(string(existing))
-	kept := make([]string, 0, len(lines))
-	for _, line := range lines {
-		if slices.Contains(entries, line) {
-			// Only matched lines are returned, so an empty result means the file is untouched.
-			removed = append(removed, line)
-			continue
-		}
-		kept = append(kept, line)
-	}
+	var kept []string
+	kept, removed = dropOwned(splitLines(string(existing)), entries)
+	// Only matched lines are returned, so an empty result means the file is untouched.
 	if len(removed) == 0 {
 		return nil, nil
 	}
-	kept = slices.DeleteFunc(kept, func(line string) bool { return line == markerLine })
+	kept = slices.DeleteFunc(kept, func(line string) bool { return trimCR(line) == markerLine })
 
 	if len(kept) == 0 {
 		if err = os.Remove(path); err != nil {

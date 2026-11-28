@@ -322,6 +322,9 @@ func TestExcludeAgentFilesFailures(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
 				t.Fatalf("error = %v, want it to contain %q", err, testCase.wantErr)
 			}
+			if count := strings.Count(err.Error(), exclude); count > 1 {
+				t.Fatalf("error repeats the path %d times: %v", count, err)
+			}
 		})
 	}
 }
