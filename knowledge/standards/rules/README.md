@@ -78,6 +78,8 @@ multi-language variants.
 | [code-placement-inner-modules.md](architecture/code-placement-inner-modules.md) | Go concrete map: inner-modules variant           |
 | [dart-placement.md](architecture/dart-placement.md)                             | Dart concrete map: pubspec workspace variant      |
 | [raw-ui-element.md](architecture/raw-ui-element.md)                             | Raw UI elements live only in atoms               |
+| [svelte5-reactivity.md](architecture/svelte5-reactivity.md)                       | Svelte 5 runes: derive, key, split, hoist        |
+| [sveltekit-ssr-hydration.md](architecture/sveltekit-ssr-hydration.md)           | SvelteKit loads, actions and payload size        |
 | [dependency-injection.md](architecture/dependency-injection.md)                 | Constructor-based DI; bootstrap is the switchboard |
 | [dependency-rule.md](architecture/dependency-rule.md)                           | Inward-only layer dependencies                   |
 | [fitness-functions.md](architecture/fitness-functions.md)                       | Architecture invariants as automated CI checks   |

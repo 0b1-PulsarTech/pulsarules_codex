@@ -17,6 +17,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/buildtag"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/siblingreplace"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/version"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/eachkey"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/effectassign"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/filerole"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/rawelement"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/topdirs"
@@ -86,6 +88,8 @@ func layoutSpecs() []entry {
 	return []entry{
 		plain(topdirs.Describe(), GateStatic, topdirs.NewAnalyzer),
 		plain(rawelement.Describe(), GateStatic, rawelement.NewAnalyzer),
+		plain(eachkey.Describe(), GateStatic, eachkey.NewAnalyzer),
+		plain(effectassign.Describe(), GateStatic, effectassign.NewAnalyzer),
 	}
 }
 
