@@ -92,8 +92,11 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
 - A standalone commit that only "fixes up" a file to the form it should have had at creation.
 - Leaving worktrees, backup branches or temp refs behind after a confirmed merge or rewrite, or
   deleting them without reporting.
-- Delegating any part of a history rewrite to a subagent (see `[[agent-orchestration]]`) - rebase,
-  fold, reorder, and force-push stay in the main session under direct control.
+- Delegating a history rewrite of main, a shared ref or a published ref to a subagent (see
+  `[[agent-orchestration]]`) - rebase, fold, reorder, and force-push stay in the main session. An
+  agent may fold only its own unpublished commits on its own branch against the merge base it was
+  given, never against a moving main, and never with `--fixup` (use `rebase -i` with a sequence
+  editor).
 {{end}}
 
 {{define "validation"}}
