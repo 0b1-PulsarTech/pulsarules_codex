@@ -3,6 +3,7 @@ package registry
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/cliexit"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/nolint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitorder"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitsize"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/siblingreplace"
@@ -15,6 +16,9 @@ func historySpecs() []entry {
 	return []entry{
 		viaDeps(commitsize.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
 			return commitsize.NewAnalyzer(deps.Repo, deps.History)
+		}),
+		viaDeps(commitorder.Describe(), GateHistory, func(deps Deps) pass.Analyzer {
+			return commitorder.NewAnalyzer(deps.Repo, deps.History)
 		}),
 	}
 }

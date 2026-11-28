@@ -100,6 +100,7 @@ func checkEntries() []entry {
 				command.Opt("root"),
 				command.Opt("preset"),
 				command.Opt("scope"),
+				command.Opt("range"),
 				command.Opt("config"),
 				command.Opt("golangci-config"),
 				command.Opt("all-files"),

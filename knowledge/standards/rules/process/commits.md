@@ -9,6 +9,7 @@ analyzers:
     - commit-lint
     - commit-move-purity
     - commit-size
+    - commit-order
     - branch-name
 ---
 
@@ -84,12 +85,16 @@ Applies to: every commit in every project.
     hand-written files (switched off by param `allow_mixed_generated`). A repository that regenerates in CI instead
     states so in its per-repository settings (analyzer param `generated_in_git: false`), and then
     no commit may carry a generated file.
+16. Automation and agent files land last: a commit that touches CI workflows, agent settings or
+    instruction files (`commit-order`, param `automation`) is not followed by a commit that changes
+    other paths. It is an info finding of `--scope history`, run before a rewrite or a publish.
 {{end}}
 
 {{define "forbidden"}}
 - Combining refactor + feature (or multiple logical changes) in one commit.
 - A commit adding more than 900 non-generated lines.
 - Generated and hand-written files in the same commit.
+- Automation or agent files committed before the code they are meant to run.
 - Commits that do not compile or fail tests.
 - A subject that starts lowercase or ends with a period; subjects over 72 chars; missing emoji or type.
 - An emoji outside the project catalog, or any of `:robot:`, `:test_tube:`, `:compass:`, `:sparkles:`.
@@ -107,6 +112,7 @@ Applies to: every commit in every project.
 - [ ] Type is a valid Conventional Commit type.
 - [ ] One logical change per commit (no refactor+feature mix).
 - [ ] At most 900 added non-generated lines; generated code in a commit of its own.
+- [ ] Automation and agent files land in the last commits of a series.
 - [ ] A move/rename is its own commit, staged first, with no edits beyond the mechanical consequences
   of relocating.
 - [ ] Subject-only unless a body was strictly necessary; any body names what the subject and diff cannot.

@@ -365,9 +365,10 @@ func TestParseScope(t *testing.T) {
 	}{
 		{name: "empty is the full scope", raw: "", want: governance.ScopeFull},
 		{name: "commit", raw: "commit", want: governance.ScopeCommit},
+		{name: "history", raw: "history", want: governance.ScopeHistory},
 		{
 			name: "unknown names the flag", raw: "bogus", want: governance.ScopeFull,
-			wantErr: `invalid --scope "bogus" (want full|commit|changed)`,
+			wantErr: `invalid --scope "bogus" (want full|commit|changed|history)`,
 		},
 	}
 	for _, testCase := range testCases {

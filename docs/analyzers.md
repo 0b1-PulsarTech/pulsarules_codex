@@ -5,7 +5,7 @@ that id is the key under `analyzers:` and `overrides:` in `.pulsarules.yaml`.
 
 - Scope is the narrowest `--scope` that runs the analyzer: `commit` analyzers run in every scope,
   `changed` ones in `changed` and `full`, `full` ones only in a full run (the default, and the
-  `pre-push` hook).
+  `pre-push` hook), `history` ones only in `--scope history`, which runs everything else too.
 - Rule is the knowledge rule the finding cites, from `knowledge/standards/rules/`.
 - Severity is the default. `analyzers.<id>.severity` or an override changes it.
 - Params are set under `analyzers.<id>.params`. A param of the wrong type, or a number of zero or
@@ -318,6 +318,7 @@ Analyzers in the history group.
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `commit-size` | commit | `commits` | error |
+| `commit-order` | history | `commits` | info |
 
 | ID | Param | Default |
 | --- | --- | --- |
@@ -326,6 +327,8 @@ Analyzers in the history group.
 | `commit-size` | `exempt` | `go.sum`, `*.lock`, `package-lock.json`, `pubspec.lock`, at any depth; a configured list adds to these |
 | `commit-size` | `allow_mixed_generated` | false |
 | `commit-size` | `generated_in_git` | true |
+| `commit-order` | `automation` | `.github/workflows/**`, and at any depth `.claude/**`, `.codex/**`, `.opencode/**`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `opencode.json` |
+| `commit-order` | `range` | `@{upstream}..HEAD` |
 
 - `commit-size`: counts the lines a commit adds, from `git diff --cached --numstat`, so it judges
   the staged change. With `--range` (history scope) it judges each commit in the range instead. A
@@ -343,6 +346,14 @@ Analyzers in the history group.
   lines. Findings carry no file, so generated-file suppression never hides them. Silent when the
   staged diff cannot be read; an unreadable `--range` is an error finding naming the range and
   the git error. A malformed glob is a `config` finding.
+- `commit-order`: runs only in `--scope history`. In the range, a commit that touches an
+  `automation` path must not be followed by a commit that changes any other path; one info finding
+  per such automation commit, naming the first later commit. A renamed file counts under both its
+  old and new path. The root commit is exempt, so a scaffold commit may hold workflows and code
+  together. The range is `--range`, else the `range` param; one of those that git cannot read is
+  an error finding naming the range and the git error. Only the default `@{upstream}..HEAD` stays
+  silent, because a branch with no upstream has nothing to order. It is not part of the commit, changed, full
+  or pre-push runs. A malformed glob is a `config` finding.
 
 ### Tooling analyzers
 
