@@ -7,6 +7,8 @@ type CommentScanner struct {
 	open   *BlockDelim
 	// depth counts the unclosed openers of a nested block; a flat block never passes 1.
 	depth int
+	// heredocs queues the markers whose string bodies are skipped in order; their lines are data.
+	heredocs []heredocMarker
 }
 
 func NewCommentScanner(syntax CommentSyntax) *CommentScanner {
@@ -17,7 +19,11 @@ func (scan *CommentScanner) InBlock() bool { return scan.open != nil }
 
 func (scan *CommentScanner) Body(line string) (body string, inBlock bool) {
 	inBlock = scan.InBlock()
+	inString := len(scan.heredocs) > 0
 	scan.scan(line)
+	if inString {
+		return "", false
+	}
 	// Only a block's first line may open it, so "//" or "/*" on a continuation is text.
 	if !inBlock {
 		return CommentBody(line, scan.syntax), false
@@ -36,6 +42,9 @@ func (scan *CommentScanner) IsCommentLine(line string) bool {
 }
 
 func (scan *CommentScanner) scan(line string) (pieces []commentPiece, hasCode bool) {
+	if scan.inHeredoc(line) {
+		return nil, true
+	}
 	rest := strings.TrimSpace(line)
 	for rest != "" {
 		if scan.open == nil {
@@ -66,6 +75,7 @@ func (scan *CommentScanner) trailingLine(
 			return append(pieces, commentPiece{Rest: strings.TrimSpace(body)}), false
 		}
 	}
+	scan.heredocs = heredocIDs(rest, scan.syntax)
 	return pieces, true
 }
 

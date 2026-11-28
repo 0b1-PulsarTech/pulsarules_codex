@@ -1,8 +1,9 @@
 package vcs
 
 import (
-	"path/filepath"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const porcelainPrefixLength = 3
@@ -37,7 +38,7 @@ func newChange(entry, oldPath string) Change {
 	return Change{
 		Path:      path,
 		OldPath:   oldPath,
-		Extension: strings.ToLower(filepath.Ext(path)),
+		Extension: language.Extension(path),
 		Staging:   staging,
 		Worktree:  worktree,
 		Staged:    staging != ' ' && staging != '?',

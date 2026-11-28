@@ -3,7 +3,6 @@ package syntax
 import (
 	"context"
 	"maps"
-	"path/filepath"
 	"slices"
 	"sync"
 
@@ -42,7 +41,7 @@ func NewCache(providers []Provider, corpus Corpus) *Cache {
 func (cache *Cache) run(ctx context.Context, providers []Provider, corpus Corpus) {
 	grouped := make([][]Source, len(providers))
 	for _, source := range corpus.Sources {
-		id := language.ForExtension(filepath.Ext(source.Path)).ID
+		id := language.ForExtension(language.Extension(source.Path)).ID
 		idx := slices.IndexFunc(providers, func(provider Provider) bool {
 			return slices.Contains(provider.Languages(), id)
 		})
@@ -81,7 +80,7 @@ func (cache *Cache) summarize(ctx context.Context, provider Provider, corpus Cor
 		// The provider owns its result; a shared one would race when two caches stamp it.
 		file := *provided
 		if file.Language == "" {
-			file.Language = language.ForExtension(filepath.Ext(source.Path)).ID
+			file.Language = language.ForExtension(language.Extension(source.Path)).ID
 		}
 		file.Path = source.Path
 		cache.files[source.Path] = &file
@@ -92,7 +91,7 @@ func (cache *Cache) summarize(ctx context.Context, provider Provider, corpus Cor
 func (cache *Cache) recordMissing(missing []string, reason string) {
 	counts := map[language.ID]int{}
 	for _, path := range missing {
-		counts[language.ForExtension(filepath.Ext(path)).ID]++
+		counts[language.ForExtension(language.Extension(path)).ID]++
 	}
 	for _, id := range slices.Sorted(maps.Keys(counts)) {
 		cache.unavailable = append(cache.unavailable, Unavailable{

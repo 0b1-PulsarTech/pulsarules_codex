@@ -16,10 +16,7 @@ type extensionCase struct {
 }
 
 func extensionCases() []extensionCase {
-	slash := lexer.CommentSyntax{
-		Line:   []string{"//"},
-		Blocks: []lexer.BlockDelim{{Open: "/*", Close: "*/"}},
-	}
+	slash := lexer.SlashSyntax()
 	nested := lexer.CommentSyntax{
 		Line:   []string{"//"},
 		Blocks: []lexer.BlockDelim{{Open: "/*", Close: "*/", Nested: true}},
@@ -38,8 +35,17 @@ func extensionCases() []extensionCase {
 		Blocks: []lexer.BlockDelim{{Open: "--[[", Close: "]]"}},
 	}
 	markup := lexer.CommentSyntax{Blocks: []lexer.BlockDelim{{Open: "<!--", Close: "-->"}}}
+	hcl := lexer.CommentSyntax{
+		Line: []string{"#", "//"}, Blocks: slash.Blocks,
+		Heredocs: []string{"<<-", "<<"}, HeredocLoose: true,
+	}
+	docker := lexer.CommentSyntax{Line: []string{"#"}, Heredocs: []string{"<<-", "<<"}}
 	return []extensionCase{
 		{".go", Go, slash, true},
+		{".tf", Terraform, hcl, true},
+		{".tfvars", Terraform, hcl, true},
+		{".hcl", Terraform, hcl, true},
+		{".dockerfile", Dockerfile, docker, true},
 		{".dart", Dart, nested, true},
 		{".ts", TypeScript, slash, true},
 		{".tsx", TypeScript, slash, true},
@@ -211,6 +217,45 @@ func TestLanguage_IsPackageClause(t *testing.T) {
 				testCase.ext,
 			).IsPackageClause(testCase.line); got != testCase.want {
 				t.Errorf("IsPackageClause(%q) = %v, want %v", testCase.line, got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestExtension(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		path string
+		want string
+	}{
+		{"dockerfile", "Dockerfile", ".dockerfile"},
+		{"containerfile", "build/Containerfile", ".dockerfile"},
+		{"suffixed name", "deploy/Dockerfile.dev", ".dockerfile"},
+		{"containerfile suffixed", "Containerfile.prod", ".dockerfile"},
+		{"prefixed name", "api.Dockerfile", ".dockerfile"},
+		{"prefixed containerfile", "api.Containerfile", ".dockerfile"},
+		{"suffix naming a language", "gen/dockerfile.go", ".go"},
+		{"suffix naming typescript", "web/dockerfile.ts", ".ts"},
+		{"suffix naming markdown", "Dockerfile.md", ".md"},
+		{"per-dockerfile ignore file", "Dockerfile.dockerignore", ".dockerignore"},
+		{"named dockerfile ignore file", "Dockerfile.dev.dockerignore", ".dockerignore"},
+		{"suffix naming a language upper", "Dockerfile.GO", ".go"},
+		{"unknown suffix", "Dockerfile.prod", ".dockerfile"},
+		{"containerfile language suffix", "Containerfile.py", ".py"},
+		{"lowercase", "dockerfile", ".dockerfile"},
+		{"plain extension", "main.GO", ".go"},
+		{"terraform", "infra/main.tf", ".tf"},
+		{"dockerignore is not a dockerfile", ".dockerignore", ".dockerignore"},
+		{"directory named dockerfile", "Dockerfile/readme.txt", ".txt"},
+		{"no extension", "Makefile", ""},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			if got := Extension(testCase.path); got != testCase.want {
+				t.Fatalf("Extension(%q) = %q, want %q", testCase.path, got, testCase.want)
 			}
 		})
 	}

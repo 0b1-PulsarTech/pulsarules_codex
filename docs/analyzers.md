@@ -77,7 +77,7 @@ Params, in the order each analyzer declares them:
 | `file-size` | `extensions` | every source extension |
 | `text-markers` | `extensions` | every source extension and `.md` |
 | `typographic-markers` | `extensions` | every source extension and `.md` |
-| `top-of-file` | `extensions` | `.go .proto .sql .nix .svelte .ts .tsx .dart .js .mjs .cjs .jsx` |
+| `top-of-file` | `extensions` | `.go .proto .sql .nix .svelte .ts .tsx .dart .js .mjs .cjs .jsx .tf .tfvars .hcl .dockerfile` |
 | `big-comment` | `max_lines` | 3 |
 | `big-comment` | `extensions` | every source extension |
 | `simplification-path` | `extensions` | every source extension |
@@ -128,6 +128,13 @@ Params, in the order each analyzer declares them:
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an
 invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
+
+The `.dockerfile` extension is a pseudo-extension: list it (not `Dockerfile`) in `extensions`.
+It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
+`Containerfile.<suffix>` when the suffix is not a known language extension, `.md` or
+`.dockerignore` (so `Dockerfile.prod` counts, `Dockerfile.md` stays Markdown), and
+`<name>.Dockerfile` or `<name>.Containerfile`, case-insensitively. Heredoc bodies in
+`.dockerfile` and `.tf`/`.tfvars`/`.hcl` files are string data, never comments.
 
 ## Text and layout
 

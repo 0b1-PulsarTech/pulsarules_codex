@@ -53,6 +53,18 @@ func dynamicLanguages() []Language {
 		{ID: Lua, extensions: []string{".lua"}, Comments: luaStyle(), prose: scriptStrings()},
 		{ID: HTML, extensions: []string{".html"}, Comments: markupStyle()},
 		{ID: Nix, extensions: []string{".nix"}, Comments: nixStyle(), prose: scriptStrings()},
+		{
+			ID:         Terraform,
+			extensions: []string{".tf", ".tfvars", ".hcl"},
+			Comments:   hclStyle(),
+			prose:      likeStrings(),
+		},
+		{
+			ID:         Dockerfile,
+			extensions: []string{containerExt},
+			Comments:   dockerStyle(),
+			prose:      shellStrings(),
+		},
 	}
 }
 

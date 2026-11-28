@@ -38,6 +38,16 @@ func routingCases() []routingCase {
 			wantMissing: []string{"notes.md", "Makefile"},
 		},
 		{
+			name: "container-named source keeps its real language",
+			paths: []string{
+				"gen/dockerfile.go", "Dockerfile.dev", "lib/containerfile.dart",
+			},
+			wantGoCalls:   [][]string{{"gen/dockerfile.go"}},
+			wantDartCalls: [][]string{{"lib/containerfile.dart"}},
+			wantGet:       []string{"gen/dockerfile.go", "lib/containerfile.dart"},
+			wantMissing:   []string{"Dockerfile.dev"},
+		},
+		{
 			name:        "unreadable path never reaches a provider",
 			paths:       []string{"a.go", "gone.go"},
 			unreadable:  "gone.go",

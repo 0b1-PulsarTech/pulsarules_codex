@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
@@ -15,6 +16,90 @@ type directiveCase struct {
 	file string
 	src  string
 	want int
+}
+
+func heredocOpenerCases() []directiveCase {
+	body := "# one\n# two\n# three\n# four\n"
+	return []directiveCase{
+		{
+			name: "terraform tilde is not a heredoc opener",
+			file: "main.tf",
+			src:  "policy = <<~EOT\n" + body + "EOT\n",
+			want: 1,
+		},
+		{
+			name: "terraform indented plain closer still ends the heredoc",
+			file: "main.tf",
+			src:  "locals {\n  p = <<EOT\n  {}\n  EOT\n}\n" + body + "# five\n",
+			want: 1,
+		},
+		{
+			name: "terraform closer with a trailing space still ends the heredoc",
+			file: "main.tf",
+			src:  "locals {\n  p = <<EOT\n  {}\nEOT \n}\n" + body + "# five\n",
+			want: 1,
+		},
+		{
+			name: "terraform hyphenated marker still ends the heredoc",
+			file: "main.tf",
+			src:  "locals {\n  p = <<END-OF-POLICY\n  {}\nEND-OF-POLICY\n}\n" + body + "# five\n",
+			want: 1,
+		},
+		{
+			name: "dockerfile shift is not a heredoc",
+			file: "Dockerfile",
+			src:  "RUN echo $((1<<SHIFT)) && true\n" + body + "# five\n",
+			want: 1,
+		},
+		{
+			name: "dockerfile here-string is not a heredoc",
+			file: "Dockerfile",
+			src:  "RUN cat <<<word\n" + body + "# five\n",
+			want: 1,
+		},
+		{
+			name: "dockerfile second heredoc body is data",
+			file: "Dockerfile",
+			src:  "COPY <<A <<B /dst/\nx\nA\n" + body + "# five\nB\n",
+			want: 0,
+		},
+		{
+			name: "terraform opener inside a block comment hides nothing",
+			file: "main.tf",
+			src:  "a = 1 /* see <<EOT */\n" + body + "# five\n",
+			want: 1,
+		},
+	}
+}
+
+func heredocCases() []directiveCase {
+	body := "# one\n# two\n# three\n# four\n"
+	return []directiveCase{
+		{
+			name: "dockerfile copy heredoc lines are data",
+			file: "Dockerfile",
+			src:  "FROM scratch\nCOPY <<-'CFG' /etc/app.conf\n" + body + "CFG\n",
+			want: 0,
+		},
+		{
+			name: "dockerfile comment after a heredoc still counts",
+			file: "Dockerfile",
+			src:  "RUN <<EOT\nEOT\n" + body + "FROM scratch\n",
+			want: 1,
+		},
+		{
+			name: "terraform user_data heredoc lines are data",
+			file: "main.tf",
+			src:  "resource \"x\" \"y\" {\n  user_data = <<-EOF\n" + body + "  EOF\n}\n",
+			want: 0,
+		},
+		{
+			name: "hash inside a quoted string is not a heredoc or comment",
+			file: "Dockerfile",
+			src:  "RUN echo \"a <<EOF\"\n" + body + "FROM scratch\n",
+			want: 1,
+		},
+	}
 }
 
 func directiveCases() []directiveCase {
@@ -254,7 +339,8 @@ func TestScanFile_DirectiveLines(t *testing.T) {
 	t.Parallel()
 
 	testCases := slices.Concat(
-		directiveCases(), multiLineAndMarkerCases(), midBlockAndUnclosedCases(),
+		directiveCases(), heredocCases(), heredocOpenerCases(), multiLineAndMarkerCases(),
+		midBlockAndUnclosedCases(),
 		wrongLanguageOpenerCases(), sameLineBlockCases(), nestedBlockCases(),
 	)
 	for _, testCase := range testCases {
@@ -275,7 +361,7 @@ func TestScanFile_DirectiveLines(t *testing.T) {
 					dir, source.NewSkipSet(source.DefaultSkipDirs()),
 				),
 				ChangedFiles: []pass.FileChange{
-					{Path: testCase.file, Extension: filepath.Ext(testCase.file)},
+					{Path: testCase.file, Extension: language.Extension(testCase.file)},
 				},
 			})
 			if len(findings) != testCase.want {

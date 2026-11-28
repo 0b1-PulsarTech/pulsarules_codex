@@ -4,8 +4,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 type Provider interface {
@@ -74,7 +75,7 @@ func (provider *fsProvider) Walk(fn func(path string, ext string) bool) {
 			}
 			return nil
 		}
-		ext := strings.ToLower(filepath.Ext(path))
+		ext := language.Extension(path)
 		if !fn(path, ext) {
 			return fs.SkipAll
 		}

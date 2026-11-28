@@ -40,7 +40,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 func defaultExtensions() []string {
 	return language.Extensions(
 		language.Go, language.Proto, language.SQL, language.Nix, language.Svelte,
-		language.TypeScript, language.Dart, language.JavaScript,
+		language.TypeScript, language.Dart, language.JavaScript, language.Terraform,
+		language.Dockerfile,
 	)
 }
 

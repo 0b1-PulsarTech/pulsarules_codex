@@ -8,6 +8,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
@@ -83,7 +84,7 @@ func analyzeSource(t *testing.T, file, src string, config *pass.AnalysisConfig) 
 
 	return analyzeChange(t, pass.FileChange{
 		Path:      file,
-		Extension: filepath.Ext(file),
+		Extension: language.Extension(file),
 		Generated: lexer.IsGeneratedSource([]byte(src)),
 	}, src, config)
 }
@@ -154,4 +155,23 @@ func TestTopOfFile_ConfiguredUnknownExtensionSkipped(t *testing.T) {
 	if len(got) != 0 {
 		t.Fatalf("got %d findings for an unknown language, want 0: %+v", len(got), got)
 	}
+}
+
+func TestTopOfFile_BuildFiles(t *testing.T) {
+	t.Parallel()
+
+	runLanguageCases(t, []languageCase{
+		flagged("dockerfile banner", "Dockerfile", "# Builds the app.\nFROM scratch\n", 1),
+		flagged("containerfile banner", "Containerfile", "# Builds the app.\nFROM scratch\n", 1),
+		flagged("hcl hash banner", "main.tf", "# Network setup.\nresource \"a\" \"b\" {}\n", 1),
+		flagged("hcl slash banner", "main.tf", "// Network setup.\nresource \"a\" \"b\" {}\n", 1),
+		clean(
+			"dockerfile starts with an instruction",
+			"Dockerfile",
+			"FROM scratch\n# why\nRUN true\n",
+		),
+		clean("syntax directive", "Dockerfile", "# syntax=docker/dockerfile:1\nFROM scratch\n"),
+		clean("escape directive", "Dockerfile", "# escape=`\nFROM scratch\n"),
+		clean("hcl starts with a block", "main.tf", "resource \"a\" \"b\" {}\n"),
+	})
 }
