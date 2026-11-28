@@ -119,6 +119,9 @@ router:
     - signal: Writing Svelte 5 runes or reactive state, or rendering a list with each
       skills: [ svelte5-reactivity ]
       note: svelte5-reactivity composes with atomic-design above
+    - signal: Writing a SvelteKit load, action or enhanced form, or a list or drag screen
+      skills: [ sveltekit-ssr-hydration, svelte5-reactivity ]
+      note: sveltekit-ssr-hydration composes with atomic-design and l10n-svelte
     - signal: Adding or editing any user-facing string
       skills: [ l10n ]
     - signal: Adding or editing any user-facing string in a SvelteKit project
