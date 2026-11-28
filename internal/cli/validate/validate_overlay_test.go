@@ -73,7 +73,7 @@ func TestCommand_RunWithSubagentOverlay(t *testing.T) {
 	}{
 		{
 			"valid agent",
-			"---\nid: acme-scribe\nname: Scribe\ndescription: Writes acme notes.\ntier: fast\naccess: plan-file\n---\n\n## Return contract\n\nReturn the notes.\n",
+			"---\nid: acme-scribe\nname: Scribe\ndescription: Writes acme notes.\ntier: fast\naccess: plan-file\ncompose_rules: [subagent-contract]\n---\n\n## Return contract\n\nReturn the notes.\n",
 			"",
 		},
 		{
