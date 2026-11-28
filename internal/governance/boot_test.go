@@ -82,10 +82,10 @@ func TestSessionTransformsSortAndDedupe(t *testing.T) {
 
 func groupIDs() (arch, commitTail, fullTail []string) {
 	return []string{"arch-boundary", "import-cycle"},
-		[]string{"go-mod-version", "nolint-reason", "cli-exit-code"},
+		[]string{"commit-size", "go-mod-version", "nolint-reason", "cli-exit-code"},
 		[]string{
-			"go-mod-version", "nolint-reason", "go-mod-sibling-replace", "cli-exit-code",
-			"cross-package-clone", "type-name-collision",
+			"commit-size", "go-mod-version", "nolint-reason", "go-mod-sibling-replace",
+			"cli-exit-code", "cross-package-clone", "type-name-collision",
 		}
 }
 

@@ -317,6 +317,32 @@ Analyzers in the history group.
 
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
+| `commit-size` | commit | `commits` | error |
+
+| ID | Param | Default |
+| --- | --- | --- |
+| `commit-size` | `max_added` | 900 |
+| `commit-size` | `generated` | `*.pb.go`, `*_gen.go`, `*.sql.go`, `*.g.dart` and similar, at any depth; a configured list adds to these |
+| `commit-size` | `exempt` | `go.sum`, `*.lock`, `package-lock.json`, `pubspec.lock`, at any depth; a configured list adds to these |
+| `commit-size` | `allow_mixed_generated` | false |
+| `commit-size` | `generated_in_git` | true |
+
+- `commit-size`: counts the lines a commit adds, from `git diff --cached --numstat`, so it judges
+  the staged change. With `--range` (history scope) it judges each commit in the range instead. A
+  file in `exempt` counts nothing; a file in `generated`, or one the pipeline detects as
+  generated, is counted apart and never against `max_added`. A configured `exempt` or `generated`
+  list adds to the defaults and never replaces them. In a range the generated header is read from
+  each commit's own blob (one `git cat-file --batch` for the whole range), so a commit is judged
+  the same way at commit time and in the range. A commit over `max_added`
+  hand-written lines is an error, as is one that holds both generated and hand-written files
+  (`allow_mixed_generated: true` allows it). A merge commit carries no files of its own, so lines
+  added by a conflict resolution are not counted. A merge in progress is not judged at commit
+  time, because its staged diff is the whole branch: merges are not judged at commit time; their
+  commits were. `generated_in_git: false` is for a repository that
+  regenerates in CI: any generated file in a commit is then an error. Binary files count no
+  lines. Findings carry no file, so generated-file suppression never hides them. Silent when the
+  staged diff cannot be read; an unreadable `--range` is an error finding naming the range and
+  the git error. A malformed glob is a `config` finding.
 
 ### Tooling analyzers
 

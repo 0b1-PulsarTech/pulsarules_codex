@@ -32,6 +32,7 @@ type Request struct {
 	Status    *vcs.Status
 	Files     FileSet
 	CommitMsg string
+	Range     string
 }
 
 type Session struct {
@@ -80,7 +81,12 @@ func (sess *Session) Analyze(req Request) findings.Report {
 	detector := generated.NewDetector(ctx.Sources)
 	detector.Mark(ctx.ChangedFiles)
 
-	deps := registry.Deps{Index: sess.index, Repo: sess.repo, Emoji: sess.catalog}
+	deps := registry.Deps{
+		Index:   sess.index,
+		Repo:    sess.repo,
+		Emoji:   sess.catalog,
+		History: req.Range,
+	}
 	pipe := newPipeline(
 		sess.cfgAnalysis, registry.Analyzers(deps, maxGateFor(req.Scope)), sess.transforms(),
 	)
