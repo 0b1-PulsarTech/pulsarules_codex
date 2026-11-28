@@ -11,6 +11,8 @@ dependencies:
 linters:
     - importas
     - depguard
+analyzers:
+    - grpc-unknown-code
 ---
 
 # gRPC
@@ -74,6 +76,11 @@ imported as `github.com/<org>/<project>proto/gen/<service>-go`.
     propagated via the context); never call with an undeadlined context.
 11. Reflection (`reflection.Register`) is enabled only in non-production builds/environments; it is
     disabled in production.
+12. A handler MUST NOT return `codes.Unknown`: map each domain error to a specific code from the
+    catalog above (an unmapped one is `Internal`), so a caller can tell a retryable failure from a
+    permanent one. The `grpc-unknown-code` analyzer flags a `codes.Unknown` that produces a code (a call
+    argument, a return operand, an assignment or a composite-literal value), through any import
+    alias; a comparison, a `case` clause and a `_test.go` file are not flagged.
 {{end}}
 
 {{define "forbidden"}}
@@ -83,6 +90,7 @@ imported as `github.com/<org>/<project>proto/gen/<service>-go`.
 - Unaliased proto imports; relying only on `protoc-gen-validate` for business rules.
 - An outbound gRPC call with no deadline on its context.
 - `reflection.Register` enabled in a production build/environment.
+- Returning `codes.Unknown` from a handler or an interceptor.
 - A `recover()` in the gRPC server outside the panic-recovery interceptor.
 {{end}}
 

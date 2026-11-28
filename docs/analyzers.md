@@ -329,6 +329,13 @@ Analyzers in the infra group.
 
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
+| `grpc-unknown-code` | commit | `grpc` | error |
+
+- `grpc-unknown-code`: a `codes.Unknown` reference whose package resolves to
+  `google.golang.org/grpc/codes`, through any import alias or a dot import, that produces a code: a
+  call argument, a return operand, an assignment or var value, or a composite-literal value.
+  Comparisons, `case` clauses, composite-literal keys, dot-import selectors on other values and
+  `_test.go` files are skipped. Known gap: `codes.Code(2)` and other numeric forms are not flagged.
 
 ### Repo analyzers
 

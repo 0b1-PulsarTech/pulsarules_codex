@@ -1,5 +1,9 @@
 package registry
 
+import (
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/grpccode"
+)
+
 func historySpecs() []entry {
 	return nil
 }
@@ -9,7 +13,9 @@ func toolingSpecs() []entry {
 }
 
 func infraSpecs() []entry {
-	return nil
+	return []entry{
+		plain(grpccode.Describe(), GateStatic, grpccode.NewAnalyzer),
+	}
 }
 
 func repoSpecs() []entry {

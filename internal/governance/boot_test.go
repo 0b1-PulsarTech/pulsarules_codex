@@ -120,7 +120,7 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 		"cross-package-src",
 		"missing-test-mirror",
 	}
-	arch := []string{"arch-boundary", "import-cycle"}
+	arch, infra := []string{"arch-boundary", "import-cycle"}, []string{"grpc-unknown-code"}
 
 	testCases := []struct {
 		name  string
@@ -130,17 +130,17 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 		{
 			name:  "full",
 			scope: ScopeFull,
-			want:  slices.Concat(static, late, style, arch),
+			want:  slices.Concat(static, late, style, arch, infra),
 		},
 		{
 			name:  "commit",
 			scope: ScopeCommit,
-			want:  slices.Concat(static, style),
+			want:  slices.Concat(static, style, infra),
 		},
 		{
 			name:  "changed",
 			scope: ScopeChanged,
-			want:  slices.Concat(static, style, arch),
+			want:  slices.Concat(static, style, arch, infra),
 		},
 	}
 	for _, testCase := range testCases {
