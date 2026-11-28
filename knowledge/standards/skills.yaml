@@ -721,6 +721,7 @@ skills:
       - svelte
     compose_rules:
       - atomic-design
+      - raw-ui-element
   - id: l10n
     name: Localization catalogue
     description: No user-facing literal outside the message catalogue; every message declares all locales together in one declaration so none can be left behind; locales are a closed enum. Language-neutral; see l10n-svelte for the SvelteKit server-resolution instantiation.

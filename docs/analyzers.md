@@ -490,6 +490,20 @@ Analyzers in the layout group.
 
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
+| `raw-ui-element` | commit | `raw-ui-element` | warning |
+
+| ID | Param | Default |
+| --- | --- | --- |
+| `raw-ui-element` | `elements` | none, so the analyzer is idle |
+| `raw-ui-element` | `atoms_dir` | `src/lib/presentation/atoms` |
+
+- `raw-ui-element`: a `.svelte` file outside `atoms_dir` that opens one of the `elements` as a raw
+  HTML tag (`button`, `input`, `table`, ...). The match is the exact lower-case tag name, so a
+  `<Button>` component is never flagged. `<script>` and `<style>` bodies, comments, `{...}`
+  expressions and attribute values are not markup. A path is inside `atoms_dir` when it starts with
+  it or contains it as a whole directory sequence, so a monorepo `web/src/lib/presentation/atoms`
+  is exempt too. `atoms_dir` is normalised first (`./` stripped, backslashes read as `/`).
+  Idle until `elements` is set.
 
 ### CLI analyzers
 

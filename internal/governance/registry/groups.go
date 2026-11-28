@@ -14,6 +14,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/siblingreplace"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/version"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/filerole"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/rawelement"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/topdirs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/typecollision"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -70,6 +71,7 @@ func repoSpecs() []entry {
 func layoutSpecs() []entry {
 	return []entry{
 		plain(topdirs.Describe(), GateStatic, topdirs.NewAnalyzer),
+		plain(rawelement.Describe(), GateStatic, rawelement.NewAnalyzer),
 	}
 }
 

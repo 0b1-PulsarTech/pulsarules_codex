@@ -77,6 +77,7 @@ multi-language variants.
 | [code-placement-monorepo.md](architecture/code-placement-monorepo.md)           | Go concrete map: monorepo variant                |
 | [code-placement-inner-modules.md](architecture/code-placement-inner-modules.md) | Go concrete map: inner-modules variant           |
 | [dart-placement.md](architecture/dart-placement.md)                             | Dart concrete map: pubspec workspace variant      |
+| [raw-ui-element.md](architecture/raw-ui-element.md)                             | Raw UI elements live only in atoms               |
 | [dependency-injection.md](architecture/dependency-injection.md)                 | Constructor-based DI; bootstrap is the switchboard |
 | [dependency-rule.md](architecture/dependency-rule.md)                           | Inward-only layer dependencies                   |
 | [fitness-functions.md](architecture/fitness-functions.md)                       | Architecture invariants as automated CI checks   |
