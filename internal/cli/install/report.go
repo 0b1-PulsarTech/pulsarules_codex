@@ -22,3 +22,9 @@ func printDependencyPulls(out io.Writer, pulled []selection.DependencyPull) {
 		)
 	}
 }
+
+func printSkippedSubagents(out io.Writer, skipped []string) {
+	for _, line := range skipped {
+		_, _ = fmt.Fprintln(out, printable.Line(line))
+	}
+}

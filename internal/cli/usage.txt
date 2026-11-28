@@ -91,6 +91,16 @@ server into <target>/.mcp.json and regenerates the gopls-navigation skill from
 settings wiring (git hooks have their own --no-git-hooks), or --print-hooks to
 inspect the resolved hooks block without writing.
 
+Unless --no-subagents is given, install also writes the subagents (scout,
+reviewer, implementer, ...) for each target: <target>/.claude/agents/<id>.md,
+.codex/agents/<id>.toml and .opencode/agents/<id>.md, or the user directory
+with --global (opencode and cursor have no global form; cursor and agents have
+no agent files). By default every subagent whose preloaded skills are being
+installed is written; --router-only writes none; --subagents a,b writes
+exactly those ids (an unknown id is a usage error, and it cannot be combined
+with --no-subagents). A file of the same name the install did not write is
+kept with a warning, as is an agent another file already defines by name.
+
 Choosing which skills to install requires exactly one of --all, --skills, or
 --router-only. With none given on an interactive terminal, install prompts with
 a numbered list of every skill (id, one-line description, mandatory skills
@@ -125,7 +135,8 @@ opencode plugin plus its opencode.json wiring, and the git hooks install wrote
 into .git/hooks/. The root AGENTS.md is removed only when its content still
 carries the marker install wrote it with, so a hand-authored one is never
 touched even when the agents or opencode target is detected. Unless
---keep-skills is given, it also removes every rendered skill and workflow doc
+--keep-skills is given, it also removes every subagent file install wrote
+(only files carrying the install marker) and every rendered skill and workflow doc
 install wrote (recognized by the install marker in SKILL.md/WORKFLOW.md, so a
 user's own directory under .claude/skills - and anything else placed inside a
 rendered skill's own directory - is never touched); --keep-skills keeps those

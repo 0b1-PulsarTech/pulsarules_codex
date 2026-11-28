@@ -180,3 +180,32 @@ func TestBind_TargetDropsExactRepeats(t *testing.T) {
 		t.Errorf("targets() = %v, want %v", got, want)
 	}
 }
+
+func TestBind_RecordsAGivenSubagentsList(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		args      []string
+		wantGiven bool
+		wantIDs   []string
+	}{
+		{"absent", nil, false, nil},
+		{"ids", []string{"--subagents", "a,b"}, true, []string{"a", "b"}},
+		{"empty value", []string{"--subagents", ""}, true, nil},
+		{"blank value", []string{"--subagents", " "}, true, []string{}},
+		{"only commas", []string{"--subagents", ","}, true, []string{}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			cmd := bindInstall(t, testCase.args...)
+			if cmd.subagentsGiven != testCase.wantGiven ||
+				!slices.Equal(cmd.subagents, testCase.wantIDs) {
+				t.Errorf("given = %v, ids = %v, want %v, %v",
+					cmd.subagentsGiven, cmd.subagents, testCase.wantGiven, testCase.wantIDs)
+			}
+		})
+	}
+}

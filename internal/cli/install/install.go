@@ -106,6 +106,12 @@ func newTargetContext(
 	shared.UserClaudeJSON = cfg.userClaudeJSON
 	shared.CodexDir = cfg.codexDir
 	shared.IDs = ids
+	subagents, skipped, err := resolveSubagents(cmd, shared.Index, ids, languages)
+	if err != nil {
+		return host.Context{}, err
+	}
+	printSkippedSubagents(os.Stdout, skipped)
+	shared.Subagents = subagents
 	shared.RouterFilter = routerFilter
 	shared.NoMCP = cmd.noMCP
 	shared.TrackerMCP = trackerMCP(cfg)

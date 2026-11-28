@@ -7,24 +7,27 @@ import (
 )
 
 type Command struct {
-	env         flags.Environment
-	global      bool
-	project     string
-	all         bool
-	skills      []string
-	target      []string
-	routerOnly  bool
-	noHooks     bool
-	noMCP       bool
-	printHooks  bool
-	hooksScope  string
-	layout      string
-	overlays    []string
-	interactive bool
-	gitHooks    []string
-	noGitHooks  bool
-	languages   []string
-	tuning      flags.Tuning
+	env            flags.Environment
+	global         bool
+	project        string
+	all            bool
+	skills         []string
+	target         []string
+	routerOnly     bool
+	noHooks        bool
+	noMCP          bool
+	subagents      []string
+	subagentsGiven bool
+	noSubagents    bool
+	printHooks     bool
+	hooksScope     string
+	layout         string
+	overlays       []string
+	interactive    bool
+	gitHooks       []string
+	noGitHooks     bool
+	languages      []string
+	tuning         flags.Tuning
 }
 
 func New(env flags.Environment) *Command { return &Command{env: env} }
@@ -40,6 +43,7 @@ func (cmd *Command) targets() []string {
 func (cmd *Command) Bind(fs *flag.FlagSet) {
 	cmd.bindSelection(fs)
 	cmd.bindWiring(fs)
+	cmd.bindSubagents(fs)
 }
 
 func (cmd *Command) bindSelection(fs *flag.FlagSet) {
@@ -125,6 +129,32 @@ func (cmd *Command) bindWiring(fs *flag.FlagSet) {
 	)
 	// Git-hook flags are install-time policy baked into the scripts, not render choices.
 	cmd.bindGitHooks(fs)
+}
+
+type givenList struct {
+	*flags.CommaList
+	given *bool
+}
+
+func (list givenList) Set(raw string) error {
+	// An empty value is given and empty, which the list alone cannot tell from absent.
+	*list.given = true
+	return list.CommaList.Set(raw)
+}
+
+func (cmd *Command) bindSubagents(fs *flag.FlagSet) {
+	fs.Var(
+		givenList{flags.NewCommaList(&cmd.subagents), &cmd.subagentsGiven},
+		"subagents",
+		"comma-separated subagent ids to install, as `a,b` (default: every subagent whose "+
+			"skills are installed; with --router-only, none)",
+	)
+	fs.BoolVar(
+		&cmd.noSubagents,
+		"no-subagents",
+		false,
+		"skip the subagent files (.claude/agents, .codex/agents, .opencode/agents)",
+	)
 }
 
 func (cmd *Command) bindGitHooks(fs *flag.FlagSet) {
