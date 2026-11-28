@@ -139,3 +139,32 @@ func TestProviderParseError(t *testing.T) {
 		t.Fatal("parseError must not parse into the shared cache")
 	}
 }
+
+func TestSummarizeFile_PackageAndLogic(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name        string
+		src         string
+		wantPackage string
+		wantNoLogic bool
+	}{
+		{"function body", "package a\n\nfunc f() {}\n", "a", false},
+		{"method body", "package a\n\ntype T struct{}\n\nfunc (T) m() {}\n", "a", false},
+		{"types only", "package b\n\ntype T struct{}\n\ntype I interface{ M() }\n", "b", true},
+		{"bodyless declaration", "package c\n\nfunc f()\n", "c", true},
+		{"main package", "package main\n\nfunc main() {}\n", "main", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got := summarizeSource(t, testCase.src, plainSource(), "")
+			if got.Package != testCase.wantPackage {
+				t.Errorf("Package = %q, want %q", got.Package, testCase.wantPackage)
+			}
+			if got.WithoutLogic != testCase.wantNoLogic {
+				t.Errorf("WithoutLogic = %v, want %v", got.WithoutLogic, testCase.wantNoLogic)
+			}
+		})
+	}
+}

@@ -117,7 +117,7 @@ Params, in the order each analyzer declares them:
 | `error-flow` | `never_throw` | none |
 | `error-flow` | `extensions` | `.dart .ts .svelte` |
 | `missing-test-mirror` | `exempt` | none |
-| `missing-test-mirror` | `extensions` | `.dart` |
+| `missing-test-mirror` | `extensions` | `.dart`; set `[".dart", ".go"]` to also check `foo.go` against `foo_test.go` |
 | `cross-package-src` | `packages` | the `name:` of every `pubspec.yaml` in the tree |
 | `cross-package-src` | `extensions` | `.dart` |
 | `directory-name` | `include` | none, so the analyzer is idle |
@@ -256,6 +256,12 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   `_test.dart` also counts, for a source whose tests are split. Generated files, `.g.dart` files,
   files that declare only typedefs and abstract signatures (no logic to test), and paths matching
   an `exempt` glob are skipped. `exempt`: globs of source paths; `extensions`: `.dart`.
+  Setting `extensions: [".dart", ".go"]` adds Go (the list replaces the default): a changed
+  `foo.go` with logic and no `foo_test.go` beside it; a `foo_linux.go` or `foo_linux_amd64.go`
+  mirrors `foo_test.go`, and its own `foo_linux_test.go` also counts. Types-only
+  files, `main.go` of a main package, `doc.go`, `ports.go`, `errors.go`, `models.go`, mock files
+  and generated files are skipped. Idle for Go by default: this repo alone would report dozens of
+  files whose tests are grouped, so a project opts in.
 
 ## Dart packages
 
