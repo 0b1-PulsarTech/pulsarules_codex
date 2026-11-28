@@ -23,7 +23,7 @@ func ignore(req Request, dir string, chosen selection) error {
 		return nil
 	}
 	entries := append(slices.Clone(chosen.written), selfEntry)
-	if err := gitignore.Ensure(dir, entries...); err != nil {
+	if err := req.Ignore.Ensure(dir, entries...); err != nil {
 		return fmt.Errorf("gitignore for subagents in %q: %w", dir, err)
 	}
 	return nil

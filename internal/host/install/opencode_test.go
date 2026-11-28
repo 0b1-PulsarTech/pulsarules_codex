@@ -7,6 +7,7 @@ import (
 	"testing/fstest"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
 
 func TestUninstallOpencode_UntouchedDir(t *testing.T) {
@@ -26,7 +27,7 @@ func TestOpencode_InstallThenUninstallNotes(t *testing.T) {
 
 	dir := t.TempDir()
 	pluginsDir := filepath.Join(dir, ".opencode", "plugins")
-	installed, err := Opencode(dir, testTemplates(t))
+	installed, err := Opencode(dir, testTemplates(t), gitignore.ModeGitignore)
 	if err != nil {
 		t.Fatalf("Opencode: %v", err)
 	}
@@ -48,7 +49,7 @@ func TestOpencode_InstallThenUninstallNotes(t *testing.T) {
 func TestOpencode_FailureWording(t *testing.T) {
 	t.Parallel()
 
-	_, err := Opencode(t.TempDir(), fstest.MapFS{})
+	_, err := Opencode(t.TempDir(), fstest.MapFS{}, gitignore.ModeGitignore)
 	want := "install opencode: install opencode hook: read plugin template: " +
 		"open hooks/opencode-plugin.js: file does not exist"
 	if err == nil || err.Error() != want {

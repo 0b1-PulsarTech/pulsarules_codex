@@ -39,7 +39,7 @@ func workflowKind() docKind {
 func installSkills(ctx Context, dest string, report *Report) error {
 	result, err := docs.Install(
 		ctx.Index, ctx.Renderer, dest,
-		docs.InstallRequest{IDs: ctx.IDs, RouterFilter: ctx.RouterFilter},
+		docs.InstallRequest{IDs: ctx.IDs, RouterFilter: ctx.RouterFilter, Ignore: ctx.Ignore},
 	)
 	return reportInstalled(skillKind(), dest, result, err, report)
 }
@@ -49,7 +49,9 @@ func installWorkflows(ctx Context, dest string, report *Report) error {
 	if len(wfIDs) == 0 {
 		return nil
 	}
-	result, err := docs.InstallWorkflows(ctx.Index, ctx.Renderer, dest, wfIDs)
+	result, err := docs.InstallWorkflows(
+		ctx.Index, ctx.Renderer, dest, docs.InstallRequest{IDs: wfIDs, Ignore: ctx.Ignore},
+	)
 	return reportInstalled(workflowKind(), dest, result, err, report)
 }
 

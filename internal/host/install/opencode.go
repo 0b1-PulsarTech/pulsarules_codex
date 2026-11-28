@@ -7,10 +7,11 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/opencode"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
 
-func Opencode(dir string, templates fs.FS) (report.Report, error) {
-	rpt, err := installOpencode(dir, templates)
+func Opencode(dir string, templates fs.FS, ignore gitignore.Mode) (report.Report, error) {
+	rpt, err := installOpencode(dir, templates, ignore)
 	if err != nil {
 		return rpt, fmt.Errorf("install opencode: %w", err)
 	}
@@ -25,8 +26,10 @@ func UninstallOpencode(dir string) (report.Report, error) {
 	return rpt, nil
 }
 
-func installOpencode(dir string, templates fs.FS) (report.Report, error) {
-	ledger, err := opencode.InstallPlugin(dir, templates)
+func installOpencode(
+	dir string, templates fs.FS, ignore gitignore.Mode,
+) (report.Report, error) {
+	ledger, err := opencode.InstallPlugin(dir, templates, ignore)
 	if err != nil {
 		return report.Report{}, fmt.Errorf("install opencode hook: %w", err)
 	}

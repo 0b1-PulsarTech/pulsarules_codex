@@ -73,7 +73,7 @@ func (codexTarget) Install(ctx Context) (Report, error) {
 	if ctx.Global {
 		loc = codex.Location{GlobalDir: codexDir, UserSkills: skills}
 	}
-	sub, err := install.Codex(codexDir, ctx.Templates, loc)
+	sub, err := install.Codex(codexDir, ctx.Templates, loc, ctx.Ignore)
 	report.Merge(sub)
 	if err != nil {
 		return report, fmt.Errorf("install hooks: %w", err)

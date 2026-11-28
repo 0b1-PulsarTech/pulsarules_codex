@@ -13,7 +13,9 @@ import (
 
 func codexIgnored() []string { return []string{"/bin/", "/" + codex.LogFileName} }
 
-func Codex(codexDir string, templates fs.FS, loc codex.Location) (report.Report, error) {
+func Codex(
+	codexDir string, templates fs.FS, loc codex.Location, ignore gitignore.Mode,
+) (report.Report, error) {
 	ledger, err := codex.InstallHook(templates, codexDir, loc)
 	if err != nil {
 		return report.Report{}, fmt.Errorf("install codex hook: %w", err)
@@ -26,7 +28,7 @@ func Codex(codexDir string, templates fs.FS, loc codex.Location) (report.Report,
 	if loc.GlobalDir == "" {
 		// A user-level directory is no repository; the project script stays committed so a
 		// fresh clone is quiet until the binary exists.
-		if err = gitignore.Ensure(codexDir, codexIgnored()...); err != nil {
+		if err = ignore.Ensure(codexDir, codexIgnored()...); err != nil {
 			return rpt, fmt.Errorf("ensure codex gitignore: %w", err)
 		}
 	}

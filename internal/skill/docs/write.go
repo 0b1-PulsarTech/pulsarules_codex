@@ -33,7 +33,9 @@ func backupIfPresent(filePath string) (backedUp string, err error) {
 	return ownedfile.BackupMessage(filePath, backupPath), nil
 }
 
-func Write(dir, docName, body string) (backedUp []string, err error) {
+func Write(
+	dir, docName, body string, ignore gitignore.Mode,
+) (backedUp []string, err error) {
 	docPath := filepath.Join(dir, docName)
 	gitignorePath := filepath.Join(dir, gitignoreName)
 	if !isOwnedDoc(dir, docName) {
@@ -50,7 +52,7 @@ func Write(dir, docName, body string) (backedUp []string, err error) {
 	// The ignore lands first: writing the doc first and failing here
 	// would leave untracked output on disk; reversed, a failure leaves at
 	// worst an orphaned .gitignore that ignores itself.
-	if err = gitignore.Ensure(dir, docName, gitignoreName); err != nil {
+	if err = ignore.Ensure(dir, docName, gitignoreName); err != nil {
 		return backedUp, fmt.Errorf("gitignore for %q: %w", docName, err)
 	}
 	if err = writeFile(docPath, body); err != nil {

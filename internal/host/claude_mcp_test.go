@@ -85,7 +85,12 @@ func TestGenerateGoplsSkill_ForeignBackup(t *testing.T) {
 	seedFile(t, filepath.Join(goplsDir, "SKILL.md"), mine)
 
 	var report Report
-	if err = generateGoplsSkill(templates, skillsDir, "gopls reference", &report); err != nil {
+	if err = generateGoplsSkill(
+		Context{Templates: templates},
+		skillsDir,
+		"gopls reference",
+		&report,
+	); err != nil {
 		t.Fatalf("generateGoplsSkill: %v", err)
 	}
 	if len(report.Warnings) == 0 {
@@ -118,7 +123,7 @@ func TestGenerateGoplsSkill_FailureAfterBackup(t *testing.T) {
 
 	short := strings.NewReplacer(skillsDir, "<dir>")
 	var report Report
-	err = generateGoplsSkill(templates, skillsDir, "gopls reference", &report)
+	err = generateGoplsSkill(Context{Templates: templates}, skillsDir, "gopls reference", &report)
 	if !errors.Is(err, syscall.ENAMETOOLONG) {
 		t.Fatalf("generateGoplsSkill = %v, want ENAMETOOLONG on the .gitignore backup slot",
 			short.Replace(fmt.Sprint(err)))

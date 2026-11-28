@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -37,7 +38,7 @@ func seedFile(tb testing.TB, filePath, content string) {
 
 func mustWrite(tb testing.TB, dir, body string) {
 	tb.Helper()
-	if _, err := Write(dir, "SKILL.md", body); err != nil {
+	if _, err := Write(dir, "SKILL.md", body, gitignore.ModeGitignore); err != nil {
 		tb.Fatalf("Write: %v", err)
 	}
 }

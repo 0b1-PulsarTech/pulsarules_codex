@@ -13,6 +13,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
 
 //nolint:paralleltest // fakeOnPath needs t.Setenv, which bars t.Parallel.
@@ -20,7 +21,7 @@ func TestWrite_FreshFile(t *testing.T) {
 	fakeOnPath(t, "gopls")
 	repoDir := t.TempDir()
 
-	wired, skipped, err := Write(repoDir, detect.NewSet(language.Go))
+	wired, skipped, err := Write(repoDir, detect.NewSet(language.Go), gitignore.ModeGitignore)
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -89,10 +90,10 @@ func TestWrite_PreservesExisting(t *testing.T) {
 	}
 
 	languages := detect.NewSet(language.Go)
-	if _, _, err := Write(repoDir, languages); err != nil {
+	if _, _, err := Write(repoDir, languages, gitignore.ModeGitignore); err != nil {
 		t.Fatalf("Write #1: %v", err)
 	}
-	if _, _, err := Write(repoDir, languages); err != nil {
+	if _, _, err := Write(repoDir, languages, gitignore.ModeGitignore); err != nil {
 		t.Fatalf("Write #2: %v", err)
 	}
 
@@ -128,6 +129,7 @@ func TestWrite_GitignoresMCPJSON(t *testing.T) {
 	if _, _, err := Write(
 		repoDir,
 		detect.NewSet(language.Go),
+		gitignore.ModeGitignore,
 	); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -168,7 +170,7 @@ func TestWrite_LanguageAware(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			repoDir := t.TempDir()
-			wired, _, err := Write(repoDir, testCase.languages)
+			wired, _, err := Write(repoDir, testCase.languages, gitignore.ModeGitignore)
 			if err != nil {
 				t.Fatalf("Write: %v", err)
 			}
@@ -190,7 +192,7 @@ func TestWrite_SkipsMissingCommand(t *testing.T) {
 	t.Setenv("PATH", "")
 	repoDir := t.TempDir()
 
-	wired, skipped, err := Write(repoDir, detect.NewSet(language.Go))
+	wired, skipped, err := Write(repoDir, detect.NewSet(language.Go), gitignore.ModeGitignore)
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -257,7 +259,7 @@ func TestWrite_ParseFailureWording(t *testing.T) {
 			if err := os.WriteFile(path, []byte(testCase.seed), 0o600); err != nil {
 				t.Fatalf("seed: %v", err)
 			}
-			_, _, err := Write(repoDir, detect.NewSet(language.Go))
+			_, _, err := Write(repoDir, detect.NewSet(language.Go), gitignore.ModeGitignore)
 			if !errors.Is(err, jsondoc.ErrUnparseable) || err.Error() != testCase.want {
 				t.Fatalf("err = %v, want ErrUnparseable with text %q", err, testCase.want)
 			}
@@ -277,12 +279,34 @@ func TestWrite_NullInputIsWired(t *testing.T) {
 			); err != nil {
 				t.Fatalf("seed: %v", err)
 			}
-			if _, _, err := Write(repoDir, detect.NewSet(language.Go)); err != nil {
+			if _, _, err := Write(
+				repoDir,
+				detect.NewSet(language.Go),
+				gitignore.ModeGitignore,
+			); err != nil {
 				t.Fatalf("Write(%s): %v", seed, err)
 			}
 			if got := readServer(t, repoDir, "gopls"); got.Command != "gopls" {
 				t.Errorf("gopls command = %q, want gopls", got.Command)
 			}
 		})
+	}
+}
+
+//nolint:paralleltest // fakeOnPath needs t.Setenv, which bars t.Parallel.
+func TestWrite_ExcludeModeLeavesTrackedIgnoreAlone(t *testing.T) {
+	fakeOnPath(t, "gopls")
+	repoDir := t.TempDir()
+	const owned = "# Installed by pulsarules_cli\n.mcp.json\n"
+	seed := filepath.Join(repoDir, ".gitignore")
+	if err := os.WriteFile(seed, []byte("keep\n"+owned), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := Write(repoDir, detect.NewSet(language.Go), gitignore.ModeExclude); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	got, err := os.ReadFile(seed) //nolint:gosec // temp dir.
+	if err != nil || string(got) != "keep\n" {
+		t.Errorf(".gitignore = %q (%v), want user line only", got, err)
 	}
 }

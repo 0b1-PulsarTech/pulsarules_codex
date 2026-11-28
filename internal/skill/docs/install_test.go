@@ -21,7 +21,7 @@ func TestInstallWorkflows(t *testing.T) {
 		idx,
 		rnd,
 		dest,
-		[]string{"refactoring", "ghost-wf"},
+		InstallRequest{IDs: []string{"refactoring", "ghost-wf"}},
 	)
 	if err != nil {
 		t.Fatalf("InstallWorkflows: %v", err)
@@ -91,7 +91,7 @@ func TestInstallDocs_RenderFailureLeavesPriorFiles(t *testing.T) {
 	result, err := installDocs(
 		dest,
 		"SKILL.md",
-		[]string{"good", "broken", "unreached"},
+		InstallRequest{IDs: []string{"good", "broken", "unreached"}},
 		render,
 	)
 	if !errors.Is(err, wantErr) {
@@ -131,7 +131,12 @@ func TestInstallDocs_WriteFailure(t *testing.T) {
 		return "body for " + id, true, nil
 	}
 
-	result, err := installDocs(dest, "SKILL.md", []string{"good", "blocked"}, render)
+	result, err := installDocs(
+		dest,
+		"SKILL.md",
+		InstallRequest{IDs: []string{"good", "blocked"}},
+		render,
+	)
 	if err == nil {
 		t.Fatal("installDocs: expected an error from the blocked destination")
 	}
@@ -193,7 +198,7 @@ func TestInstallWorkflows_WriteFailure(t *testing.T) {
 		idx,
 		rnd,
 		dest,
-		[]string{"code-review", "refactoring"},
+		InstallRequest{IDs: []string{"code-review", "refactoring"}},
 	)
 	if err == nil {
 		t.Fatal("InstallWorkflows: expected an error from the blocked destination")
@@ -229,7 +234,7 @@ func TestInstallDocs_WriteFailureBackups(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chmod(idDir, 0o750) })
 	render := func(_ string) (string, bool, error) { return "body", true, nil }
 
-	result, err := installDocs(dest, docName, []string{"security"}, render)
+	result, err := installDocs(dest, docName, InstallRequest{IDs: []string{"security"}}, render)
 	if err == nil {
 		t.Fatal("installDocs: expected a write error from the read-only id dir")
 	}

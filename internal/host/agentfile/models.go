@@ -3,6 +3,7 @@ package agentfile
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -17,4 +18,5 @@ type Request struct {
 	IDs           []string
 	Global        bool
 	UserClaudeDir string
+	Ignore        gitignore.Mode
 }

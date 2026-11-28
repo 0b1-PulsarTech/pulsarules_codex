@@ -12,6 +12,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -29,7 +30,12 @@ func TestClaude_InstallThenUninstallNotes(t *testing.T) {
 
 	claudeDir := filepath.Join(t.TempDir(), ".claude")
 	settings := filepath.Join(claudeDir, "settings.local.json")
-	installed, err := Claude(claudeDir, testTemplates(t), "settings.local.json", claude.Location{})
+	installed, err := Claude(
+		claudeDir,
+		testTemplates(t),
+		claude.Location{},
+		Wiring{SettingsFile: "settings.local.json", Ignore: gitignore.ModeGitignore},
+	)
 	if err != nil {
 		t.Fatalf("Claude: %v", err)
 	}
@@ -90,7 +96,12 @@ func TestClaude_InstallFailureWording(t *testing.T) {
 			if err := os.WriteFile(path, []byte(testCase.seed), 0o600); err != nil {
 				t.Fatalf("seed: %v", err)
 			}
-			_, err := Claude(claudeDir, testTemplates(t), testCase.settingsFile, claude.Location{})
+			_, err := Claude(
+				claudeDir,
+				testTemplates(t),
+				claude.Location{},
+				Wiring{SettingsFile: testCase.settingsFile, Ignore: gitignore.ModeGitignore},
+			)
 			if !errors.Is(err, jsondoc.ErrUnparseable) {
 				t.Fatalf("Claude err = %v, want ErrUnparseable", err)
 			}
@@ -134,7 +145,12 @@ func TestClaude_GlobalWritesAnAbsoluteCommandAndNoGitignore(t *testing.T) {
 
 	claudeDir := filepath.Join(t.TempDir(), "claude")
 	loc := claude.Location{GlobalDir: claudeDir}
-	if _, err := Claude(claudeDir, testTemplates(t), "settings.json", loc); err != nil {
+	if _, err := Claude(
+		claudeDir,
+		testTemplates(t),
+		loc,
+		Wiring{SettingsFile: "settings.json", Ignore: gitignore.ModeGitignore},
+	); err != nil {
 		t.Fatalf("Claude: %v", err)
 	}
 
@@ -174,5 +190,39 @@ func TestClaude_GlobalWritesAnAbsoluteCommandAndNoGitignore(t *testing.T) {
 		fs.ErrNotExist,
 	) {
 		t.Errorf("uninstall left the global hook wiring, stat err = %v", statErr)
+	}
+}
+
+func TestClaude_ExcludeModeWritesNoGitignore(t *testing.T) {
+	t.Parallel()
+
+	claudeDir := filepath.Join(t.TempDir(), ".claude")
+	owned := "# Installed by pulsarules_cli\n/bin/\n/hooks/\n"
+	if err := os.MkdirAll(claudeDir, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(
+		filepath.Join(claudeDir, ".gitignore"),
+		[]byte(owned),
+		0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+	_, err := Claude(
+		claudeDir,
+		testTemplates(t),
+		claude.Location{},
+		Wiring{SettingsFile: "settings.json", Ignore: gitignore.ModeExclude},
+	)
+	if err != nil {
+		t.Fatalf("Claude: %v", err)
+	}
+	if _, statErr := os.Stat(
+		filepath.Join(claudeDir, ".gitignore"),
+	); !errors.Is(
+		statErr,
+		fs.ErrNotExist,
+	) {
+		t.Errorf("owned .gitignore stat err = %v, want it migrated away", statErr)
 	}
 }
