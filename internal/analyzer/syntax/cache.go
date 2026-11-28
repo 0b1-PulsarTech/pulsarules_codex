@@ -73,16 +73,18 @@ func (cache *Cache) summarize(ctx context.Context, provider Provider, corpus Cor
 	}
 	var missing []string
 	for _, source := range corpus.Sources {
-		file := summaries[source.Path]
-		if file == nil {
+		provided := summaries[source.Path]
+		if provided == nil {
 			missing = append(missing, source.Path)
 			continue
 		}
+		// The provider owns its result; a shared one would race when two caches stamp it.
+		file := *provided
 		if file.Language == "" {
 			file.Language = language.ForExtension(filepath.Ext(source.Path)).ID
 		}
 		file.Path = source.Path
-		cache.files[source.Path] = file
+		cache.files[source.Path] = &file
 	}
 	cache.recordMissing(missing, reason)
 }

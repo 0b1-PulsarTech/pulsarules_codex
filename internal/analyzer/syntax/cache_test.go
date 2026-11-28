@@ -1,6 +1,7 @@
 package syntax
 
 import (
+	"context"
 	"errors"
 	"reflect"
 	"slices"
@@ -413,6 +414,44 @@ func TestCache_NilReceiver(t *testing.T) {
 
 			if !testCase.empty(nil) {
 				t.Fatalf("%s on a nil cache returned content", testCase.name)
+			}
+		})
+	}
+}
+
+type sharedProvider struct{ files map[string]*File }
+
+func (shared sharedProvider) Languages() []language.ID { return goLanguages() }
+
+func (shared sharedProvider) Summarize(context.Context, Corpus) (map[string]*File, error) {
+	return shared.files, nil
+}
+
+func TestNewCache_LeavesProviderFilesUntouched(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		provided File
+	}{
+		{name: "blank language and path", provided: File{}},
+		{name: "foreign path", provided: File{Path: "elsewhere.go", Language: language.Go}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			provided := testCase.provided
+			cache := NewCache(
+				[]Provider{sharedProvider{files: map[string]*File{"a.go": &provided}}},
+				Corpus{Root: "root", Sources: toSources("a.go"), Read: allRead},
+			)
+			got, ok := cache.Get("a.go")
+			if !ok || got.Path != "a.go" || got.Language != language.Go {
+				t.Fatalf("Get(a.go) = %+v, %v; want path a.go, language go", got, ok)
+			}
+			if !reflect.DeepEqual(provided, testCase.provided) {
+				t.Fatalf("provider file mutated to %+v, want %+v", provided, testCase.provided)
 			}
 		})
 	}
