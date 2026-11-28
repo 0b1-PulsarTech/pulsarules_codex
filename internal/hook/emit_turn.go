@@ -55,10 +55,6 @@ func searchTargetsGo(in hookPayload) bool {
 	}
 }
 
-func (disp *Dispatcher) emitUserPrompt(host string) error {
-	return disp.emitContext("hooks/user-prompt.txt", host)
-}
-
 func (disp *Dispatcher) emitStop(event string, session *sessionTracker) (stopOutcome, error) {
 	entered := time.Now()
 	projectDir := disp.projectDir

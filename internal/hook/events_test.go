@@ -50,24 +50,36 @@ func TestEvents_EveryRowDispatches(t *testing.T) {
 			if err := disp.Dispatch(event.Mode, payload); err != nil {
 				t.Fatalf("Dispatch(%q): %v", event.Mode, err)
 			}
-			if event.Mode == "session-end" {
-				if !session.OncePerSession("probe") {
-					t.Error("session-end left the session markers in place")
-				}
-				return
-			}
-			var emitted hookOutput
-			if err := json.Unmarshal(out.Bytes(), &emitted); err != nil {
-				t.Fatalf("mode %q emitted no hook output: %v (%q)", event.Mode, err, out.String())
-			}
-			if got := emitted.HookSpecificOutput.HookEventName; got != event.Host {
-				t.Errorf("hookEventName = %q, want the row host %q", got, event.Host)
-			}
+			assertRowOutput(t, event, session, out.Bytes())
 		})
 		if seenModes[event.Mode] {
 			t.Errorf("mode %q appears twice in the table", event.Mode)
 		}
 		seenModes[event.Mode] = true
+	}
+}
+
+func assertRowOutput(t *testing.T, event Event, session *sessionTracker, output []byte) {
+	t.Helper()
+
+	silentModes := map[string]bool{"user-prompt": true}
+	switch {
+	case event.Mode == "session-end":
+		if !session.OncePerSession("probe") {
+			t.Error("session-end left the session markers in place")
+		}
+	case silentModes[event.Mode]:
+		if len(output) != 0 {
+			t.Errorf("mode %q wrote %q, want nothing", event.Mode, output)
+		}
+	default:
+		var emitted hookOutput
+		if err := json.Unmarshal(output, &emitted); err != nil {
+			t.Fatalf("mode %q emitted no hook output: %v (%q)", event.Mode, err, output)
+		}
+		if got := emitted.HookSpecificOutput.HookEventName; got != event.Host {
+			t.Errorf("hookEventName = %q, want the row host %q", got, event.Host)
+		}
 	}
 }
 
@@ -96,5 +108,27 @@ func TestEvents_UnknownModeIsSilent(t *testing.T) {
 	}
 	if out.Len() != 0 {
 		t.Errorf("unknown mode wrote %q, want nothing", out.String())
+	}
+}
+
+func TestDispatchUserPrompt_StartsANewTurn(t *testing.T) {
+	t.Parallel()
+
+	id := uniqueSessionID(t)
+	session := newSessionTracker(id)
+	session.MarkTurn("edited")
+	session.MarkSession("router-loaded")
+	disp, out := dispatchCapture(Deps{})
+
+	_ = disp.Dispatch("user-prompt", fmt.Appendf(nil, `{"session_id":%q}`, id))
+
+	if out.Len() != 0 {
+		t.Errorf("user-prompt wrote %q, want nothing", out.String())
+	}
+	if session.TurnHas("edited") {
+		t.Error("user-prompt left the previous turn's marker")
+	}
+	if !session.SessionHas("router-loaded") {
+		t.Error("user-prompt cleared a session marker")
 	}
 }

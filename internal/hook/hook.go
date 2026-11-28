@@ -36,19 +36,6 @@ func (disp *Dispatcher) Dispatch(mode string, payload []byte) error {
 	return nil
 }
 
-func (disp *Dispatcher) emitSessionStart(session *sessionTracker, host string) error {
-	if !session.OncePerSession("session-start") {
-		return nil
-	}
-	text, err := contract.Session(disp.templates)
-	if err != nil {
-		return fmt.Errorf("session contract: %w", err)
-	}
-	disp.emitOutput(host, text)
-	disp.emitKnowledgeDrift(host)
-	return nil
-}
-
 func (disp *Dispatcher) emitSubagentStart(host string) error {
 	text, err := contract.Subagent(disp.templates)
 	if err != nil {

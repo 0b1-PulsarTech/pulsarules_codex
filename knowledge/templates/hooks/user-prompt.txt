@@ -1,1 +1,0 @@
-Have you invoked the project-router skill for this Go/SQL/config change? Skipping the router skips the rules.

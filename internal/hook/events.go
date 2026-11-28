@@ -1,5 +1,7 @@
 package hook
 
+import "slices"
+
 type handler func(
 	disp *Dispatcher, session *sessionTracker, in hookPayload, host string,
 ) (stopOutcome, error)
@@ -23,18 +25,23 @@ func plain(run plainRun) handler {
 }
 
 func Events() []Event {
-	const stopTimeoutSeconds = 90
+	return slices.Concat(sessionEvents(), toolEvents(), turnEvents())
+}
 
+func sessionEvents() []Event {
 	return []Event{
 		{
-			Host: "SessionStart",
-			Mode: "session-start",
-			handle: plain(
-				func(disp *Dispatcher, session *sessionTracker, _ hookPayload, host string) error {
-					return disp.emitSessionStart(session, host)
-				},
-			),
+			Host:   "SessionStart",
+			Mode:   "session-start",
+			handle: plain((*Dispatcher).emitSessionStart),
 		},
+		{Host: "SubagentStart", Mode: "subagent-start", handle: plain(startSubagent)},
+		{Host: "SessionEnd", Mode: "session-end", handle: plain(endSession)},
+	}
+}
+
+func toolEvents() []Event {
+	return []Event{
 		{
 			Host: "PreToolUse", Matcher: "Write|Edit|MultiEdit", Mode: "pre-edit",
 			handle: plain((*Dispatcher).emitPreEdit),
@@ -47,40 +54,32 @@ func Events() []Event {
 			Host: "PostToolUse", Matcher: "Write|Edit|MultiEdit", Mode: "post-edit",
 			handle: plain((*Dispatcher).emitPostEdit),
 		},
-		{
-			Host: "UserPromptSubmit",
-			Mode: "user-prompt",
-			handle: plain(
-				func(disp *Dispatcher, _ *sessionTracker, _ hookPayload, host string) error {
-					return disp.emitUserPrompt(host)
-				},
-			),
-		},
-		{
-			Host: "SubagentStart",
-			Mode: "subagent-start",
-			handle: plain(
-				func(disp *Dispatcher, _ *sessionTracker, _ hookPayload, host string) error {
-					return disp.emitSubagentStart(host)
-				},
-			),
-		},
+	}
+}
+
+func turnEvents() []Event {
+	const stopTimeoutSeconds = 90
+
+	return []Event{
+		{Host: "UserPromptSubmit", Mode: "user-prompt", handle: plain(startTurn)},
 		// The host default is 600s and it discards output past the timeout; the Stop
 		// deadline must stay under this by the margin the host/claude test pins.
-		{
-			Host: "Stop", Mode: "stop", Timeout: stopTimeoutSeconds, handle: stopHandler,
-		},
-		{
-			Host: "SessionEnd",
-			Mode: "session-end",
-			handle: plain(
-				func(_ *Dispatcher, session *sessionTracker, _ hookPayload, _ string) error {
-					session.Cleanup()
-					return nil
-				},
-			),
-		},
+		{Host: "Stop", Mode: "stop", Timeout: stopTimeoutSeconds, handle: stopHandler},
 	}
+}
+
+func startTurn(_ *Dispatcher, session *sessionTracker, _ hookPayload, _ string) error {
+	session.ResetTurn()
+	return nil
+}
+
+func startSubagent(disp *Dispatcher, _ *sessionTracker, _ hookPayload, host string) error {
+	return disp.emitSubagentStart(host)
+}
+
+func endSession(_ *Dispatcher, session *sessionTracker, _ hookPayload, _ string) error {
+	session.Cleanup()
+	return nil
 }
 
 func stopHandler(

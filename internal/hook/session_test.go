@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -189,5 +190,196 @@ func TestFingerprint(t *testing.T) {
 	}
 	if got := fileEvent("p-", "a.go"); len(got) != len("p-")+32 {
 		t.Errorf("fileEvent key = %q, want a 32-char suffix", got)
+	}
+}
+
+func TestEmitSessionStart_Source(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name        string
+		sources     []string
+		wantEmitted []bool
+	}{
+		{"startup then startup is gated", []string{"startup", "startup"}, []bool{true, false}},
+		{"resume stays gated", []string{"startup", "resume"}, []bool{true, false}},
+		{"clear stays gated", []string{"startup", "clear"}, []bool{true, false}},
+		{"compact fires the contract again", []string{"startup", "compact"}, []bool{true, true}},
+		{"compact twice fires twice", []string{"compact", "compact"}, []bool{true, true}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			id := uniqueSessionID(t)
+			disp, out := dispatchCapture(Deps{})
+			for idx, source := range testCase.sources {
+				out.Reset()
+				payload := fmt.Appendf(nil, `{"session_id":%q,"source":%q}`, id, source)
+				_ = disp.Dispatch("session-start", payload)
+				got := strings.Contains(out.String(), "contract text")
+				if got != testCase.wantEmitted[idx] {
+					t.Errorf("source %q emitted contract = %v, want %v",
+						source, got, testCase.wantEmitted[idx])
+				}
+			}
+		})
+	}
+}
+
+func TestEmitSessionStart_CompactClearsEveryMarker(t *testing.T) {
+	t.Parallel()
+
+	id := uniqueSessionID(t)
+	session := newSessionTracker(id)
+	session.MarkSession("router-loaded")
+	session.MarkTurn("edited")
+	session.FirstEmission(preEditFileEvent("a.go"), "a.go")
+	disp, _ := dispatchCapture(Deps{})
+
+	_ = disp.Dispatch("session-start", fmt.Appendf(nil, `{"session_id":%q,"source":"compact"}`, id))
+
+	if session.SessionHas("router-loaded") || session.TurnHas("edited") {
+		t.Error("compact left a session or turn marker")
+	}
+	if !session.FirstEmission(preEditFileEvent("a.go"), "a.go") {
+		t.Error("compact left the per-file pre-edit marker")
+	}
+}
+
+func TestSessionTracker_Markers(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		mark    func(*sessionTracker)
+		check   func(*sessionTracker) bool
+		wantHas bool
+	}{
+		{
+			"unmarked session",
+			func(*sessionTracker) {},
+			func(tr *sessionTracker) bool { return tr.SessionHas("a") },
+			false,
+		},
+		{
+			"marked session",
+			func(tr *sessionTracker) { tr.MarkSession("a") },
+			func(tr *sessionTracker) bool { return tr.SessionHas("a") },
+			true,
+		},
+		{
+			"other session name stays unset",
+			func(tr *sessionTracker) { tr.MarkSession("a") },
+			func(tr *sessionTracker) bool { return tr.SessionHas("b") },
+			false,
+		},
+		{
+			"unmarked turn",
+			func(*sessionTracker) {},
+			func(tr *sessionTracker) bool { return tr.TurnHas("a") },
+			false,
+		},
+		{
+			"marked turn",
+			func(tr *sessionTracker) { tr.MarkTurn("a") },
+			func(tr *sessionTracker) bool { return tr.TurnHas("a") },
+			true,
+		},
+		{
+			"session marker is not a turn marker",
+			func(tr *sessionTracker) { tr.MarkSession("a") },
+			func(tr *sessionTracker) bool { return tr.TurnHas("a") },
+			false,
+		},
+		{
+			"turn marker is not a session marker",
+			func(tr *sessionTracker) { tr.MarkTurn("a") },
+			func(tr *sessionTracker) bool { return tr.SessionHas("a") },
+			false,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			session := newSessionTracker(uniqueSessionID(t))
+			testCase.mark(session)
+			if got := testCase.check(session); got != testCase.wantHas {
+				t.Errorf("marker present = %v, want %v", got, testCase.wantHas)
+			}
+		})
+	}
+}
+
+func TestSessionTracker_OncePerTurn(t *testing.T) {
+	t.Parallel()
+
+	session := newSessionTracker(uniqueSessionID(t))
+	if !session.OncePerTurn("x") {
+		t.Fatal("first OncePerTurn = false, want true")
+	}
+	if session.OncePerTurn("x") {
+		t.Error("second OncePerTurn in one turn = true, want false")
+	}
+	if !session.OncePerTurn("y") {
+		t.Error("OncePerTurn for another name = false, want true")
+	}
+	session.ResetTurn()
+	if !session.OncePerTurn("x") {
+		t.Error("OncePerTurn after ResetTurn = false, want true")
+	}
+}
+
+func TestSessionTracker_ResetTurnKeepsSessionState(t *testing.T) {
+	t.Parallel()
+
+	session := newSessionTracker(uniqueSessionID(t))
+	session.MarkSession("loaded")
+	session.MarkTurn("edited")
+	session.OncePerSession("session-start")
+
+	session.ResetTurn()
+
+	if session.TurnHas("edited") {
+		t.Error("ResetTurn left the turn marker")
+	}
+	if !session.SessionHas("loaded") {
+		t.Error("ResetTurn cleared the session marker")
+	}
+	if session.OncePerSession("session-start") {
+		t.Error("ResetTurn cleared the once-per-session marker")
+	}
+}
+
+func TestSessionTracker_ResetTurnIgnoresOtherSessions(t *testing.T) {
+	t.Parallel()
+
+	mine := newSessionTracker(uniqueSessionID(t))
+	other := newSessionTracker(uniqueSessionID(t) + "-other")
+	t.Cleanup(other.Cleanup)
+	other.MarkTurn("edited")
+
+	mine.ResetTurn()
+
+	if !other.TurnHas("edited") {
+		t.Error("ResetTurn removed another session's turn marker")
+	}
+}
+
+func TestSessionTracker_CleanupRemovesEveryMarkerKind(t *testing.T) {
+	t.Parallel()
+
+	session := newSessionTracker(uniqueSessionID(t))
+	session.MarkSession("loaded")
+	session.MarkTurn("edited")
+	session.OncePerSession("session-start")
+	session.FirstEmission("Stop", "content")
+
+	session.Cleanup()
+
+	if session.SessionHas("loaded") || session.TurnHas("edited") {
+		t.Error("Cleanup left a session or turn marker")
+	}
+	if !session.OncePerSession("session-start") || !session.FirstEmission("Stop", "content") {
+		t.Error("Cleanup left a once-per-session or emission marker")
 	}
 }
