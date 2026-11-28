@@ -8,6 +8,8 @@ tags:
 analyzers:
     - commit-lint
     - commit-move-purity
+    - commit-size
+    - commit-order
     - branch-name
 ---
 
@@ -40,8 +42,8 @@ Applies to: every commit in every project.
    area takes that area's emoji. Keep an area recognisable through a family rather than one fixed
    mascot, in specificity order: {{ emojiAnchors }}.
 5. No emoji may repeat within five commits. The hook blocks it, and choosing inside an area's family
-   is how you keep both variety and recognisability. Root commit is `:ghost:`, merges are
-   `:volcano:`; both are exempt.
+   is how you keep both variety and recognisability. The root commit is exactly
+   `:ghost: Initial Commit`, merges are `:volcano:`; both are exempt.
 6. Use a type from: feat, fix, chore, refactor, docs, test, perf, build, ci, style, revert. Add a
    scope (the module/feature) when it sharpens the message.
 7. One logical change per commit. Do not mix a refactor with a feature.
@@ -66,7 +68,8 @@ Applies to: every commit in every project.
     description `[wip]`: `:<emoji>: <type>(<scope>): [wip] <Subject>`. The marker is the exemption,
     so the log says which steps are partial and `git bisect` can skip them. An unmarked commit is
     always held to the bar; `[wip]` never appears on a commit meant to stand alone, and a series
-    ends with an unmarked commit that restores green.
+    ends with an unmarked commit that restores green. A repository that gates only the final tree
+    states so in its per-repository settings.
 12. Do not append `Co-Authored-By`, `Claude-Session`, or any other tool-attribution trailer, even
     for AI-assisted commits.
 13. Name the branch `<type>/<description>`, with an optional `(<scope>)` between them -
@@ -82,10 +85,24 @@ Applies to: every commit in every project.
     formatters run, all landed as commits before the tag, and the history checked (the naturalness
     pass of `[[git-history]]`). The tag moves only while unconsumed: once anyone has pulled or built
     from it, cut a new tag instead of moving it.
+16. A commit adds at most 900 non-generated lines, tests included. `commit-size` counts them
+    (param `max_added`); lockfiles such as `go.sum` are exempt, and generated files are counted
+    apart. A merge in progress is not judged at commit time (its staged diff is the whole
+    branch); the commits it brings in were judged when they were made.
+17. Generated code lands in its own commit. `commit-size` flags a commit that mixes generated and
+    hand-written files (switched off by param `allow_mixed_generated`). A repository that regenerates in CI instead
+    states so in its per-repository settings (analyzer param `generated_in_git: false`), and then
+    no commit may carry a generated file.
+18. Automation and agent files land last: a commit that touches CI workflows, agent settings or
+    instruction files (`commit-order`, param `automation`) is not followed by a commit that changes
+    other paths. It is an info finding of `--scope history`, run before a rewrite or a publish.
 {{end}}
 
 {{define "forbidden"}}
 - Combining refactor + feature (or multiple logical changes) in one commit.
+- A commit adding more than 900 non-generated lines.
+- Generated and hand-written files in the same commit.
+- Automation or agent files committed before the code they are meant to run.
 - Commits that do not compile or fail tests.
 - A subject that starts lowercase or ends with a period; subjects over 72 chars; missing emoji or type.
 - An emoji outside the project catalog, or any of `:robot:`, `:test_tube:`, `:compass:`, `:sparkles:`.
@@ -107,6 +124,8 @@ Applies to: every commit in every project.
   before a tag, comments, governance 0, formatters and the history check are done, and no consumed
   tag moved.
 - [ ] One logical change per commit (no refactor+feature mix).
+- [ ] At most 900 added non-generated lines; generated code in a commit of its own.
+- [ ] Automation and agent files land in the last commits of a series.
 - [ ] A move/rename is its own commit, staged first, with no edits beyond the mechanical consequences
   of relocating.
 - [ ] Subject-only unless a body was strictly necessary; any body names what the subject and diff cannot.

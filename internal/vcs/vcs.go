@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
 
 var ErrNoRepository = errors.New("vcs: not a git repository")
@@ -67,4 +70,77 @@ func (repo *Repository) RecentSubjects(limit int) ([]string, error) {
 		return nil, nil
 	}
 	return strings.Split(out, "\n"), nil
+}
+
+type Commit struct {
+	Hash    string
+	Subject string
+	IsRoot  bool
+	Files   []NumstatEntry
+}
+
+var errBlankRange = errors.New("vcs: blank revision range")
+
+func (repo *Repository) RangeCommits(rng string) ([]Commit, error) {
+	const rangeTimeout = 30 * time.Second
+	if strings.TrimSpace(rng) == "" {
+		return nil, errBlankRange
+	}
+	// A merge shows no stats without -m, so it carries no files of its own.
+	out, err := runGitWithin(
+		rangeTimeout, repo.root, "log", "--reverse", "--numstat", "-z",
+		"--no-color", "--no-ext-diff", "--no-textconv", "--find-renames",
+		"--format=%x01%H%x1f%P%x1f%s", "--end-of-options", rng,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("read commits in %q: %s", rng, gitReason(err))
+	}
+	return parseCommitLog(strings.Split(out, "\x00")), nil
+}
+
+func parseCommitLog(fields []string) []Commit {
+	var (
+		commits []Commit
+		pending []string
+	)
+	flush := func() {
+		if len(commits) > 0 {
+			commits[len(commits)-1].Files = parseNumstat(pending)
+		}
+		pending = nil
+	}
+	for _, field := range fields {
+		head, isHeader := strings.CutPrefix(field, "\x01")
+		if !isHeader {
+			if len(pending) == 0 {
+				field = strings.TrimPrefix(field, "\n")
+			}
+			pending = append(pending, field)
+			continue
+		}
+		flush()
+		hash, rest, _ := strings.Cut(head, "\x1f")
+		parents, subject, _ := strings.Cut(rest, "\x1f")
+		commits = append(commits, Commit{Hash: hash, Subject: subject, IsRoot: parents == ""})
+	}
+	flush()
+	return commits
+}
+
+func gitReason(err error) string {
+	execErr, ok := errors.AsType[*process.Error](err)
+	if !ok {
+		return err.Error()
+	}
+	// The wrapped error carries the argv and the repo path; only git's fatal lines are safe to show.
+	var reasons []string
+	for line := range strings.SplitSeq(execErr.Stderr, "\n") {
+		if strings.HasPrefix(line, "fatal:") {
+			reasons = append(reasons, line)
+		}
+	}
+	if len(reasons) == 0 {
+		return execErr.Err.Error()
+	}
+	return strings.Join(reasons, "; ")
 }

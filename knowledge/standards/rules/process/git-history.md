@@ -60,6 +60,12 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
    handing the branch over.
 8. Once the merge or rewrite is confirmed, delete its worktrees, backup branches and temp refs, and
    report exactly which were removed. Until the owner confirms, keep them (item 1).
+9. A consumed tag never moves: once anything has built, released or pinned to a tag, it names that
+   commit for good, and a rewrite leaves it where it is. A repository whose per-repository
+   settings allow it may move a tag nobody has consumed, and only with the owner's confirmation.
+10. Before a rewrite is published, run `governance --scope history --range <base>..HEAD`: it judges
+   every commit in the range for size and generated code (`commit-size`) and flags automation or
+   agent files committed before the code that follows (`commit-order`).
 {{end}}
 
 {{define "recipe"}}
@@ -81,6 +87,7 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
 {{define "forbidden"}}
 - Rewriting or force-pushing a pushed/shared branch (`main`) without explicit human consent.
 - Deleting backup refs before integration is confirmed.
+- Moving a tag that has been consumed, or any tag without the owner's confirmation.
 - A rebase that changes the final tree unintentionally (always verify the invariant).
 - A standalone commit that only "fixes up" a file to the form it should have had at creation.
 - Leaving worktrees, backup branches or temp refs behind after a confirmed merge or rewrite, or
@@ -97,6 +104,7 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
 - [ ] Each `:open_file_folder:` move shows only renames (`git show --name-status`); new code is separate
   commits.
 - [ ] Full sweep green on the final HEAD (build + lint + tests).
+- [ ] No consumed tag moved; `governance --scope history --range` reports nothing unexplained.
 - [ ] Every commit that does not build declares `[wip]`; the series ends unmarked and green.
 - [ ] A naturalness pass read the rewritten log end to end.
 - [ ] After confirmation, the worktrees, backup branches and temp refs were deleted and listed.

@@ -11,6 +11,7 @@ const (
 	ScopeFull Scope = iota
 	ScopeCommit
 	ScopeChanged
+	ScopeHistory
 )
 
 type namedScope struct {
@@ -23,6 +24,7 @@ func scopeTable() []namedScope {
 		{"full", ScopeFull},
 		{"commit", ScopeCommit},
 		{"changed", ScopeChanged},
+		{"history", ScopeHistory},
 	}
 }
 

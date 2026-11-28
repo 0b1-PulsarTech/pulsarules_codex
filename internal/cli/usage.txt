@@ -48,8 +48,15 @@ fields, locals included.
 changed = static-gate (static, AST, commit) and architecture analyzers, skipping
 the full-only analyzers (golangci-lint, branch-name, delegated commands);
 commit = static-gate analyzers over files with a staged change; a partially
-staged file is read from disk, unstaged hunks included). Use --scope commit in
-pre-commit hooks for fast checks.
+staged file is read from disk, unstaged hunks included; history = everything
+full runs plus the analyzers that read a commit range, such as commit-order).
+Use --scope commit in pre-commit hooks for fast checks. Only history reads a
+range, so it is the check to run before a rewrite or a publish; no hook runs it.
+
+--range RANGE is the revision range (a..b) that commit-size judges commit by
+commit and commit-order orders. Without it commit-size judges the staged change
+and commit-order reads @{upstream}..HEAD, or its range param. A range git cannot
+read is an error finding; only the default upstream range stays silent.
 
 Flags must come before a positional argument: parsing stops at the first one, so
 `pulsarules_cli list --root DIR rules` honors --root and `list rules --root DIR`

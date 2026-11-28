@@ -1,7 +1,10 @@
 package vcs
 
 import (
+	"path/filepath"
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -228,5 +231,153 @@ func TestParseNameStatus(t *testing.T) {
 				)
 			}
 		})
+	}
+}
+
+func TestParseNumstat(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		fields []string
+		want   []NumstatEntry
+	}{
+		{name: "no output"},
+		{
+			name:   "plain edit",
+			fields: []string{"3\t1\tmain.go", ""},
+			want:   []NumstatEntry{{Path: "main.go", Added: 3, Deleted: 1}},
+		},
+		{
+			name:   "binary counts nothing",
+			fields: []string{"-\t-\tlogo.png", ""},
+			want:   []NumstatEntry{{Path: "logo.png", Binary: true}},
+		},
+		{
+			name:   "rename carries both paths",
+			fields: []string{"0\t0\t", "old.go", "new.go", "2\t0\tz.go", ""},
+			want: []NumstatEntry{
+				{Path: "new.go", OldPath: "old.go"},
+				{Path: "z.go", Added: 2},
+			},
+		},
+		{
+			name:   "truncated rename is dropped",
+			fields: []string{"0\t0\t", "old.go"},
+		},
+		{
+			name:   "a field with one tab is skipped",
+			fields: []string{"5\tnope", "4\t0\tok.go"},
+			want:   []NumstatEntry{{Path: "ok.go", Added: 4}},
+		},
+		{
+			name:   "malformed counts are skipped",
+			fields: []string{"x\ty\tmain.go", "nonsense", "4\t0\tok.go"},
+			want:   []NumstatEntry{{Path: "ok.go", Added: 4}},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := parseNumstat(testCase.fields)
+			if !reflect.DeepEqual(got, testCase.want) {
+				t.Fatalf("parseNumstat() = %+v, want %+v", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestStagedNumstat(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	initRepo(t, dir)
+	writeAndCommit(t, dir, "initial", map[string]string{"keep.go": "one\ntwo\n"})
+	writeFile(t, dir, "keep.go", "one\ntwo\nthree\nfour\n")
+	writeFile(t, dir, "fresh.go", strings.Repeat("x\n", 5))
+	writeFile(t, dir, "unstaged.go", "never added\n")
+	runGitOrFatal(t, dir, "add", "keep.go", "fresh.go")
+
+	repo, err := Open(dir)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	got, err := repo.StagedNumstat()
+	if err != nil {
+		t.Fatalf("StagedNumstat: %v", err)
+	}
+	want := []NumstatEntry{
+		{Path: "fresh.go", Added: 5},
+		{Path: "keep.go", Added: 2},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("StagedNumstat() = %+v, want %+v", got, want)
+	}
+}
+
+func TestStagedNumstat_NotARepository(t *testing.T) {
+	t.Parallel()
+
+	repo := &Repository{root: t.TempDir()}
+	if _, err := repo.StagedNumstat(); err == nil {
+		t.Fatal("StagedNumstat() err = nil, want a read failure")
+	}
+}
+
+func mergeInProgress(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	initRepo(t, dir)
+	writeAndCommit(t, dir, "initial", map[string]string{"keep.go": "one\n"})
+	runGitOrFatal(t, dir, "checkout", "-q", "-b", "topic")
+	writeAndCommit(t, dir, "topic work", map[string]string{"topic.go": "a\nb\n"})
+	runGitOrFatal(t, dir, "checkout", "-q", "-")
+	runGitOrFatal(t, dir, "merge", "--no-ff", "--no-commit", "topic")
+	return dir
+}
+
+func TestIsMerging(t *testing.T) {
+	t.Parallel()
+
+	plain := t.TempDir()
+	initRepo(t, plain)
+	writeAndCommit(t, plain, "initial", map[string]string{"keep.go": "one\n"})
+	merging := mergeInProgress(t)
+	linked := filepath.Join(t.TempDir(), "wt")
+	runGitOrFatal(t, merging, "worktree", "add", "-q", "-b", "side", linked)
+	runGitOrFatal(t, linked, "merge", "--no-ff", "--no-commit", "topic")
+
+	testCases := []struct {
+		name string
+		dir  string
+		want bool
+	}{
+		{name: "plain repository", dir: plain},
+		{name: "merge in progress", dir: merging, want: true},
+		{name: "merge in a linked worktree", dir: linked, want: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo, err := Open(testCase.dir)
+			if err != nil {
+				t.Fatalf("Open: %v", err)
+			}
+			got, err := repo.IsMerging()
+			if err != nil || got != testCase.want {
+				t.Fatalf("IsMerging() = %v, %v, want %v", got, err, testCase.want)
+			}
+		})
+	}
+}
+
+func TestIsMerging_NotARepository(t *testing.T) {
+	t.Parallel()
+
+	repo := &Repository{root: t.TempDir()}
+	if _, err := repo.IsMerging(); err == nil {
+		t.Fatal("IsMerging() err = nil, want a read failure")
 	}
 }

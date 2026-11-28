@@ -17,15 +17,16 @@ func TestParseScope(t *testing.T) {
 	}{
 		{name: "commit spells ScopeCommit", input: "commit", want: ScopeCommit},
 		{name: "changed spells ScopeChanged", input: "changed", want: ScopeChanged},
+		{name: "history spells ScopeHistory", input: "history", want: ScopeHistory},
 		{name: "full spells ScopeFull", input: "full", want: ScopeFull},
 		{name: "empty defaults to ScopeFull", input: "", want: ScopeFull},
 		{
 			name: "misspelt commit is an error", input: "comit", want: ScopeFull,
-			wantErr: `"comit" (want full|commit|changed)`,
+			wantErr: `"comit" (want full|commit|changed|history)`,
 		},
 		{
 			name: "case matters", input: "Full", want: ScopeFull,
-			wantErr: `"Full" (want full|commit|changed)`,
+			wantErr: `"Full" (want full|commit|changed|history)`,
 		},
 	}
 	for _, testCase := range testCases {
@@ -50,7 +51,7 @@ func TestParseScope_ErrorNamesNoFlag(t *testing.T) {
 	t.Parallel()
 
 	_, err := ParseScope("bogus")
-	if want := `"bogus" (want full|commit|changed)`; err == nil || err.Error() != want {
+	if want := `"bogus" (want full|commit|changed|history)`; err == nil || err.Error() != want {
 		t.Fatalf("ParseScope() error = %v, want %q", err, want)
 	}
 	if strings.Contains(err.Error(), "--") {
@@ -61,7 +62,7 @@ func TestParseScope_ErrorNamesNoFlag(t *testing.T) {
 func TestScopeNames(t *testing.T) {
 	t.Parallel()
 
-	want := []string{"full", "commit", "changed"}
+	want := []string{"full", "commit", "changed", "history"}
 	if got := scopeNames(); !slices.Equal(got, want) {
 		t.Fatalf("scopeNames() = %v, want %v", got, want)
 	}

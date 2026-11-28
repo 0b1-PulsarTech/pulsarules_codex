@@ -14,6 +14,9 @@ import (
 
 func maxGateFor(scope Scope) registry.Gate {
 	switch scope {
+	case ScopeHistory:
+		// Only a rewrite or publish check reads the range, so it alone runs every gate.
+		return registry.GateHistory
 	case ScopeCommit:
 		// The pre-commit and commit-msg hooks run it, so only the fast static gate may.
 		return registry.GateStatic

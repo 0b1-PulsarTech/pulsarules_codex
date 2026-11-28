@@ -27,6 +27,7 @@ type Command struct {
 	preset           string
 	config           string
 	scope            string
+	rng              string
 	golangciConfig   string
 	tuning           flags.Tuning
 	allFiles         bool
@@ -93,14 +94,16 @@ func (cmd *Command) Run(
 		return err
 	}
 
+	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg)
+	return reportGovernance(os.Stderr, sess.Analyze(cmd.request(scope)))
+}
+
+func (cmd *Command) request(scope governance.Scope) governance.Request {
 	files := governance.FileSetChanged
 	if cmd.allFiles {
 		files = governance.FileSetAll
 	}
-
-	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg)
-	result := sess.Analyze(governance.Request{Scope: scope, Files: files})
-	return reportGovernance(os.Stderr, result)
+	return governance.Request{Scope: scope, Files: files, Range: cmd.rng}
 }
 
 func parseScope(raw string) (governance.Scope, error) {

@@ -3,17 +3,27 @@ package registry
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/cliexit"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/nolint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitorder"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitsize"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/siblingreplace"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/version"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/topdirs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/typecollision"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/migrationdml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/grpccode"
 )
 
 func historySpecs() []entry {
-	return nil
+	return []entry{
+		viaDeps(commitsize.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
+			return commitsize.NewAnalyzer(deps.Repo, deps.History)
+		}),
+		viaDeps(commitorder.Describe(), GateHistory, func(deps Deps) pass.Analyzer {
+			return commitorder.NewAnalyzer(deps.Repo, deps.History)
+		}),
+	}
 }
 
 func toolingSpecs() []entry {

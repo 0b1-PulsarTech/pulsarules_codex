@@ -83,12 +83,12 @@ func TestSessionTransformsSortAndDedupe(t *testing.T) {
 func groupIDs() (arch, commitTail, fullTail []string) {
 	return []string{"arch-boundary", "import-cycle"},
 		[]string{
-			"go-mod-version", "nolint-reason",
+			"commit-size", "go-mod-version", "nolint-reason",
 			"grpc-unknown-code", "migration-dml",
 			"top-level-dirs", "cli-exit-code",
 		},
 		[]string{
-			"go-mod-version", "nolint-reason", "go-mod-sibling-replace",
+			"commit-size", "go-mod-version", "nolint-reason", "go-mod-sibling-replace",
 			"grpc-unknown-code", "migration-dml",
 			"top-level-dirs",
 			"cli-exit-code",
@@ -96,23 +96,53 @@ func groupIDs() (arch, commitTail, fullTail []string) {
 		}
 }
 
-func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
-	t.Parallel()
-	static := []string{
+func staticIDs() []string {
+	return []string{
 		"file-size", "text-markers", "typographic-markers", "import-groups", "naming",
 		"top-of-file", "big-comment", "simplification-path", "commit-lint",
 		"commit-move-purity", "history-narration",
 	}
-	late := []string{"branch-name", "golangci-lint", "delegated-command"}
-	style := []string{
-		"go-syntax", "dart-syntax", "typescript-syntax", "javascript-syntax", "svelte-syntax",
-		"control-flow", "shadowing", "complexity", "magic-number", "named-returns",
-		"test-comment", "single-use-declaration", "doc-comment", "body-header-comment",
-		"single-letter-name", "forbidden-token", "variadic-index", "too-many-results",
-		"ungrouped-interfaces", "package-level-var", "package-file-count", "time-discipline",
-		"context-discipline", "pprof-labels", "error-flow", "tool-reference",
-		"directory-name", "cross-package-src", "missing-test-mirror",
+}
+
+func styleIDs() []string {
+	return []string{
+		"go-syntax",
+		"dart-syntax",
+		"typescript-syntax",
+		"javascript-syntax",
+		"svelte-syntax",
+		"control-flow",
+		"shadowing",
+		"complexity",
+		"magic-number",
+		"named-returns",
+		"test-comment",
+		"single-use-declaration",
+		"doc-comment",
+		"body-header-comment",
+		"single-letter-name",
+		"forbidden-token",
+		"variadic-index",
+		"too-many-results",
+		"ungrouped-interfaces",
+		"package-level-var",
+		"package-file-count",
+		"time-discipline",
+		"context-discipline",
+		"pprof-labels",
+		"error-flow",
+		"tool-reference",
+		"directory-name",
+		"cross-package-src",
+		"missing-test-mirror",
 	}
+}
+
+func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
+	t.Parallel()
+
+	static, style := staticIDs(), styleIDs()
+	late := []string{"branch-name", "golangci-lint", "delegated-command"}
 	arch, commitTail, fullTail := groupIDs()
 
 	testCases := []struct {
@@ -134,6 +164,13 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 			name:  "changed",
 			scope: ScopeChanged,
 			want:  slices.Concat(static, style, arch, fullTail),
+		},
+		{
+			name:  "history",
+			scope: ScopeHistory,
+			want: slices.Concat(
+				static, late, style, arch, fullTail[:1], []string{"commit-order"}, fullTail[1:],
+			),
 		},
 	}
 	for _, testCase := range testCases {

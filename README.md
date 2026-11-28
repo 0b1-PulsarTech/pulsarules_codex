@@ -142,7 +142,9 @@ checks the emoji against recent history.
 `governance` analyzes the files `git status` reports as changed, or every file git lists with
 `--all-files`. `--scope commit` runs the fast static checks over staged files, `--scope changed`
 adds the architecture analyzers, and `--scope full` (the default) adds golangci-lint, the
-delegated commands and `branch-name`. Findings in generated files are dropped unless
+delegated commands and `branch-name`. `--scope history` adds the analyzers that read a commit
+range (`commit-size` per commit, `commit-order`); `--range a..b` picks the range, and a range git
+cannot read is an error finding. Findings in generated files are dropped unless
 `--include-generated` is given. The analyzers, their default severities and their params are
 listed in [docs/analyzers.md](docs/analyzers.md).
 

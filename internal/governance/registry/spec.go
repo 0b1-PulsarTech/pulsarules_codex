@@ -24,12 +24,17 @@ type Repository interface {
 	Entry(side vcs.Side, path string) (mode, id string, err error)
 	Dir(side vcs.Side, dir string) ([]string, error)
 	Files(side vcs.Side, dir string) ([]string, error)
+	StagedNumstat() ([]vcs.NumstatEntry, error)
+	IsMerging() (bool, error)
+	RangeCommits(rng string) ([]vcs.Commit, error)
+	BlobHeads(refs []vcs.BlobRef) (map[vcs.BlobRef][]byte, error)
 }
 
 type Deps struct {
-	Index *knowledge.Index
-	Repo  Repository
-	Emoji *emoji.Catalog
+	Index   *knowledge.Index
+	Repo    Repository
+	Emoji   *emoji.Catalog
+	History string
 }
 
 type entry struct {

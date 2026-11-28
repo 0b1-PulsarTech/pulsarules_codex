@@ -25,6 +25,14 @@ func (repo *goldenRepo) WorktreeStatus() (vcs.Status, error) { return vcs.Status
 
 func (repo *goldenRepo) StagedRenames(int) ([]vcs.Rename, error) { return nil, nil }
 
+func (repo *goldenRepo) StagedNumstat() ([]vcs.NumstatEntry, error) { return nil, nil }
+
+func (repo *goldenRepo) IsMerging() (bool, error) { return false, nil }
+
+func (repo *goldenRepo) RangeCommits(string) ([]vcs.Commit, error) { return nil, nil }
+
+func (repo *goldenRepo) BlobHeads([]vcs.BlobRef) (map[vcs.BlobRef][]byte, error) { return nil, nil }
+
 func (repo *goldenRepo) Blob(vcs.Side, string) (string, error) { return "", nil }
 
 func (repo *goldenRepo) Entry(vcs.Side, string) (mode, id string, err error) { return "", "", nil }

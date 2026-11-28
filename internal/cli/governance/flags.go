@@ -18,7 +18,13 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		"",
 		"config file `PATH` replacing the user, project and private layers (default: all three)",
 	)
-	fs.StringVar(&cmd.scope, "scope", "full", "analysis scope (`full|commit|changed`)")
+	fs.StringVar(&cmd.scope, "scope", "full", "analysis scope (`full|commit|changed|history`)")
+	fs.StringVar(
+		&cmd.rng,
+		"range",
+		"",
+		"revision `RANGE` the history scope and commit-size judge (default: staged change)",
+	)
 	fs.StringVar(
 		&cmd.golangciConfig,
 		"golangci-config",
