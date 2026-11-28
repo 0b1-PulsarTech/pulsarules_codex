@@ -1,7 +1,7 @@
 ---
 id: commits
 name: Commits
-description: Emoji-prefixed Conventional Commits; one logical change per commit; no tool-attribution trailers; each commit builds and passes tests standalone.
+description: Emoji-prefixed Conventional Commits; one logical change per commit; no tool-attribution trailers; each commit builds and passes the quick check standalone.
 tags:
     - git
     - commits
@@ -15,7 +15,7 @@ analyzers:
 
 > Emoji-prefixed Conventional Commits: `:<emoji>: <type>[(<scope>)]: <subject>`, imperative subject
 > under 72 chars, one logical change per commit, no AI/tool-attribution trailers, each commit
-> builds and passes tests standalone.
+> builds and passes the quick check standalone.
 
 Applies to: every commit in every project.
 
@@ -59,8 +59,10 @@ Applies to: every commit in every project.
    `Refs: #42`, `Closes: #99`.
 10. Breaking change: add a `BREAKING CHANGE:` footer with migration notes.
 11. Each commit must compile and pass tests standalone (docs-only commits are exempt from the test
-    bar). A commit that cannot - a deliberate step in a series, or a history rebuild where a file
-    would be born referencing a package that does not exist yet - declares it by marking the
+    bar). Standalone means the quick check of `[[verification]]` - build, vet and the tests of the
+    touched packages; the full suite runs on the release candidate. A commit that cannot - a
+    deliberate step in a series, or a history rebuild where a file would be born referencing a
+    package that does not exist yet - declares it by marking the
     description `[wip]`: `:<emoji>: <type>(<scope>): [wip] <Subject>`. The marker is the exemption,
     so the log says which steps are partial and `git bisect` can skip them. An unmarked commit is
     always held to the bar; `[wip]` never appears on a commit meant to stand alone, and a series
@@ -97,7 +99,8 @@ Applies to: every commit in every project.
 - [ ] A move/rename is its own commit, staged first, with no edits beyond the mechanical consequences
   of relocating.
 - [ ] Subject-only unless a body was strictly necessary; any body names what the subject and diff cannot.
-- [ ] Commit compiles and passes tests standalone, or declares `[wip]` (unless docs-only).
+- [ ] Commit passes the quick check (build, vet, touched packages' tests) standalone, or declares
+  `[wip]` (unless docs-only); the full suite is for the release candidate.
 - [ ] Every `[wip]` series ends with an unmarked commit that restores green.
 - [ ] No tool-attribution trailer.
 {{end}}

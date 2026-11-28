@@ -1,6 +1,5 @@
-Post-edit: verify before committing:
-  go build ./... && go vet ./... && go test -race ./...
-  golangci-lint run (curated bar)
-  gofmt -l (must be clean)
+Post-edit quick check per slice:
+  go build ./... && go vet ./... && go test (touched packages)
+Full battery (race tests, lint, gofmt, governance) once on the release candidate.
 
 Run each loaded skill Validation checklist.

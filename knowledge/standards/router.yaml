@@ -16,7 +16,7 @@ router:
       - { skill: ts-errors, note: "the TypeScript analogue of errors-logging: return a result (error last, or { value, error }), never throw or reject for a recoverable failure; a TypeScript, JavaScript or Svelte project's baseline load in place of it." }
       - { skill: dart-placement, note: "the Dart analogue of code-placement: lib/src for internals, lib/<name>.dart as the public barrel; a Dart project's baseline load in place of it." }
     commit_last:
-      - { skill: verification-before-done, note: "definition of done - build, race tests, lint, governance green before you commit." }
+      - { skill: verification-before-done, note: "definition of done - quick check per slice; full battery green once on the release candidate." }
       - { skill: commits, note: "load last, before committing." }
     conditional:
       - { skill: concurrency, note: "goroutines, channels, worker loops, context fan-out." }
@@ -129,5 +129,5 @@ router:
     - { skills: [ rest-adapter, grpc-adapter, transport-interop, authorization ], note: "transport." }
     - { skills: [ observability ], note: "cross-cutting, plus baseline go-style/errors-logging/concurrency/security throughout." }
     - { skills: [ integration-tests ], note: "prove it." }
-    - { skills: [ verification-before-done ], note: "definition of done - build, race tests, lint, governance green." }
+    - { skills: [ verification-before-done ], note: "done per slice = quick check plus one review; the full battery runs on the release candidate." }
     - { skills: [ commits ], note: "last, before committing." }

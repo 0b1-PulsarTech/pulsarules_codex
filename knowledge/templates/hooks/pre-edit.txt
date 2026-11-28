@@ -6,4 +6,4 @@ Domain scalars get named types (UserID string, not bare string/int); money is mi
 Minimalism stops at the package boundary: never skip a mandated facade/outbox/transaction/DI, never trim validation, error handling, security, or observability.
 Errors: wrap with %w, use sentinels, keep the domain-error contract.
 Tests: testCases/testCase table, testing/synctest for time, cover every failure path.
-Before commit: run every loaded skill's Validation checklist plus the verify suite.
+Before commit: each loaded skill's Validation checklist plus the quick check (full battery at release).
