@@ -1,8 +1,12 @@
 package cli
 
 import (
+	"fmt"
+	"os"
+
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/bootstrap"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/clean"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/commitlint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/evals"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
@@ -12,8 +16,10 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/install"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/list"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/packaging"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/pruneusermcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/uninstall"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/validate"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp/ide"
 )
 
 func generateRunner(flags.Environment) runner {
@@ -48,6 +54,16 @@ func uninstallRunner(env flags.Environment) runner {
 	cmd := uninstall.New(env)
 	return runner{command: cmd, run: func(svc bootstrap.Services, _ []string) error {
 		return cmd.Run(svc.Targets)
+	}}
+}
+
+func pruneUserMCPRunner(env flags.Environment) runner {
+	cmd := pruneusermcp.New(env, ide.ExecClaude{})
+	return runner{command: cmd, run: func(_ bootstrap.Services, args []string) error {
+		if len(args) > 0 {
+			return fmt.Errorf("%w: prune-user-mcp takes no arguments", command.ErrUsage)
+		}
+		return cmd.Run(os.Stdout)
 	}}
 }
 

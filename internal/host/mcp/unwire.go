@@ -51,6 +51,10 @@ func removeManagedServers(repoDir string) func(map[string]json.RawMessage) bool 
 				changed = true
 			}
 		}
+		if raw, present := servers[TrackerName]; present && isOwnTracker(raw) {
+			delete(servers, TrackerName)
+			changed = true
+		}
 		return changed
 	}
 }

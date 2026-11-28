@@ -79,6 +79,13 @@ func installEntries() []entry {
 			},
 		},
 		{
+			name:  "prune-user-mcp",
+			build: pruneUserMCPRunner,
+			terms: []command.Term{
+				command.Opt("apply"), command.Opt("dry-run"), command.Opt("keep"),
+			},
+		},
+		{
 			name:  "package",
 			build: packageRunner,
 			terms: []command.Term{command.Opt("root"), command.Opt("out")},

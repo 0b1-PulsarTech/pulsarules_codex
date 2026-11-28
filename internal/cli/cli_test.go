@@ -288,3 +288,12 @@ func gitIn(t *testing.T, dir string, args ...string) {
 		t.Fatalf("git %v: %v\n%s", args, err, out)
 	}
 }
+
+func TestPruneUserMCPRunner_StrayArgIsUsageError(t *testing.T) {
+	t.Parallel()
+
+	run := pruneUserMCPRunner(flags.Environment{}).run
+	if err := run(bootstrap.Services{}, []string{"extra"}); !errors.Is(err, command.ErrUsage) {
+		t.Fatalf("run() error = %v, want a usage error", err)
+	}
+}

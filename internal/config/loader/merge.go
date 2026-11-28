@@ -27,6 +27,7 @@ func (stack layers) merge() (*projectfile.File, error) {
 		Preset:           cmp.Or(private.Preset, base.Preset),
 		Layout:           cmp.Or(private.Layout, base.Layout),
 		Policy:           mergePolicy(base.Policy, private.Policy),
+		MCP:              projectfile.MCPEntry{Tracker: base.MCP.Tracker || private.MCP.Tracker},
 		IncludeGenerated: cmp.Or(private.IncludeGenerated, base.IncludeGenerated),
 		SkipDirs:         ordered.Dedupe(slices.Concat(base.SkipDirs, private.SkipDirs)),
 		Tests:            ordered.Dedupe(slices.Concat(base.Tests, private.Tests)),

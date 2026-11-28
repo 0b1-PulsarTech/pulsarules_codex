@@ -101,3 +101,9 @@ func printProfiles(out io.Writer, profiles []knowledge.Profile) {
 		)
 	}
 }
+
+func trackerMCP(cfg installConfig) bool {
+	// A broken project file already warns once from the layout step.
+	file := projectFile(cfg, io.Discard)
+	return file != nil && file.MCP.Tracker
+}

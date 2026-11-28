@@ -103,10 +103,12 @@ func newTargetContext(
 	shared.Global = cfg.global
 	shared.ClaudeDir = cfg.claudeDir
 	shared.UserClaudeDir = cfg.userClaudeDir
+	shared.UserClaudeJSON = cfg.userClaudeJSON
 	shared.CodexDir = cfg.codexDir
 	shared.IDs = ids
 	shared.RouterFilter = routerFilter
 	shared.NoMCP = cmd.noMCP
+	shared.TrackerMCP = trackerMCP(cfg)
 	shared.NoHooks = cmd.noHooks
 	shared.SettingsFile = cfg.settingsFile
 	shared.Languages = languages
@@ -114,13 +116,14 @@ func newTargetContext(
 }
 
 type installConfig struct {
-	absBase       string
-	claudeDir     string
-	userClaudeDir string
-	codexDir      string
-	global        bool
-	settingsFile  string
-	gitHooks      []string
+	absBase        string
+	claudeDir      string
+	userClaudeDir  string
+	userClaudeJSON string
+	codexDir       string
+	global         bool
+	settingsFile   string
+	gitHooks       []string
 }
 
 func resolveInstallConfig(cmd *Command) (installConfig, error) {
@@ -132,6 +135,10 @@ func resolveInstallConfig(cmd *Command) (installConfig, error) {
 	userClaudeDir, err := flags.UserClaudeDir(scope)
 	if err != nil {
 		return installConfig{}, fmt.Errorf("claude dir: %w", err)
+	}
+	userClaudeJSON, err := flags.UserClaudeJSON(scope)
+	if err != nil {
+		return installConfig{}, fmt.Errorf("claude json: %w", err)
 	}
 	var claudeDir, codexDir string
 	if cmd.global {
@@ -149,12 +156,13 @@ func resolveInstallConfig(cmd *Command) (installConfig, error) {
 		return installConfig{}, err
 	}
 	return installConfig{
-		absBase:       absBase,
-		claudeDir:     claudeDir,
-		userClaudeDir: userClaudeDir,
-		codexDir:      codexDir,
-		global:        cmd.global,
-		settingsFile:  hooksScope.File(),
-		gitHooks:      gitHooks,
+		absBase:        absBase,
+		claudeDir:      claudeDir,
+		userClaudeDir:  userClaudeDir,
+		userClaudeJSON: userClaudeJSON,
+		codexDir:       codexDir,
+		global:         cmd.global,
+		settingsFile:   hooksScope.File(),
+		gitHooks:       gitHooks,
 	}, nil
 }

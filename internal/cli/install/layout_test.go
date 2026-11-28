@@ -254,3 +254,40 @@ func assertFragment(t *testing.T, what, got, want string) {
 		t.Errorf("%s = %q, want containing %q", what, got, want)
 	}
 }
+
+func TestTrackerMCP(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		content string
+		global  bool
+		want    bool
+	}{
+		{name: "no project file"},
+		{name: "opted in", content: "version: 1\nmcp:\n  tracker: true\n", want: true},
+		{name: "not opted in", content: "version: 1\npreset: strict\n"},
+		{
+			name:    "global scope ignores the file",
+			content: "version: 1\nmcp: {tracker: true}\n",
+			global:  true,
+		},
+		{name: "broken file is not an opt-in", content: "version: 1\nmcp: {other: true}\n"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			if testCase.content != "" {
+				path := filepath.Join(dir, ".pulsarules.yaml")
+				if err := os.WriteFile(path, []byte(testCase.content), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			cfg := installConfig{absBase: dir, global: testCase.global}
+			if got := trackerMCP(cfg); got != testCase.want {
+				t.Errorf("trackerMCP() = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}

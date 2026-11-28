@@ -421,3 +421,17 @@ func observeHookStyle(tb testing.TB, claudeDir string, report Report) hookStyle 
 		noted:          strings.Contains(strings.Join(report.Notes, "\n"), wantNote),
 	}
 }
+
+func TestWireTrackerMCP_WarnsOnUnsetEnvironment(t *testing.T) {
+	t.Setenv("TRACKER_URL", "")
+	t.Setenv("TRACKER_TOKEN", "")
+	ctx := newTestContext(t, t.TempDir(), []string{"go-style"})
+	ctx.TrackerMCP = true
+	var report Report
+	if err := wireTrackerMCP(ctx, &report); err != nil {
+		t.Fatalf("wireTrackerMCP: %v", err)
+	}
+	if len(report.Warnings) != 2 {
+		t.Errorf("warnings = %q, want one per unset variable", report.Warnings)
+	}
+}
