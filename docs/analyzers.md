@@ -353,6 +353,7 @@ Analyzers in the history group.
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `commit-size` | commit | `commits` | error |
+| `commit-author` | commit | `commit-author` | error |
 | `generated-in-git` | commit | `generated-in-git` | error |
 | `commit-order` | history | `commits` | info |
 | `history-leak` | history | `history-leak` | error |
@@ -364,6 +365,7 @@ Analyzers in the history group.
 | `commit-size` | `generated` | `*.pb.go`, `*_gen.go`, `*.sql.go`, `*.g.dart` and similar, at any depth; a configured list adds to these |
 | `commit-size` | `exempt` | `go.sum`, `*.lock`, `package-lock.json`, `pubspec.lock`, at any depth; a configured list adds to these |
 | `commit-size` | `allow_mixed_generated` | false |
+| `commit-author` | `expected_email` | none; idle until set, read only from the user and private config layers |
 | `generated-in-git` | `generated_in_git` | true; `policy.generated_code: ci` sets it to false, which turns the analyzer on |
 | `generated-in-git` | `allow` | none; globs of staged or committed paths to accept |
 | `generated-in-git` | `generated` | `*.pb.go`, `*_gen.go`, `*.sql.go`, `*.g.dart` and similar, at any depth (the `commit-size` list); a configured list adds to these |
@@ -432,6 +434,17 @@ Analyzers in the history group.
   subject is never printed, nor is the actual one: the finding names no value. The commits a
   shallow clone cuts off are not roots; when no true root is visible in a shallow clone an info
   finding says so. An unreadable repository is an error finding.
+- `commit-author`: the author email of a commit must equal `expected_email`, compared
+  case-insensitively; idle while it is unset. At commit time it judges the identity git would use
+  (`git var GIT_AUTHOR_IDENT` and `GIT_COMMITTER_IDENT`, the email part only) while the index holds
+  staged changes or the commit-msg hook is running, so an empty commit is judged too; in
+  `--scope history` with a `--range` it judges the author and the committer of every commit of the
+  range, and with nothing staged and no range it is silent.
+  A merge in progress is not judged, and an unreadable identity stays silent at commit time. The
+  value is read only from the user config and the private file in the git common dir; neither a
+  tracked `.pulsarules.yaml` nor a `--config` file inside the work tree may set it, `enabled`,
+  `severity` or an override for this id. A wrongly typed value is a config error, and the configured
+  email is never printed, nor is the actual one.
 
 ### Tooling analyzers
 

@@ -15,3 +15,6 @@ func (repo *goldenRepo) RangeNote(string) string { return "" }
 func (repo *goldenRepo) RootSubjects() ([]string, error) { return nil, nil }
 
 func (repo *goldenRepo) IsShallow() (bool, error) { return false, nil }
+
+func (repo *goldenRepo) AuthorEmail() (string, error)    { return "", nil }
+func (repo *goldenRepo) CommitterEmail() (string, error) { return "", nil }

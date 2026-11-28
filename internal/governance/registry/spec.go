@@ -31,17 +31,6 @@ type Repository interface {
 	HistoryReader
 }
 
-type HistoryReader interface {
-	RangeMessages(rng string) ([]vcs.Message, error)
-	AddedBlobs(rng string) ([]vcs.AddedBlob, error)
-	StreamBlobs(
-		oids []string, maxBytes int, visit func(oid string, content []byte),
-	) (vcs.Skipped, error)
-	RangeNote(rng string) string
-	RootSubjects() ([]string, error)
-	IsShallow() (bool, error)
-}
-
 type Deps struct {
 	Index   *knowledge.Index
 	Repo    Repository
