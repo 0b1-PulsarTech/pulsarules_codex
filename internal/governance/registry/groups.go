@@ -5,6 +5,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/nolint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitorder"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitsize"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/generatedingit"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/assertionposition"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddenimport"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
@@ -15,6 +16,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/typecollision"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/repo/agentfiles"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/repo/foreignsource"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/migrationdml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/grpccode"
 )
@@ -26,6 +28,9 @@ func historySpecs() []entry {
 		}),
 		viaDeps(commitorder.Describe(), GateHistory, func(deps Deps) pass.Analyzer {
 			return commitorder.NewAnalyzer(deps.Repo, deps.History)
+		}),
+		viaDeps(generatedingit.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
+			return generatedingit.NewAnalyzer(deps.Repo, deps.History)
 		}),
 	}
 }
@@ -49,6 +54,9 @@ func repoSpecs() []entry {
 	return []entry{
 		viaDeps(agentfiles.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
 			return agentfiles.NewAnalyzer(deps.Repo)
+		}),
+		viaDeps(foreignsource.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
+			return foreignsource.NewAnalyzer(deps.Repo)
 		}),
 	}
 }

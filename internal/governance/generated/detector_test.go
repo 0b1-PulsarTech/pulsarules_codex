@@ -246,3 +246,21 @@ func TestDetector_SplitKeepsAFindingWithNoFile(t *testing.T) {
 		)
 	}
 }
+
+func TestDetector_MarkSeparatesHeaderFromAtlasDir(t *testing.T) {
+	t.Parallel()
+
+	provider := source.NewFSProvider(fixtureFS(), "", source.SkipSet{})
+	files := []pass.FileChange{
+		{Path: "gen.go"}, {Path: "hand.go"}, {Path: "db/migrations/20260101_init.sql"},
+	}
+	NewDetector(provider).Mark(files)
+	want := []pass.FileChange{
+		{Path: "gen.go", Generated: true, GeneratedHeader: true},
+		{Path: "hand.go"},
+		{Path: "db/migrations/20260101_init.sql", Generated: true},
+	}
+	if !reflect.DeepEqual(files, want) {
+		t.Fatalf("Mark() = %+v, want %+v", files, want)
+	}
+}

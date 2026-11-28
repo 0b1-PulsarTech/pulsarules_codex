@@ -91,8 +91,8 @@ Applies to: every commit in every project.
     branch); the commits it brings in were judged when they were made.
 17. Generated code lands in its own commit. `commit-size` flags a commit that mixes generated and
     hand-written files (switched off by param `allow_mixed_generated`). A repository that regenerates in CI instead
-    states so in its per-repository settings (analyzer param `generated_in_git: false`), and then
-    no commit may carry a generated file.
+    states so with `policy.generated_code: ci`, and then `generated-in-git` flags any commit that
+    carries a generated file.
 18. Automation and agent files land last: a commit that touches CI workflows, agent settings or
     instruction files (`commit-order`, param `automation`) is not followed by a commit that changes
     other paths. It is an info finding of `--scope history`, run before a rewrite or a publish.

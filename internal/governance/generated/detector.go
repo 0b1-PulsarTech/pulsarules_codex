@@ -13,34 +13,47 @@ import (
 type Detector struct {
 	provider  source.Provider
 	atlasDirs map[string]bool
-	known     map[string]bool
+	known     map[string]marking
 }
 
 func NewDetector(provider source.Provider) *Detector {
 	return &Detector{
 		provider:  provider,
 		atlasDirs: map[string]bool{},
-		known:     map[string]bool{},
+		known:     map[string]marking{},
 	}
 }
 
-func (detector *Detector) isGenerated(path string) bool {
-	if marked, ok := detector.known[path]; ok {
-		return marked
+type marking struct {
+	isGenerated bool
+	hasHeader   bool
+}
+
+func (detector *Detector) judge(path string) marking {
+	if known, ok := detector.known[path]; ok {
+		return known
 	}
-	marked := detector.inAtlasDir(path)
-	if !marked && detector.provider != nil {
+	var got marking
+	// An Atlas directory file is marked without a read; it is never header-marked.
+	if got.isGenerated = detector.inAtlasDir(path); !got.isGenerated && detector.provider != nil {
 		if src, found := detector.provider.Read(path); found {
-			marked = lexer.IsGeneratedSource(src)
+			got.hasHeader = lexer.IsGeneratedSource(src)
+			got.isGenerated = got.hasHeader
 		}
 	}
-	detector.known[path] = marked
-	return marked
+	detector.known[path] = got
+	return got
+}
+
+func (detector *Detector) isGenerated(path string) bool {
+	return detector.judge(path).isGenerated
 }
 
 func (detector *Detector) Mark(files []pass.FileChange) {
 	for idx := range files {
-		files[idx].Generated = detector.isGenerated(files[idx].Path)
+		got := detector.judge(files[idx].Path)
+		files[idx].Generated = got.isGenerated
+		files[idx].GeneratedHeader = got.hasHeader
 	}
 }
 

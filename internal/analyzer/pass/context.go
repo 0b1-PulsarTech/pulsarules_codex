@@ -14,11 +14,13 @@ import (
 )
 
 type FileChange struct {
-	Path      string
-	Extension string
-	IsTest    bool
-	Generated bool
-	Staged    bool
+	Path            string
+	Extension       string
+	IsTest          bool
+	Generated       bool
+	GeneratedHeader bool
+	Staged          bool
+	Deleted         bool
 }
 
 type Rename struct {

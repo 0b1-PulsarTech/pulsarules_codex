@@ -91,6 +91,8 @@ Params, in the order each analyzer declares them:
 | `branch-name` | `extra_types` | none |
 | `agent-tooling-files` | `paths` | none; extra globs counted as AI tooling |
 | `agent-tooling-files` | `allow` | none; globs of tracked paths to accept |
+| `foreign-source` | `forbidden_languages` | none; the analyzer is idle until a language is listed |
+| `foreign-source` | `allow` | none; globs of tracked paths to accept |
 | `golangci-lint` | `config_path` | golangci-lint's own lookup |
 | `complexity` | `max_complexity` | 15 |
 | `complexity` | `max_func_lines` | 80 |
@@ -308,6 +310,14 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
   named like one), or named `CLAUDE.md`, `AGENTS.md`, `.mcp.json` or `opencode.json`, in any case. It lists the git index, so the default
   skip dirs do not hide `.claude/`, and `AGENTS.md.tmpl` does not match. `allow` globs accept a
   path and are case-sensitive, although detection is not; `paths` globs add more (for example `.github/copilot-instructions.md`, `GEMINI.md`). It reports every tracked match, not only the staged ones.
+  The `agent-tooling-files/gitignore` sub-id (warning, same `allow` globs matched on the `.gitignore` path) flags a tracked
+  `.gitignore` at any depth with a line one of whose path segments (after stripping `/`, `**` and `*`) is one of the
+  agent names above, in any case, so `.claude/settings.local.json` and `.claude*` count; those belong in
+  `.git/info/exclude`. `pulsarules install` writes every one of them there except `CLAUDE.md`. `.pulsarules*` files are
+  meant to be committed and are not checked.
+- `foreign-source`: a tracked file whose language is listed under `forbidden_languages` (names from the language table,
+  such as `python` or `javascript`, in any case; an unknown name is a config error). Idle until the list is set, and the list carries
+  no default. It lists the git index and maps each file by extension, case-insensitively. `allow` globs accept a path.
 
 ## Architecture and delegation
 
@@ -330,6 +340,7 @@ Analyzers in the history group.
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `commit-size` | commit | `commits` | error |
+| `generated-in-git` | commit | `generated-in-git` | error |
 | `commit-order` | history | `commits` | info |
 
 | ID | Param | Default |
@@ -338,10 +349,20 @@ Analyzers in the history group.
 | `commit-size` | `generated` | `*.pb.go`, `*_gen.go`, `*.sql.go`, `*.g.dart` and similar, at any depth; a configured list adds to these |
 | `commit-size` | `exempt` | `go.sum`, `*.lock`, `package-lock.json`, `pubspec.lock`, at any depth; a configured list adds to these |
 | `commit-size` | `allow_mixed_generated` | false |
-| `commit-size` | `generated_in_git` | true |
+| `generated-in-git` | `generated_in_git` | true; `policy.generated_code: ci` sets it to false, which turns the analyzer on |
+| `generated-in-git` | `allow` | none; globs of staged or committed paths to accept |
+| `generated-in-git` | `generated` | `*.pb.go`, `*_gen.go`, `*.sql.go`, `*.g.dart` and similar, at any depth (the `commit-size` list); a configured list adds to these |
 | `commit-order` | `automation` | `.github/workflows/**`, and at any depth `.claude/**`, `.codex/**`, `.opencode/**`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `opencode.json` |
 | `commit-order` | `range` | `@{upstream}..HEAD` |
 
+- `generated-in-git`: idle while `generated_in_git` is true (the default). Under `policy.generated_code: ci` it is false,
+  and one error names the staged files that carry a generated header or match a `generated` glob, because CI produces
+  them. A staged deletion (`git rm`, `git rm --cached`) is never judged, so a repository can commit the switch to CI.
+  Atlas migration directories are not judged: versioned migrations are source and are committed. With `--range`
+  (history scope) it judges each commit in the range instead, reading the header from the commit's own blob, and a
+  commit with no added lines in a file does not count that file. The finding carries no file, since a generated file's
+  own findings are suppressed. `allow` globs accept a path. A merge in progress is not judged at commit time. Under
+  `ci`, `commit-size` still excludes generated files from its size count but reports neither them nor mixing.
 - `commit-size`: counts the lines a commit adds, from `git diff --cached --numstat`, so it judges
   the staged change. With `--range` (history scope) it judges each commit in the range instead. A
   file in `exempt` counts nothing; a file in `generated`, or one the pipeline detects as
@@ -353,8 +374,8 @@ Analyzers in the history group.
   (`allow_mixed_generated: true` allows it). A merge commit carries no files of its own, so lines
   added by a conflict resolution are not counted. A merge in progress is not judged at commit
   time, because its staged diff is the whole branch: merges are not judged at commit time; their
-  commits were. `generated_in_git: false` is for a repository that
-  regenerates in CI: any generated file in a commit is then an error. Binary files count no
+  commits were. Generated files are only counted apart: whether a
+  repository may commit them at all is `generated-in-git`. Binary files count no
   lines. Findings carry no file, so generated-file suppression never hides them. Silent when the
   staged diff cannot be read; an unreadable `--range` is an error finding naming the range and
   the git error. A malformed glob is a `config` finding.
@@ -432,6 +453,7 @@ Analyzers in the repo group.
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `agent-tooling-files` | commit | `agent-tooling-files` | error |
+| `foreign-source` | commit | `foreign-source` | error |
 
 ### Layout analyzers
 

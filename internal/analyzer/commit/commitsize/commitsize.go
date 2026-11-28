@@ -2,7 +2,6 @@ package commitsize
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -118,14 +117,6 @@ func (analyzer *Analyzer) judge(each unit, got tally, cfg settings) []finding.Fi
 	}
 	if len(got.generatedFiles) == 0 {
 		return findings
-	}
-	if !cfg.isCommitted {
-		return append(findings, analyzer.reporter.NewWithSuggestion(
-			fmt.Sprintf(
-				"%s stages generated files: %s", each.label, strings.Join(got.generatedFiles, ", "),
-			),
-			"regenerate them in CI instead of committing them",
-		))
 	}
 	if !cfg.isMixedOK && len(got.handFiles) > 0 {
 		findings = append(findings, analyzer.reporter.NewWithSuggestion(

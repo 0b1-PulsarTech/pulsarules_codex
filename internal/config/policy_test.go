@@ -47,6 +47,7 @@ func TestApplyPolicy(t *testing.T) {
 		name       string
 		policy     Policy
 		wantParams map[string]any
+		wantInGit  bool
 	}{
 		{name: "unset policy sets nothing"},
 		{
@@ -56,12 +57,13 @@ func TestApplyPolicy(t *testing.T) {
 		{
 			name:       "own-commit forbids mixing, so allow_mixed_generated is false",
 			policy:     Policy{GeneratedCode: "own-commit"},
-			wantParams: map[string]any{"allow_mixed_generated": false, "generated_in_git": true},
+			wantParams: map[string]any{"allow_mixed_generated": false},
+			wantInGit:  true,
 		},
 		{
-			name:       "ci flags generated files in a commit and never allows mixing",
+			name:       "ci leaves generated files to generated-in-git, so commit-size ignores mixing",
 			policy:     Policy{GeneratedCode: "ci"},
-			wantParams: map[string]any{"allow_mixed_generated": false, "generated_in_git": false},
+			wantParams: map[string]any{"allow_mixed_generated": true},
 		},
 	}
 	for _, testCase := range testCases {
@@ -77,7 +79,16 @@ func TestApplyPolicy(t *testing.T) {
 				if listed {
 					t.Fatalf("commit-size entry = %+v, want none", got)
 				}
+				if _, isGenListed := cfg.Analyzers["generated-in-git"]; isGenListed {
+					t.Fatalf("generated-in-git is listed, want no entry")
+				}
 				return
+			}
+			if value := cfg.Analyzers["generated-in-git"].Params["generated_in_git"]; value != testCase.wantInGit {
+				t.Errorf("generated-in-git param = %v, want %v", value, testCase.wantInGit)
+			}
+			if value, isSet := got.Params["generated_in_git"]; isSet {
+				t.Errorf("commit-size generated_in_git = %v, want it unset", value)
 			}
 			for key, want := range testCase.wantParams {
 				if value := got.Params[key]; value != want {
@@ -103,7 +114,7 @@ func TestApplyPolicy_UnregisteredAnalyzer(t *testing.T) {
 		t.Fatalf("commit-size is off after ApplyPolicy, want the analyzer left running")
 	}
 	params := pass.ParamSet(analysis.Analyzers["commit-size"].Params)
-	if got := params.Bool("generated_in_git", true); got {
-		t.Fatalf("generated_in_git = %v, want false", got)
+	if got := params.Bool("allow_mixed_generated", false); !got {
+		t.Fatalf("allow_mixed_generated = %v, want true", got)
 	}
 }

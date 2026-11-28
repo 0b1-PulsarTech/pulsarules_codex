@@ -116,6 +116,8 @@ multi-language variants.
 | Rule                                         | Topic                                                       |
 |----------------------------------------------|-------------------------------------------------------------|
 | [agent-tooling-files.md](process/agent-tooling-files.md) | AI tooling files are never committed                  |
+| [foreign-source.md](process/foreign-source.md) | Forbidden languages are not tracked                   |
+| [generated-in-git.md](process/generated-in-git.md) | CI-generated code is never staged                  |
 | [code-smells.md](process/code-smells.md)     | Smell catalog + Go-linter remedies                          |
 | [commits.md](process/commits.md)             | Emoji-prefixed Conventional Commits                         |
 | [testing.md](process/testing.md)             | Colocated table-driven tests; real-DB integration tests     |

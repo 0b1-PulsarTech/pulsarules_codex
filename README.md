@@ -233,10 +233,10 @@ delegated:                  # see Delegated commands
   of the same name, plus the `strict` profile when `preset: strict`, if those profiles exist.
 - `policy` records how a repository departs from the commit and release defaults. Only
   `generated_code` changes an analyzer today: `own-commit` keeps flagging a commit that mixes
-  generated and hand-written code, `ci` expects CI to regenerate and flags generated files in a
-  commit (it sets the `commit-size` params `allow_mixed_generated`, false for both values because
-  `true` would allow mixing, and `generated_in_git`, read by that analyzer once it exists in the
-  build). The other
+  generated and hand-written code (`commit-size`, `allow_mixed_generated` false), `ci` expects CI to
+  regenerate, so `generated-in-git` flags any staged or ranged generated file (a generated header or a
+  `generated` glob; Atlas migrations are source and are not judged) and `commit-size` stops reporting
+  mixing. The other
   two keys are validated and stored, and inform the commits and git-history skills; nothing
   enforces them. `commit_gate`: `every-commit` means each commit builds and passes tests,
   `final-tree` means only the final tree has to. `tag_move`: `never` means a consumed tag never
