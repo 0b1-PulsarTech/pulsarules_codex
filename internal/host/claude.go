@@ -8,8 +8,10 @@ import (
 	"path/filepath"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agentfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 )
 
 type claudeTarget struct{}
@@ -32,6 +34,11 @@ func (claudeTarget) Install(ctx Context) (Report, error) {
 	}
 	workflowDest := filepath.Join(claudeDir, "workflows")
 	if err := installWorkflows(ctx, workflowDest, &report); err != nil {
+		return report, err
+	}
+	if err := installSubagents(
+		ctx, subagent.HostClaude, agentfile.Dir(claudeDir), &report,
+	); err != nil {
 		return report, err
 	}
 	if !ctx.NoMCP {
@@ -68,13 +75,12 @@ func (claudeTarget) Uninstall(ctx UninstallContext) (Report, error) {
 	var report Report
 	claudeDir := cmp.Or(ctx.ClaudeDir, filepath.Join(ctx.Base, claude.RootDir))
 	if !ctx.KeepSkills {
-		if err := removeSkills(
-			filepath.Join(claudeDir, claude.SkillsSubdir),
-			&report,
+		// Every remover runs: each one is idempotent and a later one is no less owed.
+		if err := errors.Join(
+			removeSkills(filepath.Join(claudeDir, claude.SkillsSubdir), &report),
+			removeWorkflows(filepath.Join(claudeDir, "workflows"), &report),
+			agentfile.Remove(ctx.Index, agentfile.Dir(claudeDir), &report),
 		); err != nil {
-			return report, err
-		}
-		if err := removeWorkflows(filepath.Join(claudeDir, "workflows"), &report); err != nil {
 			return report, err
 		}
 	}

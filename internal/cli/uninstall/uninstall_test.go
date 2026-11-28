@@ -41,7 +41,7 @@ func TestRun_RoundTrip(t *testing.T) {
 	}
 
 	uninstallOpts := &Command{project: projectDir}
-	if err := uninstallOpts.Run(wired.targets); err != nil {
+	if err := uninstallOpts.Run(wired.index, wired.targets); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, statErr := os.Stat(skillDoc); !errors.Is(statErr, fs.ErrNotExist) {
@@ -53,7 +53,7 @@ func TestRun_RoundTrip(t *testing.T) {
 
 	t.Run("idempotent: second uninstall is not an error", func(t *testing.T) {
 		t.Parallel()
-		if err := uninstallOpts.Run(wired.targets); err != nil {
+		if err := uninstallOpts.Run(wired.index, wired.targets); err != nil {
 			t.Fatalf("second Run: %v", err)
 		}
 	})
@@ -71,7 +71,7 @@ func TestRun_KeepSkills(t *testing.T) {
 	}
 
 	uninstallOpts := &Command{project: projectDir, keepSkills: true}
-	if err := uninstallOpts.Run(wired.targets); err != nil {
+	if err := uninstallOpts.Run(wired.index, wired.targets); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 
@@ -108,7 +108,7 @@ func TestRun_RemovesLanguageConfig(t *testing.T) {
 	}
 
 	uninstallOpts := &Command{project: projectDir}
-	if err := uninstallOpts.Run(wired.targets); err != nil {
+	if err := uninstallOpts.Run(wired.index, wired.targets); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, statErr := os.Stat(configPath); !errors.Is(statErr, fs.ErrNotExist) {
@@ -121,7 +121,7 @@ func TestRun_Idempotent(t *testing.T) {
 
 	wired := testWiring(t)
 	opts := &Command{project: t.TempDir()}
-	if err := opts.Run(wired.targets); err != nil {
+	if err := opts.Run(wired.index, wired.targets); err != nil {
 		t.Fatalf("Run on untouched project: %v", err)
 	}
 }
@@ -155,7 +155,7 @@ func TestRun_DetectsBothTargetsWhenNoneGiven(t *testing.T) {
 	}
 
 	uninstallOpts := &Command{project: projectDir}
-	if err := uninstallOpts.Run(wired.targets); err != nil {
+	if err := uninstallOpts.Run(wired.index, wired.targets); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	for _, path := range []string{claudeSkill, opencodeConfig} {
@@ -189,7 +189,7 @@ func TestRun_UnwiresLocalHooksScopeByDefault(t *testing.T) {
 	}
 
 	uninstallOpts := &Command{project: projectDir}
-	if err := uninstallOpts.Run(wired.targets); err != nil {
+	if err := uninstallOpts.Run(wired.index, wired.targets); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	if _, statErr := os.Stat(localSettings); !errors.Is(statErr, fs.ErrNotExist) {
@@ -214,7 +214,7 @@ func TestRun_ReturnsErrorOnGitHookFailure(t *testing.T) {
 	}
 
 	opts := &Command{project: projectDir}
-	if err := opts.Run(wired.targets); err == nil {
+	if err := opts.Run(wired.index, wired.targets); err == nil {
 		t.Fatal("expected a non-nil error when git hook removal fails")
 	}
 }
@@ -238,7 +238,7 @@ func TestRun_TargetErrorNotDoubled(t *testing.T) {
 	}
 
 	uninstallOpts := &Command{project: projectDir}
-	err := uninstallOpts.Run(wired.targets)
+	err := uninstallOpts.Run(wired.index, wired.targets)
 	if err == nil {
 		t.Fatal("expected an error when settings.json cannot be read")
 	}
@@ -371,13 +371,15 @@ func TestUninstallContext_SettingsFiles(t *testing.T) {
 	t.Parallel()
 
 	opts := &Command{project: t.TempDir(), hooksScope: "local"}
-	ctx, err := uninstallContext(opts)
-	if err != nil || !slices.Equal(ctx.SettingsFiles, []string{"settings.local.json"}) {
+	index := testWiring(t).index
+	ctx, err := uninstallContext(opts, index)
+	if err != nil || ctx.Index != index ||
+		!slices.Equal(ctx.SettingsFiles, []string{"settings.local.json"}) {
 		t.Fatalf("uninstallContext = %v, %v, want the local file", ctx.SettingsFiles, err)
 	}
 
 	opts.hooksScope = "bogus"
-	_, err = uninstallContext(opts)
+	_, err = uninstallContext(opts, index)
 	const want = `settings files: invalid --hooks-scope "bogus" (want project|local)`
 	if err == nil || err.Error() != want {
 		t.Errorf("err = %v, want %q", err, want)
@@ -435,7 +437,7 @@ func TestRun_GlobalLeavesGitAndLanguageConfigAlone(t *testing.T) {
 
 	cmd := New(flags.Environment{Home: home})
 	cmd.global = true
-	if err := cmd.Run(wired.targets); err != nil {
+	if err := cmd.Run(wired.index, wired.targets); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	for _, kept := range []string{languageConfig, foreignHook} {

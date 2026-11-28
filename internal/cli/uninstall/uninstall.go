@@ -10,10 +10,11 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
-func (cmd *Command) Run(targets *host.Registry) error {
-	if err := cmd.uninstall(targets); err != nil {
+func (cmd *Command) Run(index *knowledge.Index, targets *host.Registry) error {
+	if err := cmd.uninstall(index, targets); err != nil {
 		return fmt.Errorf("uninstall: %w", err)
 	}
 	return nil
@@ -21,8 +22,8 @@ func (cmd *Command) Run(targets *host.Registry) error {
 
 func (cmd *Command) ProjectDir() string { return cmd.project }
 
-func (cmd *Command) uninstall(registry *host.Registry) error {
-	ctx, err := uninstallContext(cmd)
+func (cmd *Command) uninstall(index *knowledge.Index, registry *host.Registry) error {
+	ctx, err := uninstallContext(cmd, index)
 	if err != nil {
 		return err
 	}
@@ -68,7 +69,7 @@ func uninstallProjectWide(absBase string) []error {
 	return errs
 }
 
-func uninstallContext(cmd *Command) (host.UninstallContext, error) {
+func uninstallContext(cmd *Command, index *knowledge.Index) (host.UninstallContext, error) {
 	scope := flags.Scope{Global: cmd.global, Project: cmd.project}.WithEnv(cmd.env)
 	absBase, err := flags.BaseDir(scope)
 	if err != nil {
@@ -88,6 +89,7 @@ func uninstallContext(cmd *Command) (host.UninstallContext, error) {
 		return host.UninstallContext{}, fmt.Errorf("settings files: %w", err)
 	}
 	return host.UninstallContext{
+		Index:         index,
 		Base:          absBase,
 		Global:        cmd.global,
 		ClaudeDir:     claudeDir,

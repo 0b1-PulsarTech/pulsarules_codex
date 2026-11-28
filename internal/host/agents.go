@@ -26,6 +26,7 @@ func (agentsTarget) Install(ctx Context) (Report, error) {
 	if err := writeAgents(ctx, &report); err != nil {
 		return report, err
 	}
+	noteSubagentsUnsupported(ctx, "agents", &report)
 	return report, nil
 }
 

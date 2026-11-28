@@ -43,6 +43,6 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		&cmd.keepSkills,
 		"keep-skills",
 		false,
-		"keep the rendered skill/workflow docs; the hook wiring is still removed",
+		"keep the rendered skill/workflow docs and subagent files; the hook wiring is still removed",
 	)
 }

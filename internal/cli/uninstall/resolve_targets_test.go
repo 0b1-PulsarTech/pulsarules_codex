@@ -47,7 +47,7 @@ func TestRun_UnknownTargetRemovesNothing(t *testing.T) {
 			if err := fs.Parse(args[1:]); err != nil {
 				t.Fatalf("Parse: %v", err)
 			}
-			err := opts.Run(wired.targets)
+			err := opts.Run(wired.index, wired.targets)
 			want := fmt.Sprintf(
 				"invalid --target %q (want agents|claude|codex|cursor|opencode)",
 				testCase.bad,

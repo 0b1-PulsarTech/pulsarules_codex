@@ -8,9 +8,11 @@ import (
 	"path/filepath"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agentfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 )
 
 type codexTarget struct{}
@@ -54,6 +56,11 @@ func (codexTarget) Install(ctx Context) (Report, error) {
 		}
 	}
 	if err := writeAgentsIn(ctx, agentsDir, &report); err != nil {
+		return report, err
+	}
+	if err := installSubagents(
+		ctx, subagent.HostCodex, agentfile.Dir(codexDir), &report,
+	); err != nil {
 		return report, err
 	}
 	if err := retireLegacyCodex(codexDir, &report); err != nil {
@@ -134,10 +141,12 @@ func (codexTarget) Uninstall(ctx UninstallContext) (Report, error) {
 	var report Report
 	codexDir, skills, agentsDir := codexPaths(codexScope{ctx.Base, ctx.CodexDir, ctx.Global})
 	if !ctx.KeepSkills {
-		if err := removeSkills(skills, &report); err != nil {
-			return report, err
-		}
-		if err := removeAgents(agentsDir, &report); err != nil {
+		// Every remover runs: each one is idempotent and a later one is no less owed.
+		if err := errors.Join(
+			removeSkills(skills, &report),
+			removeAgents(agentsDir, &report),
+			agentfile.Remove(ctx.Index, agentfile.Dir(codexDir), &report),
+		); err != nil {
 			return report, err
 		}
 	}
@@ -161,20 +170,4 @@ func (codexTarget) Uninstall(ctx UninstallContext) (Report, error) {
 		}
 	}
 	return report, nil
-}
-
-func unwireCodexMCP(codexDir string, report *Report) error {
-	changed, err := codex.RemoveMCP(codexDir)
-	config := filepath.Join(codexDir, codex.ConfigFile)
-	switch {
-	case errors.Is(err, codex.ErrUnterminatedBlock):
-		report.Warn("%v; left %s alone", err, config)
-	case errors.Is(err, codex.ErrSymlink):
-		report.Warn("%v; left it alone. Remove our managed block from the file it points to", err)
-	case err != nil:
-		return fmt.Errorf("remove mcp: %w", err)
-	case changed:
-		report.Note("unwired MCP servers from %s", config)
-	}
-	return nil
 }

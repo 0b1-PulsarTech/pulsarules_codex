@@ -24,7 +24,7 @@ func TestRun_ProjectNeverTouchesTheUserDirs(t *testing.T) {
 
 	cmd := New(flags.Environment{Home: home, ConfigDir: configDir})
 	cmd.project = projectDir
-	if err := cmd.Run(wired.targets); err != nil {
+	if err := cmd.Run(wired.index, wired.targets); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 
@@ -66,7 +66,7 @@ func TestRun_RemovesGitExcludeBlock(t *testing.T) {
 		t.Fatalf("install wrote no exclude block:\n%s", raw)
 	}
 
-	if err := (&Command{project: projectDir}).Run(wired.targets); err != nil {
+	if err := (&Command{project: projectDir}).Run(wired.index, wired.targets); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	raw, err := os.ReadFile(exclude)

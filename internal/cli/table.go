@@ -56,6 +56,8 @@ func installEntries() []entry {
 				command.Req("all", "skills", "router-only"),
 				command.Opt("no-hooks"),
 				command.Opt("no-mcp"),
+				command.Opt("subagents"),
+				command.Opt("no-subagents"),
 				command.Opt("print-hooks"),
 				command.Opt("hooks-scope"),
 				command.Opt("layout"),
