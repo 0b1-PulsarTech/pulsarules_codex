@@ -43,6 +43,15 @@ func (sess *Session) stagedRenames() []pass.Rename {
 	const renameProbeScore = 1
 	// Low so a partial rename still reaches move-purity, which judges it against its own
 	// minimum instead of git's detector dropping it first.
+	// A merge stages the whole branch; its own commits were judged when they were made.
+	merging, err := sess.repo.IsMerging()
+	if err != nil {
+		sess.logger.Warn("merge state unavailable", slog.Any("error", err))
+		return nil
+	}
+	if merging {
+		return nil
+	}
 	renames, err := sess.repo.StagedRenames(renameProbeScore)
 	if err != nil {
 		sess.logger.Warn("staged renames unavailable", slog.Any("error", err))

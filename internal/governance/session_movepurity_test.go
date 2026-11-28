@@ -83,6 +83,19 @@ func noUnrelatedEditCases() []movePurityFixture {
 			wantSubstr:  "not a pure move",
 		},
 		{
+			name: "partial rename staged by a merge in progress",
+			setup: func(t *testing.T, dir string) {
+				t.Helper()
+				writeCommittedFile(t, dir, "old.go", "a\nb\nc\nd\n")
+				runGitAt(t, dir, "checkout", "-q", "-b", "topic")
+				stageRename(t, dir, "a\nb\nc\nz\n")
+				runGitAt(t, dir, "commit", "-q", "-m", ":truck: refactor: Rename old")
+				runGitAt(t, dir, "checkout", "-q", "-")
+				runGitAt(t, dir, "merge", "-q", "--no-ff", "--no-commit", "topic")
+			},
+			wantFinding: false,
+		},
+		{
 			name: "no staged renames",
 			setup: func(t *testing.T, dir string) {
 				t.Helper()
