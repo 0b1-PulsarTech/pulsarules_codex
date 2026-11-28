@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/gitexclude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitexclude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/githook"
 )
 
