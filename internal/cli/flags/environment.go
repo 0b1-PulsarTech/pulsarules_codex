@@ -9,15 +9,16 @@ import (
 )
 
 type Environment struct {
-	Home        string
-	ConfigDir   string
-	CodexHome   string
-	ProjectDir  string
-	SkillsDir   string
-	MCPConfig   string
-	LogPath     string
-	LogLevel    string
-	HookDialect string
+	Home          string
+	ConfigDir     string
+	CodexHome     string
+	ProjectDir    string
+	SkillsDir     string
+	MCPConfig     string
+	TrackerServer string
+	LogPath       string
+	LogLevel      string
+	HookDialect   string
 	// Overlays is the raw comma-separated PULSARULES_OVERLAYS value.
 	Overlays string
 	// UserConfigDir is empty when the platform has none, which means no user layer.
@@ -36,6 +37,7 @@ func ReadEnvironment() Environment {
 		ProjectDir:    os.Getenv("PULSARULES_PROJECT_DIR"),
 		SkillsDir:     os.Getenv("PULSARULES_SKILLS_DIR"),
 		MCPConfig:     os.Getenv("PULSARULES_MCP_CONFIG"),
+		TrackerServer: os.Getenv("PULSARULES_TRACKER_SERVER"),
 		LogPath:       os.Getenv("PULSARULES_LOG_PATH"),
 		LogLevel:      os.Getenv("PULSARULES_LOG_LEVEL"),
 		HookDialect:   readHookDialect(),

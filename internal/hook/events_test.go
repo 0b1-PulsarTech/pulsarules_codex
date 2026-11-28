@@ -307,3 +307,43 @@ func TestLificStop_CombinesWithGovernance(t *testing.T) {
 		}
 	}
 }
+
+func TestEmitSessionStart_CustomTrackerServer(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		servers string
+		server  string
+		want    bool
+	}{
+		{"custom name configured", `"acme-tracker":{}`, "acme-tracker", true},
+		{"default name is not the custom one", `"tracker":{}`, "acme-tracker", false},
+		{"unset server keeps the default", `"tracker":{}`, "", true},
+		{"invalid server falls back to the default", `"tracker":{}`, "a b", true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			disp, out := dispatchCapture(Deps{
+				ProjectDir: t.TempDir(), MCPConfig: trackerConfig(t, testCase.servers),
+				TrackerServer: testCase.server,
+			})
+			_ = disp.Dispatch("session-start", fmt.Appendf(nil,
+				`{"session_id":%q,"source":"startup"}`, uniqueSessionID(t)))
+			if got := strings.Contains(out.String(), "tracker start text"); got != testCase.want {
+				t.Errorf("tracker start = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestEvents_TrackerMatcherDefault(t *testing.T) {
+	t.Parallel()
+
+	for _, event := range Events() {
+		if event.Mode == ModePostTracker && event.Matcher != "mcp__tracker__.*" {
+			t.Errorf("default matcher = %q, want mcp__tracker__.*", event.Matcher)
+		}
+	}
+}

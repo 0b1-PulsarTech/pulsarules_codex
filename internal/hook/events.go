@@ -6,6 +6,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 )
 
 type handler func(
@@ -31,6 +32,8 @@ func plain(run plainRun) handler {
 		return stopOutcome{}, run(disp, session, in, host)
 	}
 }
+
+const ModePostTracker = "post-tracker"
 
 func Events() []Event {
 	return slices.Concat(sessionEvents(), toolEvents(), turnEvents())
@@ -68,8 +71,8 @@ func toolEvents() []Event {
 		},
 		{
 			Host:       "PostToolUse",
-			Matcher:    "mcp__tracker__.*",
-			Mode:       "post-tracker",
+			Matcher:    trackername.Matcher(trackername.DefaultServer),
+			Mode:       ModePostTracker,
 			ClaudeOnly: true,
 			handle:     plain((*Dispatcher).emitPostTracker),
 		},
@@ -113,7 +116,7 @@ func stopHandler(
 }
 
 func (disp *Dispatcher) trackerActive() bool {
-	return tracker.Configured(disp.mcpConfigs, disp.projectDir)
+	return tracker.Configured(disp.mcpConfigs, disp.projectDir, disp.trackerServer)
 }
 
 func (disp *Dispatcher) emitPostTracker(session *sessionTracker, in hookPayload, _ string) error {

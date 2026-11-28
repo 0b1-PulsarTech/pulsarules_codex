@@ -105,10 +105,25 @@ cannot be written the run says so and uses `.gitignore` files instead.
   `type: http`, `url: ${TRACKER_URL}/mcp`, header `Authorization: Bearer ${TRACKER_TOKEN}`: Claude Code
   expands both variables when it loads the file, so the address and the token are never written
   to disk. Export `TRACKER_URL` and `TRACKER_TOKEN` yourself. A `tracker` entry you already have is
-  never replaced, and `uninstall` removes only the entry `install` wrote. The tracker project is a
-  per-call tool argument, so it is not part of the entry. The opt-in hooks that remind you to update
-  an issue switch on when a project configures a server named `tracker`. Codex and opencode do not
+  never replaced, and `uninstall` removes only an entry shaped like the one `install` writes, under
+  any name. The tracker project is a per-call tool argument, so it is not part of the entry. The opt-in hooks that remind you to update
+  an issue switch on when a project configures a server with that name. Codex and opencode do not
   get this entry; their MCP writers only know stdio servers.
+- A tracker server registered under another name, or read from other variables, is configured with
+  optional keys beside `tracker: true`: `tracker_server`, `tracker_url_env` and `tracker_token_env`
+  (letters, digits and `_`; the server name also allows `-`). The entry, the install warning and
+  the hook matcher `mcp__<name>__.*` then use those names. They may sit in the user or private
+  config instead of the tracked file; a later layer overrides an earlier one. A custom name lands in
+  `.claude/settings.json` (the hook matcher) and in `.mcp.json`. To keep it out of tracked files, use
+  `--hooks-scope local` and keep `.mcp.json` untracked (the default exclude sink already does).
+
+  ```yaml
+  mcp:
+    tracker: true
+    tracker_server: acme-tracker       # default: tracker
+    tracker_url_env: ACME_TRACKER_URL  # default: TRACKER_URL
+    tracker_token_env: ACME_TRACKER_TOKEN  # default: TRACKER_TOKEN
+  ```
 - After a `claude` install, one stderr line per server warns when an installed skill uses an MCP
   server (it names `mcp__<server>__` tools, or it is `gopls-navigation`) that neither
   `.mcp.json` nor `~/.claude.json` (user or local scope) configures:
@@ -126,7 +141,7 @@ cannot be written the run says so and uses `.gitignore` files instead.
   Without `claude` on `PATH` nothing changes: the commands are printed to run by hand and the exit
   code is 1; a failing remove is reported by name, the rest still run, and the exit code is 1.
   Passing `--apply` with `--dry-run`, or a stray argument, exits 2.
-- `install` warns when `tracker` is enabled and `TRACKER_URL` or `TRACKER_TOKEN` is unset, because the
+- `install` warns when `tracker` is enabled and its URL or token variable (`TRACKER_URL` and `TRACKER_TOKEN` by default) is unset, because the
   server would never connect.
 
 ### Hooks
@@ -210,6 +225,7 @@ policy:                     # each key optional; an unset key changes nothing
   generated_code: own-commit    # own-commit | ci
   tag_move: never               # never | unconsumed
 mcp: {tracker: true}        # add the tracker MCP server to .mcp.json on install
+                            # optional: tracker_server, tracker_url_env, tracker_token_env
 include_generated: false
 skip_dirs: [vendor]         # directory basenames
 tests: ["**/fixtures/**"]   # extra globs that count as test files

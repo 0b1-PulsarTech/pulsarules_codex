@@ -6,11 +6,13 @@ import (
 	"os"
 	"slices"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/mcpconfig"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -102,8 +104,11 @@ func printProfiles(out io.Writer, profiles []knowledge.Profile) {
 	}
 }
 
-func trackerMCP(cfg installConfig) bool {
-	// A broken project file already warns once from the layout step.
-	file := projectFile(cfg, io.Discard)
-	return file != nil && file.MCP.Tracker
+func trackerConfig(cmd *Command, cfg installConfig) (bool, trackername.Names) {
+	// The opt-in lives in a project file, so a user-level install has nothing to read it from.
+	if cfg.global {
+		return false, trackername.Names{}
+	}
+	entry := mcpconfig.Load(cfg.absBase, cmd.env.UserConfigDir, os.Stderr)
+	return entry.Tracker, entry.Names()
 }

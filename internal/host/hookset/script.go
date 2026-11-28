@@ -16,12 +16,13 @@ import (
 const ScriptName = "skill-router-reminder.sh"
 
 type ScriptValues struct {
-	Bin         string
-	SkillsDirs  string
-	Log         string
-	DeferTo     string
-	ProjectRoot string
-	MCPConfig   string
+	Bin           string
+	SkillsDirs    string
+	Log           string
+	DeferTo       string
+	ProjectRoot   string
+	MCPConfig     string
+	TrackerServer string
 }
 
 type hookAsset struct {

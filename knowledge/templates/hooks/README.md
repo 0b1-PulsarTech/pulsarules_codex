@@ -39,7 +39,7 @@ hook/trigger names onto these modes:
 | `subagent-start` | every time a subagent starts, even under a session-start marker the parent already burned | The same routing contract, minus the commit/verify tail (a subagent never commits). |
 | `user-prompt` | every turn | Nothing. It starts a new turn: it clears this session's per-turn markers (`edited`, `tracker-updated`, `router-reminder`, `tracker-stop`), so every attention reminder below can fire once in the new turn. |
 | `post-skill` | after the `Skill` tool (Claude Code only) | Nothing. When `tool_input.skill` is `project-router` (or `<plugin>:project-router`) it marks the session `router-loaded`, which silences the router reminder for the rest of the session. |
-| `post-tracker` | after a tool of the MCP server named `tracker` (Claude Code only) | Nothing. A tool name ending in `update_issue` or `add_comment` marks the turn `tracker-updated`. |
+| `post-tracker` | after a tool of the tracker MCP server, `tracker` unless `mcp.tracker_server` renames it (Claude Code only) | Nothing. A tool name ending in `update_issue` or `add_comment` marks the turn `tracker-updated`. |
 | `pre-edit` | first write to each file the router matches to a skill (per-file-path flag, then silent for that file; asks the same `Router.Routes` gate post-edit uses, not a separate hardcoded extension list) | A prominent "confirm `project-router` ran and the matched skills are loaded and active" reminder (they still carry the full contract), plus the minimalism decision ladder, the newest-stdlib names, the named-domain-type rule, the two-call-site rule, and the scope guard (the clauses no analyzer catches later, carried in substance rather than named as a bare pointer), at the exact write moment, once per distinct file. On the turn's first routed edit, when `router-loaded` is not set, it is preceded by `router-reminder.txt`: this is the turn's first Go/SQL/config edit and `project-router` has not been invoked this session. Codex has no `Skill` tool, so there `router-loaded` is never set and the reminder fires once per turn on the first routed edit. |
 | `pre-search` | first Go-targeted search of a session (per-session flag, then silent); only when the project has a `go.mod` and `gopls-navigation` is installed | A nudge to use the gopls MCP (`go_search`, `go_symbol_references`, `go_file_context`) instead of textual grep for Go code. |
 | `post-edit` | after each Write/Edit (the checklist is deduped per session by content; the generic reminder is not) | A file-type-aware checklist of the skills to re-validate against the edited file's extension (only those actually installed; when none is, a generic reminder), with a verify line that names Go commands only for a `.go` file. It is also the one mode that writes a project file: it removes from the edited file the invisible markers no context can justify (zero-width characters, bidi controls, soft hyphens) and folds exotic spaces to a plain space, then names every removal in its output so the change is visible instead of silent. It refuses any path outside the project, a symlink, an extension other than `.go`/`.md`, anything under `testdata/`, a file over 1 MiB, or invalid UTF-8, and it never rewrites an em dash, an ellipsis or an invisible that may be load-bearing; those are reported by the `typographic-markers` and `text-markers` analyzers instead. For a `.dart`, `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` or `.svelte` file (script blocks only) it also names the lines holding a `throw` (or a Dart `rethrow` or `Future.error(`, or a `Promise.reject(`) in code, as a best-effort reminder (it skips the comments and string and template literals the lexer sees; JSX text is not lexed, so a stray backtick or apostrophe in it can shift what counts as code; a `'` or `"` string ends at its line, and a comment or literal left open stops the search there), at most five lines then `and N more`, and reminds the agent to return a result instead; it names the `dart-errors` or `ts-errors` skill only when installed, and stays silent for the same file with the same lines on a re-edit. |
@@ -57,7 +57,9 @@ layout; without it (an older installed wrapper, or the binary run by hand), `--l
 nowhere safe to write, so `internal/logfile` disables logging outright rather than guessing a location.
 
 `PULSARULES_MCP_CONFIG` is a list of JSON files separated by the OS path-list separator. The tracker
-attention is opt-in and active only when an MCP server named exactly `tracker` is configured: the
+attention is opt-in and active only when the tracker MCP server is configured (named exactly
+`tracker`, or the name in `PULSARULES_TRACKER_SERVER`, which the script exports only when
+`mcp.tracker_server` is set, for example `acme-tracker`): the
 binary reads the top-level `mcpServers` keys of each existing file, plus
 `projects[<PULSARULES_PROJECT_DIR>].mcpServers` (the `~/.claude.json` shape). A missing or malformed
 file means "not configured" and never blocks. The Claude script exports `$CLAUDE_PROJECT_DIR/.mcp.json`
@@ -118,6 +120,8 @@ Claude Code's own hook events map onto the shared modes above like this:
 | `PostToolUse` matcher `mcp__tracker__.*`        | `post-tracker`   |
 | `Stop`                                          | `stop`           |
 | `SessionEnd`                                    | `session-end`    |
+
+With `mcp.tracker_server` set, the `post-tracker` matcher is `mcp__<tracker_server>__.*` instead.
 
 ### Claude Code-specific design constraints
 

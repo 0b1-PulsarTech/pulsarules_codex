@@ -60,7 +60,7 @@ func TestConfigured(t *testing.T) {
 			for idx, body := range testCase.files {
 				paths = append(paths, writeConfig(t, "cfg"+string(rune('a'+idx))+".json", body))
 			}
-			if got := Configured(paths, project); got != testCase.want {
+			if got := Configured(paths, project, ""); got != testCase.want {
 				t.Errorf("Configured = %v, want %v", got, testCase.want)
 			}
 		})
@@ -82,7 +82,7 @@ func TestConfigured_MissingAndEmpty(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			if Configured(testCase.paths, "/work/app") {
+			if Configured(testCase.paths, "/work/app", "") {
 				t.Error("Configured = true, want false")
 			}
 		})
@@ -148,6 +148,36 @@ func TestIsCommit(t *testing.T) {
 			t.Parallel()
 			if got := IsCommit(testCase.command); got != testCase.want {
 				t.Errorf("IsCommit(%q) = %v, want %v", testCase.command, got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestConfigured_CustomServer(t *testing.T) {
+	t.Parallel()
+
+	const project = "/work/app"
+	testCases := []struct {
+		name   string
+		body   string
+		server string
+		want   bool
+	}{
+		{"custom name present", `{"mcpServers":{"acme-tracker":{}}}`, "acme-tracker", true},
+		{"default name is not custom", `{"mcpServers":{"tracker":{}}}`, "acme-tracker", false},
+		{"custom name absent", `{"mcpServers":{"gopls":{}}}`, "acme-tracker", false},
+		{
+			"project scoped custom name",
+			`{"projects":{"/work/app":{"mcpServers":{"acme-tracker":{}}}}}`, "acme-tracker", true,
+		},
+		{"empty server means the default", `{"mcpServers":{"tracker":{}}}`, "", true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			paths := []string{writeConfig(t, "cfg.json", testCase.body)}
+			if got := Configured(paths, project, testCase.server); got != testCase.want {
+				t.Errorf("Configured = %v, want %v", got, testCase.want)
 			}
 		})
 	}

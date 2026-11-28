@@ -6,6 +6,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
@@ -26,6 +27,7 @@ type Context struct {
 	NoMCP          bool
 	Ignore         gitignore.Mode
 	TrackerMCP     bool
+	Tracker        trackername.Names
 	NoHooks        bool
 	SettingsFile   string
 	Languages      detect.Set
