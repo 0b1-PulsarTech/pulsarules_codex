@@ -56,6 +56,7 @@ tables list it.
 | `ungrouped-interfaces` | commit | `effective-go` | warning |
 | `package-level-var` | commit | `code-smells` | warning |
 | `package-file-count` | commit | `code-placement-go` | warning |
+| `top-level-dirs` | commit | `code-placement-go` | warning |
 | `time-discipline` | commit | `concurrency` | warning |
 | `context-discipline` | commit | `concurrency` | warning |
 | `pprof-labels` | commit | `security` | error |
@@ -105,6 +106,7 @@ Params, in the order each analyzer declares them:
 | `package-file-count` | `max_files` | 10 |
 | `package-file-count` | `exempt` | none |
 | `package-file-count` | `extensions` | `.go` |
+| `top-level-dirs` | `allowed` | none, so the analyzer is idle; the `layout` key sets it |
 | `error-flow` | `edges` | unset, so the analyzer is idle |
 | `error-flow` | `domain_root` | `DomainError` |
 | `error-flow` | `allow_tags` | `// panic:`, `// framework:` |
@@ -141,6 +143,10 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
   covers, an own-directory alias, and an import that climbs out of its directory or package.
 - `package-file-count`: a Go package directory with more than `max_files` (default 10) non-test
   files. `exempt` takes path patterns (`dir/**` exempts a tree). `extensions`: `.go`.
+- `top-level-dirs`: a changed file whose first path segment is not in `allowed`. Dot directories and
+  root files are ignored, deleted files are not flagged, and each directory is reported once. Idle
+  until `allowed` is set; the project file `layout` key fills it (`go-base`: cmd, internal, pkg,
+  build, tools, docs; `go-service` adds database, api, test).
 
 ## Comments
 
