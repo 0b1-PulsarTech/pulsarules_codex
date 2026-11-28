@@ -19,6 +19,7 @@ type Command struct {
 	printHooks  bool
 	hooksScope  string
 	layout      string
+	overlays    []string
 	interactive bool
 	gitHooks    []string
 	noGitHooks  bool
@@ -103,6 +104,12 @@ func (cmd *Command) bindWiring(fs *flag.FlagSet) {
 		"layout",
 		"",
 		"customization `PROFILE` id to apply (e.g. monorepo | inner-modules)",
+	)
+	fs.Var(
+		flags.NewRepeatable(&cmd.overlays),
+		"overlay",
+		"private knowledge overlay (repeatable): `NAME|DIR`, a name under the user config dir's "+
+			"pulsarules/overlays or an absolute directory outside the project; never saved",
 	)
 	fs.BoolVar(
 		&cmd.interactive,

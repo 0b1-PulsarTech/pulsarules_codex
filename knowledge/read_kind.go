@@ -1,6 +1,7 @@
 package knowledge
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"sort"
@@ -19,10 +20,15 @@ type kindSink[Item any] struct {
 	bodies    map[string]string
 	summaries map[string]string
 	idOf      func(Item) string
+	optional  bool
 }
 
 func readKind[Item any](standards fs.FS, kind Kind, sink kindSink[Item]) error {
 	paths, pathsErr := markdownPaths(standards, string(kind))
+	if sink.optional && errors.Is(pathsErr, fs.ErrNotExist) {
+		// An overlay carries only the kinds it needs; the public tree has all of them.
+		return nil
+	}
 	if pathsErr != nil {
 		return pathsErr
 	}

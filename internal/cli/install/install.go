@@ -74,6 +74,9 @@ func newTargetContext(
 	shared host.Context,
 	console *prompter,
 ) (host.Context, error) {
+	if err := applyOverlays(cmd, cfg.absBase, shared.Index, os.Stderr); err != nil {
+		return host.Context{}, err
+	}
 	if err := applySelectedLayout(cmd, shared.Index, console); err != nil {
 		return host.Context{}, fmt.Errorf("apply layout: %w", err)
 	}

@@ -79,7 +79,7 @@ func TestReadRouter_MissingYAML(t *testing.T) {
 		},
 	}
 
-	idx, err := readIndex(standards)
+	idx, err := readIndex(standards, kindsRequired)
 	if err != nil {
 		t.Fatalf("readIndex: %v", err)
 	}
@@ -104,7 +104,7 @@ func TestReadRouter_MalformedYAMLReturnsError(t *testing.T) {
 		"router.yaml": {Data: []byte("router: [not, a, mapping]\n")},
 	}
 
-	if _, err := readIndex(standards); err == nil {
+	if _, err := readIndex(standards, kindsRequired); err == nil {
 		t.Fatal("expected error for malformed router.yaml, got nil")
 	} else {
 		if _, ok := errors.AsType[*yaml.TypeError](err); !ok {
@@ -131,7 +131,7 @@ func TestReadSkillSidecars_UnknownID(t *testing.T) {
 		},
 	}
 
-	if _, err := readIndex(standards); err == nil {
+	if _, err := readIndex(standards, kindsRequired); err == nil {
 		t.Fatal("expected error for sidecar with unknown skill id, got nil")
 	} else if !errors.Is(err, errUnknownSkill) {
 		t.Fatalf("error = %v, want error wrapping errUnknownSkill", err)
@@ -156,7 +156,7 @@ func TestReadSkillSidecars_DuplicateIDRejected(t *testing.T) {
 		},
 	}
 
-	if _, err := readIndex(standards); err == nil {
+	if _, err := readIndex(standards, kindsRequired); err == nil {
 		t.Fatal("expected error for duplicate sidecar id, got nil")
 	} else if !errors.Is(err, errDuplicateSkill) {
 		t.Fatalf("error = %v, want error wrapping errDuplicateSkill", err)
@@ -213,7 +213,7 @@ func TestReadIndex_DuplicateIDRejected(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := readIndex(testCase.standards)
+			_, err := readIndex(testCase.standards, kindsRequired)
 			if err == nil || err.Error() != testCase.want {
 				t.Errorf("readIndex error = %v, want %q", err, testCase.want)
 			}
@@ -262,10 +262,91 @@ func TestReadIndex_YAMLPanicShapeIsAnError(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			_, err := readIndex(testCase.standards)
+			_, err := readIndex(testCase.standards, kindsRequired)
 			if err == nil || !strings.HasPrefix(err.Error(), testCase.want) {
 				t.Errorf("readIndex error = %v, want prefix %q", err, testCase.want)
 			}
 		})
+	}
+}
+
+func TestIndexMerge(t *testing.T) {
+	t.Parallel()
+
+	base, _, err := Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	skillsBefore := len(base.Skills)
+	if err = base.Merge(overlayIndex(t, validOverlayFiles())); err != nil {
+		t.Fatalf("Merge: %v", err)
+	}
+	if !base.SkillExists("acme-ops") || !base.WorkflowExists("acme-flow") {
+		t.Error("overlay items missing after Merge")
+	}
+	if !strings.Contains(base.Body(KindSkill, "acme-ops"), "ACME_TRACKER_URL") {
+		t.Error("overlay skill body missing after Merge")
+	}
+	if len(base.Skills) != skillsBefore+1 {
+		t.Errorf("skills = %d, want %d", len(base.Skills), skillsBefore+1)
+	}
+}
+
+func TestIndexMerge_Clash(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		mutate  func(files map[string]string)
+		wantErr string
+	}{
+		{"duplicate skill id", func(files map[string]string) {
+			files["standards/skills.yaml"] = "skills:\n  - id: go-style\n    name: Mine\n" +
+				"    description: Shadow.\n"
+			delete(files, "standards/skills/acme-ops.md")
+		}, `duplicate skill id "go-style"`},
+		{"duplicate rule id", func(files map[string]string) {
+			files["standards/rules/naming.md"] = "---\nid: naming\nname: Mine\n" +
+				"description: Shadow.\n---\n\nbody\n"
+		}, `duplicate rule id "naming"`},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			files := validOverlayFiles()
+			testCase.mutate(files)
+			base, _, err := Load("")
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			skillsBefore := len(base.Skills)
+
+			err = base.Merge(overlayIndex(t, files))
+			if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
+				t.Fatalf("err = %v, want it to contain %q", err, testCase.wantErr)
+			}
+			if len(base.Skills) != skillsBefore {
+				t.Errorf("failed merge changed the index: %d skills", len(base.Skills))
+			}
+		})
+	}
+}
+
+func TestIndexMerge_Dispatch(t *testing.T) {
+	t.Parallel()
+
+	files := validOverlayFiles()
+	files["standards/router.yaml"] = "router:\n  dispatch:\n    - signal: Acme ops\n      skills:\n        - acme-ops\n"
+	overlay := overlayIndex(t, files)
+	base, _, err := Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	rows := len(base.Router.Dispatch)
+	if err = base.Merge(overlay); err != nil {
+		t.Fatalf("Merge: %v", err)
+	}
+	if len(base.Router.Dispatch) != rows+1 {
+		t.Errorf("dispatch rows = %d, want %d", len(base.Router.Dispatch), rows+1)
 	}
 }

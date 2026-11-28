@@ -15,6 +15,7 @@ func TestReadEnvironment(t *testing.T) {
 	t.Setenv("PULSARULES_LOG_PATH", "/log/path")
 	t.Setenv("PULSARULES_LOG_LEVEL", "debug")
 	t.Setenv("PULSARULES_HOOK_DIALECT", "codex")
+	t.Setenv("PULSARULES_OVERLAYS", "a,b")
 	t.Setenv("HOME", "/home/user")
 	t.Setenv("CLAUDE_CONFIG_DIR", "/claude/config")
 	t.Setenv("XDG_CONFIG_HOME", "/xdg")
@@ -34,6 +35,7 @@ func TestReadEnvironment(t *testing.T) {
 		LogPath:       "/log/path",
 		LogLevel:      "debug",
 		HookDialect:   "codex",
+		Overlays:      "a,b",
 		UserConfigDir: wantUserDir,
 	}
 	if got := ReadEnvironment(); got != want {

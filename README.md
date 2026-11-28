@@ -50,6 +50,14 @@ pulsarules_cli install --project . --skills go-style,errors-logging,commits
   `--no-mcp` skips both.
 - `--layout PROFILE` applies a profile from `knowledge/standards/profiles.yaml` (`monorepo`,
   `inner-modules`), which changes the rules some skills compose. `--interactive` asks for it.
+- `--overlay NAME|DIR` (repeatable, or `PULSARULES_OVERLAYS=a,b`) adds a private knowledge overlay
+  that lives outside every repository: `NAME` is a directory under
+  `$XDG_CONFIG_HOME/pulsarules/overlays/`, and a `DIR` must be absolute and outside the project.
+  An overlay holds `overlay.yaml` (`name`, `version: 1`, `env:` variable names only) and a
+  `standards/` tree like the public one. Its ids must not collide with a public id, and its skills
+  are chosen with `--skills` or `--all` like any other. Only markdown is rendered, nothing is copied
+  from the overlay, the choice is never written to `.pulsarules.yaml`, and `install` warns by name
+  about each `env:` variable that is unset. `validate --overlay` checks the merged result.
 
 | Target | Skills | Also writes |
 | --- | --- | --- |

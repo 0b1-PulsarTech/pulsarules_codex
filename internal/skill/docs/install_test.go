@@ -273,3 +273,52 @@ func TestInstall_RouterFilter(t *testing.T) {
 		})
 	}
 }
+
+func TestInstall_ReportsOwnedSkillsOutsideTheSelection(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		second  []string
+		foreign bool
+		want    []string
+	}{
+		{"same selection leaves nothing stale", []string{"project-router"}, false, nil},
+		{"an earlier skill left behind", []string{"ghost"}, false, []string{"project-router"}},
+		{"a user's own directory is not ours", []string{"ghost"}, true, []string{"project-router"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			idx, rnd := loadFixture(t)
+			dest := t.TempDir()
+			if _, err := Install(
+				idx,
+				rnd,
+				dest,
+				InstallRequest{IDs: []string{"project-router"}},
+			); err != nil {
+				t.Fatalf("first Install: %v", err)
+			}
+			if testCase.foreign {
+				mine := filepath.Join(dest, "mine")
+				if err := os.MkdirAll(mine, 0o755); err != nil {
+					t.Fatalf("mkdir: %v", err)
+				}
+				if err := os.WriteFile(
+					filepath.Join(mine, "SKILL.md"),
+					[]byte("mine"),
+					0o600,
+				); err != nil {
+					t.Fatalf("write: %v", err)
+				}
+			}
+
+			result, err := Install(idx, rnd, dest, InstallRequest{IDs: testCase.second})
+			if err != nil {
+				t.Fatalf("second Install: %v", err)
+			}
+			assertIDs(t, "stale", result.Stale, testCase.want...)
+		})
+	}
+}

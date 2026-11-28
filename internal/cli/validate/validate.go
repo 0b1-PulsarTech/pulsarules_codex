@@ -7,18 +7,39 @@ import (
 	"io"
 	"os"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/evals"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/overlay"
 )
 
-type Command struct{}
+type Command struct {
+	env      flags.Environment
+	overlays []string
+}
 
-func (Command) Bind(*flag.FlagSet) {}
+func New(env flags.Environment) *Command { return &Command{env: env} }
 
-func (Command) Run(idx *knowledge.Index) error {
+func (cmd *Command) Bind(fs *flag.FlagSet) {
+	fs.Var(
+		flags.NewRepeatable(&cmd.overlays),
+		"overlay",
+		"validate with a private knowledge overlay merged in (repeatable): `NAME|DIR`",
+	)
+}
+
+func (cmd *Command) Run(idx *knowledge.Index) error {
+	root, err := os.Getwd()
+	if err != nil {
+		return fmt.Errorf("working directory: %w", err)
+	}
+	specs := overlay.Specs(cmd.overlays, cmd.env.Overlays)
+	if _, err = overlay.Apply(idx, specs, cmd.env.UserConfigDir, root); err != nil {
+		return fmt.Errorf("apply overlays: %w", err)
+	}
 	result := validate.Validate(
 		idx,
 		registry.RuleAnalyzersCheck,

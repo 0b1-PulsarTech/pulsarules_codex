@@ -1,0 +1,64 @@
+package validate
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+)
+
+func writeBrokenOverlay(tb testing.TB, dir, composedRule string) {
+	tb.Helper()
+
+	files := map[string]string{
+		"overlay.yaml": "name: acme\nversion: 1\n",
+		"standards/skills.yaml": "skills:\n  - id: acme-ops\n    name: Acme ops\n" +
+			"    description: Acme operations.\n    compose_rules:\n      - " + composedRule + "\n",
+		"standards/skills/acme-ops.md": "---\nid: acme-ops\nname: Acme ops\n---\n\nUse the acme tracker whenever a task reaches an acme owned system, and confirm the target environment before acting on it.\n",
+	}
+	for name, content := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			tb.Fatalf("mkdir %s: %v", path, err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			tb.Fatalf("write %s: %v", path, err)
+		}
+	}
+}
+
+func TestCommand_RunWithOverlay(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		rule    string
+		wantErr bool
+	}{
+		{"overlay composing a public rule", "naming", false},
+		{"overlay composing an unknown rule", "no-such-rule", true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			overlayDir := t.TempDir()
+			writeBrokenOverlay(t, overlayDir, testCase.rule)
+			idx, _, err := knowledge.Load("")
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			cmd := &Command{env: flags.Environment{}, overlays: []string{overlayDir}}
+
+			err = cmd.Run(idx)
+			if testCase.wantErr != (err != nil) {
+				t.Fatalf("err = %v, wantErr %v", err, testCase.wantErr)
+			}
+			if err != nil && !strings.Contains(err.Error(), "validation failed") {
+				t.Errorf("err = %v, want a validation failure", err)
+			}
+		})
+	}
+}
