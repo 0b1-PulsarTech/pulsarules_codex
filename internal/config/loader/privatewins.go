@@ -64,6 +64,8 @@ func (stack layers) underlay() (*projectfile.File, error) {
 	}
 	// The user layer is personal: what it switches off never invalidates an override above it.
 	merged.PersonalOff = stack.lifted(merged)
+	// The tracker opt-in is per project: the user layer supplies names, never the flag.
+	merged.MCP.Tracker = stack.private.MCP.Tracker
 	return merged, nil
 }
 

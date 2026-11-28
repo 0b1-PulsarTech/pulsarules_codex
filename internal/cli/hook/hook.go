@@ -55,14 +55,15 @@ func (cmd *Command) Run(needs Collaborators, args []string) error {
 
 	// Only the stop checklist lints with it, so no other hook mode needs the catalog.
 	disp := newHookDispatcher(hook.Deps{
-		Templates:  needs.Templates,
-		Logger:     logger,
-		Index:      needs.Index,
-		Out:        os.Stdout,
-		ProjectDir: cmd.env.ProjectDir,
-		SkillsDir:  cmd.env.SkillsDir,
-		MCPConfig:  cmd.env.MCPConfig,
-		Dialect:    cmd.env.HookDialect,
+		Templates:     needs.Templates,
+		Logger:        logger,
+		Index:         needs.Index,
+		Out:           os.Stdout,
+		ProjectDir:    cmd.env.ProjectDir,
+		SkillsDir:     cmd.env.SkillsDir,
+		MCPConfig:     cmd.env.MCPConfig,
+		TrackerServer: cmd.env.TrackerServer,
+		Dialect:       cmd.env.HookDialect,
 	}, needs.LoadCatalog, needs.Loader)
 
 	var mode string

@@ -22,7 +22,8 @@ func Remove(repoDir string) (changed bool, err error) {
 		return false, nil
 	}
 
-	changed, err = jsondoc.StripMap(doc, "mcpServers", removeManagedServers(repoDir))
+	strip := removeManagedServers(repoDir)
+	changed, err = jsondoc.StripMap(doc, "mcpServers", strip)
 	if err != nil {
 		return false, fmt.Errorf("strip mcpServers: %w", err)
 	}
@@ -51,9 +52,12 @@ func removeManagedServers(repoDir string) func(map[string]json.RawMessage) bool 
 				changed = true
 			}
 		}
-		if raw, present := servers[TrackerName]; present && isOwnTracker(raw) {
-			delete(servers, TrackerName)
-			changed = true
+		// The tracker entry is ours by shape, so a renamed one is still found.
+		for name, raw := range servers {
+			if isOwnShape(raw) {
+				delete(servers, name)
+				changed = true
+			}
 		}
 		return changed
 	}

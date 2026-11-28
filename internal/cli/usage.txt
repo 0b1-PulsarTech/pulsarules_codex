@@ -83,7 +83,8 @@ into the chosen settings file. --hooks-scope project (the default) wires into
 settings.local.json. The wired hook command locates the installed hook script
 via $CLAUDE_PROJECT_DIR (a Claude Code variable, legitimately named there);
 the script then exports PULSARULES_PROJECT_DIR, PULSARULES_SKILLS_DIR,
-PULSARULES_MCP_CONFIG and PULSARULES_LOG_PATH, the only variables the binary
+PULSARULES_MCP_CONFIG, PULSARULES_TRACKER_SERVER (only for a custom tracker name) and
+PULSARULES_LOG_PATH, the only variables the binary
 itself reads, so generic Go stays host-neutral.
 Unless --no-mcp is given and when gopls is on PATH, it also merges the gopls
 server into <target>/.mcp.json and regenerates the gopls-navigation skill from
@@ -229,8 +230,11 @@ entry of yours). When the project's .pulsarules.yaml sets mcp: {tracker: true} i
 a tracker server: type http, url ${TRACKER_URL}/mcp and header Authorization: Bearer
 ${TRACKER_TOKEN}. Claude Code expands both variables when it loads the file, so neither the
 address nor the token is ever written to disk; export them in your shell (install warns
-when either is unset). A tracker entry
-you already have is kept, and uninstall removes only the one install wrote. The tracker
+when either is unset). The server name and both variable names default to tracker,
+TRACKER_URL and TRACKER_TOKEN; set tracker_server, tracker_url_env and tracker_token_env
+under mcp: (for example acme-tracker, ACME_TRACKER_URL, ACME_TRACKER_TOKEN) to change them,
+in the project file or in the user or private config. The hook matcher follows the name.
+A tracker entry you already have is kept, and uninstall removes only the one install wrote. The tracker
 project is chosen per call (the tool's project argument), not in the server entry. After
 a claude install, one stderr line per server warns when an installed skill uses an MCP
 server (it names mcp__<server>__ tools, or is gopls-navigation) that neither the project's

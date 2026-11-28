@@ -1,7 +1,6 @@
 package loader
 
 import (
-	"cmp"
 	"path/filepath"
 	"slices"
 
@@ -39,8 +38,13 @@ func (layered *Layered) stack(
 			return nil, err
 		}
 	}
+	if merged == nil && user != nil {
+		personal := *user
+		personal.MCP.Tracker = false
+		return &personal, nil
+	}
 	if user == nil || merged == nil {
-		return cmp.Or(merged, user), nil
+		return merged, nil
 	}
 	pair := layers{base: user, private: merged, preset: presetFlag, rules: layered.rules}
 	return pair.underlay()

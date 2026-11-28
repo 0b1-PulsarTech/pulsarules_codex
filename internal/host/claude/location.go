@@ -7,6 +7,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/hookset"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/selfbin"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 )
 
 const (
@@ -18,6 +19,8 @@ const (
 type Location struct {
 	// GlobalDir is empty for a project install, whose files are found through $CLAUDE_PROJECT_DIR.
 	GlobalDir string
+	// TrackerServer is the configured tracker MCP server name; empty means the default.
+	TrackerServer string
 }
 
 func (loc Location) isGlobal() bool { return loc.GlobalDir != "" }
@@ -35,6 +38,18 @@ func (loc Location) command(mode string) string {
 }
 
 func (loc Location) scriptValues(listSeparator rune) hookset.ScriptValues {
+	values := loc.baseValues(listSeparator)
+	if loc.customTracker() {
+		values.TrackerServer = hookset.ShellQuote(loc.TrackerServer)
+	}
+	return values
+}
+
+func (loc Location) customTracker() bool {
+	return loc.TrackerServer != "" && loc.TrackerServer != trackername.DefaultServer
+}
+
+func (loc Location) baseValues(listSeparator rune) hookset.ScriptValues {
 	const logFileName = "hook-execution.log"
 	// The user config follows CLAUDE_CONFIG_DIR as Claude itself does; the project file is .mcp.json.
 	mcpConfig := hookset.JoinShellList(
@@ -74,6 +89,11 @@ func (loc Location) scriptValues(listSeparator rune) hookset.ScriptValues {
 
 func (loc Location) block() hookset.Block {
 	return hookset.BuildBlock(
-		loc.command, func(event hook.Event) (string, bool) { return event.Matcher, true },
+		loc.command, func(event hook.Event) (string, bool) {
+			if event.Mode == hook.ModePostTracker && loc.customTracker() {
+				return trackername.Matcher(loc.TrackerServer), true
+			}
+			return event.Matcher, true
+		},
 	)
 }

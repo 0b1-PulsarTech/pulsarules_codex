@@ -113,3 +113,26 @@ func TestLocation_ScriptValues(t *testing.T) {
 		})
 	}
 }
+
+func TestLocation_ScriptValues_Tracker(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		loc  Location
+		want string
+	}{
+		{"custom server is quoted", Location{TrackerServer: "acme-tracker"}, "'acme-tracker'"},
+		{"default server is not exported", Location{TrackerServer: "tracker"}, ""},
+		{"unset server is not exported", Location{}, ""},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := testCase.loc.scriptValues(':').TrackerServer; got != testCase.want {
+				t.Errorf("TrackerServer = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}

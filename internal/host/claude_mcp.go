@@ -111,28 +111,6 @@ func goplsSkill(ctx Context, dest string, report *Report) error {
 	}
 }
 
-func wireTrackerMCP(ctx Context, report *Report) error {
-	// The opt-in lives in a project file, so a user-level install has nothing to read it from.
-	if !ctx.TrackerMCP || ctx.Global {
-		return nil
-	}
-	for _, name := range mcp.UnsetTrackerEnv() {
-		report.Warn("%s is not set; the %s MCP server will not connect", name, mcp.TrackerName)
-	}
-	added, err := mcp.WriteTracker(ctx.Base, ctx.Ignore)
-	if err != nil {
-		return fmt.Errorf("write tracker mcp: %w", err)
-	}
-	if added {
-		report.Note(
-			"wired the %s MCP server into %s; set TRACKER_URL and TRACKER_TOKEN in your environment",
-			mcp.TrackerName,
-			filepath.Join(ctx.Base, ".mcp.json"),
-		)
-	}
-	return nil
-}
-
 func warnMissingMCP(ctx Context, skillsDir string, report *Report) {
 	// A user-level install has no project whose configuration could be missing a server.
 	if ctx.Global {
@@ -143,4 +121,29 @@ func warnMissingMCP(ctx Context, skillsDir string, report *Report) {
 	for _, line := range mcp.MissingWarnings(mcp.Uses(skillsDir, ids), configured) {
 		report.Warn("%s", line)
 	}
+}
+
+func wireTrackerMCP(ctx Context, report *Report) error {
+	// The opt-in lives in a project file, so a user-level install has nothing to read it from.
+	if !ctx.TrackerMCP || ctx.Global {
+		return nil
+	}
+	names := ctx.Tracker.Resolved()
+	for _, name := range mcp.UnsetTrackerEnv(names) {
+		report.Warn("%s is not set; the %s MCP server will not connect", name, names.Server)
+	}
+	added, err := mcp.WriteTracker(ctx.Base, names, ctx.Ignore)
+	if err != nil {
+		return fmt.Errorf("write tracker mcp: %w", err)
+	}
+	if added {
+		report.Note(
+			"wired the %s MCP server into %s; set %s and %s in your environment",
+			names.Server,
+			filepath.Join(ctx.Base, ".mcp.json"),
+			names.URLEnv,
+			names.TokenEnv,
+		)
+	}
+	return nil
 }

@@ -275,3 +275,41 @@ func TestInstalledScript_MatchesGolden(t *testing.T) {
 		})
 	}
 }
+
+func TestRenderHooksBlock_CustomTrackerMatchesGolden(t *testing.T) {
+	t.Parallel()
+
+	want, err := os.ReadFile("testdata/hooks_block_acme_tracker.golden.json")
+	if err != nil {
+		t.Fatalf("read golden: %v", err)
+	}
+	got, err := RenderHooksBlock(Location{TrackerServer: "acme-tracker"})
+	if err != nil {
+		t.Fatalf("RenderHooksBlock: %v", err)
+	}
+	if string(got) != string(want) {
+		t.Errorf("hooks block differs from the golden:\n%s", got)
+	}
+}
+
+func TestInstalledScript_ExportsCustomTrackerServer(t *testing.T) {
+	t.Parallel()
+
+	_, templates, err := knowledge.Load("")
+	if err != nil {
+		t.Fatalf("load embedded knowledge: %v", err)
+	}
+	claudeDir := filepath.Join(t.TempDir(), ".claude")
+	loc := Location{TrackerServer: "acme-tracker"}
+	if _, err = hookset.Install(templates, claudeDir, loc.scriptValues(':')); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	raw, err := os.ReadFile(filepath.Join(claudeDir, hookset.HooksSubdir, hookset.ScriptName))
+	if err != nil {
+		t.Fatalf("read script: %v", err)
+	}
+	const want = "export PULSARULES_TRACKER_SERVER='acme-tracker'\n"
+	if !strings.Contains(string(raw), want) {
+		t.Errorf("script lacks %q", want)
+	}
+}

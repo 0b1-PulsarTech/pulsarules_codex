@@ -12,6 +12,7 @@ func TestReadEnvironment(t *testing.T) {
 	t.Setenv("PULSARULES_PROJECT_DIR", "/project")
 	t.Setenv("PULSARULES_SKILLS_DIR", "/skills")
 	t.Setenv("PULSARULES_MCP_CONFIG", "/project/.mcp.json")
+	t.Setenv("PULSARULES_TRACKER_SERVER", "acme-tracker")
 	t.Setenv("PULSARULES_LOG_PATH", "/log/path")
 	t.Setenv("PULSARULES_LOG_LEVEL", "debug")
 	t.Setenv("PULSARULES_HOOK_DIALECT", "codex")
@@ -32,6 +33,7 @@ func TestReadEnvironment(t *testing.T) {
 		ProjectDir:    "/project",
 		SkillsDir:     "/skills",
 		MCPConfig:     "/project/.mcp.json",
+		TrackerServer: "acme-tracker",
 		LogPath:       "/log/path",
 		LogLevel:      "debug",
 		HookDialect:   "codex",
@@ -49,7 +51,7 @@ func TestReadEnvironment_Unset(t *testing.T) {
 		t.Skip("only Linux resolves the user config dir from XDG_CONFIG_HOME and HOME alone")
 	}
 	for _, name := range []string{
-		"PULSARULES_PROJECT_DIR", "PULSARULES_SKILLS_DIR", "PULSARULES_MCP_CONFIG",
+		"PULSARULES_PROJECT_DIR", "PULSARULES_SKILLS_DIR", "PULSARULES_MCP_CONFIG", "PULSARULES_TRACKER_SERVER",
 		"PULSARULES_LOG_PATH", "PULSARULES_LOG_LEVEL", "PULSARULES_HOOK_DIALECT", "HOME", "CLAUDE_CONFIG_DIR",
 		"CODEX_HOME",
 	} {

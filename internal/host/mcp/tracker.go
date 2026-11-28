@@ -5,16 +5,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
-)
-
-const (
-	TrackerName = "tracker"
-	// Claude Code expands these at load time, so neither value is ever written to disk.
-	trackerURL  = "${TRACKER_URL}/mcp"
-	trackerAuth = "Bearer ${TRACKER_TOKEN}"
 )
 
 type trackerEntry struct {
@@ -23,9 +18,10 @@ type trackerEntry struct {
 	Headers map[string]string `json:"headers"`
 }
 
-func UnsetTrackerEnv() []string {
+func UnsetTrackerEnv(names trackername.Names) []string {
+	names = names.Resolved()
 	var unset []string
-	for _, name := range []string{"TRACKER_URL", "TRACKER_TOKEN"} {
+	for _, name := range []string{names.URLEnv, names.TokenEnv} {
 		if os.Getenv(name) == "" {
 			unset = append(unset, name)
 		}
@@ -33,24 +29,47 @@ func UnsetTrackerEnv() []string {
 	return unset
 }
 
-func ownTracker() trackerEntry {
+func ownTracker(names trackername.Names) trackerEntry {
+	// Claude Code expands the ${VAR} references at load time, so no value is ever written to disk.
 	return trackerEntry{
 		Type:    "http",
-		URL:     trackerURL,
-		Headers: map[string]string{"Authorization": trackerAuth},
+		URL:     "${" + names.URLEnv + "}/mcp",
+		Headers: map[string]string{"Authorization": "Bearer ${" + names.TokenEnv + "}"},
 	}
 }
 
-func isOwnTracker(raw json.RawMessage) bool {
+func isOwnShape(raw json.RawMessage) bool {
 	var entry trackerEntry
 	if err := json.Unmarshal(raw, &entry); err != nil {
 		return false
 	}
-	return entry.Type == "http" && entry.URL == trackerURL &&
-		len(entry.Headers) == 1 && entry.Headers["Authorization"] == trackerAuth
+	base, hasSuffix := strings.CutSuffix(entry.URL, "/mcp")
+	token, hasBearer := strings.CutPrefix(entry.Headers["Authorization"], "Bearer ")
+	return entry.Type == "http" && len(entry.Headers) == 1 &&
+		hasSuffix && isEnvRef(base) && hasBearer && isEnvRef(token)
 }
 
-func WriteTracker(repoDir string, ignore gitignore.Mode) (added bool, err error) {
+func isEnvRef(text string) bool {
+	name, opened := strings.CutPrefix(text, "${")
+	name, closed := strings.CutSuffix(name, "}")
+	return opened && closed && trackername.ValidEnv(name)
+}
+
+func dropOtherOwnEntries(servers map[string]json.RawMessage, keep string) bool {
+	dropped := false
+	for name, raw := range servers {
+		if name != keep && isOwnShape(raw) {
+			delete(servers, name)
+			dropped = true
+		}
+	}
+	return dropped
+}
+
+func WriteTracker(
+	repoDir string, names trackername.Names, ignore gitignore.Mode,
+) (added bool, err error) {
+	names = names.Resolved()
 	path := filepath.Join(repoDir, ".mcp.json")
 	var doc *jsondoc.Document
 	doc, err = jsondoc.Load(path)
@@ -62,27 +81,41 @@ func WriteTracker(repoDir string, ignore gitignore.Mode) (added bool, err error)
 	if err != nil {
 		return false, jsondoc.PrefixParse(err, "parse existing mcpServers")
 	}
-	// A server the user already named tracker is theirs, whatever it points at.
-	if _, present := servers[TrackerName]; present {
-		return false, nil
+	// A rename must not leave the old entry behind: it is ours by shape, under whatever name.
+	dropped := dropOtherOwnEntries(servers, names.Server)
+	// A server the user already registered under this name is theirs, whatever it points at.
+	if _, present := servers[names.Server]; present {
+		if !dropped {
+			return false, nil
+		}
+		return false, saveServers(doc, servers, path)
 	}
 	var raw []byte
-	raw, err = json.Marshal(ownTracker())
+	raw, err = json.Marshal(ownTracker(names))
 	if err != nil {
 		return false, fmt.Errorf("marshal tracker server: %w", err)
 	}
 	if servers == nil {
 		servers = map[string]json.RawMessage{}
 	}
-	servers[TrackerName] = raw
-	if err = jsondoc.SetSection(doc, "mcpServers", servers); err != nil {
-		return false, fmt.Errorf("set tracker server: %w", err)
-	}
-	if err = doc.Save(); err != nil {
-		return false, fmt.Errorf("save %q: %w", path, err)
+	servers[names.Server] = raw
+	if err = saveServers(doc, servers, path); err != nil {
+		return false, err
 	}
 	if err = ignore.Ensure(repoDir, ".mcp.json"); err != nil {
 		return false, fmt.Errorf("ensure mcp gitignore: %w", err)
 	}
 	return true, nil
+}
+
+func saveServers(
+	doc *jsondoc.Document, servers map[string]json.RawMessage, path string,
+) error {
+	if err := jsondoc.SetSection(doc, "mcpServers", servers); err != nil {
+		return fmt.Errorf("set tracker server: %w", err)
+	}
+	if err := doc.Save(); err != nil {
+		return fmt.Errorf("save %q: %w", path, err)
+	}
+	return nil
 }

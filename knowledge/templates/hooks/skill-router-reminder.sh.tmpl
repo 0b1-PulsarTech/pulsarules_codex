@@ -32,4 +32,7 @@ export PULSARULES_LOG_PATH={{.Log}}
 {{- if .MCPConfig}}
 export PULSARULES_MCP_CONFIG={{.MCPConfig}}
 {{- end}}
+{{- if .TrackerServer}}
+export PULSARULES_TRACKER_SERVER={{.TrackerServer}}
+{{- end}}
 exec "$bin" hook "$1"

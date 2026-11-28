@@ -10,6 +10,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/throwsite"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
@@ -21,33 +22,35 @@ type worktree interface {
 }
 
 type Dispatcher struct {
-	templates  templates.Set
-	logger     *slog.Logger
-	index      *knowledge.Index
-	router     *fileRouter
-	throws     *throwsite.Scanner
-	out        io.Writer
-	output     *dialect.Output
-	dialect    string
-	errOut     io.Writer
-	projectDir string
-	skillsDirs []string
-	mcpConfigs []string
-	governance func(root string, status vcs.Status) (string, int)
-	open       func(dir string) (worktree, error)
+	templates     templates.Set
+	logger        *slog.Logger
+	index         *knowledge.Index
+	router        *fileRouter
+	throws        *throwsite.Scanner
+	out           io.Writer
+	output        *dialect.Output
+	dialect       string
+	errOut        io.Writer
+	projectDir    string
+	skillsDirs    []string
+	mcpConfigs    []string
+	trackerServer string
+	governance    func(root string, status vcs.Status) (string, int)
+	open          func(dir string) (worktree, error)
 }
 
 type Deps struct {
-	Templates  templates.Set
-	Logger     *slog.Logger
-	Index      *knowledge.Index
-	Out        io.Writer
-	ErrOut     io.Writer
-	ProjectDir string
-	SkillsDir  string
-	MCPConfig  string
-	Dialect    string
-	Governance func(root string, status vcs.Status) (block string, count int)
+	Templates     templates.Set
+	Logger        *slog.Logger
+	Index         *knowledge.Index
+	Out           io.Writer
+	ErrOut        io.Writer
+	ProjectDir    string
+	SkillsDir     string
+	MCPConfig     string
+	TrackerServer string
+	Dialect       string
+	Governance    func(root string, status vcs.Status) (block string, count int)
 }
 
 func NewDispatcher(deps Deps) *Dispatcher {
@@ -68,20 +71,21 @@ func NewDispatcher(deps Deps) *Dispatcher {
 		logger = slog.New(slog.DiscardHandler)
 	}
 	return &Dispatcher{
-		templates:  deps.Templates,
-		logger:     logger,
-		index:      deps.Index,
-		router:     newFileRouter(deps.Index),
-		throws:     throwsite.New(),
-		out:        out,
-		output:     dialect.NewOutput(deps.Dialect),
-		dialect:    deps.Dialect,
-		errOut:     errOut,
-		projectDir: deps.ProjectDir,
-		skillsDirs: filepath.SplitList(deps.SkillsDir),
-		mcpConfigs: filepath.SplitList(deps.MCPConfig),
-		governance: governance,
-		open:       func(dir string) (worktree, error) { return vcs.Open(dir) },
+		templates:     deps.Templates,
+		logger:        logger,
+		index:         deps.Index,
+		router:        newFileRouter(deps.Index),
+		throws:        throwsite.New(),
+		out:           out,
+		output:        dialect.NewOutput(deps.Dialect),
+		dialect:       deps.Dialect,
+		errOut:        errOut,
+		projectDir:    deps.ProjectDir,
+		skillsDirs:    filepath.SplitList(deps.SkillsDir),
+		mcpConfigs:    filepath.SplitList(deps.MCPConfig),
+		trackerServer: trackerServer(deps.TrackerServer),
+		governance:    governance,
+		open:          func(dir string) (worktree, error) { return vcs.Open(dir) },
 	}
 }
 
@@ -153,4 +157,12 @@ func governanceTimeoutNotice() string {
 			"before committing (the git hooks still check).\n",
 		int(stopGovernanceDeadline/time.Second),
 	)
+}
+
+func trackerServer(configured string) string {
+	// The value comes from the generated hook script; a malformed one means the default name.
+	if trackername.ValidServer(configured) {
+		return configured
+	}
+	return trackername.DefaultServer
 }
