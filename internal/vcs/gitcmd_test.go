@@ -149,3 +149,33 @@ func TestRangeMessages_LocalUpstreamIsNotTrusted(t *testing.T) {
 		t.Fatalf("note = %q, want the local upstream named", note)
 	}
 }
+
+func TestRangeMessages_RemoteUpstreamIsUsedAsGiven(t *testing.T) {
+	t.Parallel()
+
+	src := t.TempDir()
+	initRepo(t, src)
+	writeAndCommit(t, src, "published", map[string]string{"a.txt": "a\n"})
+	runGitOrFatal(t, src, "checkout", "-q", "-b", "other")
+	writeAndCommit(t, src, "on another branch", map[string]string{"o.txt": "o\n"})
+	runGitOrFatal(t, src, "checkout", "-q", "-")
+	clone := cloneOf(t, src)
+	runGitOrFatal(t, clone, "fetch", "-q", "origin", "other:refs/remotes/origin/other")
+	runGitOrFatal(t, clone, "merge", "-q", "--ff-only", "origin/other")
+	writeAndCommit(t, clone, "local", map[string]string{"b.txt": "b\n"})
+	repo, err := Open(clone)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	got, err := repo.RangeMessages(DefaultRange)
+	texts := make([]string, 0, len(got))
+	for _, msg := range got {
+		texts = append(texts, msg.Text)
+	}
+	if want := []string{"on another branch", "local"}; err != nil || !slices.Equal(texts, want) {
+		t.Fatalf("texts = %q (%v), want %q", texts, err, want)
+	}
+	if note := repo.RangeNote(DefaultRange); note != "" {
+		t.Fatalf("note = %q, want none for a remote-tracking upstream", note)
+	}
+}

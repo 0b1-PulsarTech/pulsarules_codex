@@ -325,3 +325,53 @@ func TestWorktreeStatus_LeavesIndexUntouched(t *testing.T) {
 		t.Fatalf("index bytes changed (%d -> %d)", len(beforeBytes), len(afterBytes))
 	}
 }
+
+func TestEmailOf(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		ident     string
+		want      string
+		wantFound bool
+	}{
+		{"full ident", "Ana <ana@example.test> 1700000000 +0000", "ana@example.test", true},
+		{"no angle brackets", "Ana ana@example.test", "", false},
+		{"unclosed bracket", "Ana <ana@example.test", "", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, found := emailOf(testCase.ident)
+			if got != testCase.want || found != testCase.wantFound {
+				t.Errorf("emailOf = %q, %v, want %q, %v",
+					got, found, testCase.want, testCase.wantFound)
+			}
+		})
+	}
+}
+
+func TestReads_GitFailuresAreErrors(t *testing.T) {
+	t.Parallel()
+
+	repo := &Repository{root: filepath.Join(t.TempDir(), "missing")}
+	testCases := []struct {
+		name string
+		call func() error
+	}{
+		{"author email", func() error { _, err := repo.AuthorEmail(); return err }},
+		{"committer email", func() error { _, err := repo.CommitterEmail(); return err }},
+		{"shallow state", func() error { _, err := repo.IsShallow(); return err }},
+		{"root subjects", func() error { _, err := repo.RootSubjects(); return err }},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if err := testCase.call(); err == nil {
+				t.Fatal("expected an error for a missing repository")
+			}
+		})
+	}
+}
