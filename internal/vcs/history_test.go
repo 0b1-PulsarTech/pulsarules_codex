@@ -208,6 +208,8 @@ func cloneOf(t *testing.T, src string, args ...string) string {
 		t,
 		filepath.Dir(dst),
 		append(append([]string{"clone", "-q"}, args...), "file://"+src, dst)...)
+	runGitOrFatal(t, dst, "config", "user.email", "test@example.com")
+	runGitOrFatal(t, dst, "config", "user.name", "Test")
 	return dst
 }
 
