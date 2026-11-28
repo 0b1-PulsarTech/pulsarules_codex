@@ -64,3 +64,45 @@ func renderCodePlacement(t *testing.T, layout string) string {
 	}
 	return body
 }
+
+func TestRenderWithProfile_StrictComposesGoStrict(t *testing.T) {
+	t.Parallel()
+
+	const strictHeading = "Go strict profile"
+	testCases := []struct {
+		name    string
+		layout  string
+		wantHas bool
+	}{
+		{"baseline go-style omits go-strict", "", false},
+		{"strict profile composes go-strict", "strict", true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			idx, templates, err := knowledge.Load("")
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if testCase.layout != "" {
+				if err = idx.ApplyProfiles([]string{testCase.layout}); err != nil {
+					t.Fatalf("ApplyProfiles: %v", err)
+				}
+			}
+			rnd, err := NewRenderer(templates)
+			if err != nil {
+				t.Fatalf("NewRenderer: %v", err)
+			}
+			skill, _ := idx.Skill("go-style")
+			body, err := rnd.RenderSkill(idx, skill, nil)
+			if err != nil {
+				t.Fatalf("RenderSkill: %v", err)
+			}
+			if got := strings.Contains(body, strictHeading); got != testCase.wantHas {
+				t.Errorf("layout %q: contains %q = %v, want %v",
+					testCase.layout, strictHeading, got, testCase.wantHas)
+			}
+		})
+	}
+}

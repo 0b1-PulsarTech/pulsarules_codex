@@ -453,10 +453,38 @@ Analyzers in the cli group.
 
 ### Strict analyzers
 
-Analyzers in the strict group.
+Analyzers in the strict group. All three are idle by default and are switched on by `--preset strict`.
 
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
+| `forbidden-import` | commit | `go-strict` | warning |
+| `file-role` | changed | `go-strict` | warning |
+| `assertion-position` | commit | `go-strict` | warning |
+
+| Analyzer | Param | Default |
+| --- | --- | --- |
+| `forbidden-import` | `imports` | none; an empty list makes the analyzer idle |
+| `forbidden-import` | `allow_tests` | true (a `_test.go` file may import a listed package) |
+| `file-role` | `roles` | none; a list of `ports`, `errors`, `models`; an unknown name is a config finding |
+| `file-role` | `min_files` | 2 (a package with fewer non-test Go files is exempt) |
+| `assertion-position` | `enabled` | false |
+
+- `forbidden-import`: an import whose path equals a listed entry (aliased and blank imports
+  included) in a non-generated Go file. The strict preset lists `regexp`.
+- `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint
+  and an alias are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
+  with `models`, a struct named `*Request`, `*Response` or `*DTO` outside `models.go`. Test and
+  generated files are skipped, and so are packages under `min_files` source files.
+- `assertion-position`: a `var _ I = (*T)(nil)` group that follows a declaration other than the
+  imports or another assertion group. Test and generated files are skipped.
+
+`--preset strict` also turns on, beyond the three above: `control-flow` with `forbid_else`,
+`forbidden-token` with the tokens `util`, `utils`, `helper`, `common`, `misc` and `tt`,
+`tool-reference` with the terms `claude`, `anthropic`, `codex`, `opencode`, `copilot`, `chatgpt`,
+`co-authored-by` and `pulsarules` (exempting `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.agents/**`,
+`.cursor/**`, `opencode.json`, `.mcp.json` and `.pulsarules*`), and the `magic-number` severity at
+warning. The preset also sets
+`imports: [regexp]` and `roles: [ports, errors, models]` for the two analyzers above.
 
 ### Clones analyzers
 

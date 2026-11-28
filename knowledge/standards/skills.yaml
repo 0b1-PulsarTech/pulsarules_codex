@@ -337,6 +337,31 @@ skills:
     order: 70
     compose_patterns:
       - observability
+  - id: owner-go-patterns
+    name: Owner Go patterns
+    description: Strict-profile Go patterns - per-package role files (ports.go, errors.go, models.go), role-suffixed package names, coded error base type, bit-flag enums, Strategy + Set registries, sealed step pipelines, interface assertions first, never else, never regexp. Use when writing, naming, splitting or reviewing any Go file in a project on the strict preset, on top of the go-style skill.
+    triggers:
+      - writing or editing a Go file in a project on the strict preset
+      - creating a Go package, choosing its name, or splitting its files
+      - declaring an interface, a sentinel error, an enum, a registry or a multi-step flow
+      - reviewing a Go change against the strict profile
+    always_load: false
+    order: 72
+    languages:
+      - go
+    compose_rules:
+      - go-strict
+      - package-roles
+      - naming
+      - types
+      - errors
+      - dependency-injection
+    compose_patterns:
+      - strategy-set-registry
+      - sealed-step-pipeline
+      - engine-factory
+      - coded-errors
+      - bit-flag-enum
   - id: project-router
     name: Project router
     description: MANDATORY first step for any code change - inspects the task, loads the required skills in composition order, and enforces their rules. Always prefer routing over implementing directly.
