@@ -114,3 +114,42 @@ func TestYamlV3StillPanicsOnTheRepro(t *testing.T) {
 	var out map[string]string
 	_ = yaml.Unmarshal([]byte(panicDoc), &out)
 }
+
+func TestUnmarshalStrict(t *testing.T) {
+	t.Parallel()
+
+	type named struct {
+		Name string `yaml:"name"`
+	}
+	testCases := []struct {
+		name    string
+		doc     string
+		want    string
+		wantErr string
+	}{
+		{name: "known key", doc: "name: value\n", want: "value"},
+		{
+			name:    "unknown key names the key",
+			doc:     "name: a\nteir: b\n",
+			wantErr: "field teir not found",
+		},
+		{name: "yaml error passes through", doc: "a: [b", wantErr: "yaml: line 1: did not find"},
+		{name: "panic becomes an error", doc: panicDoc, wantErr: "yaml: "},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			var out named
+			err := UnmarshalStrict([]byte(testCase.doc), &out)
+			if testCase.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
+					t.Fatalf("error = %v, want %q", err, testCase.wantErr)
+				}
+				return
+			}
+			if err != nil || out.Name != testCase.want {
+				t.Fatalf("got %+v, %v, want %q", out, err, testCase.want)
+			}
+		})
+	}
+}

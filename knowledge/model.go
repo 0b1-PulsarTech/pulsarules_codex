@@ -142,3 +142,17 @@ type RouterSpec struct {
 type routerFile struct {
 	Router RouterSpec `yaml:"router"`
 }
+
+type Kind string
+
+const (
+	KindRule     Kind = "rules"
+	KindPattern  Kind = "patterns"
+	KindWorkflow Kind = "workflows"
+	KindSkill    Kind = "skills"
+	KindSubagent Kind = "subagents"
+)
+
+const RouterSkillID = "project-router"
+
+func (kind Kind) key(id string) string { return string(kind) + ":" + id }

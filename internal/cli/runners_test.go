@@ -202,7 +202,7 @@ func renderCases() []runnerCase {
 			name:       "validate counts the index it was given",
 			args:       []string{"validate"},
 			wantResult: "ok",
-			wantOut:    []string{"ok: ", " rules, ", " skills\n"},
+			wantOut:    []string{"ok: ", " rules, ", " skills, ", " subagents\n"},
 		},
 		{
 			name:       "list defaults to skills",

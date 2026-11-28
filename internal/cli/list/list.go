@@ -50,8 +50,10 @@ func writeList(out io.Writer, idx *knowledge.Index, kind string) error {
 			composes := slices.Concat(workflow.ComposesRules, workflow.ComposesPatterns)
 			writeRow(writer, workflow.ID, workflow.Name, joinOrDash(composes))
 		}
+	case "subagents":
+		writeSubagents(writer, idx)
 	default:
-		return fmt.Errorf("unknown list kind %q (skills|rules|patterns|workflows)", kind)
+		return fmt.Errorf("unknown list kind %q (skills|rules|patterns|workflows|subagents)", kind)
 	}
 	if flushErr := writer.Flush(); flushErr != nil {
 		return fmt.Errorf("flush table: %w", flushErr)
@@ -74,6 +76,26 @@ func writeSkills(writer io.Writer, idx *knowledge.Index) {
 			knowledge.FirstSentence(skill.Description),
 		)
 	}
+}
+
+func writeSubagents(writer io.Writer, idx *knowledge.Index) {
+	_, _ = fmt.Fprintln(writer, "ID\tTIER\tACCESS\tSKILLS")
+	for _, agent := range idx.SubagentsOrdered() {
+		writeRow(
+			writer,
+			agent.ID,
+			dashIfEmpty(string(agent.Tier)),
+			dashIfEmpty(string(agent.Access)),
+			joinOrDash(agent.Skills()),
+		)
+	}
+}
+
+func dashIfEmpty(text string) string {
+	if text == "" {
+		return "-"
+	}
+	return text
 }
 
 func writeRow(writer io.Writer, cells ...string) {

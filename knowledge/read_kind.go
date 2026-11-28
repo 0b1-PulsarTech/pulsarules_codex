@@ -11,9 +11,57 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/catalog"
 )
 
+type kindPresence int
+
+const (
+	kindsRequired kindPresence = iota
+	kindsOptional
+)
+
+func loadKinds(standards fs.FS, idx *Index, presence kindPresence) error {
+	optional := presence == kindsOptional
+	kindLoaders := []struct {
+		kind Kind
+		load func(fs.FS) error
+	}{
+		{KindRule, func(fsys fs.FS) error {
+			return readKind(fsys, KindRule, kindSink[Rule]{
+				byID: &idx.rules, optional: optional,
+				bodies: idx.bodies, summaries: idx.summaries, idOf: ruleID,
+			})
+		}},
+		{KindPattern, func(fsys fs.FS) error {
+			return readKind(fsys, KindPattern, kindSink[Pattern]{
+				byID: &idx.patterns, optional: optional,
+				bodies: idx.bodies, summaries: idx.summaries, idOf: patternID,
+			})
+		}},
+		{KindWorkflow, func(fsys fs.FS) error {
+			return readKind(fsys, KindWorkflow, kindSink[Workflow]{
+				byID: &idx.workflows, optional: optional,
+				bodies: idx.bodies, summaries: idx.summaries, idOf: workflowID,
+			})
+		}},
+		{KindSubagent, func(fsys fs.FS) error {
+			// Always optional: a tree or fixture without agents is valid.
+			return readKind(fsys, KindSubagent, kindSink[Subagent]{
+				byID: &idx.subagents, optional: true, strict: true,
+				bodies: idx.bodies, summaries: idx.summaries, idOf: subagentID,
+			})
+		}},
+	}
+	for _, loader := range kindLoaders {
+		if err := loader.load(standards); err != nil {
+			return fmt.Errorf("load %s: %w", loader.kind, err)
+		}
+	}
+	return nil
+}
+
 func ruleID(rule Rule) string             { return rule.ID }
 func patternID(pattern Pattern) string    { return pattern.ID }
 func workflowID(workflow Workflow) string { return workflow.ID }
+func subagentID(agent Subagent) string    { return agent.ID }
 
 type kindSink[Item any] struct {
 	byID      *catalog.Catalog[Item]
@@ -21,6 +69,7 @@ type kindSink[Item any] struct {
 	summaries map[string]string
 	idOf      func(Item) string
 	optional  bool
+	strict    bool
 }
 
 func readKind[Item any](standards fs.FS, kind Kind, sink kindSink[Item]) error {
@@ -33,7 +82,7 @@ func readKind[Item any](standards fs.FS, kind Kind, sink kindSink[Item]) error {
 		return pathsErr
 	}
 	for _, path := range paths {
-		item, body, err := readItem[Item](standards, path)
+		item, body, err := readItemWith[Item](standards, path, sink.decoder())
 		if err != nil {
 			return err
 		}
@@ -51,7 +100,20 @@ func readKind[Item any](standards fs.FS, kind Kind, sink kindSink[Item]) error {
 	return nil
 }
 
+func (sink kindSink[Item]) decoder() func([]byte, any) error {
+	if sink.strict {
+		return safeyaml.UnmarshalStrict
+	}
+	return safeyaml.Unmarshal
+}
+
 func readItem[Item any](standards fs.FS, path string) (Item, string, error) {
+	return readItemWith[Item](standards, path, safeyaml.Unmarshal)
+}
+
+func readItemWith[Item any](
+	standards fs.FS, path string, decode func([]byte, any) error,
+) (Item, string, error) {
 	var item Item
 
 	raw, err := fs.ReadFile(standards, path)
@@ -62,7 +124,7 @@ func readItem[Item any](standards fs.FS, path string) (Item, string, error) {
 	if err != nil {
 		return item, "", fmt.Errorf("frontmatter %q: %w", path, err)
 	}
-	if err = safeyaml.Unmarshal(meta, &item); err != nil {
+	if err = decode(meta, &item); err != nil {
 		return item, "", fmt.Errorf("parse %q: %w", path, err)
 	}
 	return item, body, nil

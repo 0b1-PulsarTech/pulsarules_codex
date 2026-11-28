@@ -19,46 +19,6 @@ func newIndex() *Index {
 	return &Index{bodies: map[string]string{}, summaries: map[string]string{}}
 }
 
-type kindPresence int
-
-const (
-	kindsRequired kindPresence = iota
-	kindsOptional
-)
-
-func loadKinds(standards fs.FS, idx *Index, presence kindPresence) error {
-	optional := presence == kindsOptional
-	kindLoaders := []struct {
-		kind Kind
-		load func(fs.FS) error
-	}{
-		{KindRule, func(fsys fs.FS) error {
-			return readKind(fsys, KindRule, kindSink[Rule]{
-				byID: &idx.rules, optional: optional,
-				bodies: idx.bodies, summaries: idx.summaries, idOf: ruleID,
-			})
-		}},
-		{KindPattern, func(fsys fs.FS) error {
-			return readKind(fsys, KindPattern, kindSink[Pattern]{
-				byID: &idx.patterns, optional: optional,
-				bodies: idx.bodies, summaries: idx.summaries, idOf: patternID,
-			})
-		}},
-		{KindWorkflow, func(fsys fs.FS) error {
-			return readKind(fsys, KindWorkflow, kindSink[Workflow]{
-				byID: &idx.workflows, optional: optional,
-				bodies: idx.bodies, summaries: idx.summaries, idOf: workflowID,
-			})
-		}},
-	}
-	for _, loader := range kindLoaders {
-		if err := loader.load(standards); err != nil {
-			return fmt.Errorf("load %s: %w", loader.kind, err)
-		}
-	}
-	return nil
-}
-
 func readOverlayIndex(standards fs.FS) (*Index, error) {
 	idx, err := readIndex(standards, kindsOptional)
 	if err != nil {
@@ -113,6 +73,9 @@ func (idx *Index) Merge(overlay *Index) error {
 	for _, skill := range overlay.Skills {
 		idx.skills.Add(skill.ID, skill)
 	}
+	for _, agent := range overlay.Subagents {
+		idx.subagents.Add(agent.ID, agent)
+	}
 	for reference := range overlay.references.All() {
 		idx.references.Add(reference.ID, reference)
 	}
@@ -134,6 +97,7 @@ func (idx *Index) firstClash(overlay *Index) error {
 		{"pattern", ids(overlay.Patterns, patternID), ids(idx.Patterns, patternID)},
 		{"workflow", ids(overlay.Workflows, workflowID), ids(idx.Workflows, workflowID)},
 		{"skill", ids(overlay.Skills, skillID), ids(idx.Skills, skillID)},
+		{"subagent", ids(overlay.Subagents, subagentID), ids(idx.Subagents, subagentID)},
 		{
 			"reference",
 			slices.Collect(referenceIDs(overlay)),

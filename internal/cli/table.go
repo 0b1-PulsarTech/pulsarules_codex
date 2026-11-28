@@ -38,7 +38,7 @@ func renderEntries() []entry {
 			build: listRunner,
 			terms: []command.Term{
 				command.Opt("root"),
-				command.Lit("[skills|rules|patterns|workflows]"),
+				command.Lit("[skills|rules|patterns|workflows|subagents]"),
 			},
 		},
 	}
