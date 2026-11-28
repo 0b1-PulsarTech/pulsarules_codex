@@ -24,7 +24,8 @@ func runGitWithin(timeout time.Duration, dir string, args ...string) (string, er
 		Timeout: timeout,
 		// Git translates diagnostics per locale; LC_ALL=C keeps stderr in
 		// the language isEmptyRepoError's match was written against.
-		Env: []string{"LC_ALL=C"},
+		// A replace ref must not hide what a push would publish.
+		Env: []string{"LC_ALL=C", "GIT_NO_REPLACE_OBJECTS=1"},
 	})
 	if err != nil {
 		return "", err
@@ -35,4 +36,60 @@ func runGitWithin(timeout time.Duration, dir string, args ...string) (string, er
 func isEmptyRepoError(err error) bool {
 	execErr, ok := errors.AsType[*process.Error](err)
 	return ok && strings.Contains(execErr.Stderr, "does not have any commits yet")
+}
+
+const DefaultRange = "@{upstream}..HEAD"
+
+func (repo *Repository) revArgs(rng string) (revs []string, note string) {
+	// Only the default range may fall back: a branch not yet published has no upstream.
+	explicit := []string{"--end-of-options", rng}
+	if rng != DefaultRange {
+		return explicit, ""
+	}
+	// A local upstream (git branch --track main) is not published, so it bounds nothing.
+	upstream, err := runGit(repo.root, "rev-parse", "--symbolic-full-name", "@{upstream}")
+	if err == nil && strings.HasPrefix(upstream, "refs/remotes/") {
+		return explicit, ""
+	}
+	if err == nil {
+		return repo.unpublished("upstream is not a remote: read HEAD --not --remotes")
+	}
+	return repo.unpublished("no upstream: read HEAD --not --remotes")
+}
+
+func (repo *Repository) unpublished(note string) (revs []string, text string) {
+	remotes, err := runGit(
+		repo.root,
+		"for-each-ref",
+		"--count=1",
+		"--format=%(refname)",
+		"refs/remotes",
+	)
+	if err == nil && remotes != "" {
+		return []string{"HEAD", "--not", "--remotes"}, note
+	}
+	return []string{"HEAD"}, "no upstream and no remotes: read the whole history"
+}
+
+func (repo *Repository) RangeNote(rng string) string {
+	_, note := repo.revArgs(rng)
+	return note
+}
+
+func gitReason(err error) string {
+	execErr, ok := errors.AsType[*process.Error](err)
+	if !ok {
+		return err.Error()
+	}
+	// The wrapped error carries the argv and the repo path; only git's fatal lines are safe to show.
+	var reasons []string
+	for line := range strings.SplitSeq(execErr.Stderr, "\n") {
+		if strings.HasPrefix(line, "fatal:") {
+			reasons = append(reasons, line)
+		}
+	}
+	if len(reasons) == 0 {
+		return execErr.Err.Error()
+	}
+	return strings.Join(reasons, "; ")
 }

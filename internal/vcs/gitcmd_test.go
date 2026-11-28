@@ -3,6 +3,7 @@ package vcs
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -78,5 +79,73 @@ func TestRunGitWithin_Timeout(t *testing.T) {
 	}
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("err = %v, want context.DeadlineExceeded", err)
+	}
+}
+
+func TestReads_IgnoreReplaceRefs(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	initRepo(t, dir)
+	writeAndCommit(t, dir, "leaky", map[string]string{"a.txt": "secret\n"})
+	writeAndCommit(t, dir, "harmless", map[string]string{"b.txt": "fine\n"})
+	secret, err := runGit(dir, "rev-parse", "HEAD~1:a.txt")
+	if err != nil {
+		t.Fatalf("rev-parse: %v", err)
+	}
+	fine, err := runGit(dir, "rev-parse", "HEAD:b.txt")
+	if err != nil {
+		t.Fatalf("rev-parse: %v", err)
+	}
+	runGitOrFatal(t, dir, "replace", secret, fine)
+	runGitOrFatal(t, dir, "replace", "HEAD~1", "HEAD")
+	repo, err := Open(dir)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	var seen string
+	_, err = repo.StreamBlobs([]string{secret}, 64, func(_ string, content []byte) {
+		seen = string(content)
+	})
+	if err != nil || seen != "secret\n" {
+		t.Fatalf("blob = %q, %v, want the original content", seen, err)
+	}
+	messages, err := repo.RangeMessages("HEAD")
+	if err != nil || len(messages) != 2 || messages[0].Text != "leaky" {
+		t.Fatalf("messages = %+v, %v, want the original commits", messages, err)
+	}
+}
+
+func TestRangeMessages_LocalUpstreamIsNotTrusted(t *testing.T) {
+	t.Parallel()
+
+	src := t.TempDir()
+	initRepo(t, src)
+	writeAndCommit(t, src, "published", map[string]string{"a.txt": "a\n"})
+	clone := cloneOf(t, src)
+	base, err := runGit(clone, "branch", "--show-current")
+	if err != nil {
+		t.Fatalf("branch: %v", err)
+	}
+	runGitOrFatal(t, clone, "checkout", "-q", "-b", "feat", "--track", base)
+	runGitOrFatal(t, clone, "checkout", "-q", base)
+	writeAndCommit(t, clone, "never pushed", map[string]string{"b.txt": "b\n"})
+	runGitOrFatal(t, clone, "checkout", "-q", "feat")
+	runGitOrFatal(t, clone, "merge", "-q", "--no-ff", "-m", "join", base)
+	repo, err := Open(clone)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	got, err := repo.RangeMessages(DefaultRange)
+	texts := make([]string, 0, len(got))
+	for _, msg := range got {
+		texts = append(texts, msg.Text)
+	}
+	slices.Sort(texts)
+	if want := []string{"join", "never pushed"}; err != nil || !slices.Equal(texts, want) {
+		t.Fatalf("texts = %q (%v), want %q", texts, err, want)
+	}
+	if note := repo.RangeNote(DefaultRange); !strings.Contains(note, "not a remote") {
+		t.Fatalf("note = %q, want the local upstream named", note)
 	}
 }
