@@ -36,18 +36,18 @@ func TestApplyTo_LayoutAndPolicy(t *testing.T) {
 				"api",
 				"test",
 			},
-			wantMixed: false,
+			wantMixed: true,
 		},
 		{
 			name: "an explicit analyzer param beats the layout",
 			content: "version: 1\nlayout: go-base\n" +
 				"policy: {generated_code: ci}\nanalyzers:\n" +
 				"  top-level-dirs: {params: {allowed: [only]}}\n" +
-				"  commit-size: {params: {allow_mixed_generated: true}}\n",
+				"  commit-size: {params: {allow_mixed_generated: false}}\n",
 			wantLayout:  "go-base",
 			wantPolicy:  config.Policy{GeneratedCode: "ci"},
 			wantAllowed: []string{"only"},
-			wantMixed:   true,
+			wantMixed:   false,
 		},
 	}
 	for _, testCase := range testCases {

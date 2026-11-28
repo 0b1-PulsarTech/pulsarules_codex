@@ -36,6 +36,7 @@ func UnknownPolicy(key, value string) string {
 func (govCfg *GovernanceConfig) ApplyPolicy() {
 	const (
 		commitSizeID        = "commit-size"
+		generatedInGitID    = "generated-in-git"
 		paramAllowMixed     = "allow_mixed_generated"
 		paramGeneratedInGit = "generated_in_git"
 	)
@@ -43,9 +44,10 @@ func (govCfg *GovernanceConfig) ApplyPolicy() {
 	switch govCfg.Policy.GeneratedCode {
 	case "own-commit":
 		govCfg.SetParam(commitSizeID, paramAllowMixed, false)
-		govCfg.SetParam(commitSizeID, paramGeneratedInGit, true)
+		govCfg.SetParam(generatedInGitID, paramGeneratedInGit, true)
 	case "ci":
-		govCfg.SetParam(commitSizeID, paramAllowMixed, false)
-		govCfg.SetParam(commitSizeID, paramGeneratedInGit, false)
+		// generated-in-git reports any generated file, so mixing is no second finding.
+		govCfg.SetParam(commitSizeID, paramAllowMixed, true)
+		govCfg.SetParam(generatedInGitID, paramGeneratedInGit, false)
 	}
 }

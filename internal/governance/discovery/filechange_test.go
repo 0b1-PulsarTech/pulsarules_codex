@@ -64,6 +64,16 @@ func TestFromChangesSetsIsTest(t *testing.T) {
 			change: vcs.Change{Path: "tests/boot.go", Extension: ".go"},
 			want:   pass.FileChange{Path: "tests/boot.go", Extension: ".go"},
 		},
+		{
+			name:   "staged deletion",
+			change: vcs.Change{Path: "a.go", Extension: ".go", Staged: true, Staging: 'D'},
+			want:   pass.FileChange{Path: "a.go", Extension: ".go", Staged: true, Deleted: true},
+		},
+		{
+			name:   "staged modification",
+			change: vcs.Change{Path: "a.go", Extension: ".go", Staged: true, Staging: 'M'},
+			want:   pass.FileChange{Path: "a.go", Extension: ".go", Staged: true},
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

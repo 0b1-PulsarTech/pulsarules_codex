@@ -30,6 +30,7 @@ func FromChanges(
 			Extension: change.Extension,
 			IsTest:    classifier.IsTest(change.Path),
 			Staged:    change.Staged,
+			Deleted:   change.Staging == 'D',
 		}
 	}
 	return files

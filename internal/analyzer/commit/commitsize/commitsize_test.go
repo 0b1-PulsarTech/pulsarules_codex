@@ -167,17 +167,6 @@ func generatedCases() []stagedCase {
 			params: pass.ParamSet{ParamGenerated: []string{"out/**"}},
 			want:   []string{"mixes 2 generated and 1 hand-written file"},
 		},
-		{
-			name:   "ci policy flags any generated file",
-			repo:   repoStub{staged: []vcs.NumstatEntry{edit("api/user.pb.go", 40)}},
-			params: pass.ParamSet{ParamGeneratedInGit: false},
-			want:   []string{"stages generated files: api/user.pb.go"},
-		},
-		{
-			name:   "ci policy passes hand-written work",
-			repo:   repoStub{staged: []vcs.NumstatEntry{edit("a.go", 40)}},
-			params: pass.ParamSet{ParamGeneratedInGit: false},
-		},
 		{name: "unreadable repo is silent", repo: repoStub{stagedErr: errGit}},
 		{
 			name:   "bad glob is reported",
