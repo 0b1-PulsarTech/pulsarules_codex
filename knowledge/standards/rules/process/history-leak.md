@@ -39,7 +39,9 @@ Applies to: every repository whose history is rewritten or published, run with `
 6. The analyzer never echoes a private term, so a CI log does not become the leak. A path that holds
    one is replaced by the short blob id and the commit in the finding, and every path of a blob is
    checked, so a copy or a move into a term-named directory is caught.
-7. An upstream counts only when it is a remote-tracking ref. Otherwise the range is
+7. The author and committer name and email of each commit are scanned too; a hit names only the commit
+   and the field.
+8. An upstream counts only when it is a remote-tracking ref. Otherwise the range is
    `HEAD --not --remotes`, and without remotes the whole history; an info line names the range used.
 
 ```yaml

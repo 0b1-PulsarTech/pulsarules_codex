@@ -74,6 +74,18 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 func (analyzer *Analyzer) messages(commits []vcs.Message, found scan) []finding.Finding {
 	var findings []finding.Finding
 	for _, commit := range commits {
+		for _, field := range identityFields(commit) {
+			if found.namesPrivate(field.value) {
+				findings = append(findings, analyzer.reporter.NewWithSuggestion(
+					fmt.Sprintf(
+						"commit %s %s names a private term",
+						short(commit.Hash),
+						field.name,
+					),
+					"rewrite the identity before the commit is published",
+				))
+			}
+		}
 		if label, isHit := found.hit(commit.Text, ""); isHit {
 			findings = append(findings, analyzer.reporter.NewWithSuggestion(
 				fmt.Sprintf("commit %s message names %s", short(commit.Hash), label),
@@ -82,6 +94,17 @@ func (analyzer *Analyzer) messages(commits []vcs.Message, found scan) []finding.
 		}
 	}
 	return findings
+}
+
+type identityField struct{ name, value string }
+
+func identityFields(commit vcs.Message) []identityField {
+	return []identityField{
+		{"author name", commit.AuthorName},
+		{"author email", commit.AuthorEmail},
+		{"committer name", commit.CommitterName},
+		{"committer email", commit.CommitterEmail},
+	}
 }
 
 func short(hash string) string {

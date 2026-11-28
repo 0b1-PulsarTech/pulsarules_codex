@@ -416,7 +416,8 @@ Analyzers in the history group.
   The `exempt` globs and `skip_dirs` of `tool-reference`, and `.pulsarules.yaml`, spare only the tool
   terms, never a private term. A private term is never echoed: when a path holds one, the finding
   names the short blob id and the commit instead of the path, and every path of a blob is checked,
-  so a copy or a move into a term-named directory is caught. A blank
+  so a copy or a move into a term-named directory is caught. The author and committer name and
+  email of each commit are scanned too, and a hit names only the commit and the field. A blank
   private term is a config error. The range is `--range`, else `@{upstream}..HEAD` when that
   upstream is a remote-tracking ref; with no such upstream it is `HEAD --not --remotes`, and with no
   remotes the whole history, with an info line naming the range used. Replace refs are ignored. An

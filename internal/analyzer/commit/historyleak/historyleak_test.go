@@ -295,12 +295,49 @@ func pathCases() []analyzeCase {
 	}
 }
 
+func identityCases() []analyzeCase {
+	named := func(msg vcs.Message) sourceStub {
+		msg.Hash = "abcdef1234"
+		return sourceStub{messages: []vcs.Message{msg}}
+	}
+	return []analyzeCase{
+		{
+			name: "author email", private: []string{"acme"},
+			src:  named(vcs.Message{AuthorEmail: "me@acme.example"}),
+			want: []string{"commit abcdef1 author email names a private term"},
+		},
+		{
+			name: "committer email", private: []string{"acme"},
+			src:  named(vcs.Message{CommitterEmail: "ops@acme.example"}),
+			want: []string{"commit abcdef1 committer email names a private term"},
+		},
+		{
+			name: "author name", private: []string{"acme"},
+			src:  named(vcs.Message{AuthorName: "Ann Acme"}),
+			want: []string{"commit abcdef1 author name names a private term"},
+		},
+		{
+			name: "committer name", private: []string{"acme"},
+			src:  named(vcs.Message{CommitterName: "Acme Bot"}),
+			want: []string{"commit abcdef1 committer name names a private term"},
+		},
+		{
+			name: "clean identity", private: []string{"acme"},
+			src: named(vcs.Message{
+				AuthorName: "Ann", AuthorEmail: "a@example.test",
+				CommitterName: "Cy", CommitterEmail: "c@example.test",
+			}),
+		},
+	}
+}
+
 func TestAnalyze(t *testing.T) {
 	t.Parallel()
 
 	testCases := append(analyzeCases(), scopeCases()...)
 	testCases = append(testCases, configCases()...)
 	testCases = append(testCases, pathCases()...)
+	testCases = append(testCases, identityCases()...)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
@@ -379,7 +416,10 @@ func TestAnalyze_NoOutputEverHoldsThePrivateTerm(t *testing.T) {
 
 	const term = "zorblax"
 	src := sourceStub{
-		messages: messages("ship zorblax"),
+		messages: append(messages("ship zorblax"), vcs.Message{
+			Hash: "abcdef1234", AuthorName: "Zorblax Ann", AuthorEmail: "a@zorblax.example",
+			CommitterName: "Zorblax Cy", CommitterEmail: "c@zorblax.example",
+		}),
 		blobs: []vcs.AddedBlob{
 			{Commit: "abcdef1234", Path: "clients/zorblax/hit.txt", OID: "o1abcdef"},
 			{Commit: "abcdef1234", Path: "clients/zorblax/blank.txt", OID: "o2abcdef"},
@@ -389,7 +429,7 @@ func TestAnalyze_NoOutputEverHoldsThePrivateTerm(t *testing.T) {
 		skipped:  vcs.Skipped{Binary: []string{"o3abcdef"}},
 	}
 	got := NewAnalyzer(src, "main..HEAD").Analyze(configured([]string{term}))
-	if len(got) < 5 {
+	if len(got) < 9 {
 		t.Fatalf("findings = %d, want the message, path, line and skip findings", len(got))
 	}
 	for _, each := range got {
