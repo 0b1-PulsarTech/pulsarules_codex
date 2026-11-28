@@ -49,7 +49,8 @@ func specs() []entry {
 	return slices.Concat(contentSpecs(), syntaxSpecs(), styleSpecs(), []entry{
 		plain(arch.DescribeBoundary(), GateArch, arch.NewPackageBoundaryAnalyzer),
 		plain(arch.DescribeCycle(), GateArch, arch.NewImportCycleAnalyzer),
-	})
+	}, historySpecs(), toolingSpecs(), infraSpecs(), repoSpecs(), layoutSpecs(), cliSpecs(),
+		strictSpecs(), clonesSpecs())
 }
 
 func contentSpecs() []entry {
