@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"maps"
 	"reflect"
 	"slices"
 	"testing"
@@ -75,6 +76,12 @@ func TestParams_Golden(t *testing.T) {
 		"golangci-lint":       {"config_path"},
 		"commit-lint":         {"emoji_hard_window", "emoji_soft_window", "emoji_suggestions"},
 		"commit-move-purity":  {"min_similarity"},
+	}
+	for _, group := range []map[string][]string{
+		wantHistoryParams(), wantToolingParams(), wantInfraParams(), wantRepoParams(),
+		wantLayoutParams(), wantCliParams(), wantStrictParams(), wantClonesParams(),
+	} {
+		maps.Copy(want, group)
 	}
 	if got := specParams(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("specParams() = %v, want %v", got, want)

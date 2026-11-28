@@ -16,7 +16,9 @@ func TestAnalyzerDocs_MatchRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read docs/analyzers.md: %v", err)
 	}
-	scopes := map[Gate]string{GateStatic: "commit", GateArch: "changed", GateFullOnly: "full"}
+	scopes := map[Gate]string{
+		GateStatic: "commit", GateArch: "changed", GateFullOnly: "full", GateHistory: "history",
+	}
 	rows, params := map[string]string{}, map[string][]string{}
 	for line := range strings.Lines(string(raw)) {
 		cells := strings.Split(strings.Trim(strings.TrimSpace(line), "|"), "|")

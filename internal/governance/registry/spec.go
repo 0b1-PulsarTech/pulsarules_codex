@@ -15,6 +15,7 @@ const (
 	GateStatic Gate = iota
 	GateArch
 	GateFullOnly
+	GateHistory
 )
 
 type Repository interface {

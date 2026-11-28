@@ -308,3 +308,59 @@ invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
 `go-syntax`, `dart-syntax`, `typescript-syntax`, `javascript-syntax` and `svelte-syntax` report
 `<lang>-syntax/unparsed` (warning) for a file that does not parse or exceeds a parser limit, and
 `<lang>-syntax/unavailable` (info) once when the language's parser cannot run.
+
+### History analyzers
+
+Analyzers in the history group.
+
+| ID | Scope | Rule | Severity |
+| --- | --- | --- | --- |
+
+### Tooling analyzers
+
+Analyzers in the tooling group.
+
+| ID | Scope | Rule | Severity |
+| --- | --- | --- | --- |
+
+### Infra analyzers
+
+Analyzers in the infra group.
+
+| ID | Scope | Rule | Severity |
+| --- | --- | --- | --- |
+
+### Repo analyzers
+
+Analyzers in the repo group.
+
+| ID | Scope | Rule | Severity |
+| --- | --- | --- | --- |
+
+### Layout analyzers
+
+Analyzers in the layout group.
+
+| ID | Scope | Rule | Severity |
+| --- | --- | --- | --- |
+
+### CLI analyzers
+
+Analyzers in the cli group.
+
+| ID | Scope | Rule | Severity |
+| --- | --- | --- | --- |
+
+### Strict analyzers
+
+Analyzers in the strict group.
+
+| ID | Scope | Rule | Severity |
+| --- | --- | --- | --- |
+
+### Clones analyzers
+
+Analyzers in the clones group.
+
+| ID | Scope | Rule | Severity |
+| --- | --- | --- | --- |
