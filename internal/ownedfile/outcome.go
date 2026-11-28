@@ -19,7 +19,24 @@ const (
 	Removed
 )
 
+type ownership struct {
+	locate      func(content []byte) int
+	removeFirst bool
+}
+
+func markerAt(content []byte) int { return bytes.Index(content, []byte(Marker)) }
+
 func WriteOwned(
+	path string, body []byte, mode fs.FileMode, makeDir func(dir string) error,
+) (Outcome, Ledger, error) {
+	return ownership{locate: markerAt}.write(path, body, mode, makeDir)
+}
+
+func RemoveOwned(path string) (Outcome, Ledger, error) {
+	return ownership{locate: markerAt}.remove(path)
+}
+
+func (own ownership) write(
 	path string, body []byte, mode fs.FileMode, makeDir func(dir string) error,
 ) (Outcome, Ledger, error) {
 	// makeDir lets each host phrase a mkdir failure: their error texts predate this writer.
@@ -28,16 +45,21 @@ func WriteOwned(
 	if err != nil {
 		return Kept, ledger, fmt.Errorf("check %q: %w", path, err)
 	}
-	if exists && !bytes.Contains(content, []byte(Marker)) {
+	at := own.locate(content)
+	if exists && at < 0 {
 		return Kept, ledger, nil
 	}
 	if err = makeDir(filepath.Dir(path)); err != nil {
 		return Kept, ledger, err
 	}
-	if exists && Edited(content) {
+	if exists && editedAt(content, at) {
 		if err = saveEdits(path, &ledger); err != nil {
 			return Kept, ledger, err
 		}
+	}
+	if own.removeFirst {
+		// So the mode applies even over a read-only prior install; the write reports any failure.
+		_ = os.Remove(path)
 	}
 	if err = os.WriteFile(path, Stamp(body), mode); err != nil {
 		return Kept, ledger, fmt.Errorf("write %q: %w", path, err)
@@ -54,17 +76,18 @@ func saveEdits(path string, ledger *Ledger) error {
 	return nil
 }
 
-func RemoveOwned(path string) (Outcome, Ledger, error) {
+func (own ownership) remove(path string) (Outcome, Ledger, error) {
 	// An absent file is not ours: a caller that listed the directory first can lose a race.
 	var ledger Ledger
 	content, exists, err := readExisting(path)
 	if err != nil {
 		return Kept, ledger, fmt.Errorf("check %q: %w", path, err)
 	}
-	if !exists || !bytes.Contains(content, []byte(Marker)) {
+	at := own.locate(content)
+	if !exists || at < 0 {
 		return Kept, ledger, nil
 	}
-	if Edited(content) {
+	if editedAt(content, at) {
 		// Moved aside rather than deleted, so the edits outlive the uninstall.
 		if err = saveEdits(path, &ledger); err != nil {
 			return Kept, ledger, err

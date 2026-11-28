@@ -19,8 +19,9 @@ func Stamp(body []byte) []byte {
 	return slices.Concat(body[:end], []byte(hashTag+hex.EncodeToString(sum[:])), body[end:])
 }
 
-func Edited(content []byte) bool {
-	at := bytes.Index(content, []byte(Marker))
+func Edited(content []byte) bool { return editedAt(content, markerAt(content)) }
+
+func editedAt(content []byte, at int) bool {
 	if at < 0 {
 		return false
 	}
