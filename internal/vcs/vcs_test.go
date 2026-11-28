@@ -6,7 +6,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -272,5 +274,183 @@ func TestCurrentBranch(t *testing.T) {
 				t.Errorf("CurrentBranch() = %q, want %q", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestParseCommitLog(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		fields []string
+		want   []Commit
+	}{
+		{name: "no output"},
+		{
+			name: "two commits with stats",
+			fields: []string{
+				"\x01aaa\x1f\x1ffirst", "\n2\t0\ta.go",
+				"\x01bbb\x1faaa\x1fsecond", "\n1\t1\tb.go", "",
+			},
+			want: []Commit{
+				{
+					Hash:    "aaa",
+					IsRoot:  true,
+					Subject: "first",
+					Files:   []NumstatEntry{{Path: "a.go", Added: 2}},
+				},
+				{
+					Hash: "bbb", Subject: "second",
+					Files: []NumstatEntry{{Path: "b.go", Added: 1, Deleted: 1}},
+				},
+			},
+		},
+		{
+			name: "commit with no file changes",
+			fields: []string{
+				"\x01ccc\x1fbbb aaa\x1fmerge",
+				"\x01ddd\x1fccc\x1ftail",
+				"\n3\t0\td.go",
+			},
+			want: []Commit{
+				{Hash: "ccc", Subject: "merge"},
+				{Hash: "ddd", Subject: "tail", Files: []NumstatEntry{{Path: "d.go", Added: 3}}},
+			},
+		},
+		{
+			name:   "rename inside a commit",
+			fields: []string{"\x01eee\x1fddd\x1fmove", "\n0\t0\t", "old.go", "new.go"},
+			want: []Commit{{
+				Hash: "eee", Subject: "move",
+				Files: []NumstatEntry{{Path: "new.go", OldPath: "old.go"}},
+			}},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := parseCommitLog(testCase.fields)
+			if !reflect.DeepEqual(got, testCase.want) {
+				t.Fatalf("parseCommitLog() = %+v, want %+v", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestRangeCommits(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	initRepo(t, dir)
+	writeAndCommit(t, dir, "root", map[string]string{"a.go": "a\n"})
+	writeAndCommit(t, dir, "second", map[string]string{"b.go": "b\nb\n"})
+	writeAndCommit(t, dir, "third", map[string]string{"c.go": "c\n"})
+	repo, err := Open(dir)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+
+	testCases := []struct {
+		name         string
+		rng          string
+		wantSubjects []string
+		wantErr      bool
+	}{
+		{name: "oldest first", rng: "HEAD~2..HEAD", wantSubjects: []string{"second", "third"}},
+		{name: "root is included", rng: "HEAD", wantSubjects: []string{"root", "second", "third"}},
+		{name: "empty range", rng: "HEAD..HEAD"},
+		{name: "unknown ref", rng: "nope..HEAD", wantErr: true},
+		{name: "blank range", rng: "", wantErr: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			commits, err := repo.RangeCommits(testCase.rng)
+			if (err != nil) != testCase.wantErr {
+				t.Fatalf(
+					"RangeCommits(%q) err = %v, want error=%v", testCase.rng, err, testCase.wantErr,
+				)
+			}
+			var got []string
+			for _, commit := range commits {
+				got = append(got, commit.Subject)
+			}
+			if !reflect.DeepEqual(got, testCase.wantSubjects) {
+				t.Fatalf("subjects = %v, want %v", got, testCase.wantSubjects)
+			}
+		})
+	}
+}
+
+func TestRangeCommits_FilesPerCommit(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	initRepo(t, dir)
+	writeAndCommit(t, dir, "root", map[string]string{"a.go": "a\n"})
+	writeAndCommit(t, dir, "second", map[string]string{"b.go": "b\nb\n"})
+	repo, err := Open(dir)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+
+	commits, err := repo.RangeCommits("HEAD")
+	if err != nil {
+		t.Fatalf("RangeCommits: %v", err)
+	}
+	want := [][]NumstatEntry{{{Path: "a.go", Added: 1}}, {{Path: "b.go", Added: 2}}}
+	for idx, commit := range commits {
+		if !reflect.DeepEqual(commit.Files, want[idx]) {
+			t.Fatalf("commit %q files = %+v, want %+v", commit.Subject, commit.Files, want[idx])
+		}
+	}
+}
+
+func TestRangeCommits_IsRoot(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	initRepo(t, dir)
+	writeAndCommit(t, dir, "root", map[string]string{"a.go": "a\n"})
+	writeAndCommit(t, dir, "second", map[string]string{"b.go": "b\n"})
+	repo, err := Open(dir)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+
+	commits, err := repo.RangeCommits("HEAD")
+	if err != nil {
+		t.Fatalf("RangeCommits: %v", err)
+	}
+	if len(commits) != 2 || !commits[0].IsRoot || commits[1].IsRoot {
+		t.Fatalf("IsRoot flags = %+v, want root first only", commits)
+	}
+}
+
+func TestRangeCommits_ErrorKeepsOnlyTheGitReason(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	initRepo(t, dir)
+	writeAndCommit(t, dir, "root", map[string]string{"a.go": "a\n"})
+	repo, err := Open(dir)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+
+	_, err = repo.RangeCommits("nope..HEAD")
+	if err == nil {
+		t.Fatal("RangeCommits() err = nil, want a read failure")
+	}
+	message := err.Error()
+	for _, leaked := range []string{dir, "--numstat", "-C", "\n"} {
+		if strings.Contains(message, leaked) {
+			t.Fatalf("error %q leaks %q", message, leaked)
+		}
+	}
+	if !strings.Contains(message, "fatal: ambiguous argument 'nope..HEAD'") {
+		t.Fatalf("error %q lacks the git reason", message)
 	}
 }
