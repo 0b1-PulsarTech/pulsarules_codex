@@ -205,3 +205,29 @@ string literal or a fenced block those are data, so they are reported for a
 human to judge. Files in a testdata/ directory inside the cleaned directory,
 and any extension other than .go and .md, are left alone.
 
+install writes the gopls and dart MCP servers into <project>/.mcp.json (never replacing an
+entry of yours). When the project's .pulsarules.yaml sets mcp: {tracker: true} it also writes
+a tracker server: type http, url ${TRACKER_URL}/mcp and header Authorization: Bearer
+${TRACKER_TOKEN}. Claude Code expands both variables when it loads the file, so neither the
+address nor the token is ever written to disk; export them in your shell (install warns
+when either is unset). A tracker entry
+you already have is kept, and uninstall removes only the one install wrote. The tracker
+project is chosen per call (the tool's project argument), not in the server entry. After
+a claude install, one stderr line per server warns when an installed skill uses an MCP
+server (it names mcp__<server>__ tools, or is gopls-navigation) that neither the project's
+.mcp.json nor ~/.claude.json (user or local scope) configures; it never fails the install.
+
+prune-user-mcp lists the user-scope MCP servers in ~/.claude.json (or
+$CLAUDE_CONFIG_DIR/.claude.json) that are bound to an IDE, which fail to connect
+whenever the IDE is closed. A server counts as IDE-bound when its name has a
+goland, intellij, webstorm, pycharm, jetbrains or vscode word (reason=name-match),
+or its url is on localhost or a loopback address with port 63342 or 64342
+(reason=ide-port). It prints one line per candidate, name and reason only, never an
+entry's content, then candidates=N, and writes nothing. --keep a,b leaves the named
+servers alone. --apply first copies the file to ~/.claude.json.pulsarules-backup-*
+(a unique name, mode 0600), then runs claude mcp remove --scope user NAME for each
+candidate, so Claude Code rewrites its own file. If claude is not on PATH nothing
+changes: the exact commands are printed to run by hand and the exit code is 1. If
+a remove fails the rest still run, the output lists what was removed and what
+failed, and the exit code is 1. --dry-run is the default; passing both flags
+exits 2, as does a stray argument. Exit 0 on success or when nothing matches.

@@ -51,5 +51,8 @@ func die(err error) {
 		os.Exit(1)
 	}
 	cli.ReportError(os.Stderr, err)
+	if errors.Is(err, command.ErrUsage) {
+		os.Exit(2)
+	}
 	os.Exit(1)
 }
