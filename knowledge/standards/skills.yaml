@@ -50,6 +50,22 @@ skills:
     compose_rules:
       - build
       - fitness-functions
+  - id: cli-plan-apply
+    name: CLI plan / apply
+    description: Contract for every operational CLI command - dry by default and prints the plan, only --apply writes, --dry-run accepted as explicit, both together is a usage error, exit codes 0/1/2, plan computed by the same function the apply runs, output with ids and counts only (no PII, no secrets), writes through the owning use case, one shared CLI kit instead of per-command flag plumbing. Use when adding or changing a CLI subcommand, a backfill, a seed, a purge or any maintenance command.
+    triggers:
+      - adding or changing a CLI subcommand
+      - writing a backfill, seed, import or purge command
+      - adding any maintenance command that can write
+      - printing results from a CLI command
+    always_load: false
+    order: 74
+    languages:
+      - go
+    compose_rules:
+      - cli-commands
+    compose_patterns:
+      - cli-kit
   - id: code-minimalism
     name: Code minimalism
     description: Function-scope minimalism - the necessity -> stdlib -> platform -> existing-dep -> one-line -> implement decision ladder. Never architecture; never trims mandated patterns or guardrails.

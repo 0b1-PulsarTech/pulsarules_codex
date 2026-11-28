@@ -130,17 +130,17 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 		{
 			name:  "full",
 			scope: ScopeFull,
-			want:  slices.Concat(static, late, style, arch),
+			want:  slices.Concat(static, late, style, arch, []string{"cli-exit-code"}),
 		},
 		{
 			name:  "commit",
 			scope: ScopeCommit,
-			want:  slices.Concat(static, style),
+			want:  slices.Concat(static, style, []string{"cli-exit-code"}),
 		},
 		{
 			name:  "changed",
 			scope: ScopeChanged,
-			want:  slices.Concat(static, style, arch),
+			want:  slices.Concat(static, style, arch, []string{"cli-exit-code"}),
 		},
 	}
 	for _, testCase := range testCases {

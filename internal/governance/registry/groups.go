@@ -1,5 +1,7 @@
 package registry
 
+import "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/cliexit"
+
 func historySpecs() []entry {
 	return nil
 }
@@ -21,7 +23,9 @@ func layoutSpecs() []entry {
 }
 
 func cliSpecs() []entry {
-	return nil
+	return []entry{
+		plain(cliexit.Describe(), GateStatic, cliexit.NewAnalyzer),
+	}
 }
 
 func strictSpecs() []entry {
