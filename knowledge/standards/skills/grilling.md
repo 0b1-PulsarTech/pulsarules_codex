@@ -9,4 +9,5 @@ the dependencies between decisions one at a time. Pair with `improve-codebase-ar
 runs this loop on a chosen refactor) and `domain-modeling` (to capture terms as they crystallize).
 
 The discipline - one question at a time, each with a recommendation, facts researched not asked,
-decisions in dependency order, nothing built before confirmation - is the composed grilling rule.
+decisions in dependency order, nothing built before confirmation, every question asked through the
+host's structured question tool in plain words - is the composed grilling rule.

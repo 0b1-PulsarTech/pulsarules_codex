@@ -28,6 +28,8 @@ reference used in `skills.yaml` composition lists.
 | [proposal-window.md](domain/proposal-window.md)         | Sliding-window bounded numeric value         |
 | [template-engine.md](domain/template-engine.md)         | Variable-registry render engine              |
 | [rule-engine.md](domain/rule-engine.md)                 | Data-driven JSON rule selection + registry   |
+| [coded-errors.md](domain/coded-errors.md)               | One coded base error + one transport table   |
+| [bit-flag-enum.md](domain/bit-flag-enum.md)             | Flags as bits with a Has method              |
 
 ## `infra/` - persistence, transport, and external integration recipes
 
@@ -58,4 +60,7 @@ reference used in `skills.yaml` composition lists.
 |-----------------------------------------------------------|------------------------------------------------|
 | [design-patterns.md](architecture/design-patterns.md)     | Which classic patterns used / avoided          |
 | [observer-weakptr.md](architecture/observer-weakptr.md)   | `weak.Pointer` observer registry               |
+| [strategy-set-registry.md](architecture/strategy-set-registry.md) | Strategy port + Set registry built at bootstrap |
+| [sealed-step-pipeline.md](architecture/sealed-step-pipeline.md) | Sealed steps, fixed order, resumable runner |
+| [engine-factory.md](architecture/engine-factory.md)       | Stable factory creating a per-run engine       |
 | [gradual-migration.md](architecture/gradual-migration.md) | Optional type-alias relocation across packages |

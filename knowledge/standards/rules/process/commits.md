@@ -1,7 +1,7 @@
 ---
 id: commits
 name: Commits
-description: Emoji-prefixed Conventional Commits; one logical change per commit; no tool-attribution trailers; each commit builds and passes tests standalone.
+description: Emoji-prefixed Conventional Commits; one logical change per commit; no tool-attribution trailers; each commit builds and passes the quick check standalone.
 tags:
     - git
     - commits
@@ -15,7 +15,7 @@ analyzers:
 
 > Emoji-prefixed Conventional Commits: `:<emoji>: <type>[(<scope>)]: <subject>`, imperative subject
 > under 72 chars, one logical change per commit, no AI/tool-attribution trailers, each commit
-> builds and passes tests standalone.
+> builds and passes the quick check standalone.
 
 Applies to: every commit in every project.
 
@@ -39,7 +39,7 @@ Applies to: every commit in every project.
 4. Pick the emoji for the area the change touches, not for its type - a `feat` extending an existing
    area takes that area's emoji. Keep an area recognisable through a family rather than one fixed
    mascot, in specificity order: {{ emojiAnchors }}.
-5. No emoji may repeat within five commits. The hook blocks it, and rotating inside an area's family
+5. No emoji may repeat within five commits. The hook blocks it, and choosing inside an area's family
    is how you keep both variety and recognisability. Root commit is `:ghost:`, merges are
    `:volcano:`; both are exempt.
 6. Use a type from: feat, fix, chore, refactor, docs, test, perf, build, ci, style, revert. Add a
@@ -59,8 +59,10 @@ Applies to: every commit in every project.
    `Refs: #42`, `Closes: #99`.
 10. Breaking change: add a `BREAKING CHANGE:` footer with migration notes.
 11. Each commit must compile and pass tests standalone (docs-only commits are exempt from the test
-    bar). A commit that cannot - a deliberate step in a series, or a history rebuild where a file
-    would be born referencing a package that does not exist yet - declares it by marking the
+    bar). Standalone means the quick check of `[[verification]]` - build, vet and the tests of the
+    touched packages; the full suite runs on the release candidate. A commit that cannot - a
+    deliberate step in a series, or a history rebuild where a file would be born referencing a
+    package that does not exist yet - declares it by marking the
     description `[wip]`: `:<emoji>: <type>(<scope>): [wip] <Subject>`. The marker is the exemption,
     so the log says which steps are partial and `git bisect` can skip them. An unmarked commit is
     always held to the bar; `[wip]` never appears on a commit meant to stand alone, and a series
@@ -74,6 +76,12 @@ Applies to: every commit in every project.
     name (`claude/...`) does not reach a remote. `main`, `master` and `develop` are exempt: a trunk
     names a line of history, not a change. A project with its own vocabulary beyond both sets adds it
     through the analyzer's `extra_types`, which install bakes into the hook.
+14. Choose among the emojis outside the five-commit window of item 5, by fit to the change, not by
+    mechanical rotation through the family; the window itself stays.
+15. Before tagging a release, clean up: comments trimmed to why-only, governance at 0 findings, and the
+    formatters run, all landed as commits before the tag, and the history checked (the naturalness
+    pass of `[[git-history]]`). The tag moves only while unconsumed: once anyone has pulled or built
+    from it, cut a new tag instead of moving it.
 {{end}}
 
 {{define "forbidden"}}
@@ -82,6 +90,8 @@ Applies to: every commit in every project.
 - A subject that starts lowercase or ends with a period; subjects over 72 chars; missing emoji or type.
 - An emoji outside the project catalog, or any of `:robot:`, `:test_tube:`, `:compass:`, `:sparkles:`.
 - Repeating an emoji used in any of the last five commits.
+- Cutting a tag before the comment cleanup, governance at 0, the formatters and the history check
+  have landed, or moving a tag that has been consumed.
 - A move/rename commit that also edits the moved file beyond the mechanical consequences of the
   relocation (package clause, import paths, an import alias).
 - `Co-Authored-By` / `Claude-Session` / tool-attribution trailers (the hook rejects them).
@@ -93,11 +103,15 @@ Applies to: every commit in every project.
 - [ ] Subject matches `:<emoji>: <type>[(<scope>)]: <subject>`, Uppercase first letter, no period, under 72.
 - [ ] Emoji in the catalog, not prohibited, absent from the last five commits, and named for the area.
 - [ ] Type is a valid Conventional Commit type.
+- [ ] The emoji, chosen outside the five-commit window, fits the change rather than rotating by habit;
+  before a tag, comments, governance 0, formatters and the history check are done, and no consumed
+  tag moved.
 - [ ] One logical change per commit (no refactor+feature mix).
 - [ ] A move/rename is its own commit, staged first, with no edits beyond the mechanical consequences
   of relocating.
 - [ ] Subject-only unless a body was strictly necessary; any body names what the subject and diff cannot.
-- [ ] Commit compiles and passes tests standalone, or declares `[wip]` (unless docs-only).
+- [ ] Commit passes the quick check (build, vet, touched packages' tests) standalone, or declares
+  `[wip]` (unless docs-only); the full suite is for the release candidate.
 - [ ] Every `[wip]` series ends with an unmarked commit that restores green.
 - [ ] No tool-attribution trailer.
 {{end}}

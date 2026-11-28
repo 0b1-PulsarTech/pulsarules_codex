@@ -45,6 +45,9 @@ package-level denylist and its linter.
    struct, proto message, ORM entity, or raw transport request/response shaped by an outer layer.
 5. Pick the concrete detail (driver, framework, transport) only at the composition root; the domain
    stays unaware of which one was chosen (see [[frameworks-as-plugins]]).
+6. A business decision never lives in a repository, SQL, or an adapter: a rule that decides an outcome
+   (eligibility, a state transition, a limit) belongs to the use case or entity. The task brief names
+   where each rule lives.
 {{end}}
 
 {{define "forbidden"}}
@@ -53,6 +56,7 @@ package-level denylist and its linter.
 - A use case depending on a concrete adapter instead of a consumer-declared port.
 - An outer-shaped type (row/proto/ORM entity/raw transport request) crossing inward into the domain.
 - An import cycle that an inward-only direction would have prevented.
+- A business decision encoded in a repository, a SQL `WHERE`/`CASE`, or an adapter.
 {{end}}
 
 {{define "validation"}}
@@ -60,5 +64,7 @@ package-level denylist and its linter.
 - [ ] Cross-layer calls go inward through an inner-declared port; the outer layer implements it.
 - [ ] Only domain-owned types cross a boundary; no row/proto/ORM/raw-transport type leaks inward.
 - [ ] The concrete detail is chosen at the composition root, not in the domain.
+- [ ] Repositories, SQL and adapters only store, fetch and translate; every business decision sits in
+  the use case or entity.
 - [ ] The domain's import denylist is machine-checked (a linter/architecture test/verifier).
 {{end}}

@@ -56,6 +56,15 @@ Applies to: any task that fans work out to subagents or runs agents in parallel.
 12. The plan is the orchestrator's to accept, amend or reject. A planner proposes slices; it does
     not authorise them, and a slice that the orchestrator cannot state the purpose of does not get
     launched.
+13. Turn every ask from the owner into a queue item in the same turn it arrives. Never end a turn with
+    an item that was evaluated but left undone: do it, or say plainly that it is not being done and
+    why.
+14. Close each finished or looping shell and agent, and list the survivors with the reason each is
+    still running. Progress is files changed, not agents spawned or messages sent.
+15. Stop a review loop after the first round that returns no High or Medium finding; Low findings go
+    to the backlog, not to another round.
+16. Pick the model tier by task kind: the cheap tier implements, fixes and tests; the strongest tier
+    reviews, and takes UI work and audits.
 {{end}}
 
 {{define "recipe"}}
@@ -102,6 +111,9 @@ reported verbatim.
 - Fanning out to more than one agent with no planner pass first, so the slices are invented one brief
   at a time and overlap is found only after work has been done.
 - Giving the planner write tools, or treating its plan as an authorisation rather than a proposal.
+- Ending a turn with owner asks that were evaluated but neither done nor queued.
+- Leaving finished shells or agents running without listing them.
+- Another review round after one that returned no High or Medium finding.
 {{end}}
 
 {{define "validation"}}
@@ -115,4 +127,7 @@ reported verbatim.
 - [ ] Every agent had an explicit file-ownership list and a stated base commit, both verified.
 - [ ] A read-only planner ran before any multi-agent fan-out, and its ownership lists were checked
   for overlap by the orchestrator rather than trusted.
+- [ ] Every owner ask is a queue item; no evaluated-but-not-done item closed the turn.
+- [ ] Finished shells and agents were closed and the survivors listed.
+- [ ] The review loop stopped at the first round with no High or Medium finding.
 {{end}}

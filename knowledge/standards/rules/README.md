@@ -60,6 +60,7 @@ multi-language variants.
 | [effective-go.md](style/effective-go.md)     | Effective Go subset we enforce                                 |
 | [comments.md](style/comments.md)             | Why-only own-line comments; no docstrings, banners, or history |
 | [naming.md](style/naming.md)                 | Go naming for packages, types, files                           |
+| [package-roles.md](style/package-roles.md)   | Role-suffixed package names (repo, ctrl, errs; test, fake, fix) |
 | [imports.md](style/imports.md)               | Three-group import layout + aliasing                           |
 | [types.md](style/types.md)                   | Named structs and small consumer interfaces                    |
 | [minimalism.md](style/minimalism.md)         | Function-scope decision ladder                                 |

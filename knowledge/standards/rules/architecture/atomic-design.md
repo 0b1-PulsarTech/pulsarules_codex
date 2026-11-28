@@ -49,6 +49,10 @@ whenever creating, moving, or classifying a component.
    atoms) rather than growing one file.
 6. One component per file, named for its role, never its screen position (`LeadStatusBadge`, not
    `TopRightBadge`).
+7. Before writing markup, search `atoms/` and `molecules/` for a component that already does the job
+   and use it.
+8. A raw form or table element (`input`, `select`, `textarea`, `button`, `table`) outside `atoms/` is
+   a defect: wrap it in an atom and use the atom.
 {{end}}
 
 {{define "forbidden"}}
@@ -60,6 +64,8 @@ whenever creating, moving, or classifying a component.
 - A `presentation/` component file that grows past ~150 lines without being split along atomic levels.
 - A component file holding more than one component, or a component named by screen position instead
   of role.
+- Writing markup without first searching the atoms and molecules for an existing component.
+- A raw `input`, `select`, `textarea`, `button` or `table` element outside `atoms/`.
 {{end}}
 
 {{define "validation"}}
@@ -70,4 +76,6 @@ whenever creating, moving, or classifying a component.
 - [ ] Only the route reads `load()`'s `data` and calls navigation.
 - [ ] No `presentation/` file exceeds ~150 lines; a growing file was split along atomic levels.
 - [ ] One component per file, named for its role.
+- [ ] Atoms and molecules were searched before new markup; no raw form or table element sits outside
+  `atoms/`.
 {{end}}

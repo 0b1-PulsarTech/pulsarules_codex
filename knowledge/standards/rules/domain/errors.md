@@ -43,7 +43,7 @@ Applies to: any function that returns an error. Canonical reference: a domain-er
    `apperr.Conflict`, `apperr.BadRequest`, `apperr.InternalError`) carrying a code and status. The
    use case returns it; transport middleware reads the code and renders the status. Map the wrapped
    error to its status with the Go 1.26 typed extraction `errors.AsType[statusCoder](err)` (a
-   `statusCoder` interface the domain-error implements), not a manual `errors.As` + type switch.
+   `statusCoder` interface, which embeds `error`, that the domain-error implements), not a manual `errors.As` + type switch.
    Never write an HTTP status from a use case. The permission gate's own sentinels are the one
    exception: map `access.ErrUnauthenticated` to 401 and `access.ErrForbidden` to 403 (gRPC
    `Unauthenticated` / `PermissionDenied`) with `errors.Is` before the `statusCoder` extraction.

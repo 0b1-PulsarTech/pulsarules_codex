@@ -97,6 +97,7 @@ remy.RegisterConstructorArgs2(inj, remy.Factory[UseCase], New)
 - Returning infra types (generated rows, proto, transport DTOs) from use-case methods.
 - Importing another use case's package to call it (use a facade port).
 - Positional arguments instead of a typed `Input` struct.
+- A business decision inside the repository, its SQL, or an adapter instead of the use case.
 {{end}}
 
 {{define "validation"}}
@@ -106,6 +107,7 @@ remy.RegisterConstructorArgs2(inj, remy.Factory[UseCase], New)
 - [ ] Use case is pure (no permission check); authorization gated at the call site; infra errors mapped
   to the domain-error type.
 - [ ] No infra/proto/transport types in public signatures.
+- [ ] No business decision lives in the repository, SQL, or an adapter.
 - [ ] Constructor registered as `Factory[UseCase]`; `mockgen` directive present.
 {{end}}
 

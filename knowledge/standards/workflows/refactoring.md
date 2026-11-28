@@ -11,7 +11,7 @@ steps:
     - identify the smell from the code-smells catalog (or a failing structure linter)
     - gate on blast-radius coverage - high refactor freely, medium test the disturbed paths first, low write characterization tests first
     - make one small behavior-preserving change; a risky relocation may use the optional gradual type-alias migration
-    - run go test ./... -race; it must stay green before the next step
+    - run the touched packages' tests; they must stay green before the next step (the full -race run is the release-candidate gate)
     - repeat until the smell is gone; squash the micro-steps into one reviewable refactor commit
     - zoom out and sweep every touched file/function for the same naming, error-wrapping, and guard-clause shape
     - land the refactor as its own commit, separate from any feature change

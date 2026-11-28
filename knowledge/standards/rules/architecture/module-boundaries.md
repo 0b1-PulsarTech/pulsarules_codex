@@ -61,6 +61,11 @@ connascence and Constantine's cohesion/coupling; see [[code-placement]], [[inter
    interfaces/typed contracts, while volatile concretes sit at the leaves). A stable-but-concrete
    package (zone of pain) or an abstract package nothing depends on (zone of uselessness) is a smell to
    refactor.
+9. When the project declares no backward compatibility (before its first release, or by an explicit
+   policy such as `compat: none`), keep no aliases, redirects, fallbacks or dual reads: delete the old
+   shape in the same change that introduces the new one, and before the first release edit a migration
+   in place instead of stacking a corrective one. A published library or any project that has not
+   declared this keeps its compatibility promise.
 {{end}}
 
 {{define "forbidden"}}
@@ -70,6 +75,8 @@ connascence and Constantine's cohesion/coupling; see [[code-placement]], [[inter
   on argument order, magic numbers, a duplicated algorithm, or a required call sequence).
 - Splitting a cohesive package merely to "modularize" - it trades cohesion for coupling.
 - A provider module importing its consumer (two-way coupling / an import cycle across the boundary).
+- In a project that declared no backward compatibility: an alias, redirect, fallback or dual read kept
+  for a compatibility nobody asked for, or a corrective migration stacked before the first release.
 {{end}}
 
 {{define "validation"}}
@@ -78,6 +85,8 @@ connascence and Constantine's cohesion/coupling; see [[code-placement]], [[inter
 - [ ] Facade contracts use named interfaces + typed DTOs (CoN/CoT); no positional/magic-value/algorithm
   or dynamic connascence crosses the boundary.
 - [ ] One-way dependency direction; no provider-imports-consumer cycle; fan-out collapsed to one port.
+- [ ] Where the project declared no compatibility, the old shape was deleted in the same change and
+  pre-release migrations were edited in place; elsewhere the promise was kept.
 - [ ] Modules derived from workflows, not entities; a split is justified by a real boundary.
 - [ ] Instability decreases in the dependency direction; the stable domain package is abstract; no
   zone-of-pain (stable+concrete) or zone-of-uselessness (abstract+unused) package.

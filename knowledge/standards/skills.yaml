@@ -108,7 +108,7 @@ skills:
       - dependency-rule
   - id: commits
     name: Commits
-    description: Emoji-prefixed Conventional Commits; one logical change per commit; no tool-attribution trailers; each commit builds and passes tests standalone. Loaded last by the router before committing.
+    description: Emoji-prefixed Conventional Commits; one logical change per commit; no tool-attribution trailers; each commit builds and passes the quick check standalone (the full suite runs on the release candidate). Loaded last by the router before committing.
     triggers:
       - writing a commit message
       - squashing/rebasing or cleaning history before review
@@ -578,7 +578,7 @@ skills:
       - git-history
   - id: verification-before-done
     name: Verification before done
-    description: Nothing is done on a claim - build, race tests, formatting, linters, and governance must be green on the final tree and seen this session; every behavior change proven by a failing-then-passing test; status reported faithfully.
+    description: Nothing is done on a claim - a quick check per slice, then build, race tests, formatting, linters, and governance green on the release candidate with 0 findings, all seen this session; every behavior change proven by a failing-then-passing test; status reported faithfully.
     triggers:
       - about to report a task complete or write a commit
       - claiming something is fixed, passing, or working

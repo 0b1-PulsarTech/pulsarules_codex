@@ -1,4 +1,4 @@
-Post-edit: verify before committing:
-  run this project's own build, test and lint for the edited file
+Post-edit quick check per slice:
+  run this project's own build and tests of the touched packages; full battery on the release candidate
 
 Run each loaded skill Validation checklist.

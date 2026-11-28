@@ -55,6 +55,11 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
    <pre-rewrite-snapshot> HEAD` is empty - the rewrite only moved commit boundaries, no content
    changed - or it equals exactly the intended new edits and nothing else. An unexpected non-empty
    diff means content was lost or misplaced; fix it before moving on.
+7. After any rewrite, make a naturalness pass: read the new log top to bottom for anachronisms (a file
+   used before it exists), order that no author would have chosen, and message drift; fix them before
+   handing the branch over.
+8. Once the merge or rewrite is confirmed, delete its worktrees, backup branches and temp refs, and
+   report exactly which were removed. Until the owner confirms, keep them (item 1).
 {{end}}
 
 {{define "recipe"}}
@@ -78,6 +83,8 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
 - Deleting backup refs before integration is confirmed.
 - A rebase that changes the final tree unintentionally (always verify the invariant).
 - A standalone commit that only "fixes up" a file to the form it should have had at creation.
+- Leaving worktrees, backup branches or temp refs behind after a confirmed merge or rewrite, or
+  deleting them without reporting.
 - Delegating any part of a history rewrite to a subagent (see `[[agent-orchestration]]`) - rebase,
   fold, reorder, and force-push stay in the main session under direct control.
 {{end}}
@@ -91,5 +98,7 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
   commits.
 - [ ] Full sweep green on the final HEAD (build + lint + tests).
 - [ ] Every commit that does not build declares `[wip]`; the series ends unmarked and green.
+- [ ] A naturalness pass read the rewritten log end to end.
+- [ ] After confirmation, the worktrees, backup branches and temp refs were deleted and listed.
 - [ ] Every rewritten message linted; no `(cherry picked from commit ...)` line survives.
 {{end}}
