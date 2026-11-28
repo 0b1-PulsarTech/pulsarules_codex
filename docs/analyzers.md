@@ -478,6 +478,14 @@ Analyzers in the strict group. All three are idle by default and are switched on
 - `assertion-position`: a `var _ I = (*T)(nil)` group that follows a declaration other than the
   imports or another assertion group. Test and generated files are skipped.
 
+`--preset strict` also turns on, beyond the three above: `control-flow` with `forbid_else`,
+`forbidden-token` with the tokens `util`, `utils`, `helper`, `common`, `misc` and `tt`,
+`tool-reference` with the terms `claude`, `anthropic`, `codex`, `opencode`, `copilot`, `chatgpt`,
+`co-authored-by` and `pulsarules` (exempting `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.agents/**`,
+`.cursor/**`, `opencode.json`, `.mcp.json` and `.pulsarules*`), and the `magic-number` severity at
+warning. The preset also sets
+`imports: [regexp]` and `roles: [ports, errors, models]` for the two analyzers above.
+
 ### Clones analyzers
 
 Analyzers in the clones group.

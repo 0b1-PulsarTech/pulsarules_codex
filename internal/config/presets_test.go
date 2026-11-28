@@ -1,6 +1,11 @@
 package config
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+)
 
 func TestApplyPreset_RecommendedDefaults(t *testing.T) {
 	t.Parallel()
@@ -248,6 +253,141 @@ func TestUnknownPreset(t *testing.T) {
 
 			if got := UnknownPreset(testCase.subject, testCase.preset); got != testCase.want {
 				t.Fatalf("UnknownPreset() = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func strictAdditions() map[string]map[string]any {
+	return map[string]map[string]any{
+		"control-flow":       {"forbid_else": true},
+		"forbidden-import":   {"imports": []string{"regexp"}},
+		"file-role":          {"roles": []string{"ports", "errors", "models"}},
+		"assertion-position": {"enabled": true},
+		"forbidden-token": {
+			"tokens": []string{"util", "utils", "helper", "common", "misc", "tt"},
+		},
+		"tool-reference": {"terms": []string{
+			"claude", "anthropic", "codex", "opencode", "copilot", "chatgpt",
+			"co-authored-by", "pulsarules",
+		}, "exempt": []string{
+			"AGENTS.md", "CLAUDE.md", ".claude/**", ".agents/**", ".cursor/**",
+			"opencode.json", ".mcp.json", ".pulsarules*",
+		}},
+	}
+}
+
+func TestApplyPreset_StrictAdditions(t *testing.T) {
+	t.Parallel()
+
+	for id, wantParams := range strictAdditions() {
+		t.Run(id, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := Defaults()
+			cfg.Preset = PresetStrict
+			cfg.ApplyPreset()
+
+			got := cfg.Analyzers[id]
+			if !got.Enabled {
+				t.Fatalf("%s should be enabled in strict", id)
+			}
+			for key, want := range wantParams {
+				if !reflect.DeepEqual(got.Params[key], want) {
+					t.Errorf("%s.%s = %v, want %v", id, key, got.Params[key], want)
+				}
+			}
+		})
+	}
+}
+
+func TestApplyPreset_StrictMagicNumberWarning(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		preset string
+		want   int
+	}{
+		{"strict raises to warning", PresetStrict, 1},
+		{"recommended keeps the default", PresetRecommended, 0},
+		{"minimal keeps the default", PresetMinimal, 0},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := Defaults()
+			cfg.Preset = testCase.preset
+			cfg.ApplyPreset()
+
+			if len(cfg.SeverityRules) != testCase.want {
+				t.Fatalf("got %d severity rules, want %d", len(cfg.SeverityRules), testCase.want)
+			}
+			if testCase.want == 0 {
+				return
+			}
+			rule := cfg.SeverityRules[0].Analyzers["magic-number"]
+			if rule.Severity != "warning" {
+				t.Errorf("magic-number severity = %q, want warning", rule.Severity)
+			}
+		})
+	}
+}
+
+func TestApplyPreset_RecommendedAddsNothing(t *testing.T) {
+	t.Parallel()
+
+	cfg := Defaults()
+	cfg.Preset = PresetRecommended
+	cfg.ApplyPreset()
+
+	if len(cfg.Analyzers) != 0 || len(cfg.SeverityRules) != 0 {
+		t.Fatalf("recommended changed the config: %v %v", cfg.Analyzers, cfg.SeverityRules)
+	}
+}
+
+func TestGovernanceConfig_applyPreset(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name         string
+		listed       preset
+		wantAnalyzer bool
+		wantSeverity int
+	}{
+		{"nothing listed", preset{name: "x"}, false, 0},
+		{
+			"severities only",
+			preset{name: "x", severities: func() map[string]string {
+				return map[string]string{"magic-number": "warning"}
+			}},
+			false, 1,
+		},
+		{
+			"analyzers only",
+			preset{name: "x", analyzers: func() map[string]pass.AnalyzerConfig {
+				return map[string]pass.AnalyzerConfig{"naming": {Enabled: true}}
+			}},
+			true, 0,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := Defaults()
+			cfg.applyPreset(testCase.listed)
+
+			if _, got := cfg.Analyzers["naming"]; got != testCase.wantAnalyzer {
+				t.Errorf("naming listed = %v, want %v", got, testCase.wantAnalyzer)
+			}
+			if len(cfg.SeverityRules) != testCase.wantSeverity {
+				t.Errorf(
+					"severity rules = %d, want %d",
+					len(cfg.SeverityRules),
+					testCase.wantSeverity,
+				)
 			}
 		})
 	}
