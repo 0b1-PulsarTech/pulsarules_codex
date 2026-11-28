@@ -24,7 +24,7 @@ func TestLoad_EmbeddedCountsAndTransclusionBodies(t *testing.T) {
 		{"patterns", len(idx.Patterns), 36},
 		{"workflows", len(idx.Workflows), 8},
 		{"skills", len(idx.Skills), 49},
-		{"subagents", len(idx.Subagents), 4},
+		{"subagents", len(idx.Subagents), 9},
 	}
 	for _, testCase := range testCases {
 		if testCase.got != testCase.want {
