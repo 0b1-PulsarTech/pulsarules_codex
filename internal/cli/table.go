@@ -31,7 +31,7 @@ func renderEntries() []entry {
 		{
 			name:  "validate",
 			build: validateRunner,
-			terms: []command.Term{command.Opt("root")},
+			terms: []command.Term{command.Opt("root"), command.Opt("overlay")},
 		},
 		{
 			name:  "list",
@@ -59,6 +59,7 @@ func installEntries() []entry {
 				command.Opt("print-hooks"),
 				command.Opt("hooks-scope"),
 				command.Opt("layout"),
+				command.Opt("overlay"),
 				command.Opt("interactive"),
 				command.Opt("git-hooks"),
 				command.Opt("no-git-hooks"),

@@ -17,6 +17,8 @@ type Environment struct {
 	LogPath     string
 	LogLevel    string
 	HookDialect string
+	// Overlays is the raw comma-separated PULSARULES_OVERLAYS value.
+	Overlays string
 	// UserConfigDir is empty when the platform has none, which means no user layer.
 	UserConfigDir string
 }
@@ -35,6 +37,7 @@ func ReadEnvironment() Environment {
 		LogPath:       os.Getenv("PULSARULES_LOG_PATH"),
 		LogLevel:      os.Getenv("PULSARULES_LOG_LEVEL"),
 		HookDialect:   readHookDialect(),
+		Overlays:      os.Getenv("PULSARULES_OVERLAYS"),
 		UserConfigDir: userConfigDir,
 	}
 }

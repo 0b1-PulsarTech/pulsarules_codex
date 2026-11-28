@@ -80,7 +80,7 @@ func validOverlayFiles() map[string]string {
 		"overlay.yaml": "name: acme\nversion: 1\nenv:\n  - ACME_TRACKER_URL\n",
 		"standards/skills.yaml": "skills:\n  - id: acme-ops\n    name: Acme ops\n" +
 			"    description: Acme operations.\n    compose_rules:\n      - naming\n",
-		"standards/skills/acme-ops.md": "---\nid: acme-ops\nname: Acme ops\n---\n\nUse $ACME_TRACKER_URL.\n",
+		"standards/skills/acme-ops.md": "---\nid: acme-ops\nname: Acme ops\n---\n\nUse $ACME_TRACKER_URL when you reach the acme tracker, and read the composed rules before acting on any task.\n",
 		"standards/references.yaml":    "references: []\n",
 		"standards/workflows/acme-flow.md": "---\nid: acme-flow\nname: Acme flow\n" +
 			"description: A flow.\n---\n\nbody\n",
