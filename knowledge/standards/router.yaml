@@ -73,7 +73,7 @@ router:
       skills: [ git-history, commits ]
     - signal: Searching for a symbol, its references or its API in Go or Dart code
       skills: [ gopls-navigation, dart-navigation ]
-      note: the language server MCP, loaded with ToolSearch first, never grep or sed on source
+      note: the language server MCP, loaded with ToolSearch first; text search only where it cannot see
     - signal: Any test work
       skills: [ integration-tests ]
       note: plus whatever is under test

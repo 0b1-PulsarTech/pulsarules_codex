@@ -23,8 +23,9 @@ files and the acceptance proof; anything not named is out of scope.
    write. Run the gate the brief lists. If it omits the project's own governance check, run that
    check too at 0 errors and 0 warnings and flag the omission. A gate that skipped a preset or
    lacked its baseline is not green.
-3. Navigate code with the language server tools (references before you change a symbol) when they
-   are available; fall back to text search only when they are not. Search the module and the shared
+3. Prefer the language server tools for symbols and references (references before you change a
+   symbol); use text search only where they cannot see (a worktree's new code, a language with no
+   server, non-code files). Search the module and the shared
    libraries for an existing helper before you write one, and cite the search (the query and what
    it found) in your report.
    Never propose a Node or npx step; prefer a pinned importable library over copying remote code
