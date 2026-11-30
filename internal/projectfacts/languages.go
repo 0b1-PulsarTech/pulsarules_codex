@@ -2,6 +2,7 @@ package projectfacts
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
@@ -31,6 +32,33 @@ func (langs Languages) ModuleFor(relPath string, id language.ID) (string, bool) 
 		return "", false
 	}
 	return langs.Modules.Nearest(id, relPath)
+}
+
+func (langs Languages) Nearest(relPath string, ids []language.ID) (language.ID, bool) {
+	// The deepest module root above relPath wins; two languages at one depth are no answer.
+	best, bestDepth, tied := language.ID(""), -1, false
+	for _, id := range ids {
+		root, ok := langs.ModuleFor(relPath, id)
+		if !ok {
+			continue
+		}
+		depth := strings.Count(root, "/") + 1
+		if root == "." {
+			depth = 0
+		}
+		switch {
+		case depth > bestDepth:
+			best, bestDepth, tied = id, depth, false
+		case depth == bestDepth:
+			tied = true
+		}
+	}
+	return best, bestDepth >= 0 && !tied
+}
+
+func (res *Resolver) HasLanguage(id language.ID) bool {
+	langs, err := res.Languages()
+	return err == nil && langs.Has(id)
 }
 
 func (res *Resolver) buildLanguages() (Languages, error) {
