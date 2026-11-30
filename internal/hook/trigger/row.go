@@ -88,16 +88,27 @@ type (
 		SkillInstalled(id string) bool
 	}
 
-	Markers interface {
+	Gates interface {
 		OncePerSession(key string) bool
 		OncePerTurn(key string) bool
 		FirstEmission(key, content string) bool
+		SessionClaimed(key string) bool
+		TurnClaimed(key string) bool
+		EmissionSeen(key, content string) bool
+	}
+
+	Flags interface {
 		SessionHas(name string) bool
 		TurnHas(name string) bool
 		MarkSession(name string)
 		MarkTurn(name string)
 		Cleanup()
 		ResetTurn()
+	}
+
+	Markers interface {
+		Gates
+		Flags
 	}
 )
 

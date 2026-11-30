@@ -32,6 +32,24 @@ func (cl claimer[Input]) claim(row Row[Input], in Input, content string) bool {
 	}
 }
 
+func (cl claimer[Input]) taken(row Row[Input], in Input) bool {
+	const hashChars = 32
+	key := row.claimKey()
+	switch row.Frequency {
+	case OncePerSession:
+		return cl.markers.SessionClaimed(key)
+	case OncePerAgent:
+		return cl.markers.SessionClaimed(key + "-agent-" + agentKey(in.Agent()))
+	case OncePerTurn:
+		return cl.markers.TurnClaimed(key)
+	case OncePerFile:
+		file := row.Key(in)
+		return cl.markers.EmissionSeen(key+"-"+digest(file, hashChars), file)
+	default:
+		return false
+	}
+}
+
 func agentKey(agentID string) string {
 	const mainAgent, agentChars = "main", 16
 	if agentID == "" {

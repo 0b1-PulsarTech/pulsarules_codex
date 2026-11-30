@@ -1,5 +1,7 @@
 package trigger
 
+import "github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+
 type fakePayload struct {
 	tool  string
 	agent string
@@ -57,3 +59,36 @@ func (marks *fakeMarkers) MarkTurn(name string) { marks.turn[name] = true }
 func (marks *fakeMarkers) Cleanup() { marks.cleanups++ }
 
 func (marks *fakeMarkers) ResetTurn() { marks.resets++ }
+
+func (marks *fakeMarkers) SessionClaimed(key string) bool { return marks.once["session:"+key] }
+
+func (marks *fakeMarkers) TurnClaimed(key string) bool { return marks.once["turn:"+key] }
+
+func (marks *fakeMarkers) EmissionSeen(key, content string) bool {
+	prev, seen := marks.content[key]
+	return seen && prev == content
+}
+
+type countingFacts struct {
+	calls *int
+}
+
+func (facts countingFacts) HasLanguage(language.ID) bool {
+	*facts.calls++
+	return true
+}
+
+func (facts countingFacts) MCPName(string) (string, bool) {
+	*facts.calls++
+	return "", true
+}
+
+func (facts countingFacts) HasMCP(string) bool {
+	*facts.calls++
+	return true
+}
+
+func (facts countingFacts) SkillInstalled(string) bool {
+	*facts.calls++
+	return true
+}
