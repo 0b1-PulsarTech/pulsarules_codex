@@ -80,6 +80,27 @@ func trackedFault(file *projectfile.File) error {
 	return nil
 }
 
+func userFault(file *projectfile.File) error {
+	// These keys describe one project, so a user file would bend every repository it reads.
+	keys := []struct {
+		name string
+		set  bool
+	}{
+		{"languages", file.Languages != nil},
+		{"exclude_languages", file.ExcludeLanguages != nil},
+		{"language_depth", file.LanguageDepth != nil},
+	}
+	for _, key := range keys {
+		if key.set {
+			return &fileError{File: file.Path, Err: fmt.Errorf(
+				"%s: %s is read only from the project or private config, never the user config",
+				file.Path, key.name,
+			)}
+		}
+	}
+	return nil
+}
+
 func guardedKey(id string, entry projectfile.AnalyzerEntry) (string, bool) {
 	// The suffix names the first setting a published file may not make for a guarded id.
 	keys, guarded := privateOnlyParams()[id]

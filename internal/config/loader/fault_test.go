@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -295,5 +296,66 @@ func TestLoadLayers_TrackedFileRefusesPrivateParam(t *testing.T) {
 	_, err := New(rules, "").Load(root, "", "")
 	if err == nil || !strings.Contains(err.Error(), "never a tracked file") {
 		t.Fatalf("Load error = %v, want the tracked-file refusal", err)
+	}
+}
+
+func TestLoadLayers_LanguageKeysByLayer(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name                string
+		user, base, private string
+		wantErr             string
+	}{
+		{
+			name:    "user languages",
+			user:    "version: 1\nlanguages: [go]\n",
+			wantErr: "languages is read only",
+		},
+		{
+			name:    "user exclude_languages",
+			user:    "version: 1\nexclude_languages: [rust]\n",
+			wantErr: "exclude_languages is read only",
+		},
+		{
+			name:    "user language_depth",
+			user:    "version: 1\nlanguage_depth: 2\n",
+			wantErr: "language_depth is read only",
+		},
+		{name: "user hooks stay allowed", user: "version: 1\nhooks: {pre-search: {mode: off}}\n"},
+		{
+			name: "project and private may set them",
+			base: "version: 1\nlanguages: [go]\nlanguage_depth: 2\n",
+			private: "version: 1\nlanguages: [dart]\nexclude_languages: [rust]\n" +
+				"language_depth: 3\n",
+		},
+		{
+			name:    "private empty languages",
+			private: "version: 1\nlanguages: []\n",
+			wantErr: "languages: must not be empty (omit the key to use detection)",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			root := layout{base: testCase.base, private: testCase.private, git: true}.build(t)
+			userDir := t.TempDir()
+			if testCase.user != "" {
+				if err := os.MkdirAll(filepath.Join(userDir, userDirName), 0o750); err != nil {
+					t.Fatalf("mkdir: %v", err)
+				}
+				write(t, filepath.Join(userDir, userDirName, privateFileName), testCase.user)
+			}
+			_, err := New(projectfile.Rules{}, userDir).Load(root, "", "")
+			if testCase.wantErr == "" {
+				if err != nil {
+					t.Fatalf("Load error = %v, want nil", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
+				t.Fatalf("Load error = %v, want %q", err, testCase.wantErr)
+			}
+		})
 	}
 }

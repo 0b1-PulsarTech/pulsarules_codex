@@ -243,6 +243,17 @@ delegated:                  # see Delegated commands
   - id: dart-analyze
     format: dart-analyze-json
     run: [dart, analyze, --format=json]
+languages: [go, dart]       # replaces language detection; names as in `--languages`
+exclude_languages: [javascript]  # removed from whichever list won
+language_depth: 3           # 1..5, how deep a marker file may sit
+hooks:
+  pre-search:               # the search-steering hook
+    mode: deny              # deny | nudge | off; default: go deny, dart nudge
+    frequency: once-per-agent   # nudge only (deny ignores it): every-call | once-per-session |
+                            # once-per-agent | once-per-turn
+    subagents: true         # false lets subagents search freely
+    languages:              # go and dart only; beats the shared mode
+      dart: {mode: nudge}
 ```
 
 - Precedence, lowest first: built-in defaults, the preset (`--preset`, else the highest layer
@@ -283,6 +294,15 @@ delegated:                  # see Delegated commands
   layers below it for that analyzer. What the user file switches off never invalidates an
   override that enables the analyzer for some paths. `--config PATH` reads that one file and
   nothing else.
+- `languages` replaces detection with a whole list, `exclude_languages` then removes names from
+  whichever list won, and `language_depth` bounds the marker search. The private file wins
+  `languages` and `language_depth`; `exclude_languages` is joined across layers. Under
+  `hooks.pre-search`, a key in a higher layer wins field by field and `languages` entries merge by
+  language. `frequency` applies only to nudge; deny fires on every matching search. The three
+  language keys are not allowed in the user config (`~/.config/pulsarules`), only in the project
+  file and the private `.git` file. An empty `languages` list is an error: omit the key to use
+  detection. Names must already be lower case, as listed by `--languages`. Binaries older than these
+  keys reject them as unknown, so do not write them into a file an older binary reads.
 - Override globs are relative to the project root; `*` stays inside one segment and `**` spans
   segments. An override can turn an analyzer off or change its severity for a path, but cannot
   enable one the project disabled. Per-path params exist only for `file-size`.

@@ -73,6 +73,10 @@ func TestValidateHeader(t *testing.T) {
 			`preset: unknown preset "wild" (want recommended|strict|minimal)`,
 		},
 		{"bad skip dir", "version: 1\nskip_dirs: [a/b]\n", "skip_dirs: \"a/b\""},
+		{
+			"hook check is wired", "version: 1\nhooks: {pre-search: {mode: wild}}\n",
+			`hooks.pre-search.mode: unknown mode "wild"`,
+		},
 		{"bad tests glob", "version: 1\ntests: [\"a//b\"]\n", "tests[0]:"},
 	})
 }

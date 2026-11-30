@@ -14,6 +14,8 @@ const (
 	userDirName     = "pulsarules"
 )
 
+const userLayer = 0
+
 type commonDirResolver func(dir string) (string, error)
 
 type layers struct {
@@ -27,7 +29,6 @@ type layerLoader func(rules projectfile.Rules) (*projectfile.File, error)
 func (layered *Layered) loadLayers(
 	root string, resolve commonDirResolver, presetFlag string,
 ) (*projectfile.File, error) {
-	const trackedLayer = 1
 	loaders := []layerLoader{
 		func(rules projectfile.Rules) (*projectfile.File, error) {
 			return layered.loadUser(root, rules)
@@ -54,14 +55,12 @@ func (layered *Layered) loadLayers(
 		if file == nil {
 			continue
 		}
-		if at == trackedLayer {
-			if err = trackedFault(file); err != nil {
-				faults = append(faults, err)
-				continue
-			}
+		if err = layerFault(at, file); err != nil {
+			faults = append(faults, err)
+			continue
 		}
 		rules = privateRules(rules, file)
-		if at == 0 {
+		if at == userLayer {
 			user = file
 			continue
 		}
@@ -71,6 +70,17 @@ func (layered *Layered) loadLayers(
 		return nil, joinAll(faults)
 	}
 	return layered.stack(user, files, presetFlag)
+}
+
+func layerFault(layer int, file *projectfile.File) error {
+	const trackedLayer = userLayer + 1
+	switch layer {
+	case userLayer:
+		return userFault(file)
+	case trackedLayer:
+		return trackedFault(file)
+	}
+	return nil
 }
 
 func joinAll(faults []error) error {

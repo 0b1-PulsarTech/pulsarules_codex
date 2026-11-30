@@ -35,6 +35,7 @@ func (stack layers) merge() (*projectfile.File, error) {
 		Overrides:        slices.Concat(keptBase, private.Overrides),
 		Delegated:        mergeDelegated(base.Delegated, private.Delegated),
 	}
+	merged.OverlayFacts(base, private)
 	// Each input passed the text limits alone, so only the list sizes can overflow in a merge.
 	if err := checkMergedSizes(merged); err != nil {
 		return nil, err

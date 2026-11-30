@@ -373,3 +373,13 @@ func TestSchemaFieldsHaveExplicitTags(t *testing.T) {
 		}
 	}
 }
+
+func TestParseUnknownHook(t *testing.T) {
+	t.Parallel()
+
+	content := []byte("version: 1\nhooks: {post-edit: {mode: deny}}\n")
+	_, err := Parse(Name, content, testRules())
+	if err == nil || !strings.Contains(err.Error(), "hooks.post-edit: unknown key") {
+		t.Fatalf("Parse() error = %v, want an unknown key on hooks.post-edit", err)
+	}
+}
