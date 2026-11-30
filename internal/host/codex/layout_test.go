@@ -3,6 +3,7 @@ package codex
 import (
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -182,35 +183,35 @@ func assertCodexGroup(tb testing.TB, event string, group hookset.Group) {
 	}
 }
 
-func TestMatcher(t *testing.T) {
+func TestLocation_BlockMatchersComeFromTheRows(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
-		name  string
-		event hook.Event
-		want  string
-	}{
-		{"no matcher stays none", hook.Event{Mode: "stop"}, ""},
-		{
-			"edit events match the patch tool",
-			hook.Event{Matcher: "Write|Edit", Mode: "pre-edit"},
-			"^(apply_patch|Edit|Write|MultiEdit)$",
-		},
-		{
-			"post edit too",
-			hook.Event{Matcher: "Write|Edit", Mode: "post-edit"},
-			"^(apply_patch|Edit|Write|MultiEdit)$",
-		},
-		{"search is the shell tool", hook.Event{Matcher: "Grep|Bash", Mode: "pre-search"}, "Bash"},
+	raw, err := RenderHooksBlock(Location{})
+	if err != nil {
+		t.Fatalf("RenderHooksBlock: %v", err)
 	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			if got := matcher(testCase.event); got != testCase.want {
-				t.Errorf("matcher = %q, want %q", got, testCase.want)
-			}
+	var block hookset.Block
+	if err = json.Unmarshal(raw, &block); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	wantMatchers := map[string]string{
+		"pre-search": "Bash",
+		"pre-edit":   "^(apply_patch|Edit|Write|MultiEdit)$",
+		"post-edit":  "^(apply_patch|Edit|Write|MultiEdit)$",
+	}
+	for _, event := range hook.Events() {
+		if want, pinned := wantMatchers[event.Mode]; pinned && event.CodexMatcher != want {
+			t.Errorf("%s codex matcher = %q, want %q", event.Mode, event.CodexMatcher, want)
+		}
+		if event.ClaudeOnly {
+			continue
+		}
+		found := slices.ContainsFunc(block.Hooks[event.Host], func(group hookset.Group) bool {
+			return group.Matcher == event.CodexMatcher
 		})
+		if !found {
+			t.Errorf("%s has no group with matcher %q", event.Host, event.CodexMatcher)
+		}
 	}
 }
 
@@ -226,7 +227,11 @@ func TestWiring(t *testing.T) {
 		{"plain event wired", hook.Event{Mode: "stop"}, "", true},
 		{
 			"edit event wired with the patch matcher",
-			hook.Event{Matcher: "Edit", Mode: "pre-edit"},
+			hook.Event{
+				Matcher:      "Edit",
+				CodexMatcher: "^(apply_patch|Edit|Write|MultiEdit)$",
+				Mode:         "pre-edit",
+			},
 			"^(apply_patch|Edit|Write|MultiEdit)$",
 			true,
 		},

@@ -107,22 +107,10 @@ func timeoutSeconds(event string) string {
 	}
 }
 
-func matcher(event hook.Event) string {
-	const editMatcher, searchMatcher = "^(apply_patch|Edit|Write|MultiEdit)$", "Bash"
-	switch {
-	case event.Matcher == "":
-		return ""
-	case event.Mode == "pre-search":
-		return searchMatcher
-	default:
-		return editMatcher
-	}
-}
-
 func wiring(event hook.Event) (string, bool) {
 	// The Skill tool and the Tracker MCP server have no Codex counterpart, so those events stay out.
 	if event.ClaudeOnly {
 		return "", false
 	}
-	return matcher(event), true
+	return event.CodexMatcher, true
 }

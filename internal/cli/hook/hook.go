@@ -9,6 +9,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
@@ -55,13 +56,16 @@ func (cmd *Command) Run(needs Collaborators, args []string) error {
 
 	// Only the stop checklist lints with it, so no other hook mode needs the catalog.
 	disp := newHookDispatcher(hook.Deps{
-		Templates:     needs.Templates,
-		Logger:        logger,
-		Index:         needs.Index,
-		Out:           os.Stdout,
-		ProjectDir:    cmd.env.ProjectDir,
-		SkillsDir:     cmd.env.SkillsDir,
-		MCPConfig:     cmd.env.MCPConfig,
+		Templates:  needs.Templates,
+		Logger:     logger,
+		Index:      needs.Index,
+		Out:        os.Stdout,
+		ProjectDir: cmd.env.ProjectDir,
+		SkillsDir:  cmd.env.SkillsDir,
+		MCPConfig:  cmd.env.MCPConfig,
+		Resolver: cmd.resolver(func(root string) (*projectfile.File, error) {
+			return needs.Loader().Load(root, "", "")
+		}),
 		TrackerServer: cmd.env.TrackerServer,
 		Dialect:       cmd.env.HookDialect,
 	}, needs.LoadCatalog, needs.Loader)
