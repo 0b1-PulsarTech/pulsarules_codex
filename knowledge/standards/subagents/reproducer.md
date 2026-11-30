@@ -4,6 +4,7 @@ name: Reproducer
 description: Proves or disproves a suspected defect with a failing test and never edits production code or fixes anything, so the owner chooses the fix.
 tier: standard
 access: tests-only
+preload_roles: [navigation, style]
 load_skills: [project-router]
 compose_rules: [subagent-contract, testing, verification]
 sections: [must, forbidden]

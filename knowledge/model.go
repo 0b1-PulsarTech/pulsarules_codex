@@ -75,6 +75,7 @@ type Skill struct {
 	AlwaysLoad       bool     `yaml:"always_load"`
 	Order            int      `yaml:"order"`
 	Languages        []string `yaml:"languages,omitempty"`
+	Role             string   `yaml:"role,omitempty"`
 	ComposeRules     []string `yaml:"compose_rules,omitempty"`
 	ComposePatterns  []string `yaml:"compose_patterns,omitempty"`
 	ComposeWorkflows []string `yaml:"compose_workflows,omitempty"`
@@ -85,7 +86,8 @@ type Skill struct {
 func (skill Skill) Merged() bool { return !skill.NoMerge }
 
 type skillsFile struct {
-	Skills []Skill `yaml:"skills"`
+	Skills    []Skill `yaml:"skills"`
+	Generated []Skill `yaml:"generated_skills,omitempty"`
 }
 
 type SkillOverride struct {

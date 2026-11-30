@@ -4,6 +4,7 @@ name: Structure reviewer
 description: Deep read-only reviewer of structure - package roles and names, file and package caps, consumer-declared ports, where business decisions live, table ownership and deep versus shallow modules - returning findings plus a move and split plan.
 tier: deep
 access: read-only
+preload_roles: [navigation]
 load_skills: [code-placement, codebase-design, dependency-rule]
 compose_rules: [subagent-contract, review-findings, code-placement, package-roles, module-boundaries, dependency-rule, source-files, architecture-review]
 sections: [must, forbidden, examples]

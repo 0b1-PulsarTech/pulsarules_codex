@@ -175,5 +175,6 @@ func readSkills(standards fs.FS, idx *Index) error {
 			return fmt.Errorf("duplicate skill id %q", skill.ID)
 		}
 	}
+	idx.Generated = loaded.Generated
 	return nil
 }

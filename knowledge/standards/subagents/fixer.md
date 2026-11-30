@@ -5,6 +5,7 @@ description: Applies only the listed review finding ids, each with a test that f
 tier: standard
 access: writer
 preload_skills: [verification-before-done]
+preload_roles: [navigation, style]
 load_skills: [project-router, verification-before-done, commits]
 compose_rules: [subagent-contract, verification]
 order: 40

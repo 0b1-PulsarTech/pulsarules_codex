@@ -4,6 +4,7 @@ name: Patterns reviewer
 description: Deep read-only reviewer that walks every package and reports, per package, an approved pattern that fits, a rejected anti-pattern present, or nothing, with file and line, a concrete refactor and the pattern's own example.
 tier: deep
 access: read-only
+preload_roles: [navigation]
 load_skills: [design-patterns, refactoring]
 compose_rules: [subagent-contract, review-findings]
 compose_patterns: [design-patterns, strategy-set-registry, sealed-step-pipeline, deep-modules]

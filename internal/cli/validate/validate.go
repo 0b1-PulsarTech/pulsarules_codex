@@ -14,8 +14,10 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/agentcheck"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/skillcheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/overlay"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
 )
 
 type Command struct {
@@ -33,7 +35,9 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 	)
 }
 
-func (cmd *Command) Run(idx *knowledge.Index, rnd *render.Renderer) error {
+func (cmd *Command) Run(
+	idx *knowledge.Index, assets templates.Set, rnd *render.Renderer,
+) error {
 	root, err := os.Getwd()
 	if err != nil {
 		return fmt.Errorf("working directory: %w", err)
@@ -47,6 +51,7 @@ func (cmd *Command) Run(idx *knowledge.Index, rnd *render.Renderer) error {
 		registry.RuleAnalyzersCheck,
 		evals.ValidateCheck,
 		agentcheck.RenderCheck(rnd),
+		skillcheck.Generated(assets),
 	)
 	if !result.OK() {
 		printProblems(os.Stderr, result.Errors)

@@ -13,6 +13,7 @@ type Index struct {
 	Patterns  []Pattern
 	Workflows []Workflow
 	Skills    []Skill
+	Generated []Skill
 	Subagents []Subagent
 	Profiles  []Profile
 	Router    RouterSpec

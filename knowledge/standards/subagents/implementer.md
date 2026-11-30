@@ -5,6 +5,7 @@ description: Implements one bounded slice in a named worktree, branch and base -
 tier: standard
 access: writer
 preload_skills: [verification-before-done]
+preload_roles: [navigation, style]
 load_skills: [project-router, verification-before-done, commits]
 compose_rules: [subagent-contract, verification]
 sections: [must, forbidden, examples]

@@ -4,6 +4,7 @@ name: Planner
 description: Deep read-only survey that returns or writes one slice plan - slices with branch, disjoint owned files, base, line budget, tests and proof, shared files, ordering, resource cadence, open decisions as data and critical files.
 tier: deep
 access: plan-file
+preload_roles: [navigation]
 load_skills: [agent-orchestration]
 compose_rules: [subagent-contract, agent-orchestration]
 sections: [must, forbidden, recipe]

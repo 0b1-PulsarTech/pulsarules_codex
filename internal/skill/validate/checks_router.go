@@ -34,7 +34,7 @@ func routerSkillIDs(idx *knowledge.Index) []string {
 	var problems []string
 	for _, group := range groups {
 		for _, id := range group.ids {
-			if !idx.SkillExists(id) {
+			if !idx.KnownSkill(id) {
 				problems = append(problems, fmt.Sprintf(
 					"router %s names unknown skill %q", group.name, id,
 				))

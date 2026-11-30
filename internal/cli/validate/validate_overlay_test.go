@@ -9,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
 )
 
 func writeBrokenOverlay(tb testing.TB, dir, composedRule string) {
@@ -31,18 +32,18 @@ func writeBrokenOverlay(tb testing.TB, dir, composedRule string) {
 	}
 }
 
-func loadKnowledge(tb testing.TB) (*knowledge.Index, *render.Renderer) {
+func loadKnowledge(tb testing.TB) (*knowledge.Index, templates.Set, *render.Renderer) {
 	tb.Helper()
 
-	idx, templates, err := knowledge.Load("")
+	idx, assets, err := knowledge.Load("")
 	if err != nil {
 		tb.Fatalf("Load: %v", err)
 	}
-	rnd, err := render.NewRenderer(templates)
+	rnd, err := render.NewRenderer(assets)
 	if err != nil {
 		tb.Fatalf("NewRenderer: %v", err)
 	}
-	return idx, rnd
+	return idx, assets, rnd
 }
 
 func TestCommand_RunWithOverlay(t *testing.T) {
@@ -61,10 +62,10 @@ func TestCommand_RunWithOverlay(t *testing.T) {
 			t.Parallel()
 			overlayDir := t.TempDir()
 			writeBrokenOverlay(t, overlayDir, testCase.rule)
-			idx, rnd := loadKnowledge(t)
+			idx, assets, rnd := loadKnowledge(t)
 			cmd := &Command{env: flags.Environment{}, overlays: []string{overlayDir}}
 
-			err := cmd.Run(idx, rnd)
+			err := cmd.Run(idx, assets, rnd)
 			if testCase.wantErr != (err != nil) {
 				t.Fatalf("err = %v, wantErr %v", err, testCase.wantErr)
 			}
@@ -115,10 +116,10 @@ func TestCommand_RunWithSubagentOverlay(t *testing.T) {
 			if err := os.WriteFile(path, []byte(testCase.agent), 0o600); err != nil {
 				t.Fatalf("write: %v", err)
 			}
-			idx, rnd := loadKnowledge(t)
+			idx, assets, rnd := loadKnowledge(t)
 			cmd := &Command{env: flags.Environment{}, overlays: []string{overlayDir}}
 
-			err := cmd.Run(idx, rnd)
+			err := cmd.Run(idx, assets, rnd)
 			if testCase.wantErr == "" {
 				if err != nil {
 					t.Fatalf("err = %v, want nil", err)
