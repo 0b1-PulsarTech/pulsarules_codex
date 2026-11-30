@@ -18,7 +18,9 @@ type hookOutput struct {
 
 type hookSpecific struct {
 	HookEventName     string `json:"hookEventName"`
-	AdditionalContext string `json:"additionalContext"`
+	AdditionalContext string `json:"additionalContext,omitempty"`
+	Decision          string `json:"permissionDecision,omitempty"`
+	DecisionReason    string `json:"permissionDecisionReason,omitempty"`
 }
 
 type stopBlock struct {
@@ -30,6 +32,7 @@ type Output struct {
 	dialect  string
 	event    string
 	contexts []string
+	denials  []string
 }
 
 func NewOutput(dialect string) *Output {
@@ -45,16 +48,28 @@ func (out *Output) Add(event, context string) {
 	}
 }
 
+func (out *Output) Deny(event, reason string) {
+	if out.event == "" {
+		out.event = event
+	}
+	if !slices.Contains(out.denials, reason) {
+		out.denials = append(out.denials, reason)
+	}
+}
+
 func (out *Output) Take() ([]byte, error) {
-	event, contexts := out.event, out.contexts
-	out.event, out.contexts = "", nil
-	if len(contexts) == 0 {
+	event, contexts, denials := out.event, out.contexts, out.denials
+	out.event, out.contexts, out.denials = "", nil, nil
+	if len(contexts) == 0 && len(denials) == 0 {
 		return nil, nil
 	}
 	text := strings.Join(contexts, "\n\n")
-	var value any = hookOutput{HookSpecificOutput: hookSpecific{
-		HookEventName: event, AdditionalContext: text,
-	}}
+	specific := hookSpecific{HookEventName: event, AdditionalContext: text}
+	if len(denials) > 0 {
+		specific.Decision = "deny"
+		specific.DecisionReason = strings.Join(denials, "\n\n")
+	}
+	var value any = hookOutput{HookSpecificOutput: specific}
 	if out.dialect == Codex && event == "Stop" {
 		value = stopBlock{Decision: "block", Reason: text}
 	}

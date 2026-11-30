@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/shellcmd"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 )
 
@@ -53,12 +54,8 @@ func IsWrite(toolName string) bool {
 }
 
 func IsCommit(command string) bool {
-	// simplification: splits on separators and whitespace only, so quoting can mis-split.
-	// Upgrade path: tokenize with a shell-aware splitter.
-	separators := strings.NewReplacer("&&", ";", "||", ";", "|", ";", "\n", ";")
-	segments := strings.Split(separators.Replace(command), ";")
-	return slices.ContainsFunc(segments, func(segment string) bool {
-		return gitSubcommand(strings.Fields(segment)) == "commit"
+	return slices.ContainsFunc(shellcmd.Segments(command), func(tokens []string) bool {
+		return gitSubcommand(tokens) == "commit"
 	})
 }
 
