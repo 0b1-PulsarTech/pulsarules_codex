@@ -93,7 +93,10 @@ func governanceRunner(env flags.Environment) runner {
 func cleanRunner(flags.Environment) runner {
 	cmd := &clean.Command{}
 	return runner{command: cmd, run: func(svc bootstrap.Services, _ []string) error {
-		return cmd.Run(svc.OpenRepository)
+		load := func(root string) (*projectfile.File, error) {
+			return svc.Loader().Load(root, "", "")
+		}
+		return cmd.Run(svc.OpenRepository, load)
 	}}
 }
 

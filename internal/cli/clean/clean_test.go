@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/discovery"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
@@ -55,7 +56,7 @@ func TestSweep_ReportOnlyWritesNothing(t *testing.T) {
 	}
 
 	var out strings.Builder
-	if sweepErr := sweep(&out, root, inspecting(), nil); sweepErr != nil {
+	if sweepErr := sweep(&out, root, inspecting(), nil, nil); sweepErr != nil {
 		t.Fatalf("sweep: %v", sweepErr)
 	}
 	after, err := os.ReadFile(filepath.Join(root, "notes.md"))
@@ -75,7 +76,7 @@ func TestSweep_Write(t *testing.T) {
 
 	root := seedTree(t)
 	var out strings.Builder
-	if err := sweep(&out, root, rewriting(), nil); err != nil {
+	if err := sweep(&out, root, rewriting(), nil, nil); err != nil {
 		t.Fatalf("sweep: %v", err)
 	}
 	const held = "held.go:3 left zero width space " +
@@ -127,10 +128,10 @@ func TestSweep_IsIdempotent(t *testing.T) {
 
 	root := seedTree(t)
 	var first, second strings.Builder
-	if err := sweep(&first, root, rewriting(), nil); err != nil {
+	if err := sweep(&first, root, rewriting(), nil, nil); err != nil {
 		t.Fatalf("first sweep: %v", err)
 	}
-	if err := sweep(&second, root, rewriting(), nil); err != nil {
+	if err := sweep(&second, root, rewriting(), nil, nil); err != nil {
 		t.Fatalf("second sweep: %v", err)
 	}
 	if !strings.Contains(second.String(), "removed 0 carrier(s)") {
@@ -159,7 +160,7 @@ func TestSweep_QuotesForgedPath(t *testing.T) {
 				t.Skipf("filesystem refuses the name: %v", err)
 			}
 			var out strings.Builder
-			if err := sweep(&out, root, testCase.how, nil); err != nil {
+			if err := sweep(&out, root, testCase.how, nil, nil); err != nil {
 				t.Fatalf("sweep: %v", err)
 			}
 			for line := range strings.SplitSeq(out.String(), "\n") {
@@ -204,7 +205,7 @@ func TestSweep_WalksTheGatesGitFileSet(t *testing.T) {
 	}
 
 	var out strings.Builder
-	if sweepErr := sweep(&out, root, inspecting(), openRepo(t, root)); sweepErr != nil {
+	if sweepErr := sweep(&out, root, inspecting(), openRepo(t, root), nil); sweepErr != nil {
 		t.Fatalf("sweep: %v", sweepErr)
 	}
 	testCases := []struct {
@@ -274,7 +275,7 @@ func TestSweep_StaysInsideTheNamedDirectory(t *testing.T) {
 			root := seedScopedRepo(t)
 			var out strings.Builder
 			project := filepath.Join(root, testCase.project)
-			if err := sweep(&out, project, testCase.how, openRepo(t, root)); err != nil {
+			if err := sweep(&out, project, testCase.how, openRepo(t, root), nil); err != nil {
 				t.Fatalf("sweep: %v", err)
 			}
 			for _, rel := range all {
@@ -304,7 +305,8 @@ func TestSweep_SymlinkOutsideNotFollowed(t *testing.T) {
 		t.Skipf("symlink: %v", err)
 	}
 	var out strings.Builder
-	if err := sweep(&out, filepath.Join(root, "sub"), rewriting(), openRepo(t, root)); err != nil {
+	scoped := filepath.Join(root, "sub")
+	if err := sweep(&out, scoped, rewriting(), openRepo(t, root), nil); err != nil {
 		t.Fatalf("sweep: %v", err)
 	}
 	top, err := os.ReadFile(filepath.Join(root, "top.md"))
@@ -332,7 +334,7 @@ func TestSweep_DirOutsideRepo(t *testing.T) {
 	if writeErr := os.WriteFile(body, []byte("a\u200Bb\n"), 0o600); writeErr != nil {
 		t.Fatalf("seed: %v", writeErr)
 	}
-	if sweepErr := sweep(io.Discard, outside, rewriting(), src); sweepErr == nil {
+	if sweepErr := sweep(io.Discard, outside, rewriting(), src, nil); sweepErr == nil {
 		t.Fatal("sweep outside the repository returned nil")
 	}
 	got, readErr := os.ReadFile(body)
@@ -367,7 +369,7 @@ func TestSweep_SaysWhySkippedFilesAreLeft(t *testing.T) {
 				t.Fatalf("seed: %v", err)
 			}
 			var out strings.Builder
-			if err := sweep(&out, root, testCase.how, nil); err != nil {
+			if err := sweep(&out, root, testCase.how, nil, nil); err != nil {
 				t.Fatalf("sweep: %v", err)
 			}
 			const note = "eof.go: skipped (does not lex: unterminated comment or literal): " +
@@ -396,10 +398,56 @@ func TestSweep_WarnsThroughTheDefaultLogger(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
 	t.Cleanup(func() { slog.SetDefault(previous); log.SetOutput(output); log.SetFlags(flags) })
 	src := unlistableRepo{openRepo(t, seedScopedRepo(t))}
-	if err := sweep(io.Discard, src.Root(), inspecting(), src); err != nil {
+	if err := sweep(io.Discard, src.Root(), inspecting(), src, nil); err != nil {
 		t.Fatalf("sweep: %v", err)
 	}
 	if !strings.Contains(logs.String(), "walking the filesystem instead") {
 		t.Errorf("logs = %q, want the fallback warning", logs.String())
+	}
+}
+
+func TestSweep_SkipsTheConfiguredSkipDirs(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		open func(testing.TB, string) discovery.Lister
+	}{
+		{name: "plain walk", open: func(testing.TB, string) discovery.Lister { return nil }},
+		{name: "git listing", open: func(tb testing.TB, root string) discovery.Lister {
+			tb.Helper()
+			cmd := exec.CommandContext(tb.Context(), "git", "-C", root, "init", "-q")
+			if out, err := cmd.CombinedOutput(); err != nil {
+				tb.Skipf("git init: %v: %s", err, out)
+			}
+			return openRepo(tb, root)
+		}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			for _, rel := range []string{"vendored/x.md", "src/y.md"} {
+				path := filepath.Join(root, rel)
+				if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+					t.Fatalf("mkdir: %v", err)
+				}
+				if err := os.WriteFile(path, []byte("a\u200Bb\n"), 0o600); err != nil {
+					t.Fatalf("seed %q: %v", rel, err)
+				}
+			}
+			var out strings.Builder
+			repo := testCase.open(t, root)
+			if err := sweep(&out, root, inspecting(), repo, []string{"vendored"}); err != nil {
+				t.Fatalf("sweep: %v", err)
+			}
+			if strings.Contains(out.String(), "vendored/x.md") {
+				t.Errorf("a configured skip dir was walked:\n%s", out.String())
+			}
+			if !strings.Contains(out.String(), "src/y.md") {
+				t.Errorf("an ordinary file was not walked:\n%s", out.String())
+			}
+		})
 	}
 }

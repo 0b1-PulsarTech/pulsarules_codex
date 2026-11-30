@@ -12,10 +12,13 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/invisible/cleaner"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/markdown"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
-func sweep(out io.Writer, dir string, how sweepStrategy, repo discovery.Lister) error {
+func sweep(
+	out io.Writer, dir string, how sweepStrategy, repo discovery.Lister, skipDirs []string,
+) error {
 	root, scope, err := scopeWithin(dir, repo)
 	if err != nil {
 		return err
@@ -23,7 +26,7 @@ func sweep(out io.Writer, dir string, how sweepStrategy, repo discovery.Lister) 
 	scrub := cleaner.New(filepath.Join(root, scope))
 	var tally cleaner.Tally
 	var walkErr error
-	walkSources(root, repo, func(rel, _ string) bool {
+	walkSources(root, repo, skipDirs, func(rel, _ string) bool {
 		if !within(scope, rel) {
 			return true
 		}
@@ -84,17 +87,17 @@ func within(scope, rel string) bool {
 	return err == nil && rest != ".." && !strings.HasPrefix(rest, ".."+string(filepath.Separator))
 }
 
-func walkSources(root string, repo discovery.Lister, visit func(rel, ext string) bool) {
-	skips := source.NewSkipSet(source.DefaultSkipDirs())
+func walkSources(
+	root string, repo discovery.Lister, skipDirs []string, visit func(rel, ext string) bool,
+) {
+	walkSkips, gitSkips := projectfacts.SkipSets(skipDirs)
 	if repo == nil {
-		source.NewProvider(root, skips).Walk(visit)
+		source.NewProvider(root, walkSkips).Walk(visit)
 		return
 	}
 	// The gate's own listing, so clean walks the files the gate walks; the skip set it returns
 	// is already applied by the provider.
-	provider, _ := discovery.Listed(
-		repo, skips, source.NewSkipSet(source.GitSkipDirs()), slog.Default(),
-	)
+	provider, _ := discovery.Listed(repo, walkSkips, gitSkips, slog.Default())
 	provider.Walk(visit)
 }
 

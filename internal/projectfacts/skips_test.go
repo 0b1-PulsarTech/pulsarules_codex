@@ -84,3 +84,32 @@ func TestSkips_BothListsAreAlwaysAvailable(t *testing.T) {
 		})
 	}
 }
+
+func TestSkipSets_MatchTheResolverForTheSameExtras(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name  string
+		extra []string
+	}{
+		{name: "defaults only"},
+		{name: "one extra", extra: []string{"scratch"}},
+		{name: "repeated extras", extra: []string{"scratch", "scratch", "vendor"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			res := New(Inputs{Config: &projectfile.File{SkipDirs: testCase.extra}})
+			walk, git := SkipSets(testCase.extra)
+			for _, name := range append(res.WalkSkipNames(), "build", "src", "scratch") {
+				if walk.SkipsDir(name) != res.WalkSkips().SkipsDir(name) {
+					t.Errorf("walk SkipsDir(%q) differs from the resolver", name)
+				}
+				if git.SkipsDir(name) != res.GitSkips().SkipsDir(name) {
+					t.Errorf("git SkipsDir(%q) differs from the resolver", name)
+				}
+			}
+		})
+	}
+}

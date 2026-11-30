@@ -14,6 +14,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/generated"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
@@ -57,13 +58,14 @@ func NewSession(
 	if cfg == nil {
 		cfg = config.Defaults()
 	}
+	walkSkips, gitSkips := projectfacts.SkipSets(cfg.SkipDirs)
 	sess := &Session{
 		repo:        repo,
 		index:       index,
 		catalog:     catalog,
 		cfgAnalysis: cfg.Analysis(),
-		skips:       source.NewSkipSet(append(source.DefaultSkipDirs(), cfg.SkipDirs...)),
-		gitSkips:    source.NewSkipSet(append(source.GitSkipDirs(), cfg.SkipDirs...)),
+		skips:       walkSkips,
+		gitSkips:    gitSkips,
 		logger:      slog.Default(),
 		providers:   defaultProviders,
 	}

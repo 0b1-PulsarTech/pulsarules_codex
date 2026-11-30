@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
@@ -30,7 +31,7 @@ func TestCommand_RepositoryResolution(t *testing.T) {
 
 			open := func() (*vcs.Repository, error) { return nil, testCase.repoErr }
 
-			err := boundCommand(t, "--project", t.TempDir()).Run(open)
+			err := boundCommand(t, "--project", t.TempDir()).Run(open, noConfig)
 			if !errors.Is(err, testCase.wantErr) {
 				t.Fatalf("Run() error = %v, want %v", err, testCase.wantErr)
 			}
@@ -100,7 +101,7 @@ func TestCommand_Run_OnlyWriteRewrites(t *testing.T) {
 				if testCase.write {
 					args = append(args, "--write")
 				}
-				if err := boundCommand(t, args...).Run(open); err != nil {
+				if err := boundCommand(t, args...).Run(open, noConfig); err != nil {
 					t.Errorf("Run() = %v, want nil", err)
 				}
 			})
@@ -150,4 +151,55 @@ func captureStdout(t *testing.T, body func()) string {
 		t.Fatalf("read capture: %v", err)
 	}
 	return string(captured)
+}
+
+func noConfig(string) (*projectfile.File, error) { return nil, nil }
+
+//nolint:paralleltest // The command prints to os.Stdout, which the capture swaps.
+func TestCommand_Run_UsesTheConfiguredSkipDirs(t *testing.T) {
+	testCases := []struct {
+		name     string
+		load     func(string) (*projectfile.File, error)
+		wantSeen bool
+		wantErr  bool
+	}{
+		{name: "no config walks every directory", load: noConfig, wantSeen: true},
+		{
+			name: "a skip dir is not walked",
+			load: func(string) (*projectfile.File, error) {
+				return &projectfile.File{SkipDirs: []string{"vendored"}}, nil
+			},
+		},
+		{
+			name: "a broken config is an error",
+			load: func(string) (*projectfile.File, error) {
+				return nil, errors.New("boom: config")
+			},
+			wantErr: true,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.MkdirAll(filepath.Join(dir, "vendored"), 0o750); err != nil {
+				t.Fatal(err)
+			}
+			body := []byte("a\u200Bb\n")
+			file := filepath.Join(dir, "vendored", "x.md")
+			if err := os.WriteFile(file, body, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			open := func() (*vcs.Repository, error) { return nil, vcs.ErrNoRepository }
+			var err error
+			out := captureStdout(t, func() {
+				err = boundCommand(t, "--project", dir).Run(open, testCase.load)
+			})
+			if (err != nil) != testCase.wantErr {
+				t.Fatalf("Run() = %v, want error %v", err, testCase.wantErr)
+			}
+			if seen := strings.Contains(out, "vendored"); seen != testCase.wantSeen {
+				t.Errorf("walked vendored = %v, want %v:\n%s", seen, testCase.wantSeen, out)
+			}
+		})
+	}
 }
