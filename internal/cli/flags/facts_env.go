@@ -1,14 +1,13 @@
-package facts
+package flags
 
 import (
 	"fmt"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
-func envFor(env flags.Environment) projectfacts.Env {
+func (env Environment) FactsEnv() projectfacts.Env {
 	return projectfacts.Env{
 		Home:            env.Home,
 		ClaudeConfigDir: env.ConfigDir,

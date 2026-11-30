@@ -16,6 +16,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -333,10 +334,16 @@ func TestWarnMissingMCP(t *testing.T) {
 		name    string
 		project string
 		user    string
+		codex   string
 		global  bool
 		want    []string
 	}{
 		{name: "not configured anywhere", want: []string{goplsWarning}},
+		{
+			name:  "only a Codex config.toml configures it",
+			codex: "[mcp_servers.gopls]\ncommand = \"gopls\"\n",
+			want:  []string{goplsWarning},
+		},
 		{name: "project configures it", project: `{"mcpServers":{"gopls":{}}}`},
 		{name: "user scope configures it", user: `{"mcpServers":{"gopls":{}}}`},
 		{name: "a global install has no project to check", global: true},
@@ -358,12 +365,21 @@ func TestWarnMissingMCP(t *testing.T) {
 			}
 			ctx := newTestContext(t, base, []string{"go-style"})
 			ctx.Global = testCase.global
-			ctx.UserClaudeJSON = filepath.Join(base, "home", ".claude.json")
+			userJSON := filepath.Join(base, "home", ".claude.json")
 			if testCase.project != "" {
 				seedFile(t, filepath.Join(base, ".mcp.json"), testCase.project)
 			}
 			if testCase.user != "" {
-				seedFile(t, ctx.UserClaudeJSON, testCase.user)
+				seedFile(t, userJSON, testCase.user)
+			}
+			codexDir := filepath.Join(base, ".codex")
+			if testCase.codex != "" {
+				seedFile(t, filepath.Join(codexDir, "config.toml"), testCase.codex)
+			}
+			ctx.FactInputs = projectfacts.Inputs{
+				Root:      base,
+				MCPFiles:  []string{filepath.Join(base, ".mcp.json"), userJSON},
+				CodexDirs: []string{codexDir},
 			}
 
 			var report Report
@@ -395,5 +411,26 @@ func TestClaudeInstall_WarnsEvenWithNoMCP(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(report.Warnings, "\n"), "uses MCP server gopls") {
 		t.Errorf("Warnings = %q, want the missing gopls server", report.Warnings)
+	}
+}
+
+//nolint:paralleltest // fakeGoplsOnPath needs t.Setenv, which bars t.Parallel.
+func TestClaudeInstall_SeesTheServerItJustWired(t *testing.T) {
+	fakeGoplsOnPath(t)
+	base := t.TempDir()
+	ctx := newTestContext(t, base, []string{"go-style"})
+	ctx.Languages = detect.NewSet(language.Go)
+	ctx.NoMCP = false
+	ctx.FactInputs = projectfacts.Inputs{
+		Root:     base,
+		MCPFiles: []string{filepath.Join(base, ".mcp.json")},
+	}
+
+	report, err := (claudeTarget{}).Install(ctx)
+	if err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	if got := strings.Join(report.Warnings, "\n"); strings.Contains(got, "uses MCP server gopls") {
+		t.Errorf("Warnings = %q, want none for the gopls server this install wired", got)
 	}
 }

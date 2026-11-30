@@ -151,3 +151,41 @@ func TestMCP_LocalScopeWinsOverTopLevel(t *testing.T) {
 		t.Errorf("Get(nav) = %+v %v, want command local", srv, ok)
 	}
 }
+
+func TestMCP_ForSeesOnlyOneHost(t *testing.T) {
+	t.Parallel()
+
+	jsonFile := filepath.Join(t.TempDir(), ".mcp.json")
+	writeFile(t, jsonFile, `{"mcpServers":{"nav":{"command":"gopls"}}}`)
+	codexDir := t.TempDir()
+	writeFile(t, filepath.Join(codexDir, "config.toml"),
+		"[mcp_servers.nav]\ncommand = \"gopls\"\n[mcp_servers.dart]\ncommand = \"dart\"\n")
+	servers := New(Inputs{
+		Root: t.TempDir(), MCPFiles: []string{jsonFile}, CodexDirs: []string{codexDir},
+	}).MCP()
+
+	testCases := []struct {
+		name string
+		view Servers
+		want []string
+	}{
+		{name: "all hosts", view: servers, want: []string{"dart", "nav"}},
+		{name: "claude", view: servers.For(HostClaude), want: []string{"nav"}},
+		{name: "codex", view: servers.For(HostCodex), want: []string{"dart", "nav"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := testCase.view.Names(); !slices.Equal(got, testCase.want) {
+				t.Errorf("Names() = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+	if servers.For(HostClaude).Has("dart") {
+		t.Error("the Claude view holds a server only Codex configures")
+	}
+	if srv, ok := servers.For(HostCodex).Get("dart"); !ok || srv.Host != HostCodex {
+		t.Errorf("Get(dart) = %+v %v, want host codex", srv, ok)
+	}
+}

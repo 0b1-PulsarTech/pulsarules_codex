@@ -33,8 +33,7 @@ Applies to: every repository that is not itself shipping such files as its produ
    `.github/copilot-instructions.md` or `GEMINI.md`, which are not forbidden by default.
 4. A tracked `.gitignore`, at any depth, never names those paths either (any path segment equal to one of the names in item 1, so
    `.claude/settings.local.json` and `.claude*` count): the exclusion is local, so it belongs in
-   `.git/info/exclude`. `pulsarules install` writes every name there except `CLAUDE.md` by default (`--ignore-in auto`); `--ignore-in gitignore` writes `.gitignore` files instead. `.pulsarules.yaml` and
-   `.pulsarules-languages.json` are meant to be committed and are not part of this check. The `agent-tooling-files/gitignore` finding is a warning, matched
+   `.git/info/exclude`. `pulsarules install` writes every name there except `CLAUDE.md` by default (`--ignore-in auto`); `--ignore-in gitignore` writes `.gitignore` files instead. `.pulsarules.yaml` is meant to be committed and is not part of this check. The `agent-tooling-files/gitignore` finding is a warning, matched
    case-insensitively, and the same `allow` globs (matched on the `.gitignore` path) accept a file.
 
 ```gitignore

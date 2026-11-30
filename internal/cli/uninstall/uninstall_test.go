@@ -103,8 +103,11 @@ func TestRun_RemovesLanguageConfig(t *testing.T) {
 		t.Fatalf("install.Run: %v", err)
 	}
 	configPath := filepath.Join(projectDir, detect.ConfigFileName)
-	if _, statErr := os.Stat(configPath); statErr != nil {
-		t.Fatalf("install did not write %q: %v", configPath, statErr)
+	if _, statErr := os.Stat(configPath); statErr == nil {
+		t.Fatalf("install wrote %q, want no language cache", configPath)
+	}
+	if err := os.WriteFile(configPath, []byte(`{"languages":["go"]}`), 0o600); err != nil {
+		t.Fatalf("seed legacy config: %v", err)
 	}
 
 	uninstallOpts := &Command{project: projectDir}

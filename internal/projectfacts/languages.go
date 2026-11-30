@@ -20,6 +20,8 @@ type Languages struct {
 	Modules  detect.Modules
 	Origin   Origin
 	Detected detect.Set
+	// Plain is what a run with no language flag finds in the tree, after exclude_languages.
+	Plain detect.Set
 }
 
 func (langs Languages) Has(id language.ID) bool { return langs.Set.Has(id) }
@@ -53,7 +55,13 @@ func (res *Resolver) buildLanguages() (Languages, error) {
 	if err != nil {
 		return Languages{}, err
 	}
-	return Languages{Set: set, Modules: found.Modules, Origin: origin, Detected: found.Set}, nil
+	plain, err := res.withoutExcluded(found.Set)
+	if err != nil {
+		return Languages{}, err
+	}
+	return Languages{
+		Set: set, Modules: found.Modules, Origin: origin, Detected: found.Set, Plain: plain,
+	}, nil
 }
 
 func (res *Resolver) chosen(detected detect.Set) (detect.Set, Origin, error) {

@@ -1,8 +1,10 @@
 package install
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -206,8 +208,9 @@ func TestApplySelectedLayout(t *testing.T) {
 			wantWarn: `ignoring project config: .pulsarules.yaml: layout: unknown layout "foo"`,
 		},
 		{
-			name: "explicit layout never reads the file", file: "version: 1\nlayout: foo\n",
+			name: "explicit layout still loads the file once", file: "version: 1\nlayout: foo\n",
 			layout: "bogus", wantErr: `unknown profile "bogus"`,
+			wantWarn: "ignoring project config",
 		},
 		{
 			name:   "global install ignores the file",
@@ -229,7 +232,8 @@ func TestApplySelectedLayout(t *testing.T) {
 			cfg := installConfig{absBase: dir, global: testCase.global}
 			var err error
 			_, stderr := captureStreams(t, func() {
-				err = applySelectedLayout(cmd, cfg, testWiring(t).shared.Index, nil)
+				facts := loadFacts(cmd, cfg, os.Stderr)
+				err = applySelectedLayout(cmd, facts.file, testWiring(t).shared.Index, nil)
 			})
 			errText := ""
 			if err != nil {
@@ -252,5 +256,175 @@ func assertFragment(t *testing.T, what, got, want string) {
 	}
 	if want != "" && !strings.Contains(got, want) {
 		t.Errorf("%s = %q, want containing %q", what, got, want)
+	}
+}
+
+type factsLoadCase struct {
+	name    string
+	content string
+	user    string
+	want    projectfile.MCPEntry
+	warns   bool
+}
+
+func factsLoadCases() []factsLoadCase {
+	return []factsLoadCase{
+		{name: "no project file"},
+		{
+			name:    "opted in",
+			content: "version: 1\nmcp:\n  tracker: true\n",
+			want:    projectfile.MCPEntry{Tracker: true},
+		},
+		{name: "not opted in", content: "version: 1\npreset: strict\n"},
+		{name: "broken file is not an opt-in", content: "version: 1\nmcp: {other: true}\n"},
+		{
+			name:    "custom names from the project file",
+			content: "version: 1\nmcp: {tracker: true, tracker_server: acme-tracker}\n",
+			want:    projectfile.MCPEntry{Tracker: true, TrackerServer: new("acme-tracker")},
+		},
+		{
+			name:    "names from the user layer",
+			user:    "version: 1\nmcp: {tracker_server: acme-tracker, tracker_url_env: ACME_URL}\n",
+			content: "version: 1\nmcp: {tracker: true}\n",
+			want: projectfile.MCPEntry{
+				Tracker: true, TrackerServer: new("acme-tracker"), TrackerURLEnv: new("ACME_URL"),
+			},
+		},
+		{
+			name:    "an unrelated bad user key keeps the project opt-in",
+			user:    "version: 1\nbogus_key: true\n",
+			content: "version: 1\nmcp: {tracker: true, tracker_server: acme-tracker}\n",
+			want:    projectfile.MCPEntry{Tracker: true, TrackerServer: new("acme-tracker")},
+			warns:   true,
+		},
+		{
+			name:    "an invalid user server name keeps the project opt-in",
+			user:    "version: 1\nmcp: {tracker_server: \"bad name\"}\n",
+			content: "version: 1\nmcp: {tracker: true}\n",
+			want:    projectfile.MCPEntry{Tracker: true},
+			warns:   true,
+		},
+		{
+			name: "a user tracker flag alone is not an opt-in",
+			user: "version: 1\nmcp: {tracker: true}\n",
+		},
+		{
+			name:    "a user tracker flag does not opt in a project that did not",
+			user:    "version: 1\nmcp: {tracker: true, tracker_server: acme-tracker}\n",
+			content: "version: 1\npreset: strict\n",
+			want:    projectfile.MCPEntry{TrackerServer: new("acme-tracker")},
+		},
+		{
+			name:    "an invalid name rejects the whole file",
+			content: "version: 1\nmcp: {tracker: true, tracker_server: \"a b\"}\n",
+		},
+	}
+}
+
+func TestLoadProjectFile(t *testing.T) {
+	t.Parallel()
+
+	for _, testCase := range factsLoadCases() {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			dir, userDir := t.TempDir(), t.TempDir()
+			if testCase.content != "" {
+				path := filepath.Join(dir, ".pulsarules.yaml")
+				if err := os.WriteFile(path, []byte(testCase.content), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if testCase.user != "" {
+				userFile := filepath.Join(userDir, "pulsarules", "pulsarules.yaml")
+				if err := os.MkdirAll(filepath.Dir(userFile), 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(userFile, []byte(testCase.user), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var warn bytes.Buffer
+			got := entryOf(loadProjectFile(dir, userDir, &warn))
+			if !reflect.DeepEqual(got, testCase.want) {
+				t.Errorf("loadProjectFile() mcp = %+v, want %+v", got, testCase.want)
+			}
+			gotWarn := strings.Contains(warn.String(), "user config")
+			if gotWarn != testCase.warns {
+				t.Errorf("warning = %q, want a user config warning: %v",
+					warn.String(), testCase.warns)
+			}
+		})
+	}
+}
+
+func TestLoadFacts_LoadsTheProjectFileOnce(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, ".pulsarules.yaml")
+	if err := os.WriteFile(path, []byte("version: 1\nmcp:\n  tracker: true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := installConfig{absBase: dir}
+	facts := loadFacts(&Command{}, cfg, &bytes.Buffer{})
+	if facts.file == nil || !facts.file.MCP.Tracker {
+		t.Fatalf("file = %+v, want the project file with the tracker opt-in", facts.file)
+	}
+	enabled, _ := trackerConfig(cfg, facts)
+	if !enabled {
+		t.Error("trackerConfig = false, want the opt-in read from the same load")
+	}
+}
+
+func TestLoadFacts_GlobalHasNoFile(t *testing.T) {
+	t.Parallel()
+
+	cfg := installConfig{absBase: t.TempDir(), global: true}
+	facts := loadFacts(&Command{}, cfg, &bytes.Buffer{})
+	if facts.file != nil {
+		t.Errorf("file = %+v, want none for a global install", facts.file)
+	}
+	if enabled, _ := trackerConfig(cfg, facts); enabled {
+		t.Error("trackerConfig = true for a global install")
+	}
+}
+
+func TestLoadProjectFile_LabelsEachLayerFault(t *testing.T) {
+	t.Parallel()
+
+	dir, userDir := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, projectfile.Name),
+		[]byte("version: 1\nlayout: foo\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	userFile := filepath.Join(userDir, "pulsarules", "pulsarules.yaml")
+	if err := os.MkdirAll(filepath.Dir(userFile), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(userFile, []byte("version: 1\nbogus_key: true\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var warn bytes.Buffer
+	if got := loadProjectFile(dir, userDir, &warn); got != nil {
+		t.Errorf("file = %+v, want none when both layers fail", got)
+	}
+	lines := strings.Split(strings.TrimSuffix(warn.String(), "\n"), "\n")
+	testCases := []struct {
+		prefix, wantIn, wantNot string
+	}{
+		{"ignoring user config: ", "bogus_key", "layout"},
+		{"ignoring project config: ", "layout", "bogus_key"},
+	}
+	for _, testCase := range testCases {
+		at := slices.IndexFunc(lines, func(line string) bool {
+			return strings.HasPrefix(line, testCase.prefix)
+		})
+		if at < 0 {
+			t.Fatalf("stderr = %q, want a line starting %q", warn.String(), testCase.prefix)
+		}
+		if !strings.Contains(lines[at], testCase.wantIn) ||
+			strings.Contains(lines[at], testCase.wantNot) {
+			t.Errorf("line = %q, want %q and not %q", lines[at], testCase.wantIn, testCase.wantNot)
+		}
 	}
 }

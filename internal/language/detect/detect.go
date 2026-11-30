@@ -26,8 +26,3 @@ func Detect(root string, opts Options) (Result, error) {
 	}
 	return classify(files, opts.MaxDepth, reach), nil
 }
-
-func scan(root string, maxDepth int) (Set, error) {
-	res, err := Detect(root, Options{MaxDepth: maxDepth})
-	return res.Set, err
-}

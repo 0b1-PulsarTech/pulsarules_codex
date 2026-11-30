@@ -38,7 +38,7 @@ func (cmd *Command) Run(out io.Writer, deps Collaborators) error {
 	if err != nil {
 		return fmt.Errorf("load project config: %w", err)
 	}
-	in := projectfacts.InputsFor(root, envFor(deps.Env))
+	in := projectfacts.InputsFor(root, deps.Env.FactsEnv())
 	in.Config = file
 	cwd, _ := os.Getwd()
 	return report(out, displayPath(root, cwd, deps.Env.Home), projectfacts.New(in))

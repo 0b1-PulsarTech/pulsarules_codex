@@ -28,6 +28,6 @@ func addTOML(servers Servers, file string) {
 		if meta.PrimitiveDecode(prim, &entry) != nil {
 			continue
 		}
-		servers.add(name, entry.Command)
+		servers.add(HostCodex, name, entry.Command)
 	}
 }
