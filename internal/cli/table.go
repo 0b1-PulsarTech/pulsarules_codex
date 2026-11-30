@@ -125,6 +125,11 @@ func checkEntries() []entry {
 			terms: []command.Term{command.Opt("project"), command.Opt("write")},
 		},
 		{
+			name:  "facts",
+			build: factsRunner,
+			terms: []command.Term{command.Opt("project")},
+		},
+		{
 			name:  "evals",
 			build: evalsRunner,
 			terms: []command.Term{command.Req("artifact"), command.Opt("scenario")},

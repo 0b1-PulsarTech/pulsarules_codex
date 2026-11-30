@@ -9,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/commitlint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/evals"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/facts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/generate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/governance"
@@ -19,6 +20,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/pruneusermcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/uninstall"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/validate"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp/ide"
 )
 
@@ -92,6 +94,16 @@ func cleanRunner(flags.Environment) runner {
 	cmd := &clean.Command{}
 	return runner{command: cmd, run: func(svc bootstrap.Services, _ []string) error {
 		return cmd.Run(svc.OpenRepository)
+	}}
+}
+
+func factsRunner(env flags.Environment) runner {
+	cmd := &facts.Command{}
+	return runner{command: cmd, run: func(svc bootstrap.Services, _ []string) error {
+		load := func(root string) (*projectfile.File, error) {
+			return svc.Loader().Load(root, "", "")
+		}
+		return cmd.Run(os.Stdout, facts.Collaborators{LoadFile: load, Env: env})
 	}}
 }
 

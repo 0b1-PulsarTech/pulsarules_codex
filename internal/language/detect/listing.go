@@ -19,12 +19,12 @@ func listFiles(root string, opts Options) (files []string, reach int, err error)
 	var listErr error
 	if opts.Lister != nil {
 		if files, listErr = opts.Lister.ListFiles(); listErr == nil {
-			return withoutSkipped(files, opts.Skips), 0, nil
+			return withoutSkipped(files, opts.ListSkips), 0, nil
 		}
 	}
 	// A walk has no complete listing to lean on, so sources are sought only a few levels below a marker.
 	const sourceReach = 4
-	files, err = walkFiles(root, opts.MaxDepth+sourceReach, opts.Skips)
+	files, err = walkFiles(root, opts.MaxDepth+sourceReach, opts.WalkSkips)
 	if err != nil && listErr != nil {
 		err = errors.Join(listErr, err)
 	}

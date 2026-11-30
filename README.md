@@ -190,6 +190,7 @@ flags are baked in at install time: `--typographic-severity error|warning|info` 
 | `governance` | run the analyzers; exit 1 on any error finding |
 | `prune-user-mcp [--apply]` | show, then with `--apply` remove, IDE-bound user-scope MCP servers |
 | `clean [--project DIR] [--write]` | report AI watermark characters; `--write` removes some |
+| `facts [--project DIR]` | print the resolved languages, module roots, MCP servers, skills and skip dirs; read-only |
 | `evals --artifact FILE [--scenario ID]` | grade an artifact against the skill scenarios |
 | `hook <mode>` | the entry point the installed hook scripts call |
 | `version` | print the version |
