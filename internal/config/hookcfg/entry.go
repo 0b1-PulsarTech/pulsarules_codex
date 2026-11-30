@@ -1,0 +1,93 @@
+package hookcfg
+
+import (
+	"cmp"
+	"maps"
+	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+)
+
+type Mode string
+
+type Frequency string
+
+const (
+	ModeDeny  Mode = "deny"
+	ModeNudge Mode = "nudge"
+	ModeOff   Mode = "off"
+
+	FrequencyEveryCall      Frequency = "every-call"
+	FrequencyOncePerSession Frequency = "once-per-session"
+	FrequencyOncePerAgent   Frequency = "once-per-agent"
+	FrequencyOncePerTurn    Frequency = "once-per-turn"
+)
+
+func defaultModes() map[language.ID]Mode {
+	return map[language.ID]Mode{language.Go: ModeDeny, language.Dart: ModeNudge}
+}
+
+type Entry struct {
+	PreSearch PreSearch `yaml:"pre-search"`
+}
+
+type PreSearch struct {
+	Mode      Mode                           `yaml:"mode"`
+	Frequency Frequency                      `yaml:"frequency"`
+	Subagents *bool                          `yaml:"subagents"`
+	Languages map[language.ID]LanguageChoice `yaml:"languages"`
+}
+
+type LanguageChoice struct {
+	Mode Mode `yaml:"mode"`
+}
+
+func Modes() []Mode {
+	return []Mode{ModeDeny, ModeNudge, ModeOff}
+}
+
+func Frequencies() []Frequency {
+	return []Frequency{
+		FrequencyEveryCall, FrequencyOncePerSession, FrequencyOncePerAgent, FrequencyOncePerTurn,
+	}
+}
+
+func Steered() []language.ID {
+	return slices.Sorted(maps.Keys(defaultModes()))
+}
+
+func (entry PreSearch) ModeFor(lang language.ID) Mode {
+	standard, steered := defaultModes()[lang]
+	if !steered {
+		return ModeOff
+	}
+	if mode := entry.Languages[lang].Mode; mode != "" {
+		return mode
+	}
+	return cmp.Or(entry.Mode, standard)
+}
+
+func (entry PreSearch) FrequencyOrDefault() Frequency {
+	return cmp.Or(entry.Frequency, FrequencyOncePerAgent)
+}
+
+func (entry PreSearch) SteersSubagents() bool {
+	return entry.Subagents == nil || *entry.Subagents
+}
+
+func (entry Entry) Overlaid(private Entry) Entry {
+	base, over := entry.PreSearch, private.PreSearch
+	langs := maps.Clone(base.Languages)
+	if langs == nil && len(over.Languages) > 0 {
+		langs = map[language.ID]LanguageChoice{}
+	}
+	for lang, chosen := range over.Languages {
+		langs[lang] = LanguageChoice{Mode: cmp.Or(chosen.Mode, langs[lang].Mode)}
+	}
+	return Entry{PreSearch: PreSearch{
+		Mode:      cmp.Or(over.Mode, base.Mode),
+		Frequency: cmp.Or(over.Frequency, base.Frequency),
+		Subagents: cmp.Or(over.Subagents, base.Subagents),
+		Languages: langs,
+	}}
+}

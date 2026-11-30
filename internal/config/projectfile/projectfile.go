@@ -1,6 +1,12 @@
 package projectfile
 
-import "github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
+import (
+	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
+)
 
 const (
 	Name             = ".pulsarules.yaml"
@@ -32,6 +38,10 @@ type File struct {
 	Analyzers        map[string]AnalyzerEntry `yaml:"analyzers"`
 	Overrides        []OverrideEntry          `yaml:"overrides"`
 	Delegated        []DelegatedEntry         `yaml:"delegated"`
+	Languages        []string                 `yaml:"languages"`
+	ExcludeLanguages []string                 `yaml:"exclude_languages"`
+	LanguageDepth    *int                     `yaml:"language_depth"`
+	Hooks            hookcfg.Entry            `yaml:"hooks"`
 }
 
 type PolicyEntry struct {
@@ -72,4 +82,19 @@ func Parse(path string, content []byte, rules Rules) (*File, error) {
 		return nil, err
 	}
 	return doc.Value, nil
+}
+
+func (file *File) OverlayFacts(base, private *File) {
+	file.Languages = base.Languages
+	if len(private.Languages) > 0 {
+		file.Languages = private.Languages
+	}
+	file.ExcludeLanguages = ordered.Dedupe(
+		slices.Concat(base.ExcludeLanguages, private.ExcludeLanguages),
+	)
+	file.LanguageDepth = private.LanguageDepth
+	if file.LanguageDepth == nil {
+		file.LanguageDepth = base.LanguageDepth
+	}
+	file.Hooks = base.Hooks.Overlaid(private.Hooks)
 }
