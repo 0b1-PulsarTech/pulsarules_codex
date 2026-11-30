@@ -12,7 +12,7 @@ func TestDispatcher_SkillInstalledSkipsEmptyEntries(t *testing.T) {
 	t.Chdir(cwd)
 
 	disp := NewDispatcher(Deps{SkillsDir: string(os.PathListSeparator) + otherDir})
-	if disp.skillInstalled("only-in-cwd") {
-		t.Error("skillInstalled found a skill through an empty entry, via the working directory")
+	if disp.facts.SkillInstalled("only-in-cwd") {
+		t.Error("SkillInstalled found a skill through an empty entry, via the working directory")
 	}
 }

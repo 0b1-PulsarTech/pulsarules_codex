@@ -2,40 +2,15 @@ package hook
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
-
-func (disp *Dispatcher) emitPreSearch(session *sessionTracker, in hookPayload, host string) error {
-	if tracker.IsCommit(in.ToolInput.Command) {
-		session.MarkTurn("edited")
-	}
-	if !searchTargetsGo(in) {
-		return nil
-	}
-	projectDir := disp.projectDir
-	if projectDir == "" {
-		return nil
-	}
-	// The projectDir is the hook-provided project root, read from PULSARULES_PROJECT_DIR once.
-	if _, err := os.Stat(filepath.Join(projectDir, "go.mod")); err != nil {
-		return nil //nolint:nilerr // no go.mod means "not a Go project", not a failure.
-	}
-	if !disp.skillInstalled("gopls-navigation") {
-		return nil
-	}
-	if !session.OncePerSession("pre-search") {
-		return nil
-	}
-	return disp.emitContext("hooks/pre-search.txt", host)
-}
 
 func searchTargetsGo(in hookPayload) bool {
 	for _, field := range []string{in.ToolInput.Pattern, in.ToolInput.Glob, in.ToolInput.Path} {
@@ -43,8 +18,8 @@ func searchTargetsGo(in hookPayload) bool {
 			return true
 		}
 	}
-	// Codex names its shell tool exec_command; both carry the command text.
-	if in.ToolName != "Bash" && in.ToolName != "exec_command" {
+	// Codex reports its shell tool as Bash too, so this is the only name to match.
+	if in.ToolName != "Bash" {
 		return false
 	}
 	fields := strings.Fields(in.ToolInput.Command)
@@ -59,48 +34,40 @@ func searchTargetsGo(in hookPayload) bool {
 	}
 }
 
-func (disp *Dispatcher) emitStop(event string, session *sessionTracker) (stopOutcome, error) {
+func (disp *Dispatcher) stopEmission(hookPayload) (trigger.Emission, error) {
 	entered := time.Now()
-	projectDir := disp.projectDir
-	if projectDir == "" {
-		return stopOutcome{}, nil
-	}
-	repo, err := disp.open(projectDir)
+	repo, err := disp.open(disp.projectDir)
 	if err != nil {
 		// Not a repository, or a real git failure: either way the hook
 		// stays quiet rather than nagging on every turn.
-		return stopOutcome{}, nil //nolint:nilerr // deliberate: see comment above.
+		return trigger.Emission{}, nil //nolint:nilerr // deliberate: see comment above.
 	}
 	status, err := repo.WorktreeStatus()
 	if err != nil {
-		return stopOutcome{}, fmt.Errorf("read worktree status: %w", err)
+		return trigger.Emission{}, fmt.Errorf("read worktree status: %w", err)
 	}
 	if status.IsClean() {
-		return stopOutcome{}, nil
+		return trigger.Emission{}, nil
 	}
 	result := disp.governanceWithin(repo.Root(), status, entered)
-	outcome := stopOutcome{findings: result.count, timedOut: result.timedOut}
+	disp.outcome = stopOutcome{findings: result.count, timedOut: result.timedOut}
 	if result.block == "" {
 		// Nothing actionable: stay silent rather than nagging about a
 		// dirty tree the governance checks have nothing to say about.
-		return stopOutcome{}, nil
+		disp.outcome = stopOutcome{}
+		return trigger.Emission{}, nil
 	}
 	header, err := disp.stopHeader(result)
 	if err != nil {
-		return outcome, err
+		return trigger.Emission{}, err
 	}
 	context := header + disp.stopBody(status)
 	// Codex blocks on the findings alone, so the same findings plus an unrelated file change
 	// must not block again; Claude only adds context and keeps the full text as its key.
-	dedupeKey := context
 	if disp.dialect == dialect.Codex {
-		dedupeKey = header
+		return trigger.Emission{Text: context, Key: header}, nil
 	}
-	if !session.FirstEmission(event, dedupeKey) {
-		return outcome, nil
-	}
-	disp.emitOutput(event, context)
-	return outcome, nil
+	return trigger.Emission{Text: context}, nil
 }
 
 func (disp *Dispatcher) stopBody(status vcs.Status) string {

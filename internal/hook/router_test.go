@@ -310,22 +310,32 @@ func TestEmitRouterReminder_ComesBeforePreEditText(t *testing.T) {
 	}
 }
 
+func routedPreEdit() []hookPayload {
+	var in hookPayload
+	in.ToolInput.FilePath = "a.go"
+	return []hookPayload{in}
+}
+
 func TestEmitRouterReminder_MissingTemplate(t *testing.T) {
 	t.Parallel()
 
-	disp, _ := dispatchCapture(Deps{Templates: templates.New(fstest.MapFS{})})
+	disp, _ := dispatchCapture(
+		Deps{Templates: templates.New(fstest.MapFS{}), Index: preEditIndex(t)},
+	)
 	session := newSessionTracker(uniqueSessionID(t))
-	if err := disp.emitRouterReminder(session, "PreToolUse"); err == nil {
-		t.Error("emitRouterReminder with no template = nil, want an error")
+	if err := disp.run(session, "pre-edit", routedPreEdit()); err == nil {
+		t.Error("pre-edit with no template = nil, want an error")
 	}
 }
 
 func TestEmitRouterReminder_MissingTemplateKeepsTheGate(t *testing.T) {
 	t.Parallel()
 
-	disp, _ := dispatchCapture(Deps{Templates: templates.New(fstest.MapFS{})})
+	disp, _ := dispatchCapture(
+		Deps{Templates: templates.New(fstest.MapFS{}), Index: preEditIndex(t)},
+	)
 	session := newSessionTracker(uniqueSessionID(t))
-	_ = disp.emitRouterReminder(session, "PreToolUse")
+	_ = disp.run(session, "pre-edit", routedPreEdit())
 	if session.TurnHas("router-reminder") {
 		t.Error("failed read claimed the turn gate, the reminder is lost for the turn")
 	}

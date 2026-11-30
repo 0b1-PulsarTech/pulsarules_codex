@@ -1,53 +1,12 @@
 package tracker
 
 import (
-	"encoding/json"
-	"os"
 	"path"
 	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/shellcmd"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 )
-
-type serverSet struct {
-	Servers map[string]json.RawMessage `json:"mcpServers"`
-}
-
-type config struct {
-	serverSet
-	Projects map[string]serverSet `json:"projects"`
-}
-
-func Configured(paths []string, projectDir, server string) bool {
-	if server == "" {
-		server = trackername.DefaultServer
-	}
-	for _, path := range paths {
-		if hasServer(path, projectDir, server) {
-			return true
-		}
-	}
-	return false
-}
-
-func hasServer(path, projectDir, server string) bool {
-	// A missing or malformed file means "not configured": the hook must never block on it.
-	raw, err := os.ReadFile(path) //nolint:gosec // the path comes from the host's own hook script.
-	if err != nil {
-		return false
-	}
-	var cfg config
-	if json.Unmarshal(raw, &cfg) != nil {
-		return false
-	}
-	if _, ok := cfg.Servers[server]; ok {
-		return true
-	}
-	_, ok := cfg.Projects[projectDir].Servers[server]
-	return ok
-}
 
 func IsWrite(toolName string) bool {
 	return strings.HasSuffix(toolName, "update_issue") || strings.HasSuffix(toolName, "add_comment")

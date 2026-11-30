@@ -6,10 +6,14 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/throwsite"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -32,8 +36,9 @@ type Dispatcher struct {
 	dialect       string
 	errOut        io.Writer
 	projectDir    string
-	skillsDirs    []string
-	mcpConfigs    []string
+	facts         trigger.Facts
+	outcome       stopOutcome
+	skillMemo     map[string][]string
 	trackerServer string
 	governance    func(root string, status vcs.Status) (string, int)
 	open          func(dir string) (worktree, error)
@@ -48,6 +53,7 @@ type Deps struct {
 	ProjectDir    string
 	SkillsDir     string
 	MCPConfig     string
+	Resolver      func() *projectfacts.Resolver
 	TrackerServer string
 	Dialect       string
 	Governance    func(root string, status vcs.Status) (block string, count int)
@@ -81,39 +87,16 @@ func NewDispatcher(deps Deps) *Dispatcher {
 		dialect:       deps.Dialect,
 		errOut:        errOut,
 		projectDir:    deps.ProjectDir,
-		skillsDirs:    filepath.SplitList(deps.SkillsDir),
-		mcpConfigs:    filepath.SplitList(deps.MCPConfig),
+		facts:         newFactSet(deps),
 		trackerServer: trackerServer(deps.TrackerServer),
 		governance:    governance,
 		open:          func(dir string) (worktree, error) { return vcs.Open(dir) },
 	}
 }
 
-func (disp *Dispatcher) skillInstalled(id string) bool {
-	// PULSARULES_SKILLS_DIR is a path list (project dir, then user dir): installed anywhere counts.
-	for _, dir := range disp.skillsDirs {
-		if dir == "" {
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(dir, id, "SKILL.md")); err == nil {
-			return true
-		}
-	}
-	return false
-}
-
-func (disp *Dispatcher) warnMissingProjectDir(session *sessionTracker) {
-	if disp.projectDir != "" {
-		return
-	}
-	if !session.OncePerSession("no-project-dir") {
-		return
-	}
-	msg := "pulsarules_codex: hook ran with no project dir resolved; reinstall the hook " +
-		"(pulsarules_cli install) so it exports PULSARULES_PROJECT_DIR"
-	// The logger discards output unless the CLI edge saw PULSARULES_LOG_LEVEL, which no wrapper sets.
-	_, _ = fmt.Fprintln(disp.errOut, msg)
-	disp.logger.Warn(msg)
+func noProjectDirNotice(hookPayload) (trigger.Emission, error) {
+	return trigger.Emission{Text: "pulsarules_codex: hook ran with no project dir resolved; " +
+		"reinstall the hook (pulsarules_cli install) so it exports PULSARULES_PROJECT_DIR"}, nil
 }
 
 const stopGovernanceDeadline = 60 * time.Second
@@ -166,3 +149,29 @@ func trackerServer(configured string) string {
 	}
 	return trackername.DefaultServer
 }
+
+type factSet struct{ resolver func() *projectfacts.Resolver }
+
+func newFactSet(deps Deps) factSet {
+	if deps.Resolver != nil {
+		return factSet{resolver: deps.Resolver}
+	}
+	return factSet{resolver: sync.OnceValue(func() *projectfacts.Resolver {
+		in := projectfacts.InputsFor(deps.ProjectDir, projectfacts.Env{SkillsDir: deps.SkillsDir})
+		in.MCPFiles = append(in.MCPFiles, filepath.SplitList(deps.MCPConfig)...)
+		return projectfacts.New(in)
+	})}
+}
+
+func (set factSet) HasLanguage(id language.ID) bool {
+	langs, err := set.resolver().Languages()
+	return err == nil && langs.Has(id)
+}
+
+func (set factSet) MCPName(command string) (string, bool) {
+	return set.resolver().MCP().ForCommand(command)
+}
+
+func (set factSet) HasMCP(name string) bool { return set.resolver().MCP().Has(name) }
+
+func (set factSet) SkillInstalled(id string) bool { return set.resolver().Skills().Installed(id) }

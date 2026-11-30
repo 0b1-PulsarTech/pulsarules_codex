@@ -1,138 +1,152 @@
 package hook
 
 import (
-	"errors"
 	"slices"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 )
 
-type handler func(
-	disp *Dispatcher, session *sessionTracker, in hookPayload, host string,
-) (stopOutcome, error)
-
-type plainRun func(*Dispatcher, *sessionTracker, hookPayload, string) error
-
 type Event struct {
-	Host    string
-	Matcher string
-	Mode    string
+	Host         string
+	Matcher      string
+	CodexMatcher string
+	Mode         string
 	// ClaudeOnly marks an event whose trigger exists only on Claude Code (the Skill tool, an MCP server).
 	ClaudeOnly bool
-	Timeout    int
-	handle     handler
-}
-
-func plain(run plainRun) handler {
-	return func(
-		disp *Dispatcher, session *sessionTracker, in hookPayload, host string,
-	) (stopOutcome, error) {
-		return stopOutcome{}, run(disp, session, in, host)
-	}
+	// Tracker marks an event whose Claude matcher names the tracker MCP server.
+	Tracker bool
+	Timeout int
 }
 
 const ModePostTracker = "post-tracker"
 
+type hookRow = trigger.Row[hookPayload]
+
 func Events() []Event {
-	return slices.Concat(sessionEvents(), toolEvents(), turnEvents())
+	wirings := trigger.WiringOf((&Dispatcher{}).rows())
+	events := make([]Event, 0, len(wirings))
+	for _, wire := range wirings {
+		events = append(events, Event{
+			Host: wire.Event, Matcher: wire.Claude, CodexMatcher: wire.Codex, Mode: wire.Mode,
+			ClaudeOnly: wire.ClaudeOnly, Tracker: wire.Tracker, Timeout: wire.Timeout,
+		})
+	}
+	return events
 }
 
-func sessionEvents() []Event {
-	return []Event{
+func (disp *Dispatcher) rows() []hookRow {
+	return slices.Concat(
+		disp.sessionRows(), disp.preEditRows(), disp.searchRows(), disp.postEditRows(),
+		disp.toolMarkRows(), disp.turnRows(),
+	)
+}
+
+func (disp *Dispatcher) sessionRows() []hookRow {
+	const start, group = "SessionStart", "session-start"
+	return []hookRow{
 		{
-			Host:   "SessionStart",
-			Mode:   "session-start",
-			handle: plain((*Dispatcher).emitSessionStart),
+			ID: "no-project-dir", Requires: trigger.Requires{NoProjectDir: true},
+			Frequency: trigger.OncePerSession, Action: trigger.Warn, Produce: noProjectDirNotice,
 		},
-		{Host: "SubagentStart", Mode: "subagent-start", handle: plain(startSubagent)},
-		{Host: "SessionEnd", Mode: "session-end", handle: plain(endSession)},
+		{
+			ID: "session-compact", Event: start, Mode: group, Action: trigger.Cleanup,
+			Match: func(in hookPayload) bool { return in.Source == "compact" },
+		},
+		{
+			ID: group, Event: start, Mode: group, Frequency: trigger.OncePerSession,
+			Produce: sessionContract(disp),
+		},
+		{
+			ID: "knowledge-drift", Event: start, Mode: group, Group: group,
+			Requires:  trigger.Requires{ProjectDir: true},
+			Frequency: trigger.OncePerSession, Produce: disp.driftNotice,
+		},
+		{
+			ID: "tracker-start", Event: start, Mode: group, Group: group,
+			Requires:  trigger.Requires{MCPName: disp.trackerServer},
+			Frequency: trigger.OncePerSession, Produce: disp.asset("hooks/tracker-start.txt"),
+		},
+		{
+			ID: "subagent-start", Event: "SubagentStart", Mode: "subagent-start",
+			Produce: subagentContract(disp),
+		},
+		{ID: "session-end", Event: "SessionEnd", Mode: "session-end", Action: trigger.Cleanup},
 	}
 }
 
-func toolEvents() []Event {
-	return []Event{
+func (disp *Dispatcher) toolMarkRows() []hookRow {
+	const post = "PostToolUse"
+	return []hookRow{
 		{
-			Host: "PreToolUse", Matcher: "Write|Edit|MultiEdit", Mode: "pre-edit",
-			handle: plain((*Dispatcher).emitPreEdit),
+			ID:     "post-skill",
+			Event:  post,
+			Mode:   "post-skill",
+			Tools:  trigger.Tools{Claude: "Skill"},
+			Action: trigger.Mark,
+			Mark:   trigger.Marker{Session: true, Name: "router-loaded"},
+			Match:  func(in hookPayload) bool { return isRouterSkill(in.ToolInput.Skill) },
 		},
 		{
-			Host: "PreToolUse", Matcher: "Grep|Glob|Bash", Mode: "pre-search",
-			handle: plain((*Dispatcher).emitPreSearch),
-		},
-		{
-			Host: "PostToolUse", Matcher: "Write|Edit|MultiEdit", Mode: "post-edit",
-			handle: plain((*Dispatcher).emitPostEdit),
-		},
-		{
-			Host: "PostToolUse", Matcher: "Skill", Mode: "post-skill", ClaudeOnly: true,
-			handle: plain((*Dispatcher).emitPostSkill),
-		},
-		{
-			Host:       "PostToolUse",
-			Matcher:    trackername.Matcher(trackername.DefaultServer),
-			Mode:       ModePostTracker,
-			ClaudeOnly: true,
-			handle:     plain((*Dispatcher).emitPostTracker),
+			ID: ModePostTracker, Event: post, Mode: ModePostTracker, Tracker: true,
+			Tools:  trigger.Tools{Claude: trackername.Matcher(trackerServer(disp.trackerServer))},
+			Action: trigger.Mark, Mark: trigger.Marker{Name: "tracker-updated"},
+			Match: func(in hookPayload) bool { return tracker.IsWrite(in.ToolName) },
 		},
 	}
 }
 
-func turnEvents() []Event {
+func (disp *Dispatcher) turnRows() []hookRow {
 	const stopTimeoutSeconds = 90
-
-	return []Event{
-		{Host: "UserPromptSubmit", Mode: "user-prompt", handle: plain(startTurn)},
-		// The host default is 600s and it discards output past the timeout; the Stop
-		// deadline must stay under this by the margin the host/claude test pins.
-		{Host: "Stop", Mode: "stop", Timeout: stopTimeoutSeconds, handle: stopHandler},
+	// The host default is 600s and it discards output past the timeout; the Stop
+	// deadline must stay under this by the margin the host/claude test pins.
+	notHeld := func(in hookPayload) bool { return !in.StopHookActive }
+	return []hookRow{
+		{
+			ID:     "user-prompt",
+			Event:  "UserPromptSubmit",
+			Mode:   "user-prompt",
+			Action: trigger.ResetTurn,
+		},
+		{
+			ID: "stop", Event: "Stop", Mode: "stop", Timeout: stopTimeoutSeconds,
+			Requires: trigger.Requires{ProjectDir: true}, Frequency: trigger.OncePerContent,
+			Match: notHeld, Produce: disp.stopEmission,
+		},
+		{
+			ID:      "tracker-stop",
+			Event:   "Stop",
+			Mode:    "stop",
+			Timeout: stopTimeoutSeconds,
+			Requires: trigger.Requires{
+				NotDialect: "codex", MCPName: disp.trackerServer,
+				TurnHas: "edited", TurnLacks: "tracker-updated",
+			},
+			Frequency: trigger.OncePerTurn,
+			Match:     notHeld,
+			Produce:   disp.asset("hooks/tracker-stop.txt"),
+		},
 	}
 }
 
-func startTurn(_ *Dispatcher, session *sessionTracker, _ hookPayload, _ string) error {
-	session.ResetTurn()
-	return nil
-}
-
-func startSubagent(disp *Dispatcher, _ *sessionTracker, _ hookPayload, host string) error {
-	return disp.emitSubagentStart(host)
-}
-
-func endSession(_ *Dispatcher, session *sessionTracker, _ hookPayload, _ string) error {
-	session.Cleanup()
-	return nil
-}
-
-func stopHandler(
-	disp *Dispatcher, session *sessionTracker, in hookPayload, host string,
-) (stopOutcome, error) {
-	// Both hosts set this when a Stop hook already continued the turn: the documented loop guard.
-	if in.StopHookActive {
-		return stopOutcome{}, nil
+func (disp *Dispatcher) searchRows() []hookRow {
+	return []hookRow{
+		{
+			ID: "pre-search-go", Event: "PreToolUse", Mode: "pre-search",
+			Tools: trigger.Tools{Claude: "Grep|Glob|Bash", Codex: "Bash"},
+			Requires: trigger.Requires{
+				ProjectDir: true, Language: language.Go, Skill: "gopls-navigation",
+			},
+			Frequency: trigger.OncePerSession, Match: searchTargetsGo,
+			Produce: disp.asset("hooks/pre-search.txt"),
+		},
+		{
+			ID: "commit-seen", Event: "PreToolUse", Mode: "pre-search",
+			Tools:  trigger.Tools{Claude: "Bash", Codex: "Bash"},
+			Action: trigger.Mark, Mark: trigger.Marker{Name: "edited"},
+			Match: func(in hookPayload) bool { return tracker.IsCommit(in.ToolInput.Command) },
+		},
 	}
-	outcome, err := disp.emitStop(host, session)
-	return outcome, errors.Join(err, disp.emitLificStop(session, host))
-}
-
-func (disp *Dispatcher) trackerActive() bool {
-	return tracker.Configured(disp.mcpConfigs, disp.projectDir, disp.trackerServer)
-}
-
-func (disp *Dispatcher) emitPostTracker(session *sessionTracker, in hookPayload, _ string) error {
-	if tracker.IsWrite(in.ToolName) {
-		session.MarkTurn("tracker-updated")
-	}
-	return nil
-}
-
-func (disp *Dispatcher) emitLificStop(session *sessionTracker, host string) error {
-	// Codex turns any Stop output into a block, and this reminder must never hold a turn open.
-	if disp.dialect == dialect.Codex || !disp.trackerActive() {
-		return nil
-	}
-	if !session.TurnHas("edited") || session.TurnHas("tracker-updated") {
-		return nil
-	}
-	return disp.emitContextOncePerTurn(session, "tracker-stop", "hooks/tracker-stop.txt", host)
 }

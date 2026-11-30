@@ -51,8 +51,8 @@ func TestDispatcher_SkillInstalled(t *testing.T) {
 			t.Parallel()
 
 			disp := NewDispatcher(Deps{SkillsDir: testCase.skillsDir})
-			if got := disp.skillInstalled(testCase.id); got != testCase.want {
-				t.Errorf("skillInstalled(%q) = %v, want %v", testCase.id, got, testCase.want)
+			if got := disp.facts.SkillInstalled(testCase.id); got != testCase.want {
+				t.Errorf("SkillInstalled(%q) = %v, want %v", testCase.id, got, testCase.want)
 			}
 		})
 	}

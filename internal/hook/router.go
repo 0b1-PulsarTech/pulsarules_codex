@@ -114,20 +114,22 @@ func hasWord(text, word string) bool {
 	return false
 }
 
-func (disp *Dispatcher) emitPostSkill(session *sessionTracker, in hookPayload, _ string) error {
+func isRouterSkill(name string) bool {
 	const routerSkill = "project-router"
-	name := in.ToolInput.Skill
-	if name == routerSkill || strings.HasSuffix(name, ":"+routerSkill) {
-		session.MarkSession("router-loaded")
-	}
-	return nil
+	return name == routerSkill || strings.HasSuffix(name, ":"+routerSkill)
 }
 
-func (disp *Dispatcher) emitRouterReminder(session *sessionTracker, host string) error {
-	if session.SessionHas("router-loaded") {
-		return nil
+func (disp *Dispatcher) relevantSkills(filePath string) []string {
+	if ids, done := disp.skillMemo[filePath]; done {
+		return ids
 	}
-	return disp.emitContextOncePerTurn(
-		session, "router-reminder", "hooks/router-reminder.txt", host,
-	)
+	// Naming an un-installed skill is wrong output, so only installed ones stay.
+	ids := slices.DeleteFunc(disp.router.SkillsForFile(filePath), func(id string) bool {
+		return !disp.facts.SkillInstalled(id)
+	})
+	if disp.skillMemo == nil {
+		disp.skillMemo = map[string][]string{}
+	}
+	disp.skillMemo[filePath] = ids
+	return ids
 }

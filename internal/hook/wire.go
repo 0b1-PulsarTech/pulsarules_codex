@@ -2,6 +2,7 @@ package hook
 
 import (
 	"encoding/json"
+	"fmt"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/applypatch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
@@ -11,6 +12,8 @@ type hookPayload struct {
 	SessionID      string `json:"session_id"`
 	CWD            string `json:"cwd"`
 	ToolName       string `json:"tool_name"`
+	AgentID        string `json:"agent_id"`
+	AgentType      string `json:"agent_type"`
 	StopHookActive bool   `json:"stop_hook_active"`
 	Source         string `json:"source"`
 	ToolInput      struct {
@@ -18,6 +21,7 @@ type hookPayload struct {
 		Pattern  string `json:"pattern"`
 		Glob     string `json:"glob"`
 		Path     string `json:"path"`
+		Type     string `json:"type"`
 		Command  string `json:"command"`
 		Skill    string `json:"skill"`
 	} `json:"tool_input"`
@@ -65,8 +69,18 @@ func isCodexEditTool(name string) bool {
 	}
 }
 
-func (disp *Dispatcher) emitOutput(event, context string) {
-	disp.output.Add(event, context)
+func (in hookPayload) Agent() string { return in.AgentID }
+
+type hookSink struct{ disp *Dispatcher }
+
+func (sink hookSink) Add(event, text string) { sink.disp.output.Add(event, text) }
+
+func (sink hookSink) Deny(event, reason string) { sink.disp.output.Deny(event, reason) }
+
+func (sink hookSink) Warn(text string) {
+	// The logger discards output unless the CLI edge saw PULSARULES_LOG_LEVEL, which no wrapper sets.
+	_, _ = fmt.Fprintln(sink.disp.errOut, text)
+	sink.disp.logger.Warn(text)
 }
 
 func (disp *Dispatcher) flushOutput() {

@@ -6,18 +6,14 @@ import (
 	"io/fs"
 	"path/filepath"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
-func (disp *Dispatcher) emitKnowledgeDrift(host string) {
-	projectDir := disp.projectDir
-	if projectDir == "" {
-		return
-	}
-	if notice, found := knowledgeDriftNotice(projectDir); found {
-		disp.emitOutput(host, notice)
-	}
+func (disp *Dispatcher) driftNotice(hookPayload) (trigger.Emission, error) {
+	notice, _ := knowledgeDriftNotice(disp.projectDir)
+	return trigger.Emission{Text: notice}, nil
 }
 
 func knowledgeDriftNotice(projectDir string) (string, bool) {
