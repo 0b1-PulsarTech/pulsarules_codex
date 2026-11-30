@@ -1,119 +1,22 @@
 package detect
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
-func TestScan(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name  string
-		files []string
-		want  []string
-	}{
-		{name: "empty tree detects nothing", files: nil, want: nil},
-		{name: "go module", files: []string{"go.mod"}, want: []string{"go"}},
-		{
-			name:  "go workspace marker also counts as go",
-			files: []string{"go.work"},
-			want:  []string{"go"},
-		},
-		{
-			name: "dart + svelte + typescript monorepo",
-			files: []string{
-				"pubspec.yaml",
-				"web/svelte.config.js",
-				"web/tsconfig.json",
-			},
-			want: []string{"dart", "svelte", "typescript"},
-		},
-		{
-			name: "a vendored marker under node_modules does not count",
-			files: []string{
-				"go.mod",
-				"node_modules/some-pkg/package.json",
-			},
-			want: []string{"go"},
-		},
-		{
-			name: "a vendored marker under vendor does not count",
-			files: []string{
-				"go.mod",
-				"vendor/some/pubspec.yaml",
-			},
-			want: []string{"go"},
-		},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			root := t.TempDir()
-			for _, rel := range testCase.files {
-				writeMarker(t, root, rel)
-			}
-
-			got, err := scan(root, DefaultMaxDepth)
-			if err != nil {
-				t.Fatalf("scan: %v", err)
-			}
-			if diff := got.Strings(); !slices.Equal(diff, testCase.want) {
-				t.Errorf("scan(%v) = %v, want %v", testCase.files, diff, testCase.want)
-			}
-		})
-	}
+type fakeLister struct {
+	files []string
+	err   error
 }
 
-func TestScan_MaxDepth(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name     string
-		marker   string
-		maxDepth int
-		want     []string
-	}{
-		{
-			name:     "root marker at depth 0 within cap",
-			marker:   "go.mod",
-			maxDepth: 0,
-			want:     []string{"go"},
-		},
-		{
-			name:     "marker at exactly the cap is found",
-			marker:   "a/b/c/go.mod",
-			maxDepth: 3,
-			want:     []string{"go"},
-		},
-		{
-			name:     "marker one level past the cap is not found",
-			marker:   "a/b/c/d/go.mod",
-			maxDepth: 3,
-			want:     nil,
-		},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			root := t.TempDir()
-			writeMarker(t, root, testCase.marker)
-
-			got, err := scan(root, testCase.maxDepth)
-			if err != nil {
-				t.Fatalf("scan: %v", err)
-			}
-			if diff := got.Strings(); !slices.Equal(diff, testCase.want) {
-				t.Errorf("scan(%q, maxDepth=%d) = %v, want %v",
-					testCase.marker, testCase.maxDepth, diff, testCase.want)
-			}
-		})
-	}
-}
+func (fake fakeLister) ListFiles() ([]string, error) { return fake.files, fake.err }
 
 func writeMarker(tb testing.TB, root, rel string) {
 	tb.Helper()
@@ -126,14 +29,158 @@ func writeMarker(tb testing.TB, root, rel string) {
 	}
 }
 
-func TestScan_UnreadableRoot(t *testing.T) {
+func TestDetect_Walk(t *testing.T) {
 	t.Parallel()
 
-	got, err := scan(filepath.Join(t.TempDir(), "no-such-dir"), DefaultMaxDepth)
-	if err == nil {
-		t.Fatalf("scan on a missing root returned no error, set = %v", got.Strings())
+	testCases := []struct {
+		name  string
+		files []string
+		depth int
+		want  []string
+	}{
+		{name: "empty tree", files: nil, depth: 3, want: nil},
+		{name: "go module", files: []string{"go.mod"}, depth: 3, want: []string{"go"}},
+		{
+			name:  "vendored pubspec under node_modules is ignored",
+			files: []string{"node_modules/x/pubspec.yaml", "node_modules/x/lib/a.dart"},
+			depth: 3,
+			want:  nil,
+		},
+		{
+			name:  "monorepo with go work and modules at depth 2",
+			files: []string{"go.work", "apps/a/go.mod", "apps/b/go.mod"},
+			depth: 3,
+			want:  []string{"go"},
+		},
+		{
+			name:  "marker at depth 4 is out at 3",
+			files: []string{"a/b/c/d/go.mod"},
+			depth: 3,
+			want:  nil,
+		},
+		{
+			name:  "marker at depth 4 is in at 5",
+			files: []string{"a/b/c/d/go.mod"},
+			depth: 5,
+			want:  []string{"go"},
+		},
+		{
+			name:  "sources within marker depth plus four",
+			files: []string{"pubspec.yaml", "a/b/c/d/x.dart"},
+			depth: 3,
+			want:  []string{"dart"},
+		},
+		{
+			name:  "sources beyond marker depth plus four are not walked",
+			files: []string{"pubspec.yaml", "a/b/c/d/e/x.dart"},
+			depth: 3,
+			want:  nil,
+		},
 	}
-	if !got.Empty() {
-		t.Fatalf("set = %v, want empty on error", got.Strings())
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			for _, rel := range testCase.files {
+				writeMarker(t, root, rel)
+			}
+			got, err := Detect(root, Options{MaxDepth: testCase.depth})
+			if err != nil {
+				t.Fatalf("Detect: %v", err)
+			}
+			if diff := got.Set.Strings(); !slices.Equal(diff, testCase.want) {
+				t.Errorf("Detect(%v) = %v, want %v", testCase.files, diff, testCase.want)
+			}
+		})
+	}
+}
+
+func TestDetect_UnreadableRoot(t *testing.T) {
+	t.Parallel()
+
+	got, err := Detect(filepath.Join(t.TempDir(), "no-such-dir"), Options{MaxDepth: 3})
+	if err == nil {
+		t.Fatalf("Detect on a missing root returned no error, set = %v", got.Set.Strings())
+	}
+	if !got.Set.Empty() {
+		t.Fatalf("set = %v, want empty on error", got.Set.Strings())
+	}
+}
+
+func TestDetect_Lister(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	writeMarker(t, root, "ignored/go.mod")
+	lister := fakeLister{files: []string{"pubspec.yaml", "a/b/c/d/e/f/x.dart", "vendor/go.mod"}}
+	got, err := Detect(root, Options{Lister: lister, MaxDepth: 3})
+	if err != nil {
+		t.Fatalf("Detect: %v", err)
+	}
+	if want := []string{"dart"}; !slices.Equal(got.Set.Strings(), want) {
+		t.Errorf(
+			"set = %v, want %v: a listed tree is complete, ignored dirs are not read",
+			got.Set.Strings(),
+			want,
+		)
+	}
+}
+
+func TestDetect_ListerFailureFallsBackToWalk(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	writeMarker(t, root, "go.mod")
+	lister := fakeLister{err: errors.New("not a git repository")}
+	got, err := Detect(root, Options{Lister: lister, MaxDepth: 3})
+	if err != nil {
+		t.Fatalf("Detect: %v", err)
+	}
+	if want := []string{"go"}; !slices.Equal(got.Set.Strings(), want) {
+		t.Errorf("set = %v, want %v", got.Set.Strings(), want)
+	}
+}
+
+func TestDetect_ListerHonoursSkips(t *testing.T) {
+	t.Parallel()
+
+	lister := fakeLister{files: []string{"build/go.mod", "gen/pubspec.yaml", "gen/a.dart"}}
+	opts := Options{Lister: lister, MaxDepth: 3, Skips: source.NewSkipSet([]string{"gen"})}
+	got, err := Detect(t.TempDir(), opts)
+	if err != nil {
+		t.Fatalf("Detect: %v", err)
+	}
+	if want := []string{"go"}; !slices.Equal(got.Set.Strings(), want) {
+		t.Errorf(
+			"set = %v, want %v: build is kept, the configured gen is skipped",
+			got.Set.Strings(),
+			want,
+		)
+	}
+}
+
+func TestDetect_ListerPathsAreCleaned(t *testing.T) {
+	t.Parallel()
+
+	lister := fakeLister{files: []string{"./a/pubspec.yaml", "./a/lib/x.dart"}}
+	got, err := Detect(t.TempDir(), Options{Lister: lister, MaxDepth: 3})
+	if err != nil {
+		t.Fatalf("Detect: %v", err)
+	}
+	if want := []string{"dart"}; !slices.Equal(got.Set.Strings(), want) {
+		t.Errorf("set = %v, want %v: dot slash paths are root relative", got.Set.Strings(), want)
+	}
+}
+
+func TestDetect_ListerAndWalkBothFail(t *testing.T) {
+	t.Parallel()
+
+	listErr := errors.New("not a git repository")
+	lister := fakeLister{err: listErr}
+	missing := filepath.Join(t.TempDir(), "no-such-dir")
+	_, err := Detect(missing, Options{Lister: lister, MaxDepth: 3})
+	if !errors.Is(err, listErr) || !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("err = %v, want both the lister error and the walk error", err)
 	}
 }
