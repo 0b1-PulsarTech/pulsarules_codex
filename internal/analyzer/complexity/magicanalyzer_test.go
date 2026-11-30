@@ -64,6 +64,13 @@ func TestDescribeMagicNumber(t *testing.T) {
 	}
 }
 
+type hitShape struct {
+	analyzerID string
+	severity   finding.Severity
+	suggestion string
+	file       string
+}
+
 type numbersProvider struct{ numbers []syntax.Number }
 
 func (numbersProvider) Languages() []language.ID { return []language.ID{language.Dart, language.Go} }
@@ -204,10 +211,16 @@ func TestMagicNumberAnalyzer_SyntaxFiles(t *testing.T) {
 			got := make([]string, 0, len(testCase.want))
 			gotLines := make([]int, 0, len(testCase.want))
 			for _, hit := range NewMagicNumberAnalyzer().Analyze(ctx) {
-				if hit.AnalyzerID != MagicID || hit.Severity != finding.SeverityInfo ||
-					hit.Suggestion != "name it with a const declaration" ||
-					hit.File != testCase.path {
-					t.Fatalf("finding = %+v", hit)
+				gotShape := hitShape{
+					analyzerID: hit.AnalyzerID, severity: hit.Severity,
+					suggestion: hit.Suggestion, file: hit.File,
+				}
+				wantShape := hitShape{
+					analyzerID: MagicID, severity: finding.SeverityInfo,
+					suggestion: "name it with a const declaration", file: testCase.path,
+				}
+				if gotShape != wantShape {
+					t.Fatalf("finding = %+v, want %+v", gotShape, wantShape)
 				}
 				got = append(got, strings.TrimPrefix(hit.Message, "magic number "))
 				gotLines = append(gotLines, hit.Line)

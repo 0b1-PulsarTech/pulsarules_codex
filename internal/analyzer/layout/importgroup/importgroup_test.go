@@ -320,14 +320,30 @@ func TestCheckPaths(t *testing.T) {
 				}
 				return
 			}
-			if len(got) != 1 || got[0].Message != testCase.wantMessage ||
-				got[0].Suggestion != testCase.wantSuggestion ||
-				got[0].AnalyzerID != pathID ||
-				got[0].Severity != finding.SeverityWarning || got[0].Line != 2 {
-				t.Fatalf("findings = %+v", got)
+			if len(got) != 1 {
+				t.Fatalf("findings = %+v, want one", got)
+			}
+			gotHit := pathHit{
+				message: got[0].Message, suggestion: got[0].Suggestion, id: got[0].AnalyzerID,
+				severity: got[0].Severity, line: got[0].Line,
+			}
+			wantHit := pathHit{
+				message: testCase.wantMessage, suggestion: testCase.wantSuggestion, id: pathID,
+				severity: finding.SeverityWarning, line: 2,
+			}
+			if gotHit != wantHit {
+				t.Fatalf("finding = %+v, want %+v", gotHit, wantHit)
 			}
 		})
 	}
+}
+
+type pathHit struct {
+	message    string
+	suggestion string
+	id         string
+	severity   finding.Severity
+	line       int
 }
 
 type pathProvider struct{}

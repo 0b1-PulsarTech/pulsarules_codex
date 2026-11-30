@@ -80,6 +80,12 @@ func TestRelativeTo(t *testing.T) {
 	}
 }
 
+type findingIdentity struct {
+	id       string
+	severity finding.Severity
+	rule     string
+}
+
 func TestReportsSubIDs(t *testing.T) {
 	t.Parallel()
 
@@ -111,9 +117,12 @@ func TestReportsSubIDs(t *testing.T) {
 			t.Parallel()
 
 			hit := testCase.finding
-			if hit.AnalyzerID != testCase.wantID || hit.Severity != testCase.wantSev ||
-				hit.RuleID != testCase.wantRule {
-				t.Errorf("finding = %+v", hit)
+			got := findingIdentity{id: hit.AnalyzerID, severity: hit.Severity, rule: hit.RuleID}
+			want := findingIdentity{
+				id: testCase.wantID, severity: testCase.wantSev, rule: testCase.wantRule,
+			}
+			if got != want {
+				t.Errorf("finding = %+v, want %+v", got, want)
 			}
 		})
 	}
