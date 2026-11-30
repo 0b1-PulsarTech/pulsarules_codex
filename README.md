@@ -42,12 +42,15 @@ pulsarules_cli install --project . --skills go-style,errors-logging,commits
 - `--target claude|codex|opencode|agents|cursor` is repeatable (default `claude`). The table
   below lists what each writes. `opencode`, `agents` and `cursor` are project only and refuse
   `--global`.
-- `--languages go,dart` overrides the detected languages, recorded in
-  `.pulsarules-languages.json`. A global install belongs to no project, so it scans nothing and
-  assumes every language unless `--languages` says otherwise. For each language whose command is
-  on PATH, a project install wires its MCP server (`gopls mcp` for Go, `dart mcp-server` for
-  Dart) and, for Go, renders the `gopls-navigation` skill from `gopls mcp -instructions`.
-  `--no-mcp` skips both.
+- `--languages go,dart` overrides the detected languages for that run only and is never written; to
+  keep a choice, set `languages:` in `.pulsarules.yaml`. A legacy `.pulsarules-languages.json` is
+  deleted by `install` and `uninstall`; when its non-empty list differs from what a plain install
+  would detect, and `.pulsarules.yaml` sets no `languages:`, `install` prints
+  `add to .pulsarules.yaml: languages: [...]` and edits no yaml. A global install belongs to no
+  project, so it scans nothing and assumes every language unless `--languages` says otherwise. For
+  each language whose command is on PATH, a project install wires its MCP server (`gopls mcp` for
+  Go, `dart mcp-server` for Dart) and, for Go, renders the `gopls-navigation` skill from
+  `gopls mcp -instructions`. `--no-mcp` skips both.
 - `--layout PROFILE` applies a profile from `knowledge/standards/profiles.yaml` (`monorepo`,
   `inner-modules`), which changes the rules some skills compose. `--interactive` asks for it.
 - `--overlay NAME|DIR` (repeatable, or `PULSARULES_OVERLAYS=a,b`) adds a private knowledge overlay
