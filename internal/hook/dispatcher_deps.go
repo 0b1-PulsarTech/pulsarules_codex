@@ -1,6 +1,7 @@
 package hook
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/throwsite"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
@@ -37,6 +39,7 @@ type Dispatcher struct {
 	errOut        io.Writer
 	projectDir    string
 	facts         trigger.Facts
+	steer         *steer.Steerer
 	outcome       stopOutcome
 	skillMemo     map[string][]string
 	trackerServer string
@@ -60,14 +63,7 @@ type Deps struct {
 }
 
 func NewDispatcher(deps Deps) *Dispatcher {
-	out := deps.Out
-	if out == nil {
-		out = os.Stdout
-	}
-	errOut := deps.ErrOut
-	if errOut == nil {
-		errOut = os.Stderr
-	}
+	out, errOut := cmp.Or(deps.Out, io.Writer(os.Stdout)), cmp.Or(deps.ErrOut, io.Writer(os.Stderr))
 	governance := deps.Governance
 	if governance == nil {
 		governance = func(string, vcs.Status) (string, int) { return "", 0 }
@@ -76,6 +72,7 @@ func NewDispatcher(deps Deps) *Dispatcher {
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)
 	}
+	facts := newFactSet(deps)
 	return &Dispatcher{
 		templates:     deps.Templates,
 		logger:        logger,
@@ -87,7 +84,8 @@ func NewDispatcher(deps Deps) *Dispatcher {
 		dialect:       deps.Dialect,
 		errOut:        errOut,
 		projectDir:    deps.ProjectDir,
-		facts:         newFactSet(deps),
+		facts:         facts,
+		steer:         newSteerer(deps, facts),
 		trackerServer: trackerServer(deps.TrackerServer),
 		governance:    governance,
 		open:          func(dir string) (worktree, error) { return vcs.Open(dir) },
@@ -163,10 +161,7 @@ func newFactSet(deps Deps) factSet {
 	})}
 }
 
-func (set factSet) HasLanguage(id language.ID) bool {
-	langs, err := set.resolver().Languages()
-	return err == nil && langs.Has(id)
-}
+func (set factSet) HasLanguage(id language.ID) bool { return set.resolver().HasLanguage(id) }
 
 func (set factSet) MCPName(command string) (string, bool) {
 	return set.resolver().MCP().ForCommand(command)

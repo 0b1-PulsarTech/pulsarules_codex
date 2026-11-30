@@ -41,7 +41,7 @@ hook/trigger names onto these modes:
 | `post-skill` | after the `Skill` tool (Claude Code only) | Nothing. When `tool_input.skill` is `project-router` (or `<plugin>:project-router`) it marks the session `router-loaded`, which silences the router reminder for the rest of the session. |
 | `post-tracker` | after a tool of the tracker MCP server, `tracker` unless `mcp.tracker_server` renames it (Claude Code only) | Nothing. A tool name ending in `update_issue` or `add_comment` marks the turn `tracker-updated`. |
 | `pre-edit` | first write to each file the router matches to a skill (per-file-path flag, then silent for that file; asks the same `Router.Routes` gate post-edit uses, not a separate hardcoded extension list) | A prominent "confirm `project-router` ran and the matched skills are loaded and active" reminder (they still carry the full contract), plus the minimalism decision ladder, the newest-stdlib names, the named-domain-type rule, the two-call-site rule, and the scope guard (the clauses no analyzer catches later, carried in substance rather than named as a bare pointer), at the exact write moment, once per distinct file. On the turn's first routed edit, when `router-loaded` is not set, it is preceded by `router-reminder.txt`: this is the turn's first Go/SQL/config edit and `project-router` has not been invoked this session. Codex has no `Skill` tool, so there `router-loaded` is never set and the reminder fires once per turn on the first routed edit. |
-| `pre-search` | first Go-targeted search of a session (per-session flag, then silent); only when the project's detected or configured languages include Go and `gopls-navigation` is installed | A nudge to use the gopls MCP (`go_search`, `go_symbol_references`, `go_file_context`) instead of textual grep for Go code. |
+| `pre-search` | a `Grep`, `Glob` or Bash search (`grep`, `rg`, `ag`, `git grep`, `find`) aimed at a steered language (Go, Dart) whose MCP server is configured for the host (the server is found by its command, so a renamed server works); see "Pre-search steering" below | Per language `hooks.pre-search` picks the mode, Go `deny` and Dart `nudge` by default. `deny` blocks a search that names the language itself and tells the agent which MCP tools to call; `nudge` adds the same text as context. A `git commit` seen here also sets `edited`. |
 | `post-edit` | after each Write/Edit (the checklist is deduped per session by content; the generic reminder is not) | A file-type-aware checklist of the skills to re-validate against the edited file's extension (only those actually installed; when none is, a generic reminder), with a verify line that names Go commands only for a `.go` file. It is also the one mode that writes a project file: it removes from the edited file the invisible markers no context can justify (zero-width characters, bidi controls, soft hyphens) and folds exotic spaces to a plain space, then names every removal in its output so the change is visible instead of silent. It refuses any path outside the project, a symlink, an extension other than `.go`/`.md`, anything under `testdata/`, a file over 1 MiB, or invalid UTF-8, and it never rewrites an em dash, an ellipsis or an invisible that may be load-bearing; those are reported by the `typographic-markers` and `text-markers` analyzers instead. For a `.dart`, `.ts`, `.tsx`, `.mts`, `.cts`, `.js`, `.jsx`, `.mjs`, `.cjs` or `.svelte` file (script blocks only) it also names the lines holding a `throw` (or a Dart `rethrow` or `Future.error(`, or a `Promise.reject(`) in code, as a best-effort reminder (it skips the comments and string and template literals the lexer sees; JSX text is not lexed, so a stray backtick or apostrophe in it can shift what counts as code; a `'` or `"` string ends at its line, and a comment or literal left open stops the search there), at most five lines then `and N more`, and reminds the agent to return a result instead; it names the `dart-errors` or `ts-errors` skill only when installed, and stays silent for the same file with the same lines on a re-edit. |
 | `stop` | end of every turn, only when a `ScopeChanged` governance run over the dirty tree produces findings (deduped by content) | The findings block, a checklist grouped by the changed file types, and the uncommitted change list (capped at 50 entries, then an `... and N more` line). Silent otherwise; it never asks for a commit (that is the operator's call). When the tracker is active, the turn edited or committed, and no `update_issue`/`add_comment` ran, `tracker-stop.txt` is added once per turn (record the claim and evidence via `update_issue`, or a decision via `add_comment` kind=decision). That reminder is skipped under the Codex dialect, where any Stop output blocks the turn, and while `stop_hook_active` is set. |
 | `session-end` | once when the session ends | Nothing; it cleans up the per-session marker files the other modes create. |
@@ -51,8 +51,8 @@ The binary reads exactly four environment variables (`PULSARULES_PROJECT_DIR`,
 `internal/hook`, `internal/logfile`, and `internal/cli` never hardcode a host's own skills or log
 layout (`.claude/skills` vs `.opencode/skills`, `.claude/hook-execution.log` vs
 `.opencode/hook-execution.log`). Each host's own wiring sets `PULSARULES_SKILLS_DIR` to its own
-layout; without it, the `post-edit` checklist degrades to its generic, skill-list-free form and the
-`pre-search` nudge is skipped. Each host's own wiring likewise sets `PULSARULES_LOG_PATH` to its own
+layout; without it, the `post-edit` checklist degrades to its generic, skill-list-free form
+(`pre-search` reads the MCP servers, not the skills). Each host's own wiring likewise sets `PULSARULES_LOG_PATH` to its own
 layout; without it (an older installed wrapper, or the binary run by hand), `--log-level` has
 nowhere safe to write, so `internal/logfile` disables logging outright rather than guessing a location.
 
@@ -174,8 +174,9 @@ opencode's own hooks map onto the shared modes like this:
 
 Every behaviour is now a row of the trigger table, and its conditions come from the project facts
 (the same languages, MCP servers and skills `pulsarules_cli facts` prints). That replaced a few
-ad-hoc checks, so five outcomes differ from the earlier hooks:
+ad-hoc checks, so these outcomes differ from the earlier hooks:
 
+- `pre-search` no longer needs the `gopls-navigation` skill installed: it needs the MCP server.
 - A project with only a `go.work` file fires `pre-search`: the language detector sees its modules.
 - A nested module with no `go.mod` at the project root fires `pre-search` for the same reason.
 - A root `go.mod` in a project whose config sets `languages: [dart]` does not fire `pre-search`:
@@ -184,3 +185,53 @@ ad-hoc checks, so five outcomes differ from the earlier hooks:
   matcher.
 - The Codex tracker check reads the Codex `config.toml` (user and project `.codex`), not only the
   JSON MCP files.
+
+## Pre-search steering
+
+`pre-search` is one deny row plus one nudge row per language (`pre-search-deny`,
+`pre-search-nudge-go`, ...) over a per-language table in `internal/hook/steer/table.go`: language,
+MCP command, tool names with a use phrase. The steered languages come from `hookcfg`, the file
+extensions from the language table, and the type names are the language ids. Go (`gopls`) and Dart
+(`dart`) are two rows of data; a new language is a new row, plus a default in `hookcfg`. Each
+language has its own nudge marker, so a Go nudge does not silence a later Dart one. The texts are
+`pre-search-deny.txt.tmpl` and
+`pre-search.txt.tmpl`, filled from the table and the server name the project actually configured
+(found by command, so a renamed server is named correctly).
+
+`internal/hook/searchintent` classifies the search with small scanners and no regular expression.
+A search is steered only when every condition holds, and any doubt allows it:
+
+- Grep takes `pattern`, `glob`, `type` and `path`. Bash is split into commands on `&& || ; |`
+  and newlines, honouring quotes; a backslash-newline continues the line, a heredoc body is
+  skipped (an unfinished one means no search), `cd` moves the base for the later commands,
+  redirections are ignored, and a command with `$` or a backtick is skipped. `grep`, `egrep`, `fgrep`, `rg`, `ag`
+  and `git grep` are searches; `find` and the Glob tool only list files and so only nudge.
+- The language is named by a type (`-t go`, `--type=go`, the Grep `type`), a glob (`-g '*.go'`,
+  `--include=*.go`, the Grep `glob`, a `git grep -- '*.dart'` pathspec) or a path with its
+  extension. Two languages named at once is a doubt. A negated glob names nothing.
+- Never steered: a path outside the project or under a skip directory (the facts' walk skips), a
+  `.log .txt .json .md .yaml .yml .out` file or type, a search filtering a pipe with no path
+  (`go test ./... | grep FAIL`), `rg --files`, and any pattern that is not identifier-like.
+  Identifier-like means one word of letters, digits and `_` (at least three characters) after
+  dropping `\b`, `func `, `type `, `class `, a trailing `(` and a `pkg.` qualifier, and it is
+  camel-humped, holds `_`, carries a `pkg.` qualifier, or followed `func `, `type ` or `class `.
+  A single Titlecase word such as `Deprecated` may be prose, so it only nudges. A token with no
+  lowercase letter, such as the env key `ACMEAPP_TOKEN` or `HTTP_PORT`, is a string literal that
+  no language server indexes, so it is never steered. `ERROR`, `TODO`, `connection refused` and
+  `foo` are plain text.
+- Deny needs the language named by the search itself. A bare search with no language is steered only
+  when the nearest module root above its path belongs to one steered language, and then it nudges.
+- The language must be in the project's languages and its MCP server configured for the calling host
+  (Claude Code reads `.mcp.json` and `~/.claude.json`, Codex reads `config.toml`). Otherwise the
+  search runs.
+
+Deny is the default for Go and nudge for Dart (the Dart MCP has no references tool, and lists `lsp`
+only once the client answered `roots/list`). The reason names the exact tools, for Claude Code it
+adds a ToolSearch `select:` line (Codex has no deferred tool loader, so it is left out), and for Go it
+adds that inside a git worktree gopls answers for the main checkout. Claude Code shows the deny
+reason to the model, so the reason is not repeated as `additionalContext`. Codex documents the same
+deny shape, so it gets the same output; that is read from its hook docs, not yet confirmed in a
+live Codex session. Repeating the identical denied search (same agent) runs it: the
+engine records the denied search's fingerprint per agent. A nudge fires once per agent
+(`frequency` changes that), a subagent is steered like the main agent unless `subagents: false`,
+and Codex reports no `agent_id`, so its once per agent is once per session.

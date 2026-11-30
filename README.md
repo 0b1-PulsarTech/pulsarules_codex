@@ -158,7 +158,11 @@ cannot be written the run says so and uses `.gitignore` files instead.
 permissions and unrelated hooks are kept. The script runs `pulsarules_cli hook <mode>`, which
 injects the routing contract at session start and reminds the agent once per routed file. The
 `Stop` hook runs `governance --scope changed` and reports findings as context; it never blocks,
-and stops waiting after 60 seconds. `knowledge/templates/hooks/README.md` explains the design.
+and stops waiting after 60 seconds. The `PreToolUse` search hook steers symbol searches to the
+language's MCP server when one is configured: a Go search that names Go (type, glob or extension)
+is denied with the exact tools to call and runs when repeated unchanged, a Dart one is a nudge;
+plain text, log and doc files, pipe filters and paths outside the project are never touched.
+`hooks.pre-search` in `.pulsarules.yaml` sets the mode per language. `knowledge/templates/hooks/README.md` explains the design.
 `--no-hooks` skips the Claude and Codex hooks and `--print-hooks` prints the block without
 writing it.
 
