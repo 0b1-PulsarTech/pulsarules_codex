@@ -67,6 +67,7 @@ func TestParams_Golden(t *testing.T) {
 		"directory-name":      {"include", "exempt", "pattern"},
 		"tool-reference":      {"terms", "exempt"},
 		"control-flow":        {"forbid_else"},
+		"field-chain-compare": {"min_fields"},
 		"complexity":          {"max_complexity", "max_func_lines", "max_params"},
 		"magic-number":        {"allowed_numbers", "extra_languages", "exempt_attributes"},
 		"single-letter-name":  {"exported_only", "allowed_names"},

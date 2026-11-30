@@ -52,6 +52,7 @@ tables list it.
 | `single-letter-name` | commit | `naming` | warning |
 | `forbidden-token` | commit | `naming` | warning |
 | `variadic-index` | commit | `flag-arguments` | warning |
+| `field-chain-compare` | commit | `types` | warning |
 | `too-many-results` | commit | `effective-go` | warning |
 | `ungrouped-interfaces` | commit | `effective-go` | warning |
 | `package-level-var` | commit | `code-smells` | warning |
@@ -102,6 +103,7 @@ Params, in the order each analyzer declares them:
 | `magic-number` | `extra_languages` | none; `typescript`, `javascript` and `svelte` opt in |
 | `magic-number` | `exempt_attributes` | the SVG geometry and paint names, below |
 | `body-header-comment` | `min_lines` | 2 |
+| `field-chain-compare` | `min_fields` | 3 |
 | `single-letter-name` | `exported_only` | false |
 | `single-letter-name` | `allowed_names` | none |
 | `forbidden-token` | `tokens` | none (the analyzer is idle) |
@@ -228,6 +230,11 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 - `named-returns`: a Go function returning more than one unnamed result of the same type.
 - `too-many-results`: a Go function returning more than `max_results` (default 3) values.
 - `variadic-index`: positional indexing of a variadic parameter, such as `opts[0]`.
+- `field-chain-compare`: a Go comparison chain over `min_fields` (default 3) or more fields of one
+  value - `!=` (or `!x.Equal(y)`) joined by `||`, or `==` (or `x.Equal(y)`) joined by `&&` - where
+  comparing the whole struct, or a named key struct, says it. The value under test is the left
+  operand, or the right one behind a literal; comparisons against a zero literal (`""`, `0`, `nil`,
+  `false`) are presence checks and do not count. It runs on test and production files alike.
 
 ## Errors
 

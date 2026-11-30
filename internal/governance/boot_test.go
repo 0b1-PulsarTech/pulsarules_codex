@@ -150,6 +150,7 @@ func styleIDs() []string {
 		"magic-number",
 		"named-returns",
 		"test-comment",
+		"field-chain-compare",
 		"single-use-declaration",
 		"doc-comment",
 		"body-header-comment",

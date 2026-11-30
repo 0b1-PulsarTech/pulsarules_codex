@@ -15,6 +15,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/branch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/message"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/movepurity"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comparison/fieldchain"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/complexity"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/clock"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/loopexit"
@@ -103,6 +104,7 @@ func styleSpecs() []entry {
 		plain(complexity.DescribeMagicNumber(), GateStatic, complexity.NewMagicNumberAnalyzer),
 		plain(namedreturns.Describe(), GateStatic, namedreturns.NewAnalyzer),
 		plain(testdoc.Describe(), GateStatic, testdoc.NewAnalyzer),
+		plain(fieldchain.Describe(), GateStatic, fieldchain.NewAnalyzer),
 		plain(singleuse.Describe(), GateStatic, singleuse.NewAnalyzer),
 		plain(doc.Describe(), GateStatic, doc.NewAnalyzer),
 		plain(bodyheader.Describe(), GateStatic, bodyheader.NewAnalyzer),
