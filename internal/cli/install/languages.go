@@ -2,6 +2,7 @@ package install
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"slices"
 	"strings"
@@ -10,24 +11,28 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
-func resolveLanguages(cfg installConfig, override []string) (detect.Set, error) {
+func resolveLanguages(cfg installConfig, facts installFacts) (detect.Set, error) {
 	if cfg.global {
-		return globalLanguages(override)
+		return globalLanguages(facts.override)
 	}
-	languages, err := detect.Resolve(cfg.absBase, override)
+	languages, err := facts.res.Languages()
 	if err != nil {
 		return detect.Set{}, fmt.Errorf("resolve project languages: %w", err)
 	}
-	if languages.Empty() {
+	if err = migrateLegacyLanguages(cfg.absBase, languages, os.Stdout, os.Stderr); err != nil {
+		return detect.Set{}, err
+	}
+	if languages.Set.Empty() {
 		// An empty set installs every skill, not none.
 		_, _ = fmt.Fprintf(os.Stderr,
 			"warning: no project language detected in %q; installing every skill "+
 				"regardless of language. Pass --languages to say which apply.\n", cfg.absBase)
 	}
-	return languages, nil
+	return languages.Set, nil
 }
 
 func globalLanguages(override []string) (detect.Set, error) {
@@ -100,4 +105,31 @@ func fitsLanguages(agent knowledge.Subagent, languages detect.Set) bool {
 		slices.ContainsFunc(agent.Languages, func(own string) bool {
 			return slices.Contains(languages.Strings(), own)
 		})
+}
+
+func migrateLegacyLanguages(
+	root string, languages projectfacts.Languages, out, warn io.Writer,
+) error {
+	legacy, found, err := detect.LoadConfig(root)
+	if err != nil {
+		// An unreadable cache holds nothing to carry over, but it must still go.
+		_, _ = fmt.Fprintf(warn, "ignoring legacy %s: %s\n",
+			detect.ConfigFileName, printable.Line(err.Error()))
+	}
+	if found && hintsLegacy(legacy, languages) {
+		_, _ = fmt.Fprintf(out, "add to .pulsarules.yaml: languages: [%s]\n",
+			strings.Join(legacy.Strings(), ", "))
+	}
+	if _, err = detect.RemoveConfig(root); err != nil {
+		return fmt.Errorf("remove legacy language config: %w", err)
+	}
+	return nil
+}
+
+func hintsLegacy(legacy detect.Set, languages projectfacts.Languages) bool {
+	// An empty list is rejected by the yaml validation, and a config key already decides.
+	if legacy.Empty() || languages.Origin == projectfacts.OriginConfig {
+		return false
+	}
+	return !slices.Equal(legacy.Strings(), languages.Plain.Strings())
 }

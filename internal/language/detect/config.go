@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
 )
 
+// ConfigFileName is the legacy language cache: read once to migrate, then removed, never written.
 const ConfigFileName = ".pulsarules-languages.json"
 
 type configFile struct {
@@ -19,7 +19,6 @@ type configFile struct {
 }
 
 func configPath(repoDir string) string {
-	// Meant to be committed, unlike .mcp.json, so the team and CI resolve the same skills.
 	return filepath.Join(repoDir, ConfigFileName)
 }
 
@@ -29,7 +28,7 @@ func LoadConfig(repoDir string) (set Set, ok bool, err error) {
 	if err != nil {
 		return Set{}, false, err
 	}
-	// No config yet returns ok false, so Resolve falls through to scan.
+	// No legacy file means there is nothing to migrate.
 	if raw == nil {
 		return Set{}, false, nil
 	}
@@ -42,13 +41,6 @@ func LoadConfig(repoDir string) (set Set, ok bool, err error) {
 		langs[idx] = Language(name)
 	}
 	return NewSet(langs...), true, nil
-}
-
-func SaveConfig(repoDir string, set Set) error {
-	if err := jsondoc.Save(configPath(repoDir), configFile{Languages: set.Strings()}); err != nil {
-		return fmt.Errorf("save %q: %w", configPath(repoDir), err)
-	}
-	return nil
 }
 
 func RemoveConfig(repoDir string) (removed bool, err error) {

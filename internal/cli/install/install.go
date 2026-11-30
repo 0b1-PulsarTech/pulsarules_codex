@@ -76,10 +76,11 @@ func newTargetContext(
 	if err := applyOverlays(cmd, cfg.absBase, shared.Index, os.Stderr); err != nil {
 		return host.Context{}, err
 	}
-	if err := applySelectedLayout(cmd, cfg, shared.Index, console); err != nil {
+	facts := loadFacts(cmd, cfg, os.Stderr)
+	if err := applySelectedLayout(cmd, facts.file, shared.Index, console); err != nil {
 		return host.Context{}, fmt.Errorf("apply layout: %w", err)
 	}
-	languages, err := resolveLanguages(cfg, cmd.languages)
+	languages, err := resolveLanguages(cfg, facts)
 	if err != nil {
 		return host.Context{}, err
 	}
@@ -102,7 +103,6 @@ func newTargetContext(
 	shared.Global = cfg.global
 	shared.ClaudeDir = cfg.claudeDir
 	shared.UserClaudeDir = cfg.userClaudeDir
-	shared.UserClaudeJSON = cfg.userClaudeJSON
 	shared.CodexDir = cfg.codexDir
 	shared.IDs = ids
 	subagents, skipped, err := resolveSubagents(cmd, shared.Index, ids, languages)
@@ -114,7 +114,8 @@ func newTargetContext(
 	shared.RouterFilter = routerFilter
 	shared.NoMCP = cmd.noMCP
 	shared.Ignore = excludeInstalled(cmd, cfg).ignore
-	shared.TrackerMCP, shared.Tracker = trackerConfig(cmd, cfg)
+	shared.TrackerMCP, shared.Tracker = trackerConfig(cfg, facts)
+	shared.FactInputs = facts.in
 	shared.NoHooks = cmd.noHooks
 	shared.SettingsFile = cfg.settingsFile
 	shared.Languages = languages
@@ -122,15 +123,14 @@ func newTargetContext(
 }
 
 type installConfig struct {
-	absBase        string
-	claudeDir      string
-	userClaudeDir  string
-	userClaudeJSON string
-	codexDir       string
-	global         bool
-	settingsFile   string
-	gitHooks       []string
-	ignore         gitignore.Mode
+	absBase       string
+	claudeDir     string
+	userClaudeDir string
+	codexDir      string
+	global        bool
+	settingsFile  string
+	gitHooks      []string
+	ignore        gitignore.Mode
 }
 
 func resolveInstallConfig(cmd *Command) (installConfig, error) {
@@ -142,10 +142,6 @@ func resolveInstallConfig(cmd *Command) (installConfig, error) {
 	userClaudeDir, err := flags.UserClaudeDir(scope)
 	if err != nil {
 		return installConfig{}, fmt.Errorf("claude dir: %w", err)
-	}
-	userClaudeJSON, err := flags.UserClaudeJSON(scope)
-	if err != nil {
-		return installConfig{}, fmt.Errorf("claude json: %w", err)
 	}
 	var claudeDir, codexDir string
 	if cmd.global {
@@ -167,14 +163,13 @@ func resolveInstallConfig(cmd *Command) (installConfig, error) {
 		return installConfig{}, err
 	}
 	return installConfig{
-		absBase:        absBase,
-		claudeDir:      claudeDir,
-		userClaudeDir:  userClaudeDir,
-		userClaudeJSON: userClaudeJSON,
-		codexDir:       codexDir,
-		global:         cmd.global,
-		settingsFile:   hooksScope.File(),
-		gitHooks:       gitHooks,
-		ignore:         ignore,
+		absBase:       absBase,
+		claudeDir:     claudeDir,
+		userClaudeDir: userClaudeDir,
+		codexDir:      codexDir,
+		global:        cmd.global,
+		settingsFile:  hooksScope.File(),
+		gitHooks:      gitHooks,
+		ignore:        ignore,
 	}, nil
 }

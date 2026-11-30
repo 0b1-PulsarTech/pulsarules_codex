@@ -54,6 +54,10 @@ func (layered *Layered) loadUser(root string, rules projectfile.Rules) (*project
 	if layered.userConfigDir == "" {
 		return nil, nil
 	}
-	path := filepath.Join(layered.userConfigDir, userDirName, privateFileName)
+	path := UserFile(layered.userConfigDir)
 	return loadOptional(path, displayName(root, path), rules)
+}
+
+func UserFile(userConfigDir string) string {
+	return filepath.Join(userConfigDir, userDirName, privateFileName)
 }

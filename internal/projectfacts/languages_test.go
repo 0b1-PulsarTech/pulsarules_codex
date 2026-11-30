@@ -170,3 +170,36 @@ func TestLanguages_FailedListingWalksWithTheWalkSkips(t *testing.T) {
 		)
 	}
 }
+
+func TestLanguages_PlainIgnoresTheFlagAndAppliesTheExclude(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		override  []string
+		exclude   []string
+		wantPlain []string
+	}{
+		{name: "no flag", wantPlain: []string{"go"}},
+		{name: "the flag does not move it", override: []string{"dart"}, wantPlain: []string{"go"}},
+		{
+			name: "the exclude applies", override: []string{"dart"},
+			exclude: []string{"go"}, wantPlain: []string{},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			config := &projectfile.File{ExcludeLanguages: testCase.exclude}
+			res := New(Inputs{Root: goProject(t), Config: config, Override: testCase.override})
+			got, err := res.Languages()
+			if err != nil {
+				t.Fatalf("Languages() = %v", err)
+			}
+			if !slices.Equal(got.Plain.Strings(), testCase.wantPlain) {
+				t.Errorf("Plain = %v, want %v", got.Plain.Strings(), testCase.wantPlain)
+			}
+		})
+	}
+}

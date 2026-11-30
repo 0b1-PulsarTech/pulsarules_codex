@@ -8,40 +8,69 @@ import (
 	"slices"
 )
 
+type Host int
+
+const (
+	HostClaude Host = iota + 1
+	HostCodex
+)
+
 type Server struct {
 	Name    string
 	Command string
+	Host    Host
 }
 
-type Servers struct{ byName map[string]Server }
+type Servers struct{ byHost map[Host]map[string]Server }
+
+func (servers Servers) For(host Host) Servers {
+	return Servers{byHost: map[Host]map[string]Server{host: servers.byHost[host]}}
+}
+
+func (servers Servers) all() map[string]Server {
+	// Claude entries come first, so a name both hosts configure reports the Claude one.
+	merged := map[string]Server{}
+	for _, host := range []Host{HostClaude, HostCodex} {
+		for name, srv := range servers.byHost[host] {
+			if current, seen := merged[name]; !seen || current.Command == "" {
+				merged[name] = srv
+			}
+		}
+	}
+	return merged
+}
 
 func (servers Servers) Has(name string) bool {
 	// "Is it configured"; Codex ClashFound ("can this table be appended") stays in the installer.
-	_, ok := servers.byName[name]
+	_, ok := servers.all()[name]
 	return ok
 }
 
-func (servers Servers) Names() []string { return slices.Sorted(maps.Keys(servers.byName)) }
+func (servers Servers) Names() []string { return slices.Sorted(maps.Keys(servers.all())) }
 
 func (servers Servers) Get(name string) (Server, bool) {
-	srv, ok := servers.byName[name]
+	srv, ok := servers.all()[name]
 	return srv, ok
 }
 
 func (servers Servers) ForCommand(command string) (name string, ok bool) {
+	merged := servers.all()
 	for _, candidate := range servers.Names() {
-		if cmd := servers.byName[candidate].Command; cmd != "" && filepath.Base(cmd) == command {
+		if cmd := merged[candidate].Command; cmd != "" && filepath.Base(cmd) == command {
 			return candidate, true
 		}
 	}
 	return "", false
 }
 
-func (servers Servers) add(name, command string) {
-	if current, seen := servers.byName[name]; seen && current.Command != "" {
+func (servers Servers) add(host Host, name, command string) {
+	if current, seen := servers.byHost[host][name]; seen && current.Command != "" {
 		return
 	}
-	servers.byName[name] = Server{Name: name, Command: command}
+	if servers.byHost[host] == nil {
+		servers.byHost[host] = map[string]Server{}
+	}
+	servers.byHost[host][name] = Server{Name: name, Command: command, Host: host}
 }
 
 type jsonServers map[string]json.RawMessage
@@ -52,7 +81,7 @@ type jsonDoc struct {
 }
 
 func (res *Resolver) buildServers() Servers {
-	servers := Servers{byName: map[string]Server{}}
+	servers := Servers{byHost: map[Host]map[string]Server{}}
 	for _, file := range res.in.MCPFiles {
 		res.addJSON(servers, file)
 	}
@@ -105,6 +134,6 @@ func addScope(servers Servers, scope json.RawMessage) {
 			Command string `json:"command"`
 		}
 		_ = json.Unmarshal(entry, &body)
-		servers.add(name, body.Command)
+		servers.add(HostClaude, name, body.Command)
 	}
 }

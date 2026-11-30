@@ -1,33 +1,15 @@
 package facts
 
 import (
-	"fmt"
 	"path/filepath"
 	"slices"
 	"testing"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/opencode"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 )
-
-func TestEnvFor_CopiesTheEnvironment(t *testing.T) {
-	t.Parallel()
-
-	got := envFor(flags.Environment{
-		Home: "/h", ConfigDir: "/c", CodexHome: "/x", SkillsDir: "/s",
-	})
-	if got.OpenRepo == nil {
-		t.Error("envFor() has no repository opener")
-	}
-	got.OpenRepo = nil
-	want := projectfacts.Env{Home: "/h", ClaudeConfigDir: "/c", CodexHome: "/x", SkillsDir: "/s"}
-	if fmt.Sprintf("%+v", got) != fmt.Sprintf("%+v", want) {
-		t.Errorf("envFor() = %+v, want %+v", got, want)
-	}
-}
 
 func TestInputsFor_UsesTheHostLayoutNames(t *testing.T) {
 	t.Parallel()

@@ -128,8 +128,8 @@ func removeLanguageConfig(absBase string) error {
 	if err != nil {
 		return err
 	}
-	// Project-wide, not per-target, so it is removed once here rather
-	// than per target; kept, it would let a reinstall trust a stale set.
+	// Project-wide, not per-target, so it is removed once here; install no longer reads it,
+	// so only a leftover from an older version is left to clean up.
 	if removed {
 		_, _ = fmt.Println("removed", detect.ConfigFileName)
 	}

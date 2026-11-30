@@ -13,6 +13,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 )
 
 func wireClaudeMCP(ctx Context, skillsDir string, report *Report) error {
@@ -117,8 +118,8 @@ func warnMissingMCP(ctx Context, skillsDir string, report *Report) {
 		return
 	}
 	ids := ordered.Dedupe(append(slices.Clone(ctx.IDs), "gopls-navigation"))
-	configured := mcp.Configured(ctx.Base, ctx.UserClaudeJSON)
-	for _, line := range mcp.MissingWarnings(mcp.Uses(skillsDir, ids), configured) {
+	claude := projectfacts.New(ctx.FactInputs).MCP().For(projectfacts.HostClaude)
+	for _, line := range mcp.MissingWarnings(mcp.Uses(skillsDir, ids), claude.Has) {
 		report.Warn("%s", line)
 	}
 }
