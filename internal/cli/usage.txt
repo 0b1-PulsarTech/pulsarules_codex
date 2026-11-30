@@ -190,6 +190,13 @@ per-line exemptions individual analyzers carry for legitimate machine headers
 (top-of-file and big-comment still accept a `// Code generated` line above the
 package clause, because that line is correct Go, not a defect to report).
 
+facts prints what the project resolver reads, writing nothing: the languages with their
+origin (detected, config or flag) and module roots, the MCP servers configured in the
+project .mcp.json, ~/.claude.json and the Codex config.toml (name and command only, never
+args or env), the skills installed in the project and user skill directories, and the skip
+directories. Every consumer of those facts reads the same resolver, so this is the way to
+see what a hook or install will see.
+
 evals grades a produced artifact (code or transcript) against the scenario
 suite's machine assertions and prints a pass/fail tally per scenario, plus any
 assertion that needs a human judge. Use --artifact PATH to point at the file
