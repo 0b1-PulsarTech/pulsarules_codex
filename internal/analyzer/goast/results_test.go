@@ -51,9 +51,9 @@ func TestFuncDeclSite(t *testing.T) {
 
 	fn := firstFunc(t, parse(t, "func run() (int, error) { return 0, nil }"))
 	site := FuncDeclSite(fn)
-	if site.Name != "run" || site.Pos != fn.Pos() || site.Results != fn.Type.Results ||
-		site.Body != fn.Body {
-		t.Fatalf("site = %+v, want run at %v with the declared results", site, fn.Pos())
+	want := FuncSite{Name: "run", Pos: fn.Pos(), Results: fn.Type.Results, Body: fn.Body}
+	if site != want {
+		t.Fatalf("site = %+v, want %+v", site, want)
 	}
 }
 
@@ -71,8 +71,13 @@ func TestFuncLitSite(t *testing.T) {
 		t.Fatal("no function literal parsed")
 	}
 	site := FuncLitSite(lit)
-	if site.Name != "function literal" || site.Pos != lit.Pos() ||
-		site.Results != lit.Type.Results || site.Body != lit.Body {
-		t.Fatalf("site = %+v, want the literal's own results and body", site)
+	want := FuncSite{
+		Name:    "function literal",
+		Pos:     lit.Pos(),
+		Results: lit.Type.Results,
+		Body:    lit.Body,
+	}
+	if site != want {
+		t.Fatalf("site = %+v, want %+v", site, want)
 	}
 }

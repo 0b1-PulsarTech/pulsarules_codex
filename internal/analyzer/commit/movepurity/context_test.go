@@ -81,6 +81,10 @@ func TestDeclared(t *testing.T) {
 	}
 }
 
+type movedDirs struct {
+	oldDir, newDir, oldPkg, newPkg, oldFull, newFull string
+}
+
 func TestMoveInfos(t *testing.T) {
 	t.Parallel()
 
@@ -105,13 +109,20 @@ func TestMoveInfos(t *testing.T) {
 		t.Fatalf("moveInfos() = %+v, want one directory pair", pairs)
 	}
 	moved := pairs[0]
-	if moved.OldDir != "a" || moved.NewDir != "b" || moved.OldPkg != "a" || moved.NewPkg != "b" ||
-		moved.OldFull != "example.com/m/a" || moved.NewFull != "example.com/m/b" {
-		t.Fatalf("moved = %+v, want a -> b with packages a and b", moved)
+	got := movedDirs{
+		oldDir: moved.OldDir, newDir: moved.NewDir, oldPkg: moved.OldPkg, newPkg: moved.NewPkg,
+		oldFull: moved.OldFull, newFull: moved.NewFull,
 	}
-	for name, want := range map[string]bool{"One": true, "Two": true, "InTest": false} {
-		if moved.Decls[name] != want {
-			t.Fatalf("decls[%s] = %v, want %v", name, moved.Decls[name], want)
+	want := movedDirs{
+		oldDir: "a", newDir: "b", oldPkg: "a", newPkg: "b",
+		oldFull: "example.com/m/a", newFull: "example.com/m/b",
+	}
+	if got != want {
+		t.Fatalf("moved = %+v, want %+v", got, want)
+	}
+	for name, wantDecl := range map[string]bool{"One": true, "Two": true, "InTest": false} {
+		if moved.Decls[name] != wantDecl {
+			t.Fatalf("decls[%s] = %v, want %v", name, moved.Decls[name], wantDecl)
 		}
 	}
 }

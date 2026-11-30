@@ -51,6 +51,12 @@ func TestDropsNote(t *testing.T) {
 	}
 }
 
+type droppedShape struct {
+	id       string
+	message  string
+	severity finding.Severity
+}
+
 func TestReportsDropped(t *testing.T) {
 	t.Parallel()
 
@@ -92,9 +98,16 @@ func TestReportsDropped(t *testing.T) {
 
 			got := reports{id: "tool"}.dropped(testCase.lost)
 
-			if got.Message != testCase.want || got.AnalyzerID != "tool/dropped" ||
-				got.Severity != testCase.lost.worst {
-				t.Errorf("finding = %q %q %v", got.AnalyzerID, got.Message, got.Severity)
+			gotShape := droppedShape{
+				id:       got.AnalyzerID,
+				message:  got.Message,
+				severity: got.Severity,
+			}
+			wantShape := droppedShape{
+				id: "tool/dropped", message: testCase.want, severity: testCase.lost.worst,
+			}
+			if gotShape != wantShape {
+				t.Errorf("finding = %+v, want %+v", gotShape, wantShape)
 			}
 		})
 	}

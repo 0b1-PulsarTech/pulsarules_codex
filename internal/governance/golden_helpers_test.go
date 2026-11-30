@@ -66,6 +66,12 @@ func copyTree(t *testing.T, src, dst string) {
 	}
 }
 
+type findingSite struct {
+	id   string
+	file string
+	line int
+}
+
 func assertFindings(t *testing.T, caseName string, got []finding.Finding, want []expectedFinding) {
 	t.Helper()
 	if len(got) != len(want) {
@@ -74,15 +80,18 @@ func assertFindings(t *testing.T, caseName string, got []finding.Finding, want [
 	}
 	for index, wantFinding := range want {
 		gotFinding := got[index]
-		if gotFinding.AnalyzerID != wantFinding.AnalyzerID ||
-			gotFinding.File != wantFinding.File ||
-			gotFinding.Line != wantFinding.Line {
-			t.Errorf(
-				"case %s: finding[%d] = {%s %s:%d}, want {%s %s:%d}",
-				caseName, index,
-				gotFinding.AnalyzerID, gotFinding.File, gotFinding.Line,
-				wantFinding.AnalyzerID, wantFinding.File, wantFinding.Line,
-			)
+		gotSite := findingSite{
+			id:   gotFinding.AnalyzerID,
+			file: gotFinding.File,
+			line: gotFinding.Line,
+		}
+		wantSite := findingSite{
+			id:   wantFinding.AnalyzerID,
+			file: wantFinding.File,
+			line: wantFinding.Line,
+		}
+		if gotSite != wantSite {
+			t.Errorf("case %s: finding[%d] = %+v, want %+v", caseName, index, gotSite, wantSite)
 			continue
 		}
 		if wantFinding.Substring != "" &&

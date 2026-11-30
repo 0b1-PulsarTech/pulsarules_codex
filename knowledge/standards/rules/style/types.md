@@ -11,6 +11,7 @@ linters:
     - stylecheck
 analyzers:
     - golangci-lint
+    - field-chain-compare
 ---
 
 # Types & interfaces
@@ -63,6 +64,16 @@ Applies to: type declarations and interface design.
     declare it (#2), no test can fake it behind one, no decorator can wrap it, and every caller is
     pinned to the concrete type. An operation that must be reachable through a port is disqualified
     outright, however well it reads as a method.
+11. Compare a comparable struct whole, with `==`/`!=`, never through a chain of field comparisons
+    joined by `||` or `&&`. A struct is comparable when no field holds a slice, map or func, and a
+    pointer field compares by address. Build the complete expected value (a `want` in a test) and
+    write `got != want`: a field chain silently skips the fields it forgot, and every new field is
+    one more it forgets. When only some fields define equality, put those fields in their own named
+    comparable struct (a key) and compare that. `time.Time` holds a `*Location` and a monotonic
+    reading, so normalise both sides first (`.UTC()`, or `.Round(0)` for a `time.Now()` value). For
+    a non-comparable type, compare per field with `slices.Equal`/`maps.Equal`; never
+    `reflect.DeepEqual`. Add no generic `assertEqual[T comparable]` helper: `!=` already is that
+    helper.
 {{end}}
 
 {{define "examples"}}
@@ -100,6 +111,43 @@ type Service struct{ store Store }
 
 func NewService(store Store) *Service { return &Service{store: store} }
 ```
+
+Clause 11 - compare a comparable struct whole.
+
+Bad:
+
+```go
+type Event struct {
+	ID       string
+	Kind     string
+	Operator string
+	StartsAt time.Time
+}
+
+func sameEvent(left, right Event) bool {
+	return left.ID == right.ID && left.Kind == right.Kind && left.StartsAt.Equal(right.StartsAt)
+}
+```
+
+Good:
+
+```go
+type Event struct {
+	ID       string
+	Kind     string
+	Operator string
+	StartsAt time.Time
+}
+
+func inUTC(event Event) Event {
+	event.StartsAt = event.StartsAt.UTC()
+	return event
+}
+
+func sameEvent(left, right Event) bool {
+	return inUTC(left) == inUTC(right)
+}
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -116,6 +164,8 @@ func NewService(store Store) *Service { return &Service{store: store} }
 - A generic method whose type parameter is fixed for the value's whole life - it belongs on the
   type.
 - Designing a port around an operation that needs a generic method - an interface cannot declare one.
+- A chain of field comparisons joined by `||`/`&&` where comparing the whole comparable struct, or
+  a named key struct, says it; `reflect.DeepEqual` for any comparison.
 {{end}}
 
 {{define "validation"}}
@@ -129,4 +179,6 @@ func NewService(store Store) *Service { return &Service{store: store} }
 - [ ] Generic operations are a parameterised type or a package-level generic function by default;
   a generic method appears only where the type parameter varies per call, and nothing reachable
   through a port uses one.
+- [ ] Comparable structs are compared whole with `==`/`!=` (times normalised first); no field chain,
+  no `reflect.DeepEqual`.
 {{end}}

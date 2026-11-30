@@ -184,6 +184,12 @@ func stateCases() []analyzeCase {
 	}
 }
 
+type lineHit struct {
+	file     string
+	line     int
+	severity finding.Severity
+}
+
 func TestAnalyzer_Analyze(t *testing.T) {
 	t.Parallel()
 
@@ -195,9 +201,18 @@ func TestAnalyzer_Analyze(t *testing.T) {
 				t.Fatalf("got %v, want lines %v", got, testCase.wantLines)
 			}
 			for idx, line := range testCase.wantLines {
-				if got[idx].Line != line || got[idx].Severity != finding.SeverityWarning ||
-					got[idx].File != testCase.file {
-					t.Fatalf("finding %d = %+v, want line %d", idx, got[idx], line)
+				gotHit := lineHit{
+					file:     got[idx].File,
+					line:     got[idx].Line,
+					severity: got[idx].Severity,
+				}
+				wantHit := lineHit{
+					file:     testCase.file,
+					line:     line,
+					severity: finding.SeverityWarning,
+				}
+				if gotHit != wantHit {
+					t.Fatalf("finding %d = %+v, want %+v", idx, gotHit, wantHit)
 				}
 			}
 		})

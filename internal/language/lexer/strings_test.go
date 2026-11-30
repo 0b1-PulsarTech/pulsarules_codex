@@ -247,6 +247,12 @@ func TestLiterals_ContinuationIsPerLanguage(t *testing.T) {
 	}
 }
 
+type cutShape struct {
+	complete bool
+	cut      int
+	toEOF    bool
+}
+
 func TestLiterals_CutVouchesOnlyForALineCut(t *testing.T) {
 	t.Parallel()
 
@@ -281,13 +287,10 @@ func TestLiterals_CutVouchesOnlyForALineCut(t *testing.T) {
 			t.Parallel()
 
 			got := Literals(testCase.src, comments, strs)
-			if got.Complete != testCase.done || got.Cut != testCase.want ||
-				got.ToEOF != testCase.eof {
-				t.Errorf(
-					"Complete, Cut, ToEOF = %v, %d, %v, want %v, %d, %v for %q",
-					got.Complete, got.Cut, got.ToEOF,
-					testCase.done, testCase.want, testCase.eof, testCase.src,
-				)
+			gotCut := cutShape{complete: got.Complete, cut: got.Cut, toEOF: got.ToEOF}
+			wantCut := cutShape{complete: testCase.done, cut: testCase.want, toEOF: testCase.eof}
+			if gotCut != wantCut {
+				t.Errorf("cut = %+v, want %+v for %q", gotCut, wantCut, testCase.src)
 			}
 		})
 	}

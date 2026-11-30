@@ -153,18 +153,43 @@ func TestSummarizeIntegration(t *testing.T) {
 	}
 }
 
+type signatureShape struct {
+	kind                                          syntax.FunctionKind
+	params, namedParams, line, bodyStart, bodyEnd int
+}
+
+type paramShape struct {
+	params, namedParams, bodyEnd int
+}
+
+type flowShape struct {
+	complexity, params, line, bodyEnd int
+}
+
 func checkSignatures(t *testing.T, file *syntax.File) {
 	t.Helper()
 	add := functionNamed(t, file, "add")
-	if add.Kind != syntax.FuncFunction || add.Params != 2 || add.NamedParams != 0 {
-		t.Errorf("add = %+v", add)
+	gotAdd := signatureShape{
+		kind: add.Kind, params: add.Params, namedParams: add.NamedParams,
+		line: add.Line, bodyStart: add.BodyStart, bodyEnd: add.BodyEnd,
 	}
-	if add.Line != 6 || add.BodyStart != 6 || add.BodyEnd != 6 {
-		t.Errorf("add lines = %+v", add)
+	wantAdd := signatureShape{
+		kind:      syntax.FuncFunction,
+		params:    2,
+		line:      6,
+		bodyStart: 6,
+		bodyEnd:   6,
+	}
+	if gotAdd != wantAdd {
+		t.Errorf("add = %+v, want %+v", gotAdd, wantAdd)
 	}
 	configure := functionNamed(t, file, "configure")
-	if configure.Params != 1 || configure.NamedParams != 2 || configure.BodyEnd != 8 {
-		t.Errorf("configure = %+v", configure)
+	gotConfigure := paramShape{
+		params: configure.Params, namedParams: configure.NamedParams, bodyEnd: configure.BodyEnd,
+	}
+	wantConfigure := paramShape{params: 1, namedParams: 2, bodyEnd: 8}
+	if gotConfigure != wantConfigure {
+		t.Errorf("configure = %+v, want %+v", gotConfigure, wantConfigure)
 	}
 }
 
@@ -220,9 +245,12 @@ func checkImportsAndDocs(t *testing.T, file *syntax.File) {
 func checkComplexity(t *testing.T, file *syntax.File) {
 	t.Helper()
 	flow := functionNamed(t, file, "flow")
-	const want = 9
-	if flow.Complexity != want || flow.Params != 2 || flow.Line != 1 || flow.BodyEnd != 25 {
-		t.Errorf("flow = %+v, want complexity %d", flow, want)
+	got := flowShape{
+		complexity: flow.Complexity, params: flow.Params, line: flow.Line, bodyEnd: flow.BodyEnd,
+	}
+	want := flowShape{complexity: 9, params: 2, line: 1, bodyEnd: 25}
+	if got != want {
+		t.Errorf("flow = %+v, want %+v", got, want)
 	}
 }
 

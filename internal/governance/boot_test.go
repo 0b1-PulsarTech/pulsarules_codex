@@ -56,28 +56,25 @@ func TestSessionTransformsSortAndDedupe(t *testing.T) {
 		t.Fatalf("expected 3 findings after dedup, got %d: %+v", len(findings), findings)
 	}
 
-	wantOrder := []struct {
-		severity finding.Severity
-		file     string
-		line     int
-	}{
+	wantOrder := []findingPlace{
 		{finding.SeverityError, "a.go", 10},
 		{finding.SeverityWarning, "c.go", 1},
 		{finding.SeverityInfo, "b.go", 5},
 	}
 	for idx, want := range wantOrder {
-		got := findings[idx]
-		if got.Severity != want.severity || got.File != want.file || got.Line != want.line {
-			t.Fatalf(
-				"findings[%d] = %+v, want severity=%d file=%s line=%d",
-				idx,
-				got,
-				want.severity,
-				want.file,
-				want.line,
-			)
+		got := findingPlace{
+			severity: findings[idx].Severity, file: findings[idx].File, line: findings[idx].Line,
+		}
+		if got != want {
+			t.Fatalf("findings[%d] = %+v, want %+v", idx, got, want)
 		}
 	}
+}
+
+type findingPlace struct {
+	severity finding.Severity
+	file     string
+	line     int
 }
 
 func groupIDs() (arch, commitTail, fullTail []string) {
@@ -150,6 +147,7 @@ func styleIDs() []string {
 		"magic-number",
 		"named-returns",
 		"test-comment",
+		"field-chain-compare",
 		"single-use-declaration",
 		"doc-comment",
 		"body-header-comment",

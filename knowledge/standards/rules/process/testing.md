@@ -8,6 +8,7 @@ tags:
 analyzers:
     - time-discipline
     - missing-test-mirror
+    - field-chain-compare
 ---
 
 # Testing
@@ -86,6 +87,10 @@ Applies to: all test code.
 13. Inside a bubble, sleep with `synctest.Sleep(delay)` rather than writing `time.Sleep(delay)`
     followed by `synctest.Wait()`; `Sleep` is exactly that pair, and the hand-written version races
     on whether the system under test has settled before the assertion reads it.
+14. Assert a comparable result with one `got != want` against a complete `want` value, printed with
+    `%+v`, never a chain of field checks: the chain skips the fields nobody listed, and its
+    branches push the test over the complexity cap. The comparison rules, including `time.Time`
+    normalisation and the non-comparable fallback, are [[types]] clause 11.
 {{end}}
 
 {{define "examples"}}
@@ -171,4 +176,5 @@ synctest.Test(t, func(t *testing.T) {
 - [ ] HTTP round-trips inside a bubble use `httptest.NewTestServer`; no real-socket server is
   constructed inside `synctest.Test`.
 - [ ] In-bubble sleeps use `synctest.Sleep`, not a hand-written `time.Sleep` + `synctest.Wait`.
+- [ ] A comparable result is asserted with one `got != want` against a complete `want`.
 {{end}}

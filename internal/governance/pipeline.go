@@ -66,9 +66,22 @@ func orderFindings(findings []finding.Finding) []finding.Finding {
 		)
 	})
 	return slices.CompactFunc(findings, func(left, right finding.Finding) bool {
-		return left.AnalyzerID == right.AnalyzerID &&
-			left.File == right.File &&
-			left.Line == right.Line &&
-			left.Message == right.Message
+		return newFindingKey(left) == newFindingKey(right)
 	})
+}
+
+type findingKey struct {
+	analyzerID string
+	file       string
+	line       int
+	message    string
+}
+
+func newFindingKey(hit finding.Finding) findingKey {
+	return findingKey{
+		analyzerID: hit.AnalyzerID,
+		file:       hit.File,
+		line:       hit.Line,
+		message:    hit.Message,
+	}
 }

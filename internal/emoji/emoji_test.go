@@ -213,9 +213,10 @@ func TestNewCatalogFS_LoadsEveryFileOnceFromTheGivenFS(t *testing.T) {
 	if got := catalog.byType["build"]; !slices.Equal(got, []string{"wrench"}) {
 		t.Errorf("byType[build] = %v, want [wrench]", got)
 	}
-	entry := catalog.allowed["wrench"]
-	if entry.group != "Objects" || entry.subgroup != "tool" || entry.useCount != 3 {
-		t.Errorf("allowed[wrench] = %+v, want the columns the CatalogXxx indexes name", entry)
+	got := catalog.allowed["wrench"]
+	want := entry{group: "Objects", subgroup: "tool", useCount: 3}
+	if got != want {
+		t.Errorf("allowed[wrench] = %+v, want %+v", got, want)
 	}
 }
 

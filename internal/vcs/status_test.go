@@ -275,12 +275,23 @@ func TestWorktreeStatus_StagedCopy(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WorktreeStatus: %v", err)
 	}
+	wantCopy := changeKey{path: "dup.go", oldPath: "src.go", staging: 'C'}
 	found := slices.ContainsFunc(status.Changes, func(change Change) bool {
-		return change.Path == "dup.go" && change.OldPath == "src.go" && change.Staging == 'C'
+		return changeKey{
+			path:    change.Path,
+			oldPath: change.OldPath,
+			staging: change.Staging,
+		} == wantCopy
 	})
 	if !found {
 		t.Fatalf("copy dup.go <- src.go missing; parsed %+v", status.Changes)
 	}
+}
+
+type changeKey struct {
+	path    string
+	oldPath string
+	staging byte
 }
 
 func TestWorktreeStatus_LeavesIndexUntouched(t *testing.T) {
