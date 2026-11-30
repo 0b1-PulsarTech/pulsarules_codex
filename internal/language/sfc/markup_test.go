@@ -106,12 +106,21 @@ func TestMarkupExpression(t *testing.T) {
 
 			scan := &markup{lower: testCase.text}
 			scan.expression()
-			if scan.blocks != testCase.wantBlocks || scan.pos != testCase.wantPos ||
-				scan.unclosed != testCase.wantStop {
-				t.Fatalf("blocks %d pos %d unclosed %v", scan.blocks, scan.pos, scan.unclosed)
+			got := scanState{blocks: scan.blocks, pos: scan.pos, unclosed: scan.unclosed}
+			want := scanState{
+				blocks: testCase.wantBlocks, pos: testCase.wantPos, unclosed: testCase.wantStop,
+			}
+			if got != want {
+				t.Fatalf("state = %+v, want %+v", got, want)
 			}
 		})
 	}
+}
+
+type scanState struct {
+	blocks   int
+	pos      int
+	unclosed bool
 }
 
 func TestMarkupScanIsLinear(t *testing.T) {
