@@ -77,3 +77,64 @@ func TestOutput_Take(t *testing.T) {
 		})
 	}
 }
+
+func TestOutput_Deny(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		dialect string
+		context string
+		want    string
+	}{
+		{
+			"deny alone",
+			"",
+			"",
+			`{"hookSpecificOutput":{"hookEventName":"PreToolUse",` +
+				`"permissionDecision":"deny","permissionDecisionReason":"use the MCP"}}` + "\n",
+		},
+		{
+			"deny beside a context",
+			Codex,
+			"note",
+			`{"hookSpecificOutput":{"hookEventName":"PreToolUse","additionalContext":"note",` +
+				`"permissionDecision":"deny","permissionDecisionReason":"use the MCP"}}` + "\n",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			out := NewOutput(testCase.dialect)
+			if testCase.context != "" {
+				out.Add("PreToolUse", testCase.context)
+			}
+			out.Deny("PreToolUse", "use the MCP")
+			got, err := out.Take()
+			if err != nil {
+				t.Fatalf("Take() error = %v", err)
+			}
+			if string(got) != testCase.want {
+				t.Errorf("Take() = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestOutput_DenyReasonsJoin(t *testing.T) {
+	t.Parallel()
+
+	out := NewOutput("")
+	out.Deny("PreToolUse", "one")
+	out.Deny("PreToolUse", "two")
+	got, err := out.Take()
+	if err != nil {
+		t.Fatalf("Take() error = %v", err)
+	}
+	want := `{"hookSpecificOutput":{"hookEventName":"PreToolUse",` +
+		`"permissionDecision":"deny","permissionDecisionReason":"one\n\ntwo"}}` + "\n"
+	if string(got) != want {
+		t.Errorf("Take() = %q, want %q", got, want)
+	}
+}

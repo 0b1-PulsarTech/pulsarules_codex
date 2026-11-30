@@ -159,3 +159,17 @@ func claim(marker string) bool {
 func (tracker *sessionTracker) OncePerTurn(name string) bool {
 	return claim(tracker.markerPath(turnMarkerPrefix + name))
 }
+
+func (tracker *sessionTracker) SessionClaimed(key string) bool {
+	return tracker.has("skill-route-" + key)
+}
+
+func (tracker *sessionTracker) TurnClaimed(key string) bool {
+	return tracker.has(turnMarkerPrefix + key)
+}
+
+func (tracker *sessionTracker) EmissionSeen(key, content string) bool {
+	//nolint:gosec // marker is a deterministic temp path under our control
+	prev, err := os.ReadFile(tracker.markerPath("skill-hook-" + key))
+	return err == nil && string(prev) == fingerprint([]byte(content))
+}

@@ -325,7 +325,7 @@ func TestDispatch_CodexFanOutKeepsEveryFilesError(t *testing.T) {
 	}
 }
 
-func TestDispatch_CodexPreSearchExecCommand(t *testing.T) {
+func TestDispatch_CodexPreSearchBash(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
@@ -337,7 +337,7 @@ func TestDispatch_CodexPreSearchExecCommand(t *testing.T) {
 	disp, out := dispatchCapture(Deps{ProjectDir: dir, SkillsDir: skills, Dialect: dialect.Codex})
 	payload := `{"session_id":"` + uniqueSessionID(
 		t,
-	) + `","tool_name":"exec_command","tool_input":{"command":"grep -r foo ."}}`
+	) + `","tool_name":"Bash","tool_input":{"command":"grep -r foo ."}}`
 
 	_ = disp.Dispatch("pre-search", []byte(payload))
 
@@ -432,5 +432,20 @@ func TestDispatch_SessionStartDriftAndContractAreOneObject(t *testing.T) {
 		if !strings.Contains(ctx, "contract text") || !strings.Contains(ctx, "behind the source") {
 			t.Errorf("dialect %q: contract and drift not both in one object: %q", name, ctx)
 		}
+	}
+}
+
+func TestDecodeHookPayload_AgentAndSearchFields(t *testing.T) {
+	t.Parallel()
+
+	raw := `{"agent_id":"a1","agent_type":"explorer","tool_input":{"type":"go","pattern":"Foo"}}`
+
+	decoded := decodeHookPayload([]byte(raw))
+
+	if decoded.Agent() != "a1" || decoded.AgentType != "explorer" {
+		t.Errorf("agent = %q/%q, want a1/explorer", decoded.Agent(), decoded.AgentType)
+	}
+	if decoded.ToolInput.Type != "go" {
+		t.Errorf("ToolInput.Type = %q, want go", decoded.ToolInput.Type)
 	}
 }

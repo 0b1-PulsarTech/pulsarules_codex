@@ -36,7 +36,7 @@ func TestEvents_EveryRowDispatches(t *testing.T) {
 		t.Run(event.Mode, func(t *testing.T) {
 			t.Parallel()
 
-			if event.Host == "" || event.Mode == "" || event.handle == nil {
+			if event.Host == "" || event.Mode == "" {
 				t.Fatalf("incomplete event row: %+v", event)
 			}
 			dir, skillsDir := rowProject(t)
@@ -345,5 +345,32 @@ func TestEvents_TrackerMatcherDefault(t *testing.T) {
 		if event.Mode == ModePostTracker && event.Matcher != "mcp__tracker__.*" {
 			t.Errorf("default matcher = %q, want mcp__tracker__.*", event.Matcher)
 		}
+	}
+}
+
+func TestEvents_WiringComesFromTheRows(t *testing.T) {
+	t.Parallel()
+
+	const edit, codexEdit = "Write|Edit|MultiEdit", "^(apply_patch|Edit|Write|MultiEdit)$"
+	want := []Event{
+		{Host: "SessionStart", Mode: "session-start"},
+		{Host: "SubagentStart", Mode: "subagent-start"},
+		{Host: "SessionEnd", Mode: "session-end"},
+		{Host: "PreToolUse", Mode: "pre-edit", Matcher: edit, CodexMatcher: codexEdit},
+		{Host: "PreToolUse", Mode: "pre-search", Matcher: "Grep|Glob|Bash", CodexMatcher: "Bash"},
+		{Host: "PostToolUse", Mode: "post-edit", Matcher: edit, CodexMatcher: codexEdit},
+		{Host: "PostToolUse", Mode: "post-skill", Matcher: "Skill", ClaudeOnly: true},
+		{
+			Host: "PostToolUse", Mode: ModePostTracker, Matcher: "mcp__tracker__.*",
+			ClaudeOnly: true, Tracker: true,
+		},
+		{Host: "UserPromptSubmit", Mode: "user-prompt"},
+		{Host: "Stop", Mode: "stop", Timeout: 90},
+	}
+
+	got := Events()
+
+	if !slices.Equal(got, want) {
+		t.Errorf("Events() =\n%+v\nwant\n%+v", got, want)
 	}
 }

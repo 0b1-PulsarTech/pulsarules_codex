@@ -90,7 +90,7 @@ func (loc Location) baseValues(listSeparator rune) hookset.ScriptValues {
 func (loc Location) block() hookset.Block {
 	return hookset.BuildBlock(
 		loc.command, func(event hook.Event) (string, bool) {
-			if event.Mode == hook.ModePostTracker && loc.customTracker() {
+			if event.Tracker && loc.customTracker() {
 				return trackername.Matcher(loc.TrackerServer), true
 			}
 			return event.Matcher, true

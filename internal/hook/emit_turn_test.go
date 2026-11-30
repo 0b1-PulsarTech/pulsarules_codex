@@ -142,3 +142,79 @@ func TestFormatChanges(t *testing.T) {
 		})
 	}
 }
+
+func TestDispatchPreSearch_ReadsFacts(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		files     map[string]string
+		toolName  string
+		toolInput string
+		wantFire  bool
+	}{
+		{
+			name:      "a go.work workspace counts as Go",
+			files:     map[string]string{"go.work": "go 1.22\n"},
+			toolName:  "Grep",
+			toolInput: `"pattern":"foo","glob":"*.go"`,
+			wantFire:  true,
+		},
+		{
+			name:      "a project with no Go marker stays silent",
+			files:     map[string]string{"README.md": "x"},
+			toolName:  "Grep",
+			toolInput: `"pattern":"foo","glob":"*.go"`,
+		},
+		{
+			name:      "exec_command is not a Codex shell name",
+			files:     map[string]string{"go.mod": "module x\n"},
+			toolName:  "exec_command",
+			toolInput: `"command":"grep -r foo ."`,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir, skillsDir := preSearchProjectDir(t, preSearchFixture{hasGoplsSkill: true})
+			for name, body := range testCase.files {
+				if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			disp, out := dispatchCapture(Deps{ProjectDir: dir, SkillsDir: skillsDir})
+			payload := fmt.Sprintf(
+				`{"tool_name":%q,"tool_input":{%s},"session_id":%q}`,
+				testCase.toolName, testCase.toolInput, uniqueSessionID(t),
+			)
+
+			_ = disp.Dispatch("pre-search", []byte(payload))
+
+			fired := strings.Contains(out.String(), "pre-search gopls reminder")
+			if fired != testCase.wantFire {
+				t.Errorf("fired = %v, want %v (output %q)", fired, testCase.wantFire, out.String())
+			}
+		})
+	}
+}
+
+func TestDispatchPreSearch_CommitMarksTheTurnWithoutGates(t *testing.T) {
+	t.Parallel()
+
+	disp, out := dispatchCapture(Deps{ProjectDir: t.TempDir()})
+	id := uniqueSessionID(t)
+	payload := fmt.Sprintf(
+		`{"tool_name":"Bash","tool_input":{"command":"git commit -m x"},"session_id":%q}`,
+		id,
+	)
+
+	_ = disp.Dispatch("pre-search", []byte(payload))
+
+	if !newSessionTracker(id).TurnHas("edited") {
+		t.Error("git commit did not mark the turn edited")
+	}
+	if out.Len() != 0 {
+		t.Errorf("commit-seen wrote output %q, want none", out.String())
+	}
+}

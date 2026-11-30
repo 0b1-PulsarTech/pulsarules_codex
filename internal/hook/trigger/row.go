@@ -1,0 +1,118 @@
+package trigger
+
+import "github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+
+type Frequency uint8
+
+const (
+	EveryCall Frequency = iota
+	OncePerSession
+	OncePerAgent
+	OncePerTurn
+	OncePerFile
+	OncePerContent
+)
+
+type Action uint8
+
+const (
+	Context Action = iota
+	Deny
+	Mark
+	Cleanup
+	ResetTurn
+	Warn
+)
+
+type Marker struct {
+	Session bool
+	Name    string
+}
+
+type Tools struct {
+	Claude string
+	Codex  string
+}
+
+type Requires struct {
+	ProjectDir   bool
+	NoProjectDir bool
+	Language     language.ID
+	MCPCommand   string
+	MCPName      string
+	Skill        string
+	NotDialect   string
+	TurnHas      string
+	TurnLacks    string
+	SessionLacks string
+}
+
+type Emission struct {
+	Text string
+	Key  string
+}
+
+type Row[Input Payload] struct {
+	ID        string
+	Event     string
+	Mode      string
+	Group     string
+	Tools     Tools
+	Requires  Requires
+	Frequency Frequency
+	Action    Action
+	Timeout   int
+	Tracker   bool
+	Mark      Marker
+	Match     func(Input) bool
+	Key       func(Input) string
+	Produce   func(Input) (Emission, error)
+}
+
+func (row Row[Input]) claimKey() string {
+	if row.Group != "" {
+		return row.Group
+	}
+	return row.ID
+}
+
+type (
+	Payload interface {
+		Agent() string
+	}
+
+	Facts interface {
+		HasLanguage(language.ID) bool
+		MCPName(command string) (string, bool)
+		HasMCP(name string) bool
+		SkillInstalled(id string) bool
+	}
+
+	Gates interface {
+		OncePerSession(key string) bool
+		OncePerTurn(key string) bool
+		FirstEmission(key, content string) bool
+		SessionClaimed(key string) bool
+		TurnClaimed(key string) bool
+		EmissionSeen(key, content string) bool
+	}
+
+	Flags interface {
+		SessionHas(name string) bool
+		TurnHas(name string) bool
+		MarkSession(name string)
+		MarkTurn(name string)
+		Cleanup()
+		ResetTurn()
+	}
+
+	Markers interface {
+		Gates
+		Flags
+	}
+)
+
+type Env struct {
+	ProjectDir string
+	Dialect    string
+}
