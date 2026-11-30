@@ -1,8 +1,3 @@
----
-name: dart-navigation
-description: Navigate and check Dart with the dart MCP (lsp, analyze_files, roots) instead of text search. Use for any Dart read or edit.
----
-
 # Dart navigation
 
 <!-- Installed by pulsarules_cli; re-run install to update, do not hand-edit. -->

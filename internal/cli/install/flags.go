@@ -76,7 +76,7 @@ func (cmd *Command) bindSelection(fs *flag.FlagSet) {
 		&cmd.routerOnly,
 		"router-only",
 		false,
-		"install only project-router, its workflows, and gopls-navigation unless --no-mcp",
+		"install only project-router, its workflows, and the language navigation skills unless --no-mcp",
 	)
 	fs.BoolVar(
 		&cmd.noHooks,
@@ -97,7 +97,7 @@ func (cmd *Command) bindWiring(fs *flag.FlagSet) {
 		&cmd.noMCP,
 		"no-mcp",
 		false,
-		"skip writing the MCP config (.mcp.json, .codex/config.toml) + the gopls-navigation skill",
+		"skip writing the MCP config (.mcp.json, .codex/config.toml) + the generated navigation skills",
 	)
 	fs.StringVar(
 		&cmd.hooksScope,

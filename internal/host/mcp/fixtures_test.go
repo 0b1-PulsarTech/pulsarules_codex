@@ -4,7 +4,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"testing/fstest"
 )
 
 func fakeOnPath(tb testing.TB, names ...string) {
@@ -18,12 +17,4 @@ func fakeOnPath(tb testing.TB, names ...string) {
 		}
 	}
 	tb.Setenv("PATH", dir)
-}
-
-func fakeTemplates() fstest.MapFS {
-	return fstest.MapFS{
-		"skills/gopls-navigation.header.md": {
-			Data: []byte("---\nname: gopls-navigation\n---\n\n# gopls navigation\n"),
-		},
-	}
 }

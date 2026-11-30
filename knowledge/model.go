@@ -76,6 +76,8 @@ type Skill struct {
 	Order            int      `yaml:"order"`
 	Languages        []string `yaml:"languages,omitempty"`
 	Role             string   `yaml:"role,omitempty"`
+	Binary           string   `yaml:"binary,omitempty"`
+	ReferenceArgs    []string `yaml:"reference_args,omitempty"`
 	ComposeRules     []string `yaml:"compose_rules,omitempty"`
 	ComposePatterns  []string `yaml:"compose_patterns,omitempty"`
 	ComposeWorkflows []string `yaml:"compose_workflows,omitempty"`

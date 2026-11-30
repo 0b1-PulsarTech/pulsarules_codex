@@ -12,6 +12,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
 func TestWarnUnparseable(t *testing.T) {
@@ -109,7 +110,7 @@ func TestWarnShadowedSkills(t *testing.T) {
 			t.Parallel()
 
 			userDir, claudeDir := seedShadowTree(t, testCase.projectIDs, testCase.userSkills)
-			ctx := Context{UserClaudeDir: userDir, IDs: testCase.projectIDs}
+			ctx := Context{Index: testIndex(t), UserClaudeDir: userDir, IDs: testCase.projectIDs}
 
 			var report Report
 			warnShadowedSkills(ctx, claudeDir, &report)
@@ -164,6 +165,7 @@ func TestWarnShadowedSkills_Silent(t *testing.T) {
 				claudeDir = userDir
 			}
 			ctx := Context{
+				Index:         testIndex(t),
 				UserClaudeDir: userDir,
 				IDs:           testCase.projectIDs,
 				Global:        testCase.global,
@@ -185,7 +187,7 @@ func TestWarnShadowedSkills_UnknownUserDir(t *testing.T) {
 	seedSkill(t, claudeDir, "go-style", "mine\n")
 
 	var report Report
-	warnShadowedSkills(Context{IDs: []string{"go-style"}}, claudeDir, &report)
+	warnShadowedSkills(Context{Index: testIndex(t), IDs: []string{"go-style"}}, claudeDir, &report)
 	if len(report.Warnings) != 0 {
 		t.Errorf("Warnings = %q, want none", report.Warnings)
 	}
@@ -202,7 +204,11 @@ func TestWarnShadowedSkills_SymlinkedUserDirIsTheSameDir(t *testing.T) {
 	seedSkill(t, filepath.Join(realHome, ".claude"), "go-style", "<!-- "+ownedfile.Marker+" -->\n")
 
 	var report Report
-	ctx := Context{UserClaudeDir: filepath.Join(realHome, ".claude"), IDs: []string{"go-style"}}
+	ctx := Context{
+		Index:         testIndex(t),
+		UserClaudeDir: filepath.Join(realHome, ".claude"),
+		IDs:           []string{"go-style"},
+	}
 	warnShadowedSkills(ctx, filepath.Join(linkHome, ".claude"), &report)
 	if len(report.Warnings) != 0 {
 		t.Errorf(
@@ -227,7 +233,11 @@ func TestWarnShadowedSkills_CapsTheList(t *testing.T) {
 	}
 
 	var report Report
-	warnShadowedSkills(Context{UserClaudeDir: userDir, IDs: ids}, claudeDir, &report)
+	warnShadowedSkills(
+		Context{Index: testIndex(t), UserClaudeDir: userDir, IDs: ids},
+		claudeDir,
+		&report,
+	)
 	if len(report.Warnings) != 1 {
 		t.Fatalf("Warnings = %q, want one", report.Warnings)
 	}
@@ -285,7 +295,7 @@ func TestWarnShadowedSkills_NeverFailsOnOddEntries(t *testing.T) {
 
 			var report Report
 			warnShadowedSkills(
-				Context{UserClaudeDir: userDir, IDs: []string{"go-style"}},
+				Context{Index: testIndex(t), UserClaudeDir: userDir, IDs: []string{"go-style"}},
 				claudeDir,
 				&report,
 			)
@@ -295,4 +305,28 @@ func TestWarnShadowedSkills_NeverFailsOnOddEntries(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestWarnShadowedSkills_Generated(t *testing.T) {
+	t.Parallel()
+
+	ours := "<!-- " + ownedfile.Marker + " -->\n"
+	projectIDs := []string{"go-style", "gopls-navigation", "dart-navigation"}
+	userDir, claudeDir := seedShadowTree(t, projectIDs, map[string]string{
+		"go-style": ours, "gopls-navigation": ours, "dart-navigation": ours,
+	})
+	ctx := newTestContext(t, t.TempDir(), []string{"go-style"})
+	ctx.UserClaudeDir = userDir
+
+	var report Report
+	warnShadowedSkills(ctx, claudeDir, &report)
+	want := "all 3 installed skills are also installed in " + filepath.Join(userDir, "skills")
+	if len(report.Warnings) != 1 || !strings.HasPrefix(report.Warnings[0], want) {
+		t.Errorf("Warnings = %q, want one starting %q", report.Warnings, want)
+	}
+}
+
+func testIndex(tb testing.TB) *knowledge.Index {
+	tb.Helper()
+	return newTestContext(tb, tb.TempDir(), nil).Index
 }

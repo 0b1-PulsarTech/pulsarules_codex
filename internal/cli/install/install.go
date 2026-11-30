@@ -92,12 +92,7 @@ func newTargetContext(
 	choice.Languages = languages
 	ids, pulled := choice.Resolve(shared.Index)
 	printDependencyPulls(os.Stdout, pulled)
-	var routerFilter []string
-	// Filter the rendered router to what's actually installed, unless it is
-	// everything anyway (--all) or router-only (nothing to filter against).
-	if !choice.All && !choice.RouterOnly {
-		routerFilter = ids
-	}
+	routerFilter := cmd.routerSkills(shared.Index, choice, ids)
 
 	shared.Base = cfg.absBase
 	shared.Global = cfg.global

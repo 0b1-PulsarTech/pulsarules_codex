@@ -19,4 +19,8 @@ type Request struct {
 	Global        bool
 	UserClaudeDir string
 	Ignore        gitignore.Mode
+	// Languages are the project's, empty meaning every language; Installed says which skills
+	// are on disk, nil meaning all.
+	Languages []string
+	Installed func(id string) bool
 }

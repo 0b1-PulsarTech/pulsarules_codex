@@ -54,7 +54,7 @@ func installAll(req Request, dest Dest, rep *report.Report) (chosen selection, e
 		if renderErr != nil {
 			return chosen, fmt.Errorf("render subagent %q: %w", id, renderErr)
 		}
-		file, renderErr := subagent.Render(dest.Host, agent, body)
+		file, renderErr := subagent.Render(dest.Host, resolved(req, dest.Host, agent), body)
 		if renderErr != nil {
 			return chosen, fmt.Errorf("render subagent %q for %s: %w", id, dest.Host, renderErr)
 		}
