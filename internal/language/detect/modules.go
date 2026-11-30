@@ -10,11 +10,6 @@ type Modules struct {
 	roots map[Language][]string
 }
 
-type Result struct {
-	Set     Set
-	Modules Modules
-}
-
 func newResult(roots map[Language][]string) Result {
 	langs := make([]Language, 0, len(roots))
 	for lang, dirs := range roots {
