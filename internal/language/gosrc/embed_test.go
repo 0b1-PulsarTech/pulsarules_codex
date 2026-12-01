@@ -5,6 +5,7 @@ import (
 	"go/token"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -156,6 +157,42 @@ func TestEmbedFiles(t *testing.T) {
 			got := slices.Sorted(maps.Keys(EmbedFiles(testCase.patterns, testCase.root, tree)))
 			if !slices.Equal(got, testCase.want) {
 				t.Fatalf("EmbedFiles() = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func cutAtLimit(tail string) string {
+	head := "package p\n\n"
+	return head + strings.Repeat(" ", 8<<10-len(head)-len(tail)) + tail
+}
+
+func TestEmbedsIn(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		src  string
+		want []string
+	}{
+		{"whole file", embedSrc("//go:embed a.txt b/*.txt"), []string{"a.txt", "b/*.txt"}},
+		{
+			"truncated body",
+			embedSrc("//go:embed a.txt") + "func broken() {\n\tx :=",
+			[]string{"a.txt"},
+		},
+		{"no directive", "package p\n", nil},
+		{"not go", "", nil},
+		{"a head cut mid-pattern", cutAtLimit("//go:embed static"), nil},
+		{"a head cut after a full line", cutAtLimit("//go:embed static\n"), []string{"static"}},
+		{"a short head ending mid-pattern", "package p\n\n//go:embed static", []string{"static"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := EmbedsIn(testCase.src); !slices.Equal(got, testCase.want) {
+				t.Fatalf("EmbedsIn() = %q, want %q", got, testCase.want)
 			}
 		})
 	}

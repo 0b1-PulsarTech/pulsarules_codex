@@ -24,7 +24,7 @@ func (repo *Repository) Blob(side Side, path string) (string, error) {
 	return out, nil
 }
 
-const blobHeadSize = 8 << 10
+const BlobHeadSize = 8 << 10
 
 type BlobRef struct {
 	Commit string
@@ -118,7 +118,7 @@ func readHeads(reader *bufio.Reader, asked []BlobRef) (map[BlobRef][]byte, error
 			}
 			continue
 		}
-		head := make([]byte, min(size, blobHeadSize))
+		head := make([]byte, min(size, BlobHeadSize))
 		if _, err = io.ReadFull(reader, head); err != nil {
 			return heads, fmt.Errorf("read blob body: %w", err)
 		}

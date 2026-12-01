@@ -5,7 +5,7 @@ import (
 	"path"
 	"slices"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/movepurity/gosrc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/gosrc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 

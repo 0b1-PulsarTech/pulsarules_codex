@@ -31,7 +31,8 @@ func candidates(units []unit, cfg settings) []vcs.BlobRef {
 	var refs []vcs.BlobRef
 	for _, each := range units {
 		for _, file := range each.files {
-			if file.Added > 0 && !cfg.exempt.Match(file.Path) && !cfg.generated.Match(file.Path) {
+			isRead := file.Added > 0 || isPureRename(file)
+			if isRead && !cfg.exempt.Match(file.Path) && !cfg.generated.Match(file.Path) {
 				refs = append(refs, vcs.BlobRef{Commit: each.hash, Path: file.Path})
 			}
 		}

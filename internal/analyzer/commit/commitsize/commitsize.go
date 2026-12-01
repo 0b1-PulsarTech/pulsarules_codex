@@ -57,9 +57,9 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		findings = append(findings, analyzer.readHeaders(pending, cfg)...)
 	}
 	for _, each := range pending {
-		findings = append(
-			findings,
-			analyzer.judge(each, cfg.measure(each.files, each.flagged), cfg)...)
+		got := cfg.measure(each.files, each.flagged)
+		got.handFiles = analyzer.withoutEmbedHosts(each, got)
+		findings = append(findings, analyzer.judge(each, got, cfg)...)
 	}
 	return findings
 }
