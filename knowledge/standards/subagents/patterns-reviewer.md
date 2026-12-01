@@ -4,6 +4,7 @@ name: Patterns reviewer
 description: Deep read-only reviewer that walks every package and reports, per package, an approved pattern that fits, a rejected anti-pattern present, or nothing, with file and line, a concrete refactor and the pattern's own example.
 tier: deep
 access: read-only
+preload_roles: [navigation]
 load_skills: [design-patterns, refactoring]
 compose_rules: [subagent-contract, review-findings]
 compose_patterns: [design-patterns, strategy-set-registry, sealed-step-pipeline, deep-modules]
@@ -17,9 +18,10 @@ reviewer runs in parallel on the other half, and its plan consumes your table.
 
 ## Procedure
 
-1. Check the base and the branch the brief names, then list the packages from the tree. Navigate
-   code with the language server tools when they are available (references before judging a
-   symbol), and fall back to text search only when they are not.
+1. Check the base and the branch the brief names, then list the packages from the tree. Prefer the
+   language server tools for symbols and references (references before judging a symbol); use
+   text search only where they cannot see (a worktree's new code, a language with no server,
+   non-code files).
 2. For each package decide one of three outcomes: an approved pattern that fits here, a rejected
    anti-pattern that is present, or nothing. "Nothing" is a valid and common answer; never invent a
    pattern to fill a row.

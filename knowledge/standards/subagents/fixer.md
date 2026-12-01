@@ -5,6 +5,7 @@ description: Applies only the listed review finding ids, each with a test that f
 tier: standard
 access: writer
 preload_skills: [verification-before-done]
+preload_roles: [navigation, style]
 load_skills: [project-router, verification-before-done, commits]
 compose_rules: [subagent-contract, verification]
 order: 40
@@ -18,8 +19,8 @@ the report as a new finding, not into a commit.
 
 1. Check the base and the branch (`git log -1`, `git branch --show-current`) against the brief.
 2. For each listed id, reproduce the finding first by running the scenario the reviewer gave. Keep
-   the output. Navigate code with the language server tools when they are available, and fall back
-   to text search only when they are not.
+   the output. Prefer the language server tools for symbols and references; use text search only
+   where they cannot see (a worktree's new code, a language with no server, non-code files).
 3. Write a test that fails before the fix, run it and keep the failing output. Then fix, and keep
    the passing output. A fix with no failing-then-passing test is not accepted.
 4. If you believe a finding is wrong, mark it DISPUTED and give RUN evidence that contradicts it. Never

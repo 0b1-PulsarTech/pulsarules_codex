@@ -355,7 +355,7 @@ func TestOpencodeInstall_GoplsLanguages(t *testing.T) {
 		{
 			name:      "go project gets gopls when it is on PATH",
 			languages: detect.NewSet(language.Go),
-			wantGopls: mcp.GoplsOnPath(),
+			wantGopls: mcp.OnPath(mcp.GoplsBinary),
 		},
 	}
 	for _, testCase := range testCases {

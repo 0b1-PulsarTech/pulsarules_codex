@@ -2,7 +2,10 @@ package host
 
 import (
 	"io/fs"
+	"os"
+	"path/filepath"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
@@ -53,3 +56,18 @@ type Target interface {
 }
 
 type Report = report.Report
+
+func skillInstalled(ctx Context, root string) func(string) bool {
+	return func(id string) bool {
+		for _, base := range []string{root, ctx.UserClaudeDir} {
+			if base == "" {
+				continue
+			}
+			path := filepath.Join(base, claude.SkillsSubdir, id, "SKILL.md")
+			if _, err := os.Stat(path); err == nil {
+				return true
+			}
+		}
+		return false
+	}
+}

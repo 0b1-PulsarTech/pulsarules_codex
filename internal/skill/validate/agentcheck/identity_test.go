@@ -158,6 +158,23 @@ func TestSubagents_EnumsAndSkills(t *testing.T) {
 			"project-router",
 		},
 		{
+			"unknown preload role",
+			func(spec *agentSpec) { spec.extra = "preload_roles: [ghost]\n" },
+			`preload_roles "ghost"`,
+		},
+		{
+			"known preload roles",
+			func(spec *agentSpec) { spec.extra = "preload_roles: [navigation, style]\n" },
+			"",
+		},
+		{
+			"role preloads are outside the cap",
+			func(spec *agentSpec) {
+				spec.extra = "preload_skills: [s1, s1, s1]\npreload_roles: [navigation, style]\n"
+			},
+			"",
+		},
+		{
 			"too many preloads",
 			func(spec *agentSpec) { spec.extra = "preload_skills: [s1, s1, s1, s1]\n" },
 			"at most 3",

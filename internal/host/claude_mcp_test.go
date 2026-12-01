@@ -72,7 +72,7 @@ func TestUnwireClaudeMCP_NotesWhenGoplsRemoved(t *testing.T) {
 	}
 }
 
-func TestGenerateGoplsSkill_ForeignBackup(t *testing.T) {
+func TestGenerateSkill_ForeignBackup(t *testing.T) {
 	t.Parallel()
 
 	_, templates, err := knowledge.Load("")
@@ -81,29 +81,26 @@ func TestGenerateGoplsSkill_ForeignBackup(t *testing.T) {
 	}
 
 	skillsDir := t.TempDir()
-	goplsDir := filepath.Join(skillsDir, "gopls-navigation")
-	const mine = "# my own gopls notes, with no ownership marker\n"
+	goplsDir := filepath.Join(skillsDir, "dart-navigation")
+	const mine = "# my own notes, with no ownership marker\n"
 	seedFile(t, filepath.Join(goplsDir, "SKILL.md"), mine)
 
 	var report Report
-	if err = generateGoplsSkill(
-		Context{Templates: templates},
-		skillsDir,
-		"gopls reference",
-		&report,
-	); err != nil {
-		t.Fatalf("generateGoplsSkill: %v", err)
+	ctx := newTestContext(t, t.TempDir(), nil)
+	ctx.Templates = templates
+	if err = generateSkill(ctx, dartSkill(t, ctx), skillsDir, &report); err != nil {
+		t.Fatalf("generateSkill: %v", err)
 	}
 	if len(report.Warnings) == 0 {
-		t.Fatal("no backup warning reported for a foreign gopls-navigation skill")
+		t.Fatal("no backup warning reported for a foreign dart-navigation skill")
 	}
-	assertNote(t, report.Warnings, "gopls-navigation")
+	assertNote(t, report.Warnings, "dart-navigation")
 	if !dirHoldsContent(t, goplsDir, mine) {
 		t.Error("the user's own SKILL.md content is gone from the directory")
 	}
 }
 
-func TestGenerateGoplsSkill_FailureAfterBackup(t *testing.T) {
+func TestGenerateSkill_FailureAfterBackup(t *testing.T) {
 	t.Parallel()
 
 	if runtime.GOOS != "linux" {
@@ -114,19 +111,21 @@ func TestGenerateGoplsSkill_FailureAfterBackup(t *testing.T) {
 		t.Fatalf("knowledge.Load: %v", err)
 	}
 
-	const name = "gopls-navigation"
+	const name = "dart-navigation"
 	slotTail := ".gitignore" + ownedfile.BackupSuffix
 	skillsDir := padPath(t, t.TempDir(), 4096-1-len(slotTail)-len(name)-1)
 	goplsDir := filepath.Join(skillsDir, name)
 	skillPath := filepath.Join(goplsDir, "SKILL.md")
-	seedFile(t, skillPath, "# my own gopls notes\n")
+	seedFile(t, skillPath, "# my own notes\n")
 	seedFile(t, filepath.Join(goplsDir, ".gitignore"), "mine\n")
 
 	short := strings.NewReplacer(skillsDir, "<dir>")
 	var report Report
-	err = generateGoplsSkill(Context{Templates: templates}, skillsDir, "gopls reference", &report)
+	ctx := newTestContext(t, t.TempDir(), nil)
+	ctx.Templates = templates
+	err = generateSkill(ctx, dartSkill(t, ctx), skillsDir, &report)
 	if !errors.Is(err, syscall.ENAMETOOLONG) {
-		t.Fatalf("generateGoplsSkill = %v, want ENAMETOOLONG on the .gitignore backup slot",
+		t.Fatalf("generateSkill = %v, want ENAMETOOLONG on the .gitignore backup slot",
 			short.Replace(fmt.Sprint(err)))
 	}
 	want := ownedfile.BackupMessage(skillPath, skillPath+ownedfile.BackupSuffix)
@@ -180,8 +179,8 @@ func TestClaudeInstall_GoplsLanguages(t *testing.T) {
 		{
 			name:      "go project gets the skill when gopls is on PATH",
 			languages: detect.NewSet(language.Go),
-			wantSkill: mcp.GoplsOnPath(),
-			wantWarn:  !mcp.GoplsOnPath(),
+			wantSkill: mcp.OnPath(mcp.GoplsBinary),
+			wantWarn:  !mcp.OnPath(mcp.GoplsBinary),
 		},
 	}
 	for _, testCase := range testCases {
@@ -227,56 +226,6 @@ func fakeToolsOnPath(tb testing.TB, names ...string) {
 		}
 	}
 	tb.Setenv("PATH", dir)
-}
-
-//nolint:paralleltest // fakeGoplsOnPath needs t.Setenv, which bars t.Parallel.
-func TestGoplsSkill_Branches(t *testing.T) {
-	testCases := []struct {
-		name          string
-		languages     detect.Set
-		hasGopls      bool
-		wantGenerated bool
-		wantWarn      bool
-	}{
-		{name: "no go detected", languages: detect.NewSet(language.Dart), hasGopls: true},
-		{
-			name:          "go with gopls on PATH",
-			languages:     detect.NewSet(language.Go),
-			hasGopls:      true,
-			wantGenerated: true,
-		},
-		{
-			name:      "go without gopls on PATH",
-			languages: detect.NewSet(language.Go),
-			wantWarn:  true,
-		},
-	}
-	for _, testCase := range testCases {
-		//nolint:paralleltest // shares the process PATH.
-		t.Run(testCase.name, func(t *testing.T) {
-			if testCase.hasGopls {
-				fakeGoplsOnPath(t)
-			} else {
-				t.Setenv("PATH", "")
-			}
-			ctx := newTestContext(t, t.TempDir(), []string{"go-style"})
-			ctx.Languages = testCase.languages
-
-			var report Report
-			dest := t.TempDir()
-			if err := goplsSkill(ctx, dest, &report); err != nil {
-				t.Fatalf("goplsSkill: %v", err)
-			}
-			_, statErr := os.Stat(filepath.Join(dest, "gopls-navigation", "SKILL.md"))
-			if generated := statErr == nil; generated != testCase.wantGenerated {
-				t.Errorf("skill generated = %v, want %v", statErr == nil, testCase.wantGenerated)
-			}
-			warned := strings.Contains(strings.Join(report.Warnings, "\n"), noGoplsWarning)
-			if warned != testCase.wantWarn {
-				t.Errorf("warned = %v, want %v (%v)", warned, testCase.wantWarn, report.Warnings)
-			}
-		})
-	}
 }
 
 //nolint:paralleltest // fakeGoplsOnPath needs t.Setenv, which bars t.Parallel.

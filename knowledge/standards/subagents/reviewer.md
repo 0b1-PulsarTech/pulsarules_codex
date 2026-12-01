@@ -4,6 +4,7 @@ name: Reviewer
 description: Fresh read-only correctness reviewer that checks the diff against the base, runs the scenarios it claims, and returns findings in the shared review format with a merge verdict that holds only at zero High and Medium.
 tier: deep
 access: read-only
+preload_roles: [navigation]
 load_skills: [project-router]
 compose_rules: [subagent-contract, review-findings, code-smells]
 sections: [must, forbidden, examples]

@@ -37,7 +37,7 @@ func (opencodeTarget) Install(ctx Context) (Report, error) {
 	}
 	var servers []mcpserver.Server
 	if !ctx.NoMCP {
-		if err := goplsSkill(ctx, dest, &report); err != nil {
+		if err := navigationSkills(ctx, dest, &report); err != nil {
 			return report, err
 		}
 		// A server not on PATH is skipped unreported here; only the claude target reports it.

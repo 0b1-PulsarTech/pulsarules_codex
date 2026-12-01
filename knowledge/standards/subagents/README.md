@@ -23,7 +23,7 @@ Every agent composes `subagent-contract`. A reviewer composes `review-findings` 
 | Patterns need code examples | patterns-reviewer return contract; rules carry bad and good examples |
 | Snapshot before a reset | history-planner 7 |
 | Quick check per commit, full gate once | implementer 5 |
-| Use the language server, not text search | scout 1; implementer 3; fixer 2; reviewer 2; re-reviewer 2; structure-reviewer 1; patterns-reviewer 1 |
+| Prefer the language server to text search where it can see; load its tools with ToolSearch; Read and Edit, never sed | subagent-contract 15; every agent preloads its language's navigation skill (preload_roles); scout 1; implementer 3; fixer 2; reviewer 2; re-reviewer 2; structure-reviewer 1; patterns-reviewer 1 |
 | One reviewer misses things, a fresh one re-checks | re-reviewer; agent-orchestration 8 |
 | No nested agents, one stage per agent | subagent-contract 1; every agent |
 | Open questions come back as data | subagent-contract 13; planner, plan-fixer, reproducer |

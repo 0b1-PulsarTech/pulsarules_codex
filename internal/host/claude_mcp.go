@@ -1,19 +1,17 @@
 package host
 
 import (
-	"context"
 	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
 func wireClaudeMCP(ctx Context, skillsDir string, report *Report) error {
@@ -28,8 +26,8 @@ func wireClaudeMCP(ctx Context, skillsDir string, report *Report) error {
 		}
 		report.Warn("%s not on PATH; skipping its MCP server", name)
 	}
-	if err = goplsSkill(ctx, skillsDir, report); err != nil {
-		return fmt.Errorf("generate gopls skill: %w", err)
+	if err = navigationSkills(ctx, skillsDir, report); err != nil {
+		return fmt.Errorf("generate navigation skills: %w", err)
 	}
 	if len(wired) > 0 {
 		report.Note(
@@ -71,45 +69,34 @@ func unwireClaudeMCP(repoDir string, report *Report) error {
 	return nil
 }
 
-func goplsInstructions() (string, error) {
-	const goplsInstructionsTimeout = 30 * time.Second
-	ctx, cancel := context.WithTimeout(context.Background(), goplsInstructionsTimeout)
-	defer cancel()
-	instructions, err := mcp.GoplsInstructions(ctx)
+func generateSkill(ctx Context, skill knowledge.Skill, dest string, report *Report) error {
+	reference, err := mcp.Reference(skill)
 	if err != nil {
-		return "", fmt.Errorf("get gopls instructions: %w", err)
+		return fmt.Errorf("get %s reference: %w", skill.ID, err)
 	}
-	return instructions, nil
-}
-
-func generateGoplsSkill(
-	ctx Context, skillsDir, instructions string, report *Report,
-) error {
-	backedUp, genErr := mcp.GenerateGoplsSkill(ctx.Templates, skillsDir, instructions, ctx.Ignore)
+	backedUp, genErr := mcp.GenerateSkill(ctx.Templates, skill, reference, dest, ctx.Ignore)
 	// Backed-up foreign files must reach the report, or a hand-written skill is renamed silently.
 	report.Merge(ownedfile.Ledger{BackedUp: backedUp}.Report())
 	if genErr != nil {
-		return fmt.Errorf("generate gopls skill: %w", genErr)
+		return fmt.Errorf("generate %s skill: %w", skill.ID, genErr)
 	}
 	return nil
 }
 
-func goplsSkill(ctx Context, dest string, report *Report) error {
-	switch {
-	case !ctx.Languages.Has(language.Go):
-		// No Go detected: neither the server nor its navigation skill applies.
-		return nil
-	case mcp.GoplsOnPath():
-		instructions, err := goplsInstructions()
-		if err != nil {
+func navigationSkills(ctx Context, dest string, report *Report) error {
+	planned, missing := mcp.Planned(ctx.Index, ctx.Languages)
+	for _, skill := range missing {
+		// Any other missing binary is already warned about with its MCP server.
+		if skill.Binary == mcp.GoplsBinary {
+			report.Warn(noGoplsWarning)
+		}
+	}
+	for _, skill := range planned {
+		if err := generateSkill(ctx, skill, dest, report); err != nil {
 			return err
 		}
-		return generateGoplsSkill(ctx, dest, instructions, report)
-	default:
-		// A missing tool is a warning, never an install failure.
-		report.Warn(noGoplsWarning)
-		return nil
 	}
+	return nil
 }
 
 func warnMissingMCP(ctx Context, skillsDir string, report *Report) {
@@ -117,7 +104,7 @@ func warnMissingMCP(ctx Context, skillsDir string, report *Report) {
 	if ctx.Global {
 		return
 	}
-	ids := ordered.Dedupe(append(slices.Clone(ctx.IDs), "gopls-navigation"))
+	ids := ordered.Dedupe(slices.Concat(ctx.IDs, mcp.GeneratedIDs(ctx.Index)))
 	claude := projectfacts.New(ctx.FactInputs).MCP().For(projectfacts.HostClaude)
 	for _, line := range mcp.MissingWarnings(mcp.Uses(skillsDir, ids), claude.Has) {
 		report.Warn("%s", line)

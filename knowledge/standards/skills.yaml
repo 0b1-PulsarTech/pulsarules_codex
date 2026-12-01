@@ -261,6 +261,7 @@ skills:
     order: 10
     languages:
       - go
+    role: style
     compose_rules:
       - effective-go
       - naming
@@ -646,6 +647,7 @@ skills:
     order: 11
     languages:
       - dart
+    role: style
     compose_rules:
       - dart-style
       - comments
@@ -778,3 +780,25 @@ skills:
       - svelte
     compose_rules:
       - sveltekit-ssr-hydration
+# Skills rendered at install from a template header (knowledge/templates/skills/<id>.header.md)
+# once the language server is on PATH; listed here so roles and languages are data, not code.
+generated_skills:
+  - id: gopls-navigation
+    name: gopls navigation
+    description: Navigate and edit Go with the gopls MCP (go_search, go_file_context, go_package_api, go_symbol_references, go_diagnostics) instead of text search. Use for any Go read or edit.
+    always_load: false
+    order: 5
+    languages:
+      - go
+    role: navigation
+    binary: gopls
+    reference_args: [ mcp, -instructions ]
+  - id: dart-navigation
+    name: Dart navigation
+    description: Navigate and check Dart with the dart MCP (lsp, analyze_files, roots) instead of text search. Use for any Dart read or edit.
+    always_load: false
+    order: 6
+    languages:
+      - dart
+    role: navigation
+    binary: dart

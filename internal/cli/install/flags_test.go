@@ -3,6 +3,7 @@ package install
 import (
 	"flag"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -205,6 +206,34 @@ func TestBind_RecordsAGivenSubagentsList(t *testing.T) {
 				!slices.Equal(cmd.subagents, testCase.wantIDs) {
 				t.Errorf("given = %v, ids = %v, want %v, %v",
 					cmd.subagentsGiven, cmd.subagents, testCase.wantGiven, testCase.wantIDs)
+			}
+		})
+	}
+}
+
+func TestBind_HelpNamesNoSingleNavigationSkill(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		flag string
+	}{
+		{name: "router-only", flag: "router-only"},
+		{name: "no-mcp", flag: "no-mcp"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			flagSet := flag.NewFlagSet("install", flag.ContinueOnError)
+			(&Command{}).Bind(flagSet)
+			usage := flagSet.Lookup(testCase.flag).Usage
+			if strings.Contains(usage, "gopls-navigation") {
+				t.Errorf(
+					"--%s help = %q, want no single generated skill named",
+					testCase.flag,
+					usage,
+				)
 			}
 		})
 	}

@@ -36,15 +36,16 @@ func (claudeTarget) Install(ctx Context) (Report, error) {
 	if err := installWorkflows(ctx, workflowDest, &report); err != nil {
 		return report, err
 	}
-	if err := installSubagents(
-		ctx, subagent.HostClaude, agentfile.Dir(claudeDir), &report,
-	); err != nil {
-		return report, err
-	}
 	if !ctx.NoMCP {
 		if err := wireClaudeMCP(ctx, dest, &report); err != nil {
 			return report, err
 		}
+	}
+	// After the MCP step: the agents preload the navigation skills it generates.
+	if err := installSubagents(
+		ctx, subagent.HostClaude, agentfile.Dir(claudeDir), &report,
+	); err != nil {
+		return report, err
 	}
 	warnMissingMCP(ctx, dest, &report)
 	warnShadowedSkills(ctx, claudeDir, &report)

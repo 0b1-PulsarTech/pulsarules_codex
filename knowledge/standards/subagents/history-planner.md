@@ -4,6 +4,7 @@ name: History planner
 description: Writes one plan file for a history rebuild - a fold map, a naturalness pass, a per-commit added-line table against the 900 cap, the leak scan result and automation commits last - and runs no history-changing command.
 tier: deep
 access: plan-file
+preload_roles: [navigation]
 load_skills: [git-history, commits]
 compose_rules: [subagent-contract, git-history, commits]
 sections: [must, forbidden, recipe]

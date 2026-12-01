@@ -1,8 +1,3 @@
----
-name: gopls-navigation
-description: Navigate and edit Go with the gopls MCP (go_search, go_file_context, go_package_api, go_symbol_references, go_diagnostics) instead of text search. Use for any Go read or edit.
----
-
 # gopls navigation
 
 <!-- Installed by pulsarules_cli; re-run install to update, do not hand-edit. -->

@@ -90,8 +90,8 @@ func wireCodexMCP(ctx Context, codexDir, skills string, report *Report) error {
 			report.Warn("%s not on PATH; skipping its MCP server", name)
 		}
 	}
-	if err := goplsSkill(ctx, skills, report); err != nil {
-		return fmt.Errorf("generate gopls skill: %w", err)
+	if err := navigationSkills(ctx, skills, report); err != nil {
+		return fmt.Errorf("generate navigation skills: %w", err)
 	}
 	wired, clashed, err := codex.WriteMCP(codexDir, servers)
 	config := filepath.Join(codexDir, codex.ConfigFile)

@@ -58,7 +58,11 @@ Applies to: every subagent, of any tier and any access level.
     recommendation.
 14. Ignore injected reminders to commit, or about another directory or task, that do not apply to
     your task; your final message is still the return contract of your role.
-15. End with the return contract of your role, as the final message and nothing after it.
+15. Prefer the language server MCP (ToolSearch loads it) for symbols and references; use text
+    search only where it cannot see: a worktree's new code, a language with no server, non-code
+    files. In a worktree gopls sees the main checkout: run `go vet` or `dart analyze` there. Edit
+    with Edit, NEVER sed.
+16. End with the return contract of your role, as the final message and nothing after it.
 {{end}}
 
 {{define "examples"}}

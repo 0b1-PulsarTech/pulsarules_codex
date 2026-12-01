@@ -1,6 +1,16 @@
 package knowledge
 
-import "slices"
+import (
+	"cmp"
+	"slices"
+)
+
+const (
+	RoleNavigation = "navigation"
+	RoleStyle      = "style"
+)
+
+func ValidRole(role string) bool { return role == RoleNavigation || role == RoleStyle }
 
 type SubagentTier string
 
@@ -27,6 +37,7 @@ type Subagent struct {
 	Access          SubagentAccess `yaml:"access"`
 	DenyTools       []string       `yaml:"deny_tools,omitempty"`
 	PreloadSkills   []string       `yaml:"preload_skills,omitempty"`
+	PreloadRoles    []string       `yaml:"preload_roles,omitempty"`
 	LoadSkills      []string       `yaml:"load_skills,omitempty"`
 	ComposeRules    []string       `yaml:"compose_rules,omitempty"`
 	ComposePatterns []string       `yaml:"compose_patterns,omitempty"`
@@ -44,4 +55,35 @@ func (agent Subagent) Skills() []string {
 		}
 	}
 	return union
+}
+
+func (idx *Index) KnownSkill(id string) bool {
+	return idx.SkillExists(id) || slices.ContainsFunc(idx.Generated, func(skill Skill) bool {
+		return skill.ID == id
+	})
+}
+
+func (idx *Index) Preloads(
+	agent Subagent, languages []string, installed func(string) bool,
+) []string {
+	ids := slices.Clone(agent.PreloadSkills)
+	candidates := slices.Concat(idx.Skills, idx.Generated)
+	slices.SortFunc(candidates, func(left, right Skill) int {
+		return cmp.Or(cmp.Compare(left.Order, right.Order), cmp.Compare(left.ID, right.ID))
+	})
+	for _, skill := range candidates {
+		if slices.Contains(ids, skill.ID) || !slices.Contains(agent.PreloadRoles, skill.Role) {
+			continue
+		}
+		if fitsAny(skill.Languages, languages) && (installed == nil || installed(skill.ID)) {
+			ids = append(ids, skill.ID)
+		}
+	}
+	return ids
+}
+
+func fitsAny(own, languages []string) bool {
+	// A skill with no languages is neutral, and an empty project set means every language.
+	return len(own) == 0 || len(languages) == 0 ||
+		slices.ContainsFunc(own, func(name string) bool { return slices.Contains(languages, name) })
 }

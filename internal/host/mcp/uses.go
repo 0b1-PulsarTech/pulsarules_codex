@@ -23,8 +23,8 @@ func Uses(skillsDir string, ids []string) []Use {
 		}
 		servers := serversIn(string(raw))
 		// The generated gopls skill names its tools without the server prefix.
-		if id == "gopls-navigation" && !slices.Contains(servers, goplsBinary) {
-			servers = slices.Sorted(slices.Values(append(servers, goplsBinary)))
+		if id == "gopls-navigation" && !slices.Contains(servers, GoplsBinary) {
+			servers = slices.Sorted(slices.Values(append(servers, GoplsBinary)))
 		}
 		for _, server := range servers {
 			uses = append(uses, Use{Skill: id, Server: server})

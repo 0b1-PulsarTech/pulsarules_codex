@@ -12,6 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agents"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
@@ -95,7 +96,7 @@ func warnShadowedSkills(ctx Context, claudeDir string, report *Report) {
 	userSkills := filepath.Join(ctx.UserClaudeDir, claude.SkillsSubdir)
 	var installed, shadowed []string
 	unchecked := 0
-	for _, id := range ordered.Dedupe(append(slices.Clone(ctx.IDs), "gopls-navigation")) {
+	for _, id := range ordered.Dedupe(slices.Concat(ctx.IDs, mcp.GeneratedIDs(ctx.Index))) {
 		if _, err := os.Stat(
 			filepath.Join(claudeDir, claude.SkillsSubdir, id, "SKILL.md"),
 		); err != nil {
@@ -156,6 +157,7 @@ func installSubagents(ctx Context, host subagent.Host, dir string, report *Repor
 	req := agentfile.Request{
 		Index: ctx.Index, Renderer: ctx.Renderer, IDs: ctx.Subagents,
 		Global: ctx.Global, UserClaudeDir: ctx.UserClaudeDir, Ignore: ctx.Ignore,
+		Languages: ctx.Languages.Strings(), Installed: skillInstalled(ctx, filepath.Dir(dir)),
 	}
 	// The user's own directory is not an override of itself.
 	if sameDir(ctx.UserClaudeDir, filepath.Dir(dir)) {

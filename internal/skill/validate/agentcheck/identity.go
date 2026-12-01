@@ -125,6 +125,7 @@ func agentSkills(idx *knowledge.Index, agent knowledge.Subagent) []string {
 			)
 		}
 	}
+	// Only authored preloads count: role preloads are resolved at install from the languages.
 	if len(agent.PreloadSkills) > maxPreloads {
 		problems = append(problems, fmt.Sprintf(
 			"subagent %q preloads %d skills, at most %d",
@@ -132,6 +133,13 @@ func agentSkills(idx *knowledge.Index, agent knowledge.Subagent) []string {
 			len(agent.PreloadSkills),
 			maxPreloads,
 		))
+	}
+	for _, role := range agent.PreloadRoles {
+		if !knowledge.ValidRole(role) {
+			problems = append(problems, fmt.Sprintf(
+				"subagent %q has preload_roles %q, want navigation or style", agent.ID, role,
+			))
+		}
 	}
 	if slices.Contains(agent.PreloadSkills, knowledge.RouterSkillID) {
 		problems = append(problems, fmt.Sprintf(

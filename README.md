@@ -49,8 +49,11 @@ pulsarules_cli install --project . --skills go-style,errors-logging,commits
   `add to .pulsarules.yaml: languages: [...]` and edits no yaml. A global install belongs to no
   project, so it scans nothing and assumes every language unless `--languages` says otherwise. For
   each language whose command is on PATH, a project install wires its MCP server (`gopls mcp` for
-  Go, `dart mcp-server` for Dart) and, for Go, renders the `gopls-navigation` skill from
-  `gopls mcp -instructions`. `--no-mcp` skips both.
+  Go, `dart mcp-server` for Dart) and renders its navigation skill: `gopls-navigation` from
+  `gopls mcp -instructions`, and `dart-navigation` from its template. `--no-mcp` skips both.
+  Each installed subagent then preloads, as its `preload_roles` say, the navigation skill of every
+  project language and, for the agents that write code, the style skill (`go-style`,
+  `dart-style`); a global install preloads those of every language whose skill is installed.
 - `--layout PROFILE` applies a profile from `knowledge/standards/profiles.yaml` (`monorepo`,
   `inner-modules`), which changes the rules some skills compose. `--interactive` asks for it.
 - `--overlay NAME|DIR` (repeatable, or `PULSARULES_OVERLAYS=a,b`) adds a private knowledge overlay
