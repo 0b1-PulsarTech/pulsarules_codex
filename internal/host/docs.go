@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/docs"
 )
@@ -39,7 +40,10 @@ func workflowKind() docKind {
 func installSkills(ctx Context, dest string, report *Report) error {
 	result, err := docs.Install(
 		ctx.Index, ctx.Renderer, dest,
-		docs.InstallRequest{IDs: ctx.IDs, RouterFilter: ctx.RouterFilter, Ignore: ctx.Ignore},
+		docs.InstallRequest{
+			IDs: ctx.IDs, Keep: mcp.GeneratedIDs(ctx.Index),
+			RouterFilter: ctx.RouterFilter, Ignore: ctx.Ignore,
+		},
 	)
 	return reportInstalled(skillKind(), dest, result, err, report)
 }

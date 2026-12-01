@@ -11,9 +11,17 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
-func (disp *Dispatcher) stopEmission(hookPayload) (trigger.Emission, error) {
+func (disp *Dispatcher) stopWorkDir(cwd string) string {
+	// A cwd in another repository must not be judged by this project's mode.
+	if cwd != "" && vcs.SameRepository(cwd, disp.projectDir) {
+		return cwd
+	}
+	return disp.projectDir
+}
+
+func (disp *Dispatcher) stopEmission(payload hookPayload) (trigger.Emission, error) {
 	entered := time.Now()
-	repo, err := disp.open(disp.projectDir)
+	repo, err := disp.open(disp.stopWorkDir(payload.CWD))
 	if err != nil {
 		// Not a repository, or a real git failure: either way the hook
 		// stays quiet rather than nagging on every turn.

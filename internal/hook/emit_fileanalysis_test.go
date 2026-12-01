@@ -61,16 +61,15 @@ func TestDispatchPostEdit_FileAnalysisPaths(t *testing.T) {
 		name     string
 		cwd      string
 		file     string
-		wantDir  string
 		wantFile string
 	}{
 		{
 			name: "absolute path", cwd: "/work/acme", file: "/opt/acme/wt/pkg/a.go",
-			wantDir: "/opt/acme/wt/pkg", wantFile: "/opt/acme/wt/pkg/a.go",
+			wantFile: "/opt/acme/wt/pkg/a.go",
 		},
 		{
 			name: "relative path joins the cwd", cwd: "/work/acme", file: "pkg/a.go",
-			wantDir: "/work/acme/pkg", wantFile: "/work/acme/pkg/a.go",
+			wantFile: "/work/acme/pkg/a.go",
 		},
 	}
 	for _, testCase := range testCases {
@@ -87,10 +86,10 @@ func TestDispatchPostEdit_FileAnalysisPaths(t *testing.T) {
 
 			_ = disp.Dispatch("post-edit", editedPayload(t, "Edit", testCase.cwd, testCase.file))
 
-			if len(calls.dirs) != 1 || calls.dirs[0] != testCase.wantDir ||
+			if len(calls.dirs) != 1 || calls.dirs[0] != disp.projectDir ||
 				calls.files[0] != testCase.wantFile {
 				t.Errorf("dirs = %v files = %v, want %q %q",
-					calls.dirs, calls.files, testCase.wantDir, testCase.wantFile)
+					calls.dirs, calls.files, disp.projectDir, testCase.wantFile)
 			}
 		})
 	}

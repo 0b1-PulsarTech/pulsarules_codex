@@ -108,3 +108,30 @@ func TestIsManaged(t *testing.T) {
 		})
 	}
 }
+
+func TestServerFor(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name        string
+		lang        language.ID
+		wantCommand string
+		wantFound   bool
+	}{
+		{"go", language.Go, "gopls", true},
+		{"dart", language.Dart, "dart", true},
+		{"a language with no server", language.ID("acme"), "", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, found := ServerFor(testCase.lang)
+
+			if found != testCase.wantFound || got.Command != testCase.wantCommand {
+				t.Errorf("ServerFor = %+v, %v; want command %q, %v",
+					got, found, testCase.wantCommand, testCase.wantFound)
+			}
+		})
+	}
+}

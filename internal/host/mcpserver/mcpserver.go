@@ -20,6 +20,14 @@ func managedServersByLanguage() map[language.ID][]Server {
 	}
 }
 
+func ServerFor(id language.ID) (Server, bool) {
+	servers := managedServersByLanguage()[id]
+	if len(servers) == 0 {
+		return Server{}, false
+	}
+	return servers[0], true
+}
+
 func ManagedNames() []string {
 	var names []string
 	for _, servers := range managedServersByLanguage() {

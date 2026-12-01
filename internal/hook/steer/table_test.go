@@ -47,15 +47,17 @@ func TestRow_QualifiedTools(t *testing.T) {
 	}
 }
 
-func TestTable_CommandsAreManagedServers(t *testing.T) {
+func TestTable_CommandsComeFromTheManagedServers(t *testing.T) {
 	t.Parallel()
 
 	for _, row := range Table() {
 		t.Run(row.Lang.ID, func(t *testing.T) {
 			t.Parallel()
 
-			if !mcpserver.IsManaged(row.Command, row.Command) {
-				t.Errorf("row %s command %q is not a managed MCP server", row.Lang.ID, row.Command)
+			server, found := mcpserver.ServerFor(language.ID(row.Lang.ID))
+			if !found || row.Command != server.Command {
+				t.Errorf("row %s command %q, managed server %q (found %v)",
+					row.Lang.ID, row.Command, server.Command, found)
 			}
 			want := language.Extensions(language.ID(row.Lang.ID))
 			if !slices.Equal(row.Lang.Exts, want) {
