@@ -3,6 +3,7 @@ package steer
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/searchintent"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -30,7 +31,10 @@ func Table() []Row {
 	steered := hookcfg.Steered()
 	rows := make([]Row, 0, len(steered))
 	for _, id := range steered {
-		if row, ok := byLanguage[id]; ok {
+		row, ok := byLanguage[id]
+		server, managed := mcpserver.ServerFor(id)
+		if ok && managed {
+			row.Command = server.Command
 			rows = append(rows, row)
 		}
 	}
@@ -47,7 +51,7 @@ func rowData() map[language.ID]Row {
 	return map[language.ID]Row{
 		language.Go: {
 			Lang:  searchLanguage(language.Go),
-			Label: "Go", Command: "gopls",
+			Label: "Go",
 			Tools: []Tool{
 				{"go_search", "to find a symbol"},
 				{"go_symbol_references", "before changing one"},
@@ -57,7 +61,7 @@ func rowData() map[language.ID]Row {
 		},
 		language.Dart: {
 			Lang:  searchLanguage(language.Dart),
-			Label: "Dart", Command: "dart",
+			Label: "Dart",
 			Tools: []Tool{
 				{"lsp", "with command resolveWorkspaceSymbol and a query to find a symbol"},
 				{"analyze_files", "to check what a change broke"},
