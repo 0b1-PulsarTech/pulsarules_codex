@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"path"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/movepurity/gosrc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/gosrc"
 )
 
 func (moves *moveContext) entries(oldPath, newPath string) (oldEntry, newEntry entry, ok bool) {
