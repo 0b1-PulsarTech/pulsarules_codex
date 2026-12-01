@@ -115,6 +115,8 @@ func checkEntries() []entry {
 				command.Opt("golangci-config"),
 				command.Opt("all-files"),
 				command.Opt("include-generated"),
+				command.Opt("full"),
+				command.Opt("max-locations"),
 				command.Opt("typographic-severity"),
 				command.Opt("branch-extra-types"),
 			},
