@@ -71,8 +71,8 @@ Applies to: type declarations and interface design.
     one more it forgets. When only some fields define equality, put those fields in their own named
     comparable struct (a key) and compare that. `time.Time` holds a `*Location` and a monotonic
     reading, so normalise both sides first (`.UTC()`, or `.Round(0)` for a `time.Now()` value). For
-    a non-comparable type, compare per field with `slices.Equal`/`maps.Equal`; never
-    `reflect.DeepEqual`. Add no generic `assertEqual[T comparable]` helper: `!=` already is that
+    a non-comparable struct, compare a key struct of its comparable fields plus `slices.Equal` for
+    the rest (it treats nil and empty as equal); never `reflect.DeepEqual`. Add no generic `assertEqual[T comparable]` helper: `!=` already is that
     helper.
 {{end}}
 
