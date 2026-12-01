@@ -96,6 +96,10 @@ func (analyzer *Analyzer) issueFindings(
 ) []finding.Finding {
 	var findings []finding.Finding
 	for _, issue := range issues {
+		if issue.Pos.Filename == "" {
+			findings = append(findings, positionless(issue))
+			continue
+		}
 		name, inside := roots.place(issue.Pos.Filename)
 		if !inside {
 			findings = append(findings, analyzer.escapedFinding(issue))
