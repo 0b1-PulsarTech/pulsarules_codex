@@ -29,7 +29,8 @@ Applies to: finishing any change, before reporting it done.
 2. Per slice, run only a quick check - the build, vet, and the tests of the packages you touched -
    and get one review. Run the full definition-of-done gate (the whole test suite, static analysis,
    lint and, where a governance pipeline exists, governance) once, on the release candidate, and
-   treat any error-severity finding as a blocker.
+   treat any error-severity finding as a blocker. After integrating slices, re-run the snapshot,
+   golden and api-surface tests on the integrated tree.
 3. Prove behavior changes with a test that fails against the old code; a green suite that never
    touched the change proves nothing. Run that test against the code without the fix first and keep
    the literal failure output verbatim before touching the fix. Anchoring the test to the actual,

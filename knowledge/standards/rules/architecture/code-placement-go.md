@@ -57,7 +57,9 @@ Applies to: a single-module Go project (one root `go.mod`). Composes with [[code
    `exempt` are configurable in `.pulsarules.yaml`). Not counted: generated files, an ent schema
    directory (a strict majority of files embedding `ent.Schema`), files excluded by a
    `//go:build ignore` constraint, files whose name starts with `_` or `.`, files of the minority
-   package in a directory, and directories Go ignores.
+   package in a directory, and directories Go ignores. Role files (`ports.go`, `errors.go`,
+   `models.go`) count toward the cap; at the cap, split by sub-concept, never by merging unrelated
+   files.
 {{end}}
 
 {{define "examples"}}

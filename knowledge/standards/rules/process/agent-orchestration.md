@@ -28,15 +28,19 @@ Applies to: any task that fans work out to subagents or runs agents in parallel.
 2. Scope scouts and reviewers read-only - no write tools; their findings return as data, not edits.
 3. Isolate parallel writers: give each concurrent writer its own git worktree (or run them
    sequentially), and verify the tree with `git status` and `git reflog` after any parallel phase.
+   Name the worktree branch `<type>/<name>` (`feat/`, `refactor/`): the branch-name check requires
+   it. Before launching the next agent, check free memory and the live agent count.
 4. NEVER delegate a git-history operation (rebase, squash, fold, reorder, reset, cherry-pick,
    force-push) on main, a shared ref or a published ref - these stay in the main session under
    direct control (see `[[git-history]]`). The one exception is an agent folding its OWN unpublished
    commits on its OWN branch against the merge base it was given, never against a moving main, and
    never with `--fixup` (use `rebase -i` with a sequence editor); it reports a fold map too.
 5. Give each subagent a return contract (the structured data you need back) and integrate the
-   results yourself.
-6. Verify delegated work before acting on it: re-read the diff, run the build and tests, confirm
-   findings against the code.
+   results yourself. When the repo ships agent recipes (`.claude/agents`), use them, never the
+   generic agent.
+6. Verify delegated work before acting on it: re-read the diff, confirm findings against the code,
+   and re-run build, vet and the package tests yourself before integrating - an agent's gate claims
+   are model output.
 7. Run the staged loop with a separate agent per stage - implement, review, fix, test; the cheap
    tier implements, fixes and tests, and the strongest tier reviews (rule 16). A fresh agent brings an empty context, so it neither inherits the previous
    agent's blind spots nor re-reads its rationalisations; the stages are adversarial by design, the
@@ -59,7 +63,8 @@ Applies to: any task that fans work out to subagents or runs agents in parallel.
 12. The plan is the orchestrator's to accept, amend or reject. A planner proposes slices; it does
     not authorise them, and a slice that the orchestrator cannot state the purpose of does not get
     launched.
-13. Turn every ask from the owner into a queue item in the same turn it arrives. Never end a turn with
+13. Put questions to the owner through the harness question tool, the recommended option first.
+    Turn every ask from the owner into a queue item in the same turn it arrives. Never end a turn with
     an item that was evaluated but left undone: do it, or say plainly that it is not being done and
     why.
 14. Close each finished or looping shell and agent, and list the survivors with the reason each is
@@ -94,13 +99,12 @@ Then the staged loop, for each bounded slice:
    each finding as closed, open or regressed; a plan is reviewed by the reviewer and amended by the
    plan-fixer agent; the strongest tier runs audits, and the reviewer and re-reviewer agents run in
    the strongest tier. Tester (fresh agent): re-run the gates and prove each fix with a test that
-   fails without it. Repeat 3-4 with new agents until the first review round with no High and no
-   Medium; Lows go to the backlog. Cap the loop at 3 fix rounds, then escalate to the owner.
+   fails without it. Repeat 3-4 with new agents under rule 15.
    Say in the last brief that it is the last round. After it, the orchestrator may verify a tiny
    fix against the reviewer's reproducer instead of running a full review.
 5. Orchestrator: audit independently - re-read the diff, re-run build, race tests, linters and the
    governance gate on the integrated tree, and confirm each claimed fix has a test that fails
-   without it. Treat "tests pass" in a report as a claim to check, not a result.
+   without it.
 6. Orchestrator: integrate. Every git-history operation (cherry-pick, rebase, fold, reset) on main
    or a shared ref happens here; an agent folds only its own unpublished commits on its own branch.
 
