@@ -3,6 +3,7 @@ package trigger
 import (
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -97,6 +98,11 @@ func (facts countingFacts) HasMCP(string) bool {
 func (facts countingFacts) SkillInstalled(string) bool {
 	*facts.calls++
 	return true
+}
+
+func (facts countingFacts) Hooks() hookcfg.Entry {
+	*facts.calls++
+	return hookcfg.Entry{}
 }
 
 func (marks *fakeMarkers) OncePerWindow(key string, span time.Duration) bool {

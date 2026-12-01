@@ -8,8 +8,16 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/shellcmd"
 )
 
+const Briefing = "get_briefing"
+
+func WriteTools() []string {
+	return []string{"add_comment", "create_issue", "link_issues", "update_issue"}
+}
+
 func IsWrite(toolName string) bool {
-	return strings.HasSuffix(toolName, "update_issue") || strings.HasSuffix(toolName, "add_comment")
+	return slices.ContainsFunc(WriteTools(), func(suffix string) bool {
+		return strings.HasSuffix(toolName, suffix)
+	})
 }
 
 func IsCommit(command string) bool {

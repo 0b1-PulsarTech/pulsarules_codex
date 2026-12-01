@@ -3,6 +3,7 @@ package hook
 import (
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
@@ -16,6 +17,8 @@ func (facts skillCountingFacts) HasLanguage(language.ID) bool { return true }
 func (facts skillCountingFacts) MCPName(string) (string, bool) { return "", false }
 
 func (facts skillCountingFacts) HasMCP(string) bool { return false }
+
+func (facts skillCountingFacts) Hooks() hookcfg.Entry { return hookcfg.Entry{} }
 
 func (facts skillCountingFacts) SkillInstalled(id string) bool {
 	facts.lookups[id]++

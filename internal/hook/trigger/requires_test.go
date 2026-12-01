@@ -3,6 +3,7 @@ package trigger
 import (
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -23,6 +24,8 @@ func (facts fakeFacts) MCPName(command string) (string, bool) {
 func (facts fakeFacts) HasMCP(name string) bool { return facts.servers[name] }
 
 func (facts fakeFacts) SkillInstalled(id string) bool { return facts.skills[id] }
+
+func (facts fakeFacts) Hooks() hookcfg.Entry { return hookcfg.Entry{} }
 
 func TestRequires_EnvironmentAndFacts(t *testing.T) {
 	t.Parallel()

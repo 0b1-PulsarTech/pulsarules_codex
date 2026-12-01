@@ -11,7 +11,12 @@ func TestIsWrite(t *testing.T) {
 	}{
 		{"mcp__tracker__update_issue", true},
 		{"mcp__tracker__add_comment", true},
+		{"mcp__tracker__create_issue", true},
+		{"mcp__tracker__link_issues", true},
+		{"mcp__tracker__create_decision", false},
 		{"mcp__tracker__get_briefing", false},
+		{"mcp__tracker__get_issue", false},
+		{"mcp__tracker__search_issues", false},
 		{"mcp__tracker__update_issue_extra", false},
 		{"update_issue", true},
 		{"", false},

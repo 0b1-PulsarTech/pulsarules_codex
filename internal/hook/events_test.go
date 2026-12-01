@@ -70,7 +70,9 @@ func TestEvents_EveryRowDispatches(t *testing.T) {
 func assertRowOutput(t *testing.T, event Event, session *sessionTracker, output []byte) {
 	t.Helper()
 
-	silentModes := map[string]bool{"user-prompt": true, "post-skill": true, "post-tracker": true}
+	silentModes := map[string]bool{
+		"user-prompt": true, "post-skill": true, "post-tracker": true, "pre-ask": true,
+	}
 	switch {
 	case event.Mode == "session-end":
 		if !session.OncePerSession("probe") {
@@ -201,6 +203,21 @@ func trackerSignalCases() []trackerStopCase {
 			{"post-tracker", `"tool_name":"mcp__tracker__add_comment"`},
 			{"stop", stop},
 		}, false},
+		{"create_issue satisfies it", `"tracker":{}`, "", []trackerStep{
+			{"post-edit", edit},
+			{"post-tracker", `"tool_name":"mcp__tracker__create_issue"`},
+			{"stop", stop},
+		}, false},
+		{"link_issues satisfies it", `"tracker":{}`, "", []trackerStep{
+			{"post-edit", edit},
+			{"post-tracker", `"tool_name":"mcp__tracker__link_issues"`},
+			{"stop", stop},
+		}, false},
+		{"create_decision is no tool of the tracker", `"tracker":{}`, "", []trackerStep{
+			{"post-edit", edit},
+			{"post-tracker", `"tool_name":"mcp__tracker__create_decision"`},
+			{"stop", stop},
+		}, true},
 		{"a read-only tracker call does not", `"tracker":{}`, "", []trackerStep{
 			{"post-edit", edit},
 			{"post-tracker", `"tool_name":"mcp__tracker__get_briefing"`},
@@ -370,6 +387,7 @@ func TestEvents_WiringComesFromTheRows(t *testing.T) {
 		},
 		{Host: "UserPromptSubmit", Mode: "user-prompt"},
 		{Host: "Stop", Mode: "stop", Timeout: 90},
+		{Host: "PreToolUse", Mode: "pre-ask", Matcher: "AskUserQuestion", ClaudeOnly: true},
 	}
 
 	got := Events()

@@ -3,6 +3,7 @@ package trigger
 import (
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -92,6 +93,7 @@ type (
 		MCPName(command string) (string, bool)
 		HasMCP(name string) bool
 		SkillInstalled(id string) bool
+		Hooks() hookcfg.Entry
 	}
 
 	Gates interface {
