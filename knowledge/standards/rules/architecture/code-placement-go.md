@@ -58,8 +58,10 @@ Applies to: a single-module Go project (one root `go.mod`). Composes with [[code
    directory (a strict majority of files embedding `ent.Schema`), files excluded by a
    `//go:build ignore` constraint, files whose name starts with `_` or `.`, files of the minority
    package in a directory, and directories Go ignores. Role files (`ports.go`, `errors.go`,
-   `models.go`) count toward the cap; at the cap, split by sub-concept, never by merging unrelated
-   files.
+   `models.go`) count toward the cap. The cap is a ceiling, not a target: split along a real
+   responsibility seam (the deletion test, the role files), and the new packages may sit well
+   below 10. Merging unrelated files, or renaming one into a role file, only to fit the cap is
+   wrong, and a reviewer reports it.
 {{end}}
 
 {{define "examples"}}

@@ -67,7 +67,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 				entry.files,
 				maxFiles,
 			),
-			"split the package by responsibility into smaller packages",
+			"split along a responsibility seam; below the cap is fine; never merge files to fit",
 		))
 	}
 	return findings
