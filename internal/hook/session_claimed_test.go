@@ -1,6 +1,9 @@
 package hook
 
-import "testing"
+import (
+	"testing"
+	"time"
+)
 
 func TestSessionTracker_ClaimedReadsWithoutConsuming(t *testing.T) {
 	testCases := []struct {
@@ -20,6 +23,12 @@ func TestSessionTracker_ClaimedReadsWithoutConsuming(t *testing.T) {
 			func(tracker *sessionTracker) bool { return tracker.OncePerTurn("gate") },
 			func(tracker *sessionTracker) bool { return tracker.TurnClaimed("gate") },
 			func(tracker *sessionTracker) bool { return tracker.TurnClaimed("else") },
+		},
+		{
+			"window",
+			func(tracker *sessionTracker) bool { return tracker.OncePerWindow("gate", time.Hour) },
+			func(tracker *sessionTracker) bool { return tracker.WindowClaimed("gate", time.Hour) },
+			func(tracker *sessionTracker) bool { return tracker.WindowClaimed("else", time.Hour) },
 		},
 		{
 			"emission",

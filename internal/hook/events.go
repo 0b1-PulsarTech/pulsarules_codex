@@ -3,11 +3,14 @@ package hook
 import (
 	"slices"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trackerrows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
 type Event struct {
@@ -41,8 +44,27 @@ func Events() []Event {
 func (disp *Dispatcher) rows() []hookRow {
 	return slices.Concat(
 		disp.sessionRows(), disp.preEditRows(), disp.searchRows(), disp.postEditRows(),
-		disp.toolMarkRows(), disp.turnRows(),
+		disp.toolMarkRows(), disp.turnRows(), disp.trackerRows(),
 	)
+}
+
+func (disp *Dispatcher) trackerSync() hookcfg.TrackerSync {
+	// Events() builds rows on a zero Dispatcher, which has no facts to read.
+	if disp.facts == nil {
+		return hookcfg.TrackerSync{}
+	}
+	return disp.facts.Hooks().TrackerSync
+}
+
+func (disp *Dispatcher) trackerRows() []hookRow {
+	return trackerrows.Rows(trackerrows.Spec[hookPayload]{
+		Server: trackerServer(disp.trackerServer), Sync: disp.trackerSync(), Dir: disp.projectDir,
+		CommonDir: vcs.CommonDir,
+		Prompt:    func(in hookPayload) string { return in.Prompt },
+		Tool:      func(in hookPayload) string { return in.ToolName },
+		Held:      func(in hookPayload) bool { return in.StopHookActive },
+		Texts:     disp.templates,
+	})
 }
 
 func (disp *Dispatcher) sessionRows() []hookRow {
@@ -73,6 +95,10 @@ func (disp *Dispatcher) sessionRows() []hookRow {
 		{
 			ID: "subagent-start", Event: "SubagentStart", Mode: "subagent-start",
 			Produce: subagentContract(disp),
+		},
+		{
+			ID: "subagent-steer", Event: "SubagentStart", Mode: "subagent-start",
+			Produce: disp.subagentSteer,
 		},
 		{ID: "session-end", Event: "SessionEnd", Mode: "session-end", Action: trigger.Cleanup},
 	}
@@ -115,19 +141,6 @@ func (disp *Dispatcher) turnRows() []hookRow {
 			ID: "stop", Event: "Stop", Mode: "stop", Timeout: stopTimeoutSeconds,
 			Requires: trigger.Requires{ProjectDir: true}, Frequency: trigger.OncePerContent,
 			Match: notHeld, Produce: disp.stopEmission,
-		},
-		{
-			ID:      "tracker-stop",
-			Event:   "Stop",
-			Mode:    "stop",
-			Timeout: stopTimeoutSeconds,
-			Requires: trigger.Requires{
-				NotDialect: "codex", MCPName: disp.trackerServer,
-				TurnHas: "edited", TurnLacks: "tracker-updated",
-			},
-			Frequency: trigger.OncePerTurn,
-			Match:     notHeld,
-			Produce:   disp.asset("hooks/tracker-stop.txt"),
 		},
 	}
 }

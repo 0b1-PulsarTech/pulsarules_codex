@@ -1,0 +1,69 @@
+package hook
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
+)
+
+func TestSessionStart_ContractStaysShort(t *testing.T) {
+	t.Parallel()
+
+	const maxBytes, maxLines = 600, 2
+	disp, out, id := trackerFixture{mcp: trackerMCP}.dispatcher(t)
+	_ = disp.Dispatch("session-start", fmt.Appendf(nil, `{"session_id":%q,"source":"startup"}`, id))
+
+	text := extractContext(t, out.String())
+	if !strings.Contains(text, "project-router") {
+		t.Errorf("the contract does not point to project-router:\n%s", text)
+	}
+	if len(text) > maxBytes {
+		t.Errorf("session text = %d bytes, want at most %d:\n%s", len(text), maxBytes, text)
+	}
+	lines := strings.Split(strings.ReplaceAll(text, "\n\n", "\n"), "\n")
+	if len(lines) > maxLines {
+		t.Errorf("session text = %d lines, want at most %d:\n%s", len(lines), maxLines, text)
+	}
+}
+
+func TestSubagentStart_NamesTheSteeredTools(t *testing.T) {
+	t.Parallel()
+
+	const steerLead = "MCP tools in this project: "
+	testCases := []struct {
+		name    string
+		fixture trackerFixture
+		want    string
+	}{
+		{
+			"gopls server present",
+			trackerFixture{mcp: trackerMCP},
+			steerLead + "mcp__nav__go_search, mcp__nav__go_symbol_references",
+		},
+		{"no steered server", trackerFixture{mcp: `{"mcpServers":{"tracker":{}}}`}, ""},
+		{
+			"subagents opted out",
+			trackerFixture{mcp: trackerMCP, hooks: hookcfg.Entry{
+				PreSearch: hookcfg.PreSearch{Subagents: new(false)},
+			}},
+			"",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			disp, out, id := testCase.fixture.dispatcher(t)
+			_ = disp.Dispatch("subagent-start", fmt.Appendf(nil, `{"session_id":%q}`, id))
+
+			text := extractContext(t, out.String())
+			if got := strings.Contains(text, steerLead); got != (testCase.want != "") {
+				t.Fatalf("steer line present = %v, want %v:\n%s", got, testCase.want != "", text)
+			}
+			if testCase.want != "" && !strings.Contains(text, testCase.want) {
+				t.Errorf("output lacks %q:\n%s", testCase.want, text)
+			}
+		})
+	}
+}

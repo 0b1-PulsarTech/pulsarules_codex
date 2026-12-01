@@ -19,6 +19,7 @@ type hookPayload struct {
 	AgentType      string `json:"agent_type"`
 	StopHookActive bool   `json:"stop_hook_active"`
 	Source         string `json:"source"`
+	Prompt         string `json:"prompt"`
 	ToolInput      struct {
 		FilePath string `json:"file_path"`
 		Pattern  string `json:"pattern"`

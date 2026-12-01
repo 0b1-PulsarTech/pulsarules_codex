@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestSessionID(t *testing.T) {
@@ -75,6 +76,7 @@ func TestCleanupRemovesMarkers(t *testing.T) {
 
 	_ = tr.OncePerSession("PreToolUse")
 	_ = tr.FirstEmission("Stop", "x")
+	_ = tr.OncePerWindow("sync", time.Hour)
 
 	preEditMarker := filepath.Join(os.TempDir(), "skill-route-PreToolUse.cleanup-test")
 	if _, err := os.Stat(preEditMarker); err != nil {
@@ -86,6 +88,7 @@ func TestCleanupRemovesMarkers(t *testing.T) {
 	for _, marker := range []string{
 		"skill-route-PreToolUse.cleanup-test",
 		"skill-hook-Stop.cleanup-test",
+		"skill-window-sync.cleanup-test",
 	} {
 		path := filepath.Join(os.TempDir(), marker)
 		if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {

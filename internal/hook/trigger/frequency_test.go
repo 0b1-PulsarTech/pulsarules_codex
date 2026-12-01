@@ -3,6 +3,7 @@ package trigger
 import (
 	"slices"
 	"testing"
+	"time"
 )
 
 func claimAll(frequency Frequency, calls []fakePayload) []bool {
@@ -126,5 +127,29 @@ func TestFrequency_ClaimByAgentAndFile(t *testing.T) {
 				t.Errorf("claims = %v, want %v", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestFrequency_ClaimWindow(t *testing.T) {
+	t.Parallel()
+
+	row := Row[fakePayload]{ID: "w", Frequency: OncePerWindow, Window: time.Minute}
+	marks := newFakeMarkers()
+	claim := claimer[fakePayload]{markers: marks}
+
+	if claim.taken(row, fakePayload{}) {
+		t.Fatal("taken before any claim")
+	}
+	if !claim.claim(row, fakePayload{}, "") {
+		t.Fatal("first claim lost")
+	}
+	if !claim.taken(row, fakePayload{}) {
+		t.Error("not taken inside the window")
+	}
+	if claim.claim(row, fakePayload{}, "") {
+		t.Error("second claim won inside the window")
+	}
+	if marks.spans["w"] != time.Minute {
+		t.Errorf("span passed = %v, want %v", marks.spans["w"], time.Minute)
 	}
 }

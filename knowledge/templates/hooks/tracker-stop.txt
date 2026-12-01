@@ -1,1 +1,1 @@
-You edited or committed this turn but recorded nothing in the tracker. Before ending, record the claim and its evidence with update_issue, or a decision with add_comment (kind=decision).
+You edited or committed this turn but recorded nothing in the tracker. On the issues touched, record status and blocker links (update_issue, link_issues, add_comment) and owner decisions as kind=decision.

@@ -1,6 +1,11 @@
 package trigger
 
-import "github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+import (
+	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+)
 
 type Frequency uint8
 
@@ -9,6 +14,7 @@ const (
 	OncePerSession
 	OncePerAgent
 	OncePerTurn
+	OncePerWindow
 	OncePerFile
 	OncePerContent
 )
@@ -62,6 +68,7 @@ type Row[Input Payload] struct {
 	Frequency Frequency
 	Action    Action
 	Timeout   int
+	Window    time.Duration
 	Tracker   bool
 	Mark      Marker
 	Match     func(Input) bool
@@ -86,10 +93,13 @@ type (
 		MCPName(command string) (string, bool)
 		HasMCP(name string) bool
 		SkillInstalled(id string) bool
+		Hooks() hookcfg.Entry
 	}
 
 	Gates interface {
 		OncePerSession(key string) bool
+		OncePerWindow(key string, span time.Duration) bool
+		WindowClaimed(key string, span time.Duration) bool
 		OncePerTurn(key string) bool
 		FirstEmission(key, content string) bool
 		SessionClaimed(key string) bool

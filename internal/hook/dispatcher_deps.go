@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/throwsite"
@@ -166,6 +167,8 @@ func (set factSet) HasLanguage(id language.ID) bool { return set.resolver().HasL
 func (set factSet) MCPName(command string) (string, bool) {
 	return set.resolver().MCP().ForCommand(command)
 }
+
+func (set factSet) Hooks() hookcfg.Entry { return set.resolver().Hooks() }
 
 func (set factSet) HasMCP(name string) bool { return set.resolver().MCP().Has(name) }
 

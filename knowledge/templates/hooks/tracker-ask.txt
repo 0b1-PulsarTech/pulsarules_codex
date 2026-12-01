@@ -1,0 +1,1 @@
+Before asking the owner, search the tracker for decisions (kind=decision) and similar issues that already answer it.
