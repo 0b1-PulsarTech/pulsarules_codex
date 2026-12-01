@@ -395,3 +395,33 @@ func TestGovernanceConfig_applyPreset(t *testing.T) {
 		})
 	}
 }
+
+func TestPresetParam(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		preset   string
+		analyzer string
+		param    string
+		want     any
+		wantOK   bool
+	}{
+		{"strict value", PresetStrict, "complexity", "max_params", 4, true},
+		{"unknown param", PresetStrict, "complexity", "nope", nil, false},
+		{"unknown analyzer", PresetStrict, "nope", "max_params", nil, false},
+		{"preset without analyzers", PresetRecommended, "complexity", "max_params", nil, false},
+		{"unknown preset", "acme", "complexity", "max_params", nil, false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got, ok := PresetParam(
+				testCase.preset, testCase.analyzer, testCase.param,
+			)
+			if ok != testCase.wantOK || got != testCase.want {
+				t.Fatalf("got (%v, %v), want (%v, %v)", got, ok, testCase.want, testCase.wantOK)
+			}
+		})
+	}
+}
