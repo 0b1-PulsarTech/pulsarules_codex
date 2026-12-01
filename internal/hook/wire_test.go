@@ -325,27 +325,6 @@ func TestDispatch_CodexFanOutKeepsEveryFilesError(t *testing.T) {
 	}
 }
 
-func TestDispatch_CodexPreSearchBash(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	skills := t.TempDir()
-	installSkillFixture(t, skills, "gopls-navigation")
-	if err := os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module x\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	disp, out := dispatchCapture(Deps{ProjectDir: dir, SkillsDir: skills, Dialect: dialect.Codex})
-	payload := `{"session_id":"` + uniqueSessionID(
-		t,
-	) + `","tool_name":"Bash","tool_input":{"command":"grep -r foo ."}}`
-
-	_ = disp.Dispatch("pre-search", []byte(payload))
-
-	if !strings.Contains(extractContext(t, out.String()), "pre-search gopls reminder") {
-		t.Errorf("pre-search did not fire: %q", out.String())
-	}
-}
-
 func TestDispatch_CodexStopShape(t *testing.T) {
 	t.Parallel()
 

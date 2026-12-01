@@ -18,7 +18,11 @@ func rowProject(t *testing.T) (dir, skillsDir string) {
 
 	dir, skillsDir = t.TempDir(), t.TempDir()
 	gitInit(t, dir)
-	for name, body := range map[string]string{"go.mod": "module x\n", "dirty.go": "package x\n"} {
+	files := map[string]string{
+		"go.mod": "module x\n", "dirty.go": "package x\n",
+		".mcp.json": `{"mcpServers":{"nav":{"command":"gopls"}}}`,
+	}
+	for name, body := range files {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
 			t.Fatalf("write %s: %v", name, err)
 		}
@@ -49,7 +53,7 @@ func TestEvents_EveryRowDispatches(t *testing.T) {
 			session.OncePerSession("probe")
 			payload := fmt.Appendf(nil,
 				`{"session_id":%q,"tool_name":"Bash","tool_input":`+
-					`{"file_path":"dirty.go","command":"grep -r x ."}}`, id)
+					`{"file_path":"dirty.go","command":"rg NewServer -t go"}}`, id)
 
 			if err := disp.Dispatch(event.Mode, payload); err != nil {
 				t.Fatalf("Dispatch(%q): %v", event.Mode, err)

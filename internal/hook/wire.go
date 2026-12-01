@@ -6,6 +6,9 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/applypatch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/searchintent"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 )
 
 type hookPayload struct {
@@ -90,4 +93,52 @@ func (disp *Dispatcher) flushOutput() {
 		return
 	}
 	_, _ = disp.out.Write(line)
+}
+
+func (in hookPayload) searchRequest() searchintent.Request {
+	return searchintent.Request{
+		Tool:    in.ToolName,
+		Pattern: in.ToolInput.Pattern,
+		Glob:    in.ToolInput.Glob,
+		Path:    in.ToolInput.Path,
+		Type:    in.ToolInput.Type,
+		Command: in.ToolInput.Command,
+		CWD:     in.CWD,
+	}
+}
+
+func (disp *Dispatcher) steersDeny(in hookPayload) bool {
+	dec, ok := disp.steer.Decide(in.searchRequest(), in.AgentID)
+	return ok && dec.Deny
+}
+
+func (disp *Dispatcher) steersNudge(lang string) func(hookPayload) bool {
+	return func(in hookPayload) bool {
+		dec, ok := disp.steer.Decide(in.searchRequest(), in.AgentID)
+		return ok && !dec.Deny && dec.Row.Lang.ID == lang
+	}
+}
+
+func (disp *Dispatcher) steerKey(in hookPayload) string {
+	dec, _ := disp.steer.Decide(in.searchRequest(), in.AgentID)
+	return in.AgentID + "\n" + dec.Fingerprint
+}
+
+func (disp *Dispatcher) denyText(in hookPayload) (trigger.Emission, error) {
+	return disp.steerText(in, (*steer.Steerer).Deny)
+}
+
+func (disp *Dispatcher) nudgeText(in hookPayload) (trigger.Emission, error) {
+	return disp.steerText(in, (*steer.Steerer).Nudge)
+}
+
+func (disp *Dispatcher) steerText(
+	in hookPayload, render func(*steer.Steerer, steer.Decision) (string, error),
+) (trigger.Emission, error) {
+	dec, ok := disp.steer.Decide(in.searchRequest(), in.AgentID)
+	if !ok {
+		return trigger.Emission{}, nil
+	}
+	text, err := render(disp.steer, dec)
+	return trigger.Emission{Text: text}, err
 }

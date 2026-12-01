@@ -74,19 +74,20 @@ func TestRun_GovernanceReportsFindings(t *testing.T) {
 func TestParse_HookReceivesTheEnvironment(t *testing.T) {
 	t.Setenv("TMPDIR", t.TempDir())
 
-	project, skills := t.TempDir(), t.TempDir()
+	project, servers := t.TempDir(), t.TempDir()
 	writeFile(t, filepath.Join(project, "go.mod"), "module x\n")
-	writeFile(t, filepath.Join(skills, "gopls-navigation", "SKILL.md"), "x")
-	payload := `{"session_id":"s","tool_name":"Grep","tool_input":{"pattern":"a.go"}}`
+	mcpConfig := filepath.Join(servers, "mcp.json")
+	writeFile(t, mcpConfig, `{"mcpServers":{"nav":{"command":"gopls","args":["mcp"]}}}`)
+	payload := `{"session_id":"s","tool_name":"Grep","tool_input":{"pattern":"NewServer","type":"go"}}`
 
 	testCases := []struct {
 		name string
 		env  flags.Environment
 		want bool
 	}{
-		{"both given", flags.Environment{ProjectDir: project, SkillsDir: skills}, true},
-		{"no skills dir", flags.Environment{ProjectDir: project}, false},
-		{"no project dir", flags.Environment{SkillsDir: skills}, false},
+		{"both given", flags.Environment{ProjectDir: project, MCPConfig: mcpConfig}, true},
+		{"no MCP config", flags.Environment{ProjectDir: project}, false},
+		{"no project dir", flags.Environment{MCPConfig: mcpConfig}, false},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

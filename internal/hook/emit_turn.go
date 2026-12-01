@@ -2,7 +2,6 @@ package hook
 
 import (
 	"fmt"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -11,28 +10,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
-
-func searchTargetsGo(in hookPayload) bool {
-	for _, field := range []string{in.ToolInput.Pattern, in.ToolInput.Glob, in.ToolInput.Path} {
-		if strings.Contains(strings.ToLower(field), ".go") {
-			return true
-		}
-	}
-	// Codex reports its shell tool as Bash too, so this is the only name to match.
-	if in.ToolName != "Bash" {
-		return false
-	}
-	fields := strings.Fields(in.ToolInput.Command)
-	if len(fields) == 0 {
-		return false
-	}
-	switch filepath.Base(fields[0]) {
-	case "grep", "rg", "ag", "find":
-		return true
-	default:
-		return false
-	}
-}
 
 func (disp *Dispatcher) stopEmission(hookPayload) (trigger.Emission, error) {
 	entered := time.Now()

@@ -167,25 +167,25 @@ func TestCommand_Run_OtherModesDoNotNeedTheCatalog(t *testing.T) {
 func TestCommand_Run_PassesTheCallersEnvironmentToTheDispatcher(t *testing.T) {
 	t.Setenv("TMPDIR", t.TempDir())
 
-	project, skills := t.TempDir(), t.TempDir()
+	project, servers := t.TempDir(), t.TempDir()
 	writeHookFile(t, project, "go.mod", "module x\n")
-	if err := os.MkdirAll(
-		filepath.Join(skills, "gopls-navigation"),
-		disk.ModeDirPrivate,
-	); err != nil {
-		t.Fatalf("mkdir skill: %v", err)
-	}
-	writeHookFile(t, skills, "gopls-navigation/SKILL.md", "x")
-	payload := `{"session_id":"SID","tool_name":"Grep","tool_input":{"pattern":"a.go"}}`
+	writeHookFile(
+		t,
+		servers,
+		"mcp.json",
+		`{"mcpServers":{"nav":{"command":"gopls","args":["mcp"]}}}`,
+	)
+	mcpConfig := filepath.Join(servers, "mcp.json")
+	payload := `{"session_id":"SID","tool_name":"Grep","tool_input":{"pattern":"NewServer","type":"go"}}`
 
 	testCases := []struct {
 		name string
 		env  flags.Environment
 		want bool
 	}{
-		{"both given", flags.Environment{ProjectDir: project, SkillsDir: skills}, true},
-		{"no skills dir", flags.Environment{ProjectDir: project}, false},
-		{"no project dir", flags.Environment{SkillsDir: skills}, false},
+		{"both given", flags.Environment{ProjectDir: project, MCPConfig: mcpConfig}, true},
+		{"no MCP config", flags.Environment{ProjectDir: project}, false},
+		{"no project dir", flags.Environment{MCPConfig: mcpConfig}, false},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

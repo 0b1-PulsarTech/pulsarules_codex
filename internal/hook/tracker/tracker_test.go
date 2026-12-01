@@ -55,6 +55,8 @@ func TestIsCommit(t *testing.T) {
 		{"after or", "false || git commit", true},
 		{"option then other subcommand", "git -C dir status", false},
 		{"option with no subcommand", "git -C", false},
+		{"apostrophe in a heredoc body", "cat <<EOF\nit's done\nEOF\ngit commit -m x", true},
+		{"commit text only inside a heredoc", "cat <<EOF\ngit commit -m x\nEOF", false},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

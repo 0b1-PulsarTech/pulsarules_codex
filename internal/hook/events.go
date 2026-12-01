@@ -3,9 +3,10 @@ package hook
 import (
 	"slices"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 )
 
@@ -131,22 +132,36 @@ func (disp *Dispatcher) turnRows() []hookRow {
 	}
 }
 
+func newSteerer(deps Deps, facts factSet) *steer.Steerer {
+	return steer.New(steer.Deps{
+		Env:       steer.Facts{Root: deps.ProjectDir, Resolver: facts.resolver},
+		Codex:     deps.Dialect == dialect.Codex,
+		Templates: deps.Templates,
+	})
+}
+
 func (disp *Dispatcher) searchRows() []hookRow {
-	return []hookRow{
-		{
-			ID: "pre-search-go", Event: "PreToolUse", Mode: "pre-search",
-			Tools: trigger.Tools{Claude: "Grep|Glob|Bash", Codex: "Bash"},
-			Requires: trigger.Requires{
-				ProjectDir: true, Language: language.Go, Skill: "gopls-navigation",
-			},
-			Frequency: trigger.OncePerSession, Match: searchTargetsGo,
-			Produce: disp.asset("hooks/pre-search.txt"),
-		},
-		{
-			ID: "commit-seen", Event: "PreToolUse", Mode: "pre-search",
-			Tools:  trigger.Tools{Claude: "Bash", Codex: "Bash"},
-			Action: trigger.Mark, Mark: trigger.Marker{Name: "edited"},
-			Match: func(in hookPayload) bool { return tracker.IsCommit(in.ToolInput.Command) },
-		},
+	const event = "PreToolUse"
+	tools := trigger.Tools{Claude: "Grep|Glob|Bash", Codex: "Bash"}
+	rows := []hookRow{{
+		ID: "pre-search-deny", Event: event, Mode: "pre-search", Tools: tools,
+		Requires:  trigger.Requires{ProjectDir: true},
+		Frequency: trigger.OncePerContent, Action: trigger.Deny,
+		Match: disp.steersDeny, Key: disp.steerKey, Produce: disp.denyText,
+	}}
+	// One nudge row per language gives each its own once-only marker.
+	for _, steered := range steer.Table() {
+		rows = append(rows, hookRow{
+			ID: "pre-search-nudge-" + steered.Lang.ID, Event: event, Mode: "pre-search",
+			Tools: tools, Requires: trigger.Requires{ProjectDir: true},
+			Frequency: trigger.FromConfig(disp.steer.Frequency()),
+			Match:     disp.steersNudge(steered.Lang.ID), Produce: disp.nudgeText,
+		})
 	}
+	return append(rows, hookRow{
+		ID: "commit-seen", Event: event, Mode: "pre-search",
+		Tools:  trigger.Tools{Claude: "Bash", Codex: "Bash"},
+		Action: trigger.Mark, Mark: trigger.Marker{Name: "edited"},
+		Match: func(in hookPayload) bool { return tracker.IsCommit(in.ToolInput.Command) },
+	})
 }

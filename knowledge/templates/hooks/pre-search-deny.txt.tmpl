@@ -1,0 +1,1 @@
+Blocked: this looks like a {{.Label}} symbol search. Use the {{.Command}} MCP instead: {{range $at, $tool := .Tools}}{{if $at}}, {{end}}`mcp__{{$.Server}}__{{$tool.Name}}` {{$tool.Use}}{{end}}.{{if .Load}} If those tools are not loaded yet, run ToolSearch `select:{{.Select}}` first.{{end}}{{if .Note}} {{.Note}}{{end}} Repeat this exact search to run it anyway.
