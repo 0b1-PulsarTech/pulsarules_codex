@@ -9,6 +9,24 @@ import (
 )
 
 func (entry Entry) Check(root *strictyaml.Field, problems *strictyaml.Problems) {
+	entry.checkPreSearch(root, problems)
+	entry.TrackerSync.check(root.Key("hooks").Key("tracker-sync"), problems)
+}
+
+func (sync TrackerSync) check(field *strictyaml.Field, problems *strictyaml.Problems) {
+	const maxMinutes = 24 * 60
+	checkChoice(problems, field.Key("mode"), "mode", sync.Mode, SyncModes())
+	if minutes := sync.IntervalMinutes; minutes != nil && (*minutes < 1 || *minutes > maxMinutes) {
+		problems.Report(field.Key("interval_minutes"), "%d is out of range (want 1..%d)",
+			*minutes, maxMinutes)
+	}
+	if sync.Project != "" && !ValidProject(sync.Project) {
+		problems.Report(field.Key("project"), "%q is not a valid project key",
+			strictyaml.ClipValue(sync.Project))
+	}
+}
+
+func (entry Entry) checkPreSearch(root *strictyaml.Field, problems *strictyaml.Problems) {
 	search := root.Key("hooks").Key("pre-search")
 	pre := entry.PreSearch
 	checkChoice(problems, search.Key("mode"), "mode", pre.Mode, Modes())

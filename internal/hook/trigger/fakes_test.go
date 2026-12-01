@@ -1,6 +1,10 @@
 package trigger
 
-import "github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+import (
+	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+)
 
 type fakePayload struct {
 	tool  string
@@ -16,6 +20,7 @@ type fakeMarkers struct {
 	content  map[string]string
 	session  map[string]bool
 	turn     map[string]bool
+	spans    map[string]time.Duration
 	cleanups int
 	resets   int
 }
@@ -24,6 +29,7 @@ func newFakeMarkers() *fakeMarkers {
 	return &fakeMarkers{
 		once: map[string]bool{}, content: map[string]string{},
 		session: map[string]bool{}, turn: map[string]bool{},
+		spans: map[string]time.Duration{},
 	}
 }
 
@@ -91,4 +97,13 @@ func (facts countingFacts) HasMCP(string) bool {
 func (facts countingFacts) SkillInstalled(string) bool {
 	*facts.calls++
 	return true
+}
+
+func (marks *fakeMarkers) OncePerWindow(key string, span time.Duration) bool {
+	marks.spans[key] = span
+	return marks.claimOnce("window", key)
+}
+
+func (marks *fakeMarkers) WindowClaimed(key string, _ time.Duration) bool {
+	return marks.once["window:"+key]
 }

@@ -28,7 +28,8 @@ func defaultModes() map[language.ID]Mode {
 }
 
 type Entry struct {
-	PreSearch PreSearch `yaml:"pre-search"`
+	PreSearch   PreSearch   `yaml:"pre-search"`
+	TrackerSync TrackerSync `yaml:"tracker-sync"`
 }
 
 type PreSearch struct {
@@ -84,10 +85,13 @@ func (entry Entry) Overlaid(private Entry) Entry {
 	for lang, chosen := range over.Languages {
 		langs[lang] = LanguageChoice{Mode: cmp.Or(chosen.Mode, langs[lang].Mode)}
 	}
-	return Entry{PreSearch: PreSearch{
-		Mode:      cmp.Or(over.Mode, base.Mode),
-		Frequency: cmp.Or(over.Frequency, base.Frequency),
-		Subagents: cmp.Or(over.Subagents, base.Subagents),
-		Languages: langs,
-	}}
+	return Entry{
+		PreSearch: PreSearch{
+			Mode:      cmp.Or(over.Mode, base.Mode),
+			Frequency: cmp.Or(over.Frequency, base.Frequency),
+			Subagents: cmp.Or(over.Subagents, base.Subagents),
+			Languages: langs,
+		},
+		TrackerSync: entry.TrackerSync.overlaid(private.TrackerSync),
+	}
 }

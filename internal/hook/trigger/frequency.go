@@ -19,6 +19,8 @@ func (cl claimer[Input]) claim(row Row[Input], in Input, content string) bool {
 		return cl.markers.OncePerSession(key + "-agent-" + agentKey(in.Agent()))
 	case OncePerTurn:
 		return cl.markers.OncePerTurn(key)
+	case OncePerWindow:
+		return cl.markers.OncePerWindow(key, row.Window)
 	case OncePerFile:
 		file := row.Key(in)
 		return cl.markers.FirstEmission(key+"-"+digest(file, hashChars), file)
@@ -42,6 +44,8 @@ func (cl claimer[Input]) taken(row Row[Input], in Input) bool {
 		return cl.markers.SessionClaimed(key + "-agent-" + agentKey(in.Agent()))
 	case OncePerTurn:
 		return cl.markers.TurnClaimed(key)
+	case OncePerWindow:
+		return cl.markers.WindowClaimed(key, row.Window)
 	case OncePerFile:
 		file := row.Key(in)
 		return cl.markers.EmissionSeen(key+"-"+digest(file, hashChars), file)

@@ -17,6 +17,7 @@ func TestEngine_ClaimedGateSkipsTheFactChecks(t *testing.T) {
 		{"once per agent", OncePerAgent},
 		{"once per turn", OncePerTurn},
 		{"once per file", OncePerFile},
+		{"once per window", OncePerWindow},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

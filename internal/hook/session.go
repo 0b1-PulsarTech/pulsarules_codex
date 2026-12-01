@@ -9,8 +9,10 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/marker"
 )
 
 const maxSessionIDBytes = 128
@@ -20,6 +22,7 @@ const markerSeparator = "."
 const (
 	sessionMarkerPrefix = "skill-session-"
 	turnMarkerPrefix    = "skill-turn-"
+	windowMarkerPrefix  = "skill-window-"
 )
 
 type sessionTracker struct {
@@ -60,7 +63,7 @@ func (tracker *sessionTracker) SessionID() string { return tracker.sessionID }
 
 func (tracker *sessionTracker) Cleanup() {
 	tracker.removeMarkers(
-		"skill-route-", "skill-hook-", sessionMarkerPrefix, turnMarkerPrefix,
+		"skill-route-", "skill-hook-", sessionMarkerPrefix, turnMarkerPrefix, windowMarkerPrefix,
 	)
 }
 
@@ -114,11 +117,25 @@ func (tracker *sessionTracker) has(prefix string) bool {
 }
 
 func (tracker *sessionTracker) OncePerSession(event string) bool {
-	return claim(tracker.markerPath("skill-route-" + event))
+	return marker.Once(tracker.markerPath("skill-route-" + event))
+}
+
+func (tracker *sessionTracker) OncePerWindow(key string, span time.Duration) bool {
+	return marker.Claim(
+		tracker.markerPath(
+			windowMarkerPrefix+key,
+		),
+		tracker.markerPath(windowMarkerPrefix+key+"-lock"),
+		span,
+	)
+}
+
+func (tracker *sessionTracker) WindowClaimed(key string, span time.Duration) bool {
+	return marker.Fresh(tracker.markerPath(windowMarkerPrefix+key), span)
 }
 
 func (tracker *sessionTracker) FirstEmission(event, content string) bool {
-	marker := tracker.markerPath("skill-hook-" + event)
+	slot := tracker.markerPath("skill-hook-" + event)
 	hash := fingerprint([]byte(content))
 	staged, err := os.CreateTemp(os.TempDir(), "skill-stage-")
 	if err != nil {
@@ -131,33 +148,21 @@ func (tracker *sessionTracker) FirstEmission(event, content string) bool {
 		return true
 	}
 	// Link fails if the marker exists, so of two racing identical emissions only one wins.
-	linkErr := os.Link(staged.Name(), marker)
+	linkErr := os.Link(staged.Name(), slot)
 	if linkErr == nil {
 		return true
 	}
 	//nolint:gosec // marker is a deterministic temp path under our control
-	if prev, readErr := os.ReadFile(marker); errors.Is(linkErr, fs.ErrExist) && readErr == nil &&
+	if prev, readErr := os.ReadFile(slot); errors.Is(linkErr, fs.ErrExist) && readErr == nil &&
 		string(prev) == hash {
 		return false
 	}
-	_ = os.Rename(staged.Name(), marker)
-	return true
-}
-
-func claim(marker string) bool {
-	//nolint:gosec // the id is a plain token or a hash, see newSessionTracker.
-	file, err := os.OpenFile(marker, os.O_CREATE|os.O_EXCL|os.O_WRONLY, disk.ModeFilePrivate)
-	if errors.Is(err, fs.ErrExist) {
-		return false
-	}
-	if err == nil {
-		_ = file.Close()
-	}
+	_ = os.Rename(staged.Name(), slot)
 	return true
 }
 
 func (tracker *sessionTracker) OncePerTurn(name string) bool {
-	return claim(tracker.markerPath(turnMarkerPrefix + name))
+	return marker.Once(tracker.markerPath(turnMarkerPrefix + name))
 }
 
 func (tracker *sessionTracker) SessionClaimed(key string) bool {
