@@ -34,6 +34,7 @@ type Request struct {
 	Files     FileSet
 	CommitMsg string
 	Range     string
+	Lines     *vcs.ChangedLines
 }
 
 type Session struct {
@@ -92,7 +93,7 @@ func (sess *Session) Analyze(req Request) findings.Report {
 	pipe := newPipeline(
 		sess.cfgAnalysis, registry.Analyzers(deps, maxGateFor(req.Scope)), sess.transforms(),
 	)
-	reported := pipe.run(ctx, slices.Clone(sess.seed))
+	reported := onlyChanged(pipe.run(ctx, slices.Clone(sess.seed)), req.Lines)
 
 	if sess.cfgAnalysis.IncludeGenerated {
 		return findings.Report{Findings: reported}

@@ -33,6 +33,7 @@ type Command struct {
 	allFiles         bool
 	includeGenerated bool
 	full             bool
+	changedLines     bool
 	maxLocations     int
 	env              flags.Environment
 }
@@ -96,8 +97,12 @@ func (cmd *Command) Run(
 		return err
 	}
 
+	req, err := cmd.withLines(cmd.request(scope), run.repo)
+	if err != nil {
+		return err
+	}
 	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg)
-	return reportGovernance(os.Stderr, sess.Analyze(cmd.request(scope)), cmd.layout())
+	return reportGovernance(os.Stderr, sess.Analyze(req), cmd.layout())
 }
 
 func (cmd *Command) request(scope governance.Scope) governance.Request {

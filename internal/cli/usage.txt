@@ -192,7 +192,8 @@ package clause, because that line is correct Go, not a defect to report).
 
 The governance report groups findings by analyzer: the rule sentence and the hint print once
 per group, followed by at most --max-locations (default 5) locations and "... and N more".
---full lists every finding with its rule.
+--full lists every finding with its rule. --changed-lines keeps only findings on lines changed
+against HEAD; findings without a line, or in files the diff does not name, stay.
 
 facts prints what the project resolver reads, writing nothing: the languages with their
 origin (detected, config or flag) and module roots, the MCP servers configured in the

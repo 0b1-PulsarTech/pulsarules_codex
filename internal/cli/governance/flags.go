@@ -52,6 +52,12 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		false,
 		"list every finding with its rule instead of the grouped summary",
 	)
+	fs.BoolVar(
+		&cmd.changedLines,
+		"changed-lines",
+		false,
+		"keep only findings on lines changed against HEAD (file-level findings stay)",
+	)
 	fs.IntVar(
 		&cmd.maxLocations,
 		"max-locations",
