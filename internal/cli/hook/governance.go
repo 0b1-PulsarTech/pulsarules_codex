@@ -46,18 +46,26 @@ func (gov governor) changes(
 	}
 	// The empty commit message is deliberate: only the git commit-msg hook validates one.
 	cfg, configFindings := gov.loader().ForRoot(repo.Root())
+	lines, err := repo.ChangedLines()
+	if err != nil {
+		return "\n" + governanceHeader + "\n  read changed lines: " + printable.Line(
+			err.Error(),
+		) + "\n", 1
+	}
 	sess := governance.NewSession(repo, gov.index, catalog, cfg)
 	result := sess.Analyze(governance.Request{
 		Scope:  governance.ScopeChanged,
 		Status: &status,
 		Files:  governance.FileSetChanged,
+		Lines:  &lines,
 	})
 	result.Findings = slices.Concat(configFindings, result.Findings)
 	return governanceBlock(result)
 }
 
 func governanceBlock(report findings.Report) (block string, count int) {
-	text := report.Text(findings.Hook(), governanceHeader)
+	const hookLocations = 5
+	text := report.Text(findings.HookCompact(hookLocations), governanceHeader)
 	if text == "" {
 		return "", 0
 	}

@@ -225,3 +225,25 @@ func TestWindowsClampToTheCeiling(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateEmoji_SoftRepeatSuggestionsStayOutsideTheWindow(t *testing.T) {
+	t.Parallel()
+
+	msg := commitmsg.Parse(":tea: test: Cover the decoder")
+	firstPass := checkFor(t, msg, nil).suggestionText()
+	picks := strings.Fields(strings.NewReplacer(":", " ", "try one of", "").Replace(firstPass))
+	if len(picks) < 3 {
+		t.Fatalf("need at least 3 first-pass suggestions, got %q", firstPass)
+	}
+	history := subjects(append([]string{"tea"}, picks...)...)
+
+	findings := checkFor(t, msg, history).validate()
+	if len(findings) != 1 || findings[0].AnalyzerID != "commit-emoji-soft-repeat" {
+		t.Fatalf("expected one soft repeat finding, got %+v", findings)
+	}
+	for _, pick := range picks {
+		if strings.Contains(findings[0].Suggestion, ":"+pick+":") {
+			t.Fatalf("suggestion %q offers :%s: from the soft window", findings[0].Suggestion, pick)
+		}
+	}
+}

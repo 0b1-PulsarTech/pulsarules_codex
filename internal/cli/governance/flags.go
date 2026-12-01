@@ -5,6 +5,8 @@ import (
 )
 
 func (cmd *Command) Bind(fs *flag.FlagSet) {
+	const defaultMaxLocations = 5
+
 	fs.StringVar(&cmd.project, "project", "", "project `DIR` to analyze")
 	fs.StringVar(
 		&cmd.preset,
@@ -43,5 +45,23 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		"include-generated",
 		false,
 		"report findings in generated files too (suppressed by default)",
+	)
+	fs.BoolVar(
+		&cmd.full,
+		"full",
+		false,
+		"list every finding with its rule instead of the grouped summary",
+	)
+	fs.BoolVar(
+		&cmd.changedLines,
+		"changed-lines",
+		false,
+		"keep only findings on lines changed against HEAD (file-level findings stay)",
+	)
+	fs.IntVar(
+		&cmd.maxLocations,
+		"max-locations",
+		defaultMaxLocations,
+		"locations `N` listed per analyzer in the grouped summary",
 	)
 }

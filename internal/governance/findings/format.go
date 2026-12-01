@@ -14,6 +14,7 @@ type Layout struct {
 	arrow    string
 	upper    bool
 	withRule bool
+	perGroup int
 }
 
 func CLI() Layout {
@@ -33,6 +34,10 @@ func (report Report) Text(form Layout, header string) string {
 	if header != "" {
 		out.WriteString(header)
 		out.WriteByte('\n')
+	}
+	if form.perGroup > 0 {
+		writeGroups(&out, report.Findings, form)
+		return out.String()
 	}
 	for _, hit := range report.Findings {
 		writeFinding(&out, hit, form)

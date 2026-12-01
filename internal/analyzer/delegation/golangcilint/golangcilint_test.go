@@ -253,7 +253,7 @@ func TestParseOutput_Raw(t *testing.T) {
   "FromLinter": "errcheck", "Text": "unchecked error", "Severity": "warning",
   "Pos": {"Filename": "foo.go", "Line": 42}
 }]}`
-	findings := NewAnalyzer("").parseOutput(process.Result{Stdout: out}, nil)
+	findings := NewAnalyzer("").parseOutput(process.Result{Stdout: out}, nil, lintRoots{})
 	if len(findings) != 1 {
 		t.Fatalf("expected 1 finding, got %d", len(findings))
 	}
@@ -265,30 +265,5 @@ func TestParseOutput_Raw(t *testing.T) {
 	}
 	if findings[0].Line != 42 {
 		t.Errorf("Line = %d", findings[0].Line)
-	}
-}
-
-func TestEscapesProject_StaleCacheEntries(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name string
-		path string
-		want bool
-	}{
-		{"inside the project", "internal/analyzer/arch/imports.go", false},
-		{"dot-slash prefixed", "./internal/foo.go", false},
-		{"climbs out once", "../other/foo.go", true},
-		{"climbs out many times", "../../../../tmp/wt-final/internal/foo.go", true},
-		{"climbs out then back in", "../project/internal/foo.go", true},
-		{"normalises to inside", "internal/../internal/foo.go", false},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			if got := escapesProject(testCase.path); got != testCase.want {
-				t.Errorf("escapesProject(%q) = %v, want %v", testCase.path, got, testCase.want)
-			}
-		})
 	}
 }

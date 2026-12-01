@@ -56,7 +56,7 @@ func TestReportGovernance(t *testing.T) {
 			t.Parallel()
 
 			var out strings.Builder
-			err := reportGovernance(&out, testCase.report)
+			err := reportGovernance(&out, testCase.report, findings.CLI())
 			if !errors.Is(err, testCase.wantErr) || out.String() != testCase.want {
 				t.Fatalf("reportGovernance() = %q, %v, want %q, %v",
 					out.String(), err, testCase.want, testCase.wantErr)
@@ -75,12 +75,53 @@ func TestReportGovernance_SuppressionPhrase(t *testing.T) {
 		Suppressed: 7,
 	}
 	var out strings.Builder
-	if err := reportGovernance(&out, report); err != nil {
+	if err := reportGovernance(&out, report, findings.CLI()); err != nil {
 		t.Fatalf("reportGovernance: %v", err)
 	}
 
 	const phrase = "7 suppressed in generated files"
 	if !strings.HasSuffix(out.String(), ", "+phrase+"\n") {
 		t.Fatalf("cli %q must end with the phrase %q", out.String(), phrase)
+	}
+}
+
+func TestCommand_Layout(t *testing.T) {
+	t.Parallel()
+
+	hits := make([]finding.Finding, 0, 3)
+	for _, line := range []int{1, 2, 3} {
+		hits = append(hits, finding.Finding{
+			AnalyzerID: "file-size", Severity: finding.SeverityWarning,
+			Message: "too long", File: "a.go", Line: line, RuleSummary: "Keep files short.",
+		})
+	}
+	testCases := []struct {
+		name string
+		cmd  Command
+		want string
+	}{
+		{
+			name: "compact by default",
+			cmd:  Command{maxLocations: 1},
+			want: "[WARNING] file-size: 3 finding(s)\n  rule: Keep files short.\n" +
+				"  a.go:1 too long\n  ... and 2 more\n",
+		},
+		{
+			name: "full lists every finding",
+			cmd:  Command{full: true, maxLocations: 1},
+			want: "[WARNING] file-size: too long (a.go:1)\n  rule: Keep files short.\n" +
+				"[WARNING] file-size: too long (a.go:2)\n  rule: Keep files short.\n" +
+				"[WARNING] file-size: too long (a.go:3)\n  rule: Keep files short.\n",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := findings.Report{Findings: hits}.Text(testCase.cmd.layout(), "")
+			if got != testCase.want {
+				t.Fatalf("got:\n%s\nwant:\n%s", got, testCase.want)
+			}
+		})
 	}
 }

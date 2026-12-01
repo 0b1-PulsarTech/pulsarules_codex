@@ -184,15 +184,17 @@ func TestGovernanceBlock(t *testing.T) {
 		{name: "nothing found is no block", report: findings.Report{}},
 		{name: "suppression alone is no block", report: findings.Report{Suppressed: 4}},
 		{
-			name:      "findings under the header",
-			report:    findings.Report{Findings: []finding.Finding{warning}},
-			wantBlock: "\nGovernance checks:\n  [warning] file-size: too long (a.go:3)\n",
+			name:   "findings under the header",
+			report: findings.Report{Findings: []finding.Finding{warning}},
+			wantBlock: "\nGovernance checks:\n  [warning] file-size: 1 finding(s)\n" +
+				"    a.go:3 too long\n",
 			wantCount: 1,
 		},
 		{
 			name:   "the suppression follows the findings in the report's own words",
 			report: findings.Report{Findings: []finding.Finding{warning}, Suppressed: 2},
-			wantBlock: "\nGovernance checks:\n  [warning] file-size: too long (a.go:3)\n" +
+			wantBlock: "\nGovernance checks:\n  [warning] file-size: 1 finding(s)\n" +
+				"    a.go:3 too long\n" +
 				"  2 suppressed in generated files\n",
 			wantCount: 1,
 		},
@@ -243,6 +245,77 @@ func TestGovernanceCheck_CatalogFailureYieldsNothing(t *testing.T) {
 	}
 	if !strings.Contains(stderr, "hook: get emoji catalog: catalog unavailable") {
 		t.Errorf("stderr = %q, want the catalog failure", stderr)
+	}
+}
+
+func TestGovernanceBlock_GroupsLocations(t *testing.T) {
+	t.Parallel()
+
+	hits := make([]finding.Finding, 0, 7)
+	for idx := range 7 {
+		hits = append(hits, finding.Finding{
+			AnalyzerID: "typographic-markers", Severity: finding.SeverityWarning,
+			Message: "em dash", File: "a.go", Line: idx + 1,
+			RuleSummary: "Use ASCII only. Second sentence.",
+		})
+	}
+	block, count := governanceBlock(findings.Report{Findings: hits})
+
+	want := "\nGovernance checks:\n  [warning] typographic-markers: 7 finding(s)\n" +
+		"    a.go:1 em dash\n    a.go:2 em dash\n    a.go:3 em dash\n" +
+		"    a.go:4 em dash\n    a.go:5 em dash\n    ... and 2 more\n"
+	if block != want || count != 7 {
+		t.Fatalf("governanceBlock() = %q, %d, want %q, 7", block, count, want)
+	}
+}
+
+func commitAll(t *testing.T, dir string) {
+	t.Helper()
+
+	for _, args := range [][]string{
+		{"add", "-A"},
+		{"-c", "user.name=acme", "-c", "user.email=dev@example.test", "commit", "-m", "base"},
+	} {
+		full := append([]string{"-C", dir}, args...)
+		if out, err := exec.CommandContext(t.Context(), "git", full...).
+			CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+}
+
+func TestGovernChanges_ChangedLinesOnly(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	initGitRepo(t, dir)
+	emDash := string(rune(0x2014))
+	writeHookFile(t, dir, "hand.go",
+		"package demo\n\n// a "+emDash+" b\n\nvar x = 1\n\n// c "+emDash+" d\n")
+	writeHookFile(t, dir, ".pulsarules.yaml",
+		"version: 1\nanalyzers: {file-size: {params: {max_lines: 3, extensions: [.go]}}}\n")
+	commitAll(t, dir)
+	writeHookFile(t, dir, "hand.go",
+		"package demo\n\n// a "+emDash+" b\n\nvar x = 1\n\n// e "+emDash+" f\n")
+
+	repo, err := vcs.Open(dir)
+	if err != nil {
+		t.Fatalf("vcs.Open: %v", err)
+	}
+	status, err := repo.WorktreeStatus()
+	if err != nil {
+		t.Fatalf("WorktreeStatus: %v", err)
+	}
+	block, _ := governor{loader: testLoader()}.changes(dir, status, testEmojiCatalog(t))
+
+	if !strings.Contains(block, "hand.go:7 ") {
+		t.Errorf("the finding on the changed line is missing:\n%s", block)
+	}
+	if strings.Contains(block, "hand.go:3 ") {
+		t.Errorf("the finding on an unchanged line must be dropped:\n%s", block)
+	}
+	if !strings.Contains(block, "file-size") {
+		t.Errorf("the file-level finding with no line must stay:\n%s", block)
 	}
 }
 
