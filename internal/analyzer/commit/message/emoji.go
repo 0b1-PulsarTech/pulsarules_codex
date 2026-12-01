@@ -56,9 +56,10 @@ func (check emojiCheck) suggestionText() string {
 	if check.catalog == nil {
 		return ""
 	}
-	// Exclude the window and the emoji already on this message: offering back
-	// the one that was just rejected is not an alternative.
-	excluded := append(check.recentEmojis(check.config.HardWindow), check.message.LeadingEmojis...)
+	// Exclude the widest window both repeat rules check, and the emoji already on this
+	// message: offering back a rejected or soon-flagged emoji is not an alternative.
+	window := max(check.config.HardWindow, check.config.SoftWindow)
+	excluded := append(check.recentEmojis(window), check.message.LeadingEmojis...)
 
 	seed := check.message.Scope + " " + check.message.Description
 	picks := check.catalog.Suggest(
