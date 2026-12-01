@@ -92,6 +92,16 @@ func (disp *Dispatcher) reviewRows() []hookRow {
 			Produce:  disp.subagentStopEmission,
 		},
 		{
+			// Claude Code 2.1.271 hands the report back before SubagentStop, so review here too.
+			ID: "subagent-handback", Event: "PreToolUse", Mode: "subagent-handback",
+			Tools: trigger.Tools{Claude: "SubagentHandback"}, Timeout: timeoutSeconds,
+			Requires:  trigger.Requires{ProjectDir: true},
+			Frequency: trigger.OncePerContent,
+			Key:       func(in hookPayload) string { return in.AgentID },
+			Match:     func(in hookPayload) bool { return in.AgentID != "" },
+			Produce:   disp.subagentStopEmission,
+		},
+		{
 			ID: "post-edit-analysis", Event: "PostToolUse", Mode: "post-edit",
 			Tools:     trigger.Tools{Claude: "Write|Edit|MultiEdit", Codex: codexEditTools},
 			Frequency: trigger.OncePerContent, Match: edited,
