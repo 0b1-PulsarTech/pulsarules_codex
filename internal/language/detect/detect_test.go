@@ -146,7 +146,7 @@ func TestDetect_ListerHonoursSkips(t *testing.T) {
 	t.Parallel()
 
 	lister := fakeLister{files: []string{"build/go.mod", "gen/pubspec.yaml", "gen/a.dart"}}
-	opts := Options{Lister: lister, MaxDepth: 3, Skips: source.NewSkipSet([]string{"gen"})}
+	opts := Options{Lister: lister, MaxDepth: 3, ListSkips: source.NewSkipSet([]string{"gen"})}
 	got, err := Detect(t.TempDir(), opts)
 	if err != nil {
 		t.Fatalf("Detect: %v", err)
@@ -182,5 +182,49 @@ func TestDetect_ListerAndWalkBothFail(t *testing.T) {
 	_, err := Detect(missing, Options{Lister: lister, MaxDepth: 3})
 	if !errors.Is(err, listErr) || !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("err = %v, want both the lister error and the walk error", err)
+	}
+}
+
+func TestDetect_FallbackWalkUsesTheWalkSkips(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		opts Options
+		want []string
+	}{
+		{
+			name: "the walk list skips build",
+			opts: Options{
+				WalkSkips: source.NewSkipSet([]string{"build"}),
+				ListSkips: source.NewSkipSet([]string{"gen"}),
+			},
+			want: []string{},
+		},
+		{
+			name: "the list skips alone do not hide build from a walk",
+			opts: Options{
+				WalkSkips: source.NewSkipSet([]string{"gen"}),
+				ListSkips: source.NewSkipSet([]string{"build"}),
+			},
+			want: []string{"go"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			writeMarker(t, root, "build/go.mod")
+			testCase.opts.Lister = fakeLister{err: errors.New("not a git repository")}
+			testCase.opts.MaxDepth = 3
+			got, err := Detect(root, testCase.opts)
+			if err != nil {
+				t.Fatalf("Detect: %v", err)
+			}
+			if !slices.Equal(got.Set.Strings(), testCase.want) {
+				t.Errorf("set = %v, want %v", got.Set.Strings(), testCase.want)
+			}
+		})
 	}
 }

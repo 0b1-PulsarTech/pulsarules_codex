@@ -9,7 +9,9 @@ const DefaultMaxDepth = 3
 type Options struct {
 	Lister   Lister
 	MaxDepth int
-	Skips    source.SkipSet
+	// ListSkips filters a git listing; WalkSkips prunes the walk, also when a listing fails.
+	ListSkips source.SkipSet
+	WalkSkips source.SkipSet
 }
 
 type Result struct {

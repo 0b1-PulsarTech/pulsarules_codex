@@ -1,0 +1,38 @@
+package projectfacts
+
+import (
+	"sync"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
+)
+
+type Inputs struct {
+	Root       string
+	Config     *projectfile.File
+	Override   []string
+	SkillsDirs []string
+	MCPFiles   []string
+	CodexDirs  []string
+	Lister     detect.Lister
+}
+
+type Resolver struct {
+	in        Inputs
+	languages func() (Languages, error)
+	walkNames func() []string
+	gitNames  func() []string
+}
+
+func New(in Inputs) *Resolver {
+	res := &Resolver{in: in}
+	res.walkNames = sync.OnceValue(func() []string { return res.merged(source.DefaultSkipDirs()) })
+	res.gitNames = sync.OnceValue(func() []string { return res.merged(source.GitSkipDirs()) })
+	res.languages = sync.OnceValues(res.buildLanguages)
+	return res
+}
+
+func (res *Resolver) Languages() (Languages, error) { return res.languages() }
+
+func (res *Resolver) Skills() Skills { return Skills{dirs: res.in.SkillsDirs} }
