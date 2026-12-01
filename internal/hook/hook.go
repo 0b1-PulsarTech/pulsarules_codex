@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"log/slog"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -77,15 +78,45 @@ func (disp *Dispatcher) subagentSteer(hookPayload) (trigger.Emission, error) {
 	}, nil
 }
 
-func (disp *Dispatcher) subagentRows() []hookRow {
+func (disp *Dispatcher) reviewRows() []hookRow {
 	const timeoutSeconds = 90
-	return []hookRow{{
-		ID: "subagent-stop", Event: "SubagentStop", Mode: "subagent-stop", ClaudeOnly: true,
-		Timeout:  timeoutSeconds,
-		Requires: trigger.Requires{ProjectDir: true},
-		Match:    func(in hookPayload) bool { return !in.StopHookActive },
-		Produce:  disp.subagentStopEmission,
-	}}
+	edited := func(in hookPayload) bool {
+		return in.patchOp.PostEdit() && in.ToolInput.FilePath != ""
+	}
+	return []hookRow{
+		{
+			ID: "subagent-stop", Event: "SubagentStop", Mode: "subagent-stop", ClaudeOnly: true,
+			Timeout:  timeoutSeconds,
+			Requires: trigger.Requires{ProjectDir: true},
+			Match:    func(in hookPayload) bool { return !in.StopHookActive },
+			Produce:  disp.subagentStopEmission,
+		},
+		{
+			ID: "post-edit-analysis", Event: "PostToolUse", Mode: "post-edit",
+			Tools:     trigger.Tools{Claude: "Write|Edit|MultiEdit", Codex: codexEditTools},
+			Frequency: trigger.OncePerContent, Match: edited,
+			Key:     func(in hookPayload) string { return in.ToolInput.FilePath },
+			Produce: disp.fileAnalysisEmission,
+		},
+	}
+}
+
+func (disp *Dispatcher) fileAnalysisEmission(in hookPayload) (trigger.Emission, error) {
+	const budget = time.Second
+	if !disp.facts.Hooks().PostEdit.Enabled() || disp.reviews.File == nil {
+		return trigger.Emission{}, nil
+	}
+	file := in.ToolInput.FilePath
+	if !filepath.IsAbs(file) {
+		file = filepath.Join(cmp.Or(in.CWD, disp.projectDir), file)
+	}
+	found, finished := review.Within(budget, func() review.Findings {
+		return disp.reviews.File(filepath.Dir(file), file)
+	})
+	if !finished {
+		return trigger.Emission{}, nil
+	}
+	return trigger.Emission{Text: found.Text}, nil
 }
 
 func (disp *Dispatcher) subagentStopEmission(in hookPayload) (trigger.Emission, error) {
