@@ -47,6 +47,44 @@ Applies to: finishing any change, before reporting it done.
 8. The final tree has 0 findings, warnings and infos included. Never allowlist a finding to reach
    zero.
 9. Verify a UI change with a screenshot placed next to the reference it must match.
+10. A browser suite fails fast when `browser.version()` starts with `HeadlessChrome`, and launches
+    the browser with `--headless=new --hide-scrollbars`: the old headless mode renders differently
+    from a real browser, so a screenshot taken in it proves nothing.
+11. A TypeScript or JavaScript test that pins the clock imports the pinning module first: ES
+    modules evaluate in import order, so a module that reads the clock at load time and is imported
+    before the pin keeps the real time. Dart does not need this; its top-level values initialise on
+    first use.
+{{end}}
+
+{{define "examples"}}
+Clause 10 - the suite checks the browser it launched.
+
+```ts
+// bad: the suite never looks at which browser mode it got
+const browser = await chromium.launch({ headless: true });
+```
+
+```ts
+// good: the new headless mode, and a fast failure on the old one
+const browser = await chromium.launch({ args: ["--headless=new", "--hide-scrollbars"] });
+if (browser.version().startsWith("HeadlessChrome")) {
+  throw new Error("old headless mode: screenshots would not match a real browser");
+}
+```
+
+Clause 11 - the clock pin comes first.
+
+```ts
+// bad: stamp.ts reads Date.now() at load, before the pin runs
+import { createdAt } from "../src/stamp";
+import "./support/pin-clock";
+```
+
+```ts
+// good: the pin evaluates before any module that reads the clock
+import "./support/pin-clock";
+import { createdAt } from "../src/stamp";
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -55,12 +93,15 @@ Applies to: finishing any change, before reporting it done.
   gate is red on the release candidate.
 - Allowlisting or downgrading a warning or info to reach 0 findings.
 - Calling a UI change verified without a screenshot beside the reference.
+- A TypeScript or JavaScript clock-pinning import placed after a module that reads the clock at
+  load time.
 - Declaring a bug fixed with no test that reproduces it.
 - Adjusting a test's expectation to match an unexplained failure instead of capturing that failure
   verbatim first and investigating it.
 - Verifying an earlier state and then editing again without re-running the gate.
 - Running the full battery on every slice, or a second review round on a slice whose quick check and
   review came back clean.
+- A browser suite that runs on a browser whose version starts with `HeadlessChrome`.
 {{end}}
 
 {{define "validation"}}

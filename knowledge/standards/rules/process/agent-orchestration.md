@@ -28,8 +28,11 @@ Applies to: any task that fans work out to subagents or runs agents in parallel.
 2. Scope scouts and reviewers read-only - no write tools; their findings return as data, not edits.
 3. Isolate parallel writers: give each concurrent writer its own git worktree (or run them
    sequentially), and verify the tree with `git status` and `git reflog` after any parallel phase.
-   Name the worktree branch `<type>/<name>` (`feat/`, `refactor/`): the branch-name check requires
-   it. Before launching the next agent, check free memory and the live agent count.
+   Name the worktree branch `<type>/<name>`, taking the prefix from the commit type (`feat/`,
+   `fix/`, `docs/`, `refactor/`): the branch-name check applies in a linked worktree too, and a
+   name outside that form fails it. Bootstrap a new worktree's dependencies (`node_modules`,
+   `.dart_tool`) with the repo's task or documented command before its first test. After each
+   subagent completes and before launching the next, check free memory and the live agent count.
 4. NEVER delegate a git-history operation (rebase, squash, fold, reorder, reset, cherry-pick,
    force-push) on main, a shared ref or a published ref - these stay in the main session under
    direct control (see `[[git-history]]`). The one exception is an agent folding its OWN unpublished

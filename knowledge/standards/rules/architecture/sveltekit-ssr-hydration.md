@@ -37,6 +37,10 @@ for who owns `data`, and [[l10n-svelte]] for the root layout's `load()`.
 7. Independent server reads run in parallel with `Promise.all`, never one after another.
 8. Keep a per-route budget for HTML size and hydration payload size. Lower a budget only after
    recording the failing before-value, and never raise one to make a build pass.
+9. Compare and record budgets in bytes, never in rounded kilobytes: a rounded value hides a
+   regression smaller than the rounding step.
+10. When a test fixture changes, first run the old fixture on the current build, raise only the
+    routes that fail, and record the owner's decision for each raised route.
 {{end}}
 
 {{define "examples"}}
@@ -161,6 +165,20 @@ export const budgets = { "/orders": { htmlBytes: 400_000 } };
 // good: lowered after recording the failing before-value of 310_000
 export const budgets = { "/orders": { htmlBytes: 240_000 } };
 ```
+
+Clause 9 - a budget compares bytes.
+
+```ts
+// bad: a 600-byte regression rounds away
+const sizeKb = Math.round(html.length / 1024);
+export const withinBudget = sizeKb <= budgets["/orders"].htmlKb;
+```
+
+```ts
+// good: the exact byte count is compared and recorded
+const sizeBytes = new TextEncoder().encode(html).length;
+export const withinBudget = sizeBytes <= budgets["/orders"].htmlBytes;
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -171,6 +189,9 @@ export const budgets = { "/orders": { htmlBytes: 240_000 } };
 - A closed dialog or menu that renders its content, or a trigger with no link fallback.
 - Sequential `await` of independent server reads.
 - Raising a size budget to pass a build.
+- Comparing or recording a budget in rounded kilobytes.
+- Raising every route's budget after a fixture change instead of only the routes the old fixture
+  fails on the current build.
 {{end}}
 
 {{define "validation"}}

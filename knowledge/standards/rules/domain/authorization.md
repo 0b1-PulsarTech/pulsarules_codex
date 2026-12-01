@@ -60,6 +60,9 @@ engine: a bitwise, reflection-free per-module permission library.
    (loaded per request, not cached in the token).
 9. Cap a module at 64 permissions; split into sub-modules via a composite constraint when it
    genuinely approaches the limit.
+10. Session-bound access only narrows: a grant tied to a session is intersected with the
+    principal's permissions, so the strictest set wins and a session never adds a permission the
+    principal lacks.
 {{end}}
 
 {{define "examples"}}
@@ -104,6 +107,18 @@ At the call site, `perms` is injected:
 ```go
 send := access.Guard(perms.Send, usecase.Execute)
 ```
+
+Clause 10 - a session grant only narrows.
+
+```go
+// bad: the session adds bits the principal never held
+func effective(principal, session Bits) Bits { return principal | session }
+```
+
+```go
+// good: the intersection, so the strictest set wins
+func effective(principal, session Bits) Bits { return principal & session }
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -115,6 +130,7 @@ send := access.Guard(perms.Send, usecase.Execute)
   (gate at the call site; keep the use case pure).
 - Re-parsing the JWT inside the use case; more than 64 permissions in one module.
 - Writing HTTP 403 from the use case (the gate returns `access.ErrForbidden`).
+- A session-bound grant that adds a permission the principal does not hold.
 {{end}}
 
 {{define "validation"}}
