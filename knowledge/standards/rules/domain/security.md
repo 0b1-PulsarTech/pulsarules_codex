@@ -13,6 +13,7 @@ linters:
 analyzers:
     - golangci-lint
     - pprof-labels
+    - secret-log
 ---
 
 # Security
