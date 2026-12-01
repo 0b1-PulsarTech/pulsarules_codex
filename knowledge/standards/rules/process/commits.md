@@ -31,7 +31,8 @@ Applies to: every commit in every project.
 {{define "must"}}
 1. Format the subject as `:<emoji>: <type>[(<scope>)]: <subject>` - a gitmoji shortcode, then a
    Conventional Commit type, optional scope, then an imperative subject that starts with an Uppercase
-   letter, has no trailing period, and is at most 72 chars.
+   letter, has no trailing period, and is at most 72 chars. The limit counts the description only,
+   in characters (runes), after `<emoji> <type>(<scope>): `; the whole header may run longer.
 2. Take the emoji from the project catalog (`internal/emoji/data/catalog.txt`, the GitHub
    shortcodes at Emoji version 1.0 or older, minus country flags). Anything outside it is rejected
    by the hook, because newer emoji render as raw text in the tools the history is read through.

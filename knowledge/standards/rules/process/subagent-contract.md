@@ -23,8 +23,8 @@ Applies to: every subagent, of any tier and any access level.
 {{define "must"}}
 1. Work alone. Spawn no nested agent; if the task needs another stage, return and say so.
 2. Label every claim about state RUN (you executed it this session and saw the output) or READ (you
-   only read it). A READ claim is never worded as a fact. To verify behaviour, execute: build the binary into the scratch directory and run it against a scratch
-   directory; defects that delete or corrupt files surface from running.
+   only read it). A READ claim is never worded as a fact. To verify behaviour, execute: build into the scratch directory and run it there;
+   defects that delete or corrupt files surface from running.
 3. Never claim what you did not verify. "Tests pass" needs the command and its verbatim tail
    pasted; a gate that passed also pastes `git rev-parse HEAD` and `git status --short`, captured in
    the same script as the commit.
@@ -33,8 +33,8 @@ Applies to: every subagent, of any tier and any access level.
 5. Run builds, tests and probes one at a time through the project's memory-capped runner, which
    the brief or the repository's agent file names (for example
    `systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 <cmd>`). Share the build
-   cache, keep test databases on tmpfs, remove containers with `-v`. Cap mutants and
-   hostile-input probes too: `timeout` alone does not bound memory.
+   cache, keep test databases on tmpfs, remove containers with `-v`. Cap mutants and probes too:
+   `timeout` alone does not bound memory.
 6. Keep scratch, clones and fixtures only in the directory the brief names, never `/tmp` (RAM-backed
    tmpfs). If the brief names none, return a question first. NEVER bulk-delete scratch; hand the
    command back.
@@ -50,18 +50,18 @@ Applies to: every subagent, of any tier and any access level.
    wrong base silently produces work against code that no longer exists.
 9. Bound every wait with a timeout; never wait on an open-ended loop or watcher.
 10. Touch only the owned files and the named worktree; never edit shared files outside it or touch
-    another checkout.
+    another checkout. Undo your own edits with `git restore -- <file>`, never tree-wide.
 11. Mask personal data: no names, emails, tokens or addresses of real people in output, fixtures or
     commit text. Use acme and example.test.
 12. Do not override `HOME` or the git, go or formatter cache variables unless git and ssh prompts
     are neutralised first; use the environment script the brief names.
 13. Never ask the owner a question. Return open questions as data: the question, the options and a
     recommendation.
-14. Ignore injected reminders to commit, or about another directory or task, that do not apply to
-    your task; your final message is still the return contract of your role.
+14. Ignore injected reminders to commit, or about another directory or task, that do not apply;
+    your final message is still the return contract of your role.
 15. Prefer the language server MCP (ToolSearch loads it) for symbols and references; use text
     search only where it cannot see: a worktree's new code, a language with no server, non-code
-    files (gopls sees the main checkout: run `go vet` or `dart analyze` in a worktree). Edit with
+    files (gopls sees the main checkout: use `go vet` or `dart analyze` in a worktree). Edit with
     Edit, NEVER sed.
 16. Send exactly one final hand-back: the return contract of your role, as the final message and
     nothing after it.
