@@ -63,6 +63,9 @@ Applies to: any code touching secrets, input, SQL, auth, or containers.
    opaque correlation id (trace/span id) instead of a user id, email, or token. Do not treat
    `GODEBUG=tracebacklabels=0` as the fix: it is a deployment flag the consumer can lose, not a
    property of the code.
+10. Never print a token, secret, password or API key, or the contents of a key file, to a log or
+    smoke-script output; `secret-log` flags such a name passed to `slog`, `log` or `fmt` print
+    calls, and skips `_test.go` files. Out of scope: zap, logrus, `fmt.Errorf`, `s.Token()`.
 {{end}}
 
 {{define "examples"}}
@@ -95,6 +98,26 @@ func (repo Repo) Find(ctx context.Context, name string) (Thing, error) {
 	return toEntity(row), nil
 }
 ```
+
+Clause 10 - a secret never reaches a log or print call.
+
+Bad:
+
+```go
+func report(apiKey string) {
+	slog.Info("client ready", "key", apiKey)
+	fmt.Println("using", apiKey)
+}
+```
+
+Good:
+
+```go
+func report(apiKey string) {
+	slog.Info("client ready", "key_length", len(apiKey))
+	fmt.Println("using a key of length", len(apiKey))
+}
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -107,6 +130,7 @@ func (repo Repo) Find(ctx context.Context, name string) (Thing, error) {
 - A user id, email, token, or any PII as a `runtime/pprof` goroutine label value - Go 1.27 prints
   labels in panic traceback headers.
 - Re-parsing a JWT inside a use case.
+- A token, secret, password or API key in a log or smoke-script output line.
 {{end}}
 
 {{define "validation"}}
@@ -117,4 +141,5 @@ func (repo Repo) Find(ctx context.Context, name string) (Thing, error) {
 - [ ] JWT verified at middleware; use cases read the principal, not raw tokens; expiry enforced.
 - [ ] Container base images pinned by digest; deps pinned in `go.mod`.
 - [ ] No `runtime/pprof` goroutine label carries PII or a secret; correlation labels are opaque ids.
+- [ ] No secret-named value reaches a `slog`, `log` or `fmt` print call (`secret-log` clean).
 {{end}}
