@@ -286,11 +286,25 @@ func TestInstall_ReportsOwnedSkillsOutsideTheSelection(t *testing.T) {
 		name    string
 		second  []string
 		foreign bool
+		keep    []string
 		want    []string
 	}{
-		{"same selection leaves nothing stale", []string{"project-router"}, false, nil},
-		{"an earlier skill left behind", []string{"ghost"}, false, []string{"project-router"}},
-		{"a user's own directory is not ours", []string{"ghost"}, true, []string{"project-router"}},
+		{"same selection leaves nothing stale", []string{"project-router"}, false, nil, nil},
+		{"an earlier skill left behind", []string{"ghost"}, false, nil, []string{"project-router"}},
+		{
+			"a user's own directory is not ours",
+			[]string{"ghost"},
+			true,
+			nil,
+			[]string{"project-router"},
+		},
+		{
+			"a kept skill is not stale",
+			[]string{"ghost"},
+			false,
+			[]string{"project-router"},
+			nil,
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -319,7 +333,12 @@ func TestInstall_ReportsOwnedSkillsOutsideTheSelection(t *testing.T) {
 				}
 			}
 
-			result, err := Install(idx, rnd, dest, InstallRequest{IDs: testCase.second})
+			result, err := Install(
+				idx,
+				rnd,
+				dest,
+				InstallRequest{IDs: testCase.second, Keep: testCase.keep},
+			)
 			if err != nil {
 				t.Fatalf("second Install: %v", err)
 			}

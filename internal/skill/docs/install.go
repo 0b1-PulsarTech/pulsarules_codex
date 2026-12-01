@@ -21,6 +21,7 @@ type InstallResult struct {
 type InstallRequest struct {
 	IDs          []string
 	RouterFilter []string
+	Keep         []string
 	Ignore       gitignore.Mode
 }
 
@@ -47,7 +48,7 @@ func Install(
 		},
 	)
 	if err == nil {
-		result.Stale = staleSkills(dest, req.IDs)
+		result.Stale = staleSkills(dest, slices.Concat(req.IDs, req.Keep))
 	}
 	return result, err
 }
