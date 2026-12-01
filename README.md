@@ -316,7 +316,11 @@ hooks:
   keys reject them as unknown, so do not write them into a file an older binary reads.
 - Override globs are relative to the project root; `*` stays inside one segment and `**` spans
   segments. An override can turn an analyzer off or change its severity for a path, but cannot
-  enable one the project disabled. Per-path params exist only for `file-size`.
+  enable one the project disabled. Per-path params exist for `file-size` (`max_lines`,
+  `error_lines`), `complexity` (`max_complexity`, `max_func_lines`, `max_params`) and
+  `field-chain-compare` (`min_fields`); any other analyzer rejects them. A file that must keep a
+  signature a third party dictates takes `complexity: {params: {max_params: 5}}` under an override
+  naming that file.
 - Sub-ids such as `import-groups/path` or `golangci-lint/errcheck` work only inside `overrides`.
 - A broken file is an error, never a silent default: an unknown key, analyzer, param or preset
   fails `governance` and both commit hooks, and the `Stop` hook reports it. So does a list param

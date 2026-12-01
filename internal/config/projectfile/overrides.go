@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/filesize"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
 )
 
@@ -35,15 +34,17 @@ func (val *validator) checkOverrideParams(
 	if params == nil {
 		return
 	}
-	if id != filesize.ID {
-		val.fail(field, "per-path params are only supported for %s, not %s",
-			filesize.ID, strictyaml.ClipValue(id))
+	allowed := val.rules.PerPath[id]
+	if len(allowed) == 0 {
+		val.fail(field, "per-path params are not supported for %s", strictyaml.ClipValue(id))
 		return
 	}
 	val.checkAnalyzerParams(field, id, params)
-	if _, set := params[pass.ParamExtensions]; set {
-		val.fail(field.Key(pass.ParamExtensions), "%s is not supported per path",
-			pass.ParamExtensions)
+	for _, key := range slices.Sorted(maps.Keys(params)) {
+		declared := slices.Contains(val.rules.Params[id], key)
+		if declared && !slices.Contains(allowed, key) {
+			val.fail(field.Key(key), "%s is not supported per path", key)
+		}
 	}
 }
 

@@ -162,5 +162,10 @@ func isZeroLiteral(expr ast.Expr) bool {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "types", Params: []string{paramMinFields}}
+	return pass.Descriptor{
+		ID:      ID,
+		Rule:    "types",
+		Params:  []string{paramMinFields},
+		PerPath: []string{paramMinFields},
+	}
 }

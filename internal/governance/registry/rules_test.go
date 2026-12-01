@@ -50,6 +50,17 @@ func TestConfigRules(t *testing.T) {
 	if len(rules.DelegatedFormats) == 0 || len(rules.Params) == 0 {
 		t.Errorf("ConfigRules() = %+v, want formats and params", rules)
 	}
+	want := []string{"max_complexity", "max_func_lines", "max_params"}
+	if got := rules.PerPath["complexity"]; !slices.Equal(got, want) {
+		t.Errorf("PerPath[complexity] = %v, want %v", got, want)
+	}
+	for id, keys := range rules.PerPath {
+		for _, key := range keys {
+			if !slices.Contains(rules.Params[id], key) {
+				t.Errorf("per-path param %q of %q is not a declared param", key, id)
+			}
+		}
+	}
 }
 
 func TestPresetsNameRegisteredAnalyzers(t *testing.T) {

@@ -95,6 +95,16 @@ func specParams() map[string][]string {
 	return params
 }
 
+func specPerPath() map[string][]string {
+	perPath := make(map[string][]string)
+	for _, spec := range specs() {
+		if len(spec.PerPath) > 0 {
+			perPath[spec.ID] = slices.Clone(spec.PerPath)
+		}
+	}
+	return perPath
+}
+
 func plain[Concrete pass.Analyzer](
 	desc pass.Descriptor, gate Gate, ctor func() Concrete,
 ) entry {

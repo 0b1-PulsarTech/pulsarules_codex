@@ -7,6 +7,9 @@ type (
 		ID     string
 		Rule   string
 		Params []string
+		// PerPath lists the Params an override may set for one path; an analyzer that
+		// reads them through Context.ParamsAt declares them here.
+		PerPath []string
 	}
 
 	Analyzer interface {
