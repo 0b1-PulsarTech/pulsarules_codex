@@ -10,7 +10,12 @@ import (
 
 func (entry Entry) Check(root *strictyaml.Field, problems *strictyaml.Problems) {
 	entry.checkPreSearch(root, problems)
-	entry.TrackerSync.check(root.Key("hooks").Key("tracker-sync"), problems)
+	hooks := root.Key("hooks")
+	entry.TrackerSync.check(hooks.Key("tracker-sync"), problems)
+	checkChoice(problems, hooks.Key("subagent-stop").Key("mode"), "mode",
+		entry.SubagentStop.Mode, SubagentStopModes())
+	checkChoice(problems, hooks.Key("post-edit-analysis").Key("mode"), "mode",
+		entry.PostEdit.Mode, SyncModes())
 }
 
 func (sync TrackerSync) check(field *strictyaml.Field, problems *strictyaml.Problems) {

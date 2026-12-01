@@ -9,6 +9,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
+const diffTimeout = 30 * time.Second
+
 const porcelainPrefixLength = 3
 
 func parseStatus(out string) Status {
@@ -69,18 +71,42 @@ func (changed ChangedLines) Keeps(file string, line int) bool {
 }
 
 func (repo *Repository) ChangedLines() (ChangedLines, error) {
-	const diffTimeout = 30 * time.Second
 	// With no commit there is nothing to diff against, so every line counts as changed.
 	if !repo.hasHead() {
 		return ChangedLines{}, nil
 	}
+	return repo.ChangedLinesSince("HEAD")
+}
+
+func (repo *Repository) ChangedLinesSince(base string) (ChangedLines, error) {
 	out, err := runGitWithin(diffTimeout, repo.root, "--no-optional-locks",
 		"diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames",
-		"--src-prefix=a/", "--dst-prefix=b/", "HEAD")
+		"--src-prefix=a/", "--dst-prefix=b/", base, "--")
 	if err != nil {
 		return nil, fmt.Errorf("read changed lines: %w", err)
 	}
 	return parseChangedLines(out), nil
+}
+
+func (repo *Repository) ChangesSince(base string) ([]Change, error) {
+	out, err := runGitWithin(diffTimeout, repo.root, "--no-optional-locks",
+		"diff", "--name-status", "-z", "--no-renames", base, "--")
+	if err != nil {
+		return nil, fmt.Errorf("read changes since %s: %w", base, err)
+	}
+	fields := strings.Split(out, "\x00")
+	changes := make([]Change, 0, len(fields)/2)
+	for pos := 0; pos+1 < len(fields); pos += 2 {
+		letter, path := fields[pos], fields[pos+1]
+		if letter == "" || path == "" {
+			continue
+		}
+		changes = append(changes, Change{
+			Path: path, Extension: language.Extension(path), Staging: letter[0], Worktree: ' ',
+			Staged: true,
+		})
+	}
+	return changes, nil
 }
 
 func parseChangedLines(diff string) ChangedLines {
