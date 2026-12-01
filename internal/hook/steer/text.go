@@ -21,13 +21,16 @@ func (st *Steerer) Nudge(dec Decision) (string, error) {
 }
 
 func (st *Steerer) render(name string, dec Decision) (string, error) {
-	names := make([]string, 0, len(dec.Row.Tools))
-	for _, tool := range dec.Row.Tools {
-		names = append(names, "mcp__"+dec.Server+"__"+tool.Name)
-	}
 	return st.deps.Templates.Render(name, view{
-		Label: dec.Row.Label, Command: dec.Row.Command, Server: dec.Server,
-		Select: strings.Join(names, ","), Note: dec.Row.Note, Tools: dec.Row.Tools,
+		Label:   dec.Row.Label,
+		Command: dec.Row.Command,
+		Server:  dec.Server,
+		Select: strings.Join(
+			dec.Row.QualifiedTools(dec.Server),
+			",",
+		),
+		Note:  dec.Row.Note,
+		Tools: dec.Row.Tools,
 		// Codex has no deferred tool loader, so only Claude is told to load the tools first.
 		Load: !st.deps.Codex,
 	})

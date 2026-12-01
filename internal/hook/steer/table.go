@@ -16,6 +16,14 @@ type Row struct {
 	Note    string
 }
 
+func (row Row) QualifiedTools(server string) []string {
+	names := make([]string, 0, len(row.Tools))
+	for _, tool := range row.Tools {
+		names = append(names, "mcp__"+server+"__"+tool.Name)
+	}
+	return names
+}
+
 func Table() []Row {
 	// hookcfg owns which languages are steered; a language without a row is skipped here.
 	byLanguage := rowData()

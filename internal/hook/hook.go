@@ -3,6 +3,7 @@ package hook
 import (
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
@@ -60,6 +61,17 @@ func subagentContract(disp *Dispatcher) func(hookPayload) (trigger.Emission, err
 		}
 		return trigger.Emission{Text: text}, nil
 	}
+}
+
+func (disp *Dispatcher) subagentSteer(hookPayload) (trigger.Emission, error) {
+	names := disp.steer.Present()
+	if len(names) == 0 {
+		return trigger.Emission{}, nil
+	}
+	return trigger.Emission{
+		Text: "MCP tools in this project: " + strings.Join(names, ", ") +
+			"; prefer them over text search.",
+	}, nil
 }
 
 type stopOutcome struct {

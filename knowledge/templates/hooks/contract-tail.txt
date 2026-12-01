@@ -1,1 +1,1 @@
-Before commit run each loaded skill Validation checklist + quick check per slice (build, vet, tests of touched packages); full battery (race tests, lint, gofmt, governance) once on the release candidate.
+Before commit run each loaded skill's checklist and the quick check; run the full gate once on the release candidate.

@@ -1,6 +1,66 @@
 package tracker
 
-import "testing"
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+)
+
+func snakeTokens(text string) []string {
+	words := strings.FieldsFunc(text, func(char rune) bool {
+		return char != '_' && (char < 'a' || char > 'z')
+	})
+	return slices.DeleteFunc(words, func(word string) bool { return !strings.Contains(word, "_") })
+}
+
+func TestToolNamesHaveOneSource(t *testing.T) {
+	t.Parallel()
+
+	_, texts, err := knowledge.Load("")
+	if err != nil {
+		t.Fatalf("load knowledge: %v", err)
+	}
+	known := append(WriteTools(), Briefing)
+	testCases := []string{
+		"hooks/tracker-start.txt", "hooks/tracker-ask.txt", "hooks/tracker-stop.txt",
+		"hooks/tracker-sync.txt.tmpl",
+	}
+	for _, name := range testCases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			text, textErr := texts.Text(name)
+			if textErr != nil {
+				t.Fatalf("read %s: %v", name, textErr)
+			}
+			for _, word := range snakeTokens(text) {
+				if !slices.Contains(known, word) {
+					t.Errorf("%s names %q, which is not in the tracker tool list", name, word)
+				}
+			}
+		})
+	}
+	t.Run("readme row lists the write tools", func(t *testing.T) {
+		t.Parallel()
+		readme, readErr := texts.Text("hooks/README.md")
+		if readErr != nil {
+			t.Fatalf("read README: %v", readErr)
+		}
+		for line := range strings.Lines(readme) {
+			if !strings.HasPrefix(line, "| `post-tracker`") {
+				continue
+			}
+			_, tail, _ := strings.Cut(line, "ending in")
+			got := slices.Sorted(slices.Values(snakeTokens(tail)))
+			if !slices.Equal(got, slices.Sorted(slices.Values(WriteTools()))) {
+				t.Errorf("README names %v, want %v", got, WriteTools())
+			}
+			return
+		}
+		t.Error("README has no post-tracker row")
+	})
+}
 
 func TestIsWrite(t *testing.T) {
 	t.Parallel()

@@ -96,6 +96,10 @@ func (disp *Dispatcher) sessionRows() []hookRow {
 			ID: "subagent-start", Event: "SubagentStart", Mode: "subagent-start",
 			Produce: subagentContract(disp),
 		},
+		{
+			ID: "subagent-steer", Event: "SubagentStart", Mode: "subagent-start",
+			Produce: disp.subagentSteer,
+		},
 		{ID: "session-end", Event: "SessionEnd", Mode: "session-end", Action: trigger.Cleanup},
 	}
 }
