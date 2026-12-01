@@ -17,12 +17,14 @@ const ID = "lint-config-change"
 type Analyzer struct {
 	repo     stagedReader
 	reporter finding.Reporter
+	narrow   finding.Reporter
 }
 
 func NewAnalyzer(repo stagedReader) *Analyzer {
 	return &Analyzer{
 		repo:     repo,
 		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatCommit),
+		narrow:   finding.NewReporter(ID, finding.SeverityInfo, finding.CatCommit),
 	}
 }
 
@@ -59,24 +61,35 @@ func (analyzer *Analyzer) judge(entry vcs.NumstatEntry) []finding.Finding {
 	}
 	// A path with no HEAD blob is a new file, so every entry it carries is an addition.
 	before, _ := analyzer.repo.Blob(vcs.Head, cmp.Or(entry.OldPath, entry.Path))
-	changes, err := compare(before, after)
+	weakened, narrow, err := compare(before, after)
 	if err != nil {
 		return nil
 	}
-	findings := make([]finding.Finding, 0, len(changes))
-	for _, change := range changes {
+	findings := make([]finding.Finding, 0, len(weakened)+len(narrow))
+	for _, change := range weakened {
 		findings = append(findings, analyzer.reporter.At(
 			entry.Path, 0, "lint configuration weakened: "+change,
 			"state the reason in the commit body, or fix the code instead of excluding it",
 		))
 	}
+	for _, change := range narrow {
+		findings = append(findings, analyzer.narrow.At(
+			entry.Path, 0, "lint configuration narrow exception: "+change,
+			"keep the exception to the one file that needs it",
+		))
+	}
 	return findings
 }
 
-func comparator(base string) func(before, after string) ([]string, error) {
+type compareFunc func(before, after string) (weakened, narrow []string, err error)
+
+func comparator(base string) compareFunc {
 	switch strings.ToLower(base) {
 	case ".golangci.yml", ".golangci.yaml":
-		return golangciWeakened
+		return func(before, after string) ([]string, []string, error) {
+			weakened, err := golangciWeakened(before, after)
+			return weakened, nil, err
+		}
 	case ".pulsarules.yaml":
 		return pulsarulesWeakened
 	}

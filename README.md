@@ -320,7 +320,7 @@ hooks:
   `error_lines`), `complexity` (`max_complexity`, `max_func_lines`, `max_params`) and
   `field-chain-compare` (`min_fields`); any other analyzer rejects them. A file that must keep a
   signature a third party dictates takes `complexity: {params: {max_params: 5}}` under an override
-  naming that file.
+  naming that file; `lint-config-change` then reports an info, not a weakening.
 - Sub-ids such as `import-groups/path` or `golangci-lint/errcheck` work only inside `overrides`.
 - A broken file is an error, never a silent default: an unknown key, analyzer, param or preset
   fails `governance` and both commit hooks, and the `Stop` hook reports it. So does a list param

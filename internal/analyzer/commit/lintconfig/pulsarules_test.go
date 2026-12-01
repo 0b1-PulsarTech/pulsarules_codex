@@ -65,7 +65,7 @@ func TestPulsarulesWeakened(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			got, err := pulsarulesWeakened(testCase.base, testCase.staged)
+			got, _, err := pulsarulesWeakened(testCase.base, testCase.staged)
 			if (err != nil) != testCase.wantErr {
 				t.Fatalf("err = %v, wantErr %v", err, testCase.wantErr)
 			}
