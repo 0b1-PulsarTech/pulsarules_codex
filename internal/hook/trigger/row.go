@@ -54,8 +54,9 @@ type Requires struct {
 }
 
 type Emission struct {
-	Text string
-	Key  string
+	Text  string
+	Key   string
+	Block bool
 }
 
 type Row[Input Payload] struct {
@@ -70,10 +71,12 @@ type Row[Input Payload] struct {
 	Timeout   int
 	Window    time.Duration
 	Tracker   bool
-	Mark      Marker
-	Match     func(Input) bool
-	Key       func(Input) string
-	Produce   func(Input) (Emission, error)
+	// ClaudeOnly keeps an event with no tool matcher out of Codex, which has no such event.
+	ClaudeOnly bool
+	Mark       Marker
+	Match      func(Input) bool
+	Key        func(Input) string
+	Produce    func(Input) (Emission, error)
 }
 
 func (row Row[Input]) claimKey() string {

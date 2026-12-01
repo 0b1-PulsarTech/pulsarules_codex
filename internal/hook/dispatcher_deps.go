@@ -12,6 +12,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/throwsite"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
@@ -46,6 +47,7 @@ type Dispatcher struct {
 	trackerServer string
 	governance    func(root string, status vcs.Status) (string, int)
 	open          func(dir string) (worktree, error)
+	reviews       review.Set
 }
 
 type Deps struct {
@@ -61,6 +63,7 @@ type Deps struct {
 	TrackerServer string
 	Dialect       string
 	Governance    func(root string, status vcs.Status) (block string, count int)
+	Reviews       review.Set
 }
 
 func NewDispatcher(deps Deps) *Dispatcher {
@@ -90,6 +93,7 @@ func NewDispatcher(deps Deps) *Dispatcher {
 		trackerServer: trackerServer(deps.TrackerServer),
 		governance:    governance,
 		open:          func(dir string) (worktree, error) { return vcs.Open(dir) },
+		reviews:       deps.Reviews,
 	}
 }
 
@@ -116,21 +120,15 @@ func (disp *Dispatcher) governanceWithin(
 	if remaining <= 0 {
 		return governanceResult{block: governanceTimeoutNotice(), timedOut: true}
 	}
-	done := make(chan governanceResult, 1)
 	// The host/claude test keeps the rendered Stop timeout above this deadline by a margin.
-	// No context reaches the analysis: an expired run is abandoned to die with the process.
-	go func() {
+	found, finished := review.Within(remaining, func() review.Findings {
 		block, count := disp.governance(root, status)
-		done <- governanceResult{block: block, count: count}
-	}()
-	timer := time.NewTimer(remaining)
-	defer timer.Stop()
-	select {
-	case res := <-done:
-		return res
-	case <-timer.C:
+		return review.Findings{Text: block, Total: count}
+	})
+	if !finished {
 		return governanceResult{block: governanceTimeoutNotice(), timedOut: true}
 	}
+	return governanceResult{block: found.Text, count: found.Total}
 }
 
 func governanceTimeoutNotice() string {

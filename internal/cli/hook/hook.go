@@ -85,7 +85,9 @@ func newHookDispatcher(
 	catalog func() (*emoji.Catalog, error),
 	newLayered func() *loader.Layered,
 ) *hook.Dispatcher {
-	deps.Governance = governor{index: deps.Index, loader: newLayered}.check(catalog)
+	gov := governor{index: deps.Index, loader: newLayered}
+	deps.Governance = gov.check(catalog)
+	deps.Reviews.Subagent = gov.subagentReview(catalog)
 	return hook.NewDispatcher(deps)
 }
 

@@ -73,6 +73,30 @@ func TestWiringOf_ClaudeOnlyNeedsNoCodexMatcher(t *testing.T) {
 			want: false,
 		},
 		{
+			name: "a flagged row after a shared row does not decide",
+			rows: []Row[fakePayload]{
+				{ID: "b", Event: "E", Mode: "m", Tools: Tools{Claude: "Bash", Codex: "Bash"}},
+				{ID: "a", Event: "E", Mode: "m", ClaudeOnly: true},
+			},
+			want: false,
+		},
+		{
+			name: "a flagged row before a shared row does not decide",
+			rows: []Row[fakePayload]{
+				{ID: "a", Event: "E", Mode: "m", ClaudeOnly: true},
+				{ID: "b", Event: "E", Mode: "m", Tools: Tools{Claude: "Bash", Codex: "Bash"}},
+			},
+			want: false,
+		},
+		{
+			name: "flagged rows alone keep the mode out of Codex",
+			rows: []Row[fakePayload]{
+				{ID: "a", Event: "E", Mode: "m", ClaudeOnly: true},
+				{ID: "b", Event: "E", Mode: "m", ClaudeOnly: true},
+			},
+			want: true,
+		},
+		{
 			name: "only Claude-only rows keep the mode out of Codex",
 			rows: []Row[fakePayload]{
 				{ID: "a", Event: "E", Mode: "m", Tools: Tools{Claude: "Skill"}},

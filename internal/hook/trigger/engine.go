@@ -104,6 +104,9 @@ func (eng *Engine[Input]) emit(
 		return nil
 	}
 	action := row.Action
+	if emission.Block {
+		action = Deny
+	}
 	if action == Deny && setting == hookcfg.ModeNudge {
 		action = Context
 	}

@@ -1,11 +1,14 @@
 package hook
 
 import (
+	"cmp"
 	"fmt"
 	"log/slog"
 	"strings"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
 )
@@ -72,6 +75,35 @@ func (disp *Dispatcher) subagentSteer(hookPayload) (trigger.Emission, error) {
 		Text: "MCP tools in this project: " + strings.Join(names, ", ") +
 			"; prefer them over text search.",
 	}, nil
+}
+
+func (disp *Dispatcher) subagentRows() []hookRow {
+	const timeoutSeconds = 90
+	return []hookRow{{
+		ID: "subagent-stop", Event: "SubagentStop", Mode: "subagent-stop", ClaudeOnly: true,
+		Timeout:  timeoutSeconds,
+		Requires: trigger.Requires{ProjectDir: true},
+		Match:    func(in hookPayload) bool { return !in.StopHookActive },
+		Produce:  disp.subagentStopEmission,
+	}}
+}
+
+func (disp *Dispatcher) subagentStopEmission(in hookPayload) (trigger.Emission, error) {
+	const budget = 60 * time.Second
+	mode := disp.facts.Hooks().SubagentStop.ModeOrDefault()
+	if mode == hookcfg.ModeOff || disp.reviews.Subagent == nil {
+		return trigger.Emission{}, nil
+	}
+	dir := cmp.Or(in.CWD, disp.projectDir)
+	found, finished := review.Within(budget, func() review.Findings {
+		return disp.reviews.Subagent(dir, disp.projectDir)
+	})
+	if !finished || found.Text == "" {
+		return trigger.Emission{}, nil
+	}
+	disp.outcome = stopOutcome{findings: found.Total}
+	block := mode == hookcfg.ModeDeny && found.Errors > 0
+	return trigger.Emission{Text: found.Text, Block: block}, nil
 }
 
 type stopOutcome struct {
