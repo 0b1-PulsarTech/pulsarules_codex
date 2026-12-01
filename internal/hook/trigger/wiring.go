@@ -26,15 +26,19 @@ func WiringOf[Input Payload](rows []Row[Input]) []Wiring {
 			wirings = append(wirings, Wiring{Event: row.Event, Mode: row.Mode})
 			at = len(wirings) - 1
 		}
-		wirings[at].merge(rowWiring{tools: row.Tools, timeout: row.Timeout, tracker: row.Tracker})
+		wirings[at].merge(rowWiring{
+			tools: row.Tools, timeout: row.Timeout,
+			tracker: row.Tracker, claudeOnly: row.ClaudeOnly,
+		})
 	}
 	return wirings
 }
 
 type rowWiring struct {
-	tools   Tools
-	timeout int
-	tracker bool
+	tools      Tools
+	timeout    int
+	tracker    bool
+	claudeOnly bool
 }
 
 func (wire *Wiring) merge(row rowWiring) {
@@ -42,7 +46,8 @@ func (wire *Wiring) merge(row rowWiring) {
 	wire.Codex = union(wire.Codex, row.tools.Codex, "")
 	wire.Timeout = max(wire.Timeout, row.timeout)
 	wire.Tracker = wire.Tracker || row.tracker
-	wire.ClaudeOnly = wire.Claude != "" && wire.Codex == ""
+	// Codex tools only accumulate, so any row with a Codex matcher keeps the mode on Codex.
+	wire.ClaudeOnly = wire.Codex == "" && (wire.ClaudeOnly || row.claudeOnly || wire.Claude != "")
 }
 
 func union(have, add, split string) string {

@@ -27,6 +27,24 @@ func CommonDir(dir string) (string, error) {
 	return filepath.Join(dir, out), nil
 }
 
+func SameRepository(first, second string) bool {
+	left, leftErr := resolvedCommonDir(first)
+	right, rightErr := resolvedCommonDir(second)
+	return leftErr == nil && rightErr == nil && left == right
+}
+
+func resolvedCommonDir(dir string) (string, error) {
+	gitDir, err := CommonDir(dir)
+	if err != nil {
+		return "", err
+	}
+	resolved, err := filepath.EvalSymlinks(gitDir)
+	if err != nil {
+		return "", fmt.Errorf("resolve git common dir: %w", err)
+	}
+	return resolved, nil
+}
+
 func classifyCommonDir(err error) error {
 	if errors.Is(err, exec.ErrNotFound) {
 		return fmt.Errorf("read git common dir: %w: %w", ErrGitNotFound, err)

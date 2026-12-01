@@ -44,23 +44,28 @@ func (gov governor) changes(
 			err.Error(),
 		) + "\n", 1
 	}
-	// The empty commit message is deliberate: only the git commit-msg hook validates one.
-	cfg, configFindings := gov.loader().ForRoot(repo.Root())
 	lines, err := repo.ChangedLines()
 	if err != nil {
 		return "\n" + governanceHeader + "\n  read changed lines: " + printable.Line(
 			err.Error(),
 		) + "\n", 1
 	}
-	sess := governance.NewSession(repo, gov.index, catalog, cfg)
-	result := sess.Analyze(governance.Request{
+	return governanceBlock(gov.analyze(repo, governance.Request{
 		Scope:  governance.ScopeChanged,
 		Status: &status,
 		Files:  governance.FileSetChanged,
 		Lines:  &lines,
-	})
+	}, catalog))
+}
+
+func (gov governor) analyze(
+	repo *vcs.Repository, req governance.Request, catalog *emoji.Catalog,
+) findings.Report {
+	// The empty commit message is deliberate: only the git commit-msg hook validates one.
+	cfg, configFindings := gov.loader().ForRoot(repo.Root())
+	result := governance.NewSession(repo, gov.index, catalog, cfg).Analyze(req)
 	result.Findings = slices.Concat(configFindings, result.Findings)
-	return governanceBlock(result)
+	return result
 }
 
 func governanceBlock(report findings.Report) (block string, count int) {

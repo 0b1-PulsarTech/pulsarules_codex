@@ -1,0 +1,90 @@
+package hook
+
+import (
+	"bytes"
+	"go/format"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+)
+
+func (gov governor) fileReview(
+	catalog func() (*emoji.Catalog, error),
+) func(dir, file string) review.Findings {
+	return func(dir, file string) review.Findings {
+		resolved := resolveCatalog(catalog)
+		if resolved == nil {
+			return review.Findings{}
+		}
+		return gov.file(dir, file, resolved)
+	}
+}
+
+func (gov governor) file(dir, file string, catalog *emoji.Catalog) review.Findings {
+	abs, err := filepath.EvalSymlinks(file)
+	if err != nil {
+		return review.Findings{}
+	}
+	repo, err := vcs.Open(dir)
+	if err != nil {
+		return review.Findings{}
+	}
+	rel, err := filepath.Rel(repo.Root(), abs)
+	if err != nil || strings.HasPrefix(rel, "..") {
+		return review.Findings{}
+	}
+	rel = filepath.ToSlash(rel)
+	status := vcs.Status{Changes: []vcs.Change{{
+		Path: rel, Extension: filepath.Ext(rel), Staging: 'M', Worktree: ' ', Staged: true,
+	}}}
+	// The commit scope runs only the static gate, over exactly the one listed file.
+	report := gov.analyze(repo, governance.Request{
+		Scope: governance.ScopeCommit, Status: &status, Files: governance.FileSetChanged,
+	}, catalog)
+	report.Findings = onlyFile(report.Findings, rel)
+	found := summarize(report)
+	if gov.formatChecked(repo.Root(), rel) && unformatted(abs) {
+		if found.Text == "" {
+			found.Text = "\n" + governanceHeader + "\n"
+		}
+		found.Text += "  gofmt: " + printable.Path(rel) + " is not formatted; run gofmt -w\n"
+		found.Total++
+	}
+	return found
+}
+
+func onlyFile(hits []finding.Finding, rel string) []finding.Finding {
+	return slices.DeleteFunc(slices.Clone(hits), func(hit finding.Finding) bool {
+		// A finding with no file belongs to the project, not to this edit.
+		return hit.File != rel
+	})
+}
+
+func unformatted(abs string) bool {
+	if filepath.Ext(abs) != ".go" {
+		return false
+	}
+	src, err := os.ReadFile(filepath.Clean(abs))
+	if err != nil {
+		return false
+	}
+	formatted, err := format.Source(src)
+	return err == nil && !bytes.Equal(formatted, src) && !lexer.IsGeneratedSource(src)
+}
+
+func (gov governor) formatChecked(root, rel string) bool {
+	// gofmt is outside the analyzers, so it must follow the same skip-dir filter they do.
+	cfg, _ := gov.loader().ForRoot(root)
+	walkSkips, _ := projectfacts.SkipSets(cfg.SkipDirs)
+	return !walkSkips.SkipsPath(rel)
+}

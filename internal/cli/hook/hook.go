@@ -12,6 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
@@ -85,7 +86,11 @@ func newHookDispatcher(
 	catalog func() (*emoji.Catalog, error),
 	newLayered func() *loader.Layered,
 ) *hook.Dispatcher {
-	deps.Governance = governor{index: deps.Index, loader: newLayered}.check(catalog)
+	gov := governor{index: deps.Index, loader: newLayered}
+	deps.Governance = gov.check(catalog)
+	deps.Reviews = review.Set{
+		Subagent: gov.subagentReview(catalog), File: gov.fileReview(catalog),
+	}
 	return hook.NewDispatcher(deps)
 }
 

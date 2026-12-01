@@ -72,6 +72,7 @@ func assertRowOutput(t *testing.T, event Event, session *sessionTracker, output 
 
 	silentModes := map[string]bool{
 		"user-prompt": true, "post-skill": true, "post-tracker": true, "pre-ask": true,
+		"subagent-stop": true, "subagent-handback": true,
 	}
 	switch {
 	case event.Mode == "session-end":
@@ -388,6 +389,11 @@ func TestEvents_WiringComesFromTheRows(t *testing.T) {
 		{Host: "UserPromptSubmit", Mode: "user-prompt"},
 		{Host: "Stop", Mode: "stop", Timeout: 90},
 		{Host: "PreToolUse", Mode: "pre-ask", Matcher: "AskUserQuestion", ClaudeOnly: true},
+		{Host: "SubagentStop", Mode: "subagent-stop", ClaudeOnly: true, Timeout: 90},
+		{
+			Host: "PreToolUse", Mode: "subagent-handback", Matcher: "SubagentHandback",
+			ClaudeOnly: true, Timeout: 90,
+		},
 	}
 
 	got := Events()

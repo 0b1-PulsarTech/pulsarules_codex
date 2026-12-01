@@ -44,7 +44,7 @@ func Events() []Event {
 func (disp *Dispatcher) rows() []hookRow {
 	return slices.Concat(
 		disp.sessionRows(), disp.preEditRows(), disp.searchRows(), disp.postEditRows(),
-		disp.toolMarkRows(), disp.turnRows(), disp.trackerRows(),
+		disp.toolMarkRows(), disp.turnRows(), disp.trackerRows(), disp.reviewRows(),
 	)
 }
 

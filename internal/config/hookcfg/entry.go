@@ -28,8 +28,10 @@ func defaultModes() map[language.ID]Mode {
 }
 
 type Entry struct {
-	PreSearch   PreSearch   `yaml:"pre-search"`
-	TrackerSync TrackerSync `yaml:"tracker-sync"`
+	PreSearch    PreSearch    `yaml:"pre-search"`
+	TrackerSync  TrackerSync  `yaml:"tracker-sync"`
+	SubagentStop SubagentStop `yaml:"subagent-stop"`
+	PostEdit     PostEdit     `yaml:"post-edit-analysis"`
 }
 
 type PreSearch struct {
@@ -92,6 +94,8 @@ func (entry Entry) Overlaid(private Entry) Entry {
 			Subagents: cmp.Or(over.Subagents, base.Subagents),
 			Languages: langs,
 		},
-		TrackerSync: entry.TrackerSync.overlaid(private.TrackerSync),
+		TrackerSync:  entry.TrackerSync.overlaid(private.TrackerSync),
+		SubagentStop: entry.SubagentStop.overlaid(private.SubagentStop),
+		PostEdit:     entry.PostEdit.overlaid(private.PostEdit),
 	}
 }

@@ -73,6 +73,10 @@ func (out *Output) Take() ([]byte, error) {
 	if out.dialect == Codex && event == "Stop" {
 		value = stopBlock{Decision: "block", Reason: text}
 	}
+	if event == "SubagentStop" && len(denials) > 0 {
+		// The host reads a top-level decision here, not the PreToolUse permission pair.
+		value = stopBlock{Decision: "block", Reason: strings.Join(denials, "\n\n")}
+	}
 	encoded, err := json.Marshal(value)
 	if err != nil {
 		return nil, fmt.Errorf("marshal hook output: %w", err)
