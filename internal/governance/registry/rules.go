@@ -11,6 +11,7 @@ func ConfigRules() projectfile.Rules {
 		AnalyzerIDs:      configurableIDs(),
 		ReservedIDs:      append(specIDs(), config.AnalyzerID),
 		Params:           specParams(),
+		PerPath:          specPerPath(),
 		DelegatedFormats: command.Formats(),
 	}
 }

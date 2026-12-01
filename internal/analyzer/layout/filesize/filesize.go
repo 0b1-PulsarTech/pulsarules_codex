@@ -69,8 +69,9 @@ func countLines(src []byte) int {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "source-files",
-		Params: []string{ParamMaxLines, ParamErrorLines, pass.ParamExtensions},
+		ID:      ID,
+		Rule:    "source-files",
+		Params:  []string{ParamMaxLines, ParamErrorLines, pass.ParamExtensions},
+		PerPath: []string{ParamMaxLines, ParamErrorLines},
 	}
 }

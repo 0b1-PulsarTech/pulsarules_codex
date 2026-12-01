@@ -14,11 +14,16 @@ type validateCase struct {
 
 func testRules() Rules {
 	return Rules{
-		AnalyzerIDs: []string{"file-size", "big-comment", "golangci-lint"},
-		ReservedIDs: []string{"file-size", "big-comment", "golangci-lint", "output"},
+		AnalyzerIDs: []string{"file-size", "big-comment", "golangci-lint", "complexity"},
+		ReservedIDs: []string{"file-size", "big-comment", "golangci-lint", "complexity", "output"},
 		Params: map[string][]string{
-			"file-size":   {"max_lines", "error_lines"},
+			"file-size":   {"max_lines", "error_lines", "extensions"},
 			"big-comment": {"allowed_numbers"},
+			"complexity":  {"max_params", "max_func_lines"},
+		},
+		PerPath: map[string][]string{
+			"file-size":  {"max_lines", "error_lines"},
+			"complexity": {"max_params"},
 		},
 		DelegatedFormats: []string{"dart-analyze-json"},
 	}

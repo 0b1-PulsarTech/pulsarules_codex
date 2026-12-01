@@ -36,16 +36,16 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	th := analyzer.resolveThresholds(ctx)
 	findings := make([]finding.Finding, 0, len(ctx.ChangedFiles))
 	for _, fc := range ctx.ChangedFiles {
+		th := analyzer.resolveThresholds(ctx, fc.Path)
 		findings = append(findings, th.checkChanged(ctx, fc)...)
 	}
 	return findings
 }
 
-func (analyzer *Analyzer) resolveThresholds(ctx *pass.Context) thresholds {
-	params := ctx.Params(ID)
+func (analyzer *Analyzer) resolveThresholds(ctx *pass.Context, path string) thresholds {
+	params := ctx.ParamsAt(ID, path)
 	return thresholds{
 		maxComplexity: params.Int(paramMaxComplexity, analyzer.maxComplexity),
 		maxFuncLines:  params.Int(paramMaxFuncLines, analyzer.maxFuncLines),
@@ -56,8 +56,9 @@ func (analyzer *Analyzer) resolveThresholds(ctx *pass.Context) thresholds {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "code-smells",
-		Params: []string{paramMaxComplexity, paramMaxFuncLines, paramMaxParams},
+		ID:      ID,
+		Rule:    "code-smells",
+		Params:  []string{paramMaxComplexity, paramMaxFuncLines, paramMaxParams},
+		PerPath: []string{paramMaxComplexity, paramMaxFuncLines, paramMaxParams},
 	}
 }

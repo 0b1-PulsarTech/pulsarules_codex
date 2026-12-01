@@ -11,7 +11,11 @@ that id is the key under `analyzers:` and `overrides:` in `.pulsarules.yaml`.
 - Params are set under `analyzers.<id>.params`. A param of the wrong type, or a number of zero or
   less, falls back to its default. A list param takes a YAML list or a comma separated string; a
   YAML list item that is not a string, such as an unquoted number, is a config error.
-- Params are project-wide. Only `file-size` accepts per-path params, inside `overrides`.
+- Params are project-wide unless an analyzer declares per-path params, set inside `overrides`:
+  `file-size` (`max_lines`, `error_lines`), `complexity` (all three) and `field-chain-compare`.
+  Any other analyzer rejects them. `lint-config-change` reports an override that names one literal
+  file and only raises a number as an info naming the file and param; a glob, several files or a
+  project-wide raise is a weakening.
 - A sub-id such as `import-groups/path` is a finding id, not an analyzer. It works only under
   `overrides`, and an override naming a sub-id falls back to the entry for its base id.
 - `extensions` limits an analyzer to some file extensions; its default is given per analyzer.

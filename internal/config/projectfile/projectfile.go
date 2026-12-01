@@ -17,6 +17,7 @@ type Rules struct {
 	AnalyzerIDs      []string
 	ReservedIDs      []string
 	Params           map[string][]string
+	PerPath          map[string][]string
 	DelegatedFormats []string
 	AnyAnalyzer      bool
 }

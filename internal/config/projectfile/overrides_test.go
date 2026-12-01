@@ -32,7 +32,23 @@ func TestValidateOverrides(t *testing.T) {
 			"params",
 			head + "[{files: [a], analyzers: {big-comment: {params: {max_lines: 1}}}}]\n",
 			"overrides[0].analyzers.big-comment.params: " +
-				"per-path params are only supported for file-size",
+				"per-path params are not supported for big-comment",
+		},
+		{
+			"complexity per-path param",
+			head + "[{files: [a], analyzers: {complexity: {params: {max_params: 5}}}}]\n",
+			"",
+		},
+		{
+			"complexity param not allowed per path",
+			head + "[{files: [a], analyzers: {complexity: {params: {max_func_lines: 5}}}}]\n",
+			"overrides[0].analyzers.complexity.params.max_func_lines: " +
+				"max_func_lines is not supported per path",
+		},
+		{
+			"complexity unknown per-path param",
+			head + "[{files: [a], analyzers: {complexity: {params: {nope: 5}}}}]\n",
+			"overrides[0].analyzers.complexity.params.nope: unknown param",
 		},
 		{
 			"sub id",

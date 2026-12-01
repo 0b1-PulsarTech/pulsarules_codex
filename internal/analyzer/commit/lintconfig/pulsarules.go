@@ -9,8 +9,11 @@ import (
 )
 
 type ruleEntry struct {
-	Enabled  *bool  `yaml:"enabled"`
-	Severity string `yaml:"severity"`
+	Enabled  *bool          `yaml:"enabled"`
+	Severity string         `yaml:"severity"`
+	Params   map[string]any `yaml:"params"`
+	// files is set by flatten for an override entry; a project-wide entry has none.
+	files []string
 }
 
 type ruleFile struct {
@@ -34,29 +37,37 @@ func (file ruleFile) flatten() map[string]ruleEntry {
 	for _, override := range file.Overrides {
 		scope := "overrides[" + strings.Join(override.Files, ",") + "]."
 		for id, entry := range override.Analyzers {
+			entry.files = override.Files
 			flat[scope+id] = entry
 		}
 	}
 	return flat
 }
 
-func pulsarulesWeakened(base, staged string) ([]string, error) {
+func pulsarulesWeakened(base, staged string) (weakened, narrow []string, err error) {
 	var before, after ruleFile
-	if err := yaml.Unmarshal([]byte(base), &before); err != nil {
-		return nil, fmt.Errorf("decode base config: %w", err)
+	if err = yaml.Unmarshal([]byte(base), &before); err != nil {
+		return nil, nil, fmt.Errorf("decode base config: %w", err)
 	}
-	if err := yaml.Unmarshal([]byte(staged), &after); err != nil {
-		return nil, fmt.Errorf("decode staged config: %w", err)
+	if err = yaml.Unmarshal([]byte(staged), &after); err != nil {
+		return nil, nil, fmt.Errorf("decode staged config: %w", err)
 	}
 	had, now := before.flatten(), after.flatten()
-	var weakened []string
 	for key, entry := range now {
 		if reason := weakening(had[key], entry); reason != "" {
 			weakened = append(weakened, key+": "+reason)
 		}
+		wide, tight := raisedParams(had[key], entry)
+		for _, reason := range wide {
+			weakened = append(weakened, key+": "+reason)
+		}
+		for _, reason := range tight {
+			narrow = append(narrow, key+": "+reason)
+		}
 	}
 	slices.Sort(weakened)
-	return weakened, nil
+	slices.Sort(narrow)
+	return weakened, narrow, nil
 }
 
 func weakening(was, now ruleEntry) string {
