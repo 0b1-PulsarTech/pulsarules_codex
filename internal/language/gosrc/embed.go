@@ -2,14 +2,30 @@ package gosrc
 
 import (
 	"go/ast"
+	"go/parser"
+	"go/token"
 	"path"
 	"slices"
 	"strconv"
 	"strings"
 	"unicode"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
 )
+
+func EmbedsIn(src string) []string {
+	if len(src) >= vcs.BlobHeadSize {
+		// A head cut at the limit may end mid-line, so a partial pattern is dropped.
+		src = src[:strings.LastIndexByte(src, '\n')+1]
+	}
+	// A truncated head still yields its comments, so a syntax error is not a failure here.
+	file, _ := parser.ParseFile(token.NewFileSet(), "", src, parser.ParseComments)
+	if file == nil {
+		return nil
+	}
+	return embedPatterns(file)
+}
 
 func embedPatterns(file *ast.File) []string {
 	var patterns []string
