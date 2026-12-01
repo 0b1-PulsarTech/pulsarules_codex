@@ -35,7 +35,12 @@ func (gov governor) file(dir, file string, catalog *emoji.Catalog) review.Findin
 	if err != nil {
 		return review.Findings{}
 	}
-	repo, err := vcs.Open(dir)
+	fileDir := filepath.Dir(abs)
+	// A file in another repository must not be judged by this project's mode.
+	if !vcs.SameRepository(fileDir, dir) {
+		return review.Findings{}
+	}
+	repo, err := vcs.Open(fileDir)
 	if err != nil {
 		return review.Findings{}
 	}

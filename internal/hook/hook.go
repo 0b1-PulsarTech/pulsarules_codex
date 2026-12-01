@@ -121,7 +121,7 @@ func (disp *Dispatcher) fileAnalysisEmission(in hookPayload) (trigger.Emission, 
 		file = filepath.Join(cmp.Or(in.CWD, disp.projectDir), file)
 	}
 	found, finished := review.Within(budget, func() review.Findings {
-		return disp.reviews.File(filepath.Dir(file), file)
+		return disp.reviews.File(disp.projectDir, file)
 	})
 	if !finished {
 		return trigger.Emission{}, nil
