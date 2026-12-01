@@ -37,11 +37,13 @@ func (analyzer *Analyzer) runPerModule(projectDir, configPath string) []finding.
 
 	configFlag := resolvedConfigFlag(projectDir, configPath)
 
+	roots := newLintRoots(projectDir, configFlag)
 	allFindings := analyzer.forcedBaselineFindings(configFlag)
 	for _, mod := range modules {
 		modDir := filepath.Join(projectDir, mod)
 		result, err := analyzer.run(projectDir, lintArgs(modDir+"/...", configFlag))
-		allFindings = append(allFindings, analyzer.parseOutput(result, err)...)
+		parsed := analyzer.parseOutput(result, err, roots)
+		allFindings = append(allFindings, parsed...)
 	}
 	return allFindings
 }
@@ -49,7 +51,8 @@ func (analyzer *Analyzer) runPerModule(projectDir, configPath string) []finding.
 func (analyzer *Analyzer) runSingle(projectDir, configPath string) []finding.Finding {
 	configFlag := resolvedConfigFlag(projectDir, configPath)
 	result, err := analyzer.run(projectDir, lintArgs("./...", configFlag))
-	return append(analyzer.forcedBaselineFindings(configFlag), analyzer.parseOutput(result, err)...)
+	parsed := analyzer.parseOutput(result, err, newLintRoots(projectDir, configFlag))
+	return append(analyzer.forcedBaselineFindings(configFlag), parsed...)
 }
 
 func (analyzer *Analyzer) run(projectDir string, args []string) (process.Result, error) {

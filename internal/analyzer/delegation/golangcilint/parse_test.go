@@ -36,7 +36,7 @@ func TestParseOutput_LockContention(t *testing.T) {
 			t.Parallel()
 
 			result := process.Result{Stderr: testCase.stderr}
-			got := NewAnalyzer("").parseOutput(result, &exec.ExitError{})
+			got := NewAnalyzer("").parseOutput(result, &exec.ExitError{}, lintRoots{})
 			if len(got) != 1 {
 				t.Fatalf("got %d findings, want 1: %+v", len(got), got)
 			}
@@ -141,11 +141,11 @@ func TestParseOutput_Results(t *testing.T) {
 			wantSeverity: []finding.Severity{finding.SeverityError, finding.SeverityWarning},
 		},
 		{
-			name: "paths escaping the project are dropped with a warning",
+			name: "paths escaping the project are reported as errors",
 			stdout: `{"Issues":[{"FromLinter":"a","Text":"x",` +
 				`"Pos":{"Filename":"../gone/f.go","Line":1}}]}`,
-			wantMessages: []string{"dropped 1 finding(s)"},
-			wantSeverity: []finding.Severity{finding.SeverityWarning},
+			wantMessages: []string{"a: x names a file outside"},
+			wantSeverity: []finding.Severity{finding.SeverityError},
 		},
 		{
 			name:         "no issues yields no findings",
@@ -162,7 +162,7 @@ func TestParseOutput_Results(t *testing.T) {
 				stderr = testCase.stderr
 			}
 			result := process.Result{Stdout: testCase.stdout, Stderr: stderr}
-			got := NewAnalyzer("").parseOutput(result, testCase.cmdErr)
+			got := NewAnalyzer("").parseOutput(result, testCase.cmdErr, lintRoots{})
 			if len(got) != len(testCase.wantMessages) {
 				t.Fatalf("got %d findings, want %d: %+v",
 					len(got), len(testCase.wantMessages), got)
@@ -204,7 +204,9 @@ func TestParseOutput_BoundsMessage(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := NewAnalyzer("").parseOutput(process.Result{Stderr: huge}, testCase.cmdErr)
+			got := NewAnalyzer("").parseOutput(
+				process.Result{Stderr: huge}, testCase.cmdErr, lintRoots{},
+			)
 			if len(got) != 1 {
 				t.Fatalf("got %d findings, want 1", len(got))
 			}
@@ -239,34 +241,9 @@ func TestParseOutput_EmptyStderrHasNoDanglingColon(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := NewAnalyzer("").parseOutput(process.Result{}, testCase.cmdErr)
+			got := NewAnalyzer("").parseOutput(process.Result{}, testCase.cmdErr, lintRoots{})
 			if len(got) != 1 || got[0].Message != testCase.want {
 				t.Fatalf("got %+v, want one message %q", got, testCase.want)
-			}
-		})
-	}
-}
-
-func TestEscapesProject(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		path string
-		want bool
-	}{
-		{"f.go", false},
-		{"a/../f.go", false},
-		{"../f.go", true},
-		{"a/../../f.go", true},
-		{"..", false},
-		{"/abs/f.go", false},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.path, func(t *testing.T) {
-			t.Parallel()
-
-			if got := escapesProject(testCase.path); got != testCase.want {
-				t.Errorf("escapesProject(%q) = %v, want %v", testCase.path, got, testCase.want)
 			}
 		})
 	}

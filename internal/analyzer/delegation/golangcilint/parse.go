@@ -3,7 +3,6 @@ package golangcilint
 import (
 	"encoding/json"
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
@@ -37,7 +36,9 @@ type lintPos struct {
 	Line     int    `json:"Line"`
 }
 
-func (analyzer *Analyzer) parseOutput(result process.Result, cmdErr error) []finding.Finding {
+func (analyzer *Analyzer) parseOutput(
+	result process.Result, cmdErr error, roots lintRoots,
+) []finding.Finding {
 	if failure := analyzer.exitFailure(result, cmdErr); failure != nil {
 		return failure
 	}
@@ -51,13 +52,7 @@ func (analyzer *Analyzer) parseOutput(result process.Result, cmdErr error) []fin
 		}
 	}
 
-	findings, escaped := issueFindings(parsed.Issues)
-	// A stale cache is the environment's problem, not the code's, so it
-	// warns instead of failing the gate the way a real lint finding does.
-	if escaped > 0 {
-		findings = append(findings, analyzer.escapedWarning(escaped))
-	}
-	return findings
+	return analyzer.issueFindings(parsed.Issues, roots)
 }
 
 func (analyzer *Analyzer) exitFailure(result process.Result, cmdErr error) []finding.Finding {
@@ -96,10 +91,14 @@ func (analyzer *Analyzer) failed(reason, stderr string) finding.Finding {
 	return analyzer.failure.New(reason)
 }
 
-func issueFindings(issues []lintIssue) (findings []finding.Finding, escaped int) {
+func (analyzer *Analyzer) issueFindings(
+	issues []lintIssue, roots lintRoots,
+) []finding.Finding {
+	var findings []finding.Finding
 	for _, issue := range issues {
-		if escapesProject(issue.Pos.Filename) {
-			escaped++
+		name, inside := roots.place(issue.Pos.Filename)
+		if !inside {
+			findings = append(findings, analyzer.escapedFinding(issue))
 			continue
 		}
 		severity := finding.SeverityWarning
@@ -110,23 +109,24 @@ func issueFindings(issues []lintIssue) (findings []finding.Finding, escaped int)
 			AnalyzerID: fmt.Sprintf("golangci-lint/%s", issue.FromLinter),
 			Severity:   severity,
 			Category:   finding.CatSyntax,
-			File:       issue.Pos.Filename,
+			File:       name,
 			Line:       issue.Pos.Line,
 			Message:    issue.Text,
 		})
 	}
-	return findings, escaped
+	return findings
 }
 
-func (analyzer *Analyzer) escapedWarning(escaped int) finding.Finding {
-	return analyzer.warning.NewWithSuggestion(
-		fmt.Sprintf("dropped %d finding(s) naming files outside the analysed project", escaped),
-		"run `golangci-lint cache clean`; a stale cache reports paths from "+
-			"a directory that is gone",
+func (analyzer *Analyzer) escapedFinding(issue lintIssue) finding.Finding {
+	return analyzer.failure.At(
+		issue.Pos.Filename,
+		issue.Pos.Line,
+		fmt.Sprintf(
+			"%s: %s names a file outside the analysed project",
+			issue.FromLinter,
+			issue.Text,
+		),
+		"check the config's run.relative-path-mode, or run `golangci-lint cache clean` "+
+			"if the cache is stale",
 	)
-}
-
-func escapesProject(path string) bool {
-	// A path that climbs out of cmd.Dir comes from a stale cache keyed to a missing directory.
-	return strings.HasPrefix(filepath.ToSlash(filepath.Clean(path)), "../")
 }
