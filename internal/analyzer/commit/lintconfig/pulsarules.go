@@ -14,9 +14,11 @@ type ruleEntry struct {
 	Params   map[string]any `yaml:"params"`
 	// files is set by flatten for an override entry; a project-wide entry has none.
 	files []string
+	id    string
 }
 
 type ruleFile struct {
+	Preset    string               `yaml:"preset"`
 	Analyzers map[string]ruleEntry `yaml:"analyzers"`
 	Overrides []struct {
 		Files     []string             `yaml:"files"`
@@ -32,12 +34,14 @@ func severityRank(name string) (int, bool) {
 func (file ruleFile) flatten() map[string]ruleEntry {
 	flat := map[string]ruleEntry{}
 	for id, entry := range file.Analyzers {
+		entry.id = id
 		flat["analyzers."+id] = entry
 	}
 	for _, override := range file.Overrides {
 		scope := "overrides[" + strings.Join(override.Files, ",") + "]."
 		for id, entry := range override.Analyzers {
 			entry.files = override.Files
+			entry.id = id
 			flat[scope+id] = entry
 		}
 	}
@@ -53,11 +57,15 @@ func pulsarulesWeakened(base, staged string) (weakened, narrow []string, err err
 		return nil, nil, fmt.Errorf("decode staged config: %w", err)
 	}
 	had, now := before.flatten(), after.flatten()
+	if reason := presetLoosened(before.Preset, after.Preset); reason != "" {
+		weakened = append(weakened, reason)
+	}
+	presets := []string{before.Preset, after.Preset}
 	for key, entry := range now {
 		if reason := weakening(had[key], entry); reason != "" {
 			weakened = append(weakened, key+": "+reason)
 		}
-		wide, tight := raisedParams(had[key], entry)
+		wide, tight := raisedParams(had[key], entry, presets)
 		for _, reason := range wide {
 			weakened = append(weakened, key+": "+reason)
 		}

@@ -39,6 +39,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/toolref"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/security/pproflabel"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/security/secretlog"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/signature/namedreturns"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/signature/resultcount"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/signature/variadicindex"
@@ -118,6 +119,7 @@ func styleSpecs() []entry {
 		plain(clock.Describe(), GateStatic, clock.NewAnalyzer),
 		plain(loopexit.Describe(), GateStatic, loopexit.NewAnalyzer),
 		plain(pproflabel.Describe(), GateStatic, pproflabel.NewAnalyzer),
+		plain(secretlog.Describe(), GateStatic, secretlog.NewAnalyzer),
 		plain(errorflow.Describe(), GateStatic, errorflow.NewAnalyzer),
 		plain(toolref.Describe(), GateStatic, toolref.NewAnalyzer),
 		plain(dirname.Describe(), GateStatic, dirname.NewAnalyzer),

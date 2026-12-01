@@ -65,6 +65,7 @@ tables list it.
 | `time-discipline` | commit | `concurrency` | warning |
 | `context-discipline` | commit | `concurrency` | warning |
 | `pprof-labels` | commit | `security` | error |
+| `secret-log` | commit | `security` | warning |
 | `error-flow` | commit | `dart-errors` | warning |
 | `missing-test-mirror` | commit | `dart-testing` | warning |
 | `cross-package-src` | commit | `dart-placement` | warning |
@@ -308,6 +309,16 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   `<-ctx.Done()` (use `context.AfterFunc`).
 - `pprof-labels`: a `pprof.Labels` key that names personal data or a secret (`user`, `email`,
   `token`, `password`, ...), since label values reach panic tracebacks.
+- `secret-log`: Go only, `_test.go` files skipped. A `slog`, `log` or `fmt.Print*`/`Fprint*` call
+  whose argument names a secret; a logger method counts only when its receiver is a logger (last
+  word `logger` or `log`, or a variable from `slog.New`, `Default`, `With` or `log.New` in the
+  same function). Not covered: zap, logrus, `fmt.Errorf`, `s.Token()` calls, map lookups and
+  `logger.With`. Names split into camel and snake words; a word of `token`,
+  `secret(s)`, `password(s)`, `passwd`, `passphrase`, `apikey`, or `key` after `api`, `private`,
+  `access` or `secret`, flags it. A bare `key` and `keyboard` do not, nor do names with a
+  `count`, `len`, `size`, `type`, `name`, `path`, `id`, `next`, `page`, `url`, `endpoint`,
+  `policy` or similar word. Calls (a redaction helper) are not followed, except `string(...)` and
+  `slog.String`-style attributes; a secret key literal alone flags only when the value is no call.
 
 ## Commits and branches
 

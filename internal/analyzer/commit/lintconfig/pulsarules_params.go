@@ -27,7 +27,7 @@ func (entry ruleEntry) narrow() bool {
 	return len(entry.files) == 1 && !strings.ContainsAny(entry.files[0], `*?[{\`)
 }
 
-func raisedParams(was, now ruleEntry) (wide, tight []string) {
+func raisedParams(was, now ruleEntry, presets []string) (wide, tight []string) {
 	// A disabled entry is already reported as a disable.
 	if now.off() {
 		return nil, nil
@@ -41,8 +41,12 @@ func raisedParams(was, now ruleEntry) (wide, tight []string) {
 		if had && value <= earlier {
 			continue
 		}
-		// With no earlier value the effective default is unknown here, so it is only reported.
 		if !had && !now.narrow() {
+			reason := raisesPresetDefault(presets, now, name, value)
+			if reason != "" {
+				wide = append(wide, reason)
+				continue
+			}
 			tight = append(tight, fmt.Sprintf("sets %s to %v", name, now.Params[name]))
 			continue
 		}

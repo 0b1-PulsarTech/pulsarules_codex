@@ -161,6 +161,7 @@ func styleIDs() []string {
 		"time-discipline",
 		"context-discipline",
 		"pprof-labels",
+		"secret-log",
 		"error-flow",
 		"tool-reference",
 		"directory-name",
