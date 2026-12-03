@@ -36,6 +36,7 @@ type unit struct {
 	hash    string
 	files   []vcs.NumstatEntry
 	flagged map[string]bool
+	heads   map[string][]byte
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
@@ -43,7 +44,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if analyzer.repo == nil {
 		return nil
 	}
-	pending, findings := analyzer.units(ctx)
+	pending, findings := analyzer.units()
 	if len(pending) == 0 {
 		return findings
 	}
@@ -53,18 +54,17 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			findings, analyzer.reporter.At(configFile, 0, problem, "fix the commit-size param"),
 		)
 	}
-	if analyzer.history != "" {
-		findings = append(findings, analyzer.readHeaders(pending, cfg)...)
-	}
+	findings = append(findings, analyzer.readHeaders(pending, cfg)...)
 	for _, each := range pending {
 		got := cfg.measure(each.files, each.flagged)
 		got.handFiles = analyzer.withoutEmbedHosts(each, got)
+		got = cfg.waiveDerived(each, got)
 		findings = append(findings, analyzer.judge(each, got, cfg)...)
 	}
 	return findings
 }
 
-func (analyzer *Analyzer) units(ctx *pass.Context) ([]unit, []finding.Finding) {
+func (analyzer *Analyzer) units() ([]unit, []finding.Finding) {
 	// Silent on an unreadable repo: a size rule must not fail the run because git was unavailable.
 	if analyzer.history == "" {
 		// A merge stages the whole branch; its own commits were judged when they were made.
@@ -75,11 +75,7 @@ func (analyzer *Analyzer) units(ctx *pass.Context) ([]unit, []finding.Finding) {
 		if err != nil || len(staged) == 0 {
 			return nil, nil
 		}
-		flagged := make(map[string]bool, len(ctx.ChangedFiles))
-		for _, file := range ctx.ChangedFiles {
-			flagged[file.Path] = file.Generated
-		}
-		return []unit{{label: "staged changes", files: staged, flagged: flagged}}, nil
+		return []unit{{label: "staged changes", files: staged}}, nil
 	}
 	commits, err := analyzer.repo.RangeCommits(analyzer.history)
 	if err != nil {
@@ -112,7 +108,7 @@ func (analyzer *Analyzer) judge(each unit, got tally, cfg settings) []finding.Fi
 			message += fmt.Sprintf(" (%d generated lines not counted)", got.generatedLines)
 		}
 		findings = append(findings, analyzer.reporter.NewWithSuggestion(
-			message, fmt.Sprintf("split it into commits of at most %d added lines", cfg.maxAdded),
+			message, cfg.capHint(got),
 		))
 	}
 	if len(got.generatedFiles) == 0 {

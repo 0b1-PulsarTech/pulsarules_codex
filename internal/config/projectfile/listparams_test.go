@@ -27,3 +27,19 @@ func TestValidateListParams(t *testing.T) {
 		{"scalar number is not a list and is left to the reader", head + "5\n", ""},
 	})
 }
+
+func TestValidateListParams_StructuredDerived(t *testing.T) {
+	t.Parallel()
+
+	const derived = "version: 1\nanalyzers:\n  commit-size:\n    params:\n      derived:\n" +
+		"        - source: a.go\n          generated: [b.ts]\n"
+	runValidateCases(t, []validateCase{
+		{"commit-size derived takes maps", derived, ""},
+		{
+			"another analyzer list of maps is still rejected",
+			"version: 1\nanalyzers:\n  big-comment:\n    params:\n      extensions:\n" +
+				"        - source: a.go\n",
+			"item 1 is a nested value; want a string",
+		},
+	})
+}

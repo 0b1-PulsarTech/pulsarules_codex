@@ -8,10 +8,10 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
 )
 
-func (val *validator) checkListParams(field *strictyaml.Field, params map[string]any) {
+func (val *validator) checkListParams(field *strictyaml.Field, id string, params map[string]any) {
 	for _, key := range slices.Sorted(maps.Keys(params)) {
 		items, isList := params[key].([]any)
-		if !isList {
+		if !isList || isStructuredList(id, key) {
 			continue
 		}
 		// ParamSet.Strings drops a non-string item and keeps the default list without a word.
@@ -22,6 +22,10 @@ func (val *validator) checkListParams(field *strictyaml.Field, params map[string
 			}
 		}
 	}
+}
+
+func isStructuredList(id, key string) bool {
+	return id == "commit-size" && key == "derived"
 }
 
 func offendingItem(idx int, item any) string {

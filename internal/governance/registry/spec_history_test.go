@@ -12,6 +12,7 @@ func wantHistoryParams() map[string][]string {
 			"generated",
 			"exempt",
 			"allow_mixed_generated",
+			"derived",
 		},
 	}
 }

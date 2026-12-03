@@ -5,6 +5,7 @@ import "github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 type tally struct {
 	handLines      int
 	generatedLines int
+	migrationLines int
 	handFiles      []string
 	generatedFiles []string
 }
