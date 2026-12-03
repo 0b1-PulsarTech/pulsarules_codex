@@ -72,6 +72,9 @@ func sigChanged(before, after decl) bool {
 	if before.Sig == after.Sig {
 		return false
 	}
+	if before.Lang == langPython {
+		return !pyExtends(before.Check, after.Check)
+	}
 	return true
 }
 

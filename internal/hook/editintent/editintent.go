@@ -14,7 +14,8 @@ const (
 )
 
 const (
-	langGo = "go"
+	langGo     = "go"
+	langPython = "python"
 )
 
 type Change struct {
@@ -62,6 +63,8 @@ func extractorFor(ext string) func(string) ([]decl, bool) {
 	switch ext {
 	case ".go":
 		return goDecls
+	case ".py":
+		return pyDecls
 	}
 	return nil
 }
