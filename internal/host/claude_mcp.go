@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
@@ -15,7 +16,7 @@ import (
 )
 
 func wireClaudeMCP(ctx Context, skillsDir string, report *Report) error {
-	plan := mcpserver.Resolve(ctx.Languages.Sorted(), ctx.MCPSettings)
+	plan := mcp.Resolve(ctx.MCPRequest())
 	wired, err := writeMCPServers(ctx, plan, report)
 	if err != nil {
 		return fmt.Errorf("write mcp: %w", err)
@@ -49,12 +50,25 @@ func warnMCPPlan(plan mcpserver.Plan, report *Report) {
 	for _, finding := range plan.Findings {
 		report.Warn("%s", finding.Message())
 	}
+	for _, warning := range plan.Warnings {
+		report.Warn("%s", warning)
+	}
 }
 
 func belowFloor(plan mcpserver.Plan, name string) bool {
 	return slices.ContainsFunc(plan.Findings, func(finding mcpserver.Finding) bool {
 		return finding.Name == name && finding.Status == mcpserver.StatusBelowFloor
 	})
+}
+
+func releaseGoWork(ctx UninstallContext, report *Report) {
+	codexDir, _, _ := codexPaths(codexScope{ctx.Base, ctx.CodexDir, ctx.Global})
+	configs := []string{
+		filepath.Join(ctx.Base, ".mcp.json"), filepath.Join(codexDir, codex.ConfigFile),
+	}
+	if err := mcp.ReleaseGoWork(ctx.Base, configs...); err != nil {
+		report.Warn("could not remove the generated go.work: %v", err)
+	}
 }
 
 func writeMCPServers(ctx Context, plan mcpserver.Plan, report *Report) (wired []string, err error) {

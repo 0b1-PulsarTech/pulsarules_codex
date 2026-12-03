@@ -11,7 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agentfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 )
 
@@ -83,7 +83,7 @@ func (codexTarget) Install(ctx Context) (Report, error) {
 }
 
 func wireCodexMCP(ctx Context, codexDir, skills string, report *Report) error {
-	plan := mcpserver.Resolve(ctx.Languages.Sorted(), ctx.MCPSettings)
+	plan := mcp.Resolve(ctx.MCPRequest())
 	servers := plan.Servers
 	warnMCPPlan(plan, report)
 	if err := navigationSkills(ctx, skills, report); err != nil {
@@ -149,6 +149,7 @@ func (codexTarget) Uninstall(ctx UninstallContext) (Report, error) {
 	if err := unwireCodexMCP(codexDir, &report); err != nil {
 		return report, err
 	}
+	releaseGoWork(ctx, &report)
 	if err := retireLegacyCodex(codexDir, &report); err != nil {
 		return report, err
 	}

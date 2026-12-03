@@ -102,7 +102,7 @@ func newTargetContext(
 	shared.UserClaudeDir = cfg.userClaudeDir
 	shared.CodexDir = cfg.codexDir
 	shared.IDs = ids
-	shared.MCPSettings = mcpConfig(cfg, facts)
+	shared.MCPSettings, shared.GoModules = mcpConfig(cfg, facts)
 	subagents, skipped, err := resolveSubagents(cmd, shared.Index, ids, languages)
 	if err != nil {
 		return host.Context{}, err

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
@@ -36,8 +37,20 @@ type Context struct {
 	SettingsFile  string
 	Languages     detect.Set
 	MCPSettings   mcpserver.Settings
+	GoModules     []string
 	// FactInputs rebuild the MCP facts after this install has wired its own servers.
 	FactInputs projectfacts.Inputs
+}
+
+func (ctx Context) MCPRequest() mcp.Request {
+	req := mcp.Request{
+		Languages: ctx.Languages.Sorted(), Settings: ctx.MCPSettings, GoModules: ctx.GoModules,
+	}
+	// A user-level install belongs to no repository, so there is no go.work to generate.
+	if !ctx.Global {
+		req.Repo = ctx.Base
+	}
+	return req
 }
 
 type UninstallContext struct {

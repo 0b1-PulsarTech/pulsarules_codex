@@ -93,6 +93,7 @@ func (claudeTarget) Uninstall(ctx UninstallContext) (Report, error) {
 	if err := unwireClaudeMCP(ctx.Base, &report); err != nil {
 		return report, err
 	}
+	releaseGoWork(ctx, &report)
 	if err := unwireClaudeHooks(claudeDir, ctx.SettingsFiles, &report); err != nil {
 		return report, err
 	}

@@ -20,6 +20,7 @@ type Plan struct {
 	Servers  []Server
 	Skipped  []string
 	Findings []Finding
+	Warnings []string
 }
 
 type group struct {
