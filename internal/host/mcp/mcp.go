@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"path/filepath"
@@ -20,10 +21,6 @@ type serverEntry struct {
 func Write(
 	repoDir string, available []mcpserver.Server, ignore gitignore.Mode,
 ) (wired []string, err error) {
-	if len(available) == 0 {
-		return nil, nil
-	}
-
 	var rendered map[string]json.RawMessage
 	rendered, err = renderServers(repoDir, available)
 	if err != nil {
@@ -33,10 +30,22 @@ func Write(
 	var doc *jsondoc.Document
 	doc, err = jsondoc.Load(path)
 	if err != nil {
+		// With nothing to write there is nothing to prune from a file we cannot read either.
+		if len(available) == 0 && errors.Is(err, jsondoc.ErrUnparseable) {
+			return nil, nil
+		}
 		return nil, jsondoc.PrefixParse(err, "merge servers: parse existing .mcp.json")
 	}
-	if err = mergeServers(doc, rendered); err != nil {
+	if len(available) == 0 && !doc.Exists() {
+		return nil, nil
+	}
+	var pruned bool
+	pruned, err = mergeServers(doc, repoDir, rendered)
+	if err != nil {
 		return nil, fmt.Errorf("merge servers: %w", err)
+	}
+	if len(available) == 0 && !pruned {
+		return nil, nil
 	}
 	if err = doc.Save(); err != nil {
 		return nil, fmt.Errorf("save %q: %w", path, err)
@@ -65,14 +74,25 @@ func renderServers(
 	return rendered, nil
 }
 
-func mergeServers(doc *jsondoc.Document, servers map[string]json.RawMessage) error {
-	merged, err := jsondoc.Section[map[string]json.RawMessage](doc, "mcpServers")
+func mergeServers(
+	doc *jsondoc.Document, repoDir string, servers map[string]json.RawMessage,
+) (pruned bool, err error) {
+	var merged map[string]json.RawMessage
+	merged, err = jsondoc.Section[map[string]json.RawMessage](doc, "mcpServers")
 	if err != nil {
-		return jsondoc.PrefixParse(err, "parse existing mcpServers")
+		return false, jsondoc.PrefixParse(err, "parse existing mcpServers")
 	}
 	if merged == nil {
 		merged = map[string]json.RawMessage{}
 	}
+	// A managed entry of ours that this plan no longer wires is stale; a user's is left alone.
+	for _, name := range mcpserver.ManagedNames() {
+		raw, present := merged[name]
+		if _, keep := servers[name]; present && !keep && isOurs(name, raw, repoDir) {
+			delete(merged, name)
+			pruned = true
+		}
+	}
 	maps.Copy(merged, servers)
-	return jsondoc.SetSection(doc, "mcpServers", merged)
+	return pruned, jsondoc.SetSection(doc, "mcpServers", merged)
 }
