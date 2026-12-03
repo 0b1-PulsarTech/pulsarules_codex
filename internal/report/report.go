@@ -25,6 +25,17 @@ func (rep *Report) Merge(sub Report) {
 	rep.Warnings = append(rep.Warnings, sub.Warnings...)
 }
 
+func (rep Report) WithoutSeen(seen map[string]bool) Report {
+	fresh := Report{Notes: rep.Notes}
+	for _, warning := range rep.Warnings {
+		if !seen[warning] {
+			seen[warning] = true
+			fresh.Warnings = append(fresh.Warnings, warning)
+		}
+	}
+	return fresh
+}
+
 func (rep Report) Print(stdout, stderr io.Writer) {
 	for _, note := range rep.Notes {
 		_, _ = fmt.Fprintln(stdout, printable.Line(note))

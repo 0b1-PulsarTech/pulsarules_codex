@@ -303,3 +303,42 @@ func TestWrite_ExcludeModeLeavesTrackedIgnoreAlone(t *testing.T) {
 		t.Errorf(".gitignore = %q (%v), want user line only", got, err)
 	}
 }
+
+func TestWrite_EnvAndAlwaysLoad(t *testing.T) {
+	t.Parallel()
+
+	repoDir := t.TempDir()
+	servers := []mcpserver.Server{
+		{
+			Name: "gopls", Command: "gopls", Args: []string{"mcp"}, AlwaysLoad: true,
+			Env: map[string]string{"GOWORK": "/work/acme/go.work"},
+		},
+		{Name: "dart", Command: "dart", Args: []string{"mcp-server"}},
+	}
+	if _, err := Write(repoDir, servers, gitignore.ModeGitignore); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	raw, err := os.ReadFile(filepath.Join(repoDir, ".mcp.json")) //nolint:gosec // temp dir.
+	if err != nil {
+		t.Fatalf("read .mcp.json: %v", err)
+	}
+	var config struct {
+		MCPServers map[string]struct {
+			AlwaysLoad *bool             `json:"alwaysLoad"`
+			Env        map[string]string `json:"env"`
+		} `json:"mcpServers"`
+	}
+	if err = json.Unmarshal(raw, &config); err != nil {
+		t.Fatalf("parse .mcp.json: %v", err)
+	}
+	gopls, dart := config.MCPServers["gopls"], config.MCPServers["dart"]
+	if gopls.AlwaysLoad == nil || !*gopls.AlwaysLoad {
+		t.Errorf("gopls alwaysLoad = %v, want true", gopls.AlwaysLoad)
+	}
+	if got := gopls.Env["GOWORK"]; got != "/work/acme/go.work" {
+		t.Errorf("gopls env GOWORK = %q, want /work/acme/go.work", got)
+	}
+	if dart.AlwaysLoad != nil || dart.Env != nil {
+		t.Errorf("dart carries alwaysLoad %v / env %v, want neither", dart.AlwaysLoad, dart.Env)
+	}
+}

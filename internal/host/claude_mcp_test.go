@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -199,7 +200,7 @@ func TestClaudeInstall_GoplsLanguages(t *testing.T) {
 			if _, statErr := os.Stat(skillPath); (statErr == nil) != testCase.wantSkill {
 				t.Errorf("gopls skill present = %v, want %v", statErr == nil, testCase.wantSkill)
 			}
-			warned := strings.Contains(strings.Join(report.Warnings, "\n"), noGoplsWarning)
+			warned := strings.Contains(strings.Join(report.Warnings, "\n"), noGoplsWarning())
 			if warned != testCase.wantWarn {
 				t.Errorf("no-gopls warning = %v, want %v", warned, testCase.wantWarn)
 			}
@@ -382,4 +383,54 @@ func TestClaudeInstall_SeesTheServerItJustWired(t *testing.T) {
 	if got := strings.Join(report.Warnings, "\n"); strings.Contains(got, "uses MCP server gopls") {
 		t.Errorf("Warnings = %q, want none for the gopls server this install wired", got)
 	}
+}
+
+//nolint:paralleltest // fakeToolsOnPath needs t.Setenv, which bars t.Parallel.
+func TestWireClaudeMCP_WarnsWithThePinnedInstallCommand(t *testing.T) {
+	fakeToolsOnPath(t, "agent-lsp", "typescript-language-server")
+	tyDir := filepath.Dir(mustLookPath(t, "agent-lsp"))
+	if err := os.WriteFile(
+		filepath.Join(tyDir, "ty"), []byte("#!/bin/sh\necho ty 0.0.67\n"), 0o700,
+	); err != nil {
+		t.Fatalf("write fake ty: %v", err)
+	}
+	base := t.TempDir()
+	ctx := newTestContext(t, base, []string{"go-style"})
+	ctx.Languages = detect.NewSet(language.Python, language.TypeScript)
+
+	var report Report
+	skills := filepath.Join(base, "skills")
+	if err := wireClaudeMCP(ctx, skills, &report); err != nil {
+		t.Fatalf("wireClaudeMCP: %v", err)
+	}
+	warned := strings.Join(report.Warnings, "\n")
+	for _, want := range []string{
+		"ty 0.0.67 on PATH, pinned 0.0.84 (install: uv tool install ty@0.0.84)",
+		"agent-lsp unknown on PATH, pinned v0.24.7 (install: go install " +
+			"github.com/blackwell-systems/agent-lsp/cmd/agent-lsp@v0.24.7)",
+	} {
+		if !strings.Contains(warned, want) {
+			t.Errorf("warnings lack %q:\n%s", want, warned)
+		}
+	}
+	raw, err := os.ReadFile(filepath.Join(base, ".mcp.json")) //nolint:gosec // temp dir.
+	if err != nil {
+		t.Fatalf("read .mcp.json: %v", err)
+	}
+	for _, want := range []string{
+		`"python:ty,server"`, `"typescript:typescript-language-server,--stdio"`, `"alwaysLoad": true`,
+	} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf(".mcp.json lacks %s:\n%s", want, raw)
+		}
+	}
+}
+
+func mustLookPath(tb testing.TB, name string) string {
+	tb.Helper()
+	path, err := exec.LookPath(name)
+	if err != nil {
+		tb.Fatalf("look up %q: %v", name, err)
+	}
+	return path
 }

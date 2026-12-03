@@ -13,9 +13,11 @@ import (
 )
 
 type serverEntry struct {
-	Command string   `json:"command"`
-	Args    []string `json:"args"`
-	Cwd     string   `json:"cwd"`
+	Command    string            `json:"command"`
+	Args       []string          `json:"args"`
+	Cwd        string            `json:"cwd"`
+	Env        map[string]string `json:"env,omitempty"`
+	AlwaysLoad bool              `json:"alwaysLoad,omitempty"`
 }
 
 func Write(
@@ -65,7 +67,10 @@ func renderServers(
 ) (map[string]json.RawMessage, error) {
 	rendered := make(map[string]json.RawMessage, len(servers))
 	for _, srv := range servers {
-		raw, err := json.Marshal(serverEntry{Command: srv.Command, Args: srv.Args, Cwd: repoDir})
+		raw, err := json.Marshal(serverEntry{
+			Command: srv.Command, Args: srv.Args, Cwd: repoDir,
+			Env: srv.Env, AlwaysLoad: srv.AlwaysLoad,
+		})
 		if err != nil {
 			return nil, fmt.Errorf("marshal mcp server %q: %w", srv.Name, err)
 		}

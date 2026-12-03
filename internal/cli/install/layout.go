@@ -9,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
@@ -95,6 +96,14 @@ func trackerConfig(cfg installConfig, facts installFacts) (bool, trackername.Nam
 	}
 	entry := entryOf(facts.file)
 	return entry.Tracker, entry.Names()
+}
+
+func mcpConfig(cfg installConfig, facts installFacts) mcpserver.Settings {
+	// A user-level install has no project file to read settings from.
+	if cfg.global {
+		return nil
+	}
+	return entryOf(facts.file).Settings()
 }
 
 type installFacts struct {

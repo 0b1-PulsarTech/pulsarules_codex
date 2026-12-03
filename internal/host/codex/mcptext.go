@@ -3,6 +3,8 @@ package codex
 import (
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -57,9 +59,20 @@ func renderBlock(servers []mcpserver.Server) string {
 		}
 		fmt.Fprintf(&out, "[mcp_servers.%s]\ncommand = %s\nargs = [%s]\n",
 			tomlKey(srv.Name), tomlString(srv.Command), strings.Join(quoted, ", "))
+		if len(srv.Env) > 0 {
+			out.WriteString(envLine(srv.Env))
+		}
 	}
 	out.WriteString(blockEnd + "\n")
 	return out.String()
+}
+
+func envLine(env map[string]string) string {
+	pairs := make([]string, 0, len(env))
+	for _, key := range slices.Sorted(maps.Keys(env)) {
+		pairs = append(pairs, tomlKey(key)+" = "+tomlString(env[key]))
+	}
+	return "env = { " + strings.Join(pairs, ", ") + " }\n"
 }
 
 func tomlKey(name string) string {

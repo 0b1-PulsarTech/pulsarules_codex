@@ -41,7 +41,7 @@ func (opencodeTarget) Install(ctx Context) (Report, error) {
 			return report, err
 		}
 		// A server not on PATH is skipped unreported here; only the claude target reports it.
-		servers = mcpserver.Resolve(ctx.Languages.Sorted(), nil).Servers
+		servers = mcpserver.Resolve(ctx.Languages.Sorted(), ctx.MCPSettings).Servers
 	}
 	if err := writeAgents(ctx, &report); err != nil {
 		return report, err

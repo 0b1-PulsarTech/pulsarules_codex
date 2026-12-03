@@ -428,3 +428,23 @@ func TestLoadProjectFile_LabelsEachLayerFault(t *testing.T) {
 		}
 	}
 }
+
+func TestMCPConfig(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	yaml := "version: 1\nmcp:\n  servers:\n    agent-lsp: {enabled: false}\n"
+	file := filepath.Join(dir, projectfile.Name)
+	if err := os.WriteFile(file, []byte(yaml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := installConfig{absBase: dir}
+	settings := mcpConfig(cfg, loadFacts(&Command{}, cfg, &bytes.Buffer{}))
+	if !settings["agent-lsp"].Disabled {
+		t.Errorf("settings = %+v, want agent-lsp disabled", settings)
+	}
+	global := installConfig{absBase: dir, global: true}
+	if got := mcpConfig(global, loadFacts(&Command{}, global, &bytes.Buffer{})); got != nil {
+		t.Errorf("a global install got settings %+v", got)
+	}
+}
