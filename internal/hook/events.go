@@ -6,6 +6,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steerrows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trackerrows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
@@ -54,6 +55,19 @@ func (disp *Dispatcher) trackerSync() hookcfg.TrackerSync {
 		return hookcfg.TrackerSync{}
 	}
 	return disp.facts.Hooks().TrackerSync
+}
+
+func (disp *Dispatcher) searchRows() []hookRow {
+	steering := disp.steering()
+	return steerrows.Rows(steerrows.Spec[hookPayload]{
+		Steer: disp.steer, Window: steering.Span(), Calls: steering.Calls(),
+		Server: disp.lspServer(),
+		Tools:  trigger.Tools{Claude: "Write|Edit|MultiEdit", Codex: codexEditTools},
+		Search: hookPayload.searchRequest, Edit: hookPayload.editRequest,
+		Tool: func(in hookPayload) string { return in.ToolName },
+		File: hookPayload.filePath, Edited: hookPayload.editedPath,
+		IsCommit: func(in hookPayload) bool { return tracker.IsCommit(in.ToolInput.Command) },
+	})
 }
 
 func (disp *Dispatcher) trackerRows() []hookRow {

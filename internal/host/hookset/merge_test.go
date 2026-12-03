@@ -30,8 +30,8 @@ func TestWire_FreshFile(t *testing.T) {
 				t.Fatalf("Wire: %v", err)
 			}
 			hooks := readHooks(t, claudeDir, testCase.settingsFile)
-			if len(hooks["SessionStart"]) != 1 || len(hooks["PreToolUse"]) != 5 {
-				t.Fatalf("want one SessionStart and five PreToolUse groups, got %+v", hooks)
+			if len(hooks["SessionStart"]) != 1 || len(hooks["PreToolUse"]) != 6 {
+				t.Fatalf("want one SessionStart and six PreToolUse groups, got %+v", hooks)
 			}
 		})
 	}
@@ -89,8 +89,8 @@ func TestWire_PreservesNotificationHook(t *testing.T) {
 	if len(hooks["SessionStart"]) != 1 {
 		t.Errorf("SessionStart groups = %d, want 1", len(hooks["SessionStart"]))
 	}
-	if len(hooks["PreToolUse"]) != 5 {
-		t.Errorf("PreToolUse groups = %d, want 5", len(hooks["PreToolUse"]))
+	if len(hooks["PreToolUse"]) != 6 {
+		t.Errorf("PreToolUse groups = %d, want 6", len(hooks["PreToolUse"]))
 	}
 	cmd := hooks["SessionStart"][0].Hooks[0].Command
 	if !strings.Contains(cmd, `$CLAUDE_PROJECT_DIR`) {
@@ -325,8 +325,8 @@ func TestWire_NullInputIsWired(t *testing.T) {
 				t.Fatalf("Wire(%s): %v", testCase.seed, err)
 			}
 			hooks := readHooks(t, claudeDir, testCase.settingsFile)
-			if len(hooks["SessionStart"]) != 1 || len(hooks["PreToolUse"]) != 5 {
-				t.Errorf("want one SessionStart and five PreToolUse groups, got %+v", hooks)
+			if len(hooks["SessionStart"]) != 1 || len(hooks["PreToolUse"]) != 6 {
+				t.Errorf("want one SessionStart and six PreToolUse groups, got %+v", hooks)
 			}
 		})
 	}

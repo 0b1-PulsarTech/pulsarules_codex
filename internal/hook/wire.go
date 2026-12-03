@@ -1,6 +1,7 @@
 package hook
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 
@@ -8,9 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/applypatch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/searchintent"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steerrows"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 )
 
 type hookPayload struct {
@@ -23,16 +22,27 @@ type hookPayload struct {
 	Source         string `json:"source"`
 	Prompt         string `json:"prompt"`
 	ToolInput      struct {
-		FilePath string `json:"file_path"`
-		Pattern  string `json:"pattern"`
-		Glob     string `json:"glob"`
-		Path     string `json:"path"`
-		Type     string `json:"type"`
-		Command  string `json:"command"`
-		Skill    string `json:"skill"`
+		FilePath   string `json:"file_path"`
+		File       string `json:"file"`
+		Pattern    string `json:"pattern"`
+		Glob       string `json:"glob"`
+		Path       string `json:"path"`
+		Type       string `json:"type"`
+		Command    string `json:"command"`
+		Skill      string `json:"skill"`
+		OldString  string `json:"old_string"`
+		NewString  string `json:"new_string"`
+		ReplaceAll bool   `json:"replace_all"`
+		Content    string `json:"content"`
+		Edits      []struct {
+			OldString  string `json:"old_string"`
+			NewString  string `json:"new_string"`
+			ReplaceAll bool   `json:"replace_all"`
+		} `json:"edits"`
 	} `json:"tool_input"`
 	// patchOp is how a Codex patch touches ToolInput.FilePath; the zero value means "not a patch".
-	patchOp applypatch.Op
+	patchOp    applypatch.Op
+	patchHunks []applypatch.Hunk
 }
 
 // simplification: a malformed payload degrades to the zero value (handlers
@@ -56,11 +66,13 @@ func decodeHookPayloads(payload []byte, dialectName string) []hookPayload {
 	if len(edits) == 0 {
 		return []hookPayload{in}
 	}
+	hunks := applypatch.Hunks(in.ToolInput.Command, in.CWD)
 	payloads := make([]hookPayload, 0, len(edits))
 	for _, patched := range edits {
 		edit := in
 		edit.ToolInput.FilePath = patched.Path
 		edit.patchOp = patched.Op
+		edit.patchHunks = hunks[patched.Path]
 		payloads = append(payloads, edit)
 	}
 	return payloads
@@ -110,6 +122,36 @@ func (in hookPayload) searchRequest() searchintent.Request {
 	}
 }
 
+func (in hookPayload) editRequest() steer.EditRequest {
+	req := steer.EditRequest{
+		CWD: in.CWD, Path: in.ToolInput.FilePath,
+		Content: in.ToolInput.Content, IsWrite: in.ToolName == "Write",
+	}
+	if in.ToolInput.OldString != "" {
+		req.Replacements = []steer.Replacement{{
+			Old: in.ToolInput.OldString, New: in.ToolInput.NewString, All: in.ToolInput.ReplaceAll,
+		}}
+	}
+	for _, edit := range in.ToolInput.Edits {
+		req.Replacements = append(req.Replacements, steer.Replacement{
+			Old: edit.OldString, New: edit.NewString, All: edit.ReplaceAll,
+		})
+	}
+	for _, hunk := range in.patchHunks {
+		req.Replacements = append(req.Replacements, steer.Replacement{Old: hunk.Old, New: hunk.New})
+	}
+	return req
+}
+
+func (in hookPayload) filePath() string { return cmp.Or(in.ToolInput.FilePath, in.ToolInput.File) }
+
+func (in hookPayload) editedPath() string {
+	if !in.patchOp.PostEdit() {
+		return ""
+	}
+	return in.ToolInput.FilePath
+}
+
 func (disp *Dispatcher) steering() hookcfg.Steering {
 	// Events() builds rows on a zero Dispatcher, which has no facts to read.
 	if disp.facts == nil {
@@ -118,20 +160,11 @@ func (disp *Dispatcher) steering() hookcfg.Steering {
 	return disp.facts.Hooks().Steering
 }
 
-func (disp *Dispatcher) searchRows() []hookRow {
-	steering := disp.steering()
-	rows := steerrows.Search(steerrows.Spec[hookPayload]{
-		Steer: disp.steer, Window: steering.Span(), Calls: steering.Calls(),
-		Search: hookPayload.searchRequest,
-	})
-	return append(rows, hookRow{
-		ID: "commit-seen", Event: "PreToolUse", Mode: "pre-search",
-		Tools:  trigger.Tools{Claude: "Bash", Codex: "Bash"},
-		Action: trigger.Mark, Mark: trigger.Marker{Name: "edited"},
-		Match: func(in hookPayload) bool { return tracker.IsCommit(in.ToolInput.Command) },
-	}, hookRow{
-		ID: "tool-calls", Event: "PreToolUse", Mode: "tool-calls",
-		Tools:  trigger.Tools{Claude: ".*", Codex: ".*"},
-		Action: trigger.Count,
-	})
+func (disp *Dispatcher) lspServer() string {
+	const standard = "agent-lsp"
+	if disp.facts == nil {
+		return standard
+	}
+	name, _ := disp.facts.MCPName(standard)
+	return cmp.Or(name, standard)
 }

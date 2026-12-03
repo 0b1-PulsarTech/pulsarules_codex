@@ -1,6 +1,7 @@
 package steerrows
 
 import (
+	"slices"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/searchintent"
@@ -9,13 +10,39 @@ import (
 )
 
 type Spec[Input trigger.Payload] struct {
-	Steer  *steer.Steerer
-	Window time.Duration
-	Calls  int
-	Search func(Input) searchintent.Request
+	Steer    *steer.Steerer
+	Window   time.Duration
+	Calls    int
+	Server   string
+	Tools    trigger.Tools
+	Search   func(Input) searchintent.Request
+	Edit     func(Input) steer.EditRequest
+	Tool     func(Input) string
+	File     func(Input) string
+	Edited   func(Input) string
+	IsCommit func(Input) bool
 }
 
-func Search[Input trigger.Payload](spec Spec[Input]) []trigger.Row[Input] {
+func Rows[Input trigger.Payload](spec Spec[Input]) []trigger.Row[Input] {
+	return slices.Concat(spec.searchRows(), spec.counterRows(), spec.editRows(), spec.checkRows())
+}
+
+func (spec Spec[Input]) counterRows() []trigger.Row[Input] {
+	return []trigger.Row[Input]{
+		{
+			ID: "commit-seen", Event: "PreToolUse", Mode: "pre-search",
+			Tools:  trigger.Tools{Claude: "Bash", Codex: "Bash"},
+			Action: trigger.Mark, Mark: trigger.Marker{Name: "edited"}, Match: spec.IsCommit,
+		},
+		{
+			ID: "tool-calls", Event: "PreToolUse", Mode: "tool-calls",
+			Tools:  trigger.Tools{Claude: ".*", Codex: ".*"},
+			Action: trigger.Count,
+		},
+	}
+}
+
+func (spec Spec[Input]) searchRows() []trigger.Row[Input] {
 	const event = "PreToolUse"
 	tools := trigger.Tools{Claude: "Grep|Glob|Bash", Codex: "Bash"}
 	table := steer.Table()
