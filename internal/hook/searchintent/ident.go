@@ -14,20 +14,31 @@ const (
 	symbol
 )
 
-func symbolStrength(pattern string) strength {
+func symbolName(pattern string) string {
+	name, _, _ := splitSymbol(pattern)
+	if !wordLike(name) {
+		return ""
+	}
+	return name
+}
+
+func splitSymbol(pattern string) (name string, declared, qualified bool) {
 	text := strings.ReplaceAll(strings.TrimSpace(pattern), `\b`, "")
-	declared := false
-	for _, keyword := range []string{"func ", "type ", "class "} {
+	for _, keyword := range []string{"func ", "type ", "class ", "def "} {
 		if rest, found := strings.CutPrefix(text, keyword); found {
 			text, declared = strings.TrimSpace(rest), true
 			break
 		}
 	}
 	text = strings.TrimSuffix(strings.TrimSuffix(text, `\(`), "(")
-	qualified := false
 	if dot := strings.LastIndex(text, "."); dot >= 0 {
 		text, qualified = text[dot+1:], true
 	}
+	return text, declared, qualified
+}
+
+func symbolStrength(pattern string) strength {
+	text, declared, qualified := splitSymbol(pattern)
 	if !wordLike(text) {
 		return notSymbol
 	}

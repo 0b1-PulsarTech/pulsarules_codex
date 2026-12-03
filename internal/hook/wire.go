@@ -4,10 +4,12 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/applypatch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/searchintent"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steerrows"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 )
 
@@ -108,38 +110,28 @@ func (in hookPayload) searchRequest() searchintent.Request {
 	}
 }
 
-func (disp *Dispatcher) steersDeny(in hookPayload) bool {
-	dec, ok := disp.steer.Decide(in.searchRequest(), in.AgentID)
-	return ok && dec.Deny
-}
-
-func (disp *Dispatcher) steersNudge(lang string) func(hookPayload) bool {
-	return func(in hookPayload) bool {
-		dec, ok := disp.steer.Decide(in.searchRequest(), in.AgentID)
-		return ok && !dec.Deny && dec.Row.Lang.ID == lang
+func (disp *Dispatcher) steering() hookcfg.Steering {
+	// Events() builds rows on a zero Dispatcher, which has no facts to read.
+	if disp.facts == nil {
+		return hookcfg.Steering{}
 	}
+	return disp.facts.Hooks().Steering
 }
 
-func (disp *Dispatcher) steerKey(in hookPayload) string {
-	dec, _ := disp.steer.Decide(in.searchRequest(), in.AgentID)
-	return in.AgentID + "\n" + dec.Fingerprint
-}
-
-func (disp *Dispatcher) denyText(in hookPayload) (trigger.Emission, error) {
-	return disp.steerText(in, (*steer.Steerer).Deny)
-}
-
-func (disp *Dispatcher) nudgeText(in hookPayload) (trigger.Emission, error) {
-	return disp.steerText(in, (*steer.Steerer).Nudge)
-}
-
-func (disp *Dispatcher) steerText(
-	in hookPayload, render func(*steer.Steerer, steer.Decision) (string, error),
-) (trigger.Emission, error) {
-	dec, ok := disp.steer.Decide(in.searchRequest(), in.AgentID)
-	if !ok {
-		return trigger.Emission{}, nil
-	}
-	text, err := render(disp.steer, dec)
-	return trigger.Emission{Text: text}, err
+func (disp *Dispatcher) searchRows() []hookRow {
+	steering := disp.steering()
+	rows := steerrows.Search(steerrows.Spec[hookPayload]{
+		Steer: disp.steer, Window: steering.Span(), Calls: steering.Calls(),
+		Search: hookPayload.searchRequest,
+	})
+	return append(rows, hookRow{
+		ID: "commit-seen", Event: "PreToolUse", Mode: "pre-search",
+		Tools:  trigger.Tools{Claude: "Bash", Codex: "Bash"},
+		Action: trigger.Mark, Mark: trigger.Marker{Name: "edited"},
+		Match: func(in hookPayload) bool { return tracker.IsCommit(in.ToolInput.Command) },
+	}, hookRow{
+		ID: "tool-calls", Event: "PreToolUse", Mode: "tool-calls",
+		Tools:  trigger.Tools{Claude: ".*", Codex: ".*"},
+		Action: trigger.Count,
+	})
 }

@@ -45,9 +45,10 @@ func TestEntryCheck(t *testing.T) {
 		{
 			name: "language without a row",
 			entry: Entry{PreSearch: PreSearch{
-				Languages: map[language.ID]LanguageChoice{language.Rust: {Mode: ModeDeny}},
+				Languages: map[language.ID]LanguageChoice{language.Svelte: {Mode: ModeDeny}},
 			}},
-			want: `hooks.pre-search.languages.rust: "rust" has no pre-search steering (want dart|go)`,
+			want: `hooks.pre-search.languages.svelte: "svelte" has no pre-search steering ` +
+				`(want dart|go|javascript|python|rust|typescript)`,
 		},
 	}
 	for _, testCase := range testCases {

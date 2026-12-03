@@ -170,3 +170,13 @@ func TestClassify_FingerprintIdentifiesTheSearch(t *testing.T) {
 		t.Errorf("different searches share the fingerprint %q", first.Fingerprint)
 	}
 }
+
+func TestClassify_CarriesTheSearchedIdentifier(t *testing.T) {
+	t.Parallel()
+
+	scope := fakeScope{modules: map[string][]string{"go": {"."}}}
+	got, hit := Classify(Request{Tool: "Grep", Pattern: "func NewServer", Type: "go"}, scope)
+	if !hit || got.Symbol != "NewServer" {
+		t.Fatalf("Classify = %+v (hit %v), want Symbol NewServer", got, hit)
+	}
+}

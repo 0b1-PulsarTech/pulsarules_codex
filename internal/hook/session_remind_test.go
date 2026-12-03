@@ -94,7 +94,7 @@ func TestEngineRemindsThroughTheRealTracker(t *testing.T) {
 	sink := &recordingSink{}
 	engine := trigger.Engine[searchPayload]{
 		Rows: []trigger.Row[searchPayload]{
-			row,
+			{ID: "count", Event: "Pre", Action: trigger.Count}, row,
 		},
 		Markers: newSessionTracker("engine-test"),
 		Sink:    sink,

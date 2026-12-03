@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -24,7 +25,12 @@ const (
 )
 
 func defaultModes() map[language.ID]Mode {
-	return map[language.ID]Mode{language.Go: ModeDeny, language.Dart: ModeNudge}
+	modes := map[language.ID]Mode{}
+	for _, id := range mcpserver.Languages() {
+		modes[id] = ModeDeny
+	}
+	modes[language.Dart] = ModeNudge
+	return modes
 }
 
 type Entry struct {

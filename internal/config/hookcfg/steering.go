@@ -74,6 +74,8 @@ func (entry PreSearch) levelMode() Mode {
 		return ModeOff
 	case LevelAggressive:
 		return ModeDeny
+	case LevelMisuse:
+		return ModeNudge
 	default:
 		return ""
 	}

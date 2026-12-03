@@ -39,6 +39,10 @@ func LanguagesServedBy(server string) []language.ID {
 	return served
 }
 
+func Languages() []language.ID {
+	return slices.Sorted(maps.Keys(routes()))
+}
+
 func ManagedNames() []string {
 	return slices.Sorted(maps.Keys(catalogue()))
 }

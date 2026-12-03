@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
@@ -68,14 +67,13 @@ func subagentContract(disp *Dispatcher) func(hookPayload) (trigger.Emission, err
 }
 
 func (disp *Dispatcher) subagentSteer(hookPayload) (trigger.Emission, error) {
-	names := disp.steer.Present()
-	if len(names) == 0 {
-		return trigger.Emission{}, nil
-	}
-	return trigger.Emission{
-		Text: "MCP tools in this project: " + strings.Join(names, ", ") +
-			"; prefer them over text search.",
-	}, nil
+	text, err := disp.steer.SubagentGuide()
+	return trigger.Emission{Text: text}, err
+}
+
+func (disp *Dispatcher) sessionSteer(hookPayload) (trigger.Emission, error) {
+	text, err := disp.steer.SessionGuide()
+	return trigger.Emission{Text: text}, err
 }
 
 func (disp *Dispatcher) reviewRows() []hookRow {

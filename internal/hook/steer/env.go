@@ -13,6 +13,7 @@ import (
 type Env interface {
 	HasLanguage(id language.ID) bool
 	PreSearch() hookcfg.PreSearch
+	Steering() hookcfg.Steering
 	ServerFor(host projectfacts.Host, command string) (string, bool)
 	Resolve(cwd, target string) (string, bool)
 	NearestLanguage(rel string, ids []string) (string, bool)
@@ -26,6 +27,8 @@ type Facts struct {
 func (set Facts) HasLanguage(id language.ID) bool { return set.Resolver().HasLanguage(id) }
 
 func (set Facts) PreSearch() hookcfg.PreSearch { return set.Resolver().Hooks().Search() }
+
+func (set Facts) Steering() hookcfg.Steering { return set.Resolver().Hooks().Steering }
 
 func (set Facts) ServerFor(host projectfacts.Host, command string) (string, bool) {
 	return set.Resolver().MCP().For(host).ForCommand(command)

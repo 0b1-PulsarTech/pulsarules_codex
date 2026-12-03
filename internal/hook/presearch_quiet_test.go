@@ -118,7 +118,7 @@ func TestPreSearch_AllowsOrdinarySearches(t *testing.T) {
 	runSteerCases(t, testCases)
 }
 
-func TestPreSearch_RetryPassesTheIdenticalDeniedSearch(t *testing.T) {
+func TestPreSearch_RetryPassesAnySearchOfTheLanguage(t *testing.T) {
 	t.Parallel()
 
 	disp, out := steerFixture{files: goProject()}.dispatcher(t)
@@ -132,7 +132,7 @@ func TestPreSearch_RetryPassesTheIdenticalDeniedSearch(t *testing.T) {
 	}{
 		{"first attempt is denied", denied, "deny"},
 		{"the identical repeat is allowed", denied, "none"},
-		{"a different search is denied", other, "deny"},
+		{"a different search of the language is allowed", other, "none"},
 		{"the first search stays allowed", denied, "none"},
 	}
 	for _, step := range steps {

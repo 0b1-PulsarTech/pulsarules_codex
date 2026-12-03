@@ -25,7 +25,6 @@ func (eng *Engine[Input]) Run(mode string, payloads []Input) error {
 	var errs []error
 	for _, in := range payloads {
 		claims := map[string]bool{}
-		eng.bumpCalls(mode, in)
 		for _, row := range eng.Rows {
 			if row.Mode != "" && row.Mode != mode {
 				continue
@@ -61,6 +60,8 @@ func (eng *Engine[Input]) fire(row Row[Input], in Input, claims map[string]bool)
 		if eng.admit(cl, row, in, "", claims) {
 			eng.Markers.ResetTurn()
 		}
+	case Count:
+		eng.Markers.BumpCalls(AgentKey(in.Agent()))
 	default:
 		return eng.emit(cl, row, in, claims, setting)
 	}
@@ -91,7 +92,7 @@ func (eng *Engine[Input]) emit(
 	cl claimer[Input], row Row[Input], in Input, claims map[string]bool, setting hookcfg.Mode,
 ) error {
 	if row.Frequency == BlockThenRemind {
-		return eng.emitRemind(row, in, setting)
+		return eng.emitRemind(row, in, setting, claims)
 	}
 	if won, seen := claims[row.claimKey()]; seen && row.Group != "" && !won {
 		return nil

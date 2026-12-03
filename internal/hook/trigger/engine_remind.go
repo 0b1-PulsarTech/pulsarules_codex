@@ -7,29 +7,24 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/marker"
 )
 
-func (eng *Engine[Input]) bumpCalls(mode string, in Input) {
-	for _, row := range eng.Rows {
-		if row.Frequency != BlockThenRemind || (row.Mode != "" && row.Mode != mode) {
-			continue
-		}
-		if eng.Modes[row.ID] != hookcfg.ModeOff {
-			eng.Markers.BumpCalls(agentKey(in.Agent()))
-			return
-		}
-	}
-}
-
 func (eng *Engine[Input]) emitRemind(
-	row Row[Input], in Input, setting hookcfg.Mode,
+	row Row[Input], in Input, setting hookcfg.Mode, claims map[string]bool,
 ) error {
+	key := row.claimKey()
+	if won, seen := claims[key]; seen && row.Group != "" && !won {
+		return nil
+	}
 	emission, err := row.Produce(in)
 	if err != nil || emission.Text == "" {
 		return err
 	}
-	agent := agentKey(in.Agent())
+	agent := AgentKey(in.Agent())
 	var standard hookcfg.Steering
 	span, calls := cmp.Or(row.Window, standard.Span()), cmp.Or(row.Calls, standard.Calls())
 	verdict := eng.Markers.BlockOrRemind(agent, row.remindKey(in, agent), span, calls)
+	if _, seen := claims[key]; !seen && row.Group != "" {
+		claims[key] = verdict != marker.VerdictQuiet
+	}
 	switch verdict {
 	case marker.VerdictBlock:
 		eng.send(row, Deny, setting, emission.Text)

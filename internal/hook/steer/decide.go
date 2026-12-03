@@ -23,6 +23,7 @@ type Decision struct {
 	Server      string
 	Deny        bool
 	Fingerprint string
+	Symbol      string
 }
 
 func (st *Steerer) Frequency() hookcfg.Frequency {
@@ -62,7 +63,10 @@ func (st *Steerer) decide(
 		}
 		server, ok := st.deps.Env.ServerFor(st.host(), row.Command)
 		deny := mode == hookcfg.ModeDeny && intent.Explicit && !intent.Find
-		return Decision{Row: row, Server: server, Deny: deny, Fingerprint: intent.Fingerprint}, ok
+		return Decision{
+			Row: row, Server: server, Deny: deny,
+			Fingerprint: intent.Fingerprint, Symbol: intent.Symbol,
+		}, ok
 	}
 	return Decision{}, false
 }

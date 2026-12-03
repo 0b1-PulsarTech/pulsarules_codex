@@ -34,6 +34,7 @@ type Intent struct {
 	Explicit    bool
 	Find        bool
 	Fingerprint string
+	Symbol      string
 }
 
 type search struct {
@@ -123,7 +124,9 @@ func (one search) result(id string) Intent {
 		id, kind, one.pattern, strings.Join(one.globs, ","), strings.Join(one.paths, ","),
 		strings.Join(one.types, ","), one.cwd,
 	}, "\n")
-	return Intent{Language: id, Find: one.find, Fingerprint: fingerprint}
+	return Intent{
+		Language: id, Find: one.find, Fingerprint: fingerprint, Symbol: symbolName(one.pattern),
+	}
 }
 
 func (one search) resolve(scope Scope) ([]string, bool) {

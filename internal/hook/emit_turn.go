@@ -120,3 +120,9 @@ func formatChanges(changes []vcs.Change) string {
 	}
 	return strings.Join(lines, "\n")
 }
+
+func BumpToolCalls(payload []byte) {
+	in := decodeHookPayload(payload)
+	// The level is not read, so a call under "off" is counted too; no reminder row sees it.
+	newSessionTracker(in.SessionID).BumpCalls(trigger.AgentKey(in.AgentID))
+}

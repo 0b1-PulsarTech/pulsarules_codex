@@ -1,0 +1,4 @@
+Code tools wired for this project, prefer them to grep, find and hand edits:
+{{range .Rows}}- {{.Label}}: {{range $at, $tool := .Tools}}{{if $at}}, {{end}}`{{$tool.Name}}` {{$tool.Use}}{{end}}{{if .Rename}}, `{{.Rename}}` to rename{{end}}{{if .Check}}; after an edit check with `{{.Check}}`{{end}}.
+{{end}}{{if .Select}}Load them first: ToolSearch `select:{{.Select}}`.
+{{end}}
