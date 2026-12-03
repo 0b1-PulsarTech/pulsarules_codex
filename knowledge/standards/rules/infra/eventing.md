@@ -49,9 +49,12 @@ Applies to: any side effect that leaves a use-case boundary.
    written ad-hoc. Each projection write is keyed by the deterministic `IdempotencyKey` behind a
    unique index, so it is replay-safe and rebuildable. A rollup that must match a canonical write
    updates in the same tx; cross-boundary projections run async off the relay.
-8. For ephemeral, in-process, best-effort fan-out (live subscribers, presence/typing) use a weak
-   -pointer bus: `Subscribe` holds a `weak.Pointer`; the caller keeps the strong ref; `Emit` sweeps
-   GC'd entries. No durable delivery here.
+8. For ephemeral, in-process, best-effort fan-out (live subscribers, presence/typing) use a
+   subscription hub (see [[observer-subscription]]): `Subscribe(ctx)` returns a handle; `Close` is
+   idempotent, closes the subscriber's channel exactly once, and runs on `context.AfterFunc(ctx)`, so
+   the stream ends promptly when its ctx ends. `Emit` MUST NEVER block on a subscriber: a full
+   buffer evicts the subscriber (or drops the event when only the latest value matters). No durable
+   delivery here.
 9. Data erasure/DSAR runs as relay jobs, not inline; erasure records a `data.erased` event.
 {{end}}
 
@@ -117,7 +120,10 @@ func (usecase Create) Execute(ctx context.Context, input Input) (err error) {
 - A projection that isn't replay-safe (no unique index on the key); writing audit/timeline outside
   the stream projection.
 - A sink mutating canonical state outside its owning use case.
-- Routing a durable side effect through the ephemeral bus; holding a durable sink as a weak pointer.
+- Routing a durable side effect through the ephemeral bus.
+- A subscriber held only by `weak.Pointer` when it has an end-of-life signal (a ctx, a stream, a
+  `Close`); a weak ref cannot close its channel and clears only at GC.
+- An `Emit` that blocks on a slow subscriber, or a channel closed outside the hub's lock.
 {{end}}
 
 {{define "validation"}}
@@ -129,5 +135,5 @@ func (usecase Create) Execute(ctx context.Context, input Input) (err error) {
 - [ ] Relay loop selects on `ctx.Done()` + ticker; claims due rows; marks sent/retry with backoff.
 - [ ] Every sink is idempotent, enrich/notify-only, returns error for retry.
 - [ ] Worker supervised; `recover()` only at the supervisor; one owner per goroutine.
-- [ ] Durable vs ephemeral tier chosen correctly; ephemeral subscribers are weak refs.
+- [ ] Durable vs ephemeral tier chosen correctly; ephemeral subscriptions close on ctx via an idempotent Close.
 {{end}}

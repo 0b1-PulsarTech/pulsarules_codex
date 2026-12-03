@@ -140,7 +140,7 @@ skills:
     compose_rules:
       - concurrency
     compose_patterns:
-      - observer-weakptr
+      - observer-subscription
       - dispatch-pool
   - id: database-persistence
     name: Database persistence
@@ -207,7 +207,7 @@ skills:
       - logging
   - id: eventing-outbox
     name: Eventing & outbox
-    description: Cross-boundary side effects via the mandatory transactional outbox; deterministic idempotency keys; idempotent sinks deduped by a DB unique index; replay-safe projections; ephemeral fan-out via a weak-pointer bus.
+    description: Cross-boundary side effects via the mandatory transactional outbox; deterministic idempotency keys; idempotent sinks deduped by a DB unique index; replay-safe projections; ephemeral fan-out via a subscription hub closed on ctx.
     triggers:
       - a use case needs a side effect outside its boundary
       - implementing the relay worker or a Sink consumer

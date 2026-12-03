@@ -59,7 +59,7 @@ reference used in `skills.yaml` composition lists.
 | Pattern                                                   | Topic                                          |
 |-----------------------------------------------------------|------------------------------------------------|
 | [design-patterns.md](architecture/design-patterns.md)     | Which classic patterns used / avoided          |
-| [observer-weakptr.md](architecture/observer-weakptr.md)   | `weak.Pointer` observer registry               |
+| [observer-subscription.md](architecture/observer-subscription.md) | Subscription handle, Close on ctx       |
 | [strategy-set-registry.md](architecture/strategy-set-registry.md) | Strategy port + Set registry built at bootstrap |
 | [sealed-step-pipeline.md](architecture/sealed-step-pipeline.md) | Sealed steps, fixed order, resumable runner |
 | [engine-factory.md](architecture/engine-factory.md)       | Stable factory creating a per-run engine       |

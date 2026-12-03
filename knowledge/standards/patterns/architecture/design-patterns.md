@@ -24,8 +24,11 @@ dependencies:
 {{end}}
 
 {{define "must"}}
-1. Use an Observer with weak pointers for ephemeral in-process fan-out (live subscribers); the caller
-   holds the strong ref.
+1. Ephemeral in-process fan-out (live subscribers, presence, typing) MUST register through a
+   subscription handle: `Subscribe(ctx)` returns a handle whose `Close` is idempotent and is tied to
+   the subscriber's end of life with `context.AfterFunc`; the registry holds the subscription strongly
+   until `Close`. `weak.Pointer` is NEVER the lifecycle; it is allowed only as a leak guard behind the
+   same handle, for an observer with no end-of-life signal that the subject must not keep alive.
 {{end}}
 
 {{define "approved"}}
@@ -37,7 +40,7 @@ dependencies:
 | Facade    | Cross-module calls; provider unaware of consumer                       | [[interop]], [[module-boundaries]]                        |
 | Decorator | Resilience over a port (retry, tracing)                                | [[retry-backoff]], [[observability]]                      |
 | Composite | `And`/`Or` rule selectors; permission set composition                  | [[rule-engine]], [[authorization]]                        |
-| Observer  | Ephemeral in-process fan-out (weak refs)                               | [[observer-weakptr]]                                      |
+| Observer  | Ephemeral in-process fan-out (subscription handle, Close on ctx)       | [[observer-subscription]]                                 |
 
 A Facade is more than a call seam: its contract carries only weak, static connascence - a small named
 interface plus typed DTOs (Connascence of Name + Type). Keep positional arguments, magic values, shared
@@ -108,5 +111,5 @@ that legitimately reads the injector is the composition seam itself (`DoInjectio
 - [ ] No singletons/globals; collaborators take concrete deps via constructors (only the composition
   seam reads the injector); one composition root with `DoInjections` seams.
 - [ ] Composition over inheritance; typed enums over FSM objects; no reflection dispatch.
-- [ ] Ephemeral fan-out uses a weak-pointer Observer; durable side effects do not.
+- [ ] Ephemeral fan-out registers through a subscription handle closed on ctx; durable side effects do not.
 {{end}}
