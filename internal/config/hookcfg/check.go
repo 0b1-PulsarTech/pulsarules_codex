@@ -11,6 +11,7 @@ import (
 func (entry Entry) Check(root *strictyaml.Field, problems *strictyaml.Problems) {
 	entry.checkPreSearch(root, problems)
 	hooks := root.Key("hooks")
+	entry.Steering.check(hooks.Key("steering"), problems)
 	entry.TrackerSync.check(hooks.Key("tracker-sync"), problems)
 	checkChoice(problems, hooks.Key("subagent-stop").Key("mode"), "mode",
 		entry.SubagentStop.Mode, SubagentStopModes())

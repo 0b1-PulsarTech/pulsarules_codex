@@ -26,6 +26,7 @@ const (
 )
 
 type sessionTracker struct {
+	marker.Reminders
 	sessionID string
 }
 
@@ -36,7 +37,7 @@ func newSessionTracker(sessionID string) *sessionTracker {
 	if !isPlainToken(sessionID) {
 		sessionID = "h-" + fingerprint([]byte(sessionID))
 	}
-	return &sessionTracker{sessionID: sessionID}
+	return &sessionTracker{sessionID: sessionID, Session: sessionID}
 }
 
 func fingerprint(content []byte) string {
@@ -62,9 +63,8 @@ func isPlainToken(sessionID string) bool {
 func (tracker *sessionTracker) SessionID() string { return tracker.sessionID }
 
 func (tracker *sessionTracker) Cleanup() {
-	tracker.removeMarkers(
-		"skill-route-", "skill-hook-", sessionMarkerPrefix, turnMarkerPrefix, windowMarkerPrefix,
-	)
+	tracker.removeMarkers("skill-route-", "skill-hook-", sessionMarkerPrefix, turnMarkerPrefix,
+		windowMarkerPrefix, marker.RemindPrefix, marker.CallsPrefix)
 }
 
 func (tracker *sessionTracker) removeMarkers(prefixes ...string) {

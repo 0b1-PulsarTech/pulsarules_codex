@@ -265,6 +265,13 @@ hooks:
     subagents: true         # false lets subagents search freely
     languages:              # go and dart only; beats the shared mode
       dart: {mode: nudge}
+  steering:                 # how hard the hooks push the language-server tools
+    level: aggressive       # aggressive | misuse | off; unset keeps the per-language defaults
+                            # aggressive: block once for every steered language
+                            # misuse: deny only on clear misuse (details coming; keeps the
+                            # defaults, go deny and dart nudge, until then)
+    remind_after_calls: 3   # 1..50, repeat a blocked intent's reminder after this many calls
+    remind_after_minutes: 5 # 1..120, or after this long, whichever comes first
 ```
 
 - Precedence, lowest first: built-in defaults, the preset (`--preset`, else the highest layer

@@ -25,6 +25,7 @@ func (eng *Engine[Input]) Run(mode string, payloads []Input) error {
 	var errs []error
 	for _, in := range payloads {
 		claims := map[string]bool{}
+		eng.bumpCalls(mode, in)
 		for _, row := range eng.Rows {
 			if row.Mode != "" && row.Mode != mode {
 				continue
@@ -89,6 +90,9 @@ func (eng *Engine[Input]) mark(marker Marker) {
 func (eng *Engine[Input]) emit(
 	cl claimer[Input], row Row[Input], in Input, claims map[string]bool, setting hookcfg.Mode,
 ) error {
+	if row.Frequency == BlockThenRemind {
+		return eng.emitRemind(row, in, setting)
+	}
 	if won, seen := claims[row.claimKey()]; seen && row.Group != "" && !won {
 		return nil
 	}
@@ -107,16 +111,20 @@ func (eng *Engine[Input]) emit(
 	if emission.Block {
 		action = Deny
 	}
+	eng.send(row, action, setting, emission.Text)
+	return nil
+}
+
+func (eng *Engine[Input]) send(row Row[Input], action Action, setting hookcfg.Mode, text string) {
 	if action == Deny && setting == hookcfg.ModeNudge {
 		action = Context
 	}
 	switch action {
 	case Deny:
-		eng.Sink.Deny(row.Event, emission.Text)
+		eng.Sink.Deny(row.Event, text)
 	case Warn:
-		eng.Sink.Warn(emission.Text)
+		eng.Sink.Warn(text)
 	default:
-		eng.Sink.Add(row.Event, emission.Text)
+		eng.Sink.Add(row.Event, text)
 	}
-	return nil
 }

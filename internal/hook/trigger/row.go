@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/marker"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -17,6 +18,7 @@ const (
 	OncePerWindow
 	OncePerFile
 	OncePerContent
+	BlockThenRemind
 )
 
 type Action uint8
@@ -70,6 +72,7 @@ type Row[Input Payload] struct {
 	Action    Action
 	Timeout   int
 	Window    time.Duration
+	Calls     int
 	Tracker   bool
 	// ClaudeOnly keeps an event with no tool matcher out of Codex, which has no such event.
 	ClaudeOnly bool
@@ -77,6 +80,7 @@ type Row[Input Payload] struct {
 	Match      func(Input) bool
 	Key        func(Input) string
 	Produce    func(Input) (Emission, error)
+	Remind     func(Input) (Emission, error)
 }
 
 func (row Row[Input]) claimKey() string {
@@ -108,6 +112,8 @@ type (
 		SessionClaimed(key string) bool
 		TurnClaimed(key string) bool
 		EmissionSeen(key, content string) bool
+		BlockOrRemind(agent, key string, span time.Duration, calls int) marker.Verdict
+		BumpCalls(agent string)
 	}
 
 	Flags interface {

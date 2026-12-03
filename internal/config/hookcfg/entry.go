@@ -32,6 +32,7 @@ type Entry struct {
 	TrackerSync  TrackerSync  `yaml:"tracker-sync"`
 	SubagentStop SubagentStop `yaml:"subagent-stop"`
 	PostEdit     PostEdit     `yaml:"post-edit-analysis"`
+	Steering     Steering     `yaml:"steering"`
 }
 
 type PreSearch struct {
@@ -39,6 +40,7 @@ type PreSearch struct {
 	Frequency Frequency                      `yaml:"frequency"`
 	Subagents *bool                          `yaml:"subagents"`
 	Languages map[language.ID]LanguageChoice `yaml:"languages"`
+	level     Level                          `yaml:"-"`
 }
 
 type LanguageChoice struct {
@@ -67,7 +69,7 @@ func (entry PreSearch) ModeFor(lang language.ID) Mode {
 	if mode := entry.Languages[lang].Mode; mode != "" {
 		return mode
 	}
-	return cmp.Or(entry.Mode, standard)
+	return cmp.Or(entry.Mode, entry.levelMode(), standard)
 }
 
 func (entry PreSearch) FrequencyOrDefault() Frequency {
@@ -97,5 +99,6 @@ func (entry Entry) Overlaid(private Entry) Entry {
 		TrackerSync:  entry.TrackerSync.overlaid(private.TrackerSync),
 		SubagentStop: entry.SubagentStop.overlaid(private.SubagentStop),
 		PostEdit:     entry.PostEdit.overlaid(private.PostEdit),
+		Steering:     entry.Steering.overlaid(private.Steering),
 	}
 }

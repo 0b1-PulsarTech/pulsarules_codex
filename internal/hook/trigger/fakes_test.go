@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/marker"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -22,6 +23,8 @@ type fakeMarkers struct {
 	session  map[string]bool
 	turn     map[string]bool
 	spans    map[string]time.Duration
+	calls    map[string]int
+	stamped  map[string]int
 	cleanups int
 	resets   int
 }
@@ -30,8 +33,26 @@ func newFakeMarkers() *fakeMarkers {
 	return &fakeMarkers{
 		once: map[string]bool{}, content: map[string]string{},
 		session: map[string]bool{}, turn: map[string]bool{},
-		spans: map[string]time.Duration{},
+		spans: map[string]time.Duration{}, calls: map[string]int{}, stamped: map[string]int{},
 	}
+}
+
+func (marks *fakeMarkers) BumpCalls(agent string) { marks.calls[agent]++ }
+
+func (marks *fakeMarkers) BlockOrRemind(
+	agent, key string, span time.Duration, calls int,
+) marker.Verdict {
+	marks.spans[key] = span
+	seen, claimed := marks.stamped[key]
+	if !claimed {
+		marks.stamped[key] = marks.calls[agent]
+		return marker.VerdictBlock
+	}
+	if marks.calls[agent]-seen >= calls {
+		marks.stamped[key] = marks.calls[agent]
+		return marker.VerdictRemind
+	}
+	return marker.VerdictQuiet
 }
 
 func (marks *fakeMarkers) claimOnce(scope, key string) bool {
