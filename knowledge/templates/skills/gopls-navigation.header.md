@@ -25,7 +25,8 @@ file reads for anything semantic. Use it for Go navigation and editing.
 1. Read first (the read workflow above).
 2. `go_symbol_references` - before changing any symbol's definition, find every reference, then edit
    those too.
-3. Make the edits (all of them, including the references found above).
+3. Make the edits (all of them, including the references found above). Use `go_rename_symbol` for
+   a rename instead of a text replace.
 4. `go_diagnostics` on the edited files after every change; fix what it reports, then re-run it.
 5. `go_vulncheck({"pattern":"./..."})` only if `go.mod` dependencies changed.
 6. Run tests for the changed packages only - not `go test ./...` unless explicitly asked.

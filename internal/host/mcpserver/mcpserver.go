@@ -28,6 +28,17 @@ func ServerFor(id language.ID) (Server, bool) {
 	return srv, true
 }
 
+func LanguagesServedBy(server string) []language.ID {
+	var served []language.ID
+	for id, route := range routes() {
+		if route.Server == server {
+			served = append(served, id)
+		}
+	}
+	slices.Sort(served)
+	return served
+}
+
 func ManagedNames() []string {
 	return slices.Sorted(maps.Keys(catalogue()))
 }

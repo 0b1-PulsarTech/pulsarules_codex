@@ -73,7 +73,7 @@ func Resolve(languages []language.ID, settings Settings) Plan {
 			plan.Skipped = append(plan.Skipped, srv.Name)
 			continue
 		}
-		if srv.Name == agentLSP {
+		if srv.Name == AgentLSP {
 			srv.Args, plan.Findings = backingArgs(item.languages, plan.Findings)
 			if len(srv.Args) == 0 {
 				continue

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 )
 
 type Use struct {
@@ -22,15 +24,25 @@ func Uses(skillsDir string, ids []string) []Use {
 			continue
 		}
 		servers := serversIn(string(raw))
-		// The generated gopls skill names its tools without the server prefix.
-		if id == "gopls-navigation" && !slices.Contains(servers, GoplsBinary) {
-			servers = slices.Sorted(slices.Values(append(servers, GoplsBinary)))
+		// The generated navigation skills name their tools without the server prefix.
+		if server := unprefixedServer(id); server != "" && !slices.Contains(servers, server) {
+			servers = slices.Sorted(slices.Values(append(servers, server)))
 		}
 		for _, server := range servers {
 			uses = append(uses, Use{Skill: id, Server: server})
 		}
 	}
 	return uses
+}
+
+func unprefixedServer(id string) string {
+	switch id {
+	case "gopls-navigation":
+		return GoplsBinary
+	case "agent-lsp-navigation":
+		return mcpserver.AgentLSP
+	}
+	return ""
 }
 
 func serversIn(body string) []string {

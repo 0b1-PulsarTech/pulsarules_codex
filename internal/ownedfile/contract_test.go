@@ -18,6 +18,7 @@ func literalGatedAssets() []string {
 		"hooks/opencode-plugin.js",
 		"skills/gopls-navigation.header.md",
 		"skills/dart-navigation.header.md",
+		"skills/agent-lsp-navigation.header.md",
 	}
 }
 

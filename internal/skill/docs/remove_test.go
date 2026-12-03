@@ -57,6 +57,26 @@ func removeOwnershipCases() []removeCase {
 			missing:     []string{"dataviz/SKILL.md", "dataviz/.gitignore"},
 		},
 		{
+			name: "owned nested files go with the doc",
+			docs: []string{"lsp-explore"},
+			files: map[string]string{
+				"lsp-explore/references/patterns.md": "p\n" + ownedfile.Marker + "\n",
+			},
+			wantRemoved: []string{"lsp-explore"},
+			missing:     []string{"lsp-explore", "."},
+		},
+		{
+			name: "user file beside an owned nested file survives",
+			docs: []string{"lsp-explore"},
+			files: map[string]string{
+				"lsp-explore/references/patterns.md": "p\n" + ownedfile.Marker + "\n",
+				"lsp-explore/references/mine.md":     "mine",
+			},
+			wantRemoved: []string{"lsp-explore"},
+			present:     []string{"lsp-explore/references/mine.md"},
+			missing:     []string{"lsp-explore/references/patterns.md", "lsp-explore/SKILL.md"},
+		},
+		{
 			name:    "second run removes nothing",
 			docs:    []string{"go-style"},
 			files:   map[string]string{"my-own-notes/SKILL.md": "mine"},

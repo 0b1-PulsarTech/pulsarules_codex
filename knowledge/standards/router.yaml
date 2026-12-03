@@ -71,8 +71,8 @@ router:
       skills: [ build ]
     - signal: Rebuilding/cleaning git history; folding or splitting commits
       skills: [ git-history, commits ]
-    - signal: Searching for a symbol, its references or its API in Go or Dart code
-      skills: [ gopls-navigation, dart-navigation ]
+    - signal: Searching for a symbol, its references or its API in code with a language server MCP
+      skills: [ gopls-navigation, dart-navigation, agent-lsp-navigation ]
       note: the language server MCP, loaded with ToolSearch first; text search only where it cannot see
     - signal: Any test work
       skills: [ integration-tests ]
