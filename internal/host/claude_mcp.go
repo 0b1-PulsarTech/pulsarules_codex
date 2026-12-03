@@ -39,14 +39,15 @@ func wireClaudeMCP(ctx Context, skillsDir string, report *Report) error {
 }
 
 func writeMCPServers(ctx Context, report *Report) (wired, skipped []string, err error) {
+	plan := mcpserver.Resolve(ctx.Languages.Sorted(), nil)
 	if !ctx.Global {
-		return mcp.Write(ctx.Base, ctx.Languages, ctx.Ignore)
+		wired, err = mcp.Write(ctx.Base, plan.Servers, ctx.Ignore)
+		return wired, plan.Skipped, err
 	}
 	// Claude reads user-level servers from ~/.claude.json, which Claude itself rewrites;
 	// a file of ours there would race it, so the user adds the server with Claude's own command.
-	var available []mcpserver.Server
-	available, skipped = mcpserver.Available(ctx.Languages.Sorted())
-	for _, srv := range available {
+	skipped = plan.Skipped
+	for _, srv := range plan.Servers {
 		report.Note(
 			"add the %s MCP server for every project with: claude mcp add --scope user %s -- %s",
 			srv.Name, srv.Name, strings.Join(append([]string{srv.Command}, srv.Args...), " "),

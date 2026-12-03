@@ -83,8 +83,9 @@ func (codexTarget) Install(ctx Context) (Report, error) {
 }
 
 func wireCodexMCP(ctx Context, codexDir, skills string, report *Report) error {
-	servers, skipped := mcpserver.Available(ctx.Languages.Sorted())
-	for _, name := range skipped {
+	plan := mcpserver.Resolve(ctx.Languages.Sorted(), nil)
+	servers := plan.Servers
+	for _, name := range plan.Skipped {
 		if name != "gopls" {
 			// The gopls warning in goplsSkill carries richer install guidance.
 			report.Warn("%s not on PATH; skipping its MCP server", name)

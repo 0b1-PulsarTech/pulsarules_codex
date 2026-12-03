@@ -8,7 +8,6 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
 
@@ -19,39 +18,37 @@ type serverEntry struct {
 }
 
 func Write(
-	repoDir string, languages detect.Set, ignore gitignore.Mode,
-) (wired, skipped []string, err error) {
-	var available []mcpserver.Server
-	available, skipped = mcpserver.Available(languages.Sorted())
+	repoDir string, available []mcpserver.Server, ignore gitignore.Mode,
+) (wired []string, err error) {
 	if len(available) == 0 {
-		return nil, skipped, nil
+		return nil, nil
 	}
 
 	var rendered map[string]json.RawMessage
 	rendered, err = renderServers(repoDir, available)
 	if err != nil {
-		return nil, skipped, fmt.Errorf("render servers: %w", err)
+		return nil, fmt.Errorf("render servers: %w", err)
 	}
 	path := filepath.Join(repoDir, ".mcp.json")
 	var doc *jsondoc.Document
 	doc, err = jsondoc.Load(path)
 	if err != nil {
-		return nil, skipped, jsondoc.PrefixParse(err, "merge servers: parse existing .mcp.json")
+		return nil, jsondoc.PrefixParse(err, "merge servers: parse existing .mcp.json")
 	}
 	if err = mergeServers(doc, rendered); err != nil {
-		return nil, skipped, fmt.Errorf("merge servers: %w", err)
+		return nil, fmt.Errorf("merge servers: %w", err)
 	}
 	if err = doc.Save(); err != nil {
-		return nil, skipped, fmt.Errorf("save %q: %w", path, err)
+		return nil, fmt.Errorf("save %q: %w", path, err)
 	}
 	if err = ignore.Ensure(repoDir, ".mcp.json"); err != nil {
-		return nil, skipped, fmt.Errorf("ensure mcp gitignore: %w", err)
+		return nil, fmt.Errorf("ensure mcp gitignore: %w", err)
 	}
 	wired = make([]string, len(available))
 	for idx, srv := range available {
 		wired[idx] = srv.Name
 	}
-	return wired, skipped, nil
+	return wired, nil
 }
 
 func renderServers(

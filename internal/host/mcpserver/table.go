@@ -1,0 +1,48 @@
+package mcpserver
+
+import (
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+)
+
+type Route struct {
+	Server  string
+	Backing Backing
+}
+
+type Backing struct {
+	Pin  Pinned
+	Args []string
+}
+
+func (backing Backing) arg(id language.ID) string {
+	parts := append([]string{backing.Pin.Binary}, backing.Args...)
+	return string(id) + ":" + strings.Join(parts, ",")
+}
+
+func routes() map[language.ID]Route {
+	tsServer := Backing{
+		Pin: Pinned{
+			Binary:  "typescript-language-server",
+			Install: "npm i -g typescript-language-server typescript@6",
+		},
+		Args: []string{"--stdio"},
+	}
+	return map[language.ID]Route{
+		language.Go:   {Server: "gopls"},
+		language.Dart: {Server: "dart"},
+		language.Python: {Server: "agent-lsp", Backing: Backing{
+			Pin: Pinned{
+				Binary: "ty", Version: "0.0.84", Probe: ProbeVersionFlag,
+				Install: "uv tool install ty@{version}",
+			},
+			Args: []string{"server"},
+		}},
+		language.TypeScript: {Server: "agent-lsp", Backing: tsServer},
+		language.JavaScript: {Server: "agent-lsp", Backing: tsServer},
+		language.Rust: {Server: "agent-lsp", Backing: Backing{
+			Pin: Pinned{Binary: "rust-analyzer", Install: "rustup component add rust-analyzer"},
+		}},
+	}
+}
