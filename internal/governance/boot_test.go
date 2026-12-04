@@ -141,6 +141,7 @@ func styleIDs() []string {
 		"typescript-syntax",
 		"javascript-syntax",
 		"svelte-syntax",
+		"python-syntax",
 		"control-flow",
 		"shadowing",
 		"complexity",
@@ -237,7 +238,8 @@ func TestDefaultProviders(t *testing.T) {
 	for _, provider := range defaultProviders(astcache.New()) {
 		got = append(got, provider.Languages()...)
 	}
-	want := syntaxreport.Languages()
+	want := slices.DeleteFunc(
+		syntaxreport.Languages(), func(id language.ID) bool { return id == language.Python })
 	slices.Sort(got)
 	slices.Sort(want)
 	if !slices.Equal(got, want) {

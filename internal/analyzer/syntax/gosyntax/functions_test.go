@@ -8,6 +8,24 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
+type functionKey struct {
+	name                                                      string
+	kind                                                      syntax.FunctionKind
+	line, bodyStart, bodyEnd, params, namedParams, complexity int
+	isTestContainer, isNested                                 bool
+}
+
+func keyOf(fn syntax.Function) functionKey {
+	return functionKey{
+		fn.Name, fn.Kind, fn.Line, fn.BodyStart, fn.BodyEnd, fn.Params, fn.NamedParams,
+		fn.Complexity, fn.TestContainer, fn.Nested,
+	}
+}
+
+func sameFunction(left, right syntax.Function) bool {
+	return slices.Equal(left.Flags, right.Flags) && keyOf(left) == keyOf(right)
+}
+
 func TestFunctions(t *testing.T) {
 	t.Parallel()
 
@@ -52,7 +70,7 @@ func TestFunctions(t *testing.T) {
 			t.Parallel()
 
 			got := summarizeSource(t, testCase.body, plainSource(), "").Functions
-			if !slices.Equal(got, testCase.want) {
+			if !slices.EqualFunc(got, testCase.want, sameFunction) {
 				t.Fatalf("Functions = %+v, want %+v", got, testCase.want)
 			}
 		})

@@ -355,6 +355,7 @@ func (pathProvider) Summarize(
 ) (map[string]*syntax.File, error) {
 	file := &syntax.File{
 		Language: language.TypeScript,
+		Caps:     needs,
 		Imports:  []syntax.Import{{Literal: `'#lib/x'`, Line: 2, Prefer: "./x"}},
 	}
 	return map[string]*syntax.File{"a.ts": file}, nil

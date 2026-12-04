@@ -53,6 +53,10 @@ type File struct {
 	Path, ParseError string
 	Package          string
 	Language         language.ID
+	Front            string
+	Caps             Caps
+	Partial          []Span
+	Comments         []Comment
 	Functions        []Function
 	Blocks           []Block
 	Imports          []Import
@@ -75,6 +79,7 @@ type Function struct {
 	Kind                     FunctionKind
 	Line, BodyStart, BodyEnd int
 	Params, NamedParams      int
+	Flags                    []Param
 	Complexity               int
 	TestContainer, Nested    bool
 }
@@ -84,11 +89,13 @@ type Block struct{ Line, Depth int }
 type Else struct {
 	Line      int
 	AfterExit bool
+	Exit      Exit
 }
 
 type Number struct {
 	Value string
 	Attr  string
+	Func  string
 	Line  int
 }
 

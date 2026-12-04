@@ -32,7 +32,7 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachSyntaxFile(func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		return append(
 			checkFile(fc, file, analyzer.reporter),
 			checkPaths(fc, file, analyzer.pathReporter)...)
@@ -101,6 +101,8 @@ func suggestedOrder(file *syntax.File) string {
 	return strings.Join(names, ", ")
 }
 
+const needs = syntax.CapImports
+
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "imports"}
+	return pass.Descriptor{ID: ID, Rule: "imports", Needs: needs}
 }

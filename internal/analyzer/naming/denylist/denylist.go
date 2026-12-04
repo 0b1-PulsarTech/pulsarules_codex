@@ -50,7 +50,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		words:       newMatcher(tokens, params.Strings(paramAllowedNames, nil)),
 	}
 	findings := checkPaths(ctx, cfg)
-	return append(findings, ctx.EachSyntaxFile(
+	return append(findings, ctx.EachUnit(
+		needs,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 			if fc.Generated {
 				return nil
@@ -76,10 +77,13 @@ func checkNames(fc pass.FileChange, file *syntax.File, cfg settings) []finding.F
 	return findings
 }
 
+const needs = syntax.CapNames
+
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:     ID,
 		Rule:   "naming",
 		Params: []string{paramTokens, paramAllowedNames},
+		Needs:  needs,
 	}
 }

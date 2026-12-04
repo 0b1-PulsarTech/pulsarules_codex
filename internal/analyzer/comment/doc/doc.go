@@ -19,7 +19,7 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachSyntaxFile(func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if fc.Generated {
 			return nil
 		}
@@ -63,6 +63,8 @@ func hintFor(site syntax.DocSite) string {
 	return "delete it; the name carries the meaning"
 }
 
+const needs = syntax.CapDocs
+
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "effective-go"}
+	return pass.Descriptor{ID: ID, Rule: "effective-go", Needs: needs}
 }

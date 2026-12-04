@@ -42,16 +42,24 @@ func (ctx *Context) EachGoFile(
 func (ctx *Context) EachSyntaxFile(
 	check func(fc FileChange, file *syntax.File) []finding.Finding,
 ) []finding.Finding {
+	return ctx.EachUnit(0, check)
+}
+
+func (ctx *Context) EachUnit(
+	needs syntax.Caps,
+	check func(fc FileChange, file *syntax.File) []finding.Finding,
+) []finding.Finding {
 	var findings []finding.Finding
 	for _, fc := range ctx.ChangedFiles {
 		if ctx.Skips.SkipsPath(fc.Path) {
 			continue
 		}
 		file, ok := ctx.Syntax.Get(fc.Path)
-		if !ok || file.ParseError != "" {
+		if !ok || file.ParseError != "" || !file.Caps.Has(needs) {
 			continue
 		}
-		findings = append(findings, check(fc, file)...)
+		kept, _ := file.Trimmed()
+		findings = append(findings, check(fc, kept)...)
 	}
 	return findings
 }

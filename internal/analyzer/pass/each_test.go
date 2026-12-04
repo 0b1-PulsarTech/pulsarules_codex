@@ -237,3 +237,98 @@ func TestContext_EachSyntaxFile(t *testing.T) {
 		})
 	}
 }
+
+type unitProvider struct {
+	caps    map[string]syntax.Caps
+	partial map[string][]syntax.Span
+}
+
+func (unitProvider) Languages() []language.ID { return []language.ID{language.Go} }
+
+func (provider unitProvider) Summarize(
+	_ context.Context, corpus syntax.Corpus,
+) (map[string]*syntax.File, error) {
+	files := map[string]*syntax.File{}
+	for _, src := range corpus.Sources {
+		files[src.Path] = &syntax.File{
+			Path:    src.Path,
+			Caps:    provider.caps[src.Path],
+			Partial: provider.partial[src.Path],
+			Functions: []syntax.Function{
+				{Name: "ok", Line: 1, BodyEnd: 4},
+				{Name: "hit", Line: 10, BodyEnd: 14},
+			},
+		}
+	}
+	return files, nil
+}
+
+func TestContext_EachUnit(t *testing.T) {
+	t.Parallel()
+
+	const needs = syntax.CapFunctions | syntax.CapNames
+	testCases := []struct {
+		name      string
+		needs     syntax.Caps
+		caps      map[string]syntax.Caps
+		partial   map[string][]syntax.Span
+		wantFiles []string
+		wantFuncs map[string]int
+	}{
+		{
+			name: "covered file is visited", needs: needs,
+			caps:      map[string]syntax.Caps{"a.go": needs, "b.go": needs},
+			wantFiles: []string{"a.go", "b.go"},
+			wantFuncs: map[string]int{"a.go": 2, "b.go": 2},
+		},
+		{
+			name: "file lacking a needed cap is skipped", needs: needs,
+			caps:      map[string]syntax.Caps{"a.go": syntax.CapFunctions, "b.go": needs},
+			wantFiles: []string{"b.go"},
+			wantFuncs: map[string]int{"b.go": 2},
+		},
+		{
+			name: "no needs visits an unstamped file", needs: 0,
+			caps:      map[string]syntax.Caps{},
+			wantFiles: []string{"a.go", "b.go"},
+			wantFuncs: map[string]int{"a.go": 2, "b.go": 2},
+		},
+		{
+			name: "function overlapping a partial span is withheld", needs: needs,
+			caps:      map[string]syntax.Caps{"a.go": needs, "b.go": needs},
+			partial:   map[string][]syntax.Span{"a.go": {{Line: 11, EndLine: 12}}},
+			wantFiles: []string{"a.go", "b.go"},
+			wantFuncs: map[string]int{"a.go": 1, "b.go": 2},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := &Context{ChangedFiles: changedGo("a.go", "b.go")}
+			read := func(string) ([]byte, bool) { return nil, true }
+			ctx.Syntax = syntax.NewCache(
+				[]syntax.Provider{unitProvider{caps: testCase.caps, partial: testCase.partial}},
+				syntax.Corpus{
+					Sources: []syntax.Source{{Path: "a.go"}, {Path: "b.go"}}, Read: read,
+				},
+			)
+			funcs := map[string]int{}
+			got := ctx.EachUnit(
+				testCase.needs,
+				func(fc FileChange, file *syntax.File) []finding.Finding {
+					funcs[fc.Path] = len(file.Functions)
+					return echoSource(fc, nil)
+				},
+			)
+			if !slices.Equal(findingFiles(got), testCase.wantFiles) {
+				t.Fatalf("EachUnit() files = %v, want %v", findingFiles(got), testCase.wantFiles)
+			}
+			for path, want := range testCase.wantFuncs {
+				if funcs[path] != want {
+					t.Fatalf("EachUnit() %s functions = %d, want %d", path, funcs[path], want)
+				}
+			}
+		})
+	}
+}

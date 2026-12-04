@@ -31,7 +31,13 @@ func (stub stubProvider) Languages() []language.ID {
 func (stub stubProvider) Summarize(
 	_ context.Context, _ syntax.Corpus,
 ) (map[string]*syntax.File, error) {
-	return stub, nil
+	stamped := make(map[string]*syntax.File, len(stub))
+	for path, file := range stub {
+		copied := *file
+		copied.Caps = needs
+		stamped[path] = &copied
+	}
+	return stamped, nil
 }
 
 func contextOf(files map[string]fixture, params pass.ParamSet) *pass.Context {
