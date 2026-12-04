@@ -7,6 +7,7 @@ function makeRunHook({ bin, root, $ }) {
     const payload = JSON.stringify({
       session_id: sessionId,
       prompt: promptText ?? "",
+      per_call: true,
       tool_input: { file_path: filePath ?? "" },
     });
     try {

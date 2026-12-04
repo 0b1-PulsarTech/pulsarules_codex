@@ -8,6 +8,7 @@ type antigravityEvent struct {
 	CWD                string   `json:"cwd"`
 	LastUserInput      string   `json:"lastUserInput"`
 	ContinuationActive bool     `json:"continuationActive"`
+	HookEventName      string   `json:"hookEventName"`
 	ToolCall           struct {
 		Name string `json:"name"`
 		Args struct {
@@ -25,6 +26,7 @@ type neutralEvent struct {
 	ToolName       string       `json:"tool_name,omitempty"`
 	StopHookActive bool         `json:"stop_hook_active,omitempty"`
 	Prompt         string       `json:"prompt,omitempty"`
+	PerCall        bool         `json:"per_call,omitempty"`
 	ToolInput      *neutralArgs `json:"tool_input,omitempty"`
 }
 
@@ -44,6 +46,7 @@ func Input(name string, payload []byte) []byte {
 	_ = json.Unmarshal(payload, &raw)
 	event := neutralEvent{
 		SessionID: raw.ConversationID, CWD: raw.CWD, Prompt: raw.LastUserInput,
+		PerCall:        raw.HookEventName == "PreInvocation",
 		StopHookActive: raw.ContinuationActive, ToolName: toolName(raw.ToolCall.Name),
 	}
 	if event.CWD == "" && len(raw.WorkspacePaths) > 0 {

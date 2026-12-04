@@ -265,6 +265,7 @@ func TestPluginScript_DispatchedHooksOnly(
 			true,
 		},
 		{"payload carries prompt", "prompt:", true},
+		{"payload marks the per-call host", "per_call: true", true},
 		{
 			"post-edit reads the file path from input.args, not output.args",
 			"input.args?.filePath",

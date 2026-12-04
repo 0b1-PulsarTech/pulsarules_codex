@@ -157,6 +157,7 @@ func (disp *Dispatcher) turnRows() []hookRow {
 			Event:  "UserPromptSubmit",
 			Mode:   "user-prompt",
 			Action: trigger.ResetTurn,
+			Match:  startsNewTurn,
 		},
 		{
 			ID: "stop", Event: "Stop", Mode: "stop", Timeout: stopTimeoutSeconds,
