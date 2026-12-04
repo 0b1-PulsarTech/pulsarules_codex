@@ -2,7 +2,7 @@
 id: dart-errors
 name: Errors - Dart result record
 go_counterpart: errors
-description: A Dart function that can fail returns a result record carrying the value and the DomainError, positional with the error last or named, never throws to signal it; throwing stays for a broken invariant or a framework-mandated throw. The Dart delivery counterpart to Go's (T, error); the error type stays the sealed DomainError hierarchy from dart-style.
+description: A Dart function that can fail returns a result record carrying the value and the DomainError, positional with the error last, named only past 3 results, never throws to signal it; throwing stays for a broken invariant or a framework-mandated throw. The Dart delivery counterpart to Go's (T, error); the error type stays the sealed DomainError hierarchy from dart-style.
 tags:
     - dart
     - errors
@@ -13,8 +13,8 @@ analyzers:
 # Errors - Dart result record
 
 > A Dart function whose outcome can fail returns a result record carrying both the success value and
-> the error, either positional with the error last, `(T?, DomainError?)`, or named,
-> `({T? value, DomainError? error})` - never throws to signal that outcome. Throwing stays for a
+> the error, positional with the error last, `(T?, DomainError?)`, like Go's `(T, error)` - never
+> throws to signal that outcome. Throwing stays for a
 > broken invariant (a programmer error with no recovery) or a framework-mandated throw.
 
 Applies to: any Dart function that can fail with a domain error - validation, a not-found lookup, an
@@ -35,17 +35,17 @@ this rule governs how that value reaches the caller, not what it is.
 {{end}}
 
 {{define "must"}}
-1. A function that can fail returns a result record in one of two forms, and never `throw`s to
-   signal that failure: a positional record with the error last, `(T?, DomainError?)`, or a named
-   record, `({T? value, DomainError? error})`. An async function returns the same record inside a
-   `Future`. Both forms are accepted; pick one per package and keep it, so a caller never has to
-   guess which field comes first.
-2. Exactly one field is non-null on return: a null error (the `error` field of a named record, the
-   last field of a positional one) means the value is the result; a non-null error means the value
+1. A function that can fail returns a positional record with the error last,
+   `(T?, DomainError?)`, and never `throw`s to signal that failure. An async function returns the
+   same record inside a `Future`. The named form, `({T? value, DomainError? error})`, is allowed
+   only where the positional record would exceed 3 fields, the point `too-many-results` fires
+   for Go: past it, name the fields so call sites read by name, not position.
+2. Exactly one field is non-null on return: a null error (the last field of a positional record,
+   the `error` field of a named one) means the value is the result; a non-null error means the value
    carries no meaning the caller may read. A function returning both non-null or both null is a
    defect in the function, not a caller concern.
-3. A caller checks the error before reading the value: `if (result.error case final error?) { ... }`
-   for a named record, `if (result.$2 case final error?) { ... }` for a positional one (or the
+3. A caller checks the error before reading the value: `if (result.$2 case final error?) { ... }`
+   for a positional record, `if (result.error case final error?) { ... }` for a named one (or the
    equivalent `switch`/pattern match) is the checkable form. Reading the value without a preceding
    error check is the Dart analogue of ignoring a Go `err` return.
 4. Throwing stays for a genuinely unrecoverable programmer error (a broken invariant, a state the code
@@ -115,7 +115,7 @@ Good:
 
 ```dart
 DomainError wrapLoad(DomainError inner, String id) =>
-    Unavailable('load user', userId: id, cause: inner);
+    Unavailable('load user', userID: id, cause: inner);
 
 bool isMissing(DomainError error) => error is NotFound;
 ```
@@ -132,8 +132,8 @@ bool isMissing(DomainError error) => error is NotFound;
 {{end}}
 
 {{define "validation"}}
-- [ ] A function that can fail returns `(T?, DomainError?)` or `({T? value, DomainError? error})`
-  (or its `Future`), never throws to signal that failure.
+- [ ] A function that can fail returns `(T?, DomainError?)` (or its `Future`), the named record
+  only past 3 fields, and never throws to signal that failure.
 - [ ] Exactly one of the value and the error is non-null on any return.
 - [ ] Every call site checks the error before reading the value.
 - [ ] A remaining `throw` is a broken invariant or a framework-mandated boundary, named as such.

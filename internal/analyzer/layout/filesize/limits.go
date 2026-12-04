@@ -4,7 +4,6 @@ import (
 	"math"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
@@ -49,14 +48,6 @@ func (limits lineLimits) hardFor(fc pass.FileChange) int {
 	return limits.hardProduction
 }
 
-func errorLines(params pass.ParamSet, extension string) int {
-	return params.NonNegativeInt(ParamErrorLines, defaultErrorLines(extension))
-}
-
-func defaultErrorLines(extension string) int {
-	const svelteErrorLines = 290
-	if language.ForExtension(extension).ID == language.Svelte {
-		return svelteErrorLines
-	}
-	return 0
+func errorLines(params pass.ParamSet) int {
+	return params.NonNegativeInt(ParamErrorLines, 0)
 }

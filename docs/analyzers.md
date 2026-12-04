@@ -84,7 +84,7 @@ Params, in the order each analyzer declares them:
 | ID | Param | Default |
 | --- | --- | --- |
 | `file-size` | `max_lines` | 180 |
-| `file-size` | `error_lines` | 0 (off); 290 for `.svelte` |
+| `file-size` | `error_lines` | 0 (off) |
 | `file-size` | `extensions` | every source extension |
 | `text-markers` | `extensions` | every source extension and `.md` |
 | `typographic-markers` | `extensions` | every source extension and `.md` |
@@ -151,7 +151,7 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 ## Text and layout
 
 - `file-size`: a source file longer than `max_lines` (default 180). A test file gets 2.6 times
-  the limit (468). `error_lines` (default 0, off; 290 for `.svelte`) is a hard cap reported as an
+  the limit (468). `error_lines` (default 0, off for every language) is a hard cap reported as an
   error, also times 2.6 for tests; when both are set it must exceed `max_lines`. Only these two
   params can vary per path. `extensions`: every source extension.
 - `text-markers`: invisible and no-break characters (zero-width, bidi controls, soft hyphens,

@@ -51,7 +51,10 @@ analogue of [[testing]] and [[integration-tests]].
    any Dart change done; a change that touches a `sealed` hierarchy or its exhaustive `switch`
    re-verifies every switch site the compiler now flags.
 7. A unit test does no I/O (no network, disk or database, no real wait): depend on a small
-   `abstract interface class` and pass a hand-written fake. Drive time-dependent behaviour (expiry,
+   `abstract interface class` and pass a fake. Hand-write the fake only for <= 2 methods, as Go does;
+   past 2 methods generate the mock (`package:mockito` with `@GenerateNiceMocks`, the `mockgen`
+   counterpart) into a `<name>_test.mocks.dart` beside the test, never a hand-written multi-method
+   fake copied into each test file. Drive time-dependent behaviour (expiry,
    backoff, debounce, a `Timer`) with `package:fake_async`'s `fakeAsync`, never `Future.delayed` or a
    real sleep, and never add a `DateTime Function() now` field only to seam time in a test.
 8. Assert a result whole: one `expect(got, equals(want))` against a complete `want` record or
@@ -94,9 +97,28 @@ final testCases = [
 
 for (final testCase in testCases) {
   test(testCase.name, () {
-    expect(loadThing(testCase.stub).error, testCase.want);
+    expect(loadThing(testCase.stub).$2, testCase.want);
   });
 }
+```
+
+Clause 7 - a hand-written fake only up to 2 methods; a generated mock past that.
+
+Bad:
+
+```dart
+class FakeStore implements Store {
+  Future<User?> find(String id) async => null;
+  Future<void> save(User user) async {}
+  Future<void> remove(String id) async {}
+}
+```
+
+Good:
+
+```dart
+@GenerateNiceMocks([MockSpec<Store>()])
+import 'store_test.mocks.dart';
 ```
 
 Clauses 7 and 8 - a fake clock instead of a real wait, and one whole-value assertion.
@@ -136,6 +158,7 @@ test('expires', () {
 - Real I/O or a real wait (`Future.delayed`, a real `Timer`) in a unit test; a comment inside a
   test; a chain of field assertions where one whole-value `expect` says it.
 - A `test()` description that is a coded id instead of a readable scenario phrase.
+- A hand-written fake of more than 2 methods where a generated mock belongs.
 {{end}}
 
 {{define "validation"}}
@@ -146,6 +169,7 @@ test('expires', () {
   case asserted on the returned error, not a single generic any-error assertion.
 - [ ] `group()` is named after the symbol/method under test; `test()` descriptions read as scenarios.
 - [ ] Unit tests use fakes behind an interface and `fakeAsync` for time; no real I/O or wait.
+- [ ] A fake has at most 2 methods; a larger dependency uses a generated mock.
 - [ ] Results are asserted whole; tests carry no comments.
 - [ ] `dart test` passes before the change is reported done.
 {{end}}

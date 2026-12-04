@@ -2,7 +2,7 @@
 id: ts-errors
 name: Errors - TypeScript result
 go_counterpart: errors
-description: A TypeScript or JavaScript function that can fail returns a result, a tuple with the error last or an object with value and error, and never throws or rejects to signal a recoverable failure; throw stays for a broken invariant or a framework-mandated boundary. The TypeScript and JavaScript delivery counterpart to Go's (T, error); the error type is a closed set of domain errors.
+description: A TypeScript or JavaScript function that can fail returns a result, a tuple with the error last, an object with value and error only past 3 results, and never throws or rejects to signal a recoverable failure; throw stays for a broken invariant or a framework-mandated boundary. The TypeScript and JavaScript delivery counterpart to Go's (T, error); the error type is a closed set of domain errors.
 tags:
     - typescript
     - errors
@@ -13,8 +13,8 @@ analyzers:
 # Errors - TypeScript result
 
 > A TypeScript function whose outcome can fail returns a result carrying both the success value and
-> the error, either a tuple with the error last or an object `{ value, error }` - never throws or
-> rejects to signal that outcome. `throw` stays for a broken invariant (a programmer error with no
+> the error, a tuple with the error last, like Go's `(T, error)` - never throws or rejects to
+> signal that outcome. `throw` stays for a broken invariant (a programmer error with no
 > recovery) or a boundary a framework requires to throw.
 
 Applies to: any TypeScript, JavaScript or Svelte (script) function that can fail with a domain
@@ -34,11 +34,12 @@ channel) is the same; only the shape differs. Dart states the same idea in [[dar
 {{end}}
 
 {{define "must"}}
-1. A function that can fail returns a result in one of two forms, and never throws or rejects to
-   signal that failure: a tuple with the error last, typed as a discriminated union,
-   `readonly [T, null] | readonly [null, E]`, or an object, `{ value: T; error: null } |
-   { value: null; error: E }`. An async function returns `Promise<` that result `>`; the promise
-   resolves with the result and does not reject. Pick one form per package and keep it.
+1. A function that can fail returns a positional tuple with the error last, typed as a
+   discriminated union, `readonly [T, null] | readonly [null, E]`, and never throws or rejects to
+   signal that failure. An async function returns `Promise<` that tuple `>`; the promise resolves
+   with the result and does not reject. The object form `{ value: T; error: E }` is allowed only
+   where a tuple would exceed 3 elements, the point `too-many-results` fires for Go: past it,
+   return one named object so call sites read by field name.
 2. Exactly one side is non-null on return: `error` null means the value is the result; `error`
    non-null means the value carries no meaning the caller may read. The union type makes a function
    returning both non-null or both null a compile error rather than a convention.
@@ -117,8 +118,8 @@ function doubled(raw: string): PriceResult {
 {{end}}
 
 {{define "validation"}}
-- [ ] A function that can fail returns a tuple with the error last or `{ value, error }` (or a
-  `Promise` of it), and never throws or rejects to signal that failure.
+- [ ] A function that can fail returns a tuple with the error last (or a `Promise` of it), the
+  object form only past 3 results, and never throws or rejects to signal that failure.
 - [ ] Exactly one of the value and the error is non-null on any return, enforced by the type.
 - [ ] Every call site checks the error before using the value.
 - [ ] Every API that throws is wrapped once, at its boundary, into the result.

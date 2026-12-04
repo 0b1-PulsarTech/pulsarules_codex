@@ -3,7 +3,7 @@ id: atomic-design
 name: Atomic design for Svelte
 go_counterpart: none
 go_counterpart_reason: Svelte component levels and route load() have no Go package equivalent.
-description: Every component under web/src/lib/presentation/ belongs to exactly one level (atoms, molecules, organisms, templates) plus the route as the pages level; the route is the only level that reads data from load() and navigates; templates are layout-only with no state; files stay under ~150 lines.
+description: Every component under web/src/lib/presentation/ belongs to exactly one level (atoms, molecules, organisms, templates) plus the route as the pages level; the route is the only level that reads data from load() and navigates; templates are layout-only with no state; files stay under the shared ~180-line cap.
 tags:
     - svelte
     - architecture
@@ -13,8 +13,8 @@ tags:
 
 > Every component lives in `web/src/lib/presentation/` and belongs to exactly one level: atoms,
 > molecules, organisms, or templates. The route (`src/routes/<slice>/`) is the fifth level, pages, and
-> the only level that reads `data` from `load()` and decides navigation. Files stay under ~150 lines;
-> split along the levels above that bound, not inside one file.
+> the only level that reads `data` from `load()` and decides navigation. Files stay under the shared ~180-line
+> cap ([[source-files]]); split along the levels above that bound, not inside one file.
 
 Applies to: `.svelte` components in a project where SvelteKit is the UI/SSR shell over an authorial
 domain language (Dart via `+page.server.dart`, or another server-side language). Reach for this
@@ -24,7 +24,7 @@ whenever creating, moving, or classifying a component.
 - Creating a new `.svelte` component.
 - Deciding which directory under `web/src/lib/presentation/` a component belongs in.
 - An organism reaches for state, data, or navigation it should not own.
-- A file under `presentation/` grows toward or past ~150 lines.
+- A file under `presentation/` grows toward or past ~180 lines.
 {{end}}
 
 {{define "must"}}
@@ -46,7 +46,8 @@ whenever creating, moving, or classifying a component.
    decides where to navigate next; an atom, molecule, organism, or template never calls a
    navigation API and never reads the route's `data` directly - it receives what it needs as props or
    callbacks from the page above it.
-5. Keep a component file at or under ~150 lines. When a component grows past that, split it along the
+5. Keep a component file at or under ~180 lines, the one cap every language shares (`file-size`, no
+   separate hard cap for Svelte). When a component grows past that, split it along the
    atomic levels above (extract an organism's sections into molecules, a molecule's pieces into
    atoms) rather than growing one file.
 6. One component per file, named for its role, never its screen position (`LeadStatusBadge`, not
@@ -115,7 +116,7 @@ Good:
 - An organism importing another organism where a molecule would do.
 - A template that holds `$state` or reads data itself instead of receiving it as a prop.
 - Any level other than the route reading `load()`'s `data` or calling a navigation API directly.
-- A `presentation/` component file that grows past ~150 lines without being split along atomic levels.
+- A `presentation/` component file that grows past ~180 lines without being split along atomic levels.
 - A component file holding more than one component, or a component named by screen position instead
   of role.
 - Writing markup without first searching the atoms and molecules for an existing component.
@@ -128,7 +129,7 @@ Good:
 - [ ] No organism depends on another organism where a molecule would resolve it.
 - [ ] Templates hold no state and read no data; they only arrange organisms via props.
 - [ ] Only the route reads `load()`'s `data` and calls navigation.
-- [ ] No `presentation/` file exceeds ~150 lines; a growing file was split along atomic levels.
+- [ ] No `presentation/` file exceeds ~180 lines; a growing file was split along atomic levels.
 - [ ] One component per file, named for its role.
 - [ ] Atoms and molecules were searched before new markup; no raw form or table element sits outside
   `atoms/`.
