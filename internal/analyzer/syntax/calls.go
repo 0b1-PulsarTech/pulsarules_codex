@@ -34,4 +34,19 @@ type (
 		Line int
 		Type string
 	}
+
+	ComparedField struct{ Root, Field string }
+
+	Comparison struct {
+		Line     int
+		Op       string
+		Operands []ComparedField
+	}
+
+	Declaration struct {
+		Name, Kind, Type, Init string
+		Line                   int
+		Private                bool
+		Owners                 []string
+	}
 )

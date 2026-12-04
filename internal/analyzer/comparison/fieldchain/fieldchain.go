@@ -8,11 +8,13 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
-	ID             = "field-chain-compare"
-	paramMinFields = "min_fields"
+	ID               = "field-chain-compare"
+	paramMinFields   = "min_fields"
+	defaultMinFields = 3
 )
 
 type Analyzer struct {
@@ -24,8 +26,7 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
-		const defaultMinFields = 3
+	goFindings := ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
 		if fc.Generated {
 			return nil
 		}
@@ -37,6 +38,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		}
 		return scan.check(file)
 	})
+	return append(goFindings, analyzer.analyzeUnits(ctx)...)
 }
 
 type fileScan struct {
@@ -163,9 +165,11 @@ func isZeroLiteral(expr ast.Expr) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:      ID,
-		Rule:    "types",
-		Params:  []string{paramMinFields},
-		PerPath: []string{paramMinFields},
+		ID:        ID,
+		Rule:      "types",
+		Params:    []string{paramMinFields},
+		PerPath:   []string{paramMinFields},
+		Needs:     needs,
+		Languages: []language.ID{language.Dart},
 	}
 }

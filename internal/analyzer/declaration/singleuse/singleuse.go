@@ -3,38 +3,40 @@ package singleuse
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const ID = "single-use-declaration"
 
 type Analyzer struct {
-	provider declarationSource
-	reporter finding.Reporter
+	providers []declarationSource
+	reporter  finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
-		provider: goProvider{},
-		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
+		providers: []declarationSource{goProvider{}, dartProvider{}},
+		reporter:  finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
 	}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	if ctx.ASTCache == nil || ctx.Sources == nil {
-		return nil
-	}
 	var findings []finding.Finding
-	for _, decl := range analyzer.provider.Declarations(ctx) {
-		if !eligible(decl) {
-			continue
+	for _, provider := range analyzer.providers {
+		for _, decl := range provider.Declarations(ctx) {
+			if !eligible(decl) {
+				continue
+			}
+			findings = append(
+				findings,
+				checkCandidate(ctx, provider, decl, analyzer.reporter)...)
 		}
-		findings = append(
-			findings,
-			checkCandidate(ctx, analyzer.provider, decl, analyzer.reporter)...)
 	}
 	return findings
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "minimalism"}
+	return pass.Descriptor{
+		ID: ID, Rule: "minimalism", Needs: needs, Languages: []language.ID{language.Dart},
+	}
 }

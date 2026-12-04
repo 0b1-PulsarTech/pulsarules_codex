@@ -35,8 +35,8 @@ func (provider *Provider) Summarize(
 func stamp(files map[string]*syntax.File) {
 	const caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
 		syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
-		syntax.CapDocs | syntax.CapImports | syntax.CapThrows |
-		calls.Caps | signatures.Caps | fingerprint.Caps
+		syntax.CapDocs | syntax.CapImports | syntax.CapThrows | syntax.CapComparisons |
+		syntax.CapDeclarations | calls.Caps | signatures.Caps | fingerprint.Caps
 	for _, file := range files {
 		file.Front = "dart-analyzer"
 		file.Caps = caps

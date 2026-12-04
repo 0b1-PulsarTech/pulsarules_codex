@@ -8,6 +8,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
@@ -31,6 +32,20 @@ func resolveModuleOrFindings(
 	)}
 }
 
+func loadGraph(
+	ctx *pass.Context, reporter finding.Reporter,
+) (graph importGraph, modulePath string, findings []finding.Finding) {
+	modulePath, findings = resolveModuleOrFindings(reporter, ctx.GoModule())
+	graph = importGraph{deps: make(depGraph), sites: make(map[edge]importSite)}
+	if modulePath != "" {
+		graph = loadImportGraph(ctx.GoPackages(), modulePath)
+	}
+	if ctx.Syntax != nil || ctx.RepoSyntax != nil {
+		addDartEdges(ctx, &graph)
+	}
+	return graph, modulePath, findings
+}
+
 type PackageBoundaryAnalyzer struct {
 	reporter finding.Reporter
 }
@@ -46,12 +61,7 @@ func (analyzer *PackageBoundaryAnalyzer) Analyze(ctx *pass.Context) []finding.Fi
 		return nil
 	}
 
-	modulePath, findings := resolveModuleOrFindings(analyzer.reporter, ctx.GoModule())
-	if modulePath == "" {
-		return findings
-	}
-
-	graph := loadImportGraph(ctx.GoPackages(), modulePath)
+	graph, modulePath, findings := loadGraph(ctx, analyzer.reporter)
 
 	for _, found := range checkBoundaries(graph, modulePath) {
 		findings = append(findings, analyzer.reporter.At(
@@ -79,12 +89,7 @@ func (analyzer *ImportCycleAnalyzer) Analyze(ctx *pass.Context) []finding.Findin
 		return nil
 	}
 
-	modulePath, findings := resolveModuleOrFindings(analyzer.reporter, ctx.GoModule())
-	if modulePath == "" {
-		return findings
-	}
-
-	graph := loadImportGraph(ctx.GoPackages(), modulePath)
+	graph, modulePath, findings := loadGraph(ctx, analyzer.reporter)
 	cycles := findCycles(graph.deps)
 
 	for _, cycle := range cycles {
@@ -107,9 +112,15 @@ func (analyzer *ImportCycleAnalyzer) Analyze(ctx *pass.Context) []finding.Findin
 }
 
 func DescribeBoundary() pass.Descriptor {
-	return pass.Descriptor{ID: PackageBoundaryID, Rule: "dependency-rule"}
+	return pass.Descriptor{
+		ID: PackageBoundaryID, Rule: "dependency-rule",
+		Needs: dartNeeds, Languages: []language.ID{language.Dart},
+	}
 }
 
 func DescribeCycle() pass.Descriptor {
-	return pass.Descriptor{ID: ImportCycleID, Rule: "module-boundaries"}
+	return pass.Descriptor{
+		ID: ImportCycleID, Rule: "module-boundaries",
+		Needs: dartNeeds, Languages: []language.ID{language.Dart},
+	}
 }

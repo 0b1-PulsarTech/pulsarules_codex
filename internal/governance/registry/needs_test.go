@@ -19,12 +19,13 @@ func TestSyntaxNeeds(t *testing.T) {
 		language.Dart,
 	}
 	want := []syntaxreport.Need{
+		{ID: "arch-boundary", Caps: syntax.CapImports, Languages: dart},
 		{ID: "big-comment", Caps: syntax.CapComments},
 		{
 			ID: "body-header-comment",
 			Caps: syntax.CapComments | syntax.CapFirstStatement | syntax.CapClosures |
 				syntax.CapTestFuncs,
-			Languages: []language.ID{language.Go},
+			Languages: []language.ID{language.Go, language.Dart},
 		},
 		{ID: "cli-exit-code", Caps: syntax.CapCalls, Languages: exitLangs},
 		{
@@ -38,11 +39,13 @@ func TestSyntaxNeeds(t *testing.T) {
 			ID: "error-flow", Caps: syntax.CapThrows,
 			Languages: []language.ID{language.Dart, language.TypeScript, language.Svelte},
 		},
+		{ID: "field-chain-compare", Caps: syntax.CapComparisons, Languages: dart},
 		{ID: "forbidden-import", Caps: syntax.CapImports},
 		{ID: "forbidden-token", Caps: syntax.CapNames},
 		{ID: "git-init-without-branch", Caps: syntax.CapCalls, Languages: golang},
 		{ID: "grpc-unknown-code", Caps: syntax.CapRefs, Languages: exitLangs},
 		{ID: "history-narration", Caps: syntax.CapComments},
+		{ID: "import-cycle", Caps: syntax.CapImports, Languages: dart},
 		{ID: "import-groups", Caps: syntax.CapImports},
 		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
@@ -61,6 +64,7 @@ func TestSyntaxNeeds(t *testing.T) {
 		{ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs, Languages: golang},
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
+		{ID: "single-use-declaration", Caps: syntax.CapDeclarations, Languages: dart},
 		{
 			ID: "test-comment", Caps: syntax.CapTestFuncs | syntax.CapComments,
 			Languages: []language.ID{

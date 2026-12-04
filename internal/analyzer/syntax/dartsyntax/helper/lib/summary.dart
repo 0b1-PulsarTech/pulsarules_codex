@@ -2,6 +2,8 @@ import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/utilities.dart';
 
 import 'calls.dart';
+import 'comparisons.dart';
+import 'declarations.dart';
 import 'docs.dart';
 import 'elses.dart';
 import 'errors.dart';
@@ -52,6 +54,8 @@ Map<String, Object> summarize(String path, String content, SourceKind kind) {
     'calls': callsOf(unit, lines),
     'refs': refsOf(unit, lines),
     'fields': fieldsOf(unit, lines),
+    'comparisons': comparisonsOf(unit, lines),
+    'declarations': declarationsOf(unit, lines),
     'blocks': functions.blocks,
     'imports': importsOf(unit, lines),
     'importGroups': importGroups,

@@ -28,6 +28,8 @@ const (
 	CapClosures
 	CapNameRoles
 	CapSends
+	CapComparisons
+	CapDeclarations
 )
 
 func (caps Caps) Has(needs Caps) bool { return caps&needs == needs }
@@ -44,6 +46,7 @@ func (caps Caps) Names() []string {
 		"results", "rest", "calls", "refs", "fields", "fingerprint", "test-funcs",
 		"type-derived", "first-statement", "closures", "name-roles",
 		"sends",
+		"comparisons", "declarations",
 	}
 	var names []string
 	for idx, label := range labels {

@@ -78,23 +78,9 @@ type File struct {
 	Sends            []Send
 	Refs             []Ref
 	Fields           []Field
+	Comparisons      []Comparison
+	Declarations     []Declaration
 	WithoutLogic     bool
-}
-
-type Function struct {
-	Name                     string
-	Kind                     FunctionKind
-	Line, BodyStart, BodyEnd int
-	Params                   int
-	Flags                    []Param
-	Complexity               int
-	TestContainer, Nested    bool
-	Results                  []Result
-	Rest                     Rest
-	FirstStatement           int
-	Test, Example            bool
-	Fingerprint              string
-	Statements               int
 }
 
 type Block struct{ Line, Depth int }

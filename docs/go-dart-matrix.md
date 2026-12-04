@@ -29,7 +29,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `minimalism-go` | DART `dart-navigation` skill replaces `gopls`; thresholds via `complexity` |
 | `go-strict` | `N/A` ports.go, role files and `regexp` (Go idiom); `NEUTRAL` no-else via `control-flow` `forbid_else` |
 | `package-roles`, `code-placement-go*`, `code-placement-monorepo`, `code-placement-inner-modules` | DART `dart-placement` 1 to 5 and `code-placement` 5; Go layout `N/A` |
-| `dependency-rule`, `dependency-rule-go` | NEUTRAL clauses; DART `dart-placement` 5; analyzer `arch-boundary` is `GAP` |
+| `dependency-rule`, `dependency-rule-go` | NEUTRAL clauses; DART `dart-placement` 5; analyzer `arch-boundary` is `NEUTRAL` |
 | `module-boundaries`, `dependency-injection`, `frameworks-as-plugins`, `interop`, `fitness-functions` | NEUTRAL principles apply through `dependency-rule`; Go wiring `N/A` |
 | `errors` | DART `dart-errors` 1 to 7 |
 | `logging-go` | `N/A` (`slog`); `logging` NEUTRAL |
@@ -53,17 +53,18 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `error-flow`, `missing-test-mirror`, `cross-package-src`, `directory-name`, `dart-syntax`, `dart-analyze` | DART |
 | `top-level-dirs` | NEUTRAL (path based) |
 | `commit-lint`, `commit-move-purity`, `commit-size`, `commit-order`, `branch-name`, `commit-author`, `root-commit`, `history-leak`, `generated-in-git`, `agent-tooling-files`, `foreign-source`, `tool-reference` | NEUTRAL (not per language; move purity has a Dart directive path) |
-| `body-header-comment` | GAP |
+| `body-header-comment` | NEUTRAL (RUN, a Dart fixture with a two-line header in a function and a closure) |
 | `naming` | GAP |
 | `named-returns` | GAP |
-| `shadowing`, `single-use-declaration` | GAP |
+| `shadowing` | GAP (needs a scope fact; Go reads `:=` and block scopes) |
+| `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
 | `package-level-var` | GAP |
-| `field-chain-compare` | GAP |
+| `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
 | `package-file-count` | GAP |
 | `time-discipline`, `context-discipline` | GAP |
 | `secret-log` | GAP |
 | `type-name-collision` | GAP |
-| `arch-boundary`, `import-cycle` | GAP (both read Go imports only) |
+| `arch-boundary`, `import-cycle` | NEUTRAL (RUN, Dart imports resolved through pubspec roots into one directory graph) |
 | `formatter-drift` | GAP |
 | `git-init-without-branch` | GAP (low) |
 | `variadic-index`, `ungrouped-interfaces` | N/A (Dart has no variadics and no interface grouping) |
@@ -75,12 +76,9 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 Each needs a Dart fact in the helper (`internal/analyzer/syntax/dartsyntax`) and a neutral analyzer
 change, never a Dart twin.
 
-- `body-header-comment`: add `CapFirstStatement` and `CapClosures` to the Dart helper, drop
-  `Languages: Go`.
 - `naming`: run the numbered-name, Hungarian and noise-word checks over Dart `CapNames`.
 - `named-returns`: flag a Dart record type with two or more positional fields of one type.
-- `shadowing`, `single-use-declaration`: Dart scope facts for a local that hides an outer name, and
-  a top-level helper used by one function.
+- `shadowing`: a Dart scope fact for a local that hides an outer name.
 - `package-level-var`: flag a non-`final`, non-`const` top-level Dart variable.
 - `field-chain-compare`: add `CapFields` to the helper; flag `&&`/`||` chains over `min_fields`
   fields.
@@ -90,6 +88,5 @@ change, never a Dart twin.
 - `context-discipline`: flag a `Timer.periodic` or `StreamSubscription` field never cancelled.
 - `secret-log`: flag a `print` or `log` call whose argument names a secret, as for Go.
 - `type-name-collision`: apply the qualifier-plus-role-suffix check to Dart classes.
-- `arch-boundary`, `import-cycle`: resolve `package:` and relative imports through `CapImports`.
 - `formatter-drift`: add `dart format --output=none --set-exit-if-changed` as a formatter name.
 - `git-init-without-branch`: flag `Process.run('git', ['init'])` with no `-b` in `_test.dart`.

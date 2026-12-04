@@ -14,4 +14,20 @@ type (
 		Line    int
 		Results []Result
 	}
+
+	Function struct {
+		Name                     string
+		Kind                     FunctionKind
+		Line, BodyStart, BodyEnd int
+		Params                   int
+		Flags                    []Param
+		Complexity               int
+		TestContainer, Nested    bool
+		Results                  []Result
+		Rest                     Rest
+		FirstStatement           int
+		Test, Example            bool
+		Fingerprint              string
+		Statements               int
+	}
 )

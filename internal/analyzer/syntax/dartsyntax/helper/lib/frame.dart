@@ -11,6 +11,7 @@ class Frame {
     required this.line,
     required this.start,
     required this.end,
+    required this.firstStatement,
     required this.params,
     required this.flags,
     required this.nested,
@@ -18,7 +19,7 @@ class Frame {
   });
 
   final String name, kind;
-  final int line, start, end, params;
+  final int line, start, end, firstStatement, params;
   final List<Map<String, Object>> flags;
   final bool nested, testContainer;
   int complexity = 1;
@@ -31,6 +32,7 @@ class Frame {
     'line': line,
     'bodyStart': start,
     'bodyEnd': end,
+    'firstStatement': firstStatement,
     'params': params,
     'flags': flags,
     'complexity': complexity,

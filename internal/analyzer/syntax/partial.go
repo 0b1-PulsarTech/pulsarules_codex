@@ -32,6 +32,10 @@ func (file *File) Trimmed() (kept *File, skipped int) {
 type factFilter func(file *File, broken []Span)
 
 func factFilters() []factFilter {
+	return slices.Concat(sourceFilters(), analysisFilters())
+}
+
+func sourceFilters() []factFilter {
 	return []factFilter{
 		spanFilter(func(file *File) *[]Function { return &file.Functions }, Function.Span),
 		spanFilter(func(file *File) *[]Function { return &file.Closures }, Function.Span),
@@ -102,6 +106,19 @@ func factFilters() []factFilter {
 		lineFilter(
 			func(file *File) *[]Field { return &file.Fields },
 			func(item Field) int { return item.Line },
+		),
+	}
+}
+
+func analysisFilters() []factFilter {
+	return []factFilter{
+		lineFilter(
+			func(file *File) *[]Comparison { return &file.Comparisons },
+			func(item Comparison) int { return item.Line },
+		),
+		lineFilter(
+			func(file *File) *[]Declaration { return &file.Declarations },
+			func(item Declaration) int { return item.Line },
 		),
 	}
 }
