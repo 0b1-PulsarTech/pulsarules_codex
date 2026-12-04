@@ -21,12 +21,15 @@ func (stack layers) merge() (*projectfile.File, error) {
 	base, private := stack.base, stack.private
 	keptBase := stack.privateWins()
 	merged := &projectfile.File{
-		Path:             mergedName(base, private),
-		Sources:          slices.Concat(sourcesOf(base), sourcesOf(private)),
-		Version:          base.Version,
-		Preset:           cmp.Or(private.Preset, base.Preset),
-		Layout:           cmp.Or(private.Layout, base.Layout),
-		Policy:           mergePolicy(base.Policy, private.Policy),
+		Path:    mergedName(base, private),
+		Sources: slices.Concat(sourcesOf(base), sourcesOf(private)),
+		Version: base.Version,
+		Preset:  cmp.Or(private.Preset, base.Preset),
+		Layout:  cmp.Or(private.Layout, base.Layout),
+		Policy:  mergePolicy(base.Policy, private.Policy),
+		Errors: projectfile.ErrorsEntry{
+			ResultForm: cmp.Or(private.Errors.ResultForm, base.Errors.ResultForm),
+		},
 		MCP:              base.MCP.Overlaid(private.MCP),
 		IncludeGenerated: cmp.Or(private.IncludeGenerated, base.IncludeGenerated),
 		SkipDirs:         ordered.Dedupe(slices.Concat(base.SkipDirs, private.SkipDirs)),

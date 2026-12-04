@@ -39,3 +39,13 @@ profiles:
     overrides:
       go-style:
         compose_rules: [ effective-go, go-strict, naming, imports, types, flag-arguments, named-returns, safety, minimalism-go, comments, source-files ]
+  - id: errors-named
+    axis: errors
+    description: Named result form - a project with errors result_form named returns the named value/error record in Dart, TypeScript and Python instead of the positional default.
+    overrides:
+      dart-errors:
+        compose_rules: [ dart-errors, dart-errors-named ]
+      ts-errors:
+        compose_rules: [ ts-errors, ts-errors-named ]
+      py-errors:
+        compose_rules: [ py-errors, py-errors-named ]

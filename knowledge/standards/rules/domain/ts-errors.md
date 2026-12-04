@@ -39,7 +39,9 @@ channel) is the same; only the shape differs. Dart states the same idea in [[dar
    signal that failure. An async function returns `Promise<` that tuple `>`; the promise resolves
    with the result and does not reject. The object form `{ value: T; error: E }` is allowed only
    where a tuple would exceed 3 elements, the point `too-many-results` fires for Go: past it,
-   return one named object so call sites read by field name.
+   return one named object so call sites read by field name. Positional is the default; a project
+   whose `.pulsarules.yaml` sets `errors: {result_form: named}` uses the object form for every
+   result instead, and its installed skill says so ([[ts-errors-named]]).
 2. Exactly one side is non-null on return: `error` null means the value is the result; `error`
    non-null means the value carries no meaning the caller may read. The union type makes a function
    returning both non-null or both null a compile error rather than a convention.

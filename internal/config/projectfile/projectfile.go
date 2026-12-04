@@ -32,6 +32,7 @@ type File struct {
 	Preset           string                   `yaml:"preset"`
 	Layout           string                   `yaml:"layout"`
 	Policy           PolicyEntry              `yaml:"policy"`
+	Errors           ErrorsEntry              `yaml:"errors"`
 	MCP              MCPEntry                 `yaml:"mcp"`
 	IncludeGenerated *bool                    `yaml:"include_generated"`
 	SkipDirs         []string                 `yaml:"skip_dirs"`
@@ -49,6 +50,10 @@ type PolicyEntry struct {
 	CommitGate    string `yaml:"commit_gate"`
 	GeneratedCode string `yaml:"generated_code"`
 	TagMove       string `yaml:"tag_move"`
+}
+
+type ErrorsEntry struct {
+	ResultForm string `yaml:"result_form"`
 }
 
 type AnalyzerEntry struct {

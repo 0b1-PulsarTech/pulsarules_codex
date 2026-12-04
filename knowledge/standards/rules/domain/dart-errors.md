@@ -39,7 +39,9 @@ this rule governs how that value reaches the caller, not what it is.
    `(T?, DomainError?)`, and never `throw`s to signal that failure. An async function returns the
    same record inside a `Future`. The named form, `({T? value, DomainError? error})`, is allowed
    only where the positional record would exceed 3 fields, the point `too-many-results` fires
-   for Go: past it, name the fields so call sites read by name, not position.
+   for Go: past it, name the fields so call sites read by name, not position. Positional is the
+   default; a project whose `.pulsarules.yaml` sets `errors: {result_form: named}` uses the named
+   record for every result instead, and its installed skill says so ([[dart-errors-named]]).
 2. Exactly one field is non-null on return: a null error (the last field of a positional record,
    the `error` field of a named one) means the value is the result; a non-null error means the value
    carries no meaning the caller may read. A function returning both non-null or both null is a
