@@ -58,7 +58,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `named-returns` | GAP |
 | `shadowing`, `single-use-declaration` | GAP |
 | `package-level-var` | GAP |
-| `field-chain-compare` | GAP |
+| `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
 | `package-file-count` | GAP |
 | `time-discipline`, `context-discipline` | GAP |
 | `secret-log` | GAP |
