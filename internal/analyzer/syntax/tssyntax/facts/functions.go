@@ -49,16 +49,17 @@ func (functions *functionFacts) record(node, body *ast.Node) int {
 	container := functions.isTest && who.kind == syntax.FuncClosure && isTestCallback(node)
 	nested := who.kind == syntax.FuncClosure && !who.bound && len(functions.frames) > 0
 	fn := syntax.Function{
-		Name:          who.name,
-		Kind:          who.kind,
-		Line:          functions.declarationLine(node),
-		BodyStart:     functions.lineAt(body.Pos()),
-		BodyEnd:       functions.lines.Of(max(body.End()-1, body.Pos())),
-		Params:        countParams(node),
-		Flags:         functions.boolParams(node),
-		Complexity:    1,
-		TestContainer: container,
-		Nested:        nested,
+		Name:           who.name,
+		Kind:           who.kind,
+		Line:           functions.declarationLine(node),
+		BodyStart:      functions.lineAt(body.Pos()),
+		BodyEnd:        functions.lines.Of(max(body.End()-1, body.Pos())),
+		Params:         countParams(node),
+		Flags:          functions.boolParams(node),
+		Complexity:     1,
+		TestContainer:  container,
+		Nested:         nested,
+		FirstStatement: functions.firstStatement(body),
 	}
 	if body.Kind == ast.KindBlock && (!nested || container) {
 		functions.addBlocks(body)
@@ -66,6 +67,13 @@ func (functions *functionFacts) record(node, body *ast.Node) int {
 	functions.out = append(functions.out, fn)
 	functions.nodes = append(functions.nodes, node)
 	return len(functions.out) - 1
+}
+
+func (functions *functionFacts) firstStatement(body *ast.Node) int {
+	if body.Kind != ast.KindBlock || len(body.Statements()) == 0 {
+		return 0
+	}
+	return functions.lineAt(body.Statements()[0].Pos())
 }
 
 func (functions *functionFacts) declarationLine(node *ast.Node) int {

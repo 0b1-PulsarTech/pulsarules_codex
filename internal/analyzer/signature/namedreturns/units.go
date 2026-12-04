@@ -1,6 +1,7 @@
 package namedreturns
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -10,14 +11,14 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-func (analyzer *Analyzer) analyzeDart(ctx *pass.Context) []finding.Finding {
+func (analyzer *Analyzer) analyzeUnits(ctx *pass.Context) []finding.Finding {
 	return ctx.EachUnit(syntax.CapResults,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-			if fc.Generated || file.Language != language.Dart {
+			if fc.Generated || file.Language == language.Go {
 				return nil
 			}
 			var findings []finding.Finding
-			for _, site := range file.Signatures {
+			for _, site := range resultSites(file) {
 				dup, found := duplicateRecordType(site.Results)
 				if !found {
 					continue
@@ -26,15 +27,35 @@ func (analyzer *Analyzer) analyzeDart(ctx *pass.Context) []finding.Finding {
 					fc.Path,
 					site.Line,
 					fmt.Sprintf(
-						"%s returns a record with more than one unnamed %s, "+
+						"%s returns a %s with more than one unnamed %s, "+
 							"so only the order tells them apart",
-						site.Name, dup,
+						site.Name, tupleNoun(file.Language), dup,
 					),
-					"name the record fields so the signature says which is which",
+					"name the fields so the signature says which is which",
 				))
 			}
 			return findings
 		})
+}
+
+func resultSites(file *syntax.File) []syntax.Signature {
+	sites := slices.Clone(file.Signatures)
+	for _, fn := range file.Functions {
+		sites = append(sites, syntax.Signature{Name: fn.Name, Line: fn.Line, Results: fn.Results})
+	}
+	slices.SortStableFunc(sites, func(left, right syntax.Signature) int {
+		return cmp.Compare(left.Line, right.Line)
+	})
+	return slices.CompactFunc(sites, func(left, right syntax.Signature) bool {
+		return left.Line == right.Line && left.Name == right.Name
+	})
+}
+
+func tupleNoun(lang language.ID) string {
+	if lang == language.Dart {
+		return "record"
+	}
+	return "tuple"
 }
 
 func duplicateRecordType(results []syntax.Result) (string, bool) {

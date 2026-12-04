@@ -106,10 +106,13 @@ func headerGroups(
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:        ID,
-		Rule:      "effective-go",
-		Params:    []string{paramMinLines},
-		Needs:     needs,
-		Languages: []language.ID{language.Go, language.Dart},
+		ID:     ID,
+		Rule:   "effective-go",
+		Params: []string{paramMinLines},
+		Needs:  needs,
+		Languages: []language.ID{
+			language.Go, language.Dart, language.Python, language.TypeScript, language.JavaScript,
+			language.Svelte,
+		},
 	}
 }

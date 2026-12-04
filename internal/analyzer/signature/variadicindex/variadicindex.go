@@ -51,9 +51,12 @@ func checkFile(
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:        ID,
-		Rule:      "flag-arguments",
-		Needs:     needs,
-		Languages: []language.ID{language.Go},
+		ID:    ID,
+		Rule:  "flag-arguments",
+		Needs: needs,
+		Languages: []language.ID{
+			language.Go, language.Python, language.TypeScript, language.JavaScript,
+			language.Svelte,
+		},
 	}
 }

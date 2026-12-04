@@ -18,3 +18,18 @@ func (run *collector) addThrow(node *ts.Node) {
 	}
 	run.out.Throws = append(run.out.Throws, throw)
 }
+
+func (run *collector) addCatch(node *ts.Node) {
+	caught := syntax.Catch{Line: run.line(node)}
+	var named *ts.Node
+	if node.NamedChildCount() > 0 {
+		named = node.NamedChild(0)
+	}
+	if named != nil && run.kindOf(named) == "as_pattern" && named.NamedChildCount() > 0 {
+		named = named.NamedChild(0)
+	}
+	if named != nil && (run.kindOf(named) == kindIdentifier || run.kindOf(named) == "attribute") {
+		caught.Type = run.text(named)
+	}
+	run.out.Catches = append(run.out.Catches, caught)
+}

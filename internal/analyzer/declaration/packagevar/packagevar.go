@@ -41,7 +41,8 @@ func (analyzer *Analyzer) analyzeFacts(ctx *pass.Context) []finding.Finding {
 					continue
 				}
 				hit := analyzer.reporter.At(
-					fc.Path, decl.Line, "top-level "+decl.Kind+" "+decl.Name,
+					fc.Path, decl.Line,
+					"top-level "+kindWord(file.Language, decl.Kind)+" "+decl.Name,
 					"make it const, or move the state into a constructor-built object",
 				)
 				hit.Symbol = decl.Name
@@ -49,6 +50,20 @@ func (analyzer *Analyzer) analyzeFacts(ctx *pass.Context) []finding.Finding {
 			}
 			return findings
 		})
+}
+
+func kindWord(lang language.ID, kind string) string {
+	if kind != "final" {
+		return kind
+	}
+	// Only Dart has a final keyword; elsewhere a binding fixes the name, not the value.
+	if lang == language.Python {
+		return "constant"
+	}
+	if lang == language.Dart {
+		return kind
+	}
+	return "const"
 }
 
 func isMutableState(decl syntax.Declaration) bool {

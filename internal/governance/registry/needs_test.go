@@ -24,7 +24,6 @@ func wantNeeds() []syntaxreport.Need {
 }
 
 func wantNeedsToForbidden() []syntaxreport.Need {
-	dart := []language.ID{language.Dart}
 	exitLangs := []language.ID{
 		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
 		language.Dart,
@@ -36,7 +35,10 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 			ID: "body-header-comment",
 			Caps: syntax.CapComments | syntax.CapFirstStatement | syntax.CapClosures |
 				syntax.CapTestFuncs,
-			Languages: []language.ID{language.Go, language.Dart},
+			Languages: []language.ID{
+				language.Go, language.Dart, language.Python, language.TypeScript,
+				language.JavaScript, language.Svelte,
+			},
 		},
 		{ID: "cli-exit-code", Caps: syntax.CapCalls, Languages: exitLangs},
 		{
@@ -58,9 +60,10 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 			ID: "error-flow", Caps: syntax.CapThrows,
 			Languages: []language.ID{
 				language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+				language.Python,
 			},
 		},
-		{ID: "field-chain-compare", Caps: syntax.CapComparisons, Languages: dart},
+		{ID: "field-chain-compare", Caps: syntax.CapComparisons, Languages: declLangs()},
 		{
 			ID: "file-role", Caps: syntax.CapNames,
 			Languages: []language.ID{language.Dart, language.TypeScript, language.Python},
@@ -88,7 +91,13 @@ func wantNeedsFromGit() []syntaxreport.Need {
 		{ID: "import-groups", Caps: syntax.CapImports},
 		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
-		{ID: "named-returns", Caps: syntax.CapResults, Languages: dart},
+		{
+			ID: "named-returns", Caps: syntax.CapResults,
+			Languages: []language.ID{
+				language.Dart, language.Python, language.TypeScript, language.JavaScript,
+				language.Svelte,
+			},
+		},
 		{
 			ID:   "naming",
 			Caps: syntax.CapNames | syntax.CapNameRoles | syntax.CapTypeDerived,
@@ -143,7 +152,10 @@ func wantNeedsFromSecret() []syntaxreport.Need {
 		},
 		{
 			ID: "variadic-index", Caps: syntax.CapRest | syntax.CapClosures,
-			Languages: []language.ID{language.Go},
+			Languages: []language.ID{
+				language.Go, language.Python, language.TypeScript, language.JavaScript,
+				language.Svelte,
+			},
 		},
 	}
 }

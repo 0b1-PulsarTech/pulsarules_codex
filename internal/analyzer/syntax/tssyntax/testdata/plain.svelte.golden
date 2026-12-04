@@ -4,4 +4,6 @@ fn toggle kind=function line=10 body=10-12 params=0 cx=2 test=false nested=false
 import "svelte" line=3 group=1
 groups ["node:" "external" "local"]
 name ready kind=variable line=5 exported=false exempt=false
+name ready kind=variable line=7 exported=false exempt=true
 name toggle kind=function line=10 exported=false exempt=false
+name ready kind=variable line=11 exported=false exempt=true

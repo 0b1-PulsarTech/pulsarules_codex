@@ -7,7 +7,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/dartfixture"
 )
 
-func TestAnalyzeDart(t *testing.T) {
+func TestAnalyzeUnits(t *testing.T) {
 	t.Parallel()
 	const source = `(int, int) bounds() => (1, 2);
 (int low, int high) named() => (1, 2);

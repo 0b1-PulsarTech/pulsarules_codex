@@ -165,11 +165,14 @@ func isZeroLiteral(expr ast.Expr) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:        ID,
-		Rule:      "types",
-		Params:    []string{paramMinFields},
-		PerPath:   []string{paramMinFields},
-		Needs:     needs,
-		Languages: []language.ID{language.Dart},
+		ID:      ID,
+		Rule:    "types",
+		Params:  []string{paramMinFields},
+		PerPath: []string{paramMinFields},
+		Needs:   needs,
+		Languages: []language.ID{
+			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Python,
+		},
 	}
 }

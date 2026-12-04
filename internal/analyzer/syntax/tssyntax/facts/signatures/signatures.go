@@ -7,7 +7,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/tsparse"
 )
 
-const Caps = syntax.CapResults | syntax.CapTestFuncs
+const Caps = syntax.CapResults | syntax.CapTestFuncs | syntax.CapRest | syntax.CapClosures
 
 func Collect(
 	root *ast.SourceFile, text string, nodes []*ast.Node, funcs []syntax.Function,
@@ -18,6 +18,7 @@ func Collect(
 	read := reader{text: text, lines: tsparse.NewLines(text)}
 	for idx, node := range nodes {
 		funcs[idx].Results = read.results(node)
+		funcs[idx].Rest = read.rest(node)
 	}
 	bodiless := scanBodiless(root.AsNode())
 	found := make([]syntax.Signature, 0, len(bodiless))

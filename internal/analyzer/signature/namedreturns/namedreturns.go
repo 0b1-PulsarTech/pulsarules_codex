@@ -29,7 +29,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	findings := ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
 		return checkFile(ctx.ASTCache.FileSet(), fc, file, analyzer.reporter)
 	})
-	return append(findings, analyzer.analyzeDart(ctx)...)
+	return append(findings, analyzer.analyzeUnits(ctx)...)
 }
 
 func checkFile(
@@ -98,6 +98,9 @@ func duplicateResultType(results *ast.FieldList) (string, bool) {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "named-returns", Needs: syntax.CapResults,
-		Languages: []language.ID{language.Dart},
+		Languages: []language.ID{
+			language.Dart, language.Python, language.TypeScript, language.JavaScript,
+			language.Svelte,
+		},
 	}
 }

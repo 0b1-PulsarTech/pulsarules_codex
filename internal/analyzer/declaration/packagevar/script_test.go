@@ -35,6 +35,17 @@ func TestAnalyzeScriptLanguages(t *testing.T) {
 			want: []string{"count", "CACHE", "logger"},
 		},
 		{
+			name: "svelte module script holds module state", path: "src/A.svelte",
+			source: "<script module lang=\"ts\">\n  let shared = 0;\n  const cache = new Map();\n" +
+				"  const limit = 3;\n</script>\n<script lang=\"ts\">\n  let count = 0;\n</script>\n",
+			want: []string{"shared", "cache"},
+		},
+		{
+			name: "svelte legacy context module script", path: "src/B.svelte",
+			source: "<script context=\"module\">\n  export let total = 0;\n</script>\n",
+			want:   []string{"total"},
+		},
+		{
 			name: "svelte component state is not module state", path: "src/A.svelte",
 			source: "<script>\n  let count = 0;\n  const items = [];\n</script>\n",
 		},

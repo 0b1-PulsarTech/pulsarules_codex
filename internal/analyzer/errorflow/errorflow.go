@@ -69,7 +69,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if _, configured := params[paramEdges]; !configured {
 		return nil
 	}
-	eligible := pass.ExtensionFilter(ctx, ID, []string{".dart", ".ts", ".js", ".svelte"})
+	eligible := pass.ExtensionFilter(ctx, ID, []string{".dart", ".ts", ".js", ".svelte", ".py"})
 	var files []scoped
 	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if eligible(fc) && !fc.Generated {
@@ -79,9 +79,11 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	})
 	edges, problems := parseEdges(params.Strings(paramEdges, nil))
 	cfg := settings{
-		edges:      edges,
-		domain:     domainNames(files, params.String(paramDomainRoot, "DomainError")),
-		allowTags:  params.Strings(paramAllowTags, []string{"// panic:", "// framework:"}),
+		edges:  edges,
+		domain: domainNames(files, params.String(paramDomainRoot, "DomainError")),
+		allowTags: params.Strings(paramAllowTags, []string{
+			"// panic:", "// framework:", "# panic:", "# framework:",
+		}),
 		neverThrow: set(params.Strings(paramNeverThrow, nil)),
 	}
 	findings := analyzer.edgeProblems(problems)
@@ -120,6 +122,7 @@ func Describe() pass.Descriptor {
 		Needs: needs,
 		Languages: []language.ID{
 			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Python,
 		},
 		Params: []string{
 			paramEdges, paramDomainRoot, paramAllowTags, paramNeverThrow, pass.ParamExtensions,

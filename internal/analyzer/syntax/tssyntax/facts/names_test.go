@@ -113,6 +113,7 @@ func bindingNameCases() []nameCase {
 			want: []syntax.Name{
 				{Name: "outer", Kind: syntax.NameLabel, Line: 1},
 				{Name: "$", Kind: syntax.NameLabel, Line: 2, Exempt: true},
+				{Name: "doubled", Kind: syntax.NameVariable, Line: 2, Exempt: true},
 			},
 		},
 		{
