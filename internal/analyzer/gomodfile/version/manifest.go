@@ -10,6 +10,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/textline"
 )
 
 func (analyzer *Analyzer) pubspec(file string, src []byte) []finding.Finding {
@@ -46,13 +47,13 @@ func (analyzer *Analyzer) packageJSON(file string, src []byte) []finding.Finding
 			continue
 		}
 		findings = append(findings, analyzer.pinned(
-			file, lineAfter(src, `"engines"`, `"`+name+`"`),
+			file, textline.After(src, `"engines"`, `"`+name+`"`),
 			fmt.Sprintf("engines %s %s", name, doc.Engines[name]),
 		))
 	}
 	if doc.Volta != nil {
 		findings = append(findings, analyzer.reporter.At(
-			file, lineAfter(src, `"volta"`), "volta block pins a toolchain",
+			file, textline.After(src, `"volta"`), "volta block pins a toolchain",
 			"delete the volta block and upgrade the installed Node instead",
 		))
 	}
@@ -72,7 +73,7 @@ func (analyzer *Analyzer) pyproject(file string, src []byte) []finding.Finding {
 		return nil
 	}
 	return []finding.Finding{analyzer.pinned(
-		file, lineAfter(src, "requires-python"), "requires-python "+doc.Project.RequiresPython,
+		file, textline.After(src, "requires-python"), "requires-python "+doc.Project.RequiresPython,
 	)}
 }
 
