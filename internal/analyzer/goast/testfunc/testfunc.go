@@ -16,9 +16,10 @@ func testPrefixes() []string {
 }
 
 func Covers(fc pass.FileChange, file *ast.File, fn *ast.FuncDecl) bool {
-	if !fc.IsTest {
-		return false
-	}
+	return fc.IsTest && IsTestCode(file, fn)
+}
+
+func IsTestCode(file *ast.File, fn *ast.FuncDecl) bool {
 	if _, ok := Kind(file, fn); ok || isSuiteMethod(fn) {
 		return true
 	}
