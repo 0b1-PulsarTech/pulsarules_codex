@@ -26,6 +26,7 @@ func TestSyntaxNeeds(t *testing.T) {
 			Languages: []language.ID{language.Dart, language.TypeScript, language.Svelte},
 		},
 		{ID: "forbidden-token", Caps: syntax.CapNames},
+		{ID: "history-narration", Caps: syntax.CapComments},
 		{ID: "import-groups", Caps: syntax.CapImports},
 		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},

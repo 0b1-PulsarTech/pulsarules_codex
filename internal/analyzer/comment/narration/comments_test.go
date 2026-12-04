@@ -141,9 +141,9 @@ func TestScanSegments(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := scanSegments(testCase.src, testCase.ext)
+			got := segmentsFor(testCase.src, testCase.ext)
 			if !slices.Equal(got, testCase.want) {
-				t.Fatalf("scanSegments(%q) = %v, want %v", testCase.src, got, testCase.want)
+				t.Fatalf("segmentsFor(%q) = %v, want %v", testCase.src, got, testCase.want)
 			}
 		})
 	}
@@ -154,7 +154,7 @@ func TestScanFileDartBlockCommentsNest(t *testing.T) {
 
 	src := "/* outer one /* inner two */ outer three\n   the old code used to be nested */\n"
 	fc := pass.FileChange{Path: "f.dart", Extension: ".dart"}
-	got := scanFile([]byte(src), fc, NewAnalyzer().reporter, parsedGo{})
+	got := scanSource([]byte(src), fc)
 	if len(got) == 0 || got[0].Line != 2 {
 		t.Fatalf("findings = %+v, want the first on line 2", got)
 	}

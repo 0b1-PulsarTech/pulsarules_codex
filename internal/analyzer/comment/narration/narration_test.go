@@ -6,8 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
@@ -18,6 +20,33 @@ type scanCase struct {
 	expect int
 }
 
+func scanSource(src []byte, fc pass.FileChange) []finding.Finding {
+	return scanFile(fc, NewAnalyzer().reporter, syntax.ScanComments(fc.Extension, src))
+}
+
+func segmentsFor(src, ext string) []segment {
+	comments := syntax.ScanComments(ext, []byte(src))
+	return segmentsOf(comments, language.ForExtension(ext).Comments)
+}
+
+func contextFor(dir string, config *pass.AnalysisConfig, paths ...string) *pass.Context {
+	provider := source.NewProvider(dir, source.NewSkipSet(source.DefaultSkipDirs()))
+	sources := make([]syntax.Source, 0, len(paths))
+	changed := make([]pass.FileChange, 0, len(paths))
+	for _, path := range paths {
+		sources = append(sources, syntax.Source{Path: path})
+		changed = append(changed, pass.FileChange{Path: path, Extension: filepath.Ext(path)})
+	}
+	corpus := syntax.Corpus{Root: dir, Sources: sources, Read: provider.Read}
+	return &pass.Context{
+		ProjectDir:   dir,
+		Config:       config,
+		Sources:      provider,
+		Syntax:       syntax.NewCache(nil, corpus),
+		ChangedFiles: changed,
+	}
+}
+
 func runScan(t *testing.T, testCase scanCase) {
 	t.Helper()
 	src := testCase.src
@@ -25,7 +54,7 @@ func runScan(t *testing.T, testCase scanCase) {
 		src = "package p\n\nfunc f() {\n" + src + "}\n"
 	}
 	fc := pass.FileChange{Path: "f", Extension: "." + testCase.ext}
-	got := scanFile([]byte(src), fc, NewAnalyzer().reporter, parsedGo{})
+	got := scanSource([]byte(src), fc)
 	if len(got) != testCase.expect {
 		t.Fatalf("findings = %d, want %d: %+v", len(got), testCase.expect, got)
 	}
@@ -35,12 +64,7 @@ func TestScanFileUnparsableGo(t *testing.T) {
 	t.Parallel()
 
 	fc := pass.FileChange{Path: "f.go", Extension: ".go"}
-	got := scanFile(
-		[]byte("// used to be a loop\nfunc ("),
-		fc,
-		NewAnalyzer().reporter,
-		parsedGo{},
-	)
+	got := scanSource([]byte("// used to be a loop\nfunc ("), fc)
 	if len(got) != 1 || got[0].Line != 1 {
 		t.Fatalf("findings = %+v, want one on line 1", got)
 	}
@@ -62,10 +86,7 @@ func TestScanFileUnparsableGoFallback(t *testing.T) {
 			t.Parallel()
 
 			fc := pass.FileChange{Path: "f.go", Extension: ".go"}
-			got := scanFile(
-				[]byte(testCase.src), fc, NewAnalyzer().reporter,
-				parsedGo{},
-			)
+			got := scanSource([]byte(testCase.src), fc)
 			if len(got) != testCase.expect {
 				t.Fatalf("findings = %d, want %d: %+v", len(got), testCase.expect, got)
 			}
@@ -78,12 +99,7 @@ func TestScanFileSplitPhraseLine(t *testing.T) {
 
 	fc := pass.FileChange{Path: "f.go", Extension: ".go"}
 	src := "package p\n\n// the guard was\n// replaced by a check\n"
-	got := scanFile(
-		[]byte(src),
-		fc,
-		NewAnalyzer().reporter,
-		parsedGo{},
-	)
+	got := scanSource([]byte(src), fc)
 	if len(got) != 1 || got[0].Line != 3 {
 		t.Fatalf("findings = %+v, want one on line 3", got)
 	}
@@ -94,39 +110,10 @@ func TestScanFileMessageNamesPhrase(t *testing.T) {
 
 	fc := pass.FileChange{Path: "f.go", Extension: ".go"}
 	src := "package p\n\n// we never ever used to retry\n"
-	got := scanFile(
-		[]byte(src),
-		fc,
-		NewAnalyzer().reporter,
-		parsedGo{},
-	)
+	got := scanSource([]byte(src), fc)
 	want := "comment narrates history: \"never ever used to retry\""
 	if len(got) != 1 || got[0].Message != want {
 		t.Fatalf("findings = %+v, want one with message %q", got, want)
-	}
-}
-
-func TestAnalyzeUsesCachedGoAST(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	if err := os.WriteFile(
-		filepath.Join(dir, "a.go"), []byte("package foo\n"), 0o644,
-	); err != nil {
-		t.Fatalf("write fixture: %v", err)
-	}
-	cache := astcache.New()
-	if _, err := cache.Parse("a.go", []byte("package foo\n\n// used to be a loop\n")); err != nil {
-		t.Fatalf("parse: %v", err)
-	}
-	got := NewAnalyzer().Analyze(&pass.Context{
-		ProjectDir:   dir,
-		ASTCache:     cache,
-		Sources:      source.NewProvider(dir, source.NewSkipSet(source.DefaultSkipDirs())),
-		ChangedFiles: []pass.FileChange{{Path: "a.go", Extension: ".go"}},
-	})
-	if len(got) != 1 || got[0].Line != 3 {
-		t.Fatalf("findings = %+v, want one on line 3 taken from the cached AST", got)
 	}
 }
 
@@ -150,15 +137,7 @@ func TestAnalyze(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dir, testCase.file), content, 0o644); err != nil {
 				t.Fatalf("write fixture: %v", err)
 			}
-			got := NewAnalyzer().Analyze(&pass.Context{
-				ProjectDir: dir,
-				Sources: source.NewProvider(
-					dir, source.NewSkipSet(source.DefaultSkipDirs()),
-				),
-				ChangedFiles: []pass.FileChange{
-					{Path: testCase.file, Extension: filepath.Ext(testCase.file)},
-				},
-			})
+			got := NewAnalyzer().Analyze(contextFor(dir, nil, testCase.file))
 			if len(got) != testCase.expect {
 				t.Fatalf("findings = %d, want %d: %+v", len(got), testCase.expect, got)
 			}
@@ -180,12 +159,7 @@ func TestHistoryNarration_ConfiguredUnknownExtensionSkipped(t *testing.T) {
 			Params:  map[string]any{"extensions": []string{".xml"}},
 		},
 	}}
-	got := NewAnalyzer().Analyze(&pass.Context{
-		ProjectDir:   dir,
-		Config:       config,
-		Sources:      source.NewProvider(dir, source.NewSkipSet(source.DefaultSkipDirs())),
-		ChangedFiles: []pass.FileChange{{Path: "a.xml", Extension: ".xml"}},
-	})
+	got := NewAnalyzer().Analyze(contextFor(dir, config, "a.xml"))
 	if len(got) != 0 {
 		t.Fatalf("got %d findings for an unknown language, want 0: %+v", len(got), got)
 	}

@@ -1,11 +1,9 @@
 package narration
 
 import (
-	"go/ast"
-	"go/token"
-
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -21,42 +19,24 @@ func NewAnalyzer() *Analyzer {
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	extFilter := pass.ExtensionFilter(ctx, ID, language.SourceExtensions())
-	eligible := func(fc pass.FileChange) bool {
-		return extFilter(fc) && language.ForExtension(fc.Extension).ID != ""
-	}
-	return ctx.EachSource(
-		eligible,
-		func(fc pass.FileChange, src []byte) []finding.Finding {
-			return scanFile(src, fc, analyzer.reporter, analyzer.cachedGo(ctx, fc))
+	return ctx.EachUnit(
+		syntax.CapComments,
+		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+			if !extFilter(fc) || language.ForExtension(fc.Extension).ID == "" {
+				return nil
+			}
+			return scanFile(fc, analyzer.reporter, file.Comments)
 		},
 	)
 }
 
-type parsedGo struct {
-	file *ast.File
-	fset *token.FileSet
-}
-
-func (analyzer *Analyzer) cachedGo(ctx *pass.Context, fc pass.FileChange) parsedGo {
-	if fc.Extension != ".go" || ctx.ASTCache == nil {
-		return parsedGo{}
-	}
-	return parsedGo{file: ctx.ASTCache.Get(fc.Path), fset: ctx.ASTCache.FileSet()}
-}
-
-func commentBlocks(src []byte, fc pass.FileChange, parsed parsedGo) [][]segment {
-	if parsed.file != nil {
-		return blocks(fileSegments(parsed.file, parsed.fset))
-	}
-	return blocks(scanSegments(string(src), fc.Extension))
-}
-
 func scanFile(
-	src []byte, fc pass.FileChange, reporter finding.Reporter, parsed parsedGo,
+	fc pass.FileChange, reporter finding.Reporter, comments []syntax.Comment,
 ) []finding.Finding {
 	var findings []finding.Finding
 	phrases := narrationPhrases()
-	for _, block := range commentBlocks(src, fc, parsed) {
+	spec := language.ForExtension(fc.Extension).Comments
+	for _, block := range blocks(segmentsOf(comments, spec)) {
 		for _, found := range findHits(wordsOf(block), phrases) {
 			findings = append(findings, reporter.At(
 				fc.Path,
@@ -74,6 +54,7 @@ func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:     ID,
 		Rule:   "comments",
+		Needs:  syntax.CapComments,
 		Params: []string{pass.ParamExtensions},
 	}
 }

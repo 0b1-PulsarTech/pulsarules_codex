@@ -3,36 +3,21 @@ package narration
 import (
 	"strings"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
-
-func scanSegments(src, ext string) []segment {
-	lang := language.ForExtension(ext)
-	var segments []segment
-	line, from := 1, 0
-	for _, span := range language.ScanComments(ext, src) {
-		line += strings.Count(src[from:span.Start], "\n")
-		from = span.Start
-		for _, part := range commentParts(src[span.Start:span.End], lang.Comments) {
-			segments = append(segments, segment{line: line + part.row, text: part.text})
-		}
-	}
-	return segments
-}
 
 type part struct {
 	row  int
 	text string
 }
 
-func commentParts(text string, syntax lexer.CommentSyntax) []part {
-	for _, block := range syntax.Blocks {
+func commentParts(text string, spec lexer.CommentSyntax) []part {
+	for _, block := range spec.Blocks {
 		if rest, found := strings.CutPrefix(text, block.Open); found {
 			return blockParts(rest, block.Close)
 		}
 	}
-	for _, prefix := range syntax.Line {
+	for _, prefix := range spec.Line {
 		if rest, found := strings.CutPrefix(text, prefix); found {
 			return []part{{text: rest}}
 		}

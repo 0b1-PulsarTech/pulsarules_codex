@@ -20,6 +20,8 @@ const (
 
 func (caps Caps) Has(needs Caps) bool { return caps&needs == needs }
 
+func (caps Caps) LexerOnly() bool { return caps != 0 && caps&^CapComments == 0 }
+
 func (caps Caps) Missing(needs Caps) Caps { return needs &^ caps }
 
 func (caps Caps) Names() []string {

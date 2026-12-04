@@ -55,7 +55,7 @@ func (ctx *Context) EachUnit(
 			continue
 		}
 		file, ok := ctx.Syntax.Get(fc.Path)
-		if !ok || file.ParseError != "" || !file.Caps.Has(needs) {
+		if !ok || !file.Caps.Has(needs) || (file.ParseError != "" && !needs.LexerOnly()) {
 			continue
 		}
 		kept, _ := file.Trimmed()
