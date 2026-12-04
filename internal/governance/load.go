@@ -38,6 +38,7 @@ func populateASTCache(changedFiles []pass.FileChange, provider source.Provider) 
 func fingerprintLanguages() []language.ID {
 	return []language.ID{
 		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
+		language.Dart,
 	}
 }
 

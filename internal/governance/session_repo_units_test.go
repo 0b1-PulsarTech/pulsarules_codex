@@ -59,7 +59,7 @@ func TestSession_Load_RepoUnitsCoverTheWholeRepo(t *testing.T) {
 			for file := range ctx.RepoUnits(0) {
 				got = append(got, file.Path)
 			}
-			if want := []string{"fresh.go", "kept.go"}; !slices.Equal(got, want) {
+			if want := []string{"fresh.go", "kept.dart", "kept.go"}; !slices.Equal(got, want) {
 				t.Fatalf("RepoUnits paths = %v, want %v", got, want)
 			}
 		})

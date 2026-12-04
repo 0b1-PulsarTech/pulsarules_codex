@@ -44,7 +44,7 @@ Map<String, Object> summarize(String path, String content, SourceKind kind) {
           (frame) => {
             ...frame.toJson(),
             ...signatureFacts(frame),
-            ...fingerprintFacts(frame),
+            ...fingerprintFacts(unit, frame),
           },
         )
         .toList(),

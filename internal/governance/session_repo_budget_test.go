@@ -47,7 +47,7 @@ func TestSession_Load_RepoUnitsBudget(t *testing.T) {
 		wantPaths   []string
 		wantPartial bool
 	}{
-		{"budget held", time.Hour, []string{"fresh.go", "kept.go"}, false},
+		{"budget held", time.Hour, []string{"fresh.go", "kept.dart", "kept.go"}, false},
 		{"budget expired keeps Go whole", -time.Second, []string{"fresh.go", "kept.go"}, true},
 	}
 	for _, testCase := range testCases {
