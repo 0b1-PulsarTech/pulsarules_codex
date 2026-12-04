@@ -2,6 +2,7 @@ package templates
 
 import (
 	"io/fs"
+	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -79,5 +80,35 @@ func TestSet_Open(t *testing.T) {
 	}
 	if _, err = fs.ReadFile(set, "b.txt"); err == nil {
 		t.Error("ReadFile of a missing asset: err = nil, want an error")
+	}
+}
+
+func TestTemplates_LanguageNeutralWording(t *testing.T) {
+	t.Parallel()
+
+	const biased = "Go/SQL"
+	walkErr := fs.WalkDir(
+		os.DirFS("."),
+		".",
+		func(path string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() || strings.HasSuffix(path, "_test.go") {
+				return err
+			}
+			raw, readErr := fs.ReadFile(os.DirFS("."), path)
+			if readErr != nil {
+				return readErr
+			}
+			if strings.Contains(string(raw), biased) {
+				t.Errorf(
+					"%s names %q, which is wrong for a project in another language",
+					path,
+					biased,
+				)
+			}
+			return nil
+		},
+	)
+	if walkErr != nil {
+		t.Fatalf("walk templates: %v", walkErr)
 	}
 }

@@ -9,6 +9,9 @@ const (
 	RulesSubdir  = "rules"
 	RuleFile     = "pulsarules.md"
 	MCPFile      = "mcp_config.json"
+	HooksFile    = "hooks.json"
+	HookName     = "pulsarules"
+	LogFileName  = "hook-execution.log"
 )
 
 type Scope struct {
@@ -28,6 +31,8 @@ func (scope Scope) Skills() string { return filepath.Join(scope.Root(), SkillsSu
 func (scope Scope) Rule() string { return filepath.Join(scope.Root(), RulesSubdir, RuleFile) }
 
 func (scope Scope) MCP() string { return filepath.Join(scope.Root(), MCPFile) }
+
+func (scope Scope) Hooks() string { return filepath.Join(scope.Root(), HooksFile) }
 
 func (scope Scope) Cwd() string {
 	if scope.Global {

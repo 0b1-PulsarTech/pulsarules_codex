@@ -54,7 +54,7 @@ func writeCursorPointer(ctx Context, report *Report) error {
 
 func buildPointerBody(contractText string) string {
 	const pointerDescription = "Mandatory pulsarules_codex engineering contract - read before " +
-		"any Go/SQL/config change"
+		"any source, SQL or config change"
 	// Only this rule is alwaysApply: Cursor injects those into every request (~2000 token cap).
 	return fmt.Sprintf(
 		"---\ndescription: %s\nglobs:\nalwaysApply: true\n---\n"+

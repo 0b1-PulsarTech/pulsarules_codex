@@ -60,21 +60,21 @@ func WriteMCP(
 	if err = jsondoc.SetSection(doc, mcpServersKey, merged); err != nil {
 		return nil, nil, fmt.Errorf("set %s: %w", mcpServersKey, err)
 	}
-	if err = saveDoc(doc, scope); err != nil {
+	if err = saveDoc(doc, scope.mcpFile()); err != nil {
 		return nil, nil, err
 	}
 	return wired, clashed, ensureIgnored(scope, ignore)
 }
 
-func saveDoc(doc *jsondoc.Document, scope Scope) error {
-	if err := makeDir(filepath.Dir(scope.MCP())); err != nil {
+func saveDoc(doc *jsondoc.Document, target tracked) error {
+	if err := makeDir(filepath.Dir(target.file)); err != nil {
 		return err
 	}
-	if err := recordOrigin(scope); err != nil {
+	if err := recordOrigin(target); err != nil {
 		return err
 	}
 	if err := doc.Save(); err != nil {
-		return fmt.Errorf("save %q: %w", scope.MCP(), err)
+		return fmt.Errorf("save %q: %w", target.file, err)
 	}
 	return nil
 }
@@ -114,7 +114,7 @@ func RemoveMCP(scope Scope) (changed bool, err error) {
 	if !changed {
 		return false, nil
 	}
-	if err = settle(doc, scope); err != nil {
+	if err = settle(doc, scope.mcpFile()); err != nil {
 		return false, fmt.Errorf("write mcp config: %w", err)
 	}
 	if scope.Global {

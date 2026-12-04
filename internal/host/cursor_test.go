@@ -78,6 +78,9 @@ func TestCursorTargetInstall(t *testing.T) {
 	if !strings.Contains(string(pointerBody), "alwaysApply: true") {
 		t.Errorf("pointer rule should carry alwaysApply: true, got:\n%s", pointerBody)
 	}
+	if strings.Contains(string(pointerBody), "Go/SQL") {
+		t.Errorf("pointer rule names one language, got:\n%s", pointerBody)
+	}
 
 	if len(report.Notes) < 2 {
 		t.Errorf("expected at least 2 notes (pointer + go-style), got %v", report.Notes)

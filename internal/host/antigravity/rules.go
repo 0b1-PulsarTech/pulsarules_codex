@@ -10,7 +10,7 @@ import (
 
 func PointerBody(contractText string) string {
 	const description = "Mandatory pulsarules_codex engineering contract - read before " +
-		"any Go/SQL/config change"
+		"any source, SQL or config change"
 	// A modular rule with no frontmatter, or an unknown trigger, is silently discarded.
 	return fmt.Sprintf(
 		"---\ntrigger: always_on\ndescription: %s\n---\n<!-- %s -->\n\n"+
