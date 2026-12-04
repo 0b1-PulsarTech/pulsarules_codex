@@ -60,7 +60,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
 | `package-level-var` | NEUTRAL (RUN, Dart `declarations` fact; a `var` top-level is reported, `const` and `final` are not) |
 | `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
-| `package-file-count` | NEUTRAL (RUN, `extensions: [.dart]` counts non-test, non-generated `.dart` files per directory; the default stays `.go`) |
+| `package-file-count` | NEUTRAL (RUN, non-test, non-generated files per directory; the default extensions cover every language, `extensions` narrows) |
 | `time-discipline` | NEUTRAL (RUN, Dart `calls` and `fields`; `Future.delayed`, `sleep` and a `DateTime Function()` field in `_test.dart`, `fakeAsync` bodies and `Duration.zero` yields exempt) |
 | `context-discipline` | NEUTRAL (RUN, Dart `calls` bound to a handle: `Timer.periodic` and `listen`; released by `cancel`, a tear-off or a collection; a field is judged file-wide, a local in its function) |
 | `secret-log` | NEUTRAL (RUN, Dart `calls` and `refs`; `print`, `debugPrint`, `log`, `stdout`/`stderr` writes and logger receivers, `_test.dart` skipped) |

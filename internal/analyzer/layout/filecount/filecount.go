@@ -5,6 +5,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const ID = "package-file-count"
@@ -31,7 +32,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	params := ctx.Params(ID)
 	maxFiles := params.Int(paramMaxFiles, 10)
 	exempt := exemptions{patterns: params.Strings(paramExempt, nil)}
-	eligible := pass.ExtensionFilter(ctx, ID, []string{".go"})
+	eligible := pass.ExtensionFilter(ctx, ID, defaultExtensions())
 	anchors := changedAnchors(ctx, eligible)
 
 	var findings []finding.Finding
@@ -71,6 +72,13 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		))
 	}
 	return findings
+}
+
+func defaultExtensions() []string {
+	return language.Extensions(
+		language.Go, language.Dart, language.Python,
+		language.TypeScript, language.JavaScript, language.Svelte,
+	)
 }
 
 func Describe() pass.Descriptor {

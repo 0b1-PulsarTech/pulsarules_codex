@@ -121,7 +121,7 @@ Params, in the order each analyzer declares them:
 | `too-many-results` | `max_results` | 3 |
 | `package-file-count` | `max_files` | 10 |
 | `package-file-count` | `exempt` | none |
-| `package-file-count` | `extensions` | `.go` |
+| `package-file-count` | `extensions` | every Go, Dart, Python, TS, JS and Svelte extension |
 | `top-level-dirs` | `allowed` | none, so the analyzer is idle; the `layout` key sets it |
 | `error-flow` | `edges` | unset, so the analyzer is idle |
 | `error-flow` | `domain_root` | `DomainError` |
@@ -165,7 +165,7 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   local paths and aliases. The `import-groups/path` warning flags a `../` import that an alias
   covers, an own-directory alias, and an import that climbs out of its directory or package.
 - `package-file-count`: a Go package directory with more than `max_files` (default 10) non-test
-  files. `exempt` takes path patterns (`dir/**` exempts a tree). `extensions`: `.go`.
+  files. `exempt` takes path patterns (`dir/**` exempts a tree). `extensions` defaults to every language's.
 - `top-level-dirs`: a changed file whose first path segment is not in `allowed`. Dot directories and
   root files are ignored, deleted files are not flagged, and each directory is reported once. Idle
   until `allowed` is set; the project file `layout` key fills it (`go-base`: cmd, internal, pkg,
