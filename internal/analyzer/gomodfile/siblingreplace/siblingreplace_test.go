@@ -212,7 +212,10 @@ func skipCases() []testCase {
 func TestAnalyzer_Analyze(t *testing.T) {
 	t.Parallel()
 
-	for _, testCase := range slices.Concat(replaceCases(), scopeCases(), transitiveCases(), skipCases()) {
+	testCases := slices.Concat(
+		replaceCases(), scopeCases(), transitiveCases(), skipCases(), manifestCases(),
+	)
+	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 

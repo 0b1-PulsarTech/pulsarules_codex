@@ -60,7 +60,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			findings = append(findings, hit)
 		}
 	}
-	return findings
+	return append(findings, analyzer.manifestFindings(ctx, ignored)...)
 }
 
 func siblingImports(imports map[string]bool, mod *module, modules []*module) map[string]bool {

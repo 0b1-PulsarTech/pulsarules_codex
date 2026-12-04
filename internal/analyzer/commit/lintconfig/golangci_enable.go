@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/lintconfig/langconfig"
 )
 
 func golangciEnableLists() [][]string {
@@ -18,8 +20,8 @@ func defaultRank(name string) (int, bool) {
 func golangciNarrowed(before, after map[string]any) []string {
 	var narrowed []string
 	for _, keys := range golangciEnableLists() {
-		now := entriesAt(after, keys)
-		for _, entry := range entriesAt(before, keys) {
+		now := langconfig.EntriesAt(after, keys)
+		for _, entry := range langconfig.EntriesAt(before, keys) {
 			if !slices.Contains(now, entry) {
 				narrowed = append(
 					narrowed,

@@ -1,7 +1,6 @@
 package lintconfig
 
 import (
-	"math"
 	"slices"
 	"testing"
 )
@@ -157,13 +156,5 @@ func TestGolangciWeakened(t *testing.T) {
 				t.Fatalf("got %q, want %q", got, testCase.want)
 			}
 		})
-	}
-}
-
-func TestCanonical_FallsBackWhenNotJSON(t *testing.T) {
-	t.Parallel()
-
-	if got := canonical(math.NaN()); got != "NaN" {
-		t.Fatalf("got %q, want the fmt fallback", got)
 	}
 }
