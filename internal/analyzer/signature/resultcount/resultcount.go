@@ -59,19 +59,39 @@ func checkFile(
 				"%s returns %d results, more than the limit of %d",
 				site.Name, len(site.Results), limit,
 			),
-			"return a named result of an anonymous struct, or a named struct type "+
-				"when it is reused",
+			suggestionFor(file.Language),
 		))
 	}
 	return findings
 }
 
+func suggestions() map[language.ID]string {
+	const objectType = "return an object type so call sites read by field name"
+	return map[language.ID]string{
+		language.Python:     "return a NamedTuple or a dataclass so call sites read by field name",
+		language.TypeScript: objectType,
+		language.Svelte:     objectType,
+		language.Dart: "return a record with named fields, or a class, " +
+			"so call sites read by field name",
+	}
+}
+
+func suggestionFor(lang language.ID) string {
+	if hint, ok := suggestions()[lang]; ok {
+		return hint
+	}
+	return "return a named result of an anonymous struct, or a named struct type " +
+		"when it is reused"
+}
+
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:        ID,
-		Rule:      "effective-go",
-		Params:    []string{paramMaxResults},
-		Needs:     needs,
-		Languages: []language.ID{language.Go},
+		ID:     ID,
+		Rule:   "effective-go",
+		Params: []string{paramMaxResults},
+		Needs:  needs,
+		Languages: []language.ID{
+			language.Go, language.Python, language.TypeScript, language.Svelte, language.Dart,
+		},
 	}
 }

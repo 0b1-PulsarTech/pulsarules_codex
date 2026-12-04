@@ -1,6 +1,7 @@
 package resultcount
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -53,5 +54,47 @@ func TestCheckFile_AnyLanguage(t *testing.T) {
 				t.Fatalf("got %d findings, want %d: %v", len(got), testCase.want, got)
 			}
 		})
+	}
+}
+
+func TestSuggestionFor(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		lang language.ID
+		want string
+	}{
+		{language.Go, "anonymous struct"},
+		{language.Python, "NamedTuple"},
+		{language.TypeScript, "object type"},
+		{language.Svelte, "object type"},
+		{language.Dart, "record with named fields"},
+	}
+	for _, testCase := range testCases {
+		if got := suggestionFor(testCase.lang); !strings.Contains(got, testCase.want) {
+			t.Errorf(
+				"suggestionFor(%s) = %q, want it to mention %q",
+				testCase.lang,
+				got,
+				testCase.want,
+			)
+		}
+	}
+}
+
+func TestDescribe_Languages(t *testing.T) {
+	t.Parallel()
+
+	want := []language.ID{
+		language.Go, language.Python, language.TypeScript, language.Svelte, language.Dart,
+	}
+	got := Describe().Languages
+	if len(got) != len(want) {
+		t.Fatalf("Languages = %v, want %v", got, want)
+	}
+	for idx := range want {
+		if got[idx] != want[idx] {
+			t.Fatalf("Languages = %v, want %v", got, want)
+		}
 	}
 }

@@ -66,7 +66,9 @@ func TestSyntaxNeeds(t *testing.T) {
 		{ID: "time-discipline", Caps: syntax.CapCalls | syntax.CapFields, Languages: golang},
 		{
 			ID: "too-many-results", Caps: syntax.CapResults,
-			Languages: []language.ID{language.Go},
+			Languages: []language.ID{
+				language.Go, language.Python, language.TypeScript, language.Svelte, language.Dart,
+			},
 		},
 		{ID: "top-of-file", Caps: syntax.CapComments},
 		{
