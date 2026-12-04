@@ -56,7 +56,7 @@ func decodeHookPayload(payload []byte) hookPayload {
 }
 
 func decodeHookPayloads(payload []byte, dialectName string) []hookPayload {
-	in := decodeHookPayload(payload)
+	in := decodeHookPayload(dialect.Input(dialectName, payload))
 	if dialectName != dialect.Codex || in.ToolInput.FilePath != "" ||
 		!isCodexEditTool(in.ToolName) {
 		return []hookPayload{in}

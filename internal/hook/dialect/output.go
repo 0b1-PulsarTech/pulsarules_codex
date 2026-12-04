@@ -10,6 +10,8 @@ import (
 const (
 	Claude = "claude"
 	Codex  = "codex"
+
+	Antigravity = "antigravity"
 )
 
 type hookOutput struct {
@@ -63,6 +65,21 @@ func (out *Output) Take() ([]byte, error) {
 	if len(contexts) == 0 && len(denials) == 0 {
 		return nil, nil
 	}
+	value := out.shape(event, contexts, denials)
+	if value == nil {
+		return nil, nil
+	}
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		return nil, fmt.Errorf("marshal hook output: %w", err)
+	}
+	return append(encoded, '\n'), nil
+}
+
+func (out *Output) shape(event string, contexts, denials []string) any {
+	if out.dialect == Antigravity {
+		return antigravityValue(event, contexts, denials)
+	}
 	text := strings.Join(contexts, "\n\n")
 	specific := hookSpecific{HookEventName: event, AdditionalContext: text}
 	if len(denials) > 0 {
@@ -77,9 +94,5 @@ func (out *Output) Take() ([]byte, error) {
 		// The host reads a top-level decision here, not the PreToolUse permission pair.
 		value = stopBlock{Decision: "block", Reason: strings.Join(denials, "\n\n")}
 	}
-	encoded, err := json.Marshal(value)
-	if err != nil {
-		return nil, fmt.Errorf("marshal hook output: %w", err)
-	}
-	return append(encoded, '\n'), nil
+	return value
 }
