@@ -66,6 +66,16 @@ func leakCases() []analyzeCase {
 			want: []int{4, 4},
 		},
 		{
+			name: "var declared handle never closed",
+			body: "func run() {\n\tvar sub = hub.Subscriber(ctx)\n\tuse(sub.Events())\n}\n",
+			want: []int{4},
+		},
+		{
+			name: "var declared handle and error never closed",
+			body: "func run() error {\n\tvar sub, err = hub.Subscribe(ctx)\n\tif err != nil {\n\t\treturn err\n\t}\n\tuse(sub.Events())\n\treturn nil\n}\n",
+			want: []int{4},
+		},
+		{
 			name: "close in another function does not count",
 			body: "func run() {\n\tsub := hub.Subscribe(ctx)\n\tuse(sub.Events())\n}\n\nfunc stop(sub *Sub) {\n\tsub.Close()\n}\n",
 			want: []int{4},
@@ -124,6 +134,10 @@ func cleanCases() []analyzeCase {
 			body: "func run() *Stream {\n\tsub := hub.Subscribe(ctx)\n\treturn &Stream{sub: sub}\n}\n",
 		},
 		{
+			name: "var declared handle closed",
+			body: "func run() {\n\tvar sub = hub.Subscriber(ctx)\n\tdefer sub.Close()\n\tuse(sub.Events())\n}\n",
+		},
+		{
 			name: "result discarded is not a bound handle",
 			body: "func run() {\n\thub.Subscribe(handler)\n}\n",
 		},
@@ -142,10 +156,31 @@ func cleanCases() []analyzeCase {
 	}
 }
 
+func knownLimitCases() []analyzeCase {
+	return []analyzeCase{
+		{
+			name: "inner shadowed handle is judged by name only",
+			body: "func run() {\n\tsub := hub.Subscribe(ctx)\n\tif ok {\n\t\tsub := other()\n\t\tsub.Close()\n\t}\n\tuse(sub.Events())\n}\n",
+		},
+		{
+			name: "reassigned handle is judged by name only",
+			body: "func run() {\n\tsub := hub.Subscribe(ctx)\n\tsub = other()\n\tdefer sub.Close()\n}\n",
+		},
+		{
+			name: "blank use counts as a handover",
+			body: "func run() {\n\tsub := hub.Subscribe(ctx)\n\t_ = sub\n}\n",
+		},
+		{
+			name: "passing the handle to a call counts as a handover",
+			body: "func run() {\n\tsub := hub.Subscribe(ctx)\n\tuse(sub)\n}\n",
+		},
+	}
+}
+
 func TestAnalyze(t *testing.T) {
 	t.Parallel()
 
-	for _, testCase := range slices.Concat(leakCases(), cleanCases()) {
+	for _, testCase := range slices.Concat(leakCases(), cleanCases(), knownLimitCases()) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 

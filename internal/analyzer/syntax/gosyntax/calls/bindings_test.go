@@ -31,6 +31,11 @@ func TestCollectTargets(t *testing.T) {
 			want: []string{"sub", "err"},
 		},
 		{
+			name: "var declaration binds every identifier",
+			body: "package p\n\nfunc run() {\n\tvar sub, err = hub.Subscribe(ctx)\n}\n",
+			want: []string{"sub", "err"},
+		},
+		{
 			name: "field target is not an identifier",
 			body: "package p\n\nfunc run() {\n\tworker.sub, err = hub.Subscribe(ctx)\n}\n",
 			want: []string{"err"},

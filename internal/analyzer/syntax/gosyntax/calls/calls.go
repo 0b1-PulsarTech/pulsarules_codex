@@ -102,13 +102,13 @@ func receiverText(expr ast.Expr) string {
 func assignTargets(file *ast.File) map[*ast.CallExpr]string {
 	targets := map[*ast.CallExpr]string{}
 	ast.Inspect(file, func(node ast.Node) bool {
-		assign, ok := node.(*ast.AssignStmt)
-		if !ok || len(assign.Lhs) != len(assign.Rhs) {
+		lhs, rhs := bindingSides(node)
+		if len(lhs) != len(rhs) {
 			return true
 		}
-		for idx, rhs := range assign.Rhs {
-			call, isCall := rhs.(*ast.CallExpr)
-			name, isIdent := assign.Lhs[idx].(*ast.Ident)
+		for idx, value := range rhs {
+			call, isCall := value.(*ast.CallExpr)
+			name, isIdent := lhs[idx].(*ast.Ident)
 			if isCall && isIdent {
 				targets[call] = name.Name
 			}
@@ -116,4 +116,17 @@ func assignTargets(file *ast.File) map[*ast.CallExpr]string {
 		return true
 	})
 	return targets
+}
+
+func bindingSides(node ast.Node) (names, values []ast.Expr) {
+	switch typed := node.(type) {
+	case *ast.AssignStmt:
+		return typed.Lhs, typed.Rhs
+	case *ast.ValueSpec:
+		for _, name := range typed.Names {
+			names = append(names, name)
+		}
+		return names, typed.Values
+	}
+	return nil, nil
 }

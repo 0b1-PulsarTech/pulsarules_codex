@@ -10,15 +10,15 @@ import (
 func multiTargets(file *ast.File) map[*ast.CallExpr][]string {
 	targets := map[*ast.CallExpr][]string{}
 	ast.Inspect(file, func(node ast.Node) bool {
-		assign, ok := node.(*ast.AssignStmt)
-		if !ok || len(assign.Lhs) < 2 || len(assign.Rhs) != 1 {
+		names, values := bindingSides(node)
+		if len(names) < 2 || len(values) != 1 {
 			return true
 		}
-		call, isCall := assign.Rhs[0].(*ast.CallExpr)
+		call, isCall := values[0].(*ast.CallExpr)
 		if !isCall {
 			return true
 		}
-		for _, lhs := range assign.Lhs {
+		for _, lhs := range names {
 			if name, isIdent := lhs.(*ast.Ident); isIdent && name.Name != "_" {
 				targets[call] = append(targets[call], name.Name)
 			}
