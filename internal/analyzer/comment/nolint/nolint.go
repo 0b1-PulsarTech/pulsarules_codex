@@ -29,8 +29,9 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		spec := language.ForExtension(fc.Extension).Comments
 		var findings []finding.Finding
-		for _, comment := range file.Comments {
-			message, hint := judge(file.Language, spec, comment)
+		for idx, comment := range file.Comments {
+			above := precedingReason(file.Comments[:idx], comment, spec)
+			message, hint := judge(file.Language, spec, comment, above)
 			if message == "" {
 				continue
 			}
@@ -41,14 +42,27 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 }
 
 func judge(
-	lang language.ID, spec lexer.CommentSyntax, comment syntax.Comment,
+	lang language.ID, spec lexer.CommentSyntax, comment syntax.Comment, above string,
 ) (message, hint string) {
 	if lang == language.Go {
 		const goHint = "name the linter and give the reason: //nolint:<linter> // <why>"
 		return problem(comment.Text), goHint
 	}
 	body := lexer.CommentBody(comment.Text, spec)
-	return foreignProblem(lang, body), "name the rule the directive silences, and say why"
+	return foreignProblem(lang, body, above), "name the rule the directive silences, and say why"
+}
+
+func precedingReason(
+	before []syntax.Comment, comment syntax.Comment, spec lexer.CommentSyntax,
+) string {
+	if len(before) == 0 {
+		return ""
+	}
+	prev := before[len(before)-1]
+	if !prev.Own || prev.Directive || prev.EndLine != comment.Line-1 {
+		return ""
+	}
+	return lexer.CommentBody(prev.Text, spec)
 }
 
 func problem(comment string) string {

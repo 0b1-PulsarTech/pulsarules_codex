@@ -544,6 +544,11 @@ Analyzers in the tooling group.
   finding naming the file.
 - `nolint-reason`: a `//nolint` directive with no linter (bare, or an empty name in the list),
   `nolint:all`, or no reason after a second `//`, in any Go file, tests included.
+  Other languages need a rule and a reason too: Python `# noqa: E501  # why` and
+  `# type: ignore[code]  # why` (a second `#`), ESLint `eslint-disable... rule -- why`,
+  `@ts-ignore: why` and `@ts-expect-error: why`, and for Dart `// ignore: rule` and
+  Svelte `<!-- svelte-ignore rule -->` a plain comment on the line above (neither tool documents
+  an inline reason).
 - `lint-config-change`: a staged `.golangci.yml` or `.golangci.yaml` that adds an entry to
   `linters.disable`, `linters.exclusions.rules`, `paths` or `presets`, or to `issues.exclude`,
   `exclude-rules`, `exclude-dirs` or `exclude-files`; that removes an entry from `linters.enable` or
