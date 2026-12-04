@@ -1,10 +1,15 @@
 package identifier
 
 import (
-	"go/ast"
 	"go/parser"
 	"go/token"
+	"slices"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
 
 type fileIndexExemptTestCase struct {
@@ -85,10 +90,15 @@ func TestFileIndexExemptsNamesThatRepeatTheirType(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			file := parseSource(t, testCase.source)
-			idx := newFileIndex(file)
-			pos := identPos(t, file, testCase.ident, testCase.nth)
-			if got := idx.typeDerived[pos]; got != testCase.want {
+			idx := indexSource(t, testCase.source)
+			var bindings []syntax.Name
+			for _, bound := range idx.checked {
+				if bound.Name == testCase.ident {
+					bindings = append(bindings, bound)
+				}
+			}
+			got := bindings[max(testCase.nth, 1)-1].TypeDerived
+			if got != testCase.want {
 				t.Fatalf("typeDerived for %q = %v, want %v", testCase.ident, got, testCase.want)
 			}
 		})
@@ -159,37 +169,54 @@ func TestHasNumberedSibling(t *testing.T) {
 
 func indexSource(t *testing.T, source string) *fileIndex {
 	t.Helper()
-	return newFileIndex(parseSource(t, source))
+	return newFileIndex(summarize(t, "foo.go", source))
 }
 
-func parseSource(t *testing.T, source string) *ast.File {
+func summaries(cache *astcache.Cache, path string, content []byte) *syntax.Cache {
+	return syntax.NewCache(
+		[]syntax.Provider{gosyntax.New(cache)},
+		syntax.Corpus{
+			Sources: []syntax.Source{{Path: path}},
+			Read:    func(string) ([]byte, bool) { return content, true },
+			Module:  func() string { return "" },
+		},
+	)
+}
+
+func summarize(t *testing.T, path, source string) *syntax.File {
 	t.Helper()
 
-	file, err := parser.ParseFile(token.NewFileSet(), "foo.go", source, parser.ParseComments)
-	if err != nil {
+	cache := astcache.New()
+	if _, err := cache.Parse(path, []byte(source)); err != nil {
 		t.Fatalf("parse: %v", err)
+	}
+	file, ok := summaries(cache, path, []byte(source)).Get(path)
+	if !ok {
+		t.Fatalf("no summary for %s", path)
 	}
 	return file
 }
 
-func identPos(t *testing.T, file *ast.File, name string, nth int) token.Pos {
-	t.Helper()
+func TestOracle_LegacyMatchesIR(t *testing.T) {
+	t.Parallel()
 
-	seen := 0
-	var found token.Pos
-	ast.Inspect(file, func(node ast.Node) bool {
-		id, ok := node.(*ast.Ident)
-		if !ok || id.Name != name || found != token.NoPos {
-			return true
+	total := 0
+	for path, src := range oracleCorpus(t) {
+		fset := token.NewFileSet()
+		parsed, err := parser.ParseFile(fset, path, src, parser.ParseComments)
+		if err != nil {
+			continue
 		}
-		seen++
-		if seen >= max(nth, 1) {
-			found = id.NamePos
+		fc := pass.FileChange{Path: path, Extension: ".go"}
+		reporter := NewAnalyzer().reporter
+		want := tuplesOf(legacyCheck(fset, fc, parsed, reporter))
+		got := tuplesOf(checkFile(fc, summarize(t, path, string(src)), reporter))
+		if !slices.Equal(got, want) {
+			t.Errorf("%s:\n ir     = %v\n legacy = %v", path, got, want)
 		}
-		return true
-	})
-	if found == token.NoPos {
-		t.Fatalf("identifier %q occurrence %d not found", name, nth)
+		total += len(want)
 	}
-	return found
+	if total == 0 {
+		t.Fatal("the corpus produced no findings")
+	}
 }
