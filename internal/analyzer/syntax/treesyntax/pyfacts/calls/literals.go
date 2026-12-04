@@ -1,0 +1,57 @@
+package calls
+
+import (
+	"strconv"
+	"strings"
+
+	ts "github.com/odvcencio/gotreesitter"
+)
+
+func (run *scan) stringLiteral(node *ts.Node) (string, bool) {
+	if node.Type(run.lang) != "string" {
+		return "", false
+	}
+	text := run.text(node)
+	body := strings.TrimLeft(text, "rRbBuUfF")
+	if strings.ContainsAny(text[:len(text)-len(body)], "fF") {
+		return "", false
+	}
+	for _, quote := range []string{`"""`, `'''`, `"`, `'`} {
+		if inner, found := strings.CutPrefix(body, quote); found {
+			return strings.CutSuffix(inner, quote)
+		}
+	}
+	return "", false
+}
+
+func (run *scan) intLiteral(node *ts.Node) (int, bool) {
+	const int32Bits = 32
+	sign := 1
+	node = run.unparen(node)
+	if node.Type(run.lang) == "unary_operator" {
+		operator := run.text(node)[:1]
+		if operator != "-" && operator != "+" {
+			return 0, false
+		}
+		if operator == "-" {
+			sign = -1
+		}
+		node = run.unparen(node.ChildByFieldName("argument", run.lang))
+	}
+	if node == nil || node.Type(run.lang) != "integer" {
+		return 0, false
+	}
+	value, err := strconv.ParseInt(run.text(node), 0, int32Bits)
+	if err != nil {
+		return 0, false
+	}
+	return sign * int(value), true
+}
+
+func (run *scan) unparen(node *ts.Node) *ts.Node {
+	for node != nil && node.Type(run.lang) == "parenthesized_expression" &&
+		node.NamedChildCount() == 1 {
+		node = node.NamedChild(0)
+	}
+	return node
+}
