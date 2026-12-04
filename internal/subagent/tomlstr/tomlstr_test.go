@@ -1,4 +1,4 @@
-package subagent
+package tomlstr
 
 import (
 	"strings"
@@ -42,7 +42,7 @@ func TestTomlBasic(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			literal := tomlBasic(testCase.input)
+			literal := Basic(testCase.input)
 			if strings.Contains(literal, "\n") {
 				t.Errorf("single-line string holds a raw newline: %q", literal)
 			}
@@ -80,7 +80,7 @@ func TestTomlMultiline(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			literal := tomlMultiline(testCase.input)
+			literal := Multiline(testCase.input)
 			isLiteral := strings.HasPrefix(literal, "'''")
 			if isLiteral != testCase.wantLiteral {
 				t.Errorf(

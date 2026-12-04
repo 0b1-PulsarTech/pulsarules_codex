@@ -1,4 +1,4 @@
-package subagent
+package tomlstr
 
 import (
 	"fmt"
@@ -6,11 +6,11 @@ import (
 	"unicode"
 )
 
-func tomlBasic(text string) string {
+func Basic(text string) string {
 	return `"` + escapeBasic(text, "") + `"`
 }
 
-func tomlMultiline(text string) string {
+func Multiline(text string) string {
 	if isLiteralSafe(text) {
 		return "'''\n" + text + "'''"
 	}
