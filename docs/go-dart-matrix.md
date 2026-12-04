@@ -75,15 +75,18 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 Each needs a Dart fact in the helper (`internal/analyzer/syntax/dartsyntax`) and a neutral analyzer
 change, never a Dart twin.
 
-- `body-header-comment`: add `CapFirstStatement` and `CapClosures` to the Dart helper, drop `Languages: Go`.
+- `body-header-comment`: add `CapFirstStatement` and `CapClosures` to the Dart helper, drop
+  `Languages: Go`.
 - `naming`: run the numbered-name, Hungarian and noise-word checks over Dart `CapNames`.
 - `named-returns`: flag a Dart record type with two or more positional fields of one type.
 - `shadowing`, `single-use-declaration`: Dart scope facts for a local that hides an outer name, and
   a top-level helper used by one function.
 - `package-level-var`: flag a non-`final`, non-`const` top-level Dart variable.
-- `field-chain-compare`: add `CapFields` to the helper; flag `&&`/`||` chains over `min_fields` fields.
+- `field-chain-compare`: add `CapFields` to the helper; flag `&&`/`||` chains over `min_fields`
+  fields.
 - `package-file-count`: count `.dart` files per `lib/src/<dir>`, `extensions` `.go .dart`.
-- `time-discipline`: flag `Future.delayed`, `sleep` and a `DateTime Function()` field in `_test.dart`.
+- `time-discipline`: flag `Future.delayed`, `sleep` and a `DateTime Function()` field in
+  `_test.dart`.
 - `context-discipline`: flag a `Timer.periodic` or `StreamSubscription` field never cancelled.
 - `secret-log`: flag a `print` or `log` call whose argument names a secret, as for Go.
 - `type-name-collision`: apply the qualifier-plus-role-suffix check to Dart classes.
