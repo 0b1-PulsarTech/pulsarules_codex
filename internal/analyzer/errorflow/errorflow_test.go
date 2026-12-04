@@ -25,7 +25,9 @@ type fixture struct {
 type stubProvider map[string]*syntax.File
 
 func (stub stubProvider) Languages() []language.ID {
-	return []language.ID{language.Dart, language.TypeScript, language.Svelte}
+	return []language.ID{
+		language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+	}
 }
 
 func (stub stubProvider) Summarize(
@@ -221,6 +223,11 @@ func TestAnalyze_CatchesAndEdges(t *testing.T) {
 			want:  []string{"src/a.ts:4: catch outside the error edges"},
 		},
 		{
+			name:  "promise catch in javascript",
+			files: map[string]fixture{"src/a.js": {file: catching(4, "")}},
+			want:  []string{"src/a.js:4: catch outside the error edges"},
+		},
+		{
 			name:   "third-party catch in an edge file",
 			files:  map[string]fixture{"lib/a.dart": {file: catching(4, "")}},
 			params: pass.ParamSet{paramEdges: []any{"lib/a.dart  # edge: fetch"}},
@@ -336,6 +343,9 @@ func TestDescribe(t *testing.T) {
 	got := Describe()
 	if got.ID != ID || got.Rule != "dart-errors" {
 		t.Fatalf("descriptor = %+v", got)
+	}
+	if !slices.Contains(got.Languages, language.JavaScript) {
+		t.Fatalf("Languages = %v, want JavaScript listed", got.Languages)
 	}
 }
 

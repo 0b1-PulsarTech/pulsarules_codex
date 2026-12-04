@@ -16,7 +16,7 @@ func InExpression(body string, firstLine int) []syntax.Number {
 		return nil
 	}
 	wrapped := "(" + code + "\n)"
-	return find(tsparse.Parse(wrapped, core.ScriptKindTS), wrapped, firstLine)
+	return find(tsparse.Parse(wrapped, core.ScriptKindTS), wrapped, firstLine, 1)
 }
 
 func expressionOf(body string) string {

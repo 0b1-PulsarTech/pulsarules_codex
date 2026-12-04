@@ -110,7 +110,7 @@ Params, in the order each analyzer declares them:
 | `complexity` | `max_params` | 5 |
 | `control-flow` | `forbid_else` | false |
 | `magic-number` | `allowed_numbers` | the built-in list, below |
-| `magic-number` | `extra_languages` | none; `typescript`, `javascript` and `svelte` opt in (Go, Dart and Python are always on) |
+| `magic-number` | `extra_languages` | ignored; TypeScript, JavaScript and Svelte are always checked, the key stays so older configs load |
 | `magic-number` | `exempt_attributes` | the SVG geometry and paint names, below |
 | `body-header-comment` | `min_lines` | 2 |
 | `field-chain-compare` | `min_fields` | 3 |
@@ -224,10 +224,11 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   (`["0", "1", "24"]`). Test files are exempt. Go checks function bodies and skips `const`
   blocks, octal file modes and bit-size arguments of the standard library. Dart skips only the
   literals of a `const` declaration (a `const` expression elsewhere still counts), and a literal
-  inside a string interpolation counts. Python is checked by default. TypeScript, JavaScript and
-  Svelte are checked only when
-  `extra_languages` lists them; they skip `.d.ts` files, numeric literal types and the initializer
-  of a `const` named in upper case (`const MAX_RETRIES = 3`). Svelte also checks the markup: every
+  inside a string interpolation counts. Python, TypeScript, JavaScript and
+  Svelte are checked too; TypeScript, JavaScript and Svelte skip `.d.ts` files, numeric literal types,
+  the initializer of a `const` named in upper case (`const MAX_RETRIES = 3`) and every literal
+  outside a function, method or arrow body (module-level `const`, `let`, `as const` objects, class
+  fields), as Go checks function bodies only. Svelte also checks the markup: every
   `{...}` expression, block header and attribute expression, and the numbers written in a quoted
   attribute (`min="5"`, `maxHeight="24em"`, a unit is not part of the number), except in an
   attribute named in `exempt_attributes` (default: `cx cy d fill-opacity offset opacity points r
@@ -543,6 +544,11 @@ Analyzers in the tooling group.
   finding naming the file.
 - `nolint-reason`: a `//nolint` directive with no linter (bare, or an empty name in the list),
   `nolint:all`, or no reason after a second `//`, in any Go file, tests included.
+  Other languages need a rule and a reason too: Python `# noqa: E501  # why` and
+  `# type: ignore[code]  # why` (a second `#`), ESLint `eslint-disable... rule -- why`,
+  `@ts-ignore: why` and `@ts-expect-error: why`, and for Dart `// ignore: rule` and
+  Svelte `<!-- svelte-ignore rule -->` a plain comment on the line above (neither tool documents
+  an inline reason).
 - `lint-config-change`: a staged `.golangci.yml` or `.golangci.yaml` that adds an entry to
   `linters.disable`, `linters.exclusions.rules`, `paths` or `presets`, or to `issues.exclude`,
   `exclude-rules`, `exclude-dirs` or `exclude-files`; that removes an entry from `linters.enable` or

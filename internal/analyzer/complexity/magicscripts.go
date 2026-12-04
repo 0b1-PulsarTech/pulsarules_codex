@@ -9,14 +9,10 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-const (
-	paramExtraLanguages   = "extra_languages"
-	paramExemptAttributes = "exempt_attributes"
-)
+const paramExemptAttributes = "exempt_attributes"
 
 type syntaxScope struct {
 	allowed    []string
-	languages  []string
 	attributes []string
 }
 
@@ -24,7 +20,6 @@ func newSyntaxScope(ctx *pass.Context, allowed []string) syntaxScope {
 	params := ctx.Params(MagicID)
 	return syntaxScope{
 		allowed:    allowed,
-		languages:  params.Strings(paramExtraLanguages, nil),
 		attributes: params.Strings(paramExemptAttributes, defaultExemptAttributes()),
 	}
 }
@@ -34,10 +29,11 @@ func (scope syntaxScope) checks(fc pass.FileChange, file *syntax.File) bool {
 		return false
 	}
 	switch file.Language {
-	case language.Dart, language.Go, language.Python:
+	case language.Dart, language.Go, language.Python,
+		language.TypeScript, language.JavaScript, language.Svelte:
 		return true
 	}
-	return slices.Contains(scope.languages, string(file.Language))
+	return false
 }
 
 func (scope syntaxScope) flags(number syntax.Number) bool {

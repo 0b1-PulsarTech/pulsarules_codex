@@ -70,6 +70,7 @@ func suggestions() map[language.ID]string {
 	return map[language.ID]string{
 		language.Python:     "return a NamedTuple or a dataclass so call sites read by field name",
 		language.TypeScript: objectType,
+		language.JavaScript: objectType,
 		language.Svelte:     objectType,
 		language.Dart: "return a record with named fields, or a class, " +
 			"so call sites read by field name",
@@ -91,7 +92,8 @@ func Describe() pass.Descriptor {
 		Params: []string{paramMaxResults},
 		Needs:  needs,
 		Languages: []language.ID{
-			language.Go, language.Python, language.TypeScript, language.Svelte, language.Dart,
+			language.Go, language.Python, language.TypeScript, language.JavaScript,
+			language.Svelte, language.Dart,
 		},
 	}
 }

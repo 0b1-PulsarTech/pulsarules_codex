@@ -53,7 +53,6 @@ func scriptsContext(
 func TestMagicNumberAnalyzer_Scripts(t *testing.T) {
 	t.Parallel()
 
-	optIn := map[string]any{paramExtraLanguages: []any{"typescript", "svelte"}}
 	numbers := []syntax.Number{
 		{Value: "250", Line: 1},
 		{Value: "1", Line: 2},
@@ -67,42 +66,26 @@ func TestMagicNumberAnalyzer_Scripts(t *testing.T) {
 		params map[string]any
 		want   []int
 	}{
-		{"typescript is off without the opt-in", "src/a.ts", false, nil, nil},
-		{"typescript with the opt-in", "src/a.ts", false, optIn, []int{1, 4}},
-		{"svelte with the opt-in", "src/A.svelte", false, optIn, []int{1, 4}},
-		{
-			"javascript stays off when not listed",
-			"src/a.js", false, optIn, nil,
-		},
-		{
-			"javascript when listed", "src/a.js", false,
-			map[string]any{paramExtraLanguages: []any{"javascript"}},
-			[]int{1, 4},
-		},
-		{"test file is skipped", "src/a.ts", true, optIn, nil},
-		{"type declaration file is skipped", "src/a.d.ts", false, optIn, nil},
+		{"typescript is on by default", "src/a.ts", false, nil, []int{1, 4}},
+		{"svelte is on by default", "src/A.svelte", false, nil, []int{1, 4}},
+		{"javascript is on by default", "src/a.js", false, nil, []int{1, 4}},
+		{"test file is skipped", "src/a.ts", true, nil, nil},
+		{"type declaration file is skipped", "src/a.d.ts", false, nil, nil},
 		{
 			"allowed list applies",
 			"src/a.ts", false,
-			map[string]any{
-				paramExtraLanguages: []any{"typescript"},
-				paramAllowedNumbers: []any{"250", "5", "1"},
-			},
+			map[string]any{paramAllowedNumbers: []any{"250", "5", "1"}},
 			nil,
 		},
 		{
 			"exempt attributes replace the default list",
 			"src/A.svelte", false,
-			map[string]any{
-				paramExtraLanguages:   []any{"svelte"},
-				paramExemptAttributes: []any{"min"},
-			},
+			map[string]any{paramExemptAttributes: []any{"min"}},
 			[]int{1, 3},
 		},
-		{"dart needs no opt-in", "lib/a.dart", false, nil, []int{1, 4}},
-		{"python needs no opt-in", "src/a.py", false, nil, []int{1, 4}},
+		{"dart is on", "lib/a.dart", false, nil, []int{1, 4}},
+		{"python is on", "src/a.py", false, nil, []int{1, 4}},
 		{"python test file is skipped", "src/a.py", true, nil, nil},
-		{"opt-in list does not turn python off", "src/a.py", false, optIn, []int{1, 4}},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
