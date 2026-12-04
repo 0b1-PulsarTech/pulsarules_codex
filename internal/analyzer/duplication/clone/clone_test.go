@@ -6,11 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"testing/fstest"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
 const helperBody = `func formatTime(value int) string {
@@ -30,15 +27,7 @@ func pkgFile(name, body string) string {
 func runClone(t *testing.T, files map[string]string, params pass.ParamSet) []string {
 	t.Helper()
 
-	mapFS := make(fstest.MapFS, len(files))
-	for path, src := range files {
-		mapFS[path] = &fstest.MapFile{Data: []byte(src)}
-	}
-	ctx := &pass.Context{
-		ProjectDir:     "proj",
-		Sources:        source.NewFSProvider(mapFS, "", source.SkipSet{}),
-		TestClassifier: testfile.Defaults(),
-	}
+	ctx := goContext(files)
 	if params != nil {
 		ctx.Config = &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
 			ID: {Enabled: true, Params: params},
@@ -430,16 +419,7 @@ func TestAnalyze_UnreadableFile(t *testing.T) {
 func TestAnalyze_Suggestion(t *testing.T) {
 	t.Parallel()
 
-	ctx := &pass.Context{
-		ProjectDir: "proj",
-		Sources: source.NewFSProvider(
-			mapOf(copies(helperBody, "aa", "bb", "cc")),
-			"",
-			source.SkipSet{},
-		),
-		TestClassifier: testfile.Defaults(),
-	}
-	found := NewAnalyzer().Analyze(ctx)
+	found := NewAnalyzer().Analyze(goContext(copies(helperBody, "aa", "bb", "cc")))
 	if len(found) != 3 {
 		t.Fatalf("got %d findings, want 3", len(found))
 	}
@@ -447,12 +427,4 @@ func TestAnalyze_Suggestion(t *testing.T) {
 	if found[0].Suggestion != want {
 		t.Fatalf("got %q, want %q", found[0].Suggestion, want)
 	}
-}
-
-func mapOf(files map[string]string) fstest.MapFS {
-	mapFS := make(fstest.MapFS, len(files))
-	for path, src := range files {
-		mapFS[path] = &fstest.MapFile{Data: []byte(src)}
-	}
-	return mapFS
 }
