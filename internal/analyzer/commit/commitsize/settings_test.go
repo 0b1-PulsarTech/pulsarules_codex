@@ -59,7 +59,7 @@ func TestDescribe(t *testing.T) {
 	t.Parallel()
 
 	want := []string{
-		"max_added", "generated", "exempt", "allow_mixed_generated",
+		"max_added", "generated", "exempt", "allow_mixed_generated", "derived",
 	}
 	if got := Describe(); got.ID != "commit-size" || !slices.Equal(got.Params, want) {
 		t.Fatalf("Describe() = %+v", got)

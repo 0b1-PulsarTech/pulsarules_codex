@@ -17,21 +17,39 @@ func (analyzer *Analyzer) readHeaders(units []unit, cfg settings) []finding.Find
 	heads, err := analyzer.repo.BlobHeads(refs)
 	if err != nil {
 		return []finding.Finding{analyzer.reporter.NewWithSuggestion(
-			fmt.Sprintf("cannot read generated headers in %q: %v", analyzer.history, err),
+			fmt.Sprintf("cannot read generated headers in %q: %v", scope(analyzer.history), err),
 			"files are judged by the generated globs only",
 		)}
 	}
 	for idx := range units {
 		units[idx].flagged = generatedIn(units[idx], heads)
+		units[idx].heads = headsOf(units[idx], heads)
 	}
 	return nil
+}
+
+func scope(history string) string {
+	if history == "" {
+		return "staged changes"
+	}
+	return history
+}
+
+func headsOf(each unit, heads map[vcs.BlobRef][]byte) map[string][]byte {
+	byPath := map[string][]byte{}
+	for _, file := range each.files {
+		if head, found := heads[vcs.BlobRef{Commit: each.hash, Path: file.Path}]; found {
+			byPath[file.Path] = head
+		}
+	}
+	return byPath
 }
 
 func candidates(units []unit, cfg settings) []vcs.BlobRef {
 	var refs []vcs.BlobRef
 	for _, each := range units {
 		for _, file := range each.files {
-			isRead := file.Added > 0 || isPureRename(file)
+			isRead := file.Added > 0 || file.Deleted > 0 || isPureRename(file)
 			if isRead && !cfg.exempt.Match(file.Path) && !cfg.generated.Match(file.Path) {
 				refs = append(refs, vcs.BlobRef{Commit: each.hash, Path: file.Path})
 			}
