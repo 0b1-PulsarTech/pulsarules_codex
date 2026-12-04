@@ -58,7 +58,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		nil,
 	)
 	sites := collect(ctx, suffixes, allowed)
-	for name, found := range collectDart(ctx, suffixes, allowed) {
+	for name, found := range collectFacts(ctx, suffixes, allowed) {
 		sites[name] = append(sites[name], found...)
 	}
 	var findings []finding.Finding
@@ -155,10 +155,13 @@ func isGenerated(ctx *pass.Context, file string) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:        ID,
-		Rule:      "naming",
-		Params:    []string{paramAllow, paramMinPackages, paramSuffixes},
-		Needs:     syntax.CapNames,
-		Languages: []language.ID{language.Dart},
+		ID:     ID,
+		Rule:   "naming",
+		Params: []string{paramAllow, paramMinPackages, paramSuffixes},
+		Needs:  syntax.CapNames,
+		Languages: []language.ID{
+			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Python,
+		},
 	}
 }
