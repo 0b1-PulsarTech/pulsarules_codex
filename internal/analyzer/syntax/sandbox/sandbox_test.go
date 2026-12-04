@@ -17,11 +17,13 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 const helperEnv = "SANDBOX_HELPER"
 
 func TestMain(m *testing.M) {
+	vcstest.Scrub()
 	const helperFields = 3
 	fields := strings.SplitN(os.Getenv(helperEnv), "\n", helperFields)
 	_ = os.Unsetenv(helperEnv)

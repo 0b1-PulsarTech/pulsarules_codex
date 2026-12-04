@@ -1,11 +1,11 @@
 package hook
 
 import (
-	"context"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 const dash = "\xe2\x80\x94"
@@ -13,14 +13,7 @@ const dash = "\xe2\x80\x94"
 func gitOrFatal(t *testing.T, dir string, args ...string) {
 	t.Helper()
 
-	full := append([]string{
-		"-C", dir, "-c", "user.email=a@example.test", "-c", "user.name=acme",
-		"-c", "core.hooksPath=/dev/null",
-	}, args...)
-	if out, err := exec.CommandContext(context.Background(), "git", full...).
-		CombinedOutput(); err != nil {
-		t.Fatalf("git %v: %v\n%s", args, err, out)
-	}
+	vcstest.Git(t, dir, append([]string{"-c", "core.hooksPath=/dev/null"}, args...)...)
 }
 
 func linkedWorktree(t *testing.T) (mainDir, agentDir string) {

@@ -23,12 +23,12 @@ tasks:
   test:
     desc: go test (internal, used by default; CGO-free, no -race)
     cmds:
-      - CGO_ENABLED=0 go test ./...
+      - env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE CGO_ENABLED=0 go test ./...
 
   test:race:
     desc: go test -race (requires CGO; the default build/test stays CGO-free)
     cmds:
-      - CGO_ENABLED=1 go test -race ./...
+      - env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE CGO_ENABLED=1 go test -race ./...
 
   tools:fmt:
     desc: format with the project formatter (gofumpt + golines + goimports)

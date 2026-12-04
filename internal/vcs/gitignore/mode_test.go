@@ -3,10 +3,11 @@ package gitignore
 import (
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestMode_Ensure(t *testing.T) {
@@ -141,11 +142,7 @@ func TestMode_Ensure_ExcludeWritesRepoLines(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			repo := t.TempDir()
-			if out, err := exec.CommandContext(
-				t.Context(), "git", "-C", repo, "init", "-q",
-			).CombinedOutput(); err != nil {
-				t.Fatalf("git init: %v\n%s", err, out)
-			}
+			vcstest.Init(t, repo)
 			path := filepath.Join(repo, ".git", "info", "exclude")
 			if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 				t.Fatal(err)

@@ -6,11 +6,13 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 const pidFileEnv = "TSSYNTAX_PIDFILE"
 
 func TestMain(m *testing.M) {
+	vcstest.Scrub()
 	if path := os.Getenv(pidFileEnv); path != "" {
 		if err := os.WriteFile(path, []byte(strconv.Itoa(os.Getpid())), 0o600); err != nil {
 			os.Exit(2)

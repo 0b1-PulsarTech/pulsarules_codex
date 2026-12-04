@@ -1,31 +1,21 @@
 package githook
 
 import (
-	"context"
 	"errors"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func runGitOrFatal(t *testing.T, dir string, args ...string) {
 	t.Helper()
-	cmd := exec.CommandContext(
-		context.Background(), "git", append([]string{"-C", dir}, args...)...,
-	)
-	cmd.Env = append(os.Environ(),
-		"GIT_AUTHOR_NAME=Test", "GIT_AUTHOR_EMAIL=test@example.com",
-		"GIT_COMMITTER_NAME=Test", "GIT_COMMITTER_EMAIL=test@example.com",
-	)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("git %s: %v\n%s", strings.Join(args, " "), err, out)
-	}
+	vcstest.Git(t, dir, args...)
 }
 
 func newWorktree(t *testing.T) (mainDir, worktree string) {

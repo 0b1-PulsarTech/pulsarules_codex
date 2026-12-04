@@ -4,20 +4,12 @@ import (
 	"flag"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
-
-func gitInit(tb testing.TB, dir string, args ...string) {
-	tb.Helper()
-
-	full := append([]string{"-C", dir}, args...)
-	if out, err := exec.CommandContext(tb.Context(), "git", full...).CombinedOutput(); err != nil {
-		tb.Fatalf("git %v: %v\n%s", args, err, out)
-	}
-}
 
 func seedTree(tb testing.TB, root string, files map[string]string) {
 	tb.Helper()
@@ -112,7 +104,7 @@ func TestInstall_IgnoreIn(t *testing.T) {
 			stubGoplsSoClaudeMCPIsWired(t)
 			dir := t.TempDir()
 			if testCase.inRepo {
-				gitInit(t, dir, "init", "-q")
+				vcstest.Init(t, dir)
 			}
 			seedTree(t, dir, testCase.seed)
 			if err := runInstall(t, dir, testCase.flag...); err != nil {
@@ -162,10 +154,9 @@ func TestInstall_IgnoreIn_Placement(t *testing.T) {
 		{
 			"linked worktree", func(tb testing.TB, repo string) (string, string) {
 				tb.Helper()
-				gitInit(tb, repo, "-c", "user.name=acme", "-c", "user.email=a@example.test",
-					"commit", "-q", "--allow-empty", "-m", "seed")
+				vcstest.Git(tb, repo, "commit", "-q", "--allow-empty", "-m", "seed")
 				linked := filepath.Join(filepath.Dir(repo), "linked")
-				gitInit(tb, repo, "worktree", "add", "-q", linked)
+				vcstest.Git(tb, repo, "worktree", "add", "-q", linked)
 				return linked, filepath.Join(repo, ".git", "info", "exclude")
 			}, "/.mcp.json",
 		},
@@ -177,7 +168,7 @@ func TestInstall_IgnoreIn_Placement(t *testing.T) {
 			if err := os.Mkdir(repo, 0o750); err != nil {
 				t.Fatal(err)
 			}
-			gitInit(t, repo, "init", "-q")
+			vcstest.Init(t, repo)
 			project, excludePath := testCase.setup(t, repo)
 			if err := runInstall(t, project); err != nil {
 				t.Fatalf("install: %v", err)
@@ -232,7 +223,7 @@ func TestInstall_ExcludeFailureFallsBackToGitignore(t *testing.T) {
 				t.Skip("permission bits do not bind root")
 			}
 			dir := t.TempDir()
-			gitInit(t, dir, "init", "-q")
+			vcstest.Init(t, dir)
 			testCase.arrange(t, filepath.Join(dir, ".git", "info", "exclude"))
 			stdout, stderr, err := runInstallOutput(t, dir)
 			if err != nil {

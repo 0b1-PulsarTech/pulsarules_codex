@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestRun_UnknownCommand(t *testing.T) {
@@ -280,13 +280,7 @@ func readText(t *testing.T, path string) string {
 func gitIn(t *testing.T, dir string, args ...string) {
 	t.Helper()
 
-	full := append([]string{
-		"-C", dir, "-c", "user.name=n", "-c", "user.email=n@example.com",
-		"-c", "commit.gpgsign=false",
-	}, args...)
-	if out, err := exec.CommandContext(t.Context(), "git", full...).CombinedOutput(); err != nil {
-		t.Fatalf("git %v: %v\n%s", args, err, out)
-	}
+	vcstest.Git(t, dir, args...)
 }
 
 func TestPruneUserMCPRunner_StrayArgIsUsageError(t *testing.T) {

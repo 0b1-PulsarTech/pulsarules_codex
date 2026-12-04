@@ -1,12 +1,12 @@
 package vcs
 
 import (
-	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func mergeConflict(t *testing.T, dir string) {
@@ -16,13 +16,8 @@ func mergeConflict(t *testing.T, dir string) {
 	writeAndCommit(t, dir, "other", map[string]string{"c.go": "other\n"})
 	runGitOrFatal(t, dir, "checkout", "-q", "-")
 	writeAndCommit(t, dir, "main", map[string]string{"c.go": "main\n"})
-	merge := exec.CommandContext(
-		context.Background(), "git", "-C", dir, "merge", "--no-ff", "--no-edit", "other",
-	)
-	_ = merge.Run()
-	unmerged, err := exec.CommandContext(
-		context.Background(), "git", "-C", dir, "ls-files", "-u",
-	).Output()
+	_, _ = vcstest.Try(t, dir, "merge", "--no-ff", "--no-edit", "other")
+	unmerged, err := vcstest.Try(t, dir, "ls-files", "-u")
 	if err != nil || len(unmerged) == 0 {
 		t.Fatalf("merge: expected unmerged entries, got %q (%v)", unmerged, err)
 	}

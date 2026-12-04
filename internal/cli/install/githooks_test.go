@@ -2,13 +2,13 @@ package install
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestValidateGitHooks(t *testing.T) {
@@ -261,10 +261,7 @@ func TestExcludeInstalled(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			dir := t.TempDir()
-			initCmd := exec.CommandContext(t.Context(), "git", "-C", dir, "init", "-q")
-			if out, err := initCmd.CombinedOutput(); err != nil {
-				t.Fatalf("git init: %v\n%s", err, out)
-			}
+			vcstest.Init(t, dir)
 			if testCase.broken {
 				path := filepath.Join(dir, ".git", "info", "exclude")
 				if err := os.Remove(path); err != nil {

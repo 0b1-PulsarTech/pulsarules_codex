@@ -2,10 +2,11 @@ package uninstall
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func seedGitProject(tb testing.TB) (projectDir string) {
@@ -19,10 +20,7 @@ func seedGitProject(tb testing.TB) (projectDir string) {
 	}
 	tb.Setenv("PATH", stub+string(os.PathListSeparator)+os.Getenv("PATH"))
 	projectDir = tb.TempDir()
-	initCmd := exec.CommandContext(tb.Context(), "git", "-C", projectDir, "init", "-q")
-	if out, err := initCmd.CombinedOutput(); err != nil {
-		tb.Fatalf("git init: %v\n%s", err, out)
-	}
+	vcstest.Init(tb, projectDir)
 	if err := os.WriteFile(
 		filepath.Join(projectDir, ".gitignore"),
 		[]byte("keep\n"),

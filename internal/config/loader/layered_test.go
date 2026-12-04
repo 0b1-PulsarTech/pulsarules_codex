@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 const (
@@ -25,11 +25,7 @@ const (
 
 func gitRun(t *testing.T, dir string, args ...string) {
 	t.Helper()
-	identity := []string{"-C", dir, "-c", "user.name=probe", "-c", "user.email=probe@example.com"}
-	command := exec.CommandContext(t.Context(), "git", slices.Concat(identity, args)...)
-	if out, err := command.CombinedOutput(); err != nil {
-		t.Fatalf("git %v: %v\n%s", args, err, out)
-	}
+	vcstest.Git(t, dir, args...)
 }
 
 func write(t *testing.T, path, content string) {

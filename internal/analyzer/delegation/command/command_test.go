@@ -5,7 +5,6 @@ package command
 import (
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
@@ -144,31 +144,6 @@ func TestAnalyzeListsOnlyWhenACommandIsConfigured(t *testing.T) {
 	}
 }
 
-func scrubbedGitEnv() []string {
-	var env []string
-	for _, entry := range os.Environ() {
-		switch {
-		case strings.HasPrefix(entry, "GIT_DIR="),
-			strings.HasPrefix(entry, "GIT_INDEX_FILE="),
-			strings.HasPrefix(entry, "GIT_WORK_TREE="):
-		default:
-			env = append(env, entry)
-		}
-	}
-	return env
-}
-
-func git(t *testing.T, root string, args ...string) []byte {
-	t.Helper()
-	cmd := exec.CommandContext(t.Context(), "git", append([]string{"-C", root}, args...)...)
-	cmd.Env = scrubbedGitEnv()
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("git %v: %v", args, err)
-	}
-	return out
-}
-
 func writeTree(t *testing.T, root string, files map[string]string) {
 	t.Helper()
 	for name, body := range files {
@@ -183,16 +158,12 @@ func writeTree(t *testing.T, root string, files map[string]string) {
 
 func stageUnmerged(t *testing.T, root string) {
 	t.Helper()
-	blob := strings.TrimSpace(string(git(t, root, "hash-object", "-w", "conflict.dart")))
+	blob := vcstest.Git(t, root, "hash-object", "-w", "conflict.dart")
 	var lines strings.Builder
 	for stage := 1; stage <= 3; stage++ {
 		fmt.Fprintf(&lines, "100644 %s %d\tconflict.dart\n", blob, stage)
 	}
-	cmd := exec.CommandContext(t.Context(), "git", "-C", root, "update-index", "--index-info")
-	cmd.Env, cmd.Stdin = scrubbedGitEnv(), strings.NewReader(lines.String())
-	if err := cmd.Run(); err != nil {
-		t.Fatalf("stage unmerged: %v", err)
-	}
+	vcstest.GitInput(t, root, lines.String(), "update-index", "--index-info")
 }
 
 func gitRepo(t *testing.T) string {
@@ -226,11 +197,11 @@ func gitRepo(t *testing.T) string {
 		"web/a.dart", "web/deep/b.dart", "shared", "toignored.dart", "linked.dart",
 		"tracked_gone.dart", "tobuild", "toouter",
 	}
-	git(t, root, "init", "-q")
-	git(t, root, append([]string{"add"}, tracked...)...)
+	vcstest.Init(t, root)
+	vcstest.Git(t, root, append([]string{"add"}, tracked...)...)
 	stageUnmerged(t, root)
 	const gitlink = "160000,0123456789012345678901234567890123456789,sub"
-	git(t, root, "update-index", "--add", "--cacheinfo", gitlink)
+	vcstest.Git(t, root, "update-index", "--add", "--cacheinfo", gitlink)
 	if rmErr := os.Remove(filepath.Join(root, "tracked_gone.dart")); rmErr != nil {
 		t.Fatalf("remove tracked file: %v", rmErr)
 	}
@@ -240,9 +211,9 @@ func gitRepo(t *testing.T) string {
 func listedPaths(t *testing.T, root string) []string {
 	t.Helper()
 	flags := []string{"ls-files", "-z", "--cached", "--others", "--exclude-standard"}
-	output := git(t, root, flags...)
+	output := vcstest.Git(t, root, flags...)
 	var paths []string
-	for entry := range strings.SplitSeq(string(output), "\x00") {
+	for entry := range strings.SplitSeq(output, "\x00") {
 		stat, err := os.Lstat(filepath.Join(root, filepath.FromSlash(entry)))
 		if entry != "" && err == nil && !stat.IsDir() {
 			paths = append(paths, entry)
