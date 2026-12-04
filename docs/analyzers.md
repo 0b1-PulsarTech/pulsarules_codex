@@ -280,6 +280,12 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   files, `main.go` of a main package, `doc.go`, `ports.go`, `errors.go`, `models.go`, mock files
   and generated files are skipped. Idle for Go by default: this repo alone would report dozens of
   files whose tests are grouped, so a project opts in.
+  Listing `.py` adds Python: a changed `foo.py` with logic and no `foo_test.py` beside it. Listing
+  `.ts .tsx .js .jsx .mts .cts .mjs .cjs .svelte` adds script sources: `foo.ts` wants `foo.test.ts`
+  (any script test extension counts), `Card.svelte` wants `Card.test.ts`. For these languages a
+  changed test under a `tests/` or `test/` tree (scripts also `__tests__/`), or a Python
+  `test_foo.py`, is reported as not beside its source. `conftest.py`, `__init__.py`, `.d.ts`, `.spec.` files and test doubles are skipped. Dart
+  is exempt from the tree check, a toolchain fact: `dart test` requires `test/`.
 
 ## Dart packages
 

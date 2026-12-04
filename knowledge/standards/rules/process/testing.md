@@ -91,6 +91,15 @@ Applies to: all test code.
     `%+v`, never a chain of field checks: the chain skips the fields nobody listed, and its
     branches push the test over the complexity cap. The comparison rules, including `time.Time`
     normalisation and the non-comparable fallback, are [[types]] clause 11.
+15. Every language follows the Go colocation rule: one test file beside each source file, named for
+    it. Python is `foo_test.py` beside `foo.py` (set pytest `python_files` to `*_test.py`; the
+    `test_foo.py` prefix is not the house name); TypeScript and JavaScript are `foo.test.ts` beside
+    `foo.ts`; a Svelte component test follows TypeScript, `Card.test.ts` beside `Card.svelte`.
+    `missing-test-mirror` checks the files named in its `extensions`, flags a source whose test is
+    not beside it, and flags a test under a separate `tests/`, `test/` or `__tests__/` tree or with
+    the `test_` prefix; `conftest.py`, `__init__.py` and `.d.ts` files are skipped. Dart is the one
+    named exception, a toolchain fact: `dart test` requires its tests under `test/`, so Dart keeps
+    the mirrored layout of [[dart-testing]].
 {{end}}
 
 {{define "examples"}}
@@ -140,9 +149,25 @@ synctest.Test(t, func(t *testing.T) {
     }
 })
 ```
+
+Colocation per language (clause 15):
+
+```text
+bad (Python)                      good (Python)
+  billing/invoice.py                billing/invoice.py
+  tests/test_invoice.py             billing/invoice_test.py
+
+bad (TypeScript, Svelte)          good (TypeScript, Svelte)
+  src/invoice.ts                    src/invoice.ts
+  src/__tests__/invoice.test.ts     src/invoice.test.ts
+  src/Card.svelte                   src/Card.svelte
+  tests/Card.spec.ts                src/Card.test.ts
+```
 {{end}}
 
 {{define "forbidden"}}
+- A Python, TypeScript, JavaScript or Svelte test under a separate `tests/`, `test/` or
+  `__tests__/` tree, or a Python test named `test_foo.py`, instead of beside its source.
 - Black-box `<pkg>_test` packages.
 - Naming the table slice/row `tests`/`tt` (use `testCases`/`testCase`); bare loop-index locals
   (`i`/`n`/`e`).
@@ -165,6 +190,8 @@ synctest.Test(t, func(t *testing.T) {
 {{define "validation"}}
 - [ ] Tests are same-package and colocated; no black-box `_test` packages; one `_test.go` per source
   file.
+- [ ] Python, TypeScript and Svelte tests sit beside their source as `foo_test.py` / `foo.test.ts`;
+  only Dart keeps a `test/` tree.
 - [ ] Unit tests do no I/O; dependencies faked via interfaces/`mockgen`.
 - [ ] Table-driven: slice `testCases`, row `testCase` (not `tt`/`tests`); success and every failure
   path covered; `t.Parallel()` outer + inner; helpers use `t.Helper()`; descriptive locals.

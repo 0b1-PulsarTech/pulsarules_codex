@@ -15,8 +15,14 @@ const goSuffix = ".go"
 func isGoTest(file string) bool { return strings.HasSuffix(file, "_test.go") }
 
 func mirrorOf(file string, summary *syntax.File) (string, bool) {
-	if strings.HasSuffix(file, goSuffix) {
+	ext := path.Ext(file)
+	switch {
+	case ext == goSuffix:
 		return goMirrorOf(file, summary)
+	case ext == pythonExt:
+		return pythonMirrorOf(file)
+	case isScript(ext):
+		return scriptMirrorOf(file)
 	}
 	return dartlayout.TestFileOf(file)
 }
