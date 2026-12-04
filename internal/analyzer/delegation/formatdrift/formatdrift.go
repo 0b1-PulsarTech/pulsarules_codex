@@ -135,7 +135,10 @@ func changedFiles(ctx *pass.Context) []job {
 			continue
 		}
 		if content, ok := ctx.Sources.Read(changed.Path); ok {
-			jobs = append(jobs, newJob(ctx.Sources, changed.Path, changed.Extension, content))
+			work := newJob(ctx.Sources, changed.Path, changed.Extension, content)
+			if !isUnstyledBiome(work, changed.Extension) {
+				jobs = append(jobs, work)
+			}
 		}
 	}
 	slices.SortFunc(
@@ -146,7 +149,7 @@ func changedFiles(ctx *pass.Context) []job {
 }
 
 func formattedExtensions() []string {
-	return []string{".go", ".dart", ".py"}
+	return slices.Concat([]string{".go", ".dart", ".py"}, biomeExtensions())
 }
 
 func newJob(files source.Provider, file, extension string, content []byte) job {
@@ -156,6 +159,8 @@ func newJob(files source.Provider, file, extension string, content []byte) job {
 		work.rel, work.mod = findModule(files, file)
 	case ".py":
 		work.rel, work.confName, work.mod = findRuffConfig(files, file)
+	case ".ts", ".tsx", ".js", ".mjs", ".svelte":
+		work.rel, work.confName, work.mod = findBiomeConfig(files, file)
 	}
 	return work
 }

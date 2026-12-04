@@ -106,7 +106,7 @@ func strictAnalyzers() map[string]pass.AnalyzerConfig {
 			"exempt": strictToolExempt(),
 		}},
 		"formatter-drift": {Enabled: true, Params: map[string]any{
-			"formatters": []string{"gofumpt", "golines", "ruff"},
+			"formatters": []string{"gofumpt", "golines", "ruff", "biome"},
 		}},
 	}
 }

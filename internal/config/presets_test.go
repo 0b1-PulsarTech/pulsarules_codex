@@ -73,8 +73,9 @@ func TestApplyPreset_Strict(t *testing.T) {
 		t.Error("complexity should be enabled in strict preset")
 	}
 	formatters, ok := cfg.Analyzers["formatter-drift"].Params["formatters"].([]string)
-	if !ok || !slices.Contains(formatters, "ruff") || !slices.Contains(formatters, "gofumpt") {
-		t.Errorf("strict preset formatters = %v, want gofumpt and ruff", formatters)
+	if !ok || !slices.Contains(formatters, "ruff") || !slices.Contains(formatters, "gofumpt") ||
+		!slices.Contains(formatters, "biome") {
+		t.Errorf("strict preset formatters = %v, want gofumpt, ruff and biome", formatters)
 	}
 }
 

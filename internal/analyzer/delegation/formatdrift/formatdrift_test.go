@@ -34,10 +34,13 @@ var realDart string
 
 var realRuff string
 
+var realBiome string
+
 func TestMain(m *testing.M) {
 	vcstest.Scrub()
 	realDart, _ = exec.LookPath("dart")
 	realRuff, _ = exec.LookPath("ruff")
+	realBiome, _ = exec.LookPath("biome")
 	dir, err := os.MkdirTemp("", "formatdrift-stubs-*")
 	if err != nil {
 		panic(err)
