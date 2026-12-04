@@ -6,6 +6,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const ID = "context-discipline"
@@ -21,9 +22,10 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
+	findings := ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
 		return checkFile(ctx.ASTCache.FileSet(), fc, file, analyzer.reporter)
 	})
+	return append(findings, analyzer.analyzeDart(ctx)...)
 }
 
 type fileCheck struct {
@@ -113,5 +115,8 @@ func isFireAndForgetDone(goStmt *ast.GoStmt) bool {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "concurrency"}
+	return pass.Descriptor{
+		ID: ID, Rule: "concurrency", Needs: dartNeeds,
+		Languages: []language.ID{language.Dart},
+	}
 }
