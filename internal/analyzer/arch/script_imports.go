@@ -7,13 +7,15 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/pathalias"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
 type moduleIndex struct {
-	known map[string]bool
-	order []string
+	known  map[string]bool
+	order  []string
+	finder *pathalias.Finder
 }
 
 func scriptLanguages() []language.ID {
@@ -29,7 +31,10 @@ func isScriptFile(id language.ID) bool {
 func scriptFiles(ctx *pass.Context) ([]*syntax.File, moduleIndex) {
 	classifier := testfile.Defaults()
 	var files []*syntax.File
-	index := moduleIndex{known: map[string]bool{}}
+	index := moduleIndex{
+		known:  map[string]bool{},
+		finder: pathalias.NewFinder(ctx.Sources.Read),
+	}
 	for file := range ctx.RepoUnits(syntax.CapImports) {
 		if !isScriptFile(file.Language) || classifier.IsTest(file.Path) {
 			continue
@@ -95,7 +100,7 @@ func (index moduleIndex) resolve(file *syntax.File, imported syntax.Import) (str
 	case strings.HasPrefix(literal, "$lib/"):
 		return index.resolveSuffix("src/lib/"+strings.TrimPrefix(literal, "$lib/"), tsCandidates)
 	}
-	return "", false
+	return index.resolveAlias(file, literal)
 }
 
 func tsCandidates(base string) []string {
