@@ -8,10 +8,12 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agentfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/antigravity"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 )
 
 type antigravityTarget struct{}
@@ -44,7 +46,10 @@ func (antigravityTarget) Install(ctx Context) (Report, error) {
 	if err := writeAntigravityRule(ctx, scope, &report); err != nil {
 		return report, err
 	}
-	noteSubagentsUnsupported(ctx, "antigravity", &report)
+	agentsDir := agentfile.Dir(scope.Root())
+	if err := installSubagents(ctx, subagent.HostAntigravity, agentsDir, &report); err != nil {
+		return report, err
+	}
 	if !ctx.NoHooks {
 		report.Note("hooks: not supported by target antigravity")
 	}
@@ -92,7 +97,10 @@ func (antigravityTarget) Uninstall(ctx UninstallContext) (Report, error) {
 	scope := antigravity.Scope{Base: ctx.Base, Global: ctx.Global}
 	if !ctx.KeepSkills {
 		// Every remover runs: each one is idempotent and a later one is no less owed.
-		errs := []error{removeAntigravityRule(scope, &report)}
+		errs := []error{
+			removeAntigravityRule(scope, &report),
+			agentfile.Remove(ctx.Index, agentfile.Dir(scope.Root()), &report),
+		}
 		// Project scope puts both targets' skills in .agents/skills; the last one out removes them.
 		if ctx.Global || !(codexTarget{}).Present(ctx.Base) {
 			errs = append(errs, removeSkills(scope.Skills(), &report))
