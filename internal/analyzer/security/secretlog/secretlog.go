@@ -23,13 +23,14 @@ func NewAnalyzer() *Analyzer {
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	needs := syntax.CapCalls | syntax.CapRefs
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-		if strings.HasSuffix(fc.Path, "_test.go") || file.Language != language.Go {
+		isLog, ok := logPredicate(file)
+		if !ok || strings.HasSuffix(fc.Path, "_test.go") ||
+			strings.HasSuffix(fc.Path, "_test.dart") {
 			return nil
 		}
-		scan := newFileScan(file)
 		var findings []finding.Finding
 		for _, call := range file.Calls {
-			if !scan.isLogCall(call) {
+			if !isLog(call) {
 				continue
 			}
 			for _, name := range secretArgs(call.Args) {
@@ -52,6 +53,6 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "security", Needs: syntax.CapCalls | syntax.CapRefs,
-		Languages: []language.ID{language.Go},
+		Languages: []language.ID{language.Go, language.Dart},
 	}
 }

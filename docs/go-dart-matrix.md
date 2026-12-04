@@ -37,7 +37,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `testing` | DART `dart-testing` 1 to 8; `mockgen`, `synctest`, real-DB, `bufconn`, `goleak` `N/A` |
 | `formatter-drift` | DART `dart-style` 16; analyzer `formatter-drift` is `GAP` |
 | `verification-go` | DART `dart-testing` 6 (`dart test`) and `verification` |
-| `security` | `N/A` for SQL, JWT, images (no Dart server); `NEUTRAL` no secrets in logs; `secret-log` `GAP` |
+| `security` | `N/A` for SQL, JWT, images (no Dart server); `NEUTRAL` no secrets in logs; `secret-log` `NEUTRAL` |
 | `authorization`, `config`, `startup`, `transport`, `eventing`, `database`, `http-clients`, `build` | `N/A`: Go service wiring; Dart here is client code with no server, pool or schema |
 | `grpc`, `cli-commands` | DART analyzers `grpc-unknown-code` and `cli-exit-code` read Dart; the remaining clauses `N/A` |
 | `l10n`, `commits`, `git-history`, `history-leak`, `process` rules | NEUTRAL, not language scoped |
@@ -62,7 +62,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
 | `package-file-count` | NEUTRAL (RUN, `extensions: [.dart]` counts non-test, non-generated `.dart` files per directory; the default stays `.go`) |
 | `time-discipline`, `context-discipline` | GAP |
-| `secret-log` | GAP |
+| `secret-log` | NEUTRAL (RUN, Dart `calls` and `refs`; `print`, `debugPrint`, `log`, `stdout`/`stderr` writes and logger receivers, `_test.dart` skipped) |
 | `type-name-collision` | NEUTRAL (RUN, Dart `names` of kind type, one package per directory, tests skipped) |
 | `arch-boundary`, `import-cycle` | NEUTRAL (RUN, Dart imports resolved through pubspec roots into one directory graph) |
 | `formatter-drift` | GAP |
@@ -82,6 +82,5 @@ change, never a Dart twin.
 - `time-discipline`: flag `Future.delayed`, `sleep` and a `DateTime Function()` field in
   `_test.dart`.
 - `context-discipline`: flag a `Timer.periodic` or `StreamSubscription` field never cancelled.
-- `secret-log`: flag a `print` or `log` call whose argument names a secret, as for Go.
 - `formatter-drift`: add `dart format --output=none --set-exit-if-changed` as a formatter name.
 - `git-init-without-branch`: flag `Process.run('git', ['init'])` with no `-b` in `_test.dart`.

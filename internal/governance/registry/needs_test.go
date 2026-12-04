@@ -84,7 +84,10 @@ func wantNeedsFromGit() []syntaxreport.Need {
 		},
 		{ID: "package-level-var", Caps: syntax.CapDeclarations, Languages: dart},
 		{ID: "pprof-labels", Caps: syntax.CapCalls, Languages: golang},
-		{ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs, Languages: golang},
+		{
+			ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs,
+			Languages: []language.ID{language.Go, language.Dart},
+		},
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
 		{ID: "single-use-declaration", Caps: syntax.CapDeclarations, Languages: dart},
