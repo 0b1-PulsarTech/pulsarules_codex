@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
@@ -176,6 +177,68 @@ func TestResolve_SvelteVersionDrift(t *testing.T) {
 			plan := Resolve([]language.ID{language.Svelte}, nil)
 			if got := findingKeys(plan.Findings); !slices.Equal(got, testCase.wantFindings) {
 				t.Errorf("findings = %v, want %v", got, testCase.wantFindings)
+			}
+		})
+	}
+}
+
+//nolint:paralleltest // scriptsOnPath needs t.Setenv, which bars t.Parallel.
+func TestResolve_SvelteImageDrift(t *testing.T) {
+	const versions = "image=localhost/svelte-tools:1\nimage_id=aaa111\n"
+	testCases := []struct {
+		name        string
+		onPath      map[string]string
+		languages   []language.ID
+		versions    string
+		wantWarning bool
+	}{
+		{
+			name:        "the image id differs from the recorded one",
+			onPath:      map[string]string{"podman": "echo bbb222"},
+			languages:   []language.ID{language.Svelte},
+			versions:    versions,
+			wantWarning: true,
+		},
+		{
+			name:      "the image id matches",
+			onPath:    map[string]string{"podman": "echo aaa111"},
+			languages: []language.ID{language.Svelte},
+			versions:  versions,
+		},
+		{
+			name:      "podman is absent",
+			onPath:    map[string]string{},
+			languages: []language.ID{language.Svelte},
+			versions:  versions,
+		},
+		{
+			name:      "the VERSIONS file records no image id",
+			onPath:    map[string]string{"podman": "echo bbb222"},
+			languages: []language.ID{language.Svelte},
+			versions:  "image=localhost/svelte-tools:1\n",
+		},
+		{
+			name:      "the project has no svelte",
+			onPath:    map[string]string{"podman": "echo bbb222"},
+			languages: []language.ID{language.Go},
+			versions:  versions,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			scriptsOnPath(t, testCase.onPath)
+			versionsFile(t, testCase.versions)
+			plan := Resolve(testCase.languages, nil)
+			got := slices.ContainsFunc(plan.Warnings, func(warning string) bool {
+				return strings.Contains(warning, "image_id")
+			})
+			if got != testCase.wantWarning {
+				t.Errorf(
+					"image drift warned = %v, want %v: %q",
+					got,
+					testCase.wantWarning,
+					plan.Warnings,
+				)
 			}
 		})
 	}

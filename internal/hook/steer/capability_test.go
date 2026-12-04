@@ -68,3 +68,49 @@ func TestCapabilityDenial_DeniesPositionlessToolsByNameWhenSvelteIsWired(t *test
 		})
 	}
 }
+
+func TestCapabilityDenial_KeepsFindSymbolForOtherServedLanguages(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		languages map[language.ID]bool
+		args      []string
+		wantDeny  bool
+	}{
+		{
+			name:      "svelte beside typescript",
+			languages: map[language.ID]bool{language.Svelte: true, language.TypeScript: true},
+			args:      []string{"typescript:tsgo,--lsp,--stdio", "svelte:svelte-ls,--stdio"},
+		},
+		{
+			name:      "svelte beside python",
+			languages: map[language.ID]bool{language.Svelte: true, language.Python: true},
+			args:      []string{"python:ty,server", "svelte:svelte-ls,--stdio"},
+		},
+		{
+			name:      "svelte alone",
+			languages: map[language.ID]bool{language.Svelte: true},
+			args:      []string{"svelte:svelte-ls,--stdio"},
+			wantDeny:  true,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			env := fakeEnv{
+				languages: testCase.languages,
+				servers:   map[string]string{"agent-lsp": "lsp"},
+				lspArgs:   testCase.args,
+			}
+			got, err := guideSteerer(t, env).CapabilityDenial("lsp", "mcp__lsp__find_symbol", "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if denied := got != ""; denied != testCase.wantDeny {
+				t.Errorf("denied = %v, want %v: %q", denied, testCase.wantDeny, got)
+			}
+		})
+	}
+}

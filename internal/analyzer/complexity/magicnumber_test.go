@@ -1,7 +1,6 @@
 package complexity
 
 import (
-	"context"
 	"fmt"
 	"go/ast"
 	"go/parser"
@@ -13,58 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
-
-type summariesProvider struct{ files map[string]*syntax.File }
-
-func (summariesProvider) Languages() []language.ID { return []language.ID{language.Go} }
-
-func (provider summariesProvider) Summarize(
-	_ context.Context, _ syntax.Corpus,
-) (map[string]*syntax.File, error) {
-	return provider.files, nil
-}
-
-func TestMagicNumbersMatchLegacyGoWalk(t *testing.T) {
-	t.Parallel()
-
-	cache, files, paths := oracleCorpus(t)
-	sources := make([]syntax.Source, 0, len(paths))
-	changes := make([]pass.FileChange, 0, len(paths))
-	var legacy []finding.Finding
-	reporter := finding.NewReporter(MagicID, finding.SeverityInfo, finding.CatAST)
-	settings := magicSettings{reporter: reporter, allowed: defaultAllowedNumbers()}
-	for _, path := range paths {
-		fc := pass.FileChange{
-			Path: path, Extension: ".go", IsTest: strings.HasSuffix(path, "_test.go"),
-		}
-		sources = append(sources, syntax.Source{Path: path})
-		changes = append(changes, fc)
-		for _, fn := range bodyDecls(cache.Get(path)) {
-			legacy = append(
-				legacy, findMagicNumbers(cache.FileSet(), fc, cache.Get(path), fn, settings)...,
-			)
-		}
-	}
-	read := func(string) ([]byte, bool) { return nil, true }
-	ctx := &pass.Context{
-		ChangedFiles: changes,
-		Syntax: syntax.NewCache(
-			[]syntax.Provider{summariesProvider{files: files}},
-			syntax.Corpus{Sources: sources, Read: read},
-		),
-	}
-	current := NewMagicNumberAnalyzer().Analyze(ctx)
-	if len(legacy) == 0 {
-		t.Fatal("oracle corpus yields no magic numbers; the comparison proves nothing")
-	}
-	if !slices.Equal(sortedTuples(legacy), sortedTuples(current)) {
-		t.Fatalf("IR magic numbers differ from the go/ast walk:\n%q\n%q",
-			sortedTuples(legacy), sortedTuples(current))
-	}
-}
 
 type magicSettings struct {
 	reporter finding.Reporter

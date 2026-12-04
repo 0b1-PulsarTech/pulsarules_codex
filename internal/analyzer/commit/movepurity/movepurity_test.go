@@ -414,3 +414,34 @@ func TestAnalyzer_Analyze_MixedChangeset(t *testing.T) {
 	}
 	runRepoCases(t, testCases)
 }
+
+func TestAnalyzer_Analyze_BelowGitRenameFloor(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name         string
+		score        int
+		wantFindings int
+	}{
+		{"four percent similar is a delete and an add", 4, 0},
+		{"one below git's default threshold", 49, 0},
+		{"git's default threshold is still a rename", 50, 1},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := &pass.Context{
+				StagedRenames: scored("old.go", "new.go", testCase.score),
+				ChangedFiles: []pass.FileChange{
+					{Path: "new.go", Staged: true},
+				},
+			}
+			findings := NewAnalyzer(nil).Analyze(ctx)
+			if len(findings) != testCase.wantFindings {
+				t.Fatalf("score %d: %d findings, want %d: %+v",
+					testCase.score, len(findings), testCase.wantFindings, findings)
+			}
+		})
+	}
+}

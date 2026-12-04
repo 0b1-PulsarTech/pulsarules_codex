@@ -10,6 +10,21 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
+func MayDenyByCapability(tool string) bool {
+	rest, found := strings.CutPrefix(tool, "mcp__")
+	_, name, hasName := strings.Cut(rest, "__")
+	if !found || !hasName {
+		return false
+	}
+	for _, id := range mcpserver.LanguagesServedBy(mcpserver.AgentLSP) {
+		capability := mcpserver.CapabilityFor(mcpserver.AgentLSP, id)
+		if slices.Contains(capability.Deny, name) || slices.Contains(capability.DenyByName, name) {
+			return true
+		}
+	}
+	return false
+}
+
 func (st *Steerer) CapabilityDenial(server, tool, file string) (string, error) {
 	name, found := strings.CutPrefix(tool, "mcp__"+server+"__")
 	if !found || st == nil || st.deps.Env == nil {
@@ -41,7 +56,8 @@ func (st *Steerer) denyByName(server, name string) (string, error) {
 	for _, id := range mcpserver.LanguagesServedBy(mcpserver.AgentLSP) {
 		capability := mcpserver.CapabilityFor(mcpserver.AgentLSP, id)
 		if !slices.Contains(capability.DenyByName, name) || !st.servesLanguage(id) ||
-			st.deps.Env.PreSearch().ModeFor(id) == hookcfg.ModeOff {
+			st.deps.Env.PreSearch().ModeFor(id) == hookcfg.ModeOff ||
+			st.answersByName(name) {
 			continue
 		}
 		return st.deps.Templates.Render("hooks/capability-deny-symbol.txt.tmpl", nameDenialView{
@@ -50,6 +66,17 @@ func (st *Steerer) denyByName(server, name string) (string, error) {
 		})
 	}
 	return "", nil
+}
+
+func (st *Steerer) answersByName(name string) bool {
+	for _, id := range mcpserver.LanguagesServedBy(mcpserver.AgentLSP) {
+		capability := mcpserver.CapabilityFor(mcpserver.AgentLSP, id)
+		if !slices.Contains(capability.DenyByName, name) && st.deps.Env.HasLanguage(id) &&
+			st.servesLanguage(id) {
+			return true
+		}
+	}
+	return false
 }
 
 func (st *Steerer) servesLanguage(id language.ID) bool {

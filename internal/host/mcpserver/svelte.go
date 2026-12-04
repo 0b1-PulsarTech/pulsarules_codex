@@ -1,9 +1,13 @@
 package mcpserver
 
 import (
+	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
@@ -59,6 +63,32 @@ func runtimeWarnings(settings Settings) []string {
 		return []string{
 			"mcp.servers.svelte.runtime " + runtime + " is neither node nor bun; using node",
 		}
+	}
+}
+
+func imageWarnings(languages []language.ID) []string {
+	const inspectTimeout = 5 * time.Second
+	if !slices.Contains(languages, language.Svelte) {
+		return nil
+	}
+	image, recorded := versionOf("image"), versionOf("image_id")
+	podman, err := exec.LookPath("podman")
+	if image == "" || recorded == "" || err != nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), inspectTimeout)
+	defer cancel()
+	//nolint:gosec // G204: the binary is podman and the image name comes from the VERSIONS file.
+	out, err := exec.CommandContext(
+		ctx, podman, "image", "inspect", "--format", "{{.Id}}", image,
+	).Output()
+	actual := strings.TrimSpace(string(out))
+	if err != nil || actual == "" || actual == recorded {
+		return nil
+	}
+	return []string{
+		"svelte-tools image_id " + actual + " differs from " + recorded +
+			" in the VERSIONS file (update: " + svelteInstall + ")",
 	}
 }
 

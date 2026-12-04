@@ -67,6 +67,7 @@ func (disp *Dispatcher) searchRows() []hookRow {
 		Tool: func(in hookPayload) string { return in.ToolName },
 		File: hookPayload.filePath, Edited: hookPayload.editedPath,
 		IsCommit: func(in hookPayload) bool { return tracker.IsCommit(in.ToolInput.Command) },
+		Steered:  disp.steeredTo, Followed: disp.followedDeny, Record: disp.recordFollowed,
 	})
 }
 

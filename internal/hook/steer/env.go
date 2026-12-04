@@ -19,6 +19,7 @@ type Env interface {
 	Steering() hookcfg.Steering
 	ServerFor(host projectfacts.Host, command string) (string, bool)
 	ServerArgs(host projectfacts.Host, command string) []string
+	Deferred(host projectfacts.Host, command string) bool
 	Resolve(cwd, target string) (string, bool)
 	Source(cwd, target string) (SourceFile, bool)
 	NearestLanguage(rel string, ids []string) (string, bool)
@@ -47,6 +48,16 @@ func (set Facts) ServerArgs(host projectfacts.Host, command string) []string {
 	}
 	srv, _ := servers.Get(name)
 	return srv.Args
+}
+
+func (set Facts) Deferred(host projectfacts.Host, command string) bool {
+	servers := set.Resolver().MCP().For(host)
+	name, found := servers.ForCommand(command)
+	if !found {
+		return false
+	}
+	srv, _ := servers.Get(name)
+	return !srv.AlwaysLoad
 }
 
 func (set Facts) NearestLanguage(rel string, ids []string) (string, bool) {

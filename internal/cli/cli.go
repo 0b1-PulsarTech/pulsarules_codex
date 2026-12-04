@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -41,11 +42,16 @@ func (call Invocation) BootstrapOptions() bootstrap.Options {
 	}
 }
 
-func (call Invocation) RunFast(stdin io.Reader) bool {
+func (call *Invocation) RunFast(stdin io.Reader) bool {
 	if call.Name != "hook" || len(call.args) == 0 || call.args[0] != "tool-calls" {
 		return false
 	}
 	payload, _ := io.ReadAll(stdin)
-	hook.BumpToolCalls(payload)
-	return true
+	if !hook.BumpToolCalls(payload) {
+		return true
+	}
+	if target, ok := call.runner.command.(interface{ Replay(io.Reader) }); ok {
+		target.Replay(bytes.NewReader(payload))
+	}
+	return false
 }

@@ -5,10 +5,12 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
@@ -32,12 +34,13 @@ func TestRun_MissingBinary(t *testing.T) {
 	}
 }
 
-func TestRun_TimeoutIsARealFailureNotASilentSkip(t *testing.T) {
+func TestRun_SilentTimeoutIsBusyNotAFailure(t *testing.T) {
 	t.Parallel()
 
 	script := writeExecSleepScriptNoGrandchild(t)
 	analyzer := NewAnalyzer(script)
 	analyzer.timeout = 50 * time.Millisecond
+	analyzer.pause = (&pauses{}).pause
 
 	start := time.Now()
 	findings := analyzer.Analyze(&pass.Context{ProjectDir: t.TempDir()})
@@ -52,8 +55,11 @@ func TestRun_TimeoutIsARealFailureNotASilentSkip(t *testing.T) {
 	if findings[0].AnalyzerID != "golangci-lint" {
 		t.Errorf("AnalyzerID = %q, want %q", findings[0].AnalyzerID, "golangci-lint")
 	}
-	if want := "golangci-lint failed"; findings[0].Message != want {
-		t.Errorf("Message = %q, want %q", findings[0].Message, want)
+	if want := "golangci-lint was busy elsewhere"; !strings.HasPrefix(findings[0].Message, want) {
+		t.Errorf("Message = %q, want prefix %q", findings[0].Message, want)
+	}
+	if findings[0].Severity != finding.SeverityWarning {
+		t.Errorf("Severity = %v, want a warning", findings[0].Severity)
 	}
 }
 
@@ -265,5 +271,14 @@ func TestParseOutput_Raw(t *testing.T) {
 	}
 	if findings[0].Line != 42 {
 		t.Errorf("Line = %d", findings[0].Line)
+	}
+}
+
+func TestLintArgs_WaitsForTheLock(t *testing.T) {
+	t.Parallel()
+
+	args := lintArgs("./...", "")
+	if !slices.Contains(args, "--allow-serial-runners") {
+		t.Fatalf("args %v lack --allow-serial-runners", args)
 	}
 }

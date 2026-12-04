@@ -57,13 +57,20 @@ func (spec Spec[Input]) editRow(
 			hit, _ := spec.find(in, kind)
 			return string(kind) + "|" + hit.Row.Lang.ID
 		},
-		Produce: func(in Input) (trigger.Emission, error) {
-			hit, found := spec.find(in, kind)
-			if !found {
-				return trigger.Emission{}, nil
-			}
-			text, err := spec.Steer.EditText(hit)
-			return trigger.Emission{Text: text}, err
-		},
+		Produce: spec.editText(kind, (*steer.Steerer).EditText),
+		Remind:  spec.editText(kind, (*steer.Steerer).EditRemind),
+	}
+}
+
+func (spec Spec[Input]) editText(
+	kind editintent.Kind, render func(*steer.Steerer, steer.EditNotice) (string, error),
+) func(Input) (trigger.Emission, error) {
+	return func(in Input) (trigger.Emission, error) {
+		hit, found := spec.find(in, kind)
+		if !found {
+			return trigger.Emission{}, nil
+		}
+		text, err := render(spec.Steer, hit)
+		return trigger.Emission{Text: text}, err
 	}
 }

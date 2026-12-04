@@ -61,7 +61,7 @@ func (st *Steerer) decide(
 		if row.Lang.ID != intent.Language {
 			continue
 		}
-		server, ok := st.deps.Env.ServerFor(st.host(), row.Command)
+		server, ok := st.wiredServer(row, id)
 		deny := mode == hookcfg.ModeDeny && intent.Explicit && !intent.Find
 		return Decision{
 			Row: row, Server: server, Deny: deny,

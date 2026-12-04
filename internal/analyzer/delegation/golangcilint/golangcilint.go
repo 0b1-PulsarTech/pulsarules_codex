@@ -55,7 +55,7 @@ func (analyzer *Analyzer) runSingle(projectDir, configPath string) []finding.Fin
 	return append(analyzer.forcedBaselineFindings(configFlag), parsed...)
 }
 
-func (analyzer *Analyzer) run(projectDir string, args []string) (process.Result, error) {
+func (analyzer *Analyzer) runOnce(projectDir string, args []string) (process.Result, error) {
 	result, err := command.Execute(process.Command{
 		Name:    analyzer.path,
 		Args:    args,
@@ -71,7 +71,8 @@ func (analyzer *Analyzer) run(projectDir string, args []string) (process.Result,
 }
 
 func lintArgs(target, configFlag string) []string {
-	args := []string{"run", "--output.json.path=stdout"}
+	// Waiting for the lock runs inside the analyzer timeout; only a timed-out wait is "busy".
+	args := []string{"run", "--allow-serial-runners", "--output.json.path=stdout"}
 	// -E adds the forced linters on top of the target's own config; it never replaces it.
 	for _, linter := range forcedLinters() {
 		args = append(args, "-E", linter)

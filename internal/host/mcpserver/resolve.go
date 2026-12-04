@@ -79,6 +79,7 @@ func Resolve(languages []language.ID, settings Settings) Plan {
 		}
 	}
 	plan.Warnings = append(plan.Warnings, runtimeWarnings(settings)...)
+	plan.Warnings = append(plan.Warnings, imageWarnings(languages)...)
 	return plan
 }
 

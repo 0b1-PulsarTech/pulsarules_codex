@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/docs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
 func TestInstallSkillsAndWorkflows_Backups(t *testing.T) {
@@ -253,6 +254,56 @@ func TestInstallSkills_WarnsAboutOwnedSkillsOutsideTheSelection(t *testing.T) {
 					got,
 					testCase.wantWarn,
 					second.Warnings,
+				)
+			}
+		})
+	}
+}
+
+func TestPruneVendored_RemovesWithheldGeneratedSkills(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name        string
+		generated   []knowledge.Skill
+		wantRemoved bool
+	}{
+		{
+			name:        "a generated skill for a language the project lacks",
+			generated:   []knowledge.Skill{{ID: "go-style", Languages: []string{"go"}}},
+			wantRemoved: true,
+		},
+		{
+			name:        "a generated skill with no language gate stays",
+			generated:   []knowledge.Skill{{ID: "go-style"}},
+			wantRemoved: false,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dest := t.TempDir()
+			var seed Report
+			if err := installSkills(
+				newTestContext(t, t.TempDir(), []string{"go-style"}), dest, &seed,
+			); err != nil {
+				t.Fatalf("seed install: %v", err)
+			}
+			ctx := newTestContext(t, t.TempDir(), []string{"code-minimalism"})
+			ctx.Index.Generated = testCase.generated
+
+			var report Report
+			if err := pruneVendored(ctx, dest, &report); err != nil {
+				t.Fatalf("pruneVendored: %v", err)
+			}
+			_, statErr := os.Stat(filepath.Join(dest, "go-style"))
+			if gone := statErr != nil; gone != testCase.wantRemoved {
+				t.Fatalf(
+					"removed = %v, want %v; notes = %q",
+					gone,
+					testCase.wantRemoved,
+					report.Notes,
 				)
 			}
 		})

@@ -146,8 +146,9 @@ func (disp *Dispatcher) subagentStopEmission(in hookPayload) (trigger.Emission, 
 }
 
 type stopOutcome struct {
-	findings int
-	timedOut bool
+	findings   int
+	timedOut   bool
+	isFollowed bool
 }
 
 type dispatchRecord struct {
@@ -167,6 +168,9 @@ func (disp *Dispatcher) record(session *sessionTracker, entry dispatchRecord) {
 	}
 	if entry.outcome.timedOut {
 		args = append(args, slog.Bool("timed_out", true))
+	}
+	if entry.outcome.isFollowed {
+		args = append(args, slog.String("outcome", "followed"))
 	}
 	if entry.err != nil {
 		args = append(args, slog.String("error", entry.err.Error()))
