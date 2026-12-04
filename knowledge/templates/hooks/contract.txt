@@ -1,1 +1,1 @@
-engineering contract: before any Go/SQL/config change invoke the project-router skill and load every skill it matches, then apply them while writing. Its baseline skills hold the style, ASCII-only and test rules (integration-tests for any _test.go).
+engineering contract: before any source, SQL or config change invoke the project-router skill and load every skill it matches, then apply them while writing. Its baseline skills hold the style, ASCII-only and test rules (integration-tests for any _test.go).

@@ -21,6 +21,9 @@ func TestPointerBody(t *testing.T) {
 			t.Errorf("PointerBody missing %q, got:\n%s", want, body)
 		}
 	}
+	if strings.Contains(body, "Go/SQL") {
+		t.Errorf("PointerBody names one language, got:\n%s", body)
+	}
 	if !strings.HasPrefix(body, "---\n") {
 		t.Errorf("rule must open with frontmatter, got:\n%s", body)
 	}
