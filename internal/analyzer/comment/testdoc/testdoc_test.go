@@ -6,8 +6,33 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
+
+func summaries(path string, content []byte) *syntax.Cache {
+	cache := astcache.New()
+	_, _ = cache.Parse(path, content)
+	return syntax.NewCache(
+		[]syntax.Provider{gosyntax.New(cache)},
+		syntax.Corpus{
+			Sources: []syntax.Source{{Path: path}},
+			Read:    func(string) ([]byte, bool) { return content, true },
+			Module:  func() string { return "" },
+		},
+	)
+}
+
+func summarize(t *testing.T, path, content string) *syntax.File {
+	t.Helper()
+
+	file, ok := summaries(path, []byte(content)).Get(path)
+	if !ok || file.ParseError != "" {
+		t.Fatalf("no summary for %s: %+v", path, file)
+	}
+	return file
+}
 
 type testCommentCase struct {
 	name   string
@@ -22,13 +47,8 @@ func TestCheckFile(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			cache := astcache.New()
-			file, err := cache.Parse("p_test.go", []byte(testCase.source))
-			if err != nil {
-				t.Fatalf("parse: %v", err)
-			}
 			fc := pass.FileChange{Path: "p_test.go", Extension: ".go", IsTest: true}
-			got := checkFile(cache.FileSet(), fc, file, NewAnalyzer().reporter)
+			got := checkFile(fc, summarize(t, "p_test.go", testCase.source), NewAnalyzer().reporter)
 			if len(got) != testCase.expect {
 				t.Fatalf("findings = %d, want %d: %+v", len(got), testCase.expect, got)
 			}
@@ -61,13 +81,8 @@ func TestCheckFile_ReportsTheCommentLine(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			cache := astcache.New()
-			file, err := cache.Parse("p_test.go", []byte(testCase.source))
-			if err != nil {
-				t.Fatalf("parse: %v", err)
-			}
 			fc := pass.FileChange{Path: "p_test.go", Extension: ".go", IsTest: true}
-			got := checkFile(cache.FileSet(), fc, file, NewAnalyzer().reporter)
+			got := checkFile(fc, summarize(t, "p_test.go", testCase.source), NewAnalyzer().reporter)
 			var lines []int
 			for _, finding := range got {
 				lines = append(lines, finding.Line)
@@ -288,14 +303,10 @@ func testCommentDirectiveCases() []testCommentCase {
 func TestAnalyze_SkipsNonTestFiles(t *testing.T) {
 	t.Parallel()
 
-	cache := astcache.New()
-	src := []byte("package p\n\nimport \"testing\"\n\n" +
-		"// TestFoo checks the happy path.\nfunc TestFoo(t *testing.T) {}\n")
-	if _, err := cache.Parse("p.go", src); err != nil {
-		t.Fatalf("parse: %v", err)
-	}
+	src := "package p\n\nimport \"testing\"\n\n" +
+		"// TestFoo checks the happy path.\nfunc TestFoo(t *testing.T) {}\n"
 	ctx := &pass.Context{
-		ASTCache:     cache,
+		Syntax:       summaries("p.go", []byte(src)),
 		ChangedFiles: []pass.FileChange{{Path: "p.go", Extension: ".go", IsTest: false}},
 	}
 	if got := NewAnalyzer().Analyze(ctx); len(got) != 0 {
@@ -318,14 +329,10 @@ func TestAnalyze_GeneratedTestFiles(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			cache := astcache.New()
-			src := []byte("package p\n\nimport \"testing\"\n\n" +
-				"// TestFoo checks the happy path.\nfunc TestFoo(t *testing.T) {}\n")
-			if _, err := cache.Parse("p_test.go", src); err != nil {
-				t.Fatalf("parse: %v", err)
-			}
+			src := "package p\n\nimport \"testing\"\n\n" +
+				"// TestFoo checks the happy path.\nfunc TestFoo(t *testing.T) {}\n"
 			ctx := &pass.Context{
-				ASTCache: cache,
+				Syntax: summaries("p_test.go", []byte(src)),
 				ChangedFiles: []pass.FileChange{{
 					Path:      "p_test.go",
 					Extension: ".go",
@@ -394,13 +401,8 @@ func TestCheckFileMessages(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			cache := astcache.New()
-			file, err := cache.Parse("p_test.go", []byte(testCase.source))
-			if err != nil {
-				t.Fatalf("parse: %v", err)
-			}
 			fc := pass.FileChange{Path: "p_test.go", Extension: ".go", IsTest: true}
-			got := checkFile(cache.FileSet(), fc, file, NewAnalyzer().reporter)
+			got := checkFile(fc, summarize(t, "p_test.go", testCase.source), NewAnalyzer().reporter)
 			if len(got) != 1 || !strings.Contains(got[0].Suggestion, testCase.wantHint) ||
 				!strings.Contains(got[0].Message, "test functions and helpers carry no comments") {
 				t.Fatalf("finding = %+v", got)

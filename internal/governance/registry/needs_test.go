@@ -45,6 +45,10 @@ func TestSyntaxNeeds(t *testing.T) {
 		{ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs, Languages: golang},
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
+		{
+			ID: "test-comment", Caps: syntax.CapTestFuncs | syntax.CapComments,
+			Languages: []language.ID{language.Go},
+		},
 		{ID: "time-discipline", Caps: syntax.CapCalls | syntax.CapFields, Languages: golang},
 		{
 			ID: "too-many-results", Caps: syntax.CapResults,
