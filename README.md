@@ -73,7 +73,7 @@ pulsarules_cli install --project . --skills go-style,errors-logging,commits
 | --- | --- | --- |
 | `claude` | `.claude/skills` | hooks in `.claude/settings.json`; MCP in `.mcp.json` |
 | `codex` | `.agents/skills` | `AGENTS.md`; `.codex/hooks.json`; MCP in `.codex/config.toml` |
-| `antigravity` | `.agents/skills` (`~/.gemini/config/skills` global) | always-on rule `rules/pulsarules.md`; MCP in `mcp_config.json` |
+| `antigravity` | `.agents/skills` (`~/.gemini/config/skills` global) | always-on rule `rules/pulsarules.md`; hooks in `hooks.json`; MCP in `mcp_config.json` |
 | `opencode` | `.opencode/skills` | `AGENTS.md`; `opencode.json` (skills, MCP); a plugin |
 | `agents` | none | `AGENTS.md` with the routing contract |
 | `cursor` | `.cursor/rules/<id>.mdc`, one per skill | one small always-applied pointer rule |
@@ -91,7 +91,10 @@ pulsarules_cli install --project . --skills go-style,errors-logging,commits
   `--global`. Its routing pointer is its own rule file, so your `GEMINI.md` and `AGENTS.md` are
   never opened, and global MCP servers carry no `cwd`. A project `mcp_config.json` names this
   checkout and is kept out of git. A `mcp_config.json` that is not valid JSON, or an entry of your
-  own, is never replaced. Antigravity hooks use another payload dialect and are not wired.
+  own, is never replaced. Hooks go in `hooks.json` under a `pulsarules` entry (session start, the
+  pre-edit steer on `write_file` and `edit_file`, and the stop check) using Antigravity's own
+  dialect. Post-edit findings are not wired: its PostToolUse answers only `{}`. `uninstall`
+  restores a `hooks.json` of your own byte for byte.
 - `AGENTS.md`, the Cursor rules and the Antigravity rule are owned files: each carries a hash of
   what `install` wrote. A file you edited is moved to `<name>.pulsarules-backup` before it is
   rewritten or removed, never lost, and a file `install` did not write is left alone.

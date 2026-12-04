@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agentfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/antigravity"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
@@ -50,8 +51,13 @@ func (antigravityTarget) Install(ctx Context) (Report, error) {
 	if err := installSubagents(ctx, subagent.HostAntigravity, agentsDir, &report); err != nil {
 		return report, err
 	}
-	if !ctx.NoHooks {
-		report.Note("hooks: not supported by target antigravity")
+	if ctx.NoHooks {
+		return report, nil
+	}
+	sub, err := install.Antigravity(ctx.Templates, scope, ctx.Ignore)
+	report.Merge(sub)
+	if err != nil {
+		return report, fmt.Errorf("install hooks: %w", err)
 	}
 	return report, nil
 }
@@ -111,6 +117,11 @@ func (antigravityTarget) Uninstall(ctx UninstallContext) (Report, error) {
 	}
 	if err := unwireAntigravityMCP(scope, &report); err != nil {
 		return report, err
+	}
+	sub, err := install.UninstallAntigravity(scope)
+	report.Merge(sub)
+	if err != nil {
+		return report, fmt.Errorf("uninstall hooks: %w", err)
 	}
 	releaseGoWork(ctx, &report)
 	return report, removeEmptyAntigravityDirs(scope)
