@@ -1,9 +1,11 @@
 package helperbin
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -11,6 +13,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
 
 func writeFakeDart(t *testing.T) string {
@@ -217,6 +221,7 @@ type rememberCase struct {
 	name       string
 	context    func() (context.Context, context.CancelFunc)
 	wantMarker bool
+	cause      error
 }
 
 func rememberCases() []rememberCase {
@@ -256,9 +261,20 @@ func rememberCases() []rememberCase {
 			context: func() (context.Context, context.CancelFunc) {
 				return context.WithTimeoutCause(context.Background(), 0, errBuildBound)
 			},
-			wantMarker: true,
+		},
+		{
+			name: "killed step under a live context",
+			context: func() (context.Context, context.CancelFunc) {
+				return context.WithCancel(context.Background())
+			},
+			cause: killedStepError(),
 		},
 	}
+}
+
+func killedStepError() error {
+	runErr := exec.CommandContext(context.Background(), "sh", "-c", "kill -9 $$").Run()
+	return StepError("compile exe", process.Result{}, runErr)
 }
 
 func TestRememberFailure(t *testing.T) {
@@ -269,7 +285,7 @@ func TestRememberFailure(t *testing.T) {
 			ctx, cancel := testCase.context()
 			defer cancel()
 			dir := filepath.Join(t.TempDir(), "current-0123456789abcdef")
-			cause := errors.New("step failed")
+			cause := cmp.Or(testCase.cause, errors.New("step failed"))
 			if err := rememberFailure(ctx, helperDir(dir), cause); !errors.Is(err, cause) {
 				t.Errorf("rememberFailure = %v, want the build error", err)
 			}

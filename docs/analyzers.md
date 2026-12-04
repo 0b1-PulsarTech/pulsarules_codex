@@ -317,7 +317,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   release is a `Close`, `Unsubscribe`, `Unregister`, `Cancel`, `Stop`, `Drain` or `Dispose` on the
   handle (or the handle called as a cancel func), the handle passed to any call or as a method
   value, or handed out (returned, stored, sent, aliased). An unbound result is not judged. The
-  last non-`err` name of a multi-value call is the handle.
+  last non-`err` name of a multi-value call is the handle. A `var sub = ...` declaration binds
+  like `:=`. Known limits, judged by name within the function: a handle shadowed in an inner scope
+  or reassigned is not told apart from the original, and `_ = sub` or `use(sub)` counts as a
+  handover.
 - `pprof-labels`: a `pprof.Labels` key that names personal data or a secret (`user`, `email`,
   `token`, `password`, ...), since label values reach panic tracebacks.
 - `git-init-without-branch`: Go only, `_test.go` files only. A call that names `git` (a helper such

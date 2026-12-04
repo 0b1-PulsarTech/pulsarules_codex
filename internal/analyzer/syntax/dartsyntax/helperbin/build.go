@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
@@ -39,13 +40,18 @@ func ensureHelper(ctx context.Context, src source, base, dart string) (string, e
 }
 
 func rememberFailure(ctx context.Context, dir helperDir, buildErr error) error {
-	if ctx.Err() != nil && !errors.Is(context.Cause(ctx), errBuildBound) {
+	if ctx.Err() != nil || isKilled(buildErr) {
 		return buildErr
 	}
 	if markErr := dir.recordFailure(buildErr); markErr != nil {
 		return errors.Join(buildErr, markErr)
 	}
 	return buildErr
+}
+
+func isKilled(buildErr error) bool {
+	exitErr, ok := errors.AsType[*exec.ExitError](buildErr)
+	return ok && exitErr.ExitCode() == -1
 }
 
 func buildHelper(ctx context.Context, src source, dart string, dir helperDir) error {
