@@ -64,6 +64,16 @@ func analyzeCases() []testCase {
 			"package a\n\nimport \"strings\"\n\nvar _ = strings.ToLower\n", regexpParams, 0, 0,
 		},
 		{
+			"subpackage flagged",
+			pass.FileChange{Path: "a.go"},
+			"package a\n\nimport \"regexp/syntax\"\n\nvar _ = syntax.Parse\n", regexpParams, 3, 1,
+		},
+		{
+			"lookalike name is fine",
+			pass.FileChange{Path: "a.go"},
+			"package a\n\nimport \"regexpx\"\n\nvar _ = regexpx.Parse\n", regexpParams, 0, 0,
+		},
+		{
 			"aliased import flagged",
 			pass.FileChange{Path: "a.go"},
 			"package a\n\nimport re \"regexp\"\n\nvar _ = re.MustCompile\n", regexpParams, 3, 1,

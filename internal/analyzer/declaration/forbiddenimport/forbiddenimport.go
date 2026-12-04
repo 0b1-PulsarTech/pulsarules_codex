@@ -49,7 +49,10 @@ func (analyzer *Analyzer) checkFile(
 	var findings []finding.Finding
 	for _, spec := range file.Imports {
 		got := strings.Trim(spec.Literal, quotes)
-		if !slices.Contains(forbidden, got) {
+		covered := slices.ContainsFunc(forbidden, func(path string) bool {
+			return got == path || strings.HasPrefix(got, path+"/")
+		})
+		if !covered {
 			continue
 		}
 		findings = append(findings, analyzer.reporter.At(
