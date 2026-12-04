@@ -14,6 +14,24 @@ func single(name string, kind syntax.FunctionKind, line, params int) syntax.Func
 	}
 }
 
+type functionKey struct {
+	name                                                      string
+	kind                                                      syntax.FunctionKind
+	line, bodyStart, bodyEnd, params, namedParams, complexity int
+	isTestContainer, isNested                                 bool
+}
+
+func keyOf(fn syntax.Function) functionKey {
+	return functionKey{
+		fn.Name, fn.Kind, fn.Line, fn.BodyStart, fn.BodyEnd, fn.Params, fn.NamedParams,
+		fn.Complexity, fn.TestContainer, fn.Nested,
+	}
+}
+
+func sameFunction(left, right syntax.Function) bool {
+	return slices.Equal(left.Flags, right.Flags) && keyOf(left) == keyOf(right)
+}
+
 type functionCase struct {
 	name string
 	text string
@@ -278,7 +296,7 @@ func TestFunctions(t *testing.T) {
 			t.Parallel()
 
 			got := functionsOf(t, testCase.text, Options{}).out
-			if !slices.Equal(got, testCase.want) {
+			if !slices.EqualFunc(got, testCase.want, sameFunction) {
 				t.Fatalf("functions\n got %+v\nwant %+v", got, testCase.want)
 			}
 		})
