@@ -9,6 +9,15 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/glob"
 )
 
+func analyzeMessages(ctx *pass.Context) []string {
+	got := NewAnalyzer().Analyze(ctx)
+	messages := make([]string, 0, len(got))
+	for _, finding := range got {
+		messages = append(messages, finding.Message)
+	}
+	return messages
+}
+
 func TestAnalyze_PerPathParams(t *testing.T) {
 	t.Parallel()
 

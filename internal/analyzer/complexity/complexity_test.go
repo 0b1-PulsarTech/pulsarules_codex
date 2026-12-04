@@ -1,6 +1,7 @@
 package complexity
 
 import (
+	"context"
 	"go/ast"
 	"os"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 func TestAnalyze(t *testing.T) {
@@ -43,6 +45,61 @@ func TestAnalyze(t *testing.T) {
 			got := analyzer.Analyze(testCase.ctx)
 			if len(got) != testCase.expect {
 				t.Fatalf("got %d findings, want %d", len(got), testCase.expect)
+			}
+		})
+	}
+}
+
+type bareProvider struct{ caps syntax.Caps }
+
+func (bareProvider) Languages() []language.ID { return []language.ID{language.Dart} }
+
+func (provider bareProvider) Summarize(
+	_ context.Context, corpus syntax.Corpus,
+) (map[string]*syntax.File, error) {
+	files := map[string]*syntax.File{}
+	for _, src := range corpus.Sources {
+		files[src.Path] = &syntax.File{
+			Path:     src.Path,
+			Language: language.Dart,
+			Caps:     provider.caps,
+			Functions: []syntax.Function{
+				{Name: "wide", Line: 3, BodyStart: 3, BodyEnd: 4, Params: 9},
+			},
+		}
+	}
+	return files, nil
+}
+
+func TestAnalyze_FrontEndWithoutFlagFacts(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		caps syntax.Caps
+		want []string
+	}{
+		{
+			name: "functions and params are enough for the thresholds",
+			caps: syntax.CapFunctions | syntax.CapParams,
+			want: []string{"wide has 9 parameters, max 5"},
+		},
+		{name: "no params fact means no findings", caps: syntax.CapFunctions},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			read := func(string) ([]byte, bool) { return nil, true }
+			ctx := &pass.Context{
+				ChangedFiles: []pass.FileChange{{Path: "lib/a.dart", Extension: ".dart"}},
+				Syntax: syntax.NewCache(
+					[]syntax.Provider{bareProvider{caps: testCase.caps}},
+					syntax.Corpus{Sources: []syntax.Source{{Path: "lib/a.dart"}}, Read: read},
+				),
+			}
+			if got := analyzeMessages(ctx); !slices.Equal(got, testCase.want) {
+				t.Fatalf("messages = %q, want %q", got, testCase.want)
 			}
 		})
 	}
@@ -188,7 +245,7 @@ func TestCheckFile(t *testing.T) {
 			path := cache.FileSet().Position(file.Pos()).Filename
 			summary := summaries(cache, path)
 			neutral, _ := summary.Get(path)
-			got := append(th.checkFile(fc, neutral), th.checkGoFile(cache.FileSet(), fc, file)...)
+			got := th.checkFile(fc, neutral)
 			if len(got) != testCase.expect {
 				t.Fatalf("got %d findings, want %d: %v", len(got), testCase.expect, got)
 			}

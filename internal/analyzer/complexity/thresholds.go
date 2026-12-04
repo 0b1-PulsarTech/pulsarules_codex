@@ -3,7 +3,6 @@ package complexity
 import (
 	"fmt"
 	"go/ast"
-	"go/token"
 	"math"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -40,7 +39,7 @@ func (th thresholds) checkTopLevel(fc pass.FileChange, fn syntax.Function) []fin
 	if fn.Nested {
 		return nil
 	}
-	return th.checkFunction(fc, fn)
+	return append(th.checkFunction(fc, fn), checkFlags(fc, fn, th.warnReporter)...)
 }
 
 func (th thresholds) checkFunction(fc pass.FileChange, fn syntax.Function) []finding.Finding {
@@ -78,30 +77,6 @@ func (th thresholds) checkFunction(fc pass.FileChange, fn syntax.Function) []fin
 		))
 	}
 	return findings
-}
-
-func (th thresholds) checkGoFile(
-	fset *token.FileSet,
-	fc pass.FileChange,
-	file *ast.File,
-) []finding.Finding {
-	decls := bodyDecls(file)
-	findings := make([]finding.Finding, 0, len(decls))
-	for _, fn := range decls {
-		findings = append(findings, th.checkGoFunc(fset, fc, fn)...)
-	}
-	return findings
-}
-
-func (th thresholds) checkGoFunc(
-	fset *token.FileSet,
-	fc pass.FileChange,
-	fn *ast.FuncDecl,
-) []finding.Finding {
-	if fset == nil {
-		return nil
-	}
-	return checkFlagArguments(fset, fc, fn, th.warnReporter)
 }
 
 func bodyDecls(file *ast.File) []*ast.FuncDecl {
