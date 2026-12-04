@@ -10,7 +10,7 @@ func TestSummarizeFile_Caps(t *testing.T) {
 	t.Parallel()
 
 	const want = syntax.CapFunctions | syntax.CapParams | syntax.CapBlocks | syntax.CapNames |
-		syntax.CapDocs | syntax.CapImports
+		syntax.CapDocs | syntax.CapImports | syntax.CapElseBodyExit
 	testCases := []struct {
 		name string
 		body string

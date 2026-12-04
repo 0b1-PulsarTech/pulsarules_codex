@@ -19,13 +19,15 @@ const (
 
 type (
 	Exit struct {
+		Line  int
 		Kind  ExitKind
 		Token string
 	}
 
 	Param struct {
-		Name string
-		Line int
+		Name  string
+		Line  int
+		Named bool
 	}
 
 	Comment struct {

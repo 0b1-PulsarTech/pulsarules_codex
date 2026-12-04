@@ -14,6 +14,7 @@ func TestSyntaxNeeds(t *testing.T) {
 
 	dart := []language.ID{language.Dart}
 	want := []syntaxreport.Need{
+		{ID: "control-flow", Caps: syntax.CapBlocks},
 		{ID: "cross-package-src", Caps: syntax.CapImports, Languages: dart},
 		{ID: "doc-comment", Caps: syntax.CapDocs},
 		{

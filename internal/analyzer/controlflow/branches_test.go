@@ -22,6 +22,7 @@ func (provider stubProvider) Summarize(
 	out := map[string]*syntax.File{}
 	for _, src := range corpus.Sources {
 		out[src.Path] = provider.files[src.Path]
+		out[src.Path].Caps |= syntax.CapBlocks | syntax.CapElseAfterExit
 	}
 	return out, nil
 }

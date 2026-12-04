@@ -2,7 +2,6 @@ package controlflow
 
 import (
 	"fmt"
-	"go/ast"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -31,42 +30,33 @@ func NewAnalyzer() *Analyzer {
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	forbid := ctx.Params(ID).Bool(paramForbidElse, false)
-	return ctx.EachSyntaxFile(func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-		tree := goTree(ctx, fc)
-		var byBlock map[int][]finding.Finding
-		if tree != nil && !forbid {
-			byBlock = checkElses(ctx.ASTCache.FileSet(), fc, tree, analyzer.elseReporter)
-		}
-		findings := analyzer.checkBlocks(fc, file, byBlock, analyzer.reporter)
-		if tree != nil && forbid {
-			findings = append(
-				findings,
-				forbidGoElses(ctx.ASTCache.FileSet(), fc, tree, analyzer.elseReporter)...,
-			)
-		}
-		if forbid {
-			return append(findings, forbidSyntaxElses(fc, file, analyzer.elseReporter)...)
-		}
-		return append(findings, exitSyntaxElses(fc, file, analyzer.elseReporter)...)
-	})
-}
-
-func goTree(ctx *pass.Context, fc pass.FileChange) *ast.File {
-	if ctx.ASTCache == nil {
-		return nil
-	}
-	return ctx.ASTCache.Get(fc.Path)
+	return ctx.EachUnit(
+		syntax.CapBlocks,
+		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+			if forbid {
+				findings := analyzer.checkBlocks(fc, file, nil, analyzer.reporter)
+				return append(findings, forbidSyntaxElses(fc, file, analyzer.elseReporter)...)
+			}
+			inline := bodyExitElses(fc, file, analyzer.elseReporter)
+			findings := analyzer.checkBlocks(fc, file, inline, analyzer.reporter)
+			return append(findings, exitSyntaxElses(fc, file, analyzer.elseReporter)...)
+		},
+	)
 }
 
 func (analyzer *Analyzer) checkBlocks(
 	fc pass.FileChange,
 	file *syntax.File,
-	elses map[int][]finding.Finding,
+	inline []placedFinding,
 	reporter finding.Reporter,
 ) []finding.Finding {
 	var findings []finding.Finding
-	for idx, block := range file.Blocks {
-		findings = append(findings, elses[idx]...)
+	for _, block := range file.Blocks {
+		// An else finding sits just before the block its else opens.
+		for len(inline) > 0 && inline[0].line <= block.Line {
+			findings = append(findings, inline[0].hit)
+			inline = inline[1:]
+		}
 		if block.Depth <= analyzer.maxNesting {
 			continue
 		}
@@ -77,9 +67,15 @@ func (analyzer *Analyzer) checkBlocks(
 			"extract inner logic into helper functions",
 		))
 	}
+	for _, rest := range inline {
+		findings = append(findings, rest.hit)
+	}
 	return findings
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "code-smells", Params: []string{paramForbidElse}}
+	return pass.Descriptor{
+		ID: ID, Rule: "code-smells", Params: []string{paramForbidElse},
+		Needs: syntax.CapBlocks,
+	}
 }
