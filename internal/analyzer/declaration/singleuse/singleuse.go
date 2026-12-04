@@ -15,7 +15,7 @@ type Analyzer struct {
 
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
-		providers: []declarationSource{goProvider{}, dartProvider{}},
+		providers: []declarationSource{goProvider{}, factProvider{}},
 		reporter:  finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
 	}
 }
@@ -37,6 +37,9 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "minimalism", Needs: needs, Languages: []language.ID{language.Dart},
+		ID: ID, Rule: "minimalism", Needs: needs,
+		Languages: []language.ID{
+			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+		},
 	}
 }

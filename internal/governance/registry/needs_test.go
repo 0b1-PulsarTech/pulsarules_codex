@@ -67,6 +67,9 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 func wantNeedsFromGit() []syntaxreport.Need {
 	dart := []language.ID{language.Dart}
 	golang := []language.ID{language.Go}
+	declLangs := []language.ID{
+		language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+	}
 	exitLangs := []language.ID{
 		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
 		language.Dart,
@@ -100,7 +103,7 @@ func wantNeedsFromGit() []syntaxreport.Need {
 			ID: "observer-subscription", Caps: syntax.CapCalls | syntax.CapFunctions,
 			Languages: exitLangs,
 		},
-		{ID: "package-level-var", Caps: syntax.CapDeclarations, Languages: dart},
+		{ID: "package-level-var", Caps: syntax.CapDeclarations, Languages: declLangs},
 		{ID: "pprof-labels", Caps: syntax.CapCalls, Languages: golang},
 		{
 			ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs,
@@ -112,7 +115,7 @@ func wantNeedsFromGit() []syntaxreport.Need {
 		{ID: "shadowing", Caps: syntax.CapScopes, Languages: dart},
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
-		{ID: "single-use-declaration", Caps: syntax.CapDeclarations, Languages: dart},
+		{ID: "single-use-declaration", Caps: syntax.CapDeclarations, Languages: declLangs},
 		{
 			ID: "test-comment", Caps: syntax.CapTestFuncs | syntax.CapComments,
 			Languages: []language.ID{
