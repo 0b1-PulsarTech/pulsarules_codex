@@ -1,0 +1,92 @@
+package pyfacts
+
+import (
+	ts "github.com/odvcencio/gotreesitter"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+)
+
+type param struct {
+	name                                 string
+	line                                 int
+	isBool, isAfterStar, isSplat, isRecv bool
+}
+
+func (run *collector) parameters(fn *ts.Node, who identity) []param {
+	list := run.field(fn, fieldParams)
+	if list == nil {
+		return nil
+	}
+	var params []param
+	isAfterStar := false
+	for idx := range list.NamedChildCount() {
+		child := list.NamedChild(idx)
+		kind := run.kindOf(child)
+		if kind == kindKeywordSep {
+			isAfterStar = true
+			continue
+		}
+		item, ok := run.describe(kind, child)
+		if !ok {
+			continue
+		}
+		item.isAfterStar = isAfterStar && !item.isSplat
+		isAfterStar = isAfterStar || kind == kindSplatList
+		item.isRecv = who.skipsReceiver && len(params) == 0 &&
+			(item.name == "self" || item.name == "cls")
+		params = append(params, item)
+	}
+	return params
+}
+
+func (run *collector) describe(kind string, node *ts.Node) (param, bool) {
+	item := param{line: run.line(node)}
+	switch kind {
+	case kindIdentifier:
+		item.name = run.text(node)
+	case kindDefault:
+		item.name = run.text(run.field(node, fieldName))
+	case kindTypedDef:
+		item.name = run.text(run.field(node, fieldName))
+		item.isBool = run.text(run.field(node, fieldType)) == "bool"
+	case kindTyped:
+		item.name = run.nameOf(node.NamedChild(0))
+		item.isSplat = run.isSplat(run.kindOf(node.NamedChild(0)))
+		item.isBool = run.text(run.field(node, fieldType)) == "bool"
+	case kindSplatList, kindSplatDict:
+		item.name = run.nameOf(node)
+		item.isSplat = true
+	default:
+		return param{}, false
+	}
+	return item, true
+}
+
+func (run *collector) isSplat(kind string) bool {
+	return kind == kindSplatList || kind == kindSplatDict
+}
+
+func (run *collector) nameOf(node *ts.Node) string {
+	if node == nil {
+		return ""
+	}
+	if run.kindOf(node) == kindIdentifier {
+		return run.text(node)
+	}
+	return run.nameOf(node.NamedChild(0))
+}
+
+func (run *collector) summarize(fn *syntax.Function, params []param) {
+	for _, item := range params {
+		if item.isRecv {
+			continue
+		}
+		fn.Params++
+		if item.isAfterStar {
+			fn.NamedParams++
+		}
+		if item.isBool {
+			fn.Flags = append(fn.Flags, syntax.Param{Name: item.name, Line: item.line})
+		}
+	}
+}
