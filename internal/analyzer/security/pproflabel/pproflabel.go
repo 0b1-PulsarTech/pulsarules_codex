@@ -2,14 +2,12 @@ package pproflabel
 
 import (
 	"fmt"
-	"go/ast"
-	"go/token"
-	"strconv"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const ID = "pprof-labels"
@@ -27,51 +25,56 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
-		return checkFile(ctx.ASTCache.FileSet(), fc, file, analyzer.reporter)
-	})
+	return ctx.EachUnit(
+		syntax.CapCalls,
+		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+			labels, ok := vocabulary(file.Language)
+			if !ok {
+				return nil
+			}
+			var findings []finding.Finding
+			for _, call := range file.Calls {
+				if call.Package != labels.pkg || call.Name != labels.name {
+					continue
+				}
+				for _, key := range piiKeyArgs(call) {
+					findings = append(findings, analyzer.finding(fc.Path, call.Line, key))
+				}
+			}
+			return findings
+		},
+	)
 }
 
-func checkFile(
-	fset *token.FileSet, fc pass.FileChange, file *ast.File, reporter finding.Reporter,
-) []finding.Finding {
-	var findings []finding.Finding
-	ast.Inspect(file, func(node ast.Node) bool {
-		call, ok := node.(*ast.CallExpr)
-		if !ok || !goast.PkgCall(file, call, "runtime/pprof", "Labels") {
-			return true
-		}
-		for _, key := range piiKeyArgs(call) {
-			findings = append(findings, reporter.At(
-				fc.Path,
-				fset.Position(call.Pos()).Line,
-				fmt.Sprintf(
-					"pprof.Labels key %q looks like PII; its value reaches panic "+
-						"tracebacks under GOTRACEBACK=all - use an opaque correlation "+
-						"id (trace/span id) instead",
-					key,
-				),
-				"replace the label value with an opaque trace/span id",
-			))
-		}
-		return true
-	})
-	return findings
+func (analyzer *Analyzer) finding(path string, line int, key string) finding.Finding {
+	return analyzer.reporter.At(
+		path,
+		line,
+		fmt.Sprintf(
+			"pprof.Labels key %q looks like PII; its value reaches panic "+
+				"tracebacks under GOTRACEBACK=all - use an opaque correlation "+
+				"id (trace/span id) instead",
+			key,
+		),
+		"replace the label value with an opaque trace/span id",
+	)
 }
 
-func piiKeyArgs(call *ast.CallExpr) []string {
+type labelsCall struct{ pkg, name string }
+
+func vocabulary(lang language.ID) (labelsCall, bool) {
+	if lang == language.Go {
+		return labelsCall{pkg: "runtime/pprof", name: "Labels"}, true
+	}
+	return labelsCall{}, false
+}
+
+func piiKeyArgs(call syntax.Call) []string {
 	var matches []string
 	for index := 0; index < len(call.Args); index += 2 {
-		lit, ok := call.Args[index].(*ast.BasicLit)
-		if !ok || lit.Kind != token.STRING {
-			continue
-		}
-		raw, err := strconv.Unquote(lit.Value)
-		if err != nil {
-			continue
-		}
-		if isPIILabelKey(normalizeLabelKey(raw)) {
-			matches = append(matches, raw)
+		arg := call.Args[index]
+		if arg.HasStr && isPIILabelKey(normalizeLabelKey(arg.Str)) {
+			matches = append(matches, arg.Str)
 		}
 	}
 	return matches
@@ -95,5 +98,7 @@ func isPIILabelKey(key string) bool {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "security"}
+	return pass.Descriptor{
+		ID: ID, Rule: "security", Needs: syntax.CapCalls, Languages: []language.ID{language.Go},
+	}
 }

@@ -16,6 +16,7 @@ analyzers:
     - go-mod-sibling-replace
     - nolint-reason
     - build-tag-coverage
+    - git-init-without-branch
 linters:
     - golangci-lint
     - govulncheck
@@ -119,6 +120,23 @@ Applies to: build, tooling, and code generation.
       build-tag-coverage:
         params:
           tags: [integration]
+    ```
+12. A test that runs `git init` and later names a branch passes `-b` or `--initial-branch` instead of
+    taking the machine's `init.defaultBranch` (`git-init-without-branch`; CI git defaults to
+    `master`). `git init --bare` and `commit -m init` are not flagged.
+
+    ```go
+    // Bad: the branch name depends on the machine's git config.
+    func initRepo(dir string) error {
+        return exec.Command("git", "-C", dir, "init", "-q").Run()
+    }
+    ```
+
+    ```go
+    // Good: the branch is explicit.
+    func initRepo(dir string) error {
+        return exec.Command("git", "-C", dir, "init", "-q", "-b", "main").Run()
+    }
     ```
 {{end}}
 

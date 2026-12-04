@@ -3,11 +3,12 @@ package calls
 import (
 	"go/ast"
 	"go/token"
+	"go/types"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
-const Caps syntax.Caps = 0
+const Caps = syntax.CapCalls | syntax.CapRefs | syntax.CapFields
 
 type Facts struct {
 	Calls  []syntax.Call
@@ -15,4 +16,100 @@ type Facts struct {
 	Fields []syntax.Field
 }
 
-func Collect(_ *token.FileSet, _ *ast.File) Facts { return Facts{} }
+type scan struct {
+	fset     *token.FileSet
+	imports  map[string]string
+	dots     []string
+	assigned map[*ast.CallExpr]string
+	facts    Facts
+}
+
+func Collect(fset *token.FileSet, file *ast.File) Facts {
+	run := &scan{fset: fset, assigned: assignTargets(file)}
+	run.imports, run.dots = importPaths(file)
+	run.importRefs(file)
+	ast.Inspect(file, run.visit)
+	return run.facts
+}
+
+func (run *scan) visit(node ast.Node) bool {
+	switch typed := node.(type) {
+	case *ast.CallExpr:
+		built := run.call(typed)
+		run.facts.Calls = append(run.facts.Calls, built)
+		for _, dotted := range run.dotPaths(typed.Fun) {
+			built.Package = dotted
+			run.facts.Calls = append(run.facts.Calls, built)
+		}
+	case *ast.StructType:
+		run.fields(typed)
+	}
+	for _, expr := range producedValues(node) {
+		run.ref(expr)
+	}
+	return true
+}
+
+func (run *scan) line(pos token.Pos) int { return run.fset.Position(pos).Line }
+
+func (run *scan) call(call *ast.CallExpr) syntax.Call {
+	built := syntax.Call{
+		Line:    run.line(call.Pos()),
+		EndLine: run.line(call.End()),
+		Assign:  run.assigned[call],
+	}
+	switch fun := ast.Unparen(call.Fun).(type) {
+	case *ast.Ident:
+		built.Name = fun.Name
+	case *ast.SelectorExpr:
+		built.Name = fun.Sel.Name
+		built.Receiver = receiverText(fun.X)
+		built.Package = run.packageOf(fun.X)
+	}
+	for _, expr := range call.Args {
+		built.Args = append(built.Args, run.arg(expr))
+	}
+	return built
+}
+
+func (run *scan) packageOf(expr ast.Expr) string {
+	ident, ok := expr.(*ast.Ident)
+	if !ok || ident.Obj != nil {
+		return ""
+	}
+	return run.imports[ident.Name]
+}
+
+func (run *scan) dotPaths(expr ast.Expr) []string {
+	if ident, ok := ast.Unparen(expr).(*ast.Ident); ok && ident.Obj == nil {
+		return run.dots
+	}
+	return nil
+}
+
+func receiverText(expr ast.Expr) string {
+	switch expr.(type) {
+	case *ast.Ident, *ast.SelectorExpr:
+		return types.ExprString(expr)
+	}
+	return ""
+}
+
+func assignTargets(file *ast.File) map[*ast.CallExpr]string {
+	targets := map[*ast.CallExpr]string{}
+	ast.Inspect(file, func(node ast.Node) bool {
+		assign, ok := node.(*ast.AssignStmt)
+		if !ok || len(assign.Lhs) != len(assign.Rhs) {
+			return true
+		}
+		for idx, rhs := range assign.Rhs {
+			call, isCall := rhs.(*ast.CallExpr)
+			name, isIdent := assign.Lhs[idx].(*ast.Ident)
+			if isCall && isIdent {
+				targets[call] = name.Name
+			}
+		}
+		return true
+	})
+	return targets
+}

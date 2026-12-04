@@ -1,40 +1,37 @@
 package secretlog
 
 import (
-	"go/ast"
+	"slices"
+	"strings"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
-func isLogCall(file *ast.File, call *ast.CallExpr, loggers map[string]bool) bool {
-	if goast.PkgCall(file, call, "log") {
+const slogPackage = "log/slog"
+
+func (scan fileScan) isLogCall(call syntax.Call) bool {
+	const logPackage = "log"
+	if call.Package == logPackage {
 		return true
 	}
-	if goast.PkgCall(
-		file,
-		call,
-		"fmt",
-		"Print",
-		"Printf",
-		"Println",
-		"Fprint",
-		"Fprintf",
-		"Fprintln",
-	) {
+	if call.Package == "fmt" && slices.Contains(fmtWriters(), call.Name) {
 		return true
 	}
-	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok {
+	if call.Receiver == "" {
 		return false
 	}
-	isSlogName := len(goast.ImportNames(file, "log/slog")) > 0 && isSlogMethod(sel.Sel.Name)
-	if isSlogName && goast.PkgCall(file, call, "log/slog") {
+	isSlogName := scan.imports(slogPackage) && isSlogMethod(call.Name)
+	if isSlogName && call.Package == slogPackage {
 		return true
 	}
-	if !isLoggerReceiver(sel.X, loggers) {
+	if !isLoggerReceiver(call.Receiver, scan.loggersAt(call.Line)) {
 		return false
 	}
-	return isSlogName || (len(goast.ImportNames(file, "log")) > 0 && isLogMethod(sel.Sel.Name))
+	return isSlogName || (scan.imports(logPackage) && isLogMethod(call.Name))
+}
+
+func fmtWriters() []string {
+	return []string{"Print", "Printf", "Println", "Fprint", "Fprintf", "Fprintln"}
 }
 
 func isSlogMethod(name string) bool {
@@ -54,7 +51,20 @@ func isLogMethod(name string) bool {
 	return false
 }
 
-func isSlogAttr(file *ast.File, call *ast.CallExpr) bool {
-	return goast.PkgCall(file, call, "log/slog", "String", "Any", "Group", "Int", "Bool",
-		"Int64", "Uint64", "Float64", "Duration", "Time")
+func isSlogAttr(call syntax.Call) bool {
+	if call.Package != slogPackage {
+		return false
+	}
+	switch call.Name {
+	case "String", "Any", "Group", "Int", "Bool", "Int64", "Uint64", "Float64", "Duration", "Time":
+		return true
+	}
+	return false
+}
+
+func isLoggerReceiver(receiver string, loggers map[string]bool) bool {
+	if _, member, isSelector := strings.Cut(receiver, "."); isSelector {
+		return endsWithLogger(member[strings.LastIndex(member, ".")+1:])
+	}
+	return loggers[receiver] || endsWithLogger(receiver)
 }

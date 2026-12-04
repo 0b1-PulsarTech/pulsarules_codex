@@ -1,14 +1,13 @@
 package clock
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 )
 
 func TestAnalyze(t *testing.T) {
@@ -204,22 +203,23 @@ func checkFileCleanCases() []checkFileTestCase {
 func analyzeSource(t *testing.T, source string) []finding.Finding {
 	t.Helper()
 
-	dir := t.TempDir()
-	path := filepath.Join(dir, "foo.go")
-	if err := os.WriteFile(path, []byte(source), disk.ModeFile); err != nil {
-		t.Fatal(err)
-	}
-	src, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
 	cache := astcache.New()
-	file, err := cache.Parse(path, src)
-	if err != nil {
+	if _, err := cache.Parse("foo.go", []byte(source)); err != nil {
 		t.Fatal(err)
 	}
+	return NewAnalyzer().Analyze(&pass.Context{
+		Syntax:       summaries(cache, "foo.go"),
+		ChangedFiles: []pass.FileChange{{Path: "foo.go", Extension: ".go"}},
+	})
+}
 
-	fc := pass.FileChange{Path: "foo.go", Extension: ".go"}
-	return checkFile(cache.FileSet(), fc, file, NewAnalyzer().reporter)
+func summaries(cache *astcache.Cache, path string) *syntax.Cache {
+	read := func(string) ([]byte, bool) { return nil, true }
+	return syntax.NewCache(
+		[]syntax.Provider{gosyntax.New(cache)},
+		syntax.Corpus{
+			Sources: []syntax.Source{{Path: path}}, Read: read,
+			Module: func() string { return "" },
+		},
+	)
 }

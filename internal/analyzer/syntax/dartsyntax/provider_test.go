@@ -90,6 +90,9 @@ func TestSummarizeWithoutDart(t *testing.T) {
 
 func summarizeInline(t *testing.T, contents map[string]string) map[string]*syntax.File {
 	t.Helper()
+	if _, err := exec.LookPath("dart"); err != nil {
+		t.Skip("dart is not installed")
+	}
 	skipWhereXDGIsIgnored(t)
 	sources := make([]syntax.Source, 0, len(contents))
 	for path := range contents {

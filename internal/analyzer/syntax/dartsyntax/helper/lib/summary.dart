@@ -12,6 +12,7 @@ import 'lines.dart';
 import 'logicless.dart';
 import 'names.dart';
 import 'numbers.dart';
+import 'refs.dart';
 import 'signatures.dart';
 
 enum SourceKind { library, test }
