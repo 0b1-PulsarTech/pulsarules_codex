@@ -54,7 +54,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			continue
 		}
 		for number, line := range strings.Split(string(content), "\n") {
-			if match := pattern.FindString(line); match != "" {
+			if match := reference(pattern, line); match != "" {
 				findings = append(findings, analyzer.reporter.At(
 					fc.Path, number+1,
 					fmt.Sprintf("references %q", match),
@@ -64,6 +64,21 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		}
 	}
 	return findings
+}
+
+func reference(pattern *regexp.Regexp, line string) string {
+	const directiveTerm = "pulsarules"
+
+	for _, span := range pattern.FindAllStringIndex(line, -1) {
+		match := line[span[0]:span[1]]
+		// The tool's own directive prefix names the tool by contract, not by attribution.
+		isDirective := strings.EqualFold(match, directiveTerm) &&
+			strings.HasPrefix(line[span[1]:], ":")
+		if !isDirective {
+			return match
+		}
+	}
+	return ""
 }
 
 func Describe() pass.Descriptor {

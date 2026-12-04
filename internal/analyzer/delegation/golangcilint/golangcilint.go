@@ -73,6 +73,8 @@ func (analyzer *Analyzer) runOnce(projectDir string, args []string) (process.Res
 func lintArgs(target, configFlag string) []string {
 	// Waiting for the lock runs inside the analyzer timeout; only a timed-out wait is "busy".
 	args := []string{"run", "--allow-serial-runners", "--output.json.path=stdout"}
+	// The default caps keep an arbitrary few rows per linter and text, so rows vary per run.
+	args = append(args, "--max-issues-per-linter=0", "--max-same-issues=0")
 	// -E adds the forced linters on top of the target's own config; it never replaces it.
 	for _, linter := range forcedLinters() {
 		args = append(args, "-E", linter)

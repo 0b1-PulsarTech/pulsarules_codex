@@ -58,7 +58,7 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 	called := calls.Collect(root, text)
 	file := syntax.File{
 		Functions:   functions.out,
-		Signatures:  signatures.Collect(root, text, functions.out),
+		Signatures:  signatures.Collect(root, text, functions.nodes, functions.out),
 		Calls:       called.Calls,
 		Refs:        called.Refs,
 		Fields:      called.Fields,

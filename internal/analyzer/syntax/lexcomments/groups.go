@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
@@ -55,17 +56,31 @@ func (candidate Group) Inside(fn syntax.Function) bool {
 	return opens && closes
 }
 
-func isBlank(text string) bool {
-	return lexer.CommentBody(text, lexer.DialectGo.Syntax()) == ""
+func dialects() map[language.ID]lexer.Dialect {
+	return map[language.ID]lexer.Dialect{
+		language.Go:     lexer.DialectGo,
+		language.Python: lexer.DialectPython,
+	}
 }
 
-func isDirectiveLine(text string) bool {
-	return isBlank(text) || lexer.IsDirectiveLine(lexer.DialectGo, text)
+func DialectOf(lang language.ID) lexer.Dialect {
+	if dialect, ok := dialects()[lang]; ok {
+		return dialect
+	}
+	return lexer.DialectTS
 }
 
-func (candidate Group) IsDirective() bool {
+func isBlank(text string, dialect lexer.Dialect) bool {
+	return lexer.CommentBody(text, dialect.Syntax()) == ""
+}
+
+func isDirectiveLine(text string, dialect lexer.Dialect) bool {
+	return isBlank(text, dialect) || lexer.IsDirectiveLine(dialect, text)
+}
+
+func (candidate Group) IsDirective(dialect lexer.Dialect) bool {
 	return !slices.ContainsFunc(candidate, func(comment syntax.Comment) bool {
-		return !isDirectiveLine(comment.Text)
+		return !isDirectiveLine(comment.Text, dialect)
 	})
 }
 
@@ -73,21 +88,21 @@ func (candidate Group) IsSimplification() bool {
 	return lexer.IsSimplificationMarker(candidate[0].Text, lexer.AnyCommentSyntax())
 }
 
-func (candidate Group) ProseLines() int {
+func (candidate Group) ProseLines(dialect lexer.Dialect) int {
 	total := 0
 	for _, comment := range candidate {
-		if !isDirectiveLine(comment.Text) {
+		if !isDirectiveLine(comment.Text, dialect) {
 			total += strings.Count(comment.Text, "\n") + 1
 		}
 	}
 	return total
 }
 
-func (candidate Group) Hint(fallback string) string {
+func (candidate Group) Hint(dialect lexer.Dialect, fallback string) string {
 	hasDirective := slices.ContainsFunc(candidate, func(comment syntax.Comment) bool {
-		return isDirectiveLine(comment.Text) && !isBlank(comment.Text)
+		return isDirectiveLine(comment.Text, dialect) && !isBlank(comment.Text, dialect)
 	})
-	if hasDirective && candidate.ProseLines() > 0 {
+	if hasDirective && candidate.ProseLines(dialect) > 0 {
 		return "delete the prose lines, keep the directive lines"
 	}
 	return fallback

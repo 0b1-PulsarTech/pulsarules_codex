@@ -9,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/lexcomments"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
 const (
@@ -41,12 +42,13 @@ func checkFile(
 	fc pass.FileChange, file *syntax.File, reporter finding.Reporter, minLines int,
 ) []finding.Finding {
 	groups := lexcomments.Groups(file.Comments)
+	dialect := lexcomments.DialectOf(file.Language)
 	var findings []finding.Finding
 	for _, fn := range bodySites(fc, file) {
-		header := headerGroups(groups, fn)
+		header := headerGroups(groups, fn, dialect)
 		lines := 0
 		for _, group := range header {
-			lines += group.ProseLines()
+			lines += group.ProseLines(dialect)
 		}
 		if len(header) == 0 || lines < minLines {
 			continue
@@ -83,7 +85,9 @@ func bodySites(fc pass.FileChange, file *syntax.File) []syntax.Function {
 	return sites
 }
 
-func headerGroups(groups []lexcomments.Group, fn syntax.Function) []lexcomments.Group {
+func headerGroups(
+	groups []lexcomments.Group, fn syntax.Function, dialect lexer.Dialect,
+) []lexcomments.Group {
 	limit := fn.BodyEnd
 	if fn.FirstStatement > 0 {
 		limit = fn.FirstStatement
@@ -93,7 +97,7 @@ func headerGroups(groups []lexcomments.Group, fn syntax.Function) []lexcomments.
 		first, last := group[0], group[len(group)-1]
 		opens := first.Line > fn.BodyStart || first.Line == fn.BodyStart && !first.Own
 		closes := last.EndLine < limit || last.EndLine == limit && last.Own
-		if opens && closes && !group.IsDirective() && !group.IsSimplification() {
+		if opens && closes && !group.IsDirective(dialect) && !group.IsSimplification() {
 			header = append(header, group)
 		}
 	}

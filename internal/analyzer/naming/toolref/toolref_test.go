@@ -85,6 +85,27 @@ func TestAnalyze_Matching(t *testing.T) {
 			want:   []string{`a.txt:2: references "open.ai"`},
 		},
 		{
+			name: "the tool's own directive prefix is not a reference",
+			tree: map[string]string{
+				"a.go":  "// pulsarules:ignore test-comment\nx = \"// pulsarules:\"\n",
+				"b.txt": "pulsarules is great\nclaude: yes\nco-authored-by: a\n",
+			},
+			params: pass.ParamSet{
+				"terms": []any{"claude", "co-authored-by", "pulsarules"},
+			},
+			want: []string{
+				`b.txt:1: references "pulsarules"`,
+				`b.txt:2: references "claude"`,
+				`b.txt:3: references "co-authored-by"`,
+			},
+		},
+		{
+			name:   "a directive prefix does not hide a reference on the same line",
+			tree:   map[string]string{"a.go": "// pulsarules:ignore x, written by claude\n"},
+			params: pass.ParamSet{"terms": []any{"claude", "pulsarules"}},
+			want:   []string{`a.go:1: references "claude"`},
+		},
+		{
 			name:   "one finding per line",
 			tree:   map[string]string{"a.txt": "claude and claude\n"},
 			params: terms(),

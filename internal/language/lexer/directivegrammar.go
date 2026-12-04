@@ -107,6 +107,8 @@ type Dialect string
 const (
 	DialectGo Dialect = "go"
 	DialectTS Dialect = "ts"
+
+	DialectPython Dialect = "python"
 )
 
 type dialectSpec struct {
@@ -142,6 +144,14 @@ func dialectSpecs() map[Dialect]dialectSpec {
 				"biome-ignore", "noinspection",
 			},
 			deprecated: []string{"@deprecated", "Deprecated:"},
+		},
+		DialectPython: {
+			syntax: CommentSyntax{Line: []string{"#"}},
+			bodyPrefixes: []string{
+				"noqa", "type:", "pylint:", "pyright:", "mypy:", "ruff:", "flake8:", "fmt:",
+				"isort:", "pragma:", "nosec", "pulsarules:",
+			},
+			header: true,
 		},
 	}
 }

@@ -182,7 +182,7 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   groups and a short `Deprecated:` note are exempt; tests belong to `test-comment`.
 - `body-header-comment`: a comment block of `min_lines` (default 2) or more prose lines opening a
   Go function body.
-- `test-comment`: a doc comment on a Go test function or helper, or a comment inside one, except
+- `test-comment`: a doc comment on a Go, Python, TS/JS or Dart test function or helper, or a comment inside one, except
   directives and an Example's `// Output:`.
 
 ## Names and declarations
