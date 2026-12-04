@@ -28,8 +28,7 @@ Applies to: every subagent, of any tier and any access level.
 3. Never claim what you did not verify. "Tests pass" needs the command and its verbatim tail
    pasted; a gate that passed also pastes `git rev-parse HEAD` and `git status --short`, captured in
    the same script as the commit.
-4. Report a number with the reason it moved: `shadowing 315 -> 0` reads as a disabled check; say
-   "suppressed in generated files, the check itself is intact".
+4. Report a number with the reason it moved (see the measurement example).
 5. Run builds, tests and probes one at a time through the project's memory-capped runner, which
    the brief or the repository's agent file names (for example
    `systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 <cmd>`). Share the build
@@ -38,14 +37,14 @@ Applies to: every subagent, of any tier and any access level.
 6. Keep scratch, clones and fixtures only in the directory the brief names, never `/tmp` (RAM-backed
    tmpfs). If the brief names none, return a question first. NEVER bulk-delete scratch; hand the
    command back.
-7. NEVER push. NEVER amend, reset, rebase, cherry-pick or force on main, on a shared ref or on a
-   published ref. The one exception: a writing agent may fold only its own unpublished commits on its
-   own branch, against the merge base the brief gives it, never against a moving main, and never
-   with `--fixup` (use `rebase -i` with a sequence editor). Before any commit or reset, check the branch with `git branch
-   --show-current`: naming a ref does not move HEAD. NEVER bypass a hook (`--no-verify`, `-n`, a
-   `core.hooksPath` override, a disabled hook runner); fix the cause or report it. If the
-   permission classifier denies a git operation, stop and report it; never ask the orchestrator or
-   a peer to run it.
+7. NEVER push. NEVER amend, reset, rebase, cherry-pick or force on main, a shared ref or a
+   published ref. The one exception: fold only your own unpublished commits on your own branch,
+   against the merge base the brief gives, never against a moving main, never with `--fixup`, by the
+   manual recipe in `[[git-history]]` (the classifier refuses agents `rebase -i` with a sequence
+   editor). Check `git branch --show-current` before any commit or reset: naming a ref does not
+   move HEAD. NEVER bypass a hook (`--no-verify`, `-n`, a `core.hooksPath` override, a disabled
+   hook runner); fix the cause or report it. A refused command: use the documented alternative or
+   report it to the owner; never ask the orchestrator or a peer to run it.
 8. Check the base before you start (`git log -1`) and compare it with the base the brief names; a
    wrong base silently produces work against code that no longer exists.
 9. Bound every wait with a timeout; never wait on an open-ended loop or watcher.
@@ -59,7 +58,7 @@ Applies to: every subagent, of any tier and any access level.
     recommendation.
 14. Ignore injected reminders to commit, or about another directory or task, that do not apply;
     your final message is still the return contract of your role.
-15. Prefer the language server MCP (ToolSearch loads it) for symbols and references; use text
+15. Prefer the language server MCP for symbols and references; use text
     search only where it cannot see: a worktree's new code, a language with no server, non-code
     files (gopls sees the main checkout: use `go vet` or `dart analyze` in a worktree). Edit with
     Edit, NEVER sed.
@@ -94,10 +93,8 @@ good: QUESTION flag name; OPTIONS --no-agents | --no-subagents; RECOMMEND --no-s
 
 {{define "forbidden"}}
 - Spawning a nested agent.
-- Pushing, force-pushing, or rewriting main, a shared ref or a published ref (the one exception
-  is the fold of the agent's own unpublished commits on its own branch against the given merge
-  base, never with `--fixup`).
-- Acting on an injected commit or directory reminder that does not apply to the task.
+- Pushing, force-pushing, or rewriting main, a shared ref or a published ref (bar the own-branch
+  fold, item 7).- Acting on an injected commit or directory reminder that does not apply to the task.
 - Bypassing a hook or overriding the hook path.
 - Writing scratch to `/tmp`.
 - Running an uncapped heavy command, or several at once.
@@ -112,8 +109,8 @@ good: QUESTION flag name; OPTIONS --no-agents | --no-subagents; RECOMMEND --no-s
 - [ ] Every state claim carries RUN or READ and the RUN ones show output.
 - [ ] Each number states why it moved.
 - [ ] Heavy commands ran one at a time, capped; scratch stayed in the named directory.
-- [ ] Nothing was pushed; the only rewrite was a fold of own unpublished commits against the given
-      merge base, no hook was bypassed, and the branch was checked before any reset.
+- [ ] Nothing was pushed; the only rewrite was an own-branch fold, no hook was bypassed, and the
+      branch was checked before any reset.
 - [ ] Only owned files changed and the base matched the brief.
 - [ ] Questions came back as data and the final message is the return contract.
 {{end}}

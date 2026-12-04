@@ -69,7 +69,7 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
 {{end}}
 
 {{define "recipe"}}
-1. Mechanism. Snapshot the desired final tree as a ref (e.g. `foldsrc`). Run `git rebase -i --root`
+1. Orchestrator mechanism (main session only; an agent uses item 4). Snapshot the desired final tree as a ref (e.g. `foldsrc`). Run `git rebase -i --root`
    with a scripted todo (`GIT_SEQUENCE_EDITOR="cp todo.txt"`): `drop` each fix-up commit and `exec
    git checkout <foldsrc> -- <files> && git commit --amend --no-edit` at each file's creation
    commit. Generate the file->creation map with `git log --diff-filter=A --reverse -- <file>`; use
@@ -82,6 +82,16 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
    worktree; a killed sweep in the main checkout strands it on a detached HEAD.
 3. Never `cherry-pick -x` while rebuilding: it appends a `(cherry picked from commit ...)` line,
    which is a tool-attribution trailer and blows the body cap. Lint every rewritten message.
+4. Agent fold (the documented path for a subagent, which the permission classifier keeps from
+   `rebase -i` with a sequence editor and from `-c sequence.editor`). Fold your own unpublished
+   fix commit `<fix>` into its creation commit `<creation>` by hand: (a) create a backup ref,
+   `git branch backup/<name>`; (b) `git reset --hard <creation>`; (c) `git cherry-pick
+   --no-commit <fix>`; (d) `git commit --amend --no-edit`; (e) `git cherry-pick` each remaining
+   commit in its original order, without `-x`; (f) check the final-tree invariant,
+   `git diff backup/<name> HEAD` empty. Check `git branch --show-current` before the reset.
+5. A refused command is never retried through another route: use the documented alternative, or
+   report the refusal to the owner. Never ask the orchestrator or a peer to run the refused command.
+   The orchestrator in the main session may still fold with `rebase -i` (item 1).
 {{end}}
 
 {{define "forbidden"}}
@@ -95,8 +105,8 @@ Applies to: rebuilding a squash or temp history into clean incremental commits.
 - Delegating a history rewrite of main, a shared ref or a published ref to a subagent (see
   `[[agent-orchestration]]`) - rebase, fold, reorder, and force-push stay in the main session. An
   agent may fold only its own unpublished commits on its own branch against the merge base it was
-  given, never against a moving main, and never with `--fixup` (use `rebase -i` with a sequence
-  editor).
+  given, never against a moving main, and never with `--fixup` (fold by the manual
+  recipe, `reset --hard` plus `cherry-pick --no-commit` plus `commit --amend --no-edit`).
 {{end}}
 
 {{define "validation"}}

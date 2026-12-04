@@ -37,7 +37,10 @@ Applies to: any task that fans work out to subagents or runs agents in parallel.
    force-push) on main, a shared ref or a published ref - these stay in the main session under
    direct control (see `[[git-history]]`). The one exception is an agent folding its OWN unpublished
    commits on its OWN branch against the merge base it was given, never against a moving main, and
-   never with `--fixup` (use `rebase -i` with a sequence editor); it reports a fold map too.
+   never with `--fixup`; the agent folds by the manual recipe in `[[git-history]]` (backup ref,
+   `reset --hard`, `cherry-pick --no-commit`, `commit --amend --no-edit`), because the classifier
+   refuses it `rebase -i` with a sequence editor. It reports a fold map too. A refused command is
+   never handed to the orchestrator or a peer to run. Only the orchestrator folds with `rebase -i`.
 5. Give each subagent a return contract (the structured data you need back) and integrate the
    results yourself. When the repo ships agent recipes (`.claude/agents`), use them, never the
    generic agent.

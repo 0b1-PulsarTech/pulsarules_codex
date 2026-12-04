@@ -11,6 +11,8 @@ for writing the commit you are about to make right now (see commits, which it co
 subject format), and it is never delegated to a subagent on main, a shared ref or a published ref -
 rebase, fold, and any force-push stay under direct control in the main session. An agent may fold
 only its own unpublished commits on its own branch against the merge base it was given, never
-against a moving main, and never with `--fixup` (use `rebase -i` with a sequence editor).
+against a moving main, and never with `--fixup` (fold by hand with the manual recipe: backup ref, `reset --hard`
+the creation commit, `cherry-pick --no-commit` the fix, `commit --amend --no-edit`, cherry-pick the
+rest, check the final tree); the classifier refuses an agent `rebase -i` with a sequence editor.
 
 The rules below are the composed git-history rule, plus the commits rule it builds on.
