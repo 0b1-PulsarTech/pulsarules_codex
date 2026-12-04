@@ -30,6 +30,14 @@ func ServerFor(id language.ID) (Server, bool) {
 	return srv, true
 }
 
+func CompanionFor(id language.ID) (Server, bool) {
+	names := companions()[id]
+	if len(names) == 0 {
+		return Server{}, false
+	}
+	return catalogue()[names[0]], true
+}
+
 func LanguagesServedBy(server string) []language.ID {
 	var served []language.ID
 	for id, route := range routes() {

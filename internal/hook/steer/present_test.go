@@ -112,14 +112,6 @@ func TestGuide_Cases(t *testing.T) {
 			subagent: true,
 			lacks:    []string{"Go"},
 		},
-		{
-			name: "svelte has no server so the guide skips it",
-			env: fakeEnv{
-				languages: map[language.ID]bool{language.Svelte: true},
-				servers:   map[string]string{"agent-lsp": "lsp"},
-			},
-			lacks: []string{"Svelte", "svelte"},
-		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

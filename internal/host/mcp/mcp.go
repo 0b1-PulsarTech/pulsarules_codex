@@ -67,8 +67,12 @@ func renderServers(
 ) (map[string]json.RawMessage, error) {
 	rendered := make(map[string]json.RawMessage, len(servers))
 	for _, srv := range servers {
+		args := srv.Args
+		if args == nil {
+			args = []string{}
+		}
 		raw, err := json.Marshal(serverEntry{
-			Command: srv.Command, Args: srv.Args, Cwd: repoDir,
+			Command: srv.Command, Args: args, Cwd: repoDir,
 			Env: srv.Env, AlwaysLoad: srv.AlwaysLoad,
 		})
 		if err != nil {

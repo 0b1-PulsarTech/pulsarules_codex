@@ -112,6 +112,11 @@ func TestDecodeMCPServers(t *testing.T) {
 			false,
 		},
 		{
+			"svelte runtime", "version: 1\nmcp:\n  servers:\n    svelte: {runtime: bun}\n",
+			map[string]ServerEntry{"svelte": {Runtime: "bun"}},
+			false,
+		},
+		{
 			"empty entry", "version: 1\nmcp:\n  servers:\n    gopls: {}\n",
 			map[string]ServerEntry{"gopls": {}},
 			false,
@@ -140,13 +145,15 @@ func TestMCPEntry_OverlaidServers(t *testing.T) {
 		"agent-lsp": {Enabled: new(true)},
 	}}
 	private := MCPEntry{Servers: map[string]ServerEntry{
-		"gopls": {AlwaysLoad: new(false)},
-		"dart":  {Enabled: new(false)},
+		"gopls":  {AlwaysLoad: new(false)},
+		"dart":   {Enabled: new(false)},
+		"svelte": {Runtime: "bun"},
 	}}
 	want := map[string]ServerEntry{
 		"gopls":     {Version: "v0.24.0", AlwaysLoad: new(false)},
 		"agent-lsp": {Enabled: new(true)},
 		"dart":      {Enabled: new(false)},
+		"svelte":    {Runtime: "bun"},
 	}
 	if got := base.Overlaid(private); !reflect.DeepEqual(got.Servers, want) {
 		t.Errorf("Overlaid servers = %+v, want %+v", got.Servers, want)
@@ -161,7 +168,8 @@ func TestMCPEntry_Settings(t *testing.T) {
 			Enabled: new(false), Version: "v0.24.8", AlwaysLoad: new(false),
 			Languages: []string{"python", "svelte"},
 		},
-		"gopls": {},
+		"gopls":  {},
+		"svelte": {Runtime: "bun"},
 	}}
 	got := entry.Settings()
 	want := mcpserver.Settings{
@@ -169,7 +177,8 @@ func TestMCPEntry_Settings(t *testing.T) {
 			Disabled: true, Version: "v0.24.8", AlwaysLoad: new(false),
 			Languages: []language.ID{language.Python, language.Svelte},
 		},
-		"gopls": {},
+		"gopls":  {},
+		"svelte": {Runtime: "bun"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("Settings = %+v, want %+v", got, want)

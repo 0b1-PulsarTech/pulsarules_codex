@@ -170,7 +170,7 @@ func TestPreSearch_PythonSearchGoesThroughAgentLSP(t *testing.T) {
 	}, raw)
 }
 
-func TestPreSearch_SvelteIsNeverSteered(t *testing.T) {
+func TestPreSearch_SvelteSearchGoesThroughReferencesNotSymbolSearch(t *testing.T) {
 	t.Parallel()
 
 	files := map[string]string{
@@ -182,6 +182,11 @@ func TestPreSearch_SvelteIsNeverSteered(t *testing.T) {
 		"src/lib/Component.js": "export const NewServer = 1;\n",
 	}
 	ss := newSteerSession(t, steerFixture{files: files, languages: []string{"svelte"}})
-	assertSteer(t, steerCase{want: "none"},
-		ss.call("", "Grep", `{"pattern":"NewServer","glob":"*.svelte"}`))
+	assertSteer(t, steerCase{
+		want: "deny",
+		contains: []string{
+			`mcp__lsp__find_references {"file_path":"<file>","position_pattern":"@@NewServer@@"}`,
+		},
+		lacks: []string{"find_symbol", "go_to_symbol"},
+	}, ss.call("", "Grep", `{"pattern":"NewServer","glob":"*.svelte"}`))
 }

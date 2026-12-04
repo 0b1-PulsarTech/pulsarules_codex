@@ -142,11 +142,6 @@ func TestResolve_AgentLSPStaysOut(t *testing.T) {
 			wantSkipped: []string{"agent-lsp"},
 		},
 		{
-			name:      "svelte has no route, so nothing is wired for it",
-			onPath:    map[string]string{"agent-lsp": bareStub, "svelteserver": bareStub},
-			languages: []language.ID{language.Svelte},
-		},
-		{
 			name:      "settings can switch a server off",
 			onPath:    map[string]string{"agent-lsp": bareStub, "ty": tyCurrent},
 			languages: []language.ID{language.Python},
@@ -173,5 +168,36 @@ func TestResolve_AlwaysLoadFollowsTheSetting(t *testing.T) {
 				t.Errorf("servers = %+v, want AlwaysLoad %v", plan.Servers, testCase.want)
 			}
 		})
+	}
+}
+
+//nolint:paralleltest // scriptsOnPath needs t.Setenv, which bars t.Parallel.
+func TestBackingArgs_SkipsABackingBelowItsFloor(t *testing.T) {
+	scriptsOnPath(t, map[string]string{"oldls": "echo oldls 1.0.0", "newls": "echo newls 2.0.0"})
+	pick := func(id language.ID) Backing {
+		binary := "newls"
+		if id == language.Python {
+			binary = "oldls"
+		}
+		return Backing{
+			Pin:  Pinned{Binary: binary, Version: "2.0.0", Floor: "1.5.0", Probe: ProbeVersionFlag},
+			Args: []string{"--stdio"},
+		}
+	}
+	languages := []language.ID{language.Python, language.Svelte}
+	args, served, findings := backingArgs(languages, pick, nil)
+	if want := []string{"svelte:newls,--stdio"}; !slices.Equal(args, want) {
+		t.Errorf("args = %v, want %v", args, want)
+	}
+	if want := []language.ID{language.Svelte}; !slices.Equal(served, want) {
+		t.Errorf("served = %v, want %v", served, want)
+	}
+	if got, want := findingKeys(findings), []string{"oldls:below-floor"}; !slices.Equal(got, want) {
+		t.Errorf("findings = %v, want %v", got, want)
+	}
+	for _, finding := range findings {
+		if finding.Name == "oldls" && !slices.Equal(finding.Languages, []string{"Python"}) {
+			t.Errorf("oldls languages = %v, want [Python]", finding.Languages)
+		}
 	}
 }

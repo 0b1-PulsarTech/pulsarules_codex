@@ -24,12 +24,18 @@ func CapabilityFor(server string, id language.ID) Capability {
 		language.TypeScript: "tsgo --noEmit",
 		language.JavaScript: "tsgo --noEmit",
 		language.Rust:       "cargo check",
+		language.Svelte:     "svelte-check --workspace . --output machine",
 	}
 	fallback, ok := fallbacks[id]
 	if !ok {
 		return Capability{}
 	}
-	return Capability{Deny: untrustedDiagnostics(), Fallback: fallback}
+	deny := untrustedDiagnostics()
+	if id == language.Svelte {
+		// svelte-ls exits on a workspace symbol request, which both of these send.
+		deny = append(deny, "go_to_symbol", "find_symbol")
+	}
+	return Capability{Deny: deny, Fallback: fallback}
 }
 
 func DiagnosticsFor(id language.ID) string {

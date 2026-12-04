@@ -107,6 +107,11 @@ cannot be written the run says so and uses `.gitignore` files instead.
 
 - The `claude` target merges `gopls` (Go) and `dart` (Dart) into `<project>/.mcp.json`. `.mcp.json`
   is kept out of git (see "Where ignore entries go") and a re-run rewrites those two entries.
+- A Svelte project also gets `svelte-ls --stdio` behind `agent-lsp` (navigation and rename; its
+  diagnostics are not trusted, so the check is `svelte-check --workspace . --output machine`) and a
+  `svelte` server running `svelte-mcp` (documentation and `svelte-autofixer`), each only when its
+  command is on PATH. `mcp: {servers: {svelte: {runtime: bun}}}` picks `svelte-ls-bun`; install
+  warns when `$XDG_DATA_HOME/svelte-tools/VERSIONS` differs from the pins.
 - Set `mcp: {tracker: true}` in `.pulsarules.yaml` to add a `tracker` server too. It is
   `type: http`, `url: ${TRACKER_URL}/mcp`, header `Authorization: Bearer ${TRACKER_TOKEN}`: Claude Code
   expands both variables when it loads the file, so the address and the token are never written

@@ -46,11 +46,19 @@ func (st *Steerer) guide() (string, error) {
 			continue
 		}
 		server, ok := st.deps.Env.ServerFor(st.host(), row.Command)
-		if !ok {
+		docs, hasDocs := st.docsServer(id)
+		if !ok && !hasDocs {
 			continue
 		}
-		listing.Rows = append(listing.Rows, guideRowFor(row, id, server))
-		if managed, found := mcpserver.ServerFor(id); found && !managed.AlwaysLoad {
+		out := guideRow{Label: row.Label}
+		if ok {
+			out = guideRowFor(row, id, server)
+		}
+		if hasDocs {
+			out.Tools = append(out.Tools, docsRow(docs).Tools...)
+		}
+		listing.Rows = append(listing.Rows, out)
+		if managed, found := mcpserver.ServerFor(id); ok && found && !managed.AlwaysLoad {
 			deferred = append(deferred, row.QualifiedTools(server)...)
 		}
 	}

@@ -13,7 +13,7 @@ const (
 
 func tsgoPin() Pinned {
 	return Pinned{
-		Binary: "tsgo", Version: tsgoVersion, Probe: ProbeBuildInfo,
+		Binary: "tsgo", Version: tsgoVersion, Floor: tsgoVersion, Probe: ProbeBuildInfo,
 		Install: "go install github.com/microsoft/typescript-go/cmd/tsgo@{version}",
 	}
 }
@@ -39,10 +39,21 @@ func TestRoutes_TypeScriptAndJavaScriptRunOnTsgo(t *testing.T) {
 	}
 }
 
-func TestRoutes_SvelteHasNoRoute(t *testing.T) {
+func TestRoutes_SvelteRunsOnTheSvelteLanguageServer(t *testing.T) {
 	t.Parallel()
 
-	if _, ok := routes()[language.Svelte]; ok {
-		t.Error("svelte must stay without an MCP route")
+	route, ok := routes()[language.Svelte]
+	if !ok || route.Server != AgentLSP {
+		t.Fatalf("svelte route = %+v, %v; want agent-lsp", route, ok)
+	}
+	want := Pinned{
+		Binary: "svelte-ls", Version: "0.18.8", Probe: ProbeVersionsFile,
+		Key: "svelte-language-server", Install: svelteInstall,
+	}
+	if route.Backing.Pin != want {
+		t.Errorf("pin = %+v, want %+v", route.Backing.Pin, want)
+	}
+	if got := route.Backing.arg(language.Svelte); got != "svelte:svelte-ls,--stdio" {
+		t.Errorf("arg = %q, want svelte:svelte-ls,--stdio", got)
 	}
 }

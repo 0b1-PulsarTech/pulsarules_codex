@@ -11,7 +11,7 @@ func TestManagedNames(t *testing.T) {
 	t.Parallel()
 
 	got := ManagedNames()
-	want := []string{"agent-lsp", "dart", "gopls"}
+	want := []string{"agent-lsp", "dart", "gopls", "svelte"}
 	if !slices.Equal(got, want) {
 		t.Errorf("ManagedNames = %v, want %v", got, want)
 	}
@@ -85,6 +85,7 @@ func TestIsManaged(t *testing.T) {
 			command: "agent-lsp",
 			want:    true,
 		},
+		{name: "svelte running svelte-mcp", server: "svelte", command: "svelte-mcp", want: true},
 		{name: "our name, another command", server: "gopls", command: "my-gopls"},
 		{name: "another name, our command", server: "mine", command: "gopls"},
 		{name: "empty", server: "", command: ""},
@@ -113,7 +114,7 @@ func TestServerFor(t *testing.T) {
 		{"go", language.Go, "gopls", true},
 		{"dart", language.Dart, "dart", true},
 		{"python goes to agent-lsp", language.Python, "agent-lsp", true},
-		{"svelte has no server", language.Svelte, "", false},
+		{"svelte goes to agent-lsp", language.Svelte, "agent-lsp", true},
 		{"a language with no server", language.ID("acme"), "", false},
 	}
 	for _, testCase := range testCases {

@@ -45,7 +45,7 @@ func TestSteeringModeFor(t *testing.T) {
 		{
 			name:  "unsteered language stays off",
 			level: LevelAggressive,
-			lang:  "svelte",
+			lang:  "vue",
 			want:  ModeOff,
 		},
 	}

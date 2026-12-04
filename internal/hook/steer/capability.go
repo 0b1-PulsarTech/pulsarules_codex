@@ -41,9 +41,11 @@ func (st *Steerer) CheckText(id language.ID) (string, error) {
 	if !ok {
 		return "", nil
 	}
-	return st.deps.Templates.Render("hooks/post-edit-diagnostics.txt.tmpl", checkView{
-		Label: row.Label, Check: Check(id, server),
-	})
+	view := checkView{Label: row.Label, Check: Check(id, server)}
+	if docs, hasDocs := st.docsServer(id); hasDocs {
+		view.Also = "mcp__" + docs + "__svelte-autofixer"
+	}
+	return st.deps.Templates.Render("hooks/post-edit-diagnostics.txt.tmpl", view)
 }
 
-type checkView struct{ Label, Check string }
+type checkView struct{ Label, Check, Also string }

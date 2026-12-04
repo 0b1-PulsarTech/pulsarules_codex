@@ -24,8 +24,13 @@ func TestCapabilityFor(t *testing.T) {
 			wantAllowed: []string{"get_diagnostics", "preview_edit", "find_references"},
 		},
 		{
-			name: "svelte has no capability row", server: "agent-lsp", lang: language.Svelte,
-			wantAllowed: []string{"get_diagnostics"},
+			name:   "svelte-ls publishes no diagnostics and exits on a symbol search",
+			server: "agent-lsp", lang: language.Svelte,
+			wantDenied: []string{
+				"get_diagnostics", "preview_edit", "simulate_edit", "go_to_symbol", "find_symbol",
+			},
+			wantAllowed:  []string{"find_references", "rename_symbol", "inspect_symbol"},
+			wantFallback: "svelte-check --workspace . --output machine",
 		},
 		{
 			name: "an unverified backing server blocks the same tools", server: "agent-lsp",
@@ -72,6 +77,7 @@ func TestDiagnosticsFor(t *testing.T) {
 		{language.Dart, "mcp__dart__analyze_files"},
 		{language.Python, "mcp__agent-lsp__get_diagnostics"},
 		{language.TypeScript, "tsgo --noEmit"},
+		{language.Svelte, "svelte-check --workspace . --output machine"},
 		{language.ID("acme"), ""},
 	}
 	for _, testCase := range testCases {

@@ -17,11 +17,12 @@ func TestPreSearchModeFor(t *testing.T) {
 	}{
 		{name: "go defaults to deny", lang: "go", want: ModeDeny},
 		{name: "dart defaults to nudge", lang: "dart", want: ModeNudge},
-		{name: "other language defaults to off", lang: "svelte", want: ModeOff},
+		{name: "svelte defaults to deny", lang: "svelte", want: ModeDeny},
+		{name: "other language defaults to off", lang: "vue", want: ModeOff},
 		{
 			name:  "a language without a row stays off whatever the shared mode",
 			entry: PreSearch{Mode: ModeDeny},
-			lang:  "svelte",
+			lang:  "vue",
 			want:  ModeOff,
 		},
 		{
