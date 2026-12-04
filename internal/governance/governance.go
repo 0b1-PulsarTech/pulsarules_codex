@@ -130,6 +130,10 @@ func (sess *Session) discover(ctx *pass.Context, req Request) {
 	if req.Files == FileSetAll {
 		sess.attachSources(ctx)
 		ctx.ChangedFiles = discovery.Walk(ctx.Sources, sess.classifier)
+		// The range narrows --all-files: it names the files a history run reports on.
+		if changes, ranged := sess.rangeChanges(req); ranged {
+			ctx.ChangedFiles = keepInRange(ctx.ChangedFiles, changes)
+		}
 		return
 	}
 
@@ -141,6 +145,9 @@ func (sess *Session) discover(ctx *pass.Context, req Request) {
 }
 
 func (sess *Session) changedFiles(req Request) []pass.FileChange {
+	if changes, ranged := sess.rangeChanges(req); ranged {
+		return discovery.FromChanges(changes, sess.classifier)
+	}
 	status := req.Status
 	if status == nil {
 		fetched, err := sess.repo.WorktreeStatus()
