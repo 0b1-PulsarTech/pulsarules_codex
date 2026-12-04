@@ -67,7 +67,7 @@
         ]
       },
       {
-        "matcher": "mcp__agent-lsp__.*",
+        "matcher": "mcp__.*",
         "hooks": [
           {
             "type": "command",

@@ -387,7 +387,7 @@ func TestEvents_WiringComesFromTheRows(t *testing.T) {
 			Matcher: "mcp__.*__(go_symbol_references|find_references|find_callers|callers|" +
 				"blast_radius|explore_symbol)",
 		},
-		{Host: "PreToolUse", Mode: "capability", Matcher: "mcp__agent-lsp__.*", ClaudeOnly: true},
+		{Host: "PreToolUse", Mode: "capability", Matcher: "mcp__.*", ClaudeOnly: true},
 		{Host: "PostToolUse", Mode: "post-edit", Matcher: edit, CodexMatcher: codexEdit},
 		{Host: "PostToolUse", Mode: "post-skill", Matcher: "Skill", ClaudeOnly: true},
 		{

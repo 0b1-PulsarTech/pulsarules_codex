@@ -299,3 +299,21 @@ func TestCapability_DeniesPositionlessSymbolToolsOnlyWhenSvelteIsWired(t *testin
 	}
 	runEditCases(t, testCases)
 }
+
+func TestPreEdit_RemindsAfterTheSpan(t *testing.T) {
+	t.Parallel()
+
+	rename := editInput("main.go", "func Foo() int {", "func Bar() int {")
+	ss := newSteerSession(t, goEditProject(hookcfg.Entry{}))
+	run := func() string {
+		ss.out.Reset()
+		_ = ss.disp.Dispatch("pre-edit", steerPayload(ss.session, "", "Edit", rename))
+		return ss.out.String()
+	}
+	assertSteer(t, steerCase{want: "deny"}, run())
+	assertSteer(t, steerCase{want: "none"}, run())
+	ss.ageReminders()
+	assertSteer(t, steerCase{
+		want: "context", contains: []string{"mcp__nav__go_rename_symbol", "Reminder"},
+	}, run())
+}

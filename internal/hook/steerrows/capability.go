@@ -13,7 +13,8 @@ func (spec Spec[Input]) checkRows() []trigger.Row[Input] {
 	rows := make([]trigger.Row[Input], 0, 1+len(table))
 	rows = append(rows, trigger.Row[Input]{
 		ID: "capability-deny", Event: "PreToolUse", Mode: "capability", ClaudeOnly: true,
-		Tools:  trigger.Tools{Claude: "mcp__" + spec.Server + "__.*"},
+		// The server name is read at run time; an install-time name would miss a renamed server.
+		Tools:  trigger.Tools{Claude: "mcp__.*"},
 		Action: trigger.Deny,
 		Match: func(in Input) bool {
 			text, _ := spec.Steer.CapabilityDenial(spec.Server, spec.Tool(in), spec.File(in))

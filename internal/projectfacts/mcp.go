@@ -16,10 +16,11 @@ const (
 )
 
 type Server struct {
-	Name    string
-	Command string
-	Args    []string
-	Host    Host
+	Name       string
+	Command    string
+	Args       []string
+	Host       Host
+	AlwaysLoad bool
 }
 
 type Servers struct{ byHost map[Host]map[string]Server }
@@ -132,10 +133,14 @@ func addScope(servers Servers, scope json.RawMessage) {
 	}
 	for name, entry := range entries {
 		var body struct {
-			Command string   `json:"command"`
-			Args    []string `json:"args"`
+			Command    string   `json:"command"`
+			Args       []string `json:"args"`
+			AlwaysLoad bool     `json:"alwaysLoad"`
 		}
 		_ = json.Unmarshal(entry, &body)
-		servers.add(Server{Name: name, Command: body.Command, Args: body.Args, Host: HostClaude})
+		servers.add(Server{
+			Name: name, Command: body.Command, Args: body.Args, Host: HostClaude,
+			AlwaysLoad: body.AlwaysLoad,
+		})
 	}
 }

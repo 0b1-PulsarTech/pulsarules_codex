@@ -58,7 +58,7 @@ func (st *Steerer) Active(id language.ID) (Row, string, bool) {
 		if row.Lang.ID != string(id) {
 			continue
 		}
-		server, ok := st.deps.Env.ServerFor(st.host(), row.Command)
+		server, ok := st.wiredServer(row, id)
 		return row, server, ok
 	}
 	return Row{}, "", false
@@ -93,6 +93,14 @@ func (st *Steerer) EditText(notice EditNotice) (string, error) {
 	if notice.Change.Kind == editintent.Signature {
 		name = "hooks/edit-signature.txt.tmpl"
 	}
+	return st.renderEdit(name, notice)
+}
+
+func (st *Steerer) EditRemind(notice EditNotice) (string, error) {
+	return st.renderEdit("hooks/edit-remind.txt.tmpl", notice)
+}
+
+func (st *Steerer) renderEdit(name string, notice EditNotice) (string, error) {
 	return st.deps.Templates.Render(name, editView{
 		Label: notice.Row.Label, Old: notice.Change.Old, New: notice.Change.New,
 		Rename: "mcp__" + notice.Server + "__" + notice.Row.Rename,

@@ -16,6 +16,11 @@ type fakeEnv struct {
 	servers   map[string]string
 	lspArgs   []string
 	cfg       hookcfg.PreSearch
+	deferred  map[string]bool
+}
+
+func (env fakeEnv) Deferred(_ projectfacts.Host, command string) bool {
+	return env.deferred[command]
 }
 
 func (env fakeEnv) ServerArgs(_ projectfacts.Host, command string) []string {

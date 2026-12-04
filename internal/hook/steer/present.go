@@ -58,7 +58,7 @@ func (st *Steerer) guide() (string, error) {
 			out.Tools = append(out.Tools, docsRow(docs).Tools...)
 		}
 		listing.Rows = append(listing.Rows, out)
-		if managed, found := mcpserver.ServerFor(id); ok && found && !managed.AlwaysLoad {
+		if ok && st.deps.Env.Deferred(st.host(), row.Command) {
 			deferred = append(deferred, row.QualifiedTools(server)...)
 		}
 	}
@@ -74,7 +74,8 @@ func (st *Steerer) guide() (string, error) {
 
 func (st *Steerer) wiredServer(row Row, id language.ID) (string, bool) {
 	server, ok := st.deps.Env.ServerFor(st.host(), row.Command)
-	if row.Command == mcpserver.AgentLSP && !st.servesLanguage(id) {
+	if row.Command == mcpserver.AgentLSP && ok && !st.servesLanguage(id) &&
+		len(st.deps.Env.ServerArgs(st.host(), row.Command)) > 0 {
 		return "", false
 	}
 	return server, ok
