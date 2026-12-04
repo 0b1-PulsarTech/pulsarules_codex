@@ -45,7 +45,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	}
 	const defaultMinFiles = 2
 	minFiles := params.Int(paramMinFiles, defaultMinFiles)
-	findings = append(findings, analyzer.checkModels(ctx, active, minFiles)...)
+	findings = append(findings, analyzer.checkScripts(ctx, active, minFiles)...)
 	counts := sourceCounts(ctx, language.Go)
 	return append(findings, ctx.EachGoFile(
 		func(fc pass.FileChange, file *ast.File) []finding.Finding {
@@ -77,6 +77,6 @@ func sourceCounts(ctx *pass.Context, lang language.ID) map[string]int {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "go-strict", Params: []string{paramRoles, paramMinFiles},
-		Needs: syntax.CapNames, Languages: modelLanguages(),
+		Needs: syntax.CapNames, Languages: scriptLanguages(),
 	}
 }

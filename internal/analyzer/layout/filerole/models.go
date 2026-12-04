@@ -13,18 +13,18 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-func modelLanguages() []language.ID {
+func scriptLanguages() []language.ID {
 	return []language.ID{language.Dart, language.TypeScript, language.Python}
 }
 
-func (analyzer *Analyzer) checkModels(
+func (analyzer *Analyzer) checkScripts(
 	ctx *pass.Context, active map[string]bool, minFiles int,
 ) []finding.Finding {
-	if !active[roleModels] {
+	if !active[roleModels] && !active[rolePorts] {
 		return nil
 	}
-	counts := make(map[language.ID]map[string]int, len(modelLanguages()))
-	for _, lang := range modelLanguages() {
+	counts := make(map[language.ID]map[string]int, len(scriptLanguages()))
+	for _, lang := range scriptLanguages() {
 		counts[lang] = sourceCounts(ctx, lang)
 	}
 	return ctx.EachUnit(
@@ -34,28 +34,42 @@ func (analyzer *Analyzer) checkModels(
 			dir := path.Dir(filepath.ToSlash(fc.Path))
 			extension := path.Ext(fc.Path)
 			home := strings.TrimSuffix(path.Base(fc.Path), extension)
-			if !slices.Contains(modelLanguages(), lang) || fc.IsTest || fc.Generated ||
-				counts[lang][dir] < minFiles || home == roleModels {
+			if !slices.Contains(scriptLanguages(), lang) || fc.IsTest || fc.Generated ||
+				counts[lang][dir] < minFiles {
 				return nil
 			}
-			return analyzer.modelHits(fc, file, extension)
+			return analyzer.scriptHits(fc, file, scriptSite{active, home, extension})
 		},
 	)
 }
 
-func (analyzer *Analyzer) modelHits(
-	fc pass.FileChange, file *syntax.File, extension string,
+type scriptSite struct {
+	active          map[string]bool
+	home, extension string
+}
+
+func (analyzer *Analyzer) scriptHits(
+	fc pass.FileChange, file *syntax.File, site scriptSite,
 ) []finding.Finding {
 	var findings []finding.Finding
 	for _, name := range file.Names {
-		if name.Kind != syntax.NameType || !hasModelSuffix(name.Name) {
+		if name.Kind != syntax.NameType {
 			continue
 		}
-		findings = append(findings, analyzer.reporter.At(
-			fc.Path, name.Line,
-			fmt.Sprintf("type %s is declared outside models%s", name.Name, extension),
-			"move the request, response or DTO type to models"+extension,
-		))
+		if site.active[roleModels] && site.home != roleModels && hasModelSuffix(name.Name) {
+			findings = append(findings, analyzer.reporter.At(
+				fc.Path, name.Line,
+				fmt.Sprintf("type %s is declared outside models%s", name.Name, site.extension),
+				"move the request, response or DTO type to models"+site.extension,
+			))
+		}
+		if site.active[rolePorts] && site.home != rolePorts && name.Interface {
+			findings = append(findings, analyzer.reporter.At(
+				fc.Path, name.Line,
+				fmt.Sprintf("interface %s is declared outside ports%s", name.Name, site.extension),
+				"move the interface to ports"+site.extension,
+			))
+		}
 	}
 	return findings
 }
