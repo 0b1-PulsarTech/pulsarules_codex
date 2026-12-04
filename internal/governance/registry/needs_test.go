@@ -14,6 +14,7 @@ func TestSyntaxNeeds(t *testing.T) {
 
 	dart := []language.ID{language.Dart}
 	want := []syntaxreport.Need{
+		{ID: "big-comment", Caps: syntax.CapComments},
 		{
 			ID:   "complexity",
 			Caps: syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags,
