@@ -62,6 +62,16 @@ func complexityOf(t *testing.T, text string, options Options) *functionFacts {
 func namesOf(t *testing.T, text string) []syntax.Name {
 	t.Helper()
 
+	found := roleNamesOf(t, text)
+	for idx := range found {
+		found[idx].Judged, found[idx].Sibling, found[idx].TypeDerived = false, false, false
+	}
+	return found
+}
+
+func roleNamesOf(t *testing.T, text string) []syntax.Name {
+	t.Helper()
+
 	root, src := parseOf(t, text)
 	names := &nameFacts{source: src, locals: exportedLocals(root.Statements())}
 	if err := newWalker(&functionFacts{source: src}, names).run(root); err != nil {

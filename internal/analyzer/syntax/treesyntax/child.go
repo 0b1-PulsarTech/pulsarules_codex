@@ -36,6 +36,8 @@ func handleRequest(request sandbox.Request) (result *syntax.File) {
 	facts.Path, facts.Front, facts.Caps = summary.Path, frontName, pyfacts.Caps
 	if request.Source.IsTest {
 		facts.DocSites = docs.ExemptFunctions(facts.DocSites)
+		// A test module runs top to bottom as a script, so its bindings are body locals.
+		facts.Declarations = nil
 	}
 	return &facts
 }

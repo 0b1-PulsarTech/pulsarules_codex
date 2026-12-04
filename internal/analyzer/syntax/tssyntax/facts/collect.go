@@ -7,20 +7,24 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/calls"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/declarations"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/fingerprint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/roles"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/signatures"
 )
 
 const (
 	MaxTreeDepth = 50_000
-	FamilyCaps   = calls.Caps | signatures.Caps | fingerprint.Caps
+	FamilyCaps   = calls.Caps | signatures.Caps | fingerprint.Caps | roles.Caps |
+		declarations.Caps
 )
 
 var errTooDeep = errors.New("syntax tree is nested too deeply")
 
 type Options struct {
-	Local  []string
-	IsTest bool
+	Local          []string
+	IsTest         bool
+	ComponentScope bool
 }
 
 type nodeVisitor interface{ visit(node *ast.Node) }
@@ -74,6 +78,10 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 	}
 	if len(imports.out) > 0 {
 		file.ImportGroups = importGroupNames()
+	}
+	// A test module runs top to bottom as a script, so its bindings are body locals.
+	if !options.ComponentScope && !options.IsTest {
+		file.Declarations = declarations.Collect(root, text, names.locals)
 	}
 	return file, nil
 }

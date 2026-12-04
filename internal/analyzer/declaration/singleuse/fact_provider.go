@@ -8,17 +8,17 @@ import (
 
 const needs = syntax.CapDeclarations
 
-type dartProvider struct{}
+type factProvider struct{}
 
-var _ declarationSource = dartProvider{}
+var _ declarationSource = factProvider{}
 
-func (dartProvider) Declarations(ctx *pass.Context) []declaration {
+func (factProvider) Declarations(ctx *pass.Context) []declaration {
 	var out []declaration
 	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		for _, decl := range file.Declarations {
 			out = append(out, declaration{
 				Name:     decl.Name,
-				Kind:     dartDeclKind(decl.Kind),
+				Kind:     factDeclKind(decl.Kind),
 				Exported: !decl.Private,
 				TypeName: decl.Type,
 				Init:     initKind(decl.Init),
@@ -31,14 +31,14 @@ func (dartProvider) Declarations(ctx *pass.Context) []declaration {
 	return out
 }
 
-func dartDeclKind(kind string) declKind {
+func factDeclKind(kind string) declKind {
 	if kind == "const" {
 		return declConst
 	}
 	return declVar
 }
 
-func (dartProvider) SoleUser(ctx *pass.Context, decl declaration) (string, bool) {
+func (factProvider) SoleUser(ctx *pass.Context, decl declaration) (string, bool) {
 	file, ok := ctx.Syntax.Get(decl.File)
 	if !ok {
 		return "", false

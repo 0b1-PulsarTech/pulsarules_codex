@@ -35,6 +35,7 @@ func checkFile(
 	// The sequential and noise rules need the whole file before any name is judged.
 	checker := fileChecker{
 		index: newFileIndex(file),
+		route: isRouteComponent(fc.Path),
 		emit: func(line int, msg, suggestion string) {
 			findings = append(findings, reporter.At(fc.Path, line, msg, suggestion))
 		},
@@ -47,9 +48,12 @@ func checkFile(
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:        ID,
-		Rule:      "naming",
-		Needs:     needs,
-		Languages: []language.ID{language.Go, language.Dart},
+		ID:    ID,
+		Rule:  "naming",
+		Needs: needs,
+		Languages: []language.ID{
+			language.Go, language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Python,
+		},
 	}
 }

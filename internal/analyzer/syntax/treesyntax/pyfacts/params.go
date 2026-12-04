@@ -7,7 +7,7 @@ import (
 )
 
 type param struct {
-	name                                 string
+	name, typeName                       string
 	line                                 int
 	isBool, isAfterStar, isSplat, isRecv bool
 }
@@ -49,10 +49,12 @@ func (run *collector) describe(kind string, node *ts.Node) (param, bool) {
 	case kindTypedDef:
 		item.name = run.text(run.field(node, fieldName))
 		item.isBool = run.text(run.field(node, fieldType)) == "bool"
+		item.typeName = typeNameOf(run.text(run.field(node, fieldType)))
 	case kindTyped:
 		item.name = run.nameOf(node.NamedChild(0))
 		item.isSplat = run.isSplat(run.kindOf(node.NamedChild(0)))
 		item.isBool = run.text(run.field(node, fieldType)) == "bool"
+		item.typeName = typeNameOf(run.text(run.field(node, fieldType)))
 	case kindSplatList, kindSplatDict:
 		item.name = run.nameOf(node)
 		item.isSplat = true

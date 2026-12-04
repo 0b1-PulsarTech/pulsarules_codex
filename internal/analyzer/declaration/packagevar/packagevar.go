@@ -29,15 +29,15 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return append(analyzer.analyzeGo(ctx), analyzer.analyzeDart(ctx)...)
+	return append(analyzer.analyzeGo(ctx), analyzer.analyzeFacts(ctx)...)
 }
 
-func (analyzer *Analyzer) analyzeDart(ctx *pass.Context) []finding.Finding {
+func (analyzer *Analyzer) analyzeFacts(ctx *pass.Context) []finding.Finding {
 	return ctx.EachUnit(syntax.CapDeclarations,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 			var findings []finding.Finding
 			for _, decl := range file.Declarations {
-				if fc.Generated || !isDartState(decl) {
+				if fc.Generated || !isMutableState(decl) || isFrameworkExport(fc.Path, decl) {
 					continue
 				}
 				hit := analyzer.reporter.At(
@@ -51,11 +51,16 @@ func (analyzer *Analyzer) analyzeDart(ctx *pass.Context) []finding.Finding {
 		})
 }
 
-func isDartState(decl syntax.Declaration) bool {
+func isMutableState(decl syntax.Declaration) bool {
 	if decl.Kind == "final" {
 		return decl.Init == "call" || decl.Init == "composite"
 	}
 	return decl.Kind == "var"
+}
+
+func isFrameworkExport(file string, decl syntax.Declaration) bool {
+	// A SvelteKit route module exports values the framework reads by name, as go:embed pins a var.
+	return !decl.Private && strings.HasPrefix(path.Base(filepath.ToSlash(file)), "+")
 }
 
 func (analyzer *Analyzer) analyzeGo(ctx *pass.Context) []finding.Finding {
@@ -111,6 +116,9 @@ func dirOf(file string) string { return path.Dir(filepath.ToSlash(file)) }
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "code-smells", Needs: syntax.CapDeclarations,
-		Languages: []language.ID{language.Dart},
+		Languages: []language.ID{
+			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Python,
+		},
 	}
 }

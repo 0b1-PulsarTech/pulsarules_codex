@@ -12,6 +12,8 @@ import (
 )
 
 func summarizeSvelte(summary *syntax.File, options facts.Options, text string) {
+	// A Svelte script's top-level bindings are per-component state, not module state.
+	options.ComponentScope = true
 	scripts, err := sfc.Extract(text)
 	partial := errors.Is(err, sfc.ErrDroppedScript) || errors.Is(err, sfc.ErrUnclosed)
 	if err != nil && !partial {

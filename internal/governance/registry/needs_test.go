@@ -19,7 +19,8 @@ func TestSyntaxNeeds(t *testing.T) {
 }
 
 func wantNeeds() []syntaxreport.Need {
-	return append(wantNeedsToForbidden(), wantNeedsFromGit()...)
+	needs := append(wantNeedsToForbidden(), wantNeedsFromGit()...)
+	return append(needs, wantNeedsFromSecret()...)
 }
 
 func wantNeedsToForbidden() []syntaxreport.Need {
@@ -74,10 +75,7 @@ func wantNeedsFromGit() []syntaxreport.Need {
 	return []syntaxreport.Need{
 		{
 			ID: "git-init-without-branch", Caps: syntax.CapCalls,
-			Languages: []language.ID{
-				language.Go, language.Python, language.TypeScript, language.JavaScript,
-				language.Svelte, language.Dart,
-			},
+			Languages: allLangs(),
 		},
 		{ID: "grpc-unknown-code", Caps: syntax.CapRefs, Languages: exitLangs},
 		{ID: "history-narration", Caps: syntax.CapComments},
@@ -87,9 +85,12 @@ func wantNeedsFromGit() []syntaxreport.Need {
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
 		{ID: "named-returns", Caps: syntax.CapResults, Languages: dart},
 		{
-			ID:        "naming",
-			Caps:      syntax.CapNames | syntax.CapNameRoles | syntax.CapTypeDerived,
-			Languages: []language.ID{language.Go, language.Dart},
+			ID:   "naming",
+			Caps: syntax.CapNames | syntax.CapNameRoles | syntax.CapTypeDerived,
+			Languages: []language.ID{
+				language.Go, language.Dart, language.TypeScript, language.JavaScript,
+				language.Svelte, language.Python,
+			},
 		},
 		{ID: "nolint-reason", Caps: syntax.CapComments},
 		{ID: "observer-fanout-send", Caps: syntax.CapSends, Languages: golang},
@@ -97,19 +98,21 @@ func wantNeedsFromGit() []syntaxreport.Need {
 			ID: "observer-subscription", Caps: syntax.CapCalls | syntax.CapFunctions,
 			Languages: exitLangs,
 		},
-		{ID: "package-level-var", Caps: syntax.CapDeclarations, Languages: dart},
+		{ID: "package-level-var", Caps: syntax.CapDeclarations, Languages: declLangs()},
 		{ID: "pprof-labels", Caps: syntax.CapCalls, Languages: golang},
+	}
+}
+
+func wantNeedsFromSecret() []syntaxreport.Need {
+	return []syntaxreport.Need{
 		{
 			ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs,
-			Languages: []language.ID{
-				language.Go, language.Python, language.TypeScript, language.JavaScript,
-				language.Svelte, language.Dart,
-			},
+			Languages: allLangs(),
 		},
-		{ID: "shadowing", Caps: syntax.CapScopes, Languages: dart},
+		{ID: "shadowing", Caps: syntax.CapScopes, Languages: []language.ID{language.Dart}},
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
-		{ID: "single-use-declaration", Caps: syntax.CapDeclarations, Languages: dart},
+		{ID: "single-use-declaration", Caps: syntax.CapDeclarations, Languages: declLangs()},
 		{
 			ID: "test-comment", Caps: syntax.CapTestFuncs | syntax.CapComments,
 			Languages: []language.ID{
@@ -119,24 +122,37 @@ func wantNeedsFromGit() []syntaxreport.Need {
 		},
 		{
 			ID: "time-discipline", Caps: syntax.CapCalls | syntax.CapFields,
-			Languages: []language.ID{
-				language.Go, language.Python, language.TypeScript, language.JavaScript,
-				language.Svelte, language.Dart,
-			},
+			Languages: allLangs(),
 		},
 		{
 			ID: "too-many-results", Caps: syntax.CapResults,
-			Languages: []language.ID{
-				language.Go, language.Python, language.TypeScript, language.JavaScript,
-				language.Svelte, language.Dart,
-			},
+			Languages: allLangs(),
 		},
 		{ID: "top-of-file", Caps: syntax.CapComments},
-		{ID: "type-name-collision", Caps: syntax.CapNames, Languages: dart},
+		{
+			ID: "type-name-collision", Caps: syntax.CapNames,
+			Languages: []language.ID{
+				language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+				language.Python,
+			},
+		},
 		{
 			ID: "variadic-index", Caps: syntax.CapRest | syntax.CapClosures,
 			Languages: []language.ID{language.Go},
 		},
+	}
+}
+
+func allLangs() []language.ID {
+	return []language.ID{
+		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
+		language.Dart,
+	}
+}
+
+func declLangs() []language.ID {
+	return []language.ID{
+		language.Dart, language.TypeScript, language.JavaScript, language.Svelte, language.Python,
 	}
 }
 

@@ -9,10 +9,10 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-func collectDart(ctx *pass.Context, suffixes, allowed []string) map[string][]site {
+func collectFacts(ctx *pass.Context, suffixes, allowed []string) map[string][]site {
 	sites := map[string][]site{}
 	for file := range ctx.RepoUnits(syntax.CapNames) {
-		if file.Language != language.Dart || ctx.TestClassifier.IsTest(file.Path) ||
+		if file.Language == language.Go || ctx.TestClassifier.IsTest(file.Path) ||
 			(ctx.Sources != nil && isGenerated(ctx, file.Path)) {
 			continue
 		}
