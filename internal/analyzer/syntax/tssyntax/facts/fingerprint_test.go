@@ -107,3 +107,17 @@ func TestFingerprint_Methods(t *testing.T) {
 		t.Fatal("a class method has no fingerprint")
 	}
 }
+
+func TestFingerprint_OverloadDefaultDoesNotShiftOthers(t *testing.T) {
+	t.Parallel()
+
+	const text = "function f(cb = () => 1): void;\nfunction f(cb = () => 1) {\n  return cb();\n}\n" +
+		"function g(x: number): [number, string] {\n  return [x, \"\"];\n}\n"
+	got := fingerprintOf(t, "g", text)
+	if got.Fingerprint == "" || got.Statements != 1 {
+		t.Fatalf("g = fingerprint %q, statements %d", got.Fingerprint, got.Statements)
+	}
+	if len(got.Results) != 2 {
+		t.Fatalf("g results = %v", got.Results)
+	}
+}
