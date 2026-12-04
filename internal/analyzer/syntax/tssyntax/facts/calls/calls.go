@@ -10,7 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/tsparse"
 )
 
-const Caps = syntax.CapCalls | syntax.CapRefs
+const Caps = syntax.CapCalls | syntax.CapRefs | syntax.CapFields
 
 type Facts struct {
 	Calls   []syntax.Call
@@ -48,6 +48,7 @@ func (run *scan) walk(node *ast.Node) {
 	}
 	run.producedRefs(node)
 	run.escapes(node)
+	run.field(node)
 	node.ForEachChild(run.each)
 }
 

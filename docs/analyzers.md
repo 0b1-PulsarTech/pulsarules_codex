@@ -316,7 +316,11 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 ## Concurrency and security
 
 - `time-discipline`: a `time.Sleep` outside a `testing/synctest` bubble, and a `func() time.Time`
-  struct field used as a clock seam.
+  struct field used as a clock seam. Python judges `time.sleep`, `asyncio.sleep` (`asyncio.sleep(0)`
+  yields and is exempt) and a `Callable[[], datetime]` class attribute. TypeScript, JavaScript and
+  Svelte judge a bare `sleep` call in every file, `setTimeout` in a test file only (it schedules
+  rather than blocks in production code), a file that calls `useFakeTimers`, exempt, and a
+  `() => Date` property or parameter property.
 - `context-discipline`: a ticker-paced loop with no `<-ctx.Done()` arm and no
   `//pulsarules:process-lifetime <reason>` marker, and a goroutine that only waits on
   `<-ctx.Done()` (use `context.AfterFunc`).

@@ -1,6 +1,7 @@
 package clock
 
 import (
+	"math"
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -29,25 +30,28 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		if !ok {
 			return nil
 		}
-		findings := analyzer.sleeps(fc.Path, file, words)
+		findings := analyzer.sleeps(fc, file, words)
 		return append(findings, analyzer.seams(fc.Path, file, words)...)
 	})
 }
 
-func (analyzer *Analyzer) sleeps(path string, file *syntax.File, words words) []finding.Finding {
+func (analyzer *Analyzer) sleeps(
+	change pass.FileChange, file *syntax.File, words words,
+) []finding.Finding {
 	var findings []finding.Finding
 	bubbles := bubbleSpans(file, words)
 	for _, call := range file.Calls {
 		// A sleep in a synctest bubble advances the fake clock, so flagging it
 		// would ask the author to replace correct code.
 		idx := slices.IndexFunc(words.sleeps, func(sleep callee) bool {
-			return sleep.site == calleeSite{call.Package, words.receiverOf(call), call.Name}
+			return sleep.site == calleeSite{call.Package, words.receiverOf(call), call.Name} &&
+				(change.IsTest || !sleep.testOnly)
 		})
 		if idx < 0 || insideBubble(bubbles, call.Line) || words.isYield(call) {
 			continue
 		}
 		findings = append(findings, analyzer.reporter.At(
-			path,
+			change.Path,
 			call.Line,
 			words.sleeps[idx].label+"; "+words.sleepAdvice,
 			words.sleepHint,
@@ -59,7 +63,7 @@ func (analyzer *Analyzer) sleeps(path string, file *syntax.File, words words) []
 func (analyzer *Analyzer) seams(path string, file *syntax.File, words words) []finding.Finding {
 	var findings []finding.Finding
 	for _, field := range file.Fields {
-		if field.Type != words.clockField {
+		if !slices.Contains(words.clockFields, field.Type) {
 			continue
 		}
 		findings = append(findings, analyzer.reporter.At(
@@ -78,6 +82,10 @@ func bubbleSpans(file *syntax.File, words words) []syntax.Span {
 		if call.Package == words.bubble.pkg && slices.Contains(words.bubble.names, call.Name) {
 			bubbles = append(bubbles, syntax.Span{Line: call.Line, EndLine: call.EndLine})
 		}
+		// Fake timers are installed for the whole file, not for a lexical span.
+		if slices.Contains(words.fakeTimers, call.Name) {
+			return []syntax.Span{{Line: 0, EndLine: math.MaxInt}}
+		}
 	}
 	return bubbles
 }
@@ -90,9 +98,12 @@ func insideBubble(bubbles []syntax.Span, line int) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:        ID,
-		Rule:      "concurrency",
-		Needs:     needs,
-		Languages: []language.ID{language.Go, language.Dart},
+		ID:    ID,
+		Rule:  "concurrency",
+		Needs: needs,
+		Languages: []language.ID{
+			language.Go, language.Python, language.TypeScript, language.JavaScript,
+			language.Svelte, language.Dart,
+		},
 	}
 }
