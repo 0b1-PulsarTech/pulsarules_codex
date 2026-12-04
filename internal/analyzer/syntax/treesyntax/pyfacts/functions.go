@@ -29,7 +29,7 @@ func (run *collector) record(kind string, node *ts.Node) {
 	body := run.field(node, fieldBody)
 	first, last := run.line(node), run.line(node)
 	if body != nil {
-		first, last = run.line(body), run.endLine(body)
+		first, last = run.headerEnd(kind, body), run.endLine(body)
 	}
 	fn := syntax.Function{
 		Name: who.name, Kind: who.kind, Line: run.line(node), BodyStart: first, BodyEnd: last,
@@ -45,6 +45,21 @@ func (run *collector) record(kind string, node *ts.Node) {
 	if kind == kindFunction && body != nil {
 		run.addBlocks(body)
 	}
+}
+
+func (run *collector) headerEnd(kind string, body *ts.Node) int {
+	if kind == kindLambda {
+		return run.line(body)
+	}
+	const kindComment = "comment"
+	before := body.PrevSibling()
+	for before != nil && run.kindOf(before) == kindComment {
+		before = before.PrevSibling()
+	}
+	if before == nil {
+		return run.line(body)
+	}
+	return run.endLine(before)
 }
 
 func (run *collector) identify(kind string, node *ts.Node) identity {

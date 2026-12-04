@@ -4,7 +4,29 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
+
+func TestDialectOf(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		lang language.ID
+		want lexer.Dialect
+	}{
+		{language.Go, lexer.DialectGo},
+		{language.Python, lexer.DialectPython},
+		{language.TypeScript, lexer.DialectTS},
+		{language.JavaScript, lexer.DialectTS},
+		{language.Dart, lexer.DialectTS},
+	}
+	for _, testCase := range testCases {
+		if got := DialectOf(testCase.lang); got != testCase.want {
+			t.Errorf("DialectOf(%s) = %s, want %s", testCase.lang, got, testCase.want)
+		}
+	}
+}
 
 func TestGroups(t *testing.T) {
 	t.Parallel()
@@ -111,10 +133,10 @@ func TestGroup_Classify(t *testing.T) {
 			t.Parallel()
 
 			got := classes{
-				directive:      testCase.group.IsDirective(),
+				directive:      testCase.group.IsDirective(lexer.DialectGo),
 				simplification: testCase.group.IsSimplification(),
 				output:         testCase.group.IsOutput(),
-				prose:          testCase.group.ProseLines(),
+				prose:          testCase.group.ProseLines(lexer.DialectGo),
 			}
 			if got != testCase.want {
 				t.Fatalf("classes = %+v, want %+v", got, testCase.want)

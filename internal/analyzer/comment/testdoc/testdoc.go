@@ -8,6 +8,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/lexcomments"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
 const (
@@ -17,6 +18,14 @@ const (
 
 type Analyzer struct {
 	reporter finding.Reporter
+}
+
+type fileCheck struct {
+	fc       pass.FileChange
+	groups   []lexcomments.Group
+	dialect  lexer.Dialect
+	reporter finding.Reporter
+	reported map[int]bool
 }
 
 func NewAnalyzer() *Analyzer {
@@ -35,43 +44,56 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 func checkFile(
 	fc pass.FileChange, file *syntax.File, reporter finding.Reporter,
 ) []finding.Finding {
-	groups := lexcomments.Groups(file.Comments)
+	check := fileCheck{
+		fc:       fc,
+		groups:   lexcomments.Groups(file.Comments),
+		dialect:  lexcomments.DialectOf(file.Language),
+		reporter: reporter,
+		reported: map[int]bool{},
+	}
 	var findings []finding.Finding
 	for _, fn := range file.Functions {
 		if !fn.Test {
 			continue
 		}
-		if doc, ok := lexcomments.DocOf(groups, fn); ok && !doc.IsDirective() {
-			findings = append(findings, reporter.At(
-				fc.Path,
-				doc[0].Line,
-				fmt.Sprintf(
-					"%s carries a doc comment; test functions and helpers carry no comments",
-					fn.Name,
-				),
-				doc.Hint("delete it; the name carries what it does"),
-			))
-		}
-		findings = append(findings, bodyFindings(fc, fn, groups, reporter)...)
+		findings = append(findings, check.docFindings(fn)...)
+		findings = append(findings, check.bodyFindings(fn)...)
 	}
 	return findings
 }
 
-func bodyFindings(
-	fc pass.FileChange, fn syntax.Function, groups []lexcomments.Group, reporter finding.Reporter,
-) []finding.Finding {
+func (check fileCheck) docFindings(fn syntax.Function) []finding.Finding {
+	doc, ok := lexcomments.DocOf(check.groups, fn)
+	if !ok || doc.IsDirective(check.dialect) || check.reported[doc[0].Line] {
+		return nil
+	}
+	check.reported[doc[0].Line] = true
+	return []finding.Finding{check.reporter.At(
+		check.fc.Path,
+		doc[0].Line,
+		fmt.Sprintf(
+			"%s carries a doc comment; test functions and helpers carry no comments", fn.Name,
+		),
+		doc.Hint(check.dialect, "delete it; the name carries what it does"),
+	)}
+}
+
+func (check fileCheck) bodyFindings(fn syntax.Function) []finding.Finding {
 	var findings []finding.Finding
-	for _, body := range groups {
-		if !body.Inside(fn) || fn.Example && body.IsOutput() || body.IsDirective() {
+	for _, body := range check.groups {
+		if !body.Inside(fn) || fn.Example && body.IsOutput() || body.IsDirective(check.dialect) ||
+			check.reported[body[0].Line] {
 			continue
 		}
-		findings = append(findings, reporter.At(
-			fc.Path,
+		// A test callback nested in a suite callback holds the same comment twice.
+		check.reported[body[0].Line] = true
+		findings = append(findings, check.reporter.At(
+			check.fc.Path,
 			body[0].Line,
 			fmt.Sprintf(
 				"comment inside %s; test functions and helpers carry no comments", fn.Name,
 			),
-			body.Hint("delete it; the name carries what it does"),
+			body.Hint(check.dialect, "delete it; the name carries what it does"),
 		))
 	}
 	return findings
@@ -79,9 +101,11 @@ func bodyFindings(
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:        ID,
-		Rule:      "comments",
-		Needs:     needs,
-		Languages: []language.ID{language.Go},
+		ID:    ID,
+		Rule:  "comments",
+		Needs: needs,
+		Languages: []language.ID{
+			language.Go, language.Python, language.TypeScript, language.JavaScript, language.Dart,
+		},
 	}
 }

@@ -51,7 +51,7 @@ Applies to: every source file the project governs (`.go`, `.dart`, `.ts`, `.svel
 8. Directive and machine comments stay (Go: `//nolint`, `//go:build`, `//go:embed`, `//go:generate`,
    `// goverter:`; Dart: `// ignore_for_file:`, `// ignore:`; any language: generated-code markers).
 9. No comments inside test functions or helpers except directive-only groups and an Example's
-    `// Output:` (Go: `test-comment`).
+    `// Output:` (Go, Python, TS/JS and Dart: `test-comment`).
 {{end}}
 
 {{define "forbidden"}}

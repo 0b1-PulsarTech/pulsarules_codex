@@ -55,7 +55,7 @@ func TestCollect_Functions(t *testing.T) {
 			name:  "parameter kinds",
 			lines: []string{"def f(a, b=1, *args, c, d: int = 3, **kw):", "    pass"},
 			want: []shape{{
-				Name: "f", Kind: syntax.FuncFunction, Line: 1, BodyStart: 2, BodyEnd: 2,
+				Name: "f", Kind: syntax.FuncFunction, Line: 1, BodyStart: 1, BodyEnd: 2,
 				Params: 6, NamedParams: 2,
 			}},
 		},
@@ -63,7 +63,7 @@ func TestCollect_Functions(t *testing.T) {
 			name:  "bare star and slash",
 			lines: []string{"def f(a, /, b, *, c):", "    pass"},
 			want: []shape{{
-				Name: "f", Kind: syntax.FuncFunction, Line: 1, BodyStart: 2, BodyEnd: 2,
+				Name: "f", Kind: syntax.FuncFunction, Line: 1, BodyStart: 1, BodyEnd: 2,
 				Params: 3, NamedParams: 1,
 			}},
 		},
@@ -71,7 +71,7 @@ func TestCollect_Functions(t *testing.T) {
 			name:  "method skips self",
 			lines: []string{"class K:", "    def m(self, x):", "        return x"},
 			want: []shape{{
-				Name: "m", Kind: syntax.FuncMethod, Line: 2, BodyStart: 3, BodyEnd: 3, Params: 1,
+				Name: "m", Kind: syntax.FuncMethod, Line: 2, BodyStart: 2, BodyEnd: 3, Params: 1,
 			}},
 		},
 		{
@@ -85,18 +85,18 @@ func TestCollect_Functions(t *testing.T) {
 					Name:      "__init__",
 					Kind:      syntax.FuncConstructor,
 					Line:      2,
-					BodyStart: 3,
+					BodyStart: 2,
 					BodyEnd:   3,
 					Params:    1,
 				},
-				{Name: "size", Kind: syntax.FuncAccessor, Line: 5, BodyStart: 6, BodyEnd: 6},
+				{Name: "size", Kind: syntax.FuncAccessor, Line: 5, BodyStart: 5, BodyEnd: 6},
 			},
 		},
 		{
 			name:  "decorated async keeps the def line",
 			lines: []string{"@deco", "async def go(x):", "    await x"},
 			want: []shape{{
-				Name: "go", Kind: syntax.FuncFunction, Line: 2, BodyStart: 3, BodyEnd: 3, Params: 1,
+				Name: "go", Kind: syntax.FuncFunction, Line: 2, BodyStart: 2, BodyEnd: 3, Params: 1,
 			}},
 		},
 		{
@@ -120,7 +120,7 @@ func TestCollect_FunctionUnits(t *testing.T) {
 				"def outer():", "    keep = lambda q: q", "    return sorted(x, key=lambda v: v)",
 			},
 			want: []shape{
-				{Name: "outer", Kind: syntax.FuncFunction, Line: 1, BodyStart: 2, BodyEnd: 3},
+				{Name: "outer", Kind: syntax.FuncFunction, Line: 1, BodyStart: 1, BodyEnd: 3},
 				{
 					Name:      "keep",
 					Kind:      syntax.FuncClosure,
@@ -139,12 +139,12 @@ func TestCollect_FunctionUnits(t *testing.T) {
 			name:  "nested def is its own unit",
 			lines: []string{"def outer():", "    def inner(a, b):", "        pass"},
 			want: []shape{
-				{Name: "outer", Kind: syntax.FuncFunction, Line: 1, BodyStart: 2, BodyEnd: 3},
+				{Name: "outer", Kind: syntax.FuncFunction, Line: 1, BodyStart: 1, BodyEnd: 3},
 				{
 					Name:      "inner",
 					Kind:      syntax.FuncFunction,
 					Line:      2,
-					BodyStart: 3,
+					BodyStart: 2,
 					BodyEnd:   3,
 					Params:    2,
 				},
