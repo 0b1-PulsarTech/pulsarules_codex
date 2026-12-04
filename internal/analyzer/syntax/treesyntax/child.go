@@ -8,6 +8,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/sandbox"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/docs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -33,5 +34,8 @@ func handleRequest(request sandbox.Request) (result *syntax.File) {
 	defer tree.Release()
 	facts := pyfacts.Collect(tree.RootNode(), python.Language(), request.Source.Content)
 	facts.Path, facts.Front, facts.Caps = summary.Path, frontName, pyfacts.Caps
+	if request.Source.IsTest {
+		facts.DocSites = docs.ExemptFunctions(facts.DocSites)
+	}
 	return &facts
 }
