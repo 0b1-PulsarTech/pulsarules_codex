@@ -67,6 +67,7 @@ tables list it.
 | `time-discipline` | commit | `concurrency` | warning |
 | `context-discipline` | commit | `concurrency` | warning |
 | `observer-subscription` | commit | `eventing` | warning |
+| `observer-fanout-send` | commit | `eventing` | warning |
 | `pprof-labels` | commit | `security` | error |
 | `secret-log` | commit | `security` | warning |
 | `git-init-without-branch` | commit | `build` | warning |
@@ -321,6 +322,11 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   like `:=`. Known limits, judged by name within the function: a handle shadowed in an inner scope
   or reassigned is not told apart from the original, and `_ = sub` or `use(sub)` counts as a
   handover.
+- `observer-fanout-send`: Go only, `_test.go` files skipped. A bare `ch <- evt` inside a `range`
+  loop whose channel comes from the loop (`ch`, `sub.events`, or `subs[id]` for the ranged
+  `subs`). Not flagged: a send in any `select` (a `default` case drops, another arm cancels), a send
+  in a closure or goroutine, and a send to a channel the loop does not iterate. A buffered channel
+  still blocks once full and the buffer size is not visible, so only a select clears the send.
 - `pprof-labels`: a `pprof.Labels` key that names personal data or a secret (`user`, `email`,
   `token`, `password`, ...), since label values reach panic tracebacks.
 - `git-init-without-branch`: Go only, `_test.go` files only. A call that names `git` (a helper such

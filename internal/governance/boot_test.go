@@ -162,6 +162,7 @@ func styleIDs() []string {
 		"time-discipline",
 		"context-discipline",
 		"observer-subscription",
+		"observer-fanout-send",
 		"pprof-labels",
 		"secret-log",
 		"git-init-without-branch",
