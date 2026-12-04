@@ -8,7 +8,9 @@ import (
 func TestFormats(t *testing.T) {
 	t.Parallel()
 
-	if got := Formats(); !slices.Equal(got, []string{"dart-analyze-json"}) {
+	if got := Formats(); !slices.Equal(
+		got, []string{"dart-analyze-json", "ruff-check-json", "tsc-text"},
+	) {
 		t.Fatalf("Formats() = %v", got)
 	}
 	for name, kind := range formats() {

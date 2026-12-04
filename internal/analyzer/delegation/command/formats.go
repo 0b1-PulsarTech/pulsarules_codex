@@ -29,6 +29,11 @@ func formats() map[string]format {
 		dartExitWarnings
 		dartExitErrors
 	)
+	const (
+		ruffExitViolations = 1
+		tscExitSkipped     = 1
+		tscExitEmitted     = 2
+	)
 	return map[string]format{
 		"dart-analyze-json": {
 			decode:         decodeDartAnalyze,
@@ -36,8 +41,24 @@ func formats() map[string]format {
 			precheck:       dartPrecheck,
 			codegen:        dartCodegen,
 		},
+		"ruff-check-json": {
+			decode:         decodeRuffJSON,
+			reportingExits: []int{ruffExitViolations},
+			precheck:       noPrecheck,
+			codegen:        noCodegen,
+		},
+		"tsc-text": {
+			decode:         decodeTSCText,
+			reportingExits: []int{tscExitSkipped, tscExitEmitted},
+			precheck:       noPrecheck,
+			codegen:        noCodegen,
+		},
 	}
 }
+
+func noPrecheck(string, string, listing) string { return "" }
+
+func noCodegen(found []diagnostic, _ scope) ([]diagnostic, string) { return found, "" }
 
 func Formats() []string {
 	return slices.Sorted(maps.Keys(formats()))
