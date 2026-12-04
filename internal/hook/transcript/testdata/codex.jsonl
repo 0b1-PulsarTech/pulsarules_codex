@@ -1,0 +1,8 @@
+{"type":"session_meta","payload":{"type":"session_meta","id":"s1"}}
+{"type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"fix the acme exporter"}]}}
+{"type":"event_msg","payload":{"type":"user_message","message":"fix the acme exporter"}}
+{"type":"response_item","payload":{"type":"reasoning","encrypted_content":"AAAA","summary":[]}}
+{"type":"response_item","payload":{"type":"reasoning","encrypted_content":"BBBB","summary":[{"type":"summary_text","text":"checking the exporter tests"}]}}
+{"type":"response_item","payload":{"type":"function_call","name":"read_file","arguments":"{\"path\":\"/work/acme/export.py\"}"}}
+{"type":"response_item","payload":{"type":"custom_tool_call","name":"apply_patch","input":"*** Begin Patch\n*** Update File: /work/acme/export.py\n*** Add File: /work/acme/web/app.svelte\n*** End Patch"}}
+{"type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"done with the exporter"}]}}
