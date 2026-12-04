@@ -3,16 +3,21 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
 import 'lines.dart';
+import 'name_roles.dart';
 
-class NameCollector extends RecursiveAstVisitor<void> {
+class NameCollector extends RecursiveAstVisitor<void> with LocalDepth {
   NameCollector(this.lines);
 
   final Lines lines;
   final names = <Map<String, Object>>[];
   final _types = <bool>[];
-  int _local = 0;
 
-  void _add(Token? token, String kind, {bool member = false}) {
+  void _add(
+    Token? token,
+    String kind, {
+    bool member = false,
+    List<String?> derived = const [],
+  }) {
     if (token == null || isBlankName(token.lexeme)) return;
     names.add({
       'name': token.lexeme,
@@ -20,12 +25,14 @@ class NameCollector extends RecursiveAstVisitor<void> {
       'line': lines.of(token),
       'exported': member && _atTypeLevel && !isPrivate(token.lexeme),
       'exempt': false,
+      ...roleFacts(kind, token.lexeme, derived),
     });
   }
 
-  bool get _atTypeLevel => _local == 0 && (_types.isEmpty || _types.last);
+  bool get _atTypeLevel => local == 0 && (_types.isEmpty || _types.last);
 
-  void _member(Token? token, String kind) => _add(token, kind, member: true);
+  void _member(Token? token, String kind, [List<String?> derived = const []]) =>
+      _add(token, kind, member: true, derived: derived);
 
   void _type(Token? name, void Function() visitChildren) {
     _member(name, 'type');
@@ -97,21 +104,22 @@ class NameCollector extends RecursiveAstVisitor<void> {
     final list = node.parent as VariableDeclarationList;
     final owner = list.parent;
     final constant = list.isConst ? 'constant' : 'variable';
+    final derived = declaredTypes(node);
     if (owner is FieldDeclaration) {
-      _member(node.name, list.isConst ? 'constant' : 'field');
+      _member(node.name, list.isConst ? 'constant' : 'field', derived);
     } else if (owner is TopLevelVariableDeclaration) {
-      _member(node.name, constant);
+      _member(node.name, constant, derived);
     } else if (owner is ForPartsWithDeclarations) {
-      _add(node.name, 'loop variable');
+      _add(node.name, 'loop variable', derived: derived);
     } else {
-      _add(node.name, constant);
+      _add(node.name, constant, derived: derived);
     }
     super.visitVariableDeclaration(node);
   }
 
   @override
   void visitDeclaredIdentifier(DeclaredIdentifier node) {
-    _add(node.name, 'loop variable');
+    _add(node.name, 'loop variable', derived: [typeNameOf(node.type)]);
     super.visitDeclaredIdentifier(node);
   }
 
@@ -128,7 +136,7 @@ class NameCollector extends RecursiveAstVisitor<void> {
           parameter is SuperFormalParameter) {
         continue;
       }
-      _add(parameter.name, 'parameter');
+      _add(parameter.name, 'parameter', derived: parameterTypes(parameter));
     }
     super.visitFormalParameterList(node);
   }
@@ -158,19 +166,5 @@ class NameCollector extends RecursiveAstVisitor<void> {
   void visitTypeParameter(TypeParameter node) {
     _add(node.name, 'type parameter');
     super.visitTypeParameter(node);
-  }
-
-  @override
-  void visitBlockFunctionBody(BlockFunctionBody node) {
-    _local++;
-    super.visitBlockFunctionBody(node);
-    _local--;
-  }
-
-  @override
-  void visitExpressionFunctionBody(ExpressionFunctionBody node) {
-    _local++;
-    super.visitExpressionFunctionBody(node);
-    _local--;
   }
 }

@@ -54,7 +54,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `top-level-dirs` | NEUTRAL (path based) |
 | `commit-lint`, `commit-move-purity`, `commit-size`, `commit-order`, `branch-name`, `commit-author`, `root-commit`, `history-leak`, `generated-in-git`, `agent-tooling-files`, `foreign-source`, `tool-reference` | NEUTRAL (not per language; move purity has a Dart directive path) |
 | `body-header-comment` | NEUTRAL (RUN, a Dart fixture with a two-line header in a function and a closure) |
-| `naming` | GAP |
+| `naming` | NEUTRAL (RUN, Dart `names` carry the sibling, judged and type-derived roles) |
 | `named-returns` | GAP |
 | `shadowing` | GAP (needs a scope fact; Go reads `:=` and block scopes) |
 | `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
@@ -76,7 +76,6 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 Each needs a Dart fact in the helper (`internal/analyzer/syntax/dartsyntax`) and a neutral analyzer
 change, never a Dart twin.
 
-- `naming`: run the numbered-name, Hungarian and noise-word checks over Dart `CapNames`.
 - `named-returns`: flag a Dart record type with two or more positional fields of one type.
 - `shadowing`: a Dart scope fact for a local that hides an outer name.
 - `package-level-var`: flag a non-`final`, non-`const` top-level Dart variable.

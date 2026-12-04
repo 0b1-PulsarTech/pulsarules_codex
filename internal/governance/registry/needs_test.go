@@ -12,13 +12,23 @@ import (
 func TestSyntaxNeeds(t *testing.T) {
 	t.Parallel()
 
+	got := syntaxNeeds(specs())
+	if want := wantNeeds(); !slices.EqualFunc(got, want, sameNeed) {
+		t.Fatalf("syntaxNeeds() = %+v, want %+v", got, want)
+	}
+}
+
+func wantNeeds() []syntaxreport.Need {
+	return append(wantNeedsToForbidden(), wantNeedsFromGit()...)
+}
+
+func wantNeedsToForbidden() []syntaxreport.Need {
 	dart := []language.ID{language.Dart}
-	golang := []language.ID{language.Go}
 	exitLangs := []language.ID{
 		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
 		language.Dart,
 	}
-	want := []syntaxreport.Need{
+	return []syntaxreport.Need{
 		{ID: "arch-boundary", Caps: syntax.CapImports, Languages: dart},
 		{ID: "big-comment", Caps: syntax.CapComments},
 		{
@@ -42,6 +52,17 @@ func TestSyntaxNeeds(t *testing.T) {
 		{ID: "field-chain-compare", Caps: syntax.CapComparisons, Languages: dart},
 		{ID: "forbidden-import", Caps: syntax.CapImports},
 		{ID: "forbidden-token", Caps: syntax.CapNames},
+	}
+}
+
+func wantNeedsFromGit() []syntaxreport.Need {
+	dart := []language.ID{language.Dart}
+	golang := []language.ID{language.Go}
+	exitLangs := []language.ID{
+		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
+		language.Dart,
+	}
+	return []syntaxreport.Need{
 		{ID: "git-init-without-branch", Caps: syntax.CapCalls, Languages: golang},
 		{ID: "grpc-unknown-code", Caps: syntax.CapRefs, Languages: exitLangs},
 		{ID: "history-narration", Caps: syntax.CapComments},
@@ -52,7 +73,7 @@ func TestSyntaxNeeds(t *testing.T) {
 		{
 			ID:        "naming",
 			Caps:      syntax.CapNames | syntax.CapNameRoles | syntax.CapTypeDerived,
-			Languages: []language.ID{language.Go},
+			Languages: []language.ID{language.Go, language.Dart},
 		},
 		{ID: "nolint-reason", Caps: syntax.CapComments},
 		{ID: "observer-fanout-send", Caps: syntax.CapSends, Languages: golang},
@@ -84,10 +105,6 @@ func TestSyntaxNeeds(t *testing.T) {
 			ID: "variadic-index", Caps: syntax.CapRest | syntax.CapClosures,
 			Languages: []language.ID{language.Go},
 		},
-	}
-	got := syntaxNeeds(specs())
-	if !slices.EqualFunc(got, want, sameNeed) {
-		t.Fatalf("syntaxNeeds() = %+v, want %+v", got, want)
 	}
 }
 
