@@ -27,7 +27,7 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		"",
 		"revision `RANGE` the history scope and commit-size judge; with --scope history it also "+
 			"limits file findings to the files A..B changed, even with --all-files "+
-			"(default: staged change)",
+			"(files are read from the worktree, not from B) (default: staged change)",
 	)
 	fs.StringVar(
 		&cmd.golangciConfig,
