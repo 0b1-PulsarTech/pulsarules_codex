@@ -71,6 +71,10 @@ type File struct {
 	NullResults      []NullResult
 	Classes          []Class
 	Exports          []Import
+	Signatures       []Signature
+	Calls            []Call
+	Refs             []Ref
+	Fields           []Field
 	WithoutLogic     bool
 }
 
@@ -82,6 +86,12 @@ type Function struct {
 	Flags                    []Param
 	Complexity               int
 	TestContainer, Nested    bool
+	Results                  []Result
+	Rest                     Rest
+	FirstStatement           int
+	Test, Example            bool
+	Fingerprint              string
+	Statements               int
 }
 
 type Block struct{ Line, Depth int }
@@ -110,6 +120,7 @@ type Name struct {
 	Kind             NameKind
 	Line             int
 	Exported, Exempt bool
+	TypeDerived      bool
 }
 
 type DocSite struct {

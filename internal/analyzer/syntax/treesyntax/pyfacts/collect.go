@@ -4,11 +4,15 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/calls"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/fingerprint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/signatures"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
-	syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames
+	syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
+	calls.Caps | signatures.Caps | fingerprint.Caps
 
 type collector struct {
 	lang   *ts.Language
@@ -21,7 +25,15 @@ func Collect(root *ts.Node, lang *ts.Language, source []byte) syntax.File {
 	run := &collector{lang: lang, source: source}
 	run.out.Language = language.Python
 	run.visit(root)
+	run.attachFamilies(root)
 	return run.out
+}
+
+func (run *collector) attachFamilies(root *ts.Node) {
+	fingerprint.Annotate(root, run.lang, run.source, run.out.Functions)
+	called := calls.Collect(root, run.lang, run.source)
+	run.out.Calls, run.out.Refs, run.out.Fields = called.Calls, called.Refs, called.Fields
+	run.out.Signatures = signatures.Collect(root, run.lang, run.source, run.out.Functions)
 }
 
 func (run *collector) visit(node *ts.Node) {

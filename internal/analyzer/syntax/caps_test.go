@@ -73,11 +73,13 @@ func TestCaps_Names(t *testing.T) {
 			name: "every capability is named",
 			caps: CapFunctions | CapParams | CapParamFlags | CapBlocks | CapElseAfterExit |
 				CapElseBodyExit | CapNumbers | CapNames | CapDocs | CapImports | CapThrows |
-				CapComments | CapTypes,
+				CapComments | CapTypes | CapResults | CapRest | CapCalls | CapRefs | CapFields |
+				CapFingerprint | CapTestFuncs | CapTypeDerived | CapFirstStatement,
 			want: []string{
 				"functions", "params", "param-flags", "blocks", "else-after-exit",
 				"else-body-exit", "numbers", "names", "docs", "imports", "throws", "comments",
-				"types",
+				"types", "results", "rest", "calls", "refs", "fields", "fingerprint",
+				"test-funcs", "type-derived", "first-statement",
 			},
 		},
 	}
