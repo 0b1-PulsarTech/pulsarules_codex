@@ -63,7 +63,8 @@ func TestDeclarationKinds(t *testing.T) {
 				"\tswitch bound := val.(type) {\n\t}\n\tfor idx = range rows {\n\t}\nstop:\n}\n",
 			want: []syntax.NameKind{
 				syntax.NamePackage, syntax.NameFunction, syntax.NameParameter,
-				syntax.NameParameter, syntax.NameVariable, syntax.NameLoopVariable,
+				syntax.NameParameter, syntax.NameVariable, syntax.NameVariable,
+				syntax.NameLoopVariable,
 				syntax.NameLoopVariable, syntax.NameLoopVariable, syntax.NameSwitchBinding,
 				syntax.NameLabel,
 			},

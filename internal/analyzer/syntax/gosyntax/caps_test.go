@@ -12,7 +12,8 @@ func TestSummarizeFile_Caps(t *testing.T) {
 	const want = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
 		syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames | syntax.CapDocs |
 		syntax.CapImports | syntax.CapCalls | syntax.CapRefs | syntax.CapFields |
-		syntax.CapResults | syntax.CapTestFuncs
+		syntax.CapResults | syntax.CapTestFuncs | syntax.CapClosures |
+		syntax.CapFirstStatement | syntax.CapNameRoles | syntax.CapTypeDerived
 	testCases := []struct {
 		name string
 		body string
@@ -32,5 +33,19 @@ func TestSummarizeFile_Caps(t *testing.T) {
 				t.Fatalf("Front = %q, want go/ast", got.Front)
 			}
 		})
+	}
+}
+
+func TestSummarizeFile_Closures(t *testing.T) {
+	t.Parallel()
+
+	got := summarizeSource(
+		t,
+		"package x\n\nfunc run() {\n\tfn := func() {}\n\tfn()\n}\n",
+		plainSource(),
+		"example.com/app",
+	)
+	if len(got.Closures) != 1 || got.Closures[0].Line != 4 || len(got.Functions) != 1 {
+		t.Fatalf("Closures = %+v, Functions = %d", got.Closures, len(got.Functions))
 	}
 }

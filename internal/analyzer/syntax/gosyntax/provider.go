@@ -66,7 +66,8 @@ func summarizeFile(
 ) *syntax.File {
 	const caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
 		syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames | syntax.CapDocs |
-		syntax.CapImports | calls.Caps | signatures.Caps | fingerprint.Caps
+		syntax.CapImports | calls.Caps | signatures.Caps | fingerprint.Caps |
+		names.Caps
 	funcs := functions(fset, file)
 	fingerprint.Annotate(fset, file, funcs)
 	called := calls.Collect(fset, file)
@@ -77,6 +78,7 @@ func summarizeFile(
 		WithoutLogic: len(funcs) == 0,
 		Functions:    funcs,
 		Signatures:   signatures.Collect(fset, file, funcs),
+		Closures:     signatures.Closures(fset, file),
 		Calls:        called.Calls,
 		Refs:         called.Refs,
 		Fields:       called.Fields,

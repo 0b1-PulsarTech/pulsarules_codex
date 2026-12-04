@@ -14,6 +14,7 @@ type collector struct {
 	seen     map[token.Pos]bool
 	names    []syntax.Name
 	testPkgs map[string]bool
+	judged   map[*ast.FuncType]bool
 }
 
 func Collect(fset *token.FileSet, file *ast.File) []syntax.Name {
@@ -21,6 +22,7 @@ func Collect(fset *token.FileSet, file *ast.File) []syntax.Name {
 		fset:     fset,
 		seen:     map[token.Pos]bool{},
 		testPkgs: testingNames(file),
+		judged:   map[*ast.FuncType]bool{},
 	}
 	scan.add(file.Name, syntax.NamePackage)
 	ast.Inspect(file, scan.visit)
@@ -55,14 +57,14 @@ func canBeExported(kind syntax.NameKind) bool {
 	return false
 }
 
-func (scan *collector) addFields(list *ast.FieldList, kind syntax.NameKind) {
+func (scan *collector) addFields(list *ast.FieldList, kind syntax.NameKind, level role) {
 	if list == nil {
 		return
 	}
 	for _, field := range list.List {
 		exempt := kind == syntax.NameParameter && isTestingType(field.Type, scan.testPkgs)
 		for _, ident := range field.Names {
-			if name := scan.add(ident, kind); name != nil {
+			if name := scan.addRole(ident, kind, level, typeName(field.Type)); name != nil {
 				name.Exempt = exempt
 			}
 		}

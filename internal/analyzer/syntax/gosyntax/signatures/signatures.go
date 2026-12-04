@@ -9,7 +9,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
-const Caps = syntax.CapResults | syntax.CapTestFuncs
+const Caps = syntax.CapResults | syntax.CapTestFuncs | syntax.CapClosures |
+	syntax.CapFirstStatement
 
 func Collect(fset *token.FileSet, file *ast.File, funcs []syntax.Function) []syntax.Signature {
 	var found []syntax.Signature
@@ -22,11 +23,11 @@ func Collect(fset *token.FileSet, file *ast.File, funcs []syntax.Function) []syn
 				return true
 			}
 			if next < len(funcs) {
-				describe(&funcs[next], file, typed)
+				describe(fset, &funcs[next], file, typed)
 			}
 			next++
 		case *ast.FuncLit:
-			found = append(found, signature(fset, "function literal", typed.Pos(), typed.Type))
+			found = append(found, signature(fset, closureName, typed.Pos(), typed.Type))
 		case *ast.TypeSpec:
 			if funcType, ok := typed.Type.(*ast.FuncType); ok {
 				found = append(found, signature(fset, typed.Name.Name, typed.Pos(), funcType))
@@ -39,8 +40,9 @@ func Collect(fset *token.FileSet, file *ast.File, funcs []syntax.Function) []syn
 	return found
 }
 
-func describe(fn *syntax.Function, file *ast.File, decl *ast.FuncDecl) {
+func describe(fset *token.FileSet, fn *syntax.Function, file *ast.File, decl *ast.FuncDecl) {
 	fn.Results = resultsOf(decl.Type.Results)
+	fn.FirstStatement = firstStatement(fset, decl.Body)
 	fn.Test = testfunc.IsTestCode(file, decl)
 	kind, _ := testfunc.Kind(file, decl)
 	fn.Example = kind == testfunc.KindExample

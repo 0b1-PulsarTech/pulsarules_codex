@@ -43,8 +43,15 @@ func TestCollect(t *testing.T) {
 			body: "package pkg\n\nfunc Run(val int) {}\n",
 			want: []syntax.Name{
 				{Name: "pkg", Kind: syntax.NamePackage, Line: 1},
-				{Name: "Run", Kind: syntax.NameFunction, Line: 3, Exported: true},
-				{Name: "val", Kind: syntax.NameParameter, Line: 3},
+				{
+					Name:     "Run",
+					Kind:     syntax.NameFunction,
+					Line:     3,
+					Exported: true,
+					Judged:   true,
+					Sibling:  true,
+				},
+				{Name: "val", Kind: syntax.NameParameter, Line: 3, Judged: true, Sibling: true},
 			},
 		},
 		{
@@ -52,8 +59,14 @@ func TestCollect(t *testing.T) {
 			body: "package pkg\n\nimport \"testing\"\n\nfunc TestRun(t *testing.T) {}\n",
 			want: []syntax.Name{
 				{Name: "pkg", Kind: syntax.NamePackage, Line: 1},
-				{Name: "TestRun", Kind: syntax.NameFunction, Line: 5, Exported: true},
-				{Name: "t", Kind: syntax.NameParameter, Line: 5, Exempt: true},
+				{
+					Name: "TestRun", Kind: syntax.NameFunction, Line: 5, Exported: true,
+					Judged: true, Sibling: true,
+				},
+				{
+					Name: "t", Kind: syntax.NameParameter, Line: 5, Exempt: true, TypeDerived: true,
+					Judged: true, Sibling: true,
+				},
 			},
 		},
 		{
@@ -61,9 +74,15 @@ func TestCollect(t *testing.T) {
 			body: "package pkg\n\nvar Top = 1\n\nfunc run() { Local := 1; _ = Local }\n",
 			want: []syntax.Name{
 				{Name: "pkg", Kind: syntax.NamePackage, Line: 1},
-				{Name: "Top", Kind: syntax.NameVariable, Line: 3, Exported: true},
-				{Name: "run", Kind: syntax.NameFunction, Line: 5},
-				{Name: "Local", Kind: syntax.NameVariable, Line: 5, Exported: true},
+				{
+					Name: "Top", Kind: syntax.NameVariable, Line: 3, Exported: true, Judged: true,
+					Sibling: true,
+				},
+				{Name: "run", Kind: syntax.NameFunction, Line: 5, Judged: true, Sibling: true},
+				{
+					Name: "Local", Kind: syntax.NameVariable, Line: 5, Exported: true, Judged: true,
+					Sibling: true,
+				},
 			},
 		},
 	}
