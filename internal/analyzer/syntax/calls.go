@@ -8,6 +8,7 @@ type (
 		Assign        string
 		Member        string
 		IsStatement   bool
+		IsDaemon      bool
 		Targets       []string
 		Args          []Arg
 	}

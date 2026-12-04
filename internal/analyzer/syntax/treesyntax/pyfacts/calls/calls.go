@@ -61,9 +61,11 @@ func (run *scan) call(node *ts.Node) syntax.Call {
 		Line:    run.line(node),
 		EndLine: run.endLine(node),
 		Assign:  run.assignTarget(node),
+		Member:  run.memberTarget(node),
 		Targets: run.targets(node),
 
-		IsStatement: node.Parent() != nil && node.Parent().Type(run.lang) == "expression_statement",
+		IsStatement: run.isStatement(node),
+		IsDaemon:    run.isDaemon(node),
 	}
 	if fun := node.ChildByFieldName(fieldFunction, run.lang); fun != nil {
 		built.Package, built.Name, built.Receiver = run.callee(fun)
@@ -86,21 +88,6 @@ func (run *scan) callee(fun *ts.Node) (pkg, name, receiver string) {
 		return pkg, name, receiver
 	}
 	return "", chain[len(chain)-1], receiver
-}
-
-func (run *scan) assignTarget(call *ts.Node) string {
-	const kindAssignment = "assignment"
-	parent := call.Parent()
-	if parent == nil || parent.Type(run.lang) != kindAssignment {
-		return ""
-	}
-	left := parent.ChildByFieldName("left", run.lang)
-	right := parent.ChildByFieldName("right", run.lang)
-	if left == nil || right == nil || left.Type(run.lang) != kindIdent ||
-		right.StartByte() != call.StartByte() || right.EndByte() != call.EndByte() {
-		return ""
-	}
-	return run.text(left)
 }
 
 func (run *scan) chain(node *ts.Node) ([]string, bool) {

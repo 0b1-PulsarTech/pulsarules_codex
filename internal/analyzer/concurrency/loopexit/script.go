@@ -2,7 +2,6 @@ package loopexit
 
 import (
 	"cmp"
-	"math"
 	"slices"
 	"strings"
 
@@ -65,14 +64,7 @@ func outlivesOwner(receiver string) bool {
 }
 
 func intervalCleared(file *syntax.File, started syntax.Call, handle string) bool {
-	scope := syntax.Span{Line: 0, EndLine: math.MaxInt}
-	if idx := slices.IndexFunc(file.Functions, func(fn syntax.Function) bool {
-		span := fn.Span()
-		return started.Line >= span.Line && started.Line <= span.EndLine
-	}); idx >= 0 && started.Member == "" {
-		scope = file.Functions[idx].Span()
-	}
-	inScope := func(line int) bool { return line >= scope.Line && line <= scope.EndLine }
+	inScope := ownerScope(file, started)
 	if slices.ContainsFunc(file.Escapes, func(escape syntax.Escape) bool {
 		return inScope(escape.Line) && escape.Name == handle
 	}) {
