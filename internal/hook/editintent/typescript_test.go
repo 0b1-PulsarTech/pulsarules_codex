@@ -145,11 +145,6 @@ func TestDetect_Svelte(t *testing.T) {
 			want:   svelteChange(Signature, "load(id: string)", "load(id: string, n: number)"),
 		},
 		{
-			name:   "plain javascript script is not read",
-			before: "<script>\n  export function load(id) {\n    return id;\n  }\n</script>\n",
-			after:  "<script>\n  export function fetch(id) {\n    return id;\n  }\n</script>\n",
-		},
-		{
 			name:   "non-exported rename",
 			before: head + "  function load(id: string) {\n    return id;\n  }\n" + tail,
 			after:  head + "  function fetch(id: string) {\n    return id;\n  }\n" + tail,

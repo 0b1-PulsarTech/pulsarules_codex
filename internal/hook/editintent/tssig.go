@@ -76,6 +76,9 @@ func tsParam(piece string) (string, bool) {
 		name, typ = piece[:colon], piece[colon+1:]
 	}
 	token := strings.Join(strings.Fields(typ), " ")
+	if token == "" {
+		token = "any"
+	}
 	if strings.HasPrefix(name, "...") {
 		token = "..." + token
 	}

@@ -28,6 +28,7 @@ func compare(before, after []decl) []Change {
 			added = append(added, item)
 		}
 	}
+	changes = append(changes, overloadChanges(before, after, oldDup, newDup)...)
 	if len(removed) == 1 && len(added) == 1 && isRenamePair(removed[0], added[0]) {
 		changes = append(changes, Change{
 			Kind: Rename, Lang: removed[0].Lang, Old: removed[0].label(), New: added[0].label(),
@@ -93,6 +94,9 @@ func isRenamePair(removed, added decl) bool {
 		return false
 	}
 	isSameBody := removed.Body != "" && removed.Body == added.Body
+	if removed.Kind == "reexport" {
+		return isSameBody
+	}
 	isSameSlot := removed.Prev == added.Prev && removed.Sig == added.Sig
 	return isSameBody || (isSameSlot && isSimilarBody(removed.Body, added.Body))
 }
