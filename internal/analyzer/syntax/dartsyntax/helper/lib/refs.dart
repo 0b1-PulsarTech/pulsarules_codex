@@ -73,7 +73,7 @@ class _RefCollector extends RecursiveAstVisitor<void> {
   }
 }
 
-(String, String)? _qualified(Expression? expr) {
+(String prefix, String name)? _qualified(Expression? expr) {
   final chain = _chain(expr);
   if (chain == null || chain.length < 2) return null;
   return (chain.first, chain.skip(1).join('.'));

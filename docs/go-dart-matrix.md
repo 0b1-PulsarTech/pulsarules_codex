@@ -55,7 +55,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `commit-lint`, `commit-move-purity`, `commit-size`, `commit-order`, `branch-name`, `commit-author`, `root-commit`, `history-leak`, `generated-in-git`, `agent-tooling-files`, `foreign-source`, `tool-reference` | NEUTRAL (not per language; move purity has a Dart directive path) |
 | `body-header-comment` | NEUTRAL (RUN, a Dart fixture with a two-line header in a function and a closure) |
 | `naming` | NEUTRAL (RUN, Dart `names` carry the sibling, judged and type-derived roles) |
-| `named-returns` | GAP |
+| `named-returns` | NEUTRAL (RUN, Dart record `signatures` results; a positional field with a name counts as named) |
 | `shadowing` | GAP (needs a scope fact; Go reads `:=` and block scopes) |
 | `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
 | `package-level-var` | NEUTRAL (RUN, Dart `declarations` fact; a `var` top-level is reported, `const` and `final` are not) |
@@ -76,7 +76,6 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 Each needs a Dart fact in the helper (`internal/analyzer/syntax/dartsyntax`) and a neutral analyzer
 change, never a Dart twin.
 
-- `named-returns`: flag a Dart record type with two or more positional fields of one type.
 - `shadowing`: a Dart scope fact for a local that hides an outer name.
 - `field-chain-compare`: add `CapFields` to the helper; flag `&&`/`||` chains over `min_fields`
   fields.

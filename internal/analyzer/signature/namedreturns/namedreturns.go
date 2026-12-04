@@ -9,6 +9,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const ID = "named-returns"
@@ -24,9 +26,10 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
+	findings := ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
 		return checkFile(ctx.ASTCache.FileSet(), fc, file, analyzer.reporter)
 	})
+	return append(findings, analyzer.analyzeDart(ctx)...)
 }
 
 func checkFile(
@@ -93,5 +96,8 @@ func duplicateResultType(results *ast.FieldList) (string, bool) {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "named-returns"}
+	return pass.Descriptor{
+		ID: ID, Rule: "named-returns", Needs: syntax.CapResults,
+		Languages: []language.ID{language.Dart},
+	}
 }
