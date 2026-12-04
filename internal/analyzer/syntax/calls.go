@@ -50,4 +50,14 @@ type (
 		Private                bool
 		Owners                 []string
 	}
+
+	Scope struct {
+		ID, Parent, Line int
+		Names            []ScopeName
+	}
+
+	ScopeName struct {
+		Name      string
+		Line, Seq int
+	}
 )

@@ -95,6 +95,7 @@ func wantNeedsFromGit() []syntaxreport.Need {
 			ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs,
 			Languages: []language.ID{language.Go, language.Dart},
 		},
+		{ID: "shadowing", Caps: syntax.CapScopes, Languages: dart},
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
 		{ID: "single-use-declaration", Caps: syntax.CapDeclarations, Languages: dart},
