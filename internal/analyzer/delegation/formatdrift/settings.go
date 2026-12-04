@@ -3,6 +3,7 @@ package formatdrift
 import (
 	"cmp"
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -81,10 +82,19 @@ func formatterArgv(name string, maxLen int) ([]string, bool) {
 		return []string{"goimports", "-l"}, true
 	case "golines":
 		return []string{"golines", "--dry-run", "-m", strconv.Itoa(maxLen)}, true
+	case "dart":
+		return []string{"dart", "format", "--output=none", "--show=changed", "--summary=none"}, true
 	}
 	return nil, false
 }
 
 func formatterNames() []string {
-	return []string{"gofumpt", "gofmt", "goimports", "golines"}
+	return []string{"gofumpt", "gofmt", "goimports", "golines", "dart"}
+}
+
+func formats(command []string, file string) bool {
+	if filepath.Base(command[0]) == "dart" {
+		return filepath.Ext(file) == ".dart"
+	}
+	return filepath.Ext(file) == ".go"
 }

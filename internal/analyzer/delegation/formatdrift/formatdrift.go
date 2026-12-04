@@ -25,7 +25,7 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	jobs := changedGoFiles(ctx)
+	jobs := changedFiles(ctx)
 	if len(jobs) == 0 {
 		return nil
 	}
@@ -36,7 +36,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if len(cfg.commands) == 0 {
 		return nil
 	}
-	commands, findings := analyzer.available(cfg.commands)
+	commands, findings := analyzer.available(withFiles(cfg.commands, jobs))
 	if len(commands) == 0 {
 		return findings
 	}
@@ -114,18 +114,30 @@ func (analyzer *Analyzer) available(commands [][]string) ([][]string, []finding.
 	return usable, findings
 }
 
-func changedGoFiles(ctx *pass.Context) []job {
+func withFiles(commands [][]string, jobs []job) [][]string {
+	return slices.DeleteFunc(slices.Clone(commands), func(command []string) bool {
+		return !slices.ContainsFunc(
+			jobs,
+			func(work job) bool { return formats(command, work.path) },
+		)
+	})
+}
+
+func changedFiles(ctx *pass.Context) []job {
 	if ctx.Sources == nil {
 		return nil
 	}
 	var jobs []job
 	for _, changed := range ctx.ChangedFiles {
-		if changed.Extension != ".go" || changed.Generated || ctx.Skips.SkipsPath(changed.Path) {
+		isFormatted := changed.Extension == ".go" || changed.Extension == ".dart"
+		if !isFormatted || changed.Generated || ctx.Skips.SkipsPath(changed.Path) {
 			continue
 		}
 		if content, ok := ctx.Sources.Read(changed.Path); ok {
 			work := job{path: changed.Path, rel: changed.Path, content: content}
-			work.rel, work.mod = findModule(ctx.Sources, changed.Path)
+			if changed.Extension == ".go" {
+				work.rel, work.mod = findModule(ctx.Sources, changed.Path)
+			}
 			jobs = append(jobs, work)
 		}
 	}

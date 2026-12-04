@@ -2,6 +2,7 @@ package formatdrift
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -29,14 +30,18 @@ func stub(t *testing.T, body string) string {
 	return path
 }
 
+var realDart string
+
 func TestMain(m *testing.M) {
 	vcstest.Scrub()
+	realDart, _ = exec.LookPath("dart")
 	dir, err := os.MkdirTemp("", "formatdrift-stubs-*")
 	if err != nil {
 		panic(err)
 	}
 	scripts := map[string]string{
 		"gofumpt": `grep -q BAD "$last" && echo "$last"; exit 0`,
+		"dart":    `grep -q BAD "$last" && echo "Changed $last"; exit 0`,
 		"gofmt":   `[ -f go.mod ] && grep -q '^module acme' go.mod || echo "$last"; exit 0`,
 	}
 	for name, body := range scripts {
@@ -82,7 +87,7 @@ type analyzeCase struct {
 
 func analyzeCases(t *testing.T) []analyzeCase {
 	t.Helper()
-	return slices.Concat(idleCases(t), moduleCases())
+	return slices.Concat(idleCases(t), moduleCases(), dartCases())
 }
 
 func idleCases(t *testing.T) []analyzeCase {

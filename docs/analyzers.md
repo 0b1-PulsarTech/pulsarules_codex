@@ -183,8 +183,8 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   groups and a short `Deprecated:` note are exempt; tests belong to `test-comment`.
 - `body-header-comment`: a comment block of `min_lines` (default 2) or more prose lines opening a
   Go function body.
-- `test-comment`: a doc comment on a Go, Python, TS/JS or Dart test function or helper, or a comment inside one, except
-  directives and an Example's `// Output:`.
+- `test-comment`: a doc comment on a Go, Python, TS/JS or Dart test function or helper, or a comment
+  inside one, except directives and an Example's `// Output:`.
 
 ## Names and declarations
 
@@ -281,9 +281,9 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 
 ## Dart packages
 
-- `cross-package-src`: a Dart `import`, `export` or `part` of `package:<name>/src/...` where `<name>`
-  is a workspace package other than the one owning the file (the nearest `pubspec.yaml` above it).
-  Third-party packages are not judged, so a pinned `package:grpc/src/...` import passes.
+- `cross-package-src`: a Dart `import`, `export` or `part` of `package:<name>/src/...` where
+  `<name>` is a workspace package other than the one owning the file (the nearest `pubspec.yaml`
+  above it). Third-party packages are not judged, so a pinned `package:grpc/src/...` import passes.
   `packages`: the package names to protect, replacing the names found in the tree's pubspecs;
   `extensions`: `.dart`.
 
@@ -313,8 +313,8 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   `<-ctx.Done()` (use `context.AfterFunc`).
 - `pprof-labels`: a `pprof.Labels` key that names personal data or a secret (`user`, `email`,
   `token`, `password`, ...), since label values reach panic tracebacks.
-- `git-init-without-branch`: Go only, `_test.go` files only. A call that names `git` (a helper such as
-  `gitIn` or an `exec.Command("git", ...)` argument) with an `"init"` argument and no `-b` or
+- `git-init-without-branch`: Go only, `_test.go` files only. A call that names `git` (a helper such
+  as `gitIn` or an `exec.Command("git", ...)` argument) with an `"init"` argument and no `-b` or
   `--initial-branch` argument.
 - `secret-log`: Go only, `_test.go` files skipped. A `slog`, `log` or `fmt.Print*`/`Fprint*` call
   whose argument names a secret; a logger method counts only when its receiver is a logger (last
@@ -351,18 +351,22 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 - `branch-name`: a checked-out branch without a type prefix (`<type>/<description>`, a
   Conventional Commit type or a gitflow line). `main`, `master` and `develop` are exempt.
   `extra_types` adds prefixes; the `pre-push` hook can bake them with `--branch-extra-types`.
-- `agent-tooling-files`: a tracked path under `.claude/`, `.codex/`, `.opencode/`, `.agents/` or `.cursor/` (or a file
-  named like one), or named `CLAUDE.md`, `AGENTS.md`, `.mcp.json` or `opencode.json`, in any case. It lists the git index, so the default
-  skip dirs do not hide `.claude/`, and `AGENTS.md.tmpl` does not match. `allow` globs accept a
-  path and are case-sensitive, although detection is not; `paths` globs add more (for example `.github/copilot-instructions.md`, `GEMINI.md`). It reports every tracked match, not only the staged ones.
-  The `agent-tooling-files/gitignore` sub-id (warning, same `allow` globs matched on the `.gitignore` path) flags a tracked
-  `.gitignore` at any depth with a line one of whose path segments (after stripping `/`, `**` and `*`) is one of the
-  agent names above, in any case, so `.claude/settings.local.json` and `.claude*` count; those belong in
-  `.git/info/exclude`. `pulsarules install` writes every one of them there except `CLAUDE.md`. `.pulsarules*` files are
+- `agent-tooling-files`: a tracked path under `.claude/`, `.codex/`, `.opencode/`, `.agents/` or
+  `.cursor/` (or a file named like one), or named `CLAUDE.md`, `AGENTS.md`, `.mcp.json` or
+  `opencode.json`, in any case. It lists the git index, so the default skip dirs do not hide
+  `.claude/`, and `AGENTS.md.tmpl` does not match. `allow` globs accept a path and are
+  case-sensitive, although detection is not; `paths` globs add more (for example
+  `.github/copilot-instructions.md`, `GEMINI.md`). It reports every tracked match, not only the
+  staged ones. The `agent-tooling-files/gitignore` sub-id (warning, same `allow` globs matched on
+  the `.gitignore` path) flags a tracked `.gitignore` at any depth with a line one of whose path
+  segments (after stripping `/`, `**` and `*`) is one of the agent names above, in any case, so
+  `.claude/settings.local.json` and `.claude*` count; those belong in `.git/info/exclude`.
+  `pulsarules install` writes every one of them there except `CLAUDE.md`. `.pulsarules*` files are
   meant to be committed and are not checked.
-- `foreign-source`: a tracked file whose language is listed under `forbidden_languages` (names from the language table,
-  such as `python` or `javascript`, in any case; an unknown name is a config error). Idle until the list is set, and the list carries
-  no default. It lists the git index and maps each file by extension, case-insensitively. `allow` globs accept a path.
+- `foreign-source`: a tracked file whose language is listed under `forbidden_languages` (names from
+  the language table, such as `python` or `javascript`, in any case; an unknown name is a config
+  error). Idle until the list is set, and the list carries no default. It lists the git index and
+  maps each file by extension, case-insensitively. `allow` globs accept a path.
 
 ## Architecture and delegation
 
@@ -374,9 +378,9 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 
 ## Syntax
 
-`go-syntax`, `dart-syntax`, `typescript-syntax`, `javascript-syntax`, `svelte-syntax` and `python-syntax` report
-`<lang>-syntax/unparsed` (warning) for a file that does not parse or exceeds a parser limit, and
-`<lang>-syntax/unavailable` (info) once when the language's parser cannot run.
+`go-syntax`, `dart-syntax`, `typescript-syntax`, `javascript-syntax`, `svelte-syntax` and
+`python-syntax` report `<lang>-syntax/unparsed` (warning) for a file that does not parse or exceeds
+a parser limit, and `<lang>-syntax/unavailable` (info) once when the language's parser cannot run.
 
 ### History analyzers
 
@@ -407,14 +411,16 @@ Analyzers in the history group.
 | `history-leak` | `private_terms` | none; whole words, read only from the user and private config layers |
 | `root-commit` | `root_subject` | none; idle until set, read only from the user and private config layers |
 
-- `generated-in-git`: idle while `generated_in_git` is true (the default). Under `policy.generated_code: ci` it is false,
-  and one error names the staged files that carry a generated header or match a `generated` glob, because CI produces
-  them. A staged deletion (`git rm`, `git rm --cached`) is never judged, so a repository can commit the switch to CI.
-  Atlas migration directories are not judged: versioned migrations are source and are committed. With `--range`
-  (history scope) it judges each commit in the range instead, reading the header from the commit's own blob, and a
-  commit with no added lines in a file does not count that file. The finding carries no file, since a generated file's
-  own findings are suppressed. `allow` globs accept a path. A merge in progress is not judged at commit time. Under
-  `ci`, `commit-size` still excludes generated files from its size count but reports neither them nor mixing.
+- `generated-in-git`: idle while `generated_in_git` is true (the default). Under
+  `policy.generated_code: ci` it is false, and one error names the staged files that carry a
+  generated header or match a `generated` glob, because CI produces them. A staged deletion (`git
+  rm`, `git rm --cached`) is never judged, so a repository can commit the switch to CI. Atlas
+  migration directories are not judged: versioned migrations are source and are committed. With
+  `--range` (history scope) it judges each commit in the range instead, reading the header from the
+  commit's own blob, and a commit with no added lines in a file does not count that file. The
+  finding carries no file, since a generated file's own findings are suppressed. `allow` globs
+  accept a path. A merge in progress is not judged at commit time. Under `ci`, `commit-size` still
+  excludes generated files from its size count but reports neither them nor mixing.
 - `commit-size`: counts the lines a commit adds, from `git diff --cached --numstat`, so it judges
   the staged change. With `--range` (history scope) it judges each commit in the range instead. A
   file in `exempt` counts nothing; a file in `generated`, or one the pipeline detects as
@@ -431,50 +437,50 @@ Analyzers in the history group.
   `generated` glob or their own header alone, a file matching a source is never an output, and
   a glob that matches every path is a config error. A file whose lines only shrank has its
   header read too. The staged change, the
-  commit-msg hook and the history range judge a commit through the same code. A merge commit carries no files of its own, so lines
-  added by a conflict resolution are not counted. A merge in progress is not judged at commit
-  time, because its staged diff is the whole branch: merges are not judged at commit time; their
-  commits were. Generated files are only counted apart: whether a
-  repository may commit them at all is `generated-in-git`. Binary files count no
-  lines. Findings carry no file, so generated-file suppression never hides them. Silent when the
-  staged diff cannot be read; an unreadable `--range` is an error finding naming the range and
-  the git error. A malformed glob is a `config` finding.
+  commit-msg hook and the history range judge a commit through the same code. A merge commit carries
+  no files of its own, so lines added by a conflict resolution are not counted. A merge in progress
+  is not judged at commit time, because its staged diff is the whole branch: merges are not judged
+  at commit time; their commits were. Generated files are only counted apart: whether a repository
+  may commit them at all is `generated-in-git`. Binary files count no lines. Findings carry no file,
+  so generated-file suppression never hides them. Silent when the staged diff cannot be read; an
+  unreadable `--range` is an error finding naming the range and the git error. A malformed glob is a
+  `config` finding.
 - `commit-order`: runs only in `--scope history`. In the range, a commit that touches an
   `automation` path must not be followed by a commit that changes any other path; one info finding
   per such automation commit, naming the first later commit. A renamed file counts under both its
   old and new path. The root commit is exempt, so a scaffold commit may hold workflows and code
   together. The range is `--range`, else the `range` param; one of those that git cannot read is
   an error finding naming the range and the git error. Only the default `@{upstream}..HEAD` stays
-  silent, because a branch with no upstream has nothing to order. It is not part of the commit, changed, full
-  or pre-push runs. A malformed glob is a `config` finding.
+  silent, because a branch with no upstream has nothing to order. It is not part of the commit,
+  changed, full or pre-push runs. A malformed glob is a `config` finding.
 
 - `history-leak`: runs only in `--scope history`. Every blob added in the range and every commit
   message is scanned, as whole words and case-insensitively, for the `tool-reference` `terms` and
   the `private_terms`. A tracked `.pulsarules.yaml` that sets `private_terms` is a config error:
   the list is read only from the user config (`pulsarules/pulsarules.yaml` under the user config
-  directory) and the private file in the git common dir. Neither that file nor a `--config` file inside
-  the work tree may set `enabled`, `severity` or an override for this id. A wrongly typed
-  `private_terms` is a config error. Idle while both lists are empty. A blob over 1 MiB is read up to
-  its first 1 MiB; binary and UTF-16 blobs are skipped and listed in one info finding with a count
-  and short ids. Each blob is streamed through one `git cat-file --batch`, files added by a merge are
-  covered, and at most ten hits are reported per blob. The path of every added blob is scanned too.
-  The `exempt` globs and `skip_dirs` of `tool-reference`, and `.pulsarules.yaml`, spare only the tool
-  terms, never a private term. A private term is never echoed: when a path holds one, the finding
-  names the short blob id and the commit instead of the path, and every path of a blob is checked,
-  so a copy or a move into a term-named directory is caught. The author and committer name and
-  email of each commit are scanned too, and a hit names only the commit and the field. A blank
-  private term is a config error. The range is `--range`, else `@{upstream}..HEAD` when that
+  directory) and the private file in the git common dir. Neither that file nor a `--config` file
+  inside the work tree may set `enabled`, `severity` or an override for this id. A wrongly typed
+  `private_terms` is a config error. Idle while both lists are empty. A blob over 1 MiB is read up
+  to its first 1 MiB; binary and UTF-16 blobs are skipped and listed in one info finding with a
+  count and short ids. Each blob is streamed through one `git cat-file --batch`, files added by a
+  merge are covered, and at most ten hits are reported per blob. The path of every added blob is
+  scanned too. The `exempt` globs and `skip_dirs` of `tool-reference`, and `.pulsarules.yaml`, spare
+  only the tool terms, never a private term. A private term is never echoed: when a path holds one,
+  the finding names the short blob id and the commit instead of the path, and every path of a blob
+  is checked, so a copy or a move into a term-named directory is caught. The author and committer
+  name and email of each commit are scanned too, and a hit names only the commit and the field. A
+  blank private term is a config error. The range is `--range`, else `@{upstream}..HEAD` when that
   upstream is a remote-tracking ref; with no such upstream it is `HEAD --not --remotes`, and with no
   remotes the whole history, with an info line naming the range used. Replace refs are ignored. An
   unreadable explicit range is an error finding.
 - `root-commit`: runs only in `--scope history`. Every root commit of the repository (not only
-  those in `--range`) must have exactly the `root_subject` as its subject; idle while it is unset. The
-  value is read only from the user config and the private file in the git common dir; neither a
+  those in `--range`) must have exactly the `root_subject` as its subject; idle while it is unset.
+  The value is read only from the user config and the private file in the git common dir; neither a
   tracked `.pulsarules.yaml` nor a `--config` file inside the work tree may set it, `enabled`,
   `severity` or an override for this id. A wrongly typed value is a config error, and the configured
-  subject is never printed, nor is the actual one: the finding names no value. The commits a
-  shallow clone cuts off are not roots; when no true root is visible in a shallow clone an info
-  finding says so. An unreadable repository is an error finding.
+  subject is never printed, nor is the actual one: the finding names no value. The commits a shallow
+  clone cuts off are not roots; when no true root is visible in a shallow clone an info finding says
+  so. An unreadable repository is an error finding.
 - `commit-author`: the author email of a commit must equal `expected_email`, compared
   case-insensitively; idle while it is unset. At commit time it judges the identity git would use
   (`git var GIT_AUTHOR_IDENT` and `GIT_COMMITTER_IDENT`, the email part only) while the index holds
@@ -503,7 +509,7 @@ Analyzers in the tooling group.
 | ID | Param | Default |
 | --- | --- | --- |
 | `go-mod-sibling-replace` | `ignore` | none |
-| `formatter-drift` | `formatters` | none (idle); a list from `gofumpt`, `gofmt`, `goimports`, `golines`; the strict preset sets `gofumpt`, `golines`. Every argv is built from constants, and the old `commands` key is rejected |
+| `formatter-drift` | `formatters` | none (idle); a list from `gofumpt`, `gofmt`, `goimports`, `golines`, or `dart` (`.dart` files only); the strict preset sets `gofumpt`, `golines`. Every argv is built from constants, and the old `commands` key is rejected |
 | `formatter-drift` | `max_line_length` | the golines `max-len` (v2) or lll `line-length` (v2 `linters.settings`, v1 `linters-settings`) in `.golangci.yml`, else 100 |
 | `formatter-drift` | `concurrency` | 4 |
 | `formatter-drift` | `timeout_seconds` | 30 |
@@ -519,11 +525,11 @@ Analyzers in the tooling group.
   `linters.disable`, `linters.exclusions.rules`, `paths` or `presets`, or to `issues.exclude`,
   `exclude-rules`, `exclude-dirs` or `exclude-files`; that removes an entry from `linters.enable` or
   `formatters.enable`, moves `linters.default` down `all > standard > fast > none` or turns a v1
-  `enable-all` off or turns a v1 `disable-all` or `fast` on; or a staged `.pulsarules.yaml` that disables an
-  analyzer, sets a severity of `off`, downgrades a severity, or overrides one to below `error`, in
-  `analyzers` or in an `overrides` entry. The base is the HEAD blob and the files are compared as
-  parsed YAML. A merge in progress, a file with no valid YAML and a deleted file are skipped.
-  `//nolint` is `nolint-reason`'s. No params.
+  `enable-all` off or turns a v1 `disable-all` or `fast` on; or a staged `.pulsarules.yaml` that
+  disables an analyzer, sets a severity of `off`, downgrades a severity, or overrides one to below
+  `error`, in `analyzers` or in an `overrides` entry. The base is the HEAD blob and the files are
+  compared as parsed YAML. A merge in progress, a file with no valid YAML and a deleted file are
+  skipped. `//nolint` is `nolint-reason`'s. No params.
 - `build-tag-coverage`: idle until `tags` lists the build tags the gate compiles. A Go file whose
   `//go:build` expression (or legacy `// +build` lines, when there is no `//go:build`) is false for
   the `tags` plus the current platform is never built, vetted or tested by the gate; each custom
@@ -571,15 +577,15 @@ Analyzers in the infra group.
   call argument, a return operand, an assignment or var value, or a composite-literal value.
   Comparisons, `case` clauses, composite-literal keys, dot-import selectors on other values and
   `_test.go` files are skipped. Known gap: `codes.Code(2)` and other numeric forms are not flagged.
-- `migration-dml`: an `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `TRUNCATE` or `COPY ... FROM` statement in
-  a file matching `paths` (default `**/migrations/**/*.sql`). A `WITH` list or `EXPLAIN` in front, and
-  the body of a `DO $$ ... $$` block, are looked through; `CREATE FUNCTION` and trigger bodies are
-  skipped, as are comments and quoted strings (backslash escapes only in `E'...'`). A keyword
-  inside a statement (`ON DELETE CASCADE`, `FOR UPDATE`) is not a statement. A
-  `-- pulsarules:reference-seed <reason>` comment above the first statement allows every DML
-  statement in the file, above a later one only that statement; a marker with no reason is flagged
-  and allows nothing. Known gaps: `COPY ... FROM STDIN` data lines and `DELIMITER` trigger bodies are
-  scanned as SQL, and nested block comments are not nested.
+- `migration-dml`: an `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `TRUNCATE` or `COPY ... FROM` statement
+  in a file matching `paths` (default `**/migrations/**/*.sql`). A `WITH` list or `EXPLAIN` in
+  front, and the body of a `DO $$ ... $$` block, are looked through; `CREATE FUNCTION` and trigger
+  bodies are skipped, as are comments and quoted strings (backslash escapes only in `E'...'`). A
+  keyword inside a statement (`ON DELETE CASCADE`, `FOR UPDATE`) is not a statement. A `--
+  pulsarules:reference-seed <reason>` comment above the first statement allows every DML statement
+  in the file, above a later one only that statement; a marker with no reason is flagged and allows
+  nothing. Known gaps: `COPY ... FROM STDIN` data lines and `DELIMITER` trigger bodies are scanned
+  as SQL, and nested block comments are not nested.
 
 | ID | Param | Default |
 | --- | --- | --- |
@@ -617,8 +623,8 @@ Analyzers in the layout group.
   is exempt too. `atoms_dir` is normalised first (`./` stripped, backslashes read as `/`).
   Idle until `elements` is set.
 
-- `each-without-key`: a `.svelte` `{#each items as item}` block with no `(key)` expression, or keyed by
-  its own index variable (`{#each rows as row, idx (idx)}`). A key is looked for only after the
+- `each-without-key`: a `.svelte` `{#each items as item}` block with no `(key)` expression, or keyed
+  by its own index variable (`{#each rows as row, idx (idx)}`). A key is looked for only after the
   top-level `as`, so a cast inside parentheses and a call in a destructuring default are not read as
   one. A block with no `as` is skipped. Script text, comments and attribute values are not markup.
 
@@ -653,7 +659,8 @@ Analyzers in the cli group.
 
 ### Strict analyzers
 
-Analyzers in the strict group. All three are idle by default and are switched on by `--preset strict`.
+Analyzers in the strict group. All three are idle by default and are switched on by `--preset
+strict`.
 
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |

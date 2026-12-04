@@ -92,9 +92,9 @@ pulsarules_cli install --project . --skills go-style,errors-logging,commits
   never opened, and global MCP servers carry no `cwd`. A project `mcp_config.json` names this
   checkout and is kept out of git. A `mcp_config.json` that is not valid JSON, or an entry of your
   own, is never replaced. Antigravity hooks use another payload dialect and are not wired.
-- `AGENTS.md`, the Cursor rules and the Antigravity rule are owned files: each carries a hash of what `install` wrote.
-  A file you edited is moved to `<name>.pulsarules-backup` before it is rewritten or removed,
-  never lost, and a file `install` did not write is left alone.
+- `AGENTS.md`, the Cursor rules and the Antigravity rule are owned files: each carries a hash of
+  what `install` wrote. A file you edited is moved to `<name>.pulsarules-backup` before it is
+  rewritten or removed, never lost, and a file `install` did not write is left alone.
 
 Every step is idempotent: re-running `install` overwrites what it wrote and never duplicates a
 settings entry. `uninstall` reverses it; with no `--target` it removes every layout it finds
@@ -106,12 +106,12 @@ settings entry. `uninstall` reverses it; with no `--target` it removes every lay
 not track. Inside a git work tree (a subdirectory or a linked worktree counts), `auto` and `exclude`
 write the paths into the pulsarules block of `.git/info/exclude` and never create or append to a
 committed `.gitignore`; nested ignore files under `.claude/`, `.codex/`, `.opencode/` and the skill
-directories are not written either. `gitignore` writes `.gitignore` files as before, `auto` falls back
-to it outside git, and `--global` always does. An install in exclude mode removes only the lines
-`install` once put in a `.gitignore` (marked `# Installed by pulsarules_cli`), never yours, and
-`uninstall` cleans both places. Generated paths inside a directory the repository allowlists
-(for example `.claude/bin/` or a skill's `SKILL.md`) are listed one by one, and when the exclude file
-cannot be written the run says so and uses `.gitignore` files instead.
+directories are not written either. `gitignore` writes `.gitignore` files as before, `auto` falls
+back to it outside git, and `--global` always does. An install in exclude mode removes only the
+lines `install` once put in a `.gitignore` (marked `# Installed by pulsarules_cli`), never yours,
+and `uninstall` cleans both places. Generated paths inside a directory the repository allowlists
+(for example `.claude/bin/` or a skill's `SKILL.md`) are listed one by one, and when the exclude
+file cannot be written the run says so and uses `.gitignore` files instead.
 
 ### MCP servers
 
@@ -123,20 +123,20 @@ cannot be written the run says so and uses `.gitignore` files instead.
   command is on PATH. `mcp: {servers: {svelte: {runtime: bun}}}` picks `svelte-ls-bun`; install
   warns when `$XDG_DATA_HOME/svelte-tools/VERSIONS` differs from the pins.
 - Set `mcp: {tracker: true}` in `.pulsarules.yaml` to add a `tracker` server too. It is
-  `type: http`, `url: ${TRACKER_URL}/mcp`, header `Authorization: Bearer ${TRACKER_TOKEN}`: Claude Code
-  expands both variables when it loads the file, so the address and the token are never written
+  `type: http`, `url: ${TRACKER_URL}/mcp`, header `Authorization: Bearer ${TRACKER_TOKEN}`: Claude
+  Code expands both variables when it loads the file, so the address and the token are never written
   to disk. Export `TRACKER_URL` and `TRACKER_TOKEN` yourself. A `tracker` entry you already have is
   never replaced, and `uninstall` removes only an entry shaped like the one `install` writes, under
-  any name. The tracker project is a per-call tool argument, so it is not part of the entry. The opt-in hooks that remind you to update
-  an issue switch on when a project configures a server with that name. Codex and opencode do not
-  get this entry; their MCP writers only know stdio servers.
+  any name. The tracker project is a per-call tool argument, so it is not part of the entry. The
+  opt-in hooks that remind you to update an issue switch on when a project configures a server with
+  that name. Codex and opencode do not get this entry; their MCP writers only know stdio servers.
 - A tracker server registered under another name, or read from other variables, is configured with
   optional keys beside `tracker: true`: `tracker_server`, `tracker_url_env` and `tracker_token_env`
   (letters, digits and `_`; the server name also allows `-`). The entry, the install warning and
   the hook matcher `mcp__<name>__.*` then use those names. They may sit in the user or private
   config instead of the tracked file; a later layer overrides an earlier one. A custom name lands in
-  `.claude/settings.json` (the hook matcher) and in `.mcp.json`. To keep it out of tracked files, use
-  `--hooks-scope local` and keep `.mcp.json` untracked (the default exclude sink already does).
+  `.claude/settings.json` (the hook matcher) and in `.mcp.json`. To keep it out of tracked files,
+  use `--hooks-scope local` and keep `.mcp.json` untracked (the default exclude sink already does).
 
   ```yaml
   mcp:
@@ -162,8 +162,8 @@ cannot be written the run says so and uses `.gitignore` files instead.
   Without `claude` on `PATH` nothing changes: the commands are printed to run by hand and the exit
   code is 1; a failing remove is reported by name, the rest still run, and the exit code is 1.
   Passing `--apply` with `--dry-run`, or a stray argument, exits 2.
-- `install` warns when `tracker` is enabled and its URL or token variable (`TRACKER_URL` and `TRACKER_TOKEN` by default) is unset, because the
-  server would never connect.
+- `install` warns when `tracker` is enabled and its URL or token variable (`TRACKER_URL` and
+  `TRACKER_TOKEN` by default) is unset, because the server would never connect.
 
 ### Hooks
 
@@ -177,9 +177,9 @@ and stops waiting after 60 seconds. The `PreToolUse` search hook steers symbol s
 language's MCP server when one is configured: a Go search that names Go (type, glob or extension)
 is denied with the exact tools to call and runs when repeated unchanged, a Dart one is a nudge;
 plain text, log and doc files, pipe filters and paths outside the project are never touched.
-`hooks.pre-search` in `.pulsarules.yaml` sets the mode per language. `knowledge/templates/hooks/README.md` explains the design.
-`--no-hooks` skips the Claude and Codex hooks and `--print-hooks` prints the block without
-writing it.
+`hooks.pre-search` in `.pulsarules.yaml` sets the mode per language.
+`knowledge/templates/hooks/README.md` explains the design. `--no-hooks` skips the Claude and Codex
+hooks and `--print-hooks` prints the block without writing it.
 
 The `codex` target installs the same script under `.codex/hooks/` and wires the same events into
 `.codex/hooks.json`, in Codex's hook dialect.
@@ -309,14 +309,13 @@ hooks:
 - `policy` records how a repository departs from the commit and release defaults. Only
   `generated_code` changes an analyzer today: `own-commit` keeps flagging a commit that mixes
   generated and hand-written code (`commit-size`, `allow_mixed_generated` false), `ci` expects CI to
-  regenerate, so `generated-in-git` flags any staged or ranged generated file (a generated header or a
-  `generated` glob; Atlas migrations are source and are not judged) and `commit-size` stops reporting
-  mixing. The other
-  two keys are validated and stored, and inform the commits and git-history skills; nothing
-  enforces them. `commit_gate`: `every-commit` means each commit builds and passes tests,
-  `final-tree` means only the final tree has to. `tag_move`: `never` means a consumed tag never
-  moves, `unconsumed` means a tag nobody has consumed yet may be moved with the owner's
-  confirmation.
+  regenerate, so `generated-in-git` flags any staged or ranged generated file (a generated header or
+  a `generated` glob; Atlas migrations are source and are not judged) and `commit-size` stops
+  reporting mixing. The other two keys are validated and stored, and inform the commits and
+  git-history skills; nothing enforces them. `commit_gate`: `every-commit` means each commit builds
+  and passes tests, `final-tree` means only the final tree has to. `tag_move`: `never` means a
+  consumed tag never moves, `unconsumed` means a tag nobody has consumed yet may be moved with the
+  owner's confirmation.
 - Without `--config`, three files are layered, each merged key by key over the one before:
   a user file, `<user-config-dir>/pulsarules/pulsarules.yaml` (`$XDG_CONFIG_HOME` or
   `~/.config` on Linux), then the project's `.pulsarules.yaml`, then a private file,
@@ -344,8 +343,9 @@ hooks:
   `error_lines`), `complexity` (`max_complexity`, `max_func_lines`, `max_params`) and
   `field-chain-compare` (`min_fields`); any other analyzer rejects them. A file that must keep a
   signature a third party dictates takes `complexity: {params: {max_params: 5}}` under an override
-  naming that file; `lint-config-change` then reports an info, not a weakening. A new project-wide threshold above the
-  value the file's preset sets (`max_params: 6` under `preset: strict`) is a weakening.
+  naming that file; `lint-config-change` then reports an info, not a weakening. A new project-wide
+  threshold above the value the file's preset sets (`max_params: 6` under `preset: strict`) is a
+  weakening.
 - Sub-ids such as `import-groups/path` or `golangci-lint/errcheck` work only inside `overrides`.
 - A broken file is an error, never a silent default: an unknown key, analyzer, param or preset
   fails `governance` and both commit hooks, and the `Stop` hook reports it. So does a list param
@@ -369,9 +369,10 @@ info: without `dart` on PATH, only the Dart syntax checks are skipped.
   in a child process with per-file limits (256 MiB, 10 seconds, 1 MiB of source).
 - The Dart helper is built once, which needs a populated pub cache or network, and is cached
   under the user cache directory. A failed build is not retried for 10 minutes.
-- Dart is checked by `control-flow` (`forbid_else` included), `magic-number` (Go, Dart and Python; TypeScript, JavaScript and Svelte with `extra_languages`),
-  `forbidden-token` and `single-letter-name`, among others. `commit-move-purity` follows Dart
-  import rewrites, so moving a file and fixing its imports in one commit is not an edit.
+- Dart is checked by `control-flow` (`forbid_else` included), `magic-number` (Go, Dart and Python;
+  TypeScript, JavaScript and Svelte with `extra_languages`), `forbidden-token` and
+  `single-letter-name`, among others. `commit-move-purity` follows Dart import rewrites, so moving a
+  file and fixing its imports in one commit is not an edit.
 - Test files are recognised per language (`_test.go`, `_test.dart` or `test/`, `.test.` or
   `.spec.`, ...) and get looser limits; the `tests` key adds globs.
 

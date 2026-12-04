@@ -1,8 +1,8 @@
 --target is repeatable (default claude); pass it twice (--target claude --target
-opencode) to install more than one layout in one run. The opencode target renders
-skills into <target>/.opencode/skills and wires <target>/opencode.json (skills as
-instructions + the gopls and dart MCP servers). Both opencode and the agents
-target write <target>/AGENTS.md at the project root (carrying the routing
+opencode) to install more than one layout in one run. The opencode target
+renders skills into <target>/.opencode/skills and wires <target>/opencode.json
+(skills as instructions + the gopls and dart MCP servers). Both opencode and the
+agents target write <target>/AGENTS.md at the project root (carrying the routing
 contract) from the same builder, so the file never diverges between them; agents
 writes nothing else, for the AI coding agents (Codex, Gemini CLI, Zed, Amp,
 JetBrains Junie, Jules, and others) that read a repo-root AGENTS.md and nothing
@@ -11,36 +11,41 @@ file per skill, each alwaysApply:false so Cursor pulls it in on demand by
 matching its description, plus one small alwaysApply:true pointer rule carrying
 the routing contract - Cursor injects every alwaysApply:true rule into every
 request, so the full skill set (tens of KB) never goes on that path. The codex
-target renders skills into <target>/.agents/skills (the root Codex reads), writes
-<target>/AGENTS.md like the agents target, wires the skill-router hooks into
-<target>/.codex/hooks.json (Codex dialect, found by a parent-walk from the working
-directory, so no git is needed), and writes the gopls and dart MCP servers into
-<target>/.codex/config.toml as one marked block that uninstall removes; a user's own
-[mcp_servers.<name>] entry is never replaced. With --global, codex installs skills into
-~/.agents/skills, and the hooks, AGENTS.md and config.toml under ~/.codex (or $CODEX_HOME
-when set); a project install then takes over its own sessions. Codex asks you to trust the
-project and approve the hooks once: run /hooks in Codex after install.
+target renders skills into <target>/.agents/skills (the root Codex reads),
+writes <target>/AGENTS.md like the agents target, wires the skill-router hooks
+into <target>/.codex/hooks.json (Codex dialect, found by a parent-walk from the
+working directory, so no git is needed), and writes the gopls and dart MCP
+servers into <target>/.codex/config.toml as one marked block that uninstall
+removes; a user's own [mcp_servers.<name>] entry is never replaced. With
+--global, codex installs skills into ~/.agents/skills, and the hooks, AGENTS.md
+and config.toml under ~/.codex (or $CODEX_HOME when set); a project install then
+takes over its own sessions. Codex asks you to trust the project and approve the
+hooks once: run /hooks in Codex after install.
 
-The antigravity target renders skills into <target>/.agents/skills, writes one always_on
-rule, <target>/.agents/rules/pulsarules.md, that carries the routing contract, and writes
-the gopls and dart MCP servers into <target>/.agents/mcp_config.json (kept out of git, since
-it names this checkout). With --global it uses ~/.gemini/config instead: skills/, rules/ and
-mcp_config.json there, with no cwd on the servers. The rule is its own file, so a user's
-GEMINI.md or AGENTS.md is never opened, and an existing file of the same name that we did
-not write is left alone. A user's own mcp_config.json entry is never replaced. Antigravity
-hooks use a different payload from the claude and codex dialects and are not wired.
+The antigravity target renders skills into <target>/.agents/skills, writes one
+always_on rule, <target>/.agents/rules/pulsarules.md, that carries the routing
+contract, and writes the gopls and dart MCP servers into
+<target>/.agents/mcp_config.json (kept out of git, since it names this
+checkout). With --global it uses ~/.gemini/config instead: skills/, rules/ and
+mcp_config.json there, with no cwd on the servers. The rule is its own file, so
+a user's GEMINI.md or AGENTS.md is never opened, and an existing file of the
+same name that we did not write is left alone. A user's own mcp_config.json
+entry is never replaced. Antigravity hooks use a different payload from the
+claude and codex dialects and are not wired.
 
 --layout applies a customization profile (e.g. monorepo | inner-modules) that
 overrides which rules a skill composes; --interactive prompts for it when unset.
 
---overlay merges a private knowledge overlay into the public set for one run; validate
-takes it too. NAME is a directory under <user config dir>/pulsarules/overlays; DIR is an
-absolute path, which must lie outside the project unless --global is given. Repeat the flag
-for several overlays; PULSARULES_OVERLAYS (comma-separated) adds more. An overlay is a
-markdown tree (overlay.yaml plus standards/) that may add rules, patterns, workflows, skills
-and router dispatch rows, never replace a public id; symlinks inside it are refused. Nothing
-about it is saved, so repeat it on every install, and install warns about pulsarules skills
-left in the project by an earlier run that this selection no longer names.
+--overlay merges a private knowledge overlay into the public set for one run;
+validate takes it too. NAME is a directory under <user config
+dir>/pulsarules/overlays; DIR is an absolute path, which must lie outside the
+project unless --global is given. Repeat the flag for several overlays;
+PULSARULES_OVERLAYS (comma-separated) adds more. An overlay is a markdown tree
+(overlay.yaml plus standards/) that may add rules, patterns, workflows, skills
+and router dispatch rows, never replace a public id; symlinks inside it are
+refused. Nothing about it is saved, so repeat it on every install, and install
+warns about pulsarules skills left in the project by an earlier run that this
+selection no longer names.
 
 --preset selects an analyzer configuration preset for the governance subcommand
 (recommended|strict|minimal). recommended keeps all analyzers with standard
@@ -71,10 +76,10 @@ Flags must come before a positional argument: parsing stops at the first one, so
 `pulsarules_cli list --root DIR rules` honors --root and `list rules --root DIR`
 silently ignores it.
 
---config names the project config file that turns analyzers on or off, sets their
-params and severity, scopes both to path globs and declares delegated commands.
-Without it, the layers below are merged, each overriding the one before:
-the user file <user-config-dir>/pulsarules/pulsarules.yaml (on Linux
+--config names the project config file that turns analyzers on or off, sets
+their params and severity, scopes both to path globs and declares delegated
+commands. Without it, the layers below are merged, each overriding the one
+before: the user file <user-config-dir>/pulsarules/pulsarules.yaml (on Linux
 $XDG_CONFIG_HOME or ~/.config), <project>/.pulsarules.yaml, then the private
 <git-common-dir>/pulsarules.yaml. The preset comes from the highest layer that
 names one. An unknown key or param is an error, and an invalid file fails
@@ -86,28 +91,29 @@ the runner searches the project root, tools/, and build/ directories for
 .golangci.yml, and on go.work repositories runs per-module.
 
 install renders the selected skills into <target>/.claude/skills, installs the
-skill-router reminder hook into <target>/.claude/hooks, and idempotently wires it
-into the chosen settings file. --hooks-scope project (the default) wires into
+skill-router reminder hook into <target>/.claude/hooks, and idempotently wires
+it into the chosen settings file. --hooks-scope project (the default) wires into
 <target>/.claude/settings.json; --hooks-scope local wires into
 settings.local.json. The wired hook command locates the installed hook script
-via $CLAUDE_PROJECT_DIR (a Claude Code variable, legitimately named there);
-the script then exports PULSARULES_PROJECT_DIR, PULSARULES_SKILLS_DIR,
-PULSARULES_MCP_CONFIG, PULSARULES_TRACKER_SERVER (only for a custom tracker name) and
-PULSARULES_LOG_PATH, the only variables the binary
-itself reads, so generic Go stays host-neutral.
-Unless --no-mcp is given and when gopls is on PATH, it also merges the gopls
-server into <target>/.mcp.json and regenerates the gopls-navigation skill from
-"gopls mcp -instructions". Use --no-hooks to skip the Claude hook script and
-settings wiring (git hooks have their own --no-git-hooks), or --print-hooks to
-inspect the resolved hooks block without writing.
+via $CLAUDE_PROJECT_DIR (a Claude Code variable, legitimately named there); the
+script then exports PULSARULES_PROJECT_DIR, PULSARULES_SKILLS_DIR,
+PULSARULES_MCP_CONFIG, PULSARULES_TRACKER_SERVER (only for a custom tracker
+name) and PULSARULES_LOG_PATH, the only variables the binary itself reads, so
+generic Go stays host-neutral. Unless --no-mcp is given and when gopls is on
+PATH, it also merges the gopls server into <target>/.mcp.json and regenerates
+the gopls-navigation skill from "gopls mcp -instructions". Use --no-hooks to
+skip the Claude hook script and settings wiring (git hooks have their own
+--no-git-hooks), or --print-hooks to inspect the resolved hooks block without
+writing.
 
 --ignore-in picks where ignore entries go: auto (the default) and exclude write
 .git/info/exclude inside a git work tree and never create or append to a tracked
 .gitignore, nor write nested ones under .claude, .codex, .opencode or a skill
-directory; gitignore writes .gitignore files, which auto also does outside git and
---global always does. An install in exclude mode removes only the marker-owned
-lines it earlier added to a .gitignore; uninstall cleans both places. If the exclude
-file cannot be written, install falls back to .gitignore files for that run and says so.
+directory; gitignore writes .gitignore files, which auto also does outside git
+and --global always does. An install in exclude mode removes only the
+marker-owned lines it earlier added to a .gitignore; uninstall cleans both
+places. If the exclude file cannot be written, install falls back to .gitignore
+files for that run and says so.
 
 Unless --no-subagents is given, install also writes the subagents (scout,
 reviewer, implementer, ...) for each target: <target>/.claude/agents/<id>.md,
@@ -140,51 +146,50 @@ whole install command before anything is written, naming the valid set. Use
 
 uninstall reverses install. Unlike install, it does not default to the
 "claude" target: with no --target it probes the project for every layout it
-can detect on disk (a .claude dir, a .codex dir, a .opencode dir / opencode.json,
-a root AGENTS.md, a .cursor/rules dir, or .agents/rules / .agents/mcp_config.json) and
-reverses all of them; with --global and no --target it reverses claude, codex and
-antigravity. Pass --target to narrow it to one
-layout. It removes the hook wiring from both settings.json
-and settings.local.json by default, since it cannot recover which
---hooks-scope install used; pass --hooks-scope to narrow to just one file. The
-removal is command-level, so an unrelated command sharing the same hook
-matcher group survives. It also removes the gopls entry from .mcp.json, the
-marked MCP block from .codex/config.toml, our entries from the antigravity mcp_config.json,
-the codex hooks from .codex/hooks.json, the
-opencode plugin plus its opencode.json wiring, and the git hooks install wrote
-into .git/hooks/. The root AGENTS.md is removed only when its content still
-carries the marker install wrote it with, so a hand-authored one is never
-touched even when the agents or opencode target is detected. Unless
---keep-skills is given, it also removes every subagent file install wrote
-(only files carrying the install marker) and every rendered skill and workflow doc
-install wrote (recognized by the install marker in SKILL.md/WORKFLOW.md, so a
-user's own directory under .claude/skills - and anything else placed inside a
-rendered skill's own directory - is never touched); --keep-skills keeps those
-docs (and AGENTS.md) but still removes the hook wiring. A merged config file
-(settings.json, .mcp.json, opencode.json) uninstall cannot parse as JSON is
-left untouched with a warning rather than risking corruption. Running
-uninstall against a project install never touched, or running it twice, is
-not an error; every step is idempotent, so a partial failure can always be
-fixed by re-running.
+can detect on disk (a .claude dir, a .codex dir, a .opencode dir /
+opencode.json, a root AGENTS.md, a .cursor/rules dir, or .agents/rules /
+.agents/mcp_config.json) and reverses all of them; with --global and no --target
+it reverses claude, codex and antigravity. Pass --target to narrow it to one
+layout. It removes the hook wiring from both settings.json and
+settings.local.json by default, since it cannot recover which --hooks-scope
+install used; pass --hooks-scope to narrow to just one file. The removal is
+command-level, so an unrelated command sharing the same hook matcher group
+survives. It also removes the gopls entry from .mcp.json, the marked MCP block
+from .codex/config.toml, our entries from the antigravity mcp_config.json, the
+codex hooks from .codex/hooks.json, the opencode plugin plus its opencode.json
+wiring, and the git hooks install wrote into .git/hooks/. The root AGENTS.md is
+removed only when its content still carries the marker install wrote it with, so
+a hand-authored one is never touched even when the agents or opencode target is
+detected. Unless --keep-skills is given, it also removes every subagent file
+install wrote (only files carrying the install marker) and every rendered skill
+and workflow doc install wrote (recognized by the install marker in
+SKILL.md/WORKFLOW.md, so a user's own directory under .claude/skills - and
+anything else placed inside a rendered skill's own directory - is never
+touched); --keep-skills keeps those docs (and AGENTS.md) but still removes the
+hook wiring. A merged config file (settings.json, .mcp.json, opencode.json)
+uninstall cannot parse as JSON is left untouched with a warning rather than
+risking corruption. Running uninstall against a project install never touched,
+or running it twice, is not an error; every step is idempotent, so a partial
+failure can always be fixed by re-running.
 
-commitlint validates a commit message against the emoji, format, type, scope, and
-body rules. Use --msg "..." for a direct string, --file PATH to read from a
+commitlint validates a commit message against the emoji, format, type, scope,
+and body rules. Use --msg "..." for a direct string, --file PATH to read from a
 COMMIT_EDITMSG file (the git commit-msg hook passes $1), and --project DIR to
 enable emoji-variance against recent git history. Exits non-zero on
 error-severity findings.
 
 governance runs the analyzer pipeline (static, AST, architecture, delegation,
-rule injection) against the project and prints findings to stderr. Exits non-zero
-on any error-severity finding. Use --scope commit in pre-commit hooks for a
-lightweight run over files with a staged change that omits delegation and
+rule injection) against the project and prints findings to stderr. Exits
+non-zero on any error-severity finding. Use --scope commit in pre-commit hooks
+for a lightweight run over files with a staged change that omits delegation and
 architecture checks.
 
 By default governance analyzes only files git reports as changed (via
 `git status`), so it reports nothing on a clean tree - the fast path the Stop
 hook and pre-commit hook rely on. --all-files instead analyzes every source file
 git lists (git ls-files, tracked plus untracked-but-not-ignored), minus tool and
-dependency directories such as .claude/, testdata/, vendor/ and node_modules/, and
-falls back to a filesystem walk (skipping the default dependency and tool
+dependency directories such as .claude/, testdata/, vendor/ and node_modules/,
+and falls back to a filesystem walk (skipping the default dependency and tool
 directories) only if git ls-files itself fails; governance requires a git work
 tree. A full audit of the whole repository thus sees files the changed-set never
 would. Combine with --scope full for a complete governance sweep:
@@ -201,17 +206,19 @@ per-line exemptions individual analyzers carry for legitimate machine headers
 (top-of-file and big-comment still accept a `// Code generated` line above the
 package clause, because that line is correct Go, not a defect to report).
 
-The governance report groups findings by analyzer: the rule sentence and the hint print once
-per group, followed by at most --max-locations (default 5) locations and "... and N more".
---full lists every finding with its rule. --changed-lines keeps only findings on lines changed
-against HEAD; findings without a line, or in files the diff does not name, stay.
+The governance report groups findings by analyzer: the rule sentence and the
+hint print once per group, followed by at most --max-locations (default 5)
+locations and "... and N more". --full lists every finding with its rule.
+--changed-lines keeps only findings on lines changed against HEAD; findings
+without a line, or in files the diff does not name, stay.
 
-facts prints what the project resolver reads, writing nothing: the languages with their
-origin (detected, config or flag) and module roots, the MCP servers configured in the
-project .mcp.json, ~/.claude.json and the Codex config.toml (name and command only, never
-args or env), the skills installed in the project and user skill directories, and the skip
-directories. Every consumer of those facts reads the same resolver, so this is the way to
-see what a hook or install will see.
+facts prints what the project resolver reads, writing nothing: the languages
+with their origin (detected, config or flag) and module roots, the MCP servers
+configured in the project .mcp.json, ~/.claude.json and the Codex config.toml
+(name and command only, never args or env), the skills installed in the project
+and user skill directories, and the skip directories. Every consumer of those
+facts reads the same resolver, so this is the way to see what a hook or install
+will see.
 
 evals grades a produced artifact (code or transcript) against the scenario
 suite's machine assertions and prints a pass/fail tally per scenario, plus any
@@ -222,20 +229,20 @@ suite. Exits non-zero when a graded assertion fails.
 hook dispatches a single Claude Code (or opencode) hook event by mode, reading
 the tool/session JSON payload from stdin and writing the hookSpecificOutput
 JSON to stdout. Modes: session-start, pre-edit, post-edit, pre-search,
-user-prompt, post-skill, post-tracker, stop, subagent-start, session-end. install wires
-this invocation into the target's hook script automatically; there is
-normally no reason to invoke it by hand.
+user-prompt, post-skill, post-tracker, stop, subagent-start, session-end.
+install wires this invocation into the target's hook script automatically; there
+is normally no reason to invoke it by hand.
 
-With no --root, the binary reads the embedded knowledge snapshot. Pass --root DIR
-to read <DIR>/knowledge from disk (dev edits without rebuild).
+With no --root, the binary reads the embedded knowledge snapshot. Pass --root
+DIR to read <DIR>/knowledge from disk (dev edits without rebuild).
 
---log-level (debug|info|warn|error) enables hook execution logging, written to the
-path the installed host wrapper supplies via $PULSARULES_LOG_PATH (e.g.
-<projectDir>/.claude/hook-execution.log for the claude target, .codex/hook-execution.log
-for codex); falls back to $PULSARULES_LOG_LEVEL when unset. Logging is off by default
-and costs nothing (no file is created); it also stays off when $PULSARULES_LOG_PATH is
-unset (an older installed wrapper, or the binary run by hand), rather than guessing a
-location.
+--log-level (debug|info|warn|error) enables hook execution logging, written to
+the path the installed host wrapper supplies via $PULSARULES_LOG_PATH (e.g.
+<projectDir>/.claude/hook-execution.log for the claude target,
+.codex/hook-execution.log for codex); falls back to $PULSARULES_LOG_LEVEL when
+unset. Logging is off by default and costs nothing (no file is created); it also
+stays off when $PULSARULES_LOG_PATH is unset (an older installed wrapper, or the
+binary run by hand), rather than guessing a location.
 
 clean sweeps the files the governance gate walks that lie inside --project (or
 the working directory) and reports every AI watermark marker it finds in .go
@@ -248,32 +255,36 @@ string literal or a fenced block those are data, so they are reported for a
 human to judge. Files in a testdata/ directory inside the cleaned directory,
 and any extension other than .go and .md, are left alone.
 
-install writes the gopls and dart MCP servers into <project>/.mcp.json (never replacing an
-entry of yours). When the project's .pulsarules.yaml sets mcp: {tracker: true} it also writes
-a tracker server: type http, url ${TRACKER_URL}/mcp and header Authorization: Bearer
-${TRACKER_TOKEN}. Claude Code expands both variables when it loads the file, so neither the
-address nor the token is ever written to disk; export them in your shell (install warns
-when either is unset). The server name and both variable names default to tracker,
-TRACKER_URL and TRACKER_TOKEN; set tracker_server, tracker_url_env and tracker_token_env
-under mcp: (for example acme-tracker, ACME_TRACKER_URL, ACME_TRACKER_TOKEN) to change them,
-in the project file or in the user or private config. The hook matcher follows the name.
-A tracker entry you already have is kept, and uninstall removes only the one install wrote. The tracker
-project is chosen per call (the tool's project argument), not in the server entry. After
-a claude install, one stderr line per server warns when an installed skill uses an MCP
-server (it names mcp__<server>__ tools, or is gopls-navigation) that neither the project's
-.mcp.json nor ~/.claude.json (user or local scope) configures; it never fails the install.
+install writes the gopls and dart MCP servers into <project>/.mcp.json (never
+replacing an entry of yours). When the project's .pulsarules.yaml sets mcp:
+{tracker: true} it also writes a tracker server: type http, url
+${TRACKER_URL}/mcp and header Authorization: Bearer ${TRACKER_TOKEN}. Claude
+Code expands both variables when it loads the file, so neither the address nor
+the token is ever written to disk; export them in your shell (install warns when
+either is unset). The server name and both variable names default to tracker,
+TRACKER_URL and TRACKER_TOKEN; set tracker_server, tracker_url_env and
+tracker_token_env under mcp: (for example acme-tracker, ACME_TRACKER_URL,
+ACME_TRACKER_TOKEN) to change them, in the project file or in the user or
+private config. The hook matcher follows the name. A tracker entry you already
+have is kept, and uninstall removes only the one install wrote. The tracker
+project is chosen per call (the tool's project argument), not in the server
+entry. After a claude install, one stderr line per server warns when an
+installed skill uses an MCP server (it names mcp__<server>__ tools, or is
+gopls-navigation) that neither the project's .mcp.json nor ~/.claude.json (user
+or local scope) configures; it never fails the install.
 
 prune-user-mcp lists the user-scope MCP servers in ~/.claude.json (or
 $CLAUDE_CONFIG_DIR/.claude.json) that are bound to an IDE, which fail to connect
 whenever the IDE is closed. A server counts as IDE-bound when its name has a
-goland, intellij, webstorm, pycharm, jetbrains or vscode word (reason=name-match),
-or its url is on localhost or a loopback address with port 63342 or 64342
-(reason=ide-port). It prints one line per candidate, name and reason only, never an
-entry's content, then candidates=N, and writes nothing. --keep a,b leaves the named
-servers alone. --apply first copies the file to ~/.claude.json.pulsarules-backup-*
-(a unique name, mode 0600), then runs claude mcp remove --scope user NAME for each
-candidate, so Claude Code rewrites its own file. If claude is not on PATH nothing
-changes: the exact commands are printed to run by hand and the exit code is 1. If
-a remove fails the rest still run, the output lists what was removed and what
-failed, and the exit code is 1. --dry-run is the default; passing both flags
-exits 2, as does a stray argument. Exit 0 on success or when nothing matches.
+goland, intellij, webstorm, pycharm, jetbrains or vscode word
+(reason=name-match), or its url is on localhost or a loopback address with port
+63342 or 64342 (reason=ide-port). It prints one line per candidate, name and
+reason only, never an entry's content, then candidates=N, and writes nothing.
+--keep a,b leaves the named servers alone. --apply first copies the file to
+~/.claude.json.pulsarules-backup-* (a unique name, mode 0600), then runs claude
+mcp remove --scope user NAME for each candidate, so Claude Code rewrites its own
+file. If claude is not on PATH nothing changes: the exact commands are printed
+to run by hand and the exit code is 1. If a remove fails the rest still run, the
+output lists what was removed and what failed, and the exit code is 1. --dry-run
+is the default; passing both flags exits 2, as does a stray argument. Exit 0 on
+success or when nothing matches.

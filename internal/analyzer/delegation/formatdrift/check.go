@@ -40,6 +40,9 @@ func checkFile(work job, commands [][]string, timeout time.Duration) []finding.F
 	copyPath := filepath.Join(work.dir, filepath.FromSlash(work.rel))
 	var findings []finding.Finding
 	for _, command := range commands {
+		if !formats(command, work.path) {
+			continue
+		}
 		if err := stage(work, copyPath); err != nil {
 			return append(findings, note(reporter, work.path, command[0], err.Error()))
 		}

@@ -23,9 +23,8 @@ func (repo *Repository) RangeChanges(rng string) ([]Change, error) {
 	}
 	// Deletions are filtered out: no file is left to analyze.
 	out, err := runGitWithin(
-		diffTimeout, repo.root, "diff", "--name-only", "-z", "--find-renames",
-		"--diff-filter=d", "--no-color", "--no-ext-diff", "--no-textconv",
-		"--end-of-options", rng,
+		diffTimeout, repo.root, "diff", "--name-only", "-z", "--diff-filter=d",
+		"--no-color", "--no-ext-diff", "--no-textconv", "--end-of-options", rng,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("read files changed in %q: %s", rng, gitReason(err))

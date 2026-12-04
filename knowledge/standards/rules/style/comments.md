@@ -44,7 +44,7 @@ Applies to: every source file the project governs (`.go`, `.dart`, `.ts`, `.svel
    (Go: a `// Package foo` comment or a `doc.go`). Only a generated-code marker or a tool directive
    may come before the code.
 6. No multi-line comment block as the first thing in a function body (Go: `body-header-comment`).
-   Known limit: the IR carries lines, not columns, so a block comment that starts on the `{` line
+   Known limit: the IR carries lines, not columns (`syntax.Span{Line, EndLine}`), so a block comment that starts on the `{` line
    counts as body text even when it sits before the `{`, in the signature. A one-line signature
    comment next to a trailing comment on the `{` line can read as a two-line header.
 7. No history narration (`history-narration`): phrases such as "was replaced by", "used to be",
