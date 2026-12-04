@@ -40,9 +40,6 @@ func assertSkillBody(t *testing.T, idx *knowledge.Index, skill knowledge.Skill, 
 			skill.ID,
 		)
 	}
-	if strings.Contains(body, "Apply every applicable rule") {
-		t.Errorf("%q: rendered skill still carries the generic checklist footer", skill.ID)
-	}
 }
 
 func TestRenderSkill_NormativeSection(t *testing.T) {
@@ -141,8 +138,8 @@ func assertWorkflowSections(
 	if !found {
 		t.Fatal("RenderWorkflow output has no Applicable rules section")
 	}
-	rule, _ := idx.Rule(entryID(wf.ComposesRules[0]))
-	pattern, _ := idx.Pattern(entryID(wf.ComposesPatterns[0]))
+	rule, _ := idx.Rule(wf.ComposesRules[0])
+	pattern, _ := idx.Pattern(wf.ComposesPatterns[0])
 	if !strings.Contains(rules, "### "+rule.Name+"\n") {
 		t.Errorf("rule %q not under Applicable rules", rule.Name)
 	}

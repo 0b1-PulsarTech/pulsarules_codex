@@ -57,7 +57,7 @@ func (renderer *Renderer) renderSkill(
 	} else {
 		doc.Sources = sourceDocs(sources)
 	}
-	if doc.Workflows, err = renderer.composeWorkflows(idx, skill); err != nil {
+	if doc.Workflows, err = composeWorkflows(idx, skill); err != nil {
 		return "", err
 	}
 	if doc.References, err = composeReferences(idx, skill); err != nil {

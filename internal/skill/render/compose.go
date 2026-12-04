@@ -9,9 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
-func (renderer *Renderer) composeWorkflows(
-	idx *knowledge.Index, skill knowledge.Skill,
-) ([]ref, error) {
+func composeWorkflows(idx *knowledge.Index, skill knowledge.Skill) ([]ref, error) {
 	var refs []ref
 	for _, id := range skill.ComposeWorkflows {
 		workflow, ok := idx.Workflow(id)
@@ -50,11 +48,6 @@ func bodyWithoutH1(body string) string {
 	return strings.TrimLeft(after, "\n")
 }
 
-func entryID(entry string) string {
-	id, _, _ := strings.Cut(entry, "#")
-	return id
-}
-
 type member struct {
 	Kind                knowledge.Kind
 	Label, ID, Name     string
@@ -65,8 +58,7 @@ type member struct {
 func composed(idx *knowledge.Index, rules, patterns []string) iter.Seq[member] {
 	return func(yield func(member) bool) {
 		// A dangling id still yields (Found false): each caller words that failure itself.
-		for _, entry := range rules {
-			id := entryID(entry)
+		for _, id := range rules {
 			rule, found := idx.Rule(id)
 			item := member{
 				Kind: knowledge.KindRule, Label: "rule", ID: id, Name: rule.Name,
@@ -76,8 +68,7 @@ func composed(idx *knowledge.Index, rules, patterns []string) iter.Seq[member] {
 				return
 			}
 		}
-		for _, entry := range patterns {
-			id := entryID(entry)
+		for _, id := range patterns {
 			pattern, found := idx.Pattern(id)
 			item := member{
 				Kind: knowledge.KindPattern, Label: "pattern", ID: id, Name: pattern.Name,
