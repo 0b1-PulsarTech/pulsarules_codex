@@ -50,6 +50,25 @@ func TestScriptPackageBoundary(t *testing.T) {
 			want: []string{"web/src/lib/domain/user.ts:1"},
 		},
 		{
+			name: "typescript tsconfig paths alias",
+			files: map[string]string{
+				"web/package.json":             "{}\n",
+				"web/tsconfig.json":            `{"compilerOptions":{"baseUrl":".","paths":{"@/*":["src/*"]}}}`,
+				"web/src/lib/domain/user.ts":   "import { Store } from '@/lib/infra/store';\n",
+				"web/src/lib/infra/store.ts":   "export class Store {}\n",
+				"web/src/lib/transport/api.ts": "import { Store } from '@/lib/infra/store';\n",
+			},
+			want: []string{"web/src/lib/domain/user.ts:1"},
+		},
+		{
+			name: "typescript alias without a config stays unresolved",
+			files: map[string]string{
+				"web/package.json":           "{}\n",
+				"web/src/lib/domain/user.ts": "import { Store } from '@/lib/infra/store';\n",
+				"web/src/lib/infra/store.ts": "export class Store {}\n",
+			},
+		},
+		{
 			name: "python relative and absolute imports",
 			files: map[string]string{
 				"app/domain/user.py":     "from app.infra import store\nfrom . import helper\n",
@@ -89,6 +108,16 @@ func TestScriptImportCycle(t *testing.T) {
 			files: map[string]string{
 				"src/a.ts": "import { b } from './b';\n",
 				"src/b.ts": "import { a } from './a.js';\n",
+			},
+			want: 1,
+		},
+		{
+			name: "typescript alias cycle",
+			files: map[string]string{
+				"web/package.json":  "{}\n",
+				"web/tsconfig.json": `{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}`,
+				"web/src/a.ts":      "import { b } from '@/b';\n",
+				"web/src/b.ts":      "import { a } from './a';\n",
 			},
 			want: 1,
 		},

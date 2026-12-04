@@ -36,12 +36,14 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if ctx.Sources == nil {
 		return nil
 	}
-	eligible := pass.ExtensionFilter(ctx, ID, []string{".dart"})
+	eligible := pass.ExtensionFilter(ctx, ID, defaultExtensions())
 	var scoped []pass.FileChange
 	directives := map[string][]syntax.Import{}
+	langs := map[string]language.ID{}
 	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if eligible(fc) && (len(file.Imports) > 0 || len(file.Exports) > 0) {
 			scoped = append(scoped, fc)
+			langs[fc.Path] = file.Language
 			directives[fc.Path] = append(slices.Clone(file.Imports), file.Exports...)
 		}
 		return nil
@@ -55,7 +57,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		owner := space.ownerOf(fc.Path)
 		for _, directive := range directives[fc.Path] {
 			uri := strings.Trim(directive.Literal, `'"`)
-			target, isInternal := internalOf(uri)
+			target, isInternal := internalOf(langs[fc.Path], uri)
 			if !isInternal || target == owner || !space.packages[target] {
 				continue
 			}
@@ -69,7 +71,10 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	return findings
 }
 
-func internalOf(uri string) (string, bool) {
+func internalOf(lang language.ID, uri string) (string, bool) {
+	if isScript(lang) {
+		return scriptInternalOf(lang, uri)
+	}
 	rest, isPackage := strings.CutPrefix(uri, "package:")
 	if !isPackage {
 		return "", false
@@ -101,6 +106,7 @@ func discover(ctx *pass.Context, listed []string) workspace {
 			space.owners[dir] = name
 		}
 	}
+	discoverScript(ctx.Sources, space)
 	if len(listed) > 0 {
 		space.packages = map[string]bool{}
 		for _, name := range listed {
@@ -125,10 +131,13 @@ const needs = syntax.CapImports
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:        ID,
-		Rule:      "dart-placement",
-		Params:    []string{paramPackages, pass.ParamExtensions},
-		Needs:     needs,
-		Languages: []language.ID{language.Dart},
+		ID:     ID,
+		Rule:   "dart-placement",
+		Params: []string{paramPackages, pass.ParamExtensions},
+		Needs:  needs,
+		Languages: []language.ID{
+			language.Python, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Dart,
+		},
 	}
 }

@@ -33,7 +33,7 @@ func TestCollectCalls(t *testing.T) {
 			name: "global receiver and integer argument",
 			text: "process.exit(2);\n",
 			want: []syntax.Call{{
-				Line: 1, EndLine: 1, Name: "exit", Receiver: "process",
+				Line: 1, EndLine: 1, Name: "exit", Receiver: "process", IsStatement: true,
 				Args: []syntax.Arg{{Text: "2", Int: 2, HasInt: true}},
 			}},
 		},
@@ -44,18 +44,26 @@ func TestCollectCalls(t *testing.T) {
 			want: []syntax.Call{
 				{
 					Line: 4, EndLine: 4, Package: "@grpc/grpc-js", Name: "credentials.create",
-					Receiver: "grpc.credentials",
+					Receiver: "grpc.credentials", IsStatement: true,
 				},
 				{
-					Line:     5,
-					EndLine:  5,
-					Package:  "@grpc/grpc-js",
-					Name:     "status.cancel",
-					Receiver: "st",
+					Line:        5,
+					EndLine:     5,
+					Package:     "@grpc/grpc-js",
+					Name:        "status.cancel",
+					Receiver:    "st",
+					IsStatement: true,
 				},
 				{
-					Line: 6, EndLine: 6, Package: "node:fs", Name: "readFileSync", Receiver: "fs",
-					Args: []syntax.Arg{{Text: "path", Ident: "path", Idents: []string{"path"}}},
+					Line:        6,
+					EndLine:     6,
+					Package:     "node:fs",
+					Name:        "readFileSync",
+					Receiver:    "fs",
+					IsStatement: true,
+					Args: []syntax.Arg{
+						{Text: "path", Ident: "path", Idents: []string{"path"}},
+					},
 				},
 			},
 		},
@@ -68,14 +76,14 @@ func TestCollectCalls(t *testing.T) {
 					Line: 3, EndLine: 5, Name: "build", Assign: "other",
 					Args: []syntax.Arg{{Text: "1", Int: 1, HasInt: true}},
 				},
-				{Line: 6, EndLine: 6, Name: "run"},
+				{Line: 6, EndLine: 6, Name: "run", IsStatement: true},
 			},
 		},
 		{
 			name: "string and negative literals",
 			text: "probe('a b', -(3), \"c\");\n",
 			want: []syntax.Call{{
-				Line: 1, EndLine: 1, Name: "probe",
+				Line: 1, EndLine: 1, Name: "probe", IsStatement: true,
 				Args: []syntax.Arg{
 					{Text: "'a b'", Str: "a b", HasStr: true},
 					{Text: "-(3)", Int: -3, HasInt: true},

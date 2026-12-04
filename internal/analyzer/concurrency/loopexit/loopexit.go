@@ -26,7 +26,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return checkFile(ctx.ASTCache.FileSet(), fc, file, analyzer.reporter)
 	})
 	findings = append(findings, analyzer.analyzeDart(ctx)...)
-	return append(findings, analyzer.analyzeScript(ctx)...)
+	findings = append(findings, analyzer.analyzeScript(ctx)...)
+	return append(findings, analyzer.analyzePython(ctx)...)
 }
 
 type fileCheck struct {
@@ -120,6 +121,7 @@ func Describe() pass.Descriptor {
 		ID: ID, Rule: "concurrency", Needs: dartNeeds,
 		Languages: []language.ID{
 			language.TypeScript, language.JavaScript, language.Svelte, language.Dart,
+			language.Python,
 		},
 	}
 }
