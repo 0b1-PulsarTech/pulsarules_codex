@@ -58,7 +58,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `named-returns` | GAP |
 | `shadowing` | GAP (needs a scope fact; Go reads `:=` and block scopes) |
 | `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
-| `package-level-var` | GAP |
+| `package-level-var` | NEUTRAL (RUN, Dart `declarations` fact; a `var` top-level is reported, `const` and `final` are not) |
 | `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
 | `package-file-count` | GAP |
 | `time-discipline`, `context-discipline` | GAP |
@@ -78,7 +78,6 @@ change, never a Dart twin.
 
 - `named-returns`: flag a Dart record type with two or more positional fields of one type.
 - `shadowing`: a Dart scope fact for a local that hides an outer name.
-- `package-level-var`: flag a non-`final`, non-`const` top-level Dart variable.
 - `field-chain-compare`: add `CapFields` to the helper; flag `&&`/`||` chains over `min_fields`
   fields.
 - `package-file-count`: count `.dart` files per `lib/src/<dir>`, `extensions` `.go .dart`.
