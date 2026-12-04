@@ -14,6 +14,8 @@ type Server struct {
 	Env        map[string]string
 	AlwaysLoad bool
 	Pin        Pinned
+	// Languages are the ones a resolved shared server serves, set only by Resolve.
+	Languages []language.ID
 }
 
 func ServerFor(id language.ID) (Server, bool) {

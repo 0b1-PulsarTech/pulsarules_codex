@@ -42,7 +42,7 @@ func TestVendoredSkills_UninstallLeavesNoLspDir(t *testing.T) {
 	for _, testCase := range testCases {
 		//nolint:paralleltest // shares the process PATH.
 		t.Run(testCase.name, func(t *testing.T) {
-			fakeToolsOnPath(t, "agent-lsp")
+			fakeToolsOnPath(t, "agent-lsp", "ty")
 			base := t.TempDir()
 			ctx := newTestContext(t, base, []string{"go-style"})
 			ctx.NoMCP = false
@@ -66,7 +66,7 @@ func TestVendoredSkills_UninstallLeavesNoLspDir(t *testing.T) {
 
 //nolint:paralleltest // fakeToolsOnPath needs t.Setenv, which bars t.Parallel.
 func TestVendoredSkills_ReinstallPrunesWhatThePlanDropped(t *testing.T) {
-	fakeToolsOnPath(t, "agent-lsp")
+	fakeToolsOnPath(t, "agent-lsp", "ty")
 	base := t.TempDir()
 	skillsDir := filepath.Join(base, ".claude", "skills")
 	ctx := newTestContext(t, base, []string{"go-style"})

@@ -10,7 +10,6 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -26,18 +25,22 @@ func TestPlanVendored(t *testing.T) {
 	const total = 10
 	testCases := []struct {
 		name        string
-		languages   detect.Set
+		languages   []language.ID
 		wantInstall int
 		wantSkipped []string
 	}{
-		{"go only", detect.NewSet(language.Go), 0, nil},
-		{"no language", detect.NewSet(), 0, nil},
-		{"python", detect.NewSet(language.Python), total, nil},
-		{"typescript only", detect.NewSet(language.TypeScript), total - 3, diagnosticsSkills()},
-		{"python and typescript", detect.NewSet(language.Python, language.TypeScript), total, nil},
+		{"nothing resolved", nil, 0, nil},
+		{"python", []language.ID{language.Python}, total, nil},
 		{
-			"go and typescript", detect.NewSet(language.Go, language.TypeScript), total - 3,
+			"typescript only",
+			[]language.ID{language.TypeScript},
+			total - 3,
 			diagnosticsSkills(),
+		},
+		{
+			"python and typescript",
+			[]language.ID{language.Python, language.TypeScript},
+			total, nil,
 		},
 	}
 	for _, testCase := range testCases {

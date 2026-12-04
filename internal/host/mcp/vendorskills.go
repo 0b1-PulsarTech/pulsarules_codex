@@ -40,13 +40,15 @@ func requiredTools() map[string][]string {
 	}
 }
 
-func PlanVendored(languages detect.Set) Vendored {
-	var served []language.ID
-	for _, id := range mcpserver.LanguagesServedBy(mcpserver.AgentLSP) {
-		if languages.Has(id) {
-			served = append(served, id)
-		}
-	}
+func ServedLanguages(languages detect.Set, settings mcpserver.Settings) []language.ID {
+	return mcpserver.Resolve(languages.Sorted(), settings).ServedLanguages(mcpserver.AgentLSP)
+}
+
+func WiredLanguages(languages detect.Set, settings mcpserver.Settings) []language.ID {
+	return mcpserver.Resolve(languages.Sorted(), settings).WiredLanguages()
+}
+
+func PlanVendored(served []language.ID) Vendored {
 	var plan Vendored
 	if len(served) == 0 {
 		return plan

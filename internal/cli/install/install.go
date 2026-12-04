@@ -94,7 +94,8 @@ func newTargetContext(
 	choice.Languages = languages
 	ids, pulled := choice.Resolve(shared.Index)
 	printDependencyPulls(os.Stdout, pulled)
-	routerFilter := cmd.routerSkills(shared.Index, choice, ids)
+	shared.MCPSettings, shared.GoModules = mcpConfig(cfg, facts)
+	routerFilter := cmd.routerSkills(shared.Index, choice, ids, shared.MCPSettings)
 
 	shared.Base = cfg.absBase
 	shared.Global = cfg.global
@@ -102,7 +103,6 @@ func newTargetContext(
 	shared.UserClaudeDir = cfg.userClaudeDir
 	shared.CodexDir = cfg.codexDir
 	shared.IDs = ids
-	shared.MCPSettings, shared.GoModules = mcpConfig(cfg, facts)
 	subagents, skipped, err := resolveSubagents(cmd, shared.Index, ids, languages)
 	if err != nil {
 		return host.Context{}, err

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/selection"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -143,7 +144,7 @@ func parseSelectionRange(token string) (start, end int, err error) {
 }
 
 func (cmd *Command) routerSkills(
-	idx *knowledge.Index, choice selection.Choice, ids []string,
+	idx *knowledge.Index, choice selection.Choice, ids []string, settings mcpserver.Settings,
 ) []string {
 	base := ids
 	if choice.All || choice.RouterOnly {
@@ -156,7 +157,11 @@ func (cmd *Command) routerSkills(
 		return base
 	}
 	// Generated skills are outside the selection; the router names the ones this install writes.
-	planned, _ := mcp.Planned(idx, choice.Languages)
+	planned, _ := mcp.Planned(
+		idx,
+		choice.Languages,
+		mcp.WiredLanguages(choice.Languages, settings),
+	)
 	for _, skill := range planned {
 		base = append(base, skill.ID)
 	}

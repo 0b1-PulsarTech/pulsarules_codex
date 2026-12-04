@@ -72,9 +72,9 @@ func runAgentCases(t *testing.T, testCases []agentCase) {
 //nolint:paralleltest // scriptsOnPath needs t.Setenv, which bars t.Parallel.
 func TestResolve_AgentLSPWiresTheBackingServers(t *testing.T) {
 	allThree := map[string]string{
-		"agent-lsp":                  bareStub,
-		"ty":                         tyCurrent,
-		"typescript-language-server": bareStub,
+		"agent-lsp": bareStub,
+		"ty":        tyCurrent,
+		"tsgo":      bareStub,
 	}
 	runAgentCases(t, []agentCase{
 		{
@@ -84,9 +84,9 @@ func TestResolve_AgentLSPWiresTheBackingServers(t *testing.T) {
 			wantWired: []string{"agent-lsp"},
 			wantArgs: []string{
 				"python:ty,server",
-				"typescript:typescript-language-server,--stdio",
+				"typescript:tsgo,--lsp,--stdio",
 			},
-			wantFindings: []string{"agent-lsp:mismatch"},
+			wantFindings: []string{"agent-lsp:mismatch", "tsgo:mismatch"},
 		},
 		{
 			name:         "a missing backing server is reported and left out",
@@ -94,7 +94,7 @@ func TestResolve_AgentLSPWiresTheBackingServers(t *testing.T) {
 			languages:    []language.ID{language.Python, language.TypeScript},
 			wantWired:    []string{"agent-lsp"},
 			wantArgs:     []string{"python:ty,server"},
-			wantFindings: []string{"agent-lsp:mismatch", "typescript-language-server:missing"},
+			wantFindings: []string{"agent-lsp:mismatch", "tsgo:missing"},
 		},
 		{
 			name:         "an old ty still wires but warns",

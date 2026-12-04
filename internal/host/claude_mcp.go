@@ -115,10 +115,10 @@ func generateSkill(ctx Context, skill knowledge.Skill, dest string, report *Repo
 }
 
 func navigationSkills(ctx Context, dest string, report *Report) error {
-	planned, missing := mcp.Planned(ctx.Index, ctx.Languages)
+	planned, missing := mcp.Planned(ctx.Index, ctx.Languages, wiredLanguages(ctx))
 	for _, skill := range missing {
 		// Any other missing binary is already warned about with its MCP server.
-		if skill.Binary == mcp.GoplsBinary {
+		if skill.Binary == mcp.GoplsBinary && !mcp.OnPath(mcp.GoplsBinary) {
 			report.Warn("%s", noGoplsWarning())
 		}
 	}

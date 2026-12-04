@@ -20,7 +20,8 @@ type Request struct {
 	UserClaudeDir string
 	Ignore        gitignore.Mode
 	// Languages are the project's, empty meaning every language; Installed says which skills
-	// are on disk, nil meaning all.
+	// are on disk, nil meaning all; Withheld are skills this install deliberately did not write.
 	Languages []string
 	Installed func(id string) bool
+	Withheld  []string
 }

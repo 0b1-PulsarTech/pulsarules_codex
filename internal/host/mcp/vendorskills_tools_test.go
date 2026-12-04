@@ -12,7 +12,6 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 )
 
 type skillFrontmatter struct {
@@ -64,7 +63,7 @@ func TestRequiredToolsAgreeWithFrontmatter(t *testing.T) {
 	t.Parallel()
 
 	denied := mcpserver.CapabilityFor(mcpserver.AgentLSP, language.TypeScript).Deny
-	skipped := PlanVendored(detect.NewSet(language.TypeScript)).Skipped
+	skipped := PlanVendored([]language.ID{language.TypeScript}).Skipped
 	for _, name := range allowedSkills() {
 		listed := frontmatterTools(t, name)
 		needsDenied := slices.ContainsFunc(listed, func(tool string) bool {

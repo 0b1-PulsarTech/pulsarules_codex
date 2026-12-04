@@ -162,7 +162,7 @@ func TestCapability_DeniesOnlyWhatTheServerTableSays(t *testing.T) {
 			fixture: steerFixture{files: files},
 			steps: []editStep{{
 				mode: "capability", tool: "mcp__agent-lsp__get_diagnostics", input: tsDiagnostics,
-				want: "deny", contains: []string{"tsc --noEmit"},
+				want: "deny", contains: []string{"tsgo --noEmit"},
 			}},
 		},
 		{

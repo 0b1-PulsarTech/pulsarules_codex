@@ -32,7 +32,7 @@ func TestCapabilityFor(t *testing.T) {
 			lang:         language.TypeScript,
 			wantDenied:   []string{"get_diagnostics", "simulate_edit"},
 			wantAllowed:  []string{"find_references"},
-			wantFallback: "tsc --noEmit",
+			wantFallback: "tsgo --noEmit",
 		},
 		{
 			name: "a dedicated server blocks nothing", server: "gopls", lang: language.Go,
@@ -71,7 +71,7 @@ func TestDiagnosticsFor(t *testing.T) {
 		{language.Go, "mcp__gopls__go_diagnostics"},
 		{language.Dart, "mcp__dart__analyze_files"},
 		{language.Python, "mcp__agent-lsp__get_diagnostics"},
-		{language.TypeScript, "tsc --noEmit"},
+		{language.TypeScript, "tsgo --noEmit"},
 		{language.ID("acme"), ""},
 	}
 	for _, testCase := range testCases {
