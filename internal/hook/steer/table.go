@@ -18,6 +18,7 @@ type Row struct {
 	Tools   []Tool
 	Call    string
 	Rename  string
+	Refs    string
 	Note    string
 }
 
@@ -66,6 +67,7 @@ func rowData() map[language.ID]Row {
 			},
 			Call:   `{"query":%q}`,
 			Rename: "go_rename_symbol",
+			Refs:   "go_symbol_references",
 			Note: "Inside a git worktree gopls answers for the main checkout: pass the main " +
 				"checkout's file paths, or fall back to go vet.",
 		},
@@ -107,5 +109,6 @@ func agentLSPRow(id language.ID) Row {
 		},
 		Call:   `{"query":%q}`,
 		Rename: "rename_symbol",
+		Refs:   "find_references",
 	}
 }

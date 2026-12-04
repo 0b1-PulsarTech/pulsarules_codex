@@ -75,10 +75,20 @@ func sigChanged(before, after decl) bool {
 	if before.Lang == langPython {
 		return !pyExtends(before.Check, after.Check)
 	}
+	if before.Kind == "func" && isScriptLang(before.Lang) {
+		return !tsExtends(before.Check, after.Check)
+	}
 	return true
 }
 
+func isScriptLang(lang string) bool {
+	return lang == langTypeScript || lang == langJavaScript || lang == langSvelte
+}
+
 func isRenamePair(removed, added decl) bool {
+	if removed.IsDefault || added.IsDefault {
+		return false
+	}
 	if removed.Kind != added.Kind || removed.Scope != added.Scope {
 		return false
 	}

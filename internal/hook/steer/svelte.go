@@ -18,6 +18,7 @@ func svelteRow() Row {
 		},
 		Call:   `{"file_path":"<file>","position_pattern":"@@%s@@"}`,
 		Rename: "rename_symbol",
+		Refs:   "find_references",
 		Note:   "svelte-ls cannot search symbols by name, so name the file and the symbol in a pattern.",
 	}
 }

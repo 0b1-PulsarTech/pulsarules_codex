@@ -16,6 +16,10 @@ const (
 const (
 	langGo     = "go"
 	langPython = "python"
+
+	langTypeScript = "typescript"
+	langJavaScript = "javascript"
+	langSvelte     = "svelte"
 )
 
 type Change struct {
@@ -34,6 +38,8 @@ type decl struct {
 	Body  string
 	Prev  string
 	Check string
+
+	IsDefault bool
 }
 
 func (item decl) key() string { return item.Kind + "|" + item.Scope + "|" + item.Name }
@@ -65,6 +71,12 @@ func extractorFor(ext string) func(string) ([]decl, bool) {
 		return goDecls
 	case ".py":
 		return pyDecls
+	case ".ts", ".tsx", ".mts", ".cts":
+		return tsDecls
+	case ".js", ".jsx", ".mjs", ".cjs":
+		return jsDecls
+	case ".svelte":
+		return svelteDecls
 	}
 	return nil
 }
