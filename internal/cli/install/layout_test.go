@@ -428,3 +428,36 @@ func TestLoadProjectFile_LabelsEachLayerFault(t *testing.T) {
 		}
 	}
 }
+
+func TestMCPConfig(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	for _, rel := range []string{"svc/a", "svc/b"} {
+		if err := os.MkdirAll(filepath.Join(dir, rel), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		text := "module example.test/acme/x\n\ngo 1.22\n"
+		if err := os.WriteFile(filepath.Join(dir, rel, "go.mod"), []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	yaml := "version: 1\nmcp:\n  servers:\n    agent-lsp: {enabled: false}\n"
+	file := filepath.Join(dir, projectfile.Name)
+	if err := os.WriteFile(file, []byte(yaml), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg := installConfig{absBase: dir}
+	settings, modules := mcpConfig(cfg, loadFacts(&Command{}, cfg, &bytes.Buffer{}))
+	if !settings["agent-lsp"].Disabled {
+		t.Errorf("settings = %+v, want agent-lsp disabled", settings)
+	}
+	if want := []string{"svc/a", "svc/b"}; !slices.Equal(modules, want) {
+		t.Errorf("modules = %v, want %v", modules, want)
+	}
+	global := installConfig{absBase: dir, global: true}
+	settings, modules = mcpConfig(global, loadFacts(&Command{}, global, &bytes.Buffer{}))
+	if settings != nil || modules != nil {
+		t.Errorf("a global install got settings %+v and modules %v", settings, modules)
+	}
+}

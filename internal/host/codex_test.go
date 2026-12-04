@@ -303,8 +303,8 @@ func TestCodexInstall_WiresGoplsIntoConfigToml(t *testing.T) {
 	if !exists(t, filepath.Join(base, ".agents/skills/gopls-navigation/SKILL.md")) {
 		t.Error("the gopls-navigation skill is generated next to the others")
 	}
-	if len(report.Warnings) != 0 {
-		t.Errorf("Warnings = %q, want none", report.Warnings)
+	if len(report.Warnings) != 1 || !strings.Contains(report.Warnings[0], "gopls unknown on PATH") {
+		t.Errorf("Warnings = %q, want only the pin warning for the stub gopls", report.Warnings)
 	}
 	if _, err = (codexTarget{}).Uninstall(UninstallContext{Base: base}); err != nil {
 		t.Fatalf("Uninstall: %v", err)

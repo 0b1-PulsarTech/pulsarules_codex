@@ -186,3 +186,16 @@ func TestRenderBlock_EscapesEveryField(t *testing.T) {
 		t.Errorf("no servers must render nothing")
 	}
 }
+
+func TestRenderBlock_WritesTheEnvTable(t *testing.T) {
+	t.Parallel()
+
+	srv := goplsServer()
+	srv.Env = map[string]string{"GOWORK": "/work/acme/go.work", "A_FIRST": `q"x`}
+	got := renderBlock([]mcpserver.Server{srv})
+	want := blockBegin + "\n[mcp_servers.gopls]\ncommand = \"gopls\"\nargs = [\"mcp\"]\n" +
+		"env = { A_FIRST = \"q\\\"x\", GOWORK = \"/work/acme/go.work\" }\n" + blockEnd + "\n"
+	if got != want {
+		t.Errorf("block = %q, want %q", got, want)
+	}
+}

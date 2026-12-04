@@ -78,7 +78,7 @@ func TestNavigationSkills_Branches(t *testing.T) {
 					t.Errorf("skill %s generated = %v, want %v", id, generated, !generated)
 				}
 			}
-			warned := strings.Contains(strings.Join(report.Warnings, "\n"), noGoplsWarning)
+			warned := strings.Contains(strings.Join(report.Warnings, "\n"), noGoplsWarning())
 			if warned != testCase.wantWarn {
 				t.Errorf("warned = %v, want %v (%v)", warned, testCase.wantWarn, report.Warnings)
 			}

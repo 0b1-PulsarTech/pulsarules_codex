@@ -4,6 +4,8 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 )
 
@@ -87,5 +89,92 @@ func TestMCPEntry_Overlaid(t *testing.T) {
 				t.Errorf("Overlaid() = %+v, want %+v", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestDecodeMCPServers(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		content string
+		want    map[string]ServerEntry
+		wantErr bool
+	}{
+		{
+			"every key",
+			"version: 1\nmcp:\n  servers:\n    agent-lsp:\n      enabled: false\n" +
+				"      version: v0.24.8\n      always_load: false\n      languages: [python]\n",
+			map[string]ServerEntry{"agent-lsp": {
+				Enabled: new(false), Version: "v0.24.8", AlwaysLoad: new(false),
+				Languages: []string{"python"},
+			}},
+			false,
+		},
+		{
+			"empty entry", "version: 1\nmcp:\n  servers:\n    gopls: {}\n",
+			map[string]ServerEntry{"gopls": {}},
+			false,
+		},
+		{"unknown key", "version: 1\nmcp:\n  servers:\n    gopls: {pin: v1}\n", nil, true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			file, err := decodeFile([]byte(testCase.content))
+			if (err != nil) != testCase.wantErr {
+				t.Fatalf("decodeFile() error = %v, wantErr %v", err, testCase.wantErr)
+			}
+			if err == nil && !reflect.DeepEqual(file.MCP.Servers, testCase.want) {
+				t.Errorf("Servers = %+v, want %+v", file.MCP.Servers, testCase.want)
+			}
+		})
+	}
+}
+
+func TestMCPEntry_OverlaidServers(t *testing.T) {
+	t.Parallel()
+
+	base := MCPEntry{Servers: map[string]ServerEntry{
+		"gopls":     {Version: "v0.24.0", AlwaysLoad: new(true)},
+		"agent-lsp": {Enabled: new(true)},
+	}}
+	private := MCPEntry{Servers: map[string]ServerEntry{
+		"gopls": {AlwaysLoad: new(false)},
+		"dart":  {Enabled: new(false)},
+	}}
+	want := map[string]ServerEntry{
+		"gopls":     {Version: "v0.24.0", AlwaysLoad: new(false)},
+		"agent-lsp": {Enabled: new(true)},
+		"dart":      {Enabled: new(false)},
+	}
+	if got := base.Overlaid(private); !reflect.DeepEqual(got.Servers, want) {
+		t.Errorf("Overlaid servers = %+v, want %+v", got.Servers, want)
+	}
+}
+
+func TestMCPEntry_Settings(t *testing.T) {
+	t.Parallel()
+
+	entry := MCPEntry{Servers: map[string]ServerEntry{
+		"agent-lsp": {
+			Enabled: new(false), Version: "v0.24.8", AlwaysLoad: new(false),
+			Languages: []string{"python", "svelte"},
+		},
+		"gopls": {},
+	}}
+	got := entry.Settings()
+	want := mcpserver.Settings{
+		"agent-lsp": {
+			Disabled: true, Version: "v0.24.8", AlwaysLoad: new(false),
+			Languages: []language.ID{language.Python, language.Svelte},
+		},
+		"gopls": {},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("Settings = %+v, want %+v", got, want)
+	}
+	if got = (MCPEntry{}).Settings(); got != nil {
+		t.Errorf("Settings of an empty entry = %+v, want nil", got)
 	}
 }

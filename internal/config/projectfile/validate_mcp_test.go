@@ -65,3 +65,30 @@ func TestValidateMCP(t *testing.T) {
 		},
 	})
 }
+
+func TestValidateMCPServers(t *testing.T) {
+	t.Parallel()
+
+	runValidateCases(t, []validateCase{
+		{
+			"known servers",
+			"version: 1\nmcp: {servers: {gopls: {version: v0.24.0}, agent-lsp: {languages: [python]}}}\n",
+			"",
+		},
+		{
+			"unknown server",
+			"version: 1\nmcp: {servers: {acme: {enabled: true}}}\n",
+			`mcp.servers.acme: unknown server (want one of agent-lsp, dart, gopls)`,
+		},
+		{
+			"bad version",
+			"version: 1\nmcp: {servers: {gopls: {version: latest}}}\n",
+			`mcp.servers.gopls.version: "latest" is not a version (want a form such as v0.24.0 or 0.0.84)`,
+		},
+		{
+			"unknown language",
+			"version: 1\nmcp: {servers: {agent-lsp: {languages: [cobol]}}}\n",
+			`mcp.servers.agent-lsp.languages[0]: unknown language "cobol"`,
+		},
+	})
+}

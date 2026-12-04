@@ -1,8 +1,6 @@
 package mcpserver
 
 import (
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
 
@@ -13,23 +11,10 @@ func TestManagedNames(t *testing.T) {
 	t.Parallel()
 
 	got := ManagedNames()
-	want := []string{"dart", "gopls"}
+	want := []string{"agent-lsp", "dart", "gopls"}
 	if !slices.Equal(got, want) {
 		t.Errorf("ManagedNames = %v, want %v", got, want)
 	}
-}
-
-func fakeOnPath(tb testing.TB, names ...string) {
-	tb.Helper()
-	dir := tb.TempDir()
-	for _, name := range names {
-		if err := os.WriteFile(
-			filepath.Join(dir, name), []byte("#!/bin/sh\n"), 0o700,
-		); err != nil {
-			tb.Fatalf("write fake %q on PATH: %v", name, err)
-		}
-	}
-	tb.Setenv("PATH", dir)
 }
 
 func serverNames(servers []Server) []string {
@@ -40,43 +25,44 @@ func serverNames(servers []Server) []string {
 	return names
 }
 
-//nolint:paralleltest // fakeOnPath needs t.Setenv, which bars t.Parallel.
-func TestAvailable(t *testing.T) {
+//nolint:paralleltest // scriptsOnPath needs t.Setenv, which bars t.Parallel.
+func TestResolve_DedicatedServers(t *testing.T) {
 	testCases := []struct {
 		name        string
-		onPath      []string
+		onPath      map[string]string
 		languages   []language.ID
 		wantWired   []string
 		wantSkipped []string
 	}{
 		{
-			name: "go with gopls", onPath: []string{"gopls"},
+			name: "go with gopls", onPath: map[string]string{"gopls": bareStub},
 			languages: []language.ID{language.Go}, wantWired: []string{"gopls"},
 		},
 		{
-			name: "dart missing is skipped", onPath: []string{"gopls"},
+			name: "dart missing is skipped", onPath: map[string]string{"gopls": bareStub},
 			languages: []language.ID{language.Go, language.Dart},
 			wantWired: []string{"gopls"}, wantSkipped: []string{"dart"},
 		},
 		{
-			name: "a language without a managed server", onPath: []string{"gopls", "dart"},
-			languages: []language.ID{language.Rust},
-		},
-		{
-			name: "both in the order given", onPath: []string{"gopls", "dart"},
+			name:      "both in the order given",
+			onPath:    map[string]string{"gopls": bareStub, "dart": bareStub},
 			languages: []language.ID{language.Dart, language.Go},
 			wantWired: []string{"dart", "gopls"},
+		},
+		{
+			name: "a language outside the table", onPath: map[string]string{"gopls": bareStub},
+			languages: []language.ID{language.ID("acme")},
 		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			fakeOnPath(t, testCase.onPath...)
-			wired, skipped := Available(testCase.languages)
-			if got := serverNames(wired); !slices.Equal(got, testCase.wantWired) {
+			scriptsOnPath(t, testCase.onPath)
+			plan := Resolve(testCase.languages, nil)
+			if got := serverNames(plan.Servers); !slices.Equal(got, testCase.wantWired) {
 				t.Errorf("wired = %v, want %v", got, testCase.wantWired)
 			}
-			if !slices.Equal(skipped, testCase.wantSkipped) {
-				t.Errorf("skipped = %v, want %v", skipped, testCase.wantSkipped)
+			if !slices.Equal(plan.Skipped, testCase.wantSkipped) {
+				t.Errorf("skipped = %v, want %v", plan.Skipped, testCase.wantSkipped)
 			}
 		})
 	}
@@ -93,6 +79,12 @@ func TestIsManaged(t *testing.T) {
 	}{
 		{name: "gopls running gopls", server: "gopls", command: "gopls", want: true},
 		{name: "dart running dart", server: "dart", command: "dart", want: true},
+		{
+			name:    "agent-lsp running agent-lsp",
+			server:  "agent-lsp",
+			command: "agent-lsp",
+			want:    true,
+		},
 		{name: "our name, another command", server: "gopls", command: "my-gopls"},
 		{name: "another name, our command", server: "mine", command: "gopls"},
 		{name: "empty", server: "", command: ""},
@@ -120,6 +112,8 @@ func TestServerFor(t *testing.T) {
 	}{
 		{"go", language.Go, "gopls", true},
 		{"dart", language.Dart, "dart", true},
+		{"python goes to agent-lsp", language.Python, "agent-lsp", true},
+		{"svelte has no server", language.Svelte, "", false},
 		{"a language with no server", language.ID("acme"), "", false},
 	}
 	for _, testCase := range testCases {

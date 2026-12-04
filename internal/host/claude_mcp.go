@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
@@ -15,17 +16,12 @@ import (
 )
 
 func wireClaudeMCP(ctx Context, skillsDir string, report *Report) error {
-	wired, skipped, err := writeMCPServers(ctx, report)
+	plan := mcp.Resolve(ctx.MCPRequest())
+	wired, err := writeMCPServers(ctx, plan, report)
 	if err != nil {
 		return fmt.Errorf("write mcp: %w", err)
 	}
-	for _, name := range skipped {
-		if name == "gopls" {
-			// The gopls warning in goplsSkill carries richer install guidance.
-			continue
-		}
-		report.Warn("%s not on PATH; skipping its MCP server", name)
-	}
+	warnMCPPlan(plan, report)
 	if err = navigationSkills(ctx, skillsDir, report); err != nil {
 		return fmt.Errorf("generate navigation skills: %w", err)
 	}
@@ -38,21 +34,56 @@ func wireClaudeMCP(ctx Context, skillsDir string, report *Report) error {
 	return wireTrackerMCP(ctx, report)
 }
 
-func writeMCPServers(ctx Context, report *Report) (wired, skipped []string, err error) {
+func warnMCPPlan(plan mcpserver.Plan, report *Report) {
+	for _, name := range plan.Skipped {
+		// The gopls warning in noGoplsWarning carries richer install guidance, and a
+		// below-floor server has its own finding below.
+		if name == "gopls" || belowFloor(plan, name) {
+			continue
+		}
+		install := mcpserver.InstallFor(name)
+		if install != "" {
+			install = " (install: " + install + ")"
+		}
+		report.Warn("%s not on PATH; skipping its MCP server%s", name, install)
+	}
+	for _, finding := range plan.Findings {
+		report.Warn("%s", finding.Message())
+	}
+	for _, warning := range plan.Warnings {
+		report.Warn("%s", warning)
+	}
+}
+
+func belowFloor(plan mcpserver.Plan, name string) bool {
+	return slices.ContainsFunc(plan.Findings, func(finding mcpserver.Finding) bool {
+		return finding.Name == name && finding.Status == mcpserver.StatusBelowFloor
+	})
+}
+
+func releaseGoWork(ctx UninstallContext, report *Report) {
+	codexDir, _, _ := codexPaths(codexScope{ctx.Base, ctx.CodexDir, ctx.Global})
+	configs := []string{
+		filepath.Join(ctx.Base, ".mcp.json"), filepath.Join(codexDir, codex.ConfigFile),
+	}
+	if err := mcp.ReleaseGoWork(ctx.Base, configs...); err != nil {
+		report.Warn("could not remove the generated go.work: %v", err)
+	}
+}
+
+func writeMCPServers(ctx Context, plan mcpserver.Plan, report *Report) (wired []string, err error) {
 	if !ctx.Global {
-		return mcp.Write(ctx.Base, ctx.Languages, ctx.Ignore)
+		return mcp.Write(ctx.Base, plan.Servers, ctx.Ignore)
 	}
 	// Claude reads user-level servers from ~/.claude.json, which Claude itself rewrites;
 	// a file of ours there would race it, so the user adds the server with Claude's own command.
-	var available []mcpserver.Server
-	available, skipped = mcpserver.Available(ctx.Languages.Sorted())
-	for _, srv := range available {
+	for _, srv := range plan.Servers {
 		report.Note(
 			"add the %s MCP server for every project with: claude mcp add --scope user %s -- %s",
 			srv.Name, srv.Name, strings.Join(append([]string{srv.Command}, srv.Args...), " "),
 		)
 	}
-	return nil, skipped, nil
+	return nil, nil
 }
 
 func unwireClaudeMCP(repoDir string, report *Report) error {
@@ -88,7 +119,7 @@ func navigationSkills(ctx Context, dest string, report *Report) error {
 	for _, skill := range missing {
 		// Any other missing binary is already warned about with its MCP server.
 		if skill.Binary == mcp.GoplsBinary {
-			report.Warn(noGoplsWarning)
+			report.Warn("%s", noGoplsWarning())
 		}
 	}
 	for _, skill := range planned {

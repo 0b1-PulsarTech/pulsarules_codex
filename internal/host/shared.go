@@ -13,6 +13,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
@@ -20,8 +21,10 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
-const noGoplsWarning = "gopls not on PATH; skipping gopls MCP + gopls-navigation skill " +
-	"(install: go install golang.org/x/tools/gopls@latest)"
+func noGoplsWarning() string {
+	return "gopls not on PATH; skipping gopls MCP + gopls-navigation skill " +
+		"(install: " + mcpserver.InstallFor("gopls") + ")"
+}
 
 func workflowsForSkills(idx *knowledge.Index, skillIDs []string) []string {
 	var ids []string

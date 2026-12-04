@@ -12,7 +12,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
 
@@ -21,15 +20,12 @@ func TestWrite_FreshFile(t *testing.T) {
 	fakeOnPath(t, "gopls")
 	repoDir := t.TempDir()
 
-	wired, skipped, err := Write(repoDir, detect.NewSet(language.Go), gitignore.ModeGitignore)
+	wired, err := Write(repoDir, goServers(), gitignore.ModeGitignore)
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 	if want := []string{"gopls"}; !slices.Equal(wired, want) {
 		t.Errorf("wired = %v, want %v", wired, want)
-	}
-	if len(skipped) != 0 {
-		t.Errorf("skipped = %v, want none", skipped)
 	}
 	gopls := readServer(t, repoDir, "gopls")
 	if gopls.Command != "gopls" {
@@ -89,11 +85,10 @@ func TestWrite_PreservesExisting(t *testing.T) {
 		t.Fatalf("seed: %v", err)
 	}
 
-	languages := detect.NewSet(language.Go)
-	if _, _, err := Write(repoDir, languages, gitignore.ModeGitignore); err != nil {
+	if _, err := Write(repoDir, goServers(), gitignore.ModeGitignore); err != nil {
 		t.Fatalf("Write #1: %v", err)
 	}
-	if _, _, err := Write(repoDir, languages, gitignore.ModeGitignore); err != nil {
+	if _, err := Write(repoDir, goServers(), gitignore.ModeGitignore); err != nil {
 		t.Fatalf("Write #2: %v", err)
 	}
 
@@ -126,11 +121,7 @@ func TestWrite_GitignoresMCPJSON(t *testing.T) {
 	fakeOnPath(t, "gopls")
 	repoDir := t.TempDir()
 
-	if _, _, err := Write(
-		repoDir,
-		detect.NewSet(language.Go),
-		gitignore.ModeGitignore,
-	); err != nil {
+	if _, err := Write(repoDir, goServers(), gitignore.ModeGitignore); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 	giContent, err := os.ReadFile(filepath.Join(repoDir, ".gitignore")) //nolint:gosec // temp dir.
@@ -148,21 +139,21 @@ func TestWrite_LanguageAware(t *testing.T) {
 
 	testCases := []struct {
 		name      string
-		languages detect.Set
+		languages []language.ID
 		want      []string
 	}{
 		{
 			name:      "dart only wires dart, not gopls",
-			languages: detect.NewSet(language.Dart),
+			languages: []language.ID{language.Dart},
 			want:      []string{"dart"},
 		},
 		{
 			name:      "a language with no managed server wires nothing",
-			languages: detect.NewSet(language.Rust),
+			languages: []language.ID{language.ID("acme")},
 		},
 		{
 			name:      "go+dart wires both",
-			languages: detect.NewSet(language.Go, language.Dart),
+			languages: []language.ID{language.Go, language.Dart},
 			want:      []string{"dart", "gopls"},
 		},
 	}
@@ -170,7 +161,8 @@ func TestWrite_LanguageAware(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			repoDir := t.TempDir()
-			wired, _, err := Write(repoDir, testCase.languages, gitignore.ModeGitignore)
+			servers := mcpserver.Resolve(testCase.languages, nil).Servers
+			wired, err := Write(repoDir, servers, gitignore.ModeGitignore)
 			if err != nil {
 				t.Fatalf("Write: %v", err)
 			}
@@ -192,19 +184,24 @@ func TestWrite_SkipsMissingCommand(t *testing.T) {
 	t.Setenv("PATH", "")
 	repoDir := t.TempDir()
 
-	wired, skipped, err := Write(repoDir, detect.NewSet(language.Go), gitignore.ModeGitignore)
+	plan := mcpserver.Resolve([]language.ID{language.Go}, nil)
+	wired, err := Write(repoDir, plan.Servers, gitignore.ModeGitignore)
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 	if len(wired) != 0 {
 		t.Errorf("wired = %v, want none", wired)
 	}
-	if want := []string{"gopls"}; !slices.Equal(skipped, want) {
-		t.Errorf("skipped = %v, want %v", skipped, want)
+	if want := []string{"gopls"}; !slices.Equal(plan.Skipped, want) {
+		t.Errorf("skipped = %v, want %v", plan.Skipped, want)
 	}
 	if _, statErr := os.Stat(filepath.Join(repoDir, ".mcp.json")); statErr == nil {
 		t.Error("expected no .mcp.json to be written when everything was skipped")
 	}
+}
+
+func goServers() []mcpserver.Server {
+	return mcpserver.Resolve([]language.ID{language.Go}, nil).Servers
 }
 
 type mcpServer struct {
@@ -259,7 +256,7 @@ func TestWrite_ParseFailureWording(t *testing.T) {
 			if err := os.WriteFile(path, []byte(testCase.seed), 0o600); err != nil {
 				t.Fatalf("seed: %v", err)
 			}
-			_, _, err := Write(repoDir, detect.NewSet(language.Go), gitignore.ModeGitignore)
+			_, err := Write(repoDir, goServers(), gitignore.ModeGitignore)
 			if !errors.Is(err, jsondoc.ErrUnparseable) || err.Error() != testCase.want {
 				t.Fatalf("err = %v, want ErrUnparseable with text %q", err, testCase.want)
 			}
@@ -279,11 +276,7 @@ func TestWrite_NullInputIsWired(t *testing.T) {
 			); err != nil {
 				t.Fatalf("seed: %v", err)
 			}
-			if _, _, err := Write(
-				repoDir,
-				detect.NewSet(language.Go),
-				gitignore.ModeGitignore,
-			); err != nil {
+			if _, err := Write(repoDir, goServers(), gitignore.ModeGitignore); err != nil {
 				t.Fatalf("Write(%s): %v", seed, err)
 			}
 			if got := readServer(t, repoDir, "gopls"); got.Command != "gopls" {
@@ -302,11 +295,50 @@ func TestWrite_ExcludeModeLeavesTrackedIgnoreAlone(t *testing.T) {
 	if err := os.WriteFile(seed, []byte("keep\n"+owned), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := Write(repoDir, detect.NewSet(language.Go), gitignore.ModeExclude); err != nil {
+	if _, err := Write(repoDir, goServers(), gitignore.ModeExclude); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 	got, err := os.ReadFile(seed) //nolint:gosec // temp dir.
 	if err != nil || string(got) != "keep\n" {
 		t.Errorf(".gitignore = %q (%v), want user line only", got, err)
+	}
+}
+
+func TestWrite_EnvAndAlwaysLoad(t *testing.T) {
+	t.Parallel()
+
+	repoDir := t.TempDir()
+	servers := []mcpserver.Server{
+		{
+			Name: "gopls", Command: "gopls", Args: []string{"mcp"}, AlwaysLoad: true,
+			Env: map[string]string{"GOWORK": "/work/acme/go.work"},
+		},
+		{Name: "dart", Command: "dart", Args: []string{"mcp-server"}},
+	}
+	if _, err := Write(repoDir, servers, gitignore.ModeGitignore); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	raw, err := os.ReadFile(filepath.Join(repoDir, ".mcp.json")) //nolint:gosec // temp dir.
+	if err != nil {
+		t.Fatalf("read .mcp.json: %v", err)
+	}
+	var config struct {
+		MCPServers map[string]struct {
+			AlwaysLoad *bool             `json:"alwaysLoad"`
+			Env        map[string]string `json:"env"`
+		} `json:"mcpServers"`
+	}
+	if err = json.Unmarshal(raw, &config); err != nil {
+		t.Fatalf("parse .mcp.json: %v", err)
+	}
+	gopls, dart := config.MCPServers["gopls"], config.MCPServers["dart"]
+	if gopls.AlwaysLoad == nil || !*gopls.AlwaysLoad {
+		t.Errorf("gopls alwaysLoad = %v, want true", gopls.AlwaysLoad)
+	}
+	if got := gopls.Env["GOWORK"]; got != "/work/acme/go.work" {
+		t.Errorf("gopls env GOWORK = %q, want /work/acme/go.work", got)
+	}
+	if dart.AlwaysLoad != nil || dart.Env != nil {
+		t.Errorf("dart carries alwaysLoad %v / env %v, want neither", dart.AlwaysLoad, dart.Env)
 	}
 }
