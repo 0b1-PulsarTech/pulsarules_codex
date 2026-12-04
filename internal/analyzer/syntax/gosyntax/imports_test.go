@@ -29,7 +29,15 @@ func TestImports(t *testing.T) {
 				{Literal: `"example.com/app"`, Line: 7, Group: 2},
 			},
 		},
-		{name: "no module path leaves it empty", body: body},
+		{
+			name: "no module path keeps the imports and no groups", body: body,
+			want: []syntax.Import{
+				{Literal: `"fmt"`, Line: 4},
+				{Literal: `"github.com/a/b"`, Line: 5},
+				{Literal: `"example.com/app/sub"`, Line: 6},
+				{Literal: `"example.com/app"`, Line: 7},
+			},
+		},
 		{name: "no imports", body: "package x\n", module: "example.com/app"},
 	}
 	for _, testCase := range testCases {
