@@ -53,8 +53,8 @@ func (cmd *Command) bindSelection(fs *flag.FlagSet) {
 		&cmd.global,
 		"global",
 		false,
-		"install for the user: ~/.claude (or $CLAUDE_CONFIG_DIR), ~/.codex (or $CODEX_HOME) and "+
-			"~/.agents/skills for codex",
+		"install for the user: ~/.claude (or $CLAUDE_CONFIG_DIR), ~/.codex (or $CODEX_HOME), "+
+			"~/.agents/skills for codex and ~/.gemini/config for antigravity",
 	)
 	fs.StringVar(
 		&cmd.project, "project", "",
@@ -69,8 +69,8 @@ func (cmd *Command) bindSelection(fs *flag.FlagSet) {
 	fs.Var(
 		flags.NewRepeatable(&cmd.target),
 		"target",
-		"install target (repeatable): `claude|codex|opencode|agents|cursor ...` (default claude); "+
-			"only claude and codex support --global",
+		"install target (repeatable): `claude|codex|antigravity|opencode|agents|cursor ...` "+
+			"(default claude); only claude, codex and antigravity support --global",
 	)
 	fs.BoolVar(
 		&cmd.routerOnly,
