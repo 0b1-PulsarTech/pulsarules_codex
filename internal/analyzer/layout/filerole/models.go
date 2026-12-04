@@ -13,6 +13,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
+const scriptCaps = syntax.CapNames | syntax.CapDeclarations
+
 func scriptLanguages() []language.ID {
 	return []language.ID{language.Dart, language.TypeScript, language.Python}
 }
@@ -20,7 +22,7 @@ func scriptLanguages() []language.ID {
 func (analyzer *Analyzer) checkScripts(
 	ctx *pass.Context, active map[string]bool, minFiles int,
 ) []finding.Finding {
-	if !active[roleModels] && !active[rolePorts] {
+	if !active[roleModels] && !active[rolePorts] && !active[roleErrors] {
 		return nil
 	}
 	counts := make(map[language.ID]map[string]int, len(scriptLanguages()))
@@ -28,7 +30,7 @@ func (analyzer *Analyzer) checkScripts(
 		counts[lang] = sourceCounts(ctx, lang)
 	}
 	return ctx.EachUnit(
-		syntax.CapNames,
+		scriptCaps,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 			lang := language.ForExtension(fc.Extension).ID
 			dir := path.Dir(filepath.ToSlash(fc.Path))
@@ -71,5 +73,5 @@ func (analyzer *Analyzer) scriptHits(
 			))
 		}
 	}
-	return findings
+	return append(findings, analyzer.sentinelHits(fc, file, site)...)
 }

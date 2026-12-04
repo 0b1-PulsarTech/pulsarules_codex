@@ -8,7 +8,6 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -77,6 +76,6 @@ func sourceCounts(ctx *pass.Context, lang language.ID) map[string]int {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "go-strict", Params: []string{paramRoles, paramMinFiles},
-		Needs: syntax.CapNames, Languages: scriptLanguages(),
+		Needs: scriptCaps, Languages: scriptLanguages(),
 	}
 }

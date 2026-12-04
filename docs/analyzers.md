@@ -731,7 +731,9 @@ strict`.
   outside `models.dart`, `models.ts` or `models.py`, and `ports` as an interface-kind type outside
   `ports.dart`, `ports.ts` or `ports.py`: a Dart `abstract interface class`, a TS interface that
   declares a method or call signature (a property-only one is a data shape), a Python `Protocol`
-  or `ABC` class. `errors` stays Go-only.
+  or `ABC` class. `errors` applies as a top-level `Err...` declaration built by a `...Error` or
+  `...Exception` constructor outside `errors.dart`, `errors.ts` or `errors.py`, as Go's sentinel;
+  an error class is not judged, as Go does not judge an error struct.
 - `assertion-position`: a `var _ I = (*T)(nil)` group that follows a declaration other than the
   imports or another assertion group. Test and generated files are skipped.
 

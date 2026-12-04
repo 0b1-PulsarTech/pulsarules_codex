@@ -70,7 +70,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `git-init-without-branch` | NEUTRAL (RUN, Dart `calls` with the string items of a list literal argument; `_test.dart` only) |
 | `variadic-index`, `ungrouped-interfaces` | N/A (Dart has no variadics and no interface grouping) |
 | `pprof-labels`, `go-mod-*`, `build-tag-coverage`, `golangci-lint`, `lint-config-change`, `assertion-position` | N/A (Go toolchain, Go module files and `var _ I` assertions; `dart-analyze` is the lint delegate) |
-| `file-role` | NEUTRAL (RUN, the `models` role: types named `*Request`, `*Response` or `*DTO` outside `models.dart`; `ports`: an `abstract interface class` outside `ports.dart`; `errors` stays Go-only) |
+| `file-role` | NEUTRAL (RUN, the `models` role: types named `*Request`, `*Response` or `*DTO` outside `models.dart`; `ports`: an `abstract interface class` outside `ports.dart`; `errors`: an `Err...` top-level built by an `...Error` or `...Exception` outside `errors.dart`) |
 | `migration-dml`, `raw-ui-element`, `each-without-key`, `effect-only-assign` | N/A (SQL and Svelte files) |
 
 ## Analyzer gaps
