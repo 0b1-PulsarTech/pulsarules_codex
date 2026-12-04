@@ -14,7 +14,7 @@ import (
 
 const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
 	syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
-	docs.Caps | modules.Caps | calls.Caps | signatures.Caps | fingerprint.Caps
+	syntax.CapThrows | docs.Caps | modules.Caps | calls.Caps | signatures.Caps | fingerprint.Caps
 
 type collector struct {
 	lang   *ts.Language
@@ -94,6 +94,8 @@ func (run *collector) note(kind string, node *ts.Node) {
 		run.addNumber(node)
 	case kindClass:
 		run.addType(node)
+	case kindRaise:
+		run.addThrow(node)
 	case kindFor:
 		run.addLoopVariable(node)
 	case kindAssignment:
