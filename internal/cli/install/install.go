@@ -96,7 +96,6 @@ func newTargetContext(
 	printDependencyPulls(os.Stdout, pulled)
 	shared.MCPSettings, shared.GoModules = mcpConfig(cfg, facts)
 	routerFilter := cmd.routerSkills(shared.Index, choice, ids, shared.MCPSettings)
-
 	shared.Base = cfg.absBase
 	shared.Global = cfg.global
 	shared.ClaudeDir = cfg.claudeDir
@@ -114,6 +113,9 @@ func newTargetContext(
 	shared.Ignore = excludeInstalled(cmd, cfg).ignore
 	shared.TrackerMCP, shared.Tracker = trackerConfig(cfg, facts)
 	shared.FactInputs = facts.in
+	if err = cmd.claudeLocal(&shared); err != nil {
+		return host.Context{}, err
+	}
 	shared.NoHooks = cmd.noHooks
 	shared.SettingsFile = cfg.settingsFile
 	shared.Languages = languages

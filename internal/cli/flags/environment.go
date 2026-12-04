@@ -3,15 +3,19 @@ package flags
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
 )
 
 type Environment struct {
-	Home          string
-	ConfigDir     string
-	CodexHome     string
+	Home      string
+	ConfigDir string
+	CodexHome string
+	// ClaudePath is empty when the claude command is not on PATH, so no local scope is written.
+	ClaudePath    string
 	ProjectDir    string
 	SkillsDir     string
 	MCPConfig     string
@@ -30,7 +34,10 @@ func ReadEnvironment() Environment {
 	home, _ := os.UserHomeDir()
 	// An unresolvable directory is not an error: the user layer is simply absent.
 	userConfigDir, _ := os.UserConfigDir()
+	// A missing command is the normal case on a machine without Claude Code.
+	claudePath, _ := exec.LookPath("claude")
 	return Environment{
+		ClaudePath:    claudePath,
 		Home:          home,
 		ConfigDir:     os.Getenv("CLAUDE_CONFIG_DIR"),
 		CodexHome:     os.Getenv("CODEX_HOME"),
@@ -44,6 +51,15 @@ func ReadEnvironment() Environment {
 		Overlays:      os.Getenv("PULSARULES_OVERLAYS"),
 		UserConfigDir: userConfigDir,
 	}
+}
+
+func (env Environment) LocalClaude() (client claudelocal.Exec, claudeJSON string, err error) {
+	claudeJSON, err = UserClaudeJSON(Scope{Home: env.Home, ConfigDir: env.ConfigDir})
+	if err != nil {
+		return claudelocal.Exec{}, "", fmt.Errorf("locate claude json: %w", err)
+	}
+	client = claudelocal.Exec{Path: env.ClaudePath, Home: env.Home, ConfigDir: env.ConfigDir}
+	return client, claudeJSON, nil
 }
 
 func readHookDialect() string {

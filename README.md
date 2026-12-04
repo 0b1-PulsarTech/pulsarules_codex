@@ -71,7 +71,7 @@ pulsarules_cli install --project . --skills go-style,errors-logging,commits
 
 | Target | Skills | Also writes |
 | --- | --- | --- |
-| `claude` | `.claude/skills` | hooks in `.claude/settings.json`; MCP in `.mcp.json` |
+| `claude` | `.claude/skills` | hooks in `.claude/settings.json`; MCP in Claude local scope (`.mcp.json` without `claude`) |
 | `codex` | `.agents/skills` | `AGENTS.md`; `.codex/hooks.json`; MCP in `.codex/config.toml` |
 | `antigravity` | `.agents/skills` (`~/.gemini/config/skills` global) | always-on rule `rules/pulsarules.md`; hooks in `hooks.json`; MCP in `mcp_config.json` |
 | `opencode` | `.opencode/skills` | `AGENTS.md`; `opencode.json` (skills, MCP); a plugin |
@@ -118,21 +118,28 @@ file cannot be written the run says so and uses `.gitignore` files instead.
 
 ### MCP servers
 
-- The `claude` target merges `gopls` (Go) and `dart` (Dart) into `<project>/.mcp.json`. `.mcp.json`
-  is kept out of git (see "Where ignore entries go") and a re-run rewrites those two entries.
+- The `claude` target registers `gopls` (Go) and `dart` (Dart) in Claude's local scope for the project
+  (`claude mcp add-json --scope local`, stored in `~/.claude.json`, never in git). A same-named entry in
+  the project `.mcp.json` wins and install warns; our entries an older install left there move to local
+  scope. Install records what it wrote in `.claude/.pulsarules_mcp_local.json` at the repository top, with the
+  projects that use each entry: only a recorded entry whose value is still what we wrote, and that no
+  other project still uses, is ever replaced or removed; any other entry of the same name
+  is yours, kept with a warning. A `claude` call that runs past 30 seconds is abandoned with a warning.
+  Without the `claude` command the servers are written to `<project>/.mcp.json` instead.
 - A Svelte project also gets `svelte-ls --stdio` behind `agent-lsp` (navigation and rename; its
   diagnostics are not trusted, so the check is `svelte-check --workspace . --output machine`) and a
   `svelte` server running `svelte-mcp` (documentation and `svelte-autofixer`), each only when its
   command is on PATH. `mcp: {servers: {svelte: {runtime: bun}}}` picks `svelte-ls-bun`; install
   warns when `$XDG_DATA_HOME/svelte-tools/VERSIONS` differs from the pins.
-- Set `mcp: {tracker: true}` in `.pulsarules.yaml` to add a `tracker` server too. It is
-  `type: http`, `url: ${TRACKER_URL}/mcp`, header `Authorization: Bearer ${TRACKER_TOKEN}`: Claude
-  Code expands both variables when it loads the file, so the address and the token are never written
+- Set `mcp: {tracker: true}` in `.pulsarules.yaml` to add a `tracker` server too, in local scope like
+  the others (`.mcp.json` when `claude` is missing). It is
+  `type: http`, `url: ${TRACKER_URL}/mcp`, header `Authorization: Bearer ${TRACKER_TOKEN}`: Claude Code
+  expands both variables when it loads the file, so the address and the token are never written
   to disk. Export `TRACKER_URL` and `TRACKER_TOKEN` yourself. A `tracker` entry you already have is
-  never replaced, and `uninstall` removes only an entry shaped like the one `install` writes, under
-  any name. The tracker project is a per-call tool argument, so it is not part of the entry. The
-  opt-in hooks that remind you to update an issue switch on when a project configures a server with
-  that name. Codex and opencode do not get this entry; their MCP writers only know stdio servers.
+  never replaced, and `uninstall` removes only the entries it recorded, and in `.mcp.json` an entry
+  shaped like the one `install` writes, under any name. The tracker project is a per-call tool argument, so it is not part of the entry. The opt-in hooks that remind you to update
+  an issue switch on when a project configures a server with that name. Codex and opencode do not
+  get this entry; their MCP writers only know stdio servers.
 - A tracker server registered under another name, or read from other variables, is configured with
   optional keys beside `tracker: true`: `tracker_server`, `tracker_url_env` and `tracker_token_env`
   (letters, digits and `_`; the server name also allows `-`). The entry, the install warning and

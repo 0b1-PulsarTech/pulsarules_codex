@@ -140,3 +140,24 @@ func TestAddPaths_EscapesGitPatternCharacters(t *testing.T) {
 		})
 	}
 }
+
+func TestDropPaths(t *testing.T) {
+	t.Parallel()
+
+	dir, exclude := initRepo(t)
+	existing := "# pulsarules_cli\n/.claude/\n/.mcp.json\n# end pulsarules_cli\n"
+	if err := os.WriteFile(exclude, []byte(existing), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	for range 2 {
+		if err := DropPaths(dir, ".mcp.json"); err != nil {
+			t.Fatalf("DropPaths: %v", err)
+		}
+	}
+
+	want := []string{"/.claude/"}
+	if got := blockEntries(readExclude(t, exclude)); !slices.Equal(got, want) {
+		t.Fatalf("block = %v, want %v", got, want)
+	}
+}

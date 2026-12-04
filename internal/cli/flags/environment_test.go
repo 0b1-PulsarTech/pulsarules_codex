@@ -2,6 +2,7 @@ package flags
 
 import (
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
@@ -21,6 +22,12 @@ func TestReadEnvironment(t *testing.T) {
 	t.Setenv("CLAUDE_CONFIG_DIR", "/claude/config")
 	t.Setenv("XDG_CONFIG_HOME", "/xdg")
 	t.Setenv("CODEX_HOME", "/codex/home")
+	bin := t.TempDir()
+	stub := filepath.Join(bin, "claude")
+	if err := os.WriteFile(stub, []byte("#!/bin/sh\n"), 0o700); err != nil {
+		t.Fatalf("stub claude: %v", err)
+	}
+	t.Setenv("PATH", bin)
 
 	wantUserDir, err := os.UserConfigDir()
 	if err != nil {
@@ -30,6 +37,7 @@ func TestReadEnvironment(t *testing.T) {
 		Home:          "/home/user",
 		ConfigDir:     "/claude/config",
 		CodexHome:     "/codex/home",
+		ClaudePath:    stub,
 		ProjectDir:    "/project",
 		SkillsDir:     "/skills",
 		MCPConfig:     "/project/.mcp.json",
@@ -58,6 +66,7 @@ func TestReadEnvironment_Unset(t *testing.T) {
 		t.Setenv(name, "")
 	}
 	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("PATH", t.TempDir())
 	if got := ReadEnvironment(); got != (Environment{}) {
 		t.Errorf("ReadEnvironment() = %+v, want the zero value", got)
 	}
@@ -108,4 +117,46 @@ func captureStderr(t *testing.T, run func()) string {
 		t.Fatalf("read stderr capture: %v", err)
 	}
 	return string(captured)
+}
+
+func TestEnvironment_LocalClaude(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name       string
+		env        Environment
+		wantClient bool
+		wantJSON   string
+	}{
+		{
+			"no claude command",
+			Environment{Home: "/work/acme/home"},
+			false,
+			"/work/acme/home/.claude.json",
+		},
+		{
+			"command found",
+			Environment{Home: "/work/acme/home", ClaudePath: "/opt/acme/claude"},
+			true, "/work/acme/home/.claude.json",
+		},
+		{
+			"config dir wins",
+			Environment{Home: "/work/acme/home", ConfigDir: "/work/acme/cfg", ClaudePath: "claude"},
+			true, "/work/acme/cfg/.claude.json",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			client, claudeJSON, err := testCase.env.LocalClaude()
+			if err != nil {
+				t.Fatalf("LocalClaude: %v", err)
+			}
+			if (client.Path != "") != testCase.wantClient || claudeJSON != testCase.wantJSON {
+				t.Errorf("client = %v, json = %q; want client %v, json %q",
+					client, claudeJSON, testCase.wantClient, testCase.wantJSON)
+			}
+		})
+	}
 }

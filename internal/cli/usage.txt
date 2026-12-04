@@ -95,16 +95,16 @@ skill-router reminder hook into <target>/.claude/hooks, and idempotently wires
 it into the chosen settings file. --hooks-scope project (the default) wires into
 <target>/.claude/settings.json; --hooks-scope local wires into
 settings.local.json. The wired hook command locates the installed hook script
-via $CLAUDE_PROJECT_DIR (a Claude Code variable, legitimately named there); the
-script then exports PULSARULES_PROJECT_DIR, PULSARULES_SKILLS_DIR,
-PULSARULES_MCP_CONFIG, PULSARULES_TRACKER_SERVER (only for a custom tracker
-name) and PULSARULES_LOG_PATH, the only variables the binary itself reads, so
-generic Go stays host-neutral. Unless --no-mcp is given and when gopls is on
-PATH, it also merges the gopls server into <target>/.mcp.json and regenerates
-the gopls-navigation skill from "gopls mcp -instructions". Use --no-hooks to
-skip the Claude hook script and settings wiring (git hooks have their own
---no-git-hooks), or --print-hooks to inspect the resolved hooks block without
-writing.
+via $CLAUDE_PROJECT_DIR (a Claude Code variable, legitimately named there);
+the script then exports PULSARULES_PROJECT_DIR, PULSARULES_SKILLS_DIR,
+PULSARULES_MCP_CONFIG, PULSARULES_TRACKER_SERVER (only for a custom tracker name) and
+PULSARULES_LOG_PATH, the only variables the binary
+itself reads, so generic Go stays host-neutral.
+Unless --no-mcp is given and when gopls is on PATH, it also merges the gopls
+server into Claude's local scope (<target>/.mcp.json without the claude command) and regenerates the gopls-navigation skill from
+"gopls mcp -instructions". Use --no-hooks to skip the Claude hook script and
+settings wiring (git hooks have their own --no-git-hooks), or --print-hooks to
+inspect the resolved hooks block without writing.
 
 --ignore-in picks where ignore entries go: auto (the default) and exclude write
 .git/info/exclude inside a git work tree and never create or append to a tracked
@@ -146,31 +146,32 @@ whole install command before anything is written, naming the valid set. Use
 
 uninstall reverses install. Unlike install, it does not default to the
 "claude" target: with no --target it probes the project for every layout it
-can detect on disk (a .claude dir, a .codex dir, a .opencode dir /
-opencode.json, a root AGENTS.md, a .cursor/rules dir, or .agents/rules /
-.agents/mcp_config.json) and reverses all of them; with --global and no --target
-it reverses claude, codex and antigravity. Pass --target to narrow it to one
-layout. It removes the hook wiring from both settings.json and
-settings.local.json by default, since it cannot recover which --hooks-scope
-install used; pass --hooks-scope to narrow to just one file. The removal is
-command-level, so an unrelated command sharing the same hook matcher group
-survives. It also removes the gopls entry from .mcp.json, the marked MCP block
-from .codex/config.toml, our entries from the antigravity mcp_config.json, the
-codex hooks from .codex/hooks.json, the opencode plugin plus its opencode.json
-wiring, and the git hooks install wrote into .git/hooks/. The root AGENTS.md is
-removed only when its content still carries the marker install wrote it with, so
-a hand-authored one is never touched even when the agents or opencode target is
-detected. Unless --keep-skills is given, it also removes every subagent file
-install wrote (only files carrying the install marker) and every rendered skill
-and workflow doc install wrote (recognized by the install marker in
-SKILL.md/WORKFLOW.md, so a user's own directory under .claude/skills - and
-anything else placed inside a rendered skill's own directory - is never
-touched); --keep-skills keeps those docs (and AGENTS.md) but still removes the
-hook wiring. A merged config file (settings.json, .mcp.json, opencode.json)
-uninstall cannot parse as JSON is left untouched with a warning rather than
-risking corruption. Running uninstall against a project install never touched,
-or running it twice, is not an error; every step is idempotent, so a partial
-failure can always be fixed by re-running.
+can detect on disk (a .claude dir, a .codex dir, a .opencode dir / opencode.json,
+a root AGENTS.md, a .cursor/rules dir, or .agents/rules / .agents/mcp_config.json) and
+reverses all of them; with --global and no --target it reverses claude, codex and
+antigravity. Pass --target to narrow it to one
+layout. It removes the hook wiring from both settings.json
+and settings.local.json by default, since it cannot recover which
+--hooks-scope install used; pass --hooks-scope to narrow to just one file. The
+removal is command-level, so an unrelated command sharing the same hook
+matcher group survives. It also removes our servers from Claude's local scope and from .mcp.json, the
+marked MCP block from .codex/config.toml, our entries from the antigravity mcp_config.json,
+the codex hooks from .codex/hooks.json, the
+opencode plugin plus its opencode.json wiring, and the git hooks install wrote
+into .git/hooks/. The root AGENTS.md is removed only when its content still
+carries the marker install wrote it with, so a hand-authored one is never
+touched even when the agents or opencode target is detected. Unless
+--keep-skills is given, it also removes every subagent file install wrote
+(only files carrying the install marker) and every rendered skill and workflow doc
+install wrote (recognized by the install marker in SKILL.md/WORKFLOW.md, so a
+user's own directory under .claude/skills - and anything else placed inside a
+rendered skill's own directory - is never touched); --keep-skills keeps those
+docs (and AGENTS.md) but still removes the hook wiring. A merged config file
+(settings.json, .mcp.json, opencode.json) uninstall cannot parse as JSON is
+left untouched with a warning rather than risking corruption. Running
+uninstall against a project install never touched, or running it twice, is
+not an error; every step is idempotent, so a partial failure can always be
+fixed by re-running.
 
 commitlint validates a commit message against the emoji, format, type, scope,
 and body rules. Use --msg "..." for a direct string, --file PATH to read from a
@@ -255,23 +256,26 @@ string literal or a fenced block those are data, so they are reported for a
 human to judge. Files in a testdata/ directory inside the cleaned directory,
 and any extension other than .go and .md, are left alone.
 
-install writes the gopls and dart MCP servers into <project>/.mcp.json (never
-replacing an entry of yours). When the project's .pulsarules.yaml sets mcp:
-{tracker: true} it also writes a tracker server: type http, url
-${TRACKER_URL}/mcp and header Authorization: Bearer ${TRACKER_TOKEN}. Claude
-Code expands both variables when it loads the file, so neither the address nor
-the token is ever written to disk; export them in your shell (install warns when
-either is unset). The server name and both variable names default to tracker,
-TRACKER_URL and TRACKER_TOKEN; set tracker_server, tracker_url_env and
-tracker_token_env under mcp: (for example acme-tracker, ACME_TRACKER_URL,
-ACME_TRACKER_TOKEN) to change them, in the project file or in the user or
-private config. The hook matcher follows the name. A tracker entry you already
-have is kept, and uninstall removes only the one install wrote. The tracker
-project is chosen per call (the tool's project argument), not in the server
-entry. After a claude install, one stderr line per server warns when an
-installed skill uses an MCP server (it names mcp__<server>__ tools, or is
-gopls-navigation) that neither the project's .mcp.json nor ~/.claude.json (user
-or local scope) configures; it never fails the install.
+install registers the gopls, dart, agent-lsp and svelte MCP servers in Claude's local scope for
+the project (claude mcp add-json --scope local, kept in ~/.claude.json and out of git), never
+replacing a server of yours: a project .mcp.json entry or a local entry of the same name wins and
+install warns; what install wrote is recorded in .claude/.pulsarules_mcp_local.json at the repository top
+and only a recorded, unchanged entry no other project uses is replaced or removed. Our entries an older install left in .mcp.json
+move to local scope. Without the
+claude command on PATH the servers go into <project>/.mcp.json as before; --global only prints
+the claude mcp add --scope user lines. When the project's .pulsarules.yaml sets mcp: {tracker: true} it also writes
+(in local scope too) a tracker server: type http, url ${TRACKER_URL}/mcp and header Authorization: Bearer
+${TRACKER_TOKEN}. Claude Code expands both variables when it loads the file, so neither the
+address nor the token is ever written to disk; export them in your shell (install warns
+when either is unset). The server name and both variable names default to tracker,
+TRACKER_URL and TRACKER_TOKEN; set tracker_server, tracker_url_env and tracker_token_env
+under mcp: (for example acme-tracker, ACME_TRACKER_URL, ACME_TRACKER_TOKEN) to change them,
+in the project file or in the user or private config. The hook matcher follows the name.
+A tracker entry you already have is kept, and uninstall removes only the one install wrote. The tracker
+project is chosen per call (the tool's project argument), not in the server entry. After
+a claude install, one stderr line per server warns when an installed skill uses an MCP
+server (it names mcp__<server>__ tools, or is gopls-navigation) that neither the project's
+.mcp.json nor ~/.claude.json (user or local scope) configures; it never fails the install.
 
 prune-user-mcp lists the user-scope MCP servers in ~/.claude.json (or
 $CLAUDE_CONFIG_DIR/.claude.json) that are bound to an IDE, which fail to connect

@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
 )
 
 type Host int
@@ -112,6 +114,7 @@ func (res *Resolver) addJSON(servers Servers, file string) {
 	for _, scope := range []json.RawMessage{
 		scopedServers(doc.Projects[res.in.Root]),
 		scopedServers(doc.Projects[realDir]),
+		scopedServers(doc.Projects[claudelocal.ProjectKey(res.in.Root)]),
 		doc.Servers,
 	} {
 		addScope(servers, scope)

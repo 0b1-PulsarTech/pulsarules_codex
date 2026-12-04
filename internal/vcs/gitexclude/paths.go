@@ -91,3 +91,24 @@ func AddPaths(dir string, entries ...string) error {
 	})
 	return err
 }
+
+func DropPaths(dir string, entries ...string) error {
+	repo, rest, ok := locateDir(dir)
+	if !ok {
+		return nil
+	}
+	if rest != "" {
+		repo.prefix += rest + "/"
+	}
+	_, err := writeExclude(repo, func(current string) string {
+		gone := make([]string, 0, len(entries))
+		for _, entry := range entries {
+			gone = append(gone, pattern(repo.prefix+strings.TrimPrefix(entry, "/")))
+		}
+		kept := slices.DeleteFunc(blockEntries(current), func(line string) bool {
+			return slices.Contains(gone, line)
+		})
+		return rewriteBlock(current, kept)
+	})
+	return err
+}
