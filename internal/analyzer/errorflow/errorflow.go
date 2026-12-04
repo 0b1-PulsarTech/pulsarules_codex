@@ -69,7 +69,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if _, configured := params[paramEdges]; !configured {
 		return nil
 	}
-	eligible := pass.ExtensionFilter(ctx, ID, []string{".dart", ".ts", ".svelte"})
+	eligible := pass.ExtensionFilter(ctx, ID, []string{".dart", ".ts", ".js", ".svelte"})
 	var files []scoped
 	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if eligible(fc) && !fc.Generated {
@@ -119,7 +119,7 @@ func Describe() pass.Descriptor {
 		Rule:  "dart-errors",
 		Needs: needs,
 		Languages: []language.ID{
-			language.Dart, language.TypeScript, language.Svelte,
+			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
 		},
 		Params: []string{
 			paramEdges, paramDomainRoot, paramAllowTags, paramNeverThrow, pass.ParamExtensions,

@@ -51,7 +51,9 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 		{ID: "doc-comment", Caps: syntax.CapDocs},
 		{
 			ID: "error-flow", Caps: syntax.CapThrows,
-			Languages: []language.ID{language.Dart, language.TypeScript, language.Svelte},
+			Languages: []language.ID{
+				language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+			},
 		},
 		{ID: "field-chain-compare", Caps: syntax.CapComparisons, Languages: dart},
 		{ID: "forbidden-import", Caps: syntax.CapImports},
@@ -113,7 +115,8 @@ func wantNeedsFromGit() []syntaxreport.Need {
 		{
 			ID: "too-many-results", Caps: syntax.CapResults,
 			Languages: []language.ID{
-				language.Go, language.Python, language.TypeScript, language.Svelte, language.Dart,
+				language.Go, language.Python, language.TypeScript, language.JavaScript,
+				language.Svelte, language.Dart,
 			},
 		},
 		{ID: "top-of-file", Caps: syntax.CapComments},

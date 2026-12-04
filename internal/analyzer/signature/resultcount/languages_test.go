@@ -35,6 +35,14 @@ func TestCheckFile_AnyLanguage(t *testing.T) {
 			1,
 		},
 		{
+			"javascript signature",
+			&syntax.File{
+				Language:   language.JavaScript,
+				Signatures: []syntax.Signature{{Name: "read", Line: 5, Results: four}},
+			},
+			1,
+		},
+		{
 			"within the limit",
 			&syntax.File{
 				Language:  language.Dart,
@@ -68,6 +76,7 @@ func TestSuggestionFor(t *testing.T) {
 		{language.Python, "NamedTuple"},
 		{language.TypeScript, "object type"},
 		{language.Svelte, "object type"},
+		{language.JavaScript, "object type"},
 		{language.Dart, "record with named fields"},
 	}
 	for _, testCase := range testCases {
@@ -86,7 +95,8 @@ func TestDescribe_Languages(t *testing.T) {
 	t.Parallel()
 
 	want := []language.ID{
-		language.Go, language.Python, language.TypeScript, language.Svelte, language.Dart,
+		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
+		language.Dart,
 	}
 	got := Describe().Languages
 	if len(got) != len(want) {
