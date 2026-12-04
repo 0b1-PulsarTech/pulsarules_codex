@@ -20,10 +20,14 @@ commands read `DIR/knowledge` from disk instead, so an edited rule shows up with
 Go 1.27 or newer is the only requirement. The binary needs no cgo and never runs Node.
 
 ```sh
-go install github.com/0b1-PulsarTech/pulsarules_codex/cmd/pulsarules_cli@latest
+go install -tags grammar_subset,grammar_subset_python,gotreesitter_no_copyleft \
+  github.com/0b1-PulsarTech/pulsarules_codex/cmd/pulsarules_cli@latest
 ```
 
-From a checkout, `task build:bin` writes `build/bin/pulsarules_cli`.
+Without the tags, gotreesitter links about 120 extra grammar scanners, some GPL-3.0 or MPL-2.0,
+which makes the binary larger and changes the license of a distributed binary.
+
+From a checkout, `task build:bin` writes `build/bin/pulsarules_cli` with the same tags.
 
 Then install the skills and hooks into a project, or globally:
 

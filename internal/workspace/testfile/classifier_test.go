@@ -109,3 +109,21 @@ func TestNew(t *testing.T) {
 		})
 	}
 }
+
+func TestDefaultsIsTestPython(t *testing.T) {
+	t.Parallel()
+
+	testCases := []testCase{
+		{"pytest prefix", "pkg/test_foo.py", true},
+		{"pytest suffix", "pkg/foo_test.py", true},
+		{"conftest", "tests/conftest.py", true},
+		{"top level conftest", "conftest.py", true},
+		{"prefix needs the underscore", "pkg/testing.py", false},
+		{"prefix is case sensitive", "pkg/Test_foo.py", false},
+		{"contest is not a test", "pkg/contest_x.py", false},
+		{"helper under tests dir", "tests/helpers.py", false},
+		{"plain module", "pkg/foo.py", false},
+		{"prefix on another extension", "pkg/test_foo.txt", false},
+	}
+	assertIsTest(t, testCases)
+}

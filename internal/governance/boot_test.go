@@ -238,8 +238,7 @@ func TestDefaultProviders(t *testing.T) {
 	for _, provider := range defaultProviders(astcache.New()) {
 		got = append(got, provider.Languages()...)
 	}
-	want := slices.DeleteFunc(
-		syntaxreport.Languages(), func(id language.ID) bool { return id == language.Python })
+	want := syntaxreport.Languages()
 	slices.Sort(got)
 	slices.Sort(want)
 	if !slices.Equal(got, want) {
@@ -283,6 +282,44 @@ func TestSession_TypeScriptChildParser(t *testing.T) {
 			}
 			if !slices.Equal(got, []string{testCase.wantID}) {
 				t.Fatalf("findings for %s = %v, want [%s]", testCase.path, got, testCase.wantID)
+			}
+		})
+	}
+}
+
+func TestSession_PythonChildParser(t *testing.T) {
+	t.Parallel()
+
+	branches := strings.Repeat("    if flag:\n        total += 1\n", 16)
+	testCases := []struct {
+		name   string
+		source string
+		wantID string
+	}{
+		{
+			name: "branchy function is analysed", wantID: "complexity",
+			source: "def run(flag):\n    total = 0\n" + branches + "    return total\n",
+		},
+		{
+			name: "syntax error stays partial", wantID: "python-syntax/partial",
+			source: "def ok():\n    return 1\n\ndef broken(:\n    pass\n",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			writeFileAtDir(t, dir, "pkg/mod.py", testCase.source)
+			findings, _ := analyzeTestClassifierRepo(t, dir, classifierRun{fileSet: FileSetAll})
+			var got []string
+			for _, hit := range findings {
+				if hit.File == "pkg/mod.py" && hit.AnalyzerID == testCase.wantID {
+					got = append(got, hit.AnalyzerID)
+				}
+			}
+			if !slices.Equal(got, []string{testCase.wantID}) {
+				t.Fatalf("findings for mod.py = %v, want [%s]", got, testCase.wantID)
 			}
 		})
 	}

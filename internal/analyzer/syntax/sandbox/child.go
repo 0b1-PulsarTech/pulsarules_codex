@@ -16,10 +16,23 @@ const (
 	exitProtocol = 76
 )
 
+type Mode string
+
+const (
+	ModeTypeScript Mode = childArg
+	ModeTree       Mode = "__treeproc_child"
+)
+
 var errNoCeiling = errors.New("missing memory ceiling")
 
 func Child(args []string, handle func(Request) *syntax.File, exit func(int)) bool {
-	if len(args) < 2 || args[1] != childArg {
+	return ChildMode(ModeTypeScript, args, handle, exit)
+}
+
+func ChildMode(
+	mode Mode, args []string, handle func(Request) *syntax.File, exit func(int),
+) bool {
+	if len(args) < 2 || args[1] != string(mode) {
 		return false
 	}
 	ceiling, err := parseCeiling(args[2:])

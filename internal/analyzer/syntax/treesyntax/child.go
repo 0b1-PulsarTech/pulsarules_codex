@@ -1,0 +1,37 @@
+package treesyntax
+
+import (
+	"fmt"
+
+	"github.com/odvcencio/gotreesitter/grammars/python"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/sandbox"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+)
+
+const frontName = "tree-sitter:python"
+
+func newSummary(path string) *syntax.File {
+	return &syntax.File{Path: path, Language: language.Python, Front: frontName}
+}
+
+func handleRequest(request sandbox.Request) (result *syntax.File) {
+	summary := newSummary(request.Source.Path)
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			summary.ParseError = fmt.Sprintf("skipped: parser failed: %v", recovered)
+			result = summary
+		}
+	}()
+	tree, err := parse(request.Source.Content)
+	if err != nil {
+		summary.ParseError = fmt.Sprintf("skipped: parser limit reached: %v", err)
+		return summary
+	}
+	defer tree.Release()
+	facts := pyfacts.Collect(tree.RootNode(), python.Language(), request.Source.Content)
+	facts.Path, facts.Front, facts.Caps = summary.Path, frontName, pyfacts.Caps
+	return &facts
+}

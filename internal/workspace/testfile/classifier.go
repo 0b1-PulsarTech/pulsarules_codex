@@ -54,10 +54,15 @@ func (classifier Classifier) ruleFor(ext string) rule {
 }
 
 func (selected rule) matches(file string) bool {
-	// Suffixes match case-sensitively on the original base name, as go test and dart test do.
-	if slices.ContainsFunc(selected.suffixes, func(suffix string) bool {
-		return strings.HasSuffix(path.Base(file), suffix)
-	}) {
+	// Names, prefixes and suffixes keep their case, as the language test runners read them.
+	base := path.Base(file)
+	if slices.Contains(selected.names, base) ||
+		slices.ContainsFunc(selected.prefixes, func(prefix string) bool {
+			return strings.HasPrefix(base, prefix)
+		}) ||
+		slices.ContainsFunc(selected.suffixes, func(suffix string) bool {
+			return strings.HasSuffix(base, suffix)
+		}) {
 		return true
 	}
 	dir, name := path.Split(strings.ToLower(file))

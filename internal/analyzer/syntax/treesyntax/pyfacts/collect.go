@@ -1,0 +1,129 @@
+package pyfacts
+
+import (
+	ts "github.com/odvcencio/gotreesitter"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+)
+
+const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
+	syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames
+
+type collector struct {
+	lang   *ts.Language
+	source []byte
+	out    syntax.File
+	frames []int
+}
+
+func Collect(root *ts.Node, lang *ts.Language, source []byte) syntax.File {
+	run := &collector{lang: lang, source: source}
+	run.out.Language = language.Python
+	run.visit(root)
+	return run.out
+}
+
+func (run *collector) visit(node *ts.Node) {
+	if node.IsError() || node.IsMissing() {
+		run.out.Partial = append(run.out.Partial, run.span(node))
+		run.recordSwallowed(node)
+		return
+	}
+	kind := node.Type(run.lang)
+	pushed := run.enter(kind, node)
+	run.count(kind, node)
+	run.note(kind, node)
+	if !run.isLeaf(kind, node) {
+		for idx := range node.ChildCount() {
+			if child := node.Child(idx); child.IsNamed() || child.IsMissing() {
+				run.visit(child)
+			}
+		}
+	}
+	if pushed {
+		run.frames = run.frames[:len(run.frames)-1]
+	}
+}
+
+func (run *collector) recordSwallowed(node *ts.Node) {
+	const defKeyword = "def"
+	for idx := range node.ChildCount() {
+		child := node.Child(idx)
+		switch {
+		case run.kindOf(child) == kindFunction:
+			run.record(kindFunction, child)
+		case node.IsError() && run.kindOf(child) == defKeyword:
+			line := run.line(child)
+			run.out.Functions = append(run.out.Functions, syntax.Function{
+				Kind: syntax.FuncFunction, Line: line, BodyStart: line, BodyEnd: line,
+				Complexity: 1,
+			})
+		}
+		run.recordSwallowed(child)
+	}
+}
+
+func (run *collector) isLeaf(kind string, node *ts.Node) bool {
+	isNamedValue := kind == kindAssignment && run.isConstant(node) && !run.isLogicValue(node)
+	return kind == kindType || isNamedValue
+}
+
+func (run *collector) note(kind string, node *ts.Node) {
+	switch kind {
+	case kindIf:
+		run.addElses(node)
+	case kindInteger, kindFloat:
+		run.addNumber(node)
+	case kindClass:
+		run.addType(node)
+	case kindFor:
+		run.addLoopVariable(node)
+	case kindAssignment:
+		run.addAssignment(node)
+	}
+}
+
+func (run *collector) span(node *ts.Node) syntax.Span {
+	return syntax.Span{Line: run.line(node), EndLine: run.endLine(node)}
+}
+
+func (run *collector) line(node *ts.Node) int { return int(node.StartPoint().Row) + 1 }
+
+func (run *collector) endLine(node *ts.Node) int {
+	end := node.EndPoint()
+	row := int(end.Row) + 1
+	if end.Column == 0 && row > run.line(node) {
+		row--
+	}
+	return row
+}
+
+func (run *collector) text(node *ts.Node) string {
+	if node == nil {
+		return ""
+	}
+	return node.Text(run.source)
+}
+
+func (run *collector) field(node *ts.Node, name string) *ts.Node {
+	return node.ChildByFieldName(name, run.lang)
+}
+
+func (run *collector) blocksOf(node *ts.Node) []*ts.Node {
+	var found []*ts.Node
+	for idx := range node.NamedChildCount() {
+		if child := node.NamedChild(idx); child.Type(run.lang) == kindBlock {
+			found = append(found, child)
+		}
+	}
+	return found
+}
+
+func (run *collector) statementsOf(block *ts.Node) []*ts.Node {
+	statements := make([]*ts.Node, 0, block.NamedChildCount())
+	for idx := range block.NamedChildCount() {
+		statements = append(statements, block.NamedChild(idx))
+	}
+	return statements
+}
