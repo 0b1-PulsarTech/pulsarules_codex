@@ -17,7 +17,7 @@ type span struct{ start, end int }
 
 func Family(file string) string {
 	switch path.Ext(file) {
-	case ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs":
+	case ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".svelte":
 		return "script"
 	case ".py":
 		return "python"
