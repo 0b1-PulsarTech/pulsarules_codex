@@ -58,6 +58,9 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		for _, directive := range directives[fc.Path] {
 			uri := strings.Trim(directive.Literal, `'"`)
 			target, isInternal := internalOf(langs[fc.Path], uri)
+			if strings.HasPrefix(uri, ".") && langs[fc.Path] != language.Python {
+				target, isInternal = space.relativeInternal(fc.Path, uri)
+			}
 			if !isInternal || target == owner || !space.packages[target] {
 				continue
 			}
@@ -117,12 +120,17 @@ func discover(ctx *pass.Context, listed []string) workspace {
 }
 
 func (space workspace) ownerOf(file string) string {
+	name, _ := space.ownerDir(file)
+	return name
+}
+
+func (space workspace) ownerDir(file string) (name, root string) {
 	for dir := path.Dir(file); ; dir = path.Dir(dir) {
-		if name, found := space.owners[dir]; found {
-			return name
+		if owner, found := space.owners[dir]; found {
+			return owner, dir
 		}
 		if dir == "." || dir == "/" {
-			return ""
+			return "", ""
 		}
 	}
 }

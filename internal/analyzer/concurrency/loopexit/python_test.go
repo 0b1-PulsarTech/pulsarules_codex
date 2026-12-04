@@ -41,7 +41,24 @@ func TestAnalyzePython(t *testing.T) {
 		"def attr():\n" +
 		"    pulse = threading.Timer(5, run)\n" +
 		"    pulse.daemon = True\n" +
-		"    pulse.start()\n"
+		"    pulse.start()\n" +
+		"\n" +
+		"def legacy():\n" +
+		"    old = threading.Thread(target=run)\n" +
+		"    old.setDaemon(True)\n" +
+		"    old.start()\n" +
+		"\n" +
+		"async def tasks():\n" +
+		"    lost = asyncio.create_task(tick())\n" +
+		"    waited = asyncio.create_task(tick())\n" +
+		"    await waited\n" +
+		"    first = asyncio.create_task(tick())\n" +
+		"    second = asyncio.ensure_future(tick())\n" +
+		"    await asyncio.gather(first, second)\n" +
+		"    stopped = asyncio.create_task(tick())\n" +
+		"    stopped.cancel()\n" +
+		"    async with asyncio.TaskGroup() as group:\n" +
+		"        group.create_task(tick())\n"
 	testCases := []struct {
 		name  string
 		files map[string]string
@@ -50,7 +67,7 @@ func TestAnalyzePython(t *testing.T) {
 		{
 			name:  "discarded task and unjoined threads",
 			files: map[string]string{"app/poll.py": source},
-			want:  []string{"app/poll.py:14", "app/poll.py:22", "app/poll.py:6"},
+			want:  []string{"app/poll.py:14", "app/poll.py:22", "app/poll.py:40", "app/poll.py:6"},
 		},
 	}
 	for _, testCase := range testCases {

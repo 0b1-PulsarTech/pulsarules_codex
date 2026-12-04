@@ -36,6 +36,10 @@ func pythonLeak(file *syntax.File, call syntax.Call) string {
 		if call.IsStatement {
 			return "asyncio task discards its handle, so it can never be cancelled or awaited"
 		}
+		handle := cmp.Or(call.Assign, call.Member)
+		if handle != "" && !released(file, handle, ownerScope(file, call)) {
+			return handle + " holds an asyncio task that is never awaited or cancelled"
+		}
 	case call.Package == "threading" && (call.Name == "Thread" || call.Name == "Timer"):
 		handle := cmp.Or(call.Assign, call.Member)
 		// A daemon thread is killed at interpreter exit, so its owner has nothing to join.
@@ -51,12 +55,16 @@ func startsUnjoined(file *syntax.File, made syntax.Call, handle string) bool {
 	started := slices.ContainsFunc(file.Calls, func(call syntax.Call) bool {
 		return call.Name == "start" && call.Receiver == handle && inScope(call.Line)
 	})
-	if !started || slices.ContainsFunc(file.Escapes, func(escape syntax.Escape) bool {
+	return started && !released(file, handle, inScope)
+}
+
+func released(file *syntax.File, handle string, inScope func(int) bool) bool {
+	if slices.ContainsFunc(file.Escapes, func(escape syntax.Escape) bool {
 		return inScope(escape.Line) && escape.Name == handle
 	}) {
-		return false
+		return true
 	}
-	return !slices.ContainsFunc(file.Calls, func(call syntax.Call) bool {
+	return slices.ContainsFunc(file.Calls, func(call syntax.Call) bool {
 		if !inScope(call.Line) {
 			return false
 		}
