@@ -34,6 +34,7 @@ type factFilter func(file *File, broken []Span)
 func factFilters() []factFilter {
 	return []factFilter{
 		spanFilter(func(file *File) *[]Function { return &file.Functions }, Function.Span),
+		spanFilter(func(file *File) *[]Function { return &file.Closures }, Function.Span),
 		lineFilter(
 			func(file *File) *[]Block { return &file.Blocks },
 			func(item Block) int { return item.Line },
