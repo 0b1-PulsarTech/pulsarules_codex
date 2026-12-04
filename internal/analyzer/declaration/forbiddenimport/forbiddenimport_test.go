@@ -6,8 +6,22 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
+
+func summaries(cache *astcache.Cache, path string, content []byte) *syntax.Cache {
+	return syntax.NewCache(
+		[]syntax.Provider{gosyntax.New(cache)},
+		syntax.Corpus{
+			Sources: []syntax.Source{{Path: path}},
+			Read:    func(string) ([]byte, bool) { return content, true },
+			Module:  func() string { return "" },
+		},
+	)
+}
 
 func analyze(
 	t *testing.T, change pass.FileChange, source string, params pass.ParamSet,
@@ -21,6 +35,7 @@ func analyze(
 	change.Extension = ".go"
 	return NewAnalyzer().Analyze(&pass.Context{
 		ASTCache:     cache,
+		Syntax:       summaries(cache, change.Path, []byte(source)),
 		ChangedFiles: []pass.FileChange{change},
 		Config: &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
 			ID: {Enabled: true, Params: params},
@@ -110,5 +125,37 @@ func TestAnalyze_NoCache(t *testing.T) {
 
 	if got := NewAnalyzer().Analyze(&pass.Context{}); len(got) != 0 {
 		t.Fatalf("got %d findings, want 0", len(got))
+	}
+}
+
+func TestCheckFile_Languages(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		lang    language.ID
+		literal string
+		want    int
+	}{
+		{"python module", language.Python, "requests", 1},
+		{"typescript single quotes", language.TypeScript, "'requests'", 1},
+		{"dart double quotes", language.Dart, "\"requests\"", 1},
+		{"go backquotes", language.Go, "`requests`", 1},
+		{"other module", language.Python, "os", 0},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			file := &syntax.File{
+				Language: testCase.lang,
+				Caps:     syntax.CapImports,
+				Imports:  []syntax.Import{{Literal: testCase.literal, Line: 2}},
+			}
+			got := NewAnalyzer().checkFile(pass.FileChange{Path: "mod"}, file, []string{"requests"})
+			if len(got) != testCase.want {
+				t.Fatalf("got %d findings, want %d: %v", len(got), testCase.want, got)
+			}
+		})
 	}
 }

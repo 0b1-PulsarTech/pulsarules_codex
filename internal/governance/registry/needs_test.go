@@ -32,6 +32,7 @@ func TestSyntaxNeeds(t *testing.T) {
 			ID: "error-flow", Caps: syntax.CapThrows,
 			Languages: []language.ID{language.Dart, language.TypeScript, language.Svelte},
 		},
+		{ID: "forbidden-import", Caps: syntax.CapImports},
 		{ID: "forbidden-token", Caps: syntax.CapNames},
 		{ID: "git-init-without-branch", Caps: syntax.CapCalls, Languages: golang},
 		{ID: "grpc-unknown-code", Caps: syntax.CapRefs, Languages: exitLangs},

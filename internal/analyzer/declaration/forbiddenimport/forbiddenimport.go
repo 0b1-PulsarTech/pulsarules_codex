@@ -2,19 +2,19 @@ package forbiddenimport
 
 import (
 	"fmt"
-	"go/ast"
-	"go/token"
 	"slices"
-	"strconv"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
 const (
 	ID              = "forbidden-import"
 	paramImports    = "imports"
 	paramAllowTests = "allow_tests"
+	needs           = syntax.CapImports
 )
 
 type Analyzer struct {
@@ -34,26 +34,27 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	}
 	allowTests := params.Bool(paramAllowTests, true)
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
+	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if fc.Generated || fc.IsTest && allowTests {
 			return nil
 		}
-		return analyzer.checkFile(ctx.ASTCache.FileSet(), fc, file, forbidden)
+		return analyzer.checkFile(fc, file, forbidden)
 	})
 }
 
 func (analyzer *Analyzer) checkFile(
-	fset *token.FileSet, fc pass.FileChange, file *ast.File, forbidden []string,
+	fc pass.FileChange, file *syntax.File, forbidden []string,
 ) []finding.Finding {
+	const quotes = "\"'`"
 	var findings []finding.Finding
 	for _, spec := range file.Imports {
-		got, err := strconv.Unquote(spec.Path.Value)
-		if err != nil || !slices.Contains(forbidden, got) {
+		got := strings.Trim(spec.Literal, quotes)
+		if !slices.Contains(forbidden, got) {
 			continue
 		}
 		findings = append(findings, analyzer.reporter.At(
 			fc.Path,
-			fset.Position(spec.Pos()).Line,
+			spec.Line,
 			fmt.Sprintf("import %q is forbidden in this project", got),
 			"drop the import; the go-strict rule names the replacement",
 		))
@@ -66,5 +67,6 @@ func Describe() pass.Descriptor {
 		ID:     ID,
 		Rule:   "go-strict",
 		Params: []string{paramImports, paramAllowTests},
+		Needs:  needs,
 	}
 }
