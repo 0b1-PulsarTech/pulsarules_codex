@@ -151,8 +151,14 @@ func (moves *moveContext) specEdit(edit fileEdit) verdict {
 		return verdictEdited
 	}
 	isEquivalent, rewrites := specsrc.Equivalent(
-		specsrc.Source{File: oldFile, Path: edit.oldPath},
-		specsrc.Source{File: newFile, Path: edit.newPath},
+		specsrc.Source{
+			File: oldFile, Path: edit.oldPath,
+			Aliases: specsrc.AliasStems(edit.oldPath, moves.head.readBytes),
+		},
+		specsrc.Source{
+			File: newFile, Path: edit.newPath,
+			Aliases: specsrc.AliasStems(edit.newPath, moves.staged.readBytes),
+		},
 		moves.stemFollows,
 	)
 	if isEquivalent && (rewrites > 0 || edit.isSame) {

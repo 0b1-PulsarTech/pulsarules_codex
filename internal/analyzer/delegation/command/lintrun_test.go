@@ -11,38 +11,19 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
 
-func TestRunEntry_LintFormats(t *testing.T) {
-	t.Parallel()
+type lintCase struct {
+	name     string
+	format   string
+	output   func(root string) string
+	exit     int
+	wantID   string
+	wantFile string
+	wantSev  finding.Severity
+}
 
-	testCases := []struct {
-		name     string
-		format   string
-		output   func(root string) string
-		exit     int
-		wantID   string
-		wantFile string
-		wantSev  finding.Severity
-	}{
-		{
-			name:   "ruff violation inside the project",
-			format: "ruff-check-json",
-			output: func(root string) string {
-				return fmt.Sprintf(
-					`[{"code":"F401","filename":"%s/app/a.py","location":{"row":2},"message":"x"}]`,
-					root,
-				)
-			},
-			exit: 1, wantID: "lint/f401", wantFile: "app/a.py", wantSev: finding.SeverityWarning,
-		},
-		{
-			name:   "tsc error with a relative path",
-			format: "tsc-text",
-			output: func(string) string {
-				return "src/a.ts(3,5): error TS2322: Type mismatch.\n"
-			},
-			exit: 2, wantID: "lint/ts2322", wantFile: "src/a.ts", wantSev: finding.SeverityError,
-		},
-	}
+func runLintCases(t *testing.T, testCases []lintCase) {
+	t.Helper()
+
 	index := newIndex(t)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -74,4 +55,60 @@ func TestRunEntry_LintFormats(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestRunEntry_LintFormats(t *testing.T) {
+	t.Parallel()
+
+	runLintCases(t, []lintCase{
+		{
+			name:   "ruff violation inside the project",
+			format: "ruff-check-json",
+			output: func(root string) string {
+				return fmt.Sprintf(
+					`[{"code":"F401","filename":"%s/app/a.py","location":{"row":2},"message":"x"}]`,
+					root,
+				)
+			},
+			exit: 1, wantID: "lint/f401", wantFile: "app/a.py", wantSev: finding.SeverityWarning,
+		},
+		{
+			name:   "tsc error with a relative path",
+			format: "tsc-text",
+			output: func(string) string {
+				return "src/a.ts(3,5): error TS2322: Type mismatch.\n"
+			},
+			exit: 2, wantID: "lint/ts2322", wantFile: "src/a.ts", wantSev: finding.SeverityError,
+		},
+	})
+}
+
+func TestRunEntry_SvelteCheckFormat(t *testing.T) {
+	t.Parallel()
+
+	const format = "svelte-check-machine-verbose"
+	runLintCases(t, []lintCase{
+		{
+			name:   "type error",
+			format: format,
+			output: func(string) string {
+				return `1 {"type":"ERROR","filename":"src/a.svelte","start":{"line":1,"character":6},` +
+					`"message":"Type mismatch.","code":2322,"source":"ts"}`
+			},
+			exit:     1,
+			wantID:   "lint/ts2322",
+			wantFile: "src/a.svelte",
+			wantSev:  finding.SeverityError,
+		},
+		{
+			name:   "compiler warning",
+			format: format,
+			output: func(string) string {
+				return `1 {"type":"WARNING","filename":"src/a.svelte","start":{"line":4,"character":0},` +
+					`"message":"No alt.","code":"a11y_missing_attribute","source":"svelte"}`
+			},
+			exit: 0, wantID: "lint/a11y_missing_attribute", wantFile: "src/a.svelte",
+			wantSev: finding.SeverityWarning,
+		},
+	})
 }

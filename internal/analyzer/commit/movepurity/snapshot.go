@@ -70,6 +70,11 @@ func (snap *snapshot) blob(file string) (string, error) {
 	return got.value, got.err
 }
 
+func (snap *snapshot) readBytes(file string) ([]byte, bool) {
+	body, err := snap.blob(file)
+	return []byte(body), err == nil
+}
+
 func (snap *snapshot) entryOf(file string) (entry, error) {
 	got := cached(snap.entries, file, func() result[entry] {
 		mode, id, err := snap.reader.Entry(snap.side, file)

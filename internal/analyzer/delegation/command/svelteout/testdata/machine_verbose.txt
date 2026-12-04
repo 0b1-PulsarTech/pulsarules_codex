@@ -1,0 +1,4 @@
+1700000000000 START "/work/acme/app"
+1700000000000 {"type":"WARNING","filename":"src/App.svelte","start":{"line":4,"character":0},"end":{"line":4,"character":17},"message":"`<img>` element should have an alt attribute\nhttps://svelte.dev/e/a11y_missing_attribute","code":"a11y_missing_attribute","codeDescription":{"href":"https://svelte.dev/docs/svelte/compiler-warnings#a11y_missing_attribute"},"source":"svelte"}
+1700000000000 {"type":"ERROR","filename":"src/App.svelte","start":{"line":1,"character":6},"end":{"line":1,"character":11},"message":"Type 'string' is not assignable to type 'number'.","code":2322,"source":"ts"}
+1700000000000 COMPLETED 111 FILES 1 ERRORS 1 WARNINGS 1 FILES_WITH_PROBLEMS

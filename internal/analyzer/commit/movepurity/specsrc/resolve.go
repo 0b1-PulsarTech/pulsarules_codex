@@ -7,8 +7,17 @@ import (
 )
 
 type Source struct {
-	File File
-	Path string
+	File    File
+	Path    string
+	Aliases func(spec string) (stem string, isLocal bool)
+}
+
+func (src Source) stem(spec string) (stem string, isLocal bool) {
+	stem, isLocal = Stem(src.Path, spec)
+	if isLocal || src.Aliases == nil {
+		return stem, isLocal
+	}
+	return src.Aliases(spec)
 }
 
 func Equivalent(
@@ -21,8 +30,8 @@ func Equivalent(
 	isImporterMoved := oldSrc.Path != newSrc.Path
 	for idx, oldSpec := range oldSrc.File.Specs {
 		newSpec := newSrc.File.Specs[idx]
-		oldStem, isOldLocal := Stem(oldSrc.Path, oldSpec)
-		newStem, isNewLocal := Stem(newSrc.Path, newSpec)
+		oldStem, isOldLocal := oldSrc.stem(oldSpec)
+		newStem, isNewLocal := newSrc.stem(newSpec)
 		switch {
 		case isOldLocal != isNewLocal:
 			return false, 0
