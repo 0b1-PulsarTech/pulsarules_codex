@@ -5,12 +5,35 @@ import (
 	"strings"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/promptrank"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
+
+func (disp *Dispatcher) promptRows() []hookRow {
+	var settings hookcfg.SkillRank
+	// Events() builds rows on a zero Dispatcher, which has no facts to read.
+	if disp.facts != nil {
+		settings = disp.facts.Hooks().SkillRank
+	}
+	return promptrank.Rows(promptrank.Spec[hookPayload]{
+		Index: disp.index, Settings: settings, Facts: disp.facts, Texts: disp.templates,
+		IsCodex:    disp.dialect == dialect.Codex,
+		Prompt:     func(in hookPayload) string { return in.Prompt },
+		Transcript: func(in hookPayload) string { return in.TranscriptPath },
+		Suggested: func(in hookPayload, skill string) bool {
+			return newSessionTracker(in.SessionID).SessionHas("suggested-" + skill)
+		},
+		Suggest: func(in hookPayload, skill string) {
+			newSessionTracker(in.SessionID).MarkSession("suggested-" + skill)
+		},
+		Debug: func(msg string, err error) { disp.logger.Debug(msg, "error", err.Error()) },
+	})
+}
 
 func (disp *Dispatcher) stopWorkDir(cwd string) string {
 	// A cwd in another repository must not be judged by this project's mode.

@@ -21,6 +21,7 @@ type hookPayload struct {
 	StopHookActive bool   `json:"stop_hook_active"`
 	Source         string `json:"source"`
 	Prompt         string `json:"prompt"`
+	TranscriptPath string `json:"transcript_path"`
 	ToolInput      struct {
 		FilePath   string `json:"file_path"`
 		File       string `json:"file"`
