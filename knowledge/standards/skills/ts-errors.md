@@ -3,8 +3,8 @@ id: ts-errors
 name: TypeScript errors
 ---
 
-Governs how a TypeScript function delivers failure: a result returned by the function, either a
-tuple with the error last or an object `{ value, error }`, never a thrown error or a rejected
+Governs how a TypeScript function delivers failure: a result returned by the function, a tuple
+with the error last, an object `{ value, error }` only past 3 results, never a thrown error or a rejected
 promise, because TypeScript carries no `throws` clause and a thrown error is invisible at both the
 call site and the compiler. Reach for it whenever writing a TypeScript, JavaScript or Svelte
 function that can fail with a domain error, deciding throw-vs-return, wrapping an API that throws,

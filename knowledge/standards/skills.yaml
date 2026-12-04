@@ -700,7 +700,7 @@ skills:
       - dart-testing
   - id: dart-errors
     name: Dart errors
-    description: A Dart function that can fail returns a result record, either positional with the error last (T?, DomainError?) or named ({T? value, DomainError? error}), never throws to signal it - Dart has no throws clause, so a thrown error is invisible at the call site and the compiler. Throwing stays for a broken invariant or a framework-mandated throw. The Dart delivery counterpart to errors-logging's (T, error); the error type stays dart-style's sealed DomainError.
+    description: A Dart function that can fail returns a result record, positional with the error last (T?, DomainError?), named ({T? value, DomainError? error}) only past 3 results, never throws to signal it - Dart has no throws clause, so a thrown error is invisible at the call site and the compiler. Throwing stays for a broken invariant or a framework-mandated throw. The Dart delivery counterpart to errors-logging's (T, error); the error type stays dart-style's sealed DomainError.
     triggers:
       - writing a Dart function whose outcome can fail with a domain error
       - deciding whether to throw or return a DomainError
@@ -714,7 +714,7 @@ skills:
       - dart-errors
   - id: ts-errors
     name: TypeScript errors
-    description: A TypeScript or JavaScript function that can fail returns a result, a tuple with the error last or an object { value, error }, and never throws or rejects to signal a recoverable failure; an API that throws is caught and converted at its boundary. throw stays for a broken invariant or a framework-mandated boundary such as SvelteKit's error() and redirect(). The TypeScript and JavaScript delivery counterpart to errors-logging's (T, error); the error type is a closed set of domain errors.
+    description: A TypeScript or JavaScript function that can fail returns a result, a tuple with the error last, an object { value, error } only past 3 results, and never throws or rejects to signal a recoverable failure; an API that throws is caught and converted at its boundary. throw stays for a broken invariant or a framework-mandated boundary such as SvelteKit's error() and redirect(). The TypeScript and JavaScript delivery counterpart to errors-logging's (T, error); the error type is a closed set of domain errors.
     triggers:
       - writing a TypeScript, JavaScript or Svelte function whose outcome can fail with a domain error
       - deciding whether to throw, reject, or return an error

@@ -3,8 +3,8 @@ id: dart-errors
 name: Dart errors
 ---
 
-Governs how a Dart function delivers failure: a result record returned by the function, either
-positional with the error last, `(T?, DomainError?)`, or named, `({T? value, DomainError? error})`,
+Governs how a Dart function delivers failure: a result record returned by the function,
+positional with the error last, `(T?, DomainError?)`, named only past 3 fields,
 never a thrown error, because Dart carries no `throws` clause and a thrown error is invisible at
 both the call site and the compiler. Reach for it whenever writing a Dart function that can fail
 with a domain error, deciding throw-vs-return, or consuming a result record at a call site. It is
