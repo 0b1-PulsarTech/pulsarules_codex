@@ -40,6 +40,16 @@ func TestAnalyzeErrorsScriptLanguages(t *testing.T) {
 			want:   []string{"app/users/service.py"},
 		},
 		{
+			name: "javascript sentinel outside errors",
+			files: map[string]string{
+				"src/users/service.js": "export const ErrGone = new Error('gone');\n",
+				"src/users/errors.js":  "export const ErrHome = new Error('home');\n",
+				"src/users/other.js":   "export const limit = 1;\n",
+			},
+			params: errorsRole,
+			want:   []string{"src/users/service.js"},
+		},
+		{
 			name: "a lowercase name is not a sentinel",
 			files: map[string]string{
 				"src/users/service.ts": "const errGone = new Error('gone');\n",

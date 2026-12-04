@@ -727,7 +727,7 @@ strict`.
   and an alias are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
   with `models`, a struct named `*Request`, `*Response` or `*DTO` outside `models.go`. Test and
   generated files are skipped, and so are packages under `min_files` source files. For Dart,
-  TypeScript and Python `models` applies as a type named `*Request`, `*Response` or `*DTO`
+  TypeScript, JavaScript and Python `models` applies as a type named `*Request`, `*Response` or `*DTO`
   outside `models.dart`, `models.ts` or `models.py`, and `ports` as an interface-kind type outside
   `ports.dart`, `ports.ts` or `ports.py`: a Dart `abstract interface class`, a TS interface that
   declares a method or call signature (a property-only one is a data shape), a Python `Protocol`

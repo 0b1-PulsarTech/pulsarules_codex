@@ -66,7 +66,9 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 		{ID: "field-chain-compare", Caps: syntax.CapComparisons, Languages: declLangs()},
 		{
 			ID: "file-role", Caps: syntax.CapNames | syntax.CapDeclarations,
-			Languages: []language.ID{language.Dart, language.TypeScript, language.Python},
+			Languages: []language.ID{
+				language.Dart, language.TypeScript, language.JavaScript, language.Python,
+			},
 		},
 		{ID: "forbidden-import", Caps: syntax.CapImports},
 		{ID: "forbidden-token", Caps: syntax.CapNames},
