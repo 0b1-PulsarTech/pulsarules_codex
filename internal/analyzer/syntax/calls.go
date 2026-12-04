@@ -42,4 +42,11 @@ type (
 		Op       string
 		Operands []ComparedField
 	}
+
+	Declaration struct {
+		Name, Kind, Type, Init string
+		Line                   int
+		Private                bool
+		Owners                 []string
+	}
 )

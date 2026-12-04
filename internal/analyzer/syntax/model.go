@@ -79,6 +79,7 @@ type File struct {
 	Refs             []Ref
 	Fields           []Field
 	Comparisons      []Comparison
+	Declarations     []Declaration
 	WithoutLogic     bool
 }
 
