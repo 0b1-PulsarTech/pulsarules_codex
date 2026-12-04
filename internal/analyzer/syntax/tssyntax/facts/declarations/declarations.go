@@ -71,6 +71,7 @@ func (run *collector) add(stmt, decl *ast.Node) {
 		Name:    name,
 		Kind:    binding,
 		Init:    initKind(unwrap(decl.Initializer())),
+		Ctor:    calleeOf(unwrap(decl.Initializer())),
 		Line:    run.lines.Of(scanner.SkipTrivia(run.text, decl.Name().Pos())),
 		Private: !public && !run.exported[name],
 	}

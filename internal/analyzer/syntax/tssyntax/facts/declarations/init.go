@@ -54,6 +54,23 @@ func initKind(init *ast.Node) string {
 	return "literal"
 }
 
+func calleeOf(init *ast.Node) string {
+	if init == nil || (init.Kind != ast.KindNewExpression && init.Kind != ast.KindCallExpression) {
+		return ""
+	}
+	callee := init.Expression()
+	if callee == nil {
+		return ""
+	}
+	switch callee.Kind {
+	case ast.KindPropertyAccessExpression:
+		return callee.Name().Text()
+	case ast.KindIdentifier:
+		return callee.Text()
+	}
+	return ""
+}
+
 func isFreeze(call *ast.Node) bool {
 	callee := call.Expression()
 	if callee == nil || callee.Kind != ast.KindPropertyAccessExpression {
