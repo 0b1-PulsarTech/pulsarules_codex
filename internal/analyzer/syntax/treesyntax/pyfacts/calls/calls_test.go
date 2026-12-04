@@ -288,6 +288,23 @@ func TestCollectCallDaemon(t *testing.T) {
 			},
 			want: true,
 		},
+		{
+			name: "setDaemon call after",
+			lines: []string{
+				"def go():",
+				"    worker = Thread(target=run)",
+				"    worker.setDaemon(True)",
+			},
+			want: true,
+		},
+		{
+			name: "setDaemon false",
+			lines: []string{
+				"def go():",
+				"    worker = Thread(target=run)",
+				"    worker.setDaemon(False)",
+			},
+		},
 		{name: "keyword false", lines: []string{"worker = Thread(target=run, daemon=False)"}},
 		{name: "other thread", lines: []string{"a = Thread(run)", "b.daemon = True"}},
 	}

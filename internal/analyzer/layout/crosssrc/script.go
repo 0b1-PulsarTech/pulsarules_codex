@@ -38,6 +38,20 @@ func scriptInternalOf(lang language.ID, uri string) (string, bool) {
 	return segments[0], segments[1] == "src" || segments[1] == "internal"
 }
 
+func (space workspace) relativeInternal(file, uri string) (string, bool) {
+	resolved := path.Join(path.Dir(file), uri)
+	owner, dir := space.ownerDir(resolved)
+	if owner == "" {
+		return "", false
+	}
+	inside := resolved
+	if dir != "." {
+		inside = strings.TrimPrefix(resolved, dir+"/")
+	}
+	head, _, _ := strings.Cut(inside, "/")
+	return owner, head == "src" || head == "internal"
+}
+
 func pythonInternalOf(module string) (string, bool) {
 	if strings.HasPrefix(module, ".") {
 		return "", false

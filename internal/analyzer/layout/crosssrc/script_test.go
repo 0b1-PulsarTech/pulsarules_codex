@@ -61,6 +61,19 @@ func TestAnalyzeScriptWorkspaces(t *testing.T) {
 			want: []string{"tools/main.ts:1", "tools/main.ts:2"},
 		},
 		{
+			name: "node relative import into another package src",
+			files: map[string]string{
+				"ui/package.json":    `{"name": "@acme/ui"}`,
+				"ui/src/app.ts":      "import { Own } from './own';\nimport { Up } from '../lib/up';\n",
+				"tools/package.json": `{"name": "@acme/tools"}`,
+				"tools/main.ts": "import { Button } from '../ui/src/button';\n" +
+					"import { Public } from '../ui';\n" +
+					"import { Local } from './src/local';\n" +
+					"import { Far } from '../../outside/src/far';\n",
+			},
+			want: []string{"tools/main.ts:1"},
+		},
+		{
 			name: "python workspace private module",
 			files: map[string]string{
 				"core/pyproject.toml":   "[project]\nname = \"acme-core\"\n",

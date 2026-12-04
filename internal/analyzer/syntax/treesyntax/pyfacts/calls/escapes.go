@@ -9,7 +9,7 @@ import (
 func (run *scan) escapes(node *ts.Node) {
 	const kindPair = "pair"
 	switch node.Type(run.lang) {
-	case "return_statement", "yield", "list", "tuple", "set", "expression_list":
+	case "return_statement", "yield", "await", "list", "tuple", "set", "expression_list":
 		for idx := range node.NamedChildCount() {
 			run.escape(node.NamedChild(idx))
 		}
@@ -21,7 +21,7 @@ func (run *scan) escapes(node *ts.Node) {
 }
 
 func (run *scan) escape(expr *ts.Node) {
-	if expr == nil || expr.Type(run.lang) != kindIdent {
+	if expr == nil || (expr.Type(run.lang) != kindIdent && expr.Type(run.lang) != kindAttribute) {
 		return
 	}
 	run.facts.Escapes = append(run.facts.Escapes, syntax.Escape{

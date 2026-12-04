@@ -42,7 +42,7 @@ func (run *scan) daemonAttribute(call *ts.Node) bool {
 		if sibling.Type(run.lang) == "expression_statement" && sibling.NamedChildCount() > 0 {
 			sibling = sibling.NamedChild(0)
 		}
-		if run.setsTrue(sibling, want) {
+		if run.setsTrue(sibling, want) || run.callsSetDaemon(sibling, run.text(left)) {
 			return true
 		}
 	}
@@ -55,4 +55,13 @@ func (run *scan) setsTrue(node *ts.Node, target string) bool {
 	}
 	return run.text(node.ChildByFieldName("left", run.lang)) == target &&
 		run.text(node.ChildByFieldName("right", run.lang)) == "True"
+}
+
+func (run *scan) callsSetDaemon(node *ts.Node, handle string) bool {
+	if node.Type(run.lang) != kindCall {
+		return false
+	}
+	args := node.ChildByFieldName(fieldArgs, run.lang)
+	return run.text(node.ChildByFieldName(fieldFunction, run.lang)) == handle+".setDaemon" &&
+		args != nil && args.NamedChildCount() == 1 && run.text(args.NamedChild(0)) == "True"
 }
