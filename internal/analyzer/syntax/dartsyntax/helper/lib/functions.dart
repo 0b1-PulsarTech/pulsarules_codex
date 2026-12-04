@@ -7,16 +7,6 @@ import 'flags.dart';
 import 'frame.dart';
 import 'lines.dart';
 
-const _testCalls = {
-  'test',
-  'testWidgets',
-  'group',
-  'setUp',
-  'setUpAll',
-  'tearDown',
-  'tearDownAll',
-};
-
 class FunctionCollector extends ComplexityCounter {
   FunctionCollector(this.lines, this.isTest);
 
@@ -147,11 +137,20 @@ class FunctionCollector extends ComplexityCounter {
   }
 
   bool _isTestArgument(FunctionExpression node) {
+    const testCalls = {
+      'test',
+      'testWidgets',
+      'group',
+      'setUp',
+      'setUpAll',
+      'tearDown',
+      'tearDownAll',
+    };
     final list = node.parent;
     final call = list?.parent;
     return list is ArgumentList &&
         call is MethodInvocation &&
         call.target == null &&
-        _testCalls.contains(call.methodName.name);
+        testCalls.contains(call.methodName.name);
   }
 }

@@ -11,6 +11,8 @@ func TestAnalyzeDart(t *testing.T) {
 	t.Parallel()
 	const source = `const limit = 3;
 final items = <int>[1];
+final label = 'fixed';
+final stamp = DateTime.now();
 int total = 0;
 String? last;
 var _cache = <String, int>{};
@@ -29,7 +31,7 @@ int area() {
 	for _, hit := range hits {
 		got = append(got, hit.Symbol)
 	}
-	if want := []string{"total", "last", "_cache"}; !slices.Equal(got, want) {
+	if want := []string{"items", "stamp", "total", "last", "_cache"}; !slices.Equal(got, want) {
 		t.Fatalf("symbols = %q, want %q", got, want)
 	}
 }

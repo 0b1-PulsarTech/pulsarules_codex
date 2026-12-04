@@ -3,9 +3,6 @@ import 'package:analyzer/dart/ast/token.dart';
 
 import 'lines.dart';
 
-const _directives = ['ignore:', 'ignore_for_file:', 'pulsarules:'];
-const _maxDeprecatedLines = 3;
-
 String _body(String lexeme) {
   var text = lexeme.trim();
   for (final prefix in ['///', '/**', '//']) {
@@ -38,8 +35,9 @@ List<String> _adjacentPlain(Comment doc, Lines lines, Token? chain) {
 }
 
 bool _directive(String line) {
+  const directives = ['ignore:', 'ignore_for_file:', 'pulsarules:'];
   final text = line.replaceFirst(RegExp(r'^/+'), '').trim();
-  return _directives.any(text.startsWith);
+  return directives.any(text.startsWith);
 }
 
 class DocShape {
@@ -49,6 +47,7 @@ class DocShape {
 }
 
 DocShape docShape(Comment doc, Lines lines, Token? chain) {
+  const maxDeprecatedLines = 3;
   final own = _docLines(doc);
   final prose = own
       .where((line) => line.isNotEmpty && !_directive(line))
@@ -58,7 +57,7 @@ DocShape docShape(Comment doc, Lines lines, Token? chain) {
   final deprecated =
       prose.isNotEmpty &&
       prose.first.startsWith('Deprecated:') &&
-      own.length <= _maxDeprecatedLines &&
+      own.length <= maxDeprecatedLines &&
       !own.contains('');
   final marker = prose.isNotEmpty && prose.first.startsWith('simplification:');
   return DocShape(

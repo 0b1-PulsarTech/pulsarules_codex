@@ -42,13 +42,14 @@ Map<String, Object> summarize(String path, String content, SourceKind kind) {
   unit.accept(numbers);
   final errors = ErrorCollector(lines);
   unit.accept(errors);
+  final shapes = shapesOf(unit);
   return {
     'functions': functions.functions
         .map(
           (frame) => {
             ...frame.toJson(),
             ...signatureFacts(frame),
-            ...fingerprintFacts(unit, frame),
+            ...fingerprintFacts(shapes, frame),
           },
         )
         .toList(),

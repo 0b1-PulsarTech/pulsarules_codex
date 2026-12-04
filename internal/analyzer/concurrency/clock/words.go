@@ -26,7 +26,6 @@ type (
 		sleepAdvice string
 		sleepHint   string
 		seamHint    string
-		onlySuffix  string
 		// Go also sets Receiver on a package-qualified call, so only Dart reads it.
 		byReceiver bool
 		// A zero-length wait yields to the event loop and waits on no clock.
@@ -77,14 +76,14 @@ func dartWords() words {
 			{site: calleeSite{receiver: "Future", name: "delayed"}, label: "Future.delayed call"},
 			{site: calleeSite{name: "sleep"}, label: "sleep call"},
 		},
-		bubble:      bubbleCalls{names: []string{"fakeAsync"}},
-		clockField:  "DateTime Function()",
-		seamLabel:   "DateTime Function()",
-		sleepAdvice: "drive test timing with package:fake_async, never a real wait",
-		sleepHint:   "wrap the test body in fakeAsync and advance it with async.elapse",
+		bubble:     bubbleCalls{names: []string{"fakeAsync"}},
+		clockField: "DateTime Function()",
+		seamLabel:  "DateTime Function()",
+		sleepAdvice: "pace production code on a Timer or stream " +
+			"and drive test timing with package:fake_async, never a real wait",
+		sleepHint: "replace with a Timer wait (production) or fakeAsync with async.elapse (tests)",
 		seamHint: "drive test timing with fakeAsync instead of seaming time " +
 			"with a DateTime Function() field",
-		onlySuffix: "_test.dart",
 		byReceiver: true,
 		yieldArg:   "Duration.zero",
 	}

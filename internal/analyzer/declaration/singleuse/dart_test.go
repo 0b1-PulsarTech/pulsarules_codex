@@ -2,6 +2,7 @@ package singleuse
 
 import (
 	"os/exec"
+	"slices"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -20,10 +21,11 @@ int _count = 0;
 int _shared = 0;
 int _fromField = 4;
 int publicName = 5;
+final _limit = 9;
 int first() {
   const local = 2;
   final temp = _items.length;
-  return _once + local + temp + _shared;
+  return _once + local + temp + _shared + _limit;
 }
 int bump() => _count + _count + _shared;
 class Thing {
@@ -48,7 +50,12 @@ class Thing {
 		ChangedFiles: []pass.FileChange{{Path: path, Extension: ".dart"}},
 	}
 	got := NewAnalyzer().Analyze(ctx)
-	if len(got) != 1 || got[0].Symbol != "_count" || got[0].Line != 3 {
-		t.Fatalf("findings = %+v, want only the mutable _count at line 3", got)
+	symbols := make([]string, 0, len(got))
+	for _, hit := range got {
+		symbols = append(symbols, hit.Symbol)
+	}
+	want := []string{"_once", "_count", "_limit"}
+	if !slices.Equal(symbols, want) {
+		t.Fatalf("symbols = %q, want %q", symbols, want)
 	}
 }

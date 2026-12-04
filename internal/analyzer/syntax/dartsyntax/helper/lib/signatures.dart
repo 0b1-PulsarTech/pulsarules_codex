@@ -5,8 +5,6 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'frame.dart';
 import 'lines.dart';
 
-const _wrappers = {'Future', 'FutureOr'};
-
 List<Map<String, Object>> signaturesOf(CompilationUnit unit, Lines lines) {
   final collector = _SignatureCollector(lines);
   unit.accept(collector);
@@ -77,9 +75,10 @@ class _SignatureCollector extends RecursiveAstVisitor<void> {
 }
 
 List<Map<String, Object>> _recordResults(TypeAnnotation? type) {
+  const wrappers = {'Future', 'FutureOr'};
   var current = type;
   while (current is NamedType &&
-      _wrappers.contains(current.name.lexeme) &&
+      wrappers.contains(current.name.lexeme) &&
       current.typeArguments?.arguments.length == 1) {
     current = current.typeArguments!.arguments.first;
   }

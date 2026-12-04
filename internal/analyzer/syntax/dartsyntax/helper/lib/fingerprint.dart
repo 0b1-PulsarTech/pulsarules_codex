@@ -6,14 +6,12 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'frame.dart';
 import 'lines.dart';
 
-final _cache = Expando<Map<String, Map<String, Object>>>();
+Map<String, Object> fingerprintFacts(
+  Map<String, Map<String, Object>> shapes,
+  Frame frame,
+) => shapes['${frame.name}@${frame.line}'] ?? const {};
 
-Map<String, Object> fingerprintFacts(CompilationUnit unit, Frame frame) {
-  final shapes = _cache[unit] ??= _shapesOf(unit);
-  return shapes['${frame.name}@${frame.line}'] ?? const {};
-}
-
-Map<String, Map<String, Object>> _shapesOf(CompilationUnit unit) {
+Map<String, Map<String, Object>> shapesOf(CompilationUnit unit) {
   final collector = _ShapeCollector(Lines(unit.lineInfo));
   unit.accept(collector);
   return collector.shapes;

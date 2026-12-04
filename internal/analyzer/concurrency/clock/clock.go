@@ -2,7 +2,6 @@ package clock
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -27,7 +26,7 @@ func NewAnalyzer() *Analyzer {
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		words, ok := vocabulary(file.Language)
-		if !ok || !strings.HasSuffix(fc.Path, words.onlySuffix) {
+		if !ok {
 			return nil
 		}
 		findings := analyzer.sleeps(fc.Path, file, words)
