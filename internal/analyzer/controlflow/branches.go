@@ -6,17 +6,15 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
-const (
-	forbidElseMessage = "else branch; return early, start from a default and override it " +
-		"in one if, or use a switch expression"
-	forbidElseSuggestion = "invert the condition and return early, or assign a default first"
-)
+const forbidElseMessage = "else branch; return early, start from a default and override it " +
+	"in one if, or use a switch expression"
 
 func forbidSyntaxElses(
 	fc pass.FileChange,
 	file *syntax.File,
 	reporter finding.Reporter,
 ) []finding.Finding {
+	const forbidElseSuggestion = "invert the condition and return early, or assign a default first"
 	findings := make([]finding.Finding, 0, len(file.Elses))
 	for _, branch := range file.Elses {
 		findings = append(findings, reporter.At(
