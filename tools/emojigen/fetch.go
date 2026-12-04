@@ -20,10 +20,8 @@ type unicodeMeta struct {
 	Subgroup string
 }
 
-func fetchShortcodes() (map[string]string, error) {
-	const shortcodeURL = "https://api.github.com/emojis"
-
-	body, err := get(shortcodeURL)
+func fetchShortcodes(sourceURL string) (map[string]string, error) {
+	body, err := get(sourceURL)
 	if err != nil {
 		return nil, err
 	}
@@ -49,15 +47,14 @@ func fetchShortcodes() (map[string]string, error) {
 	return codepoints, nil
 }
 
-func fetchUnicodeMeta() (map[string]unicodeMeta, error) {
-	const unicodeURL = "https://unicode.org/Public/emoji/latest/emoji-test.txt"
+func fetchUnicodeMeta(sourceURL string) (map[string]unicodeMeta, error) {
 	const estimatedSequenceCount = 4096
 	const (
 		scannerStartBufferBytes = 64 * 1024
 		scannerMaxBufferBytes   = 1024 * 1024
 	)
 
-	body, err := get(unicodeURL)
+	body, err := get(sourceURL)
 	if err != nil {
 		return nil, err
 	}

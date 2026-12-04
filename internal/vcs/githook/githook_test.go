@@ -251,7 +251,7 @@ func TestUninstall_FailureNamesTheHook(t *testing.T) {
 	}
 }
 
-func TestUninstall_DirectoryInstall(t *testing.T) {
+func TestUninstall_UntouchedDirSucceeds(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()

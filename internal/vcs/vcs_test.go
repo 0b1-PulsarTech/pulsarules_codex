@@ -11,10 +11,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
-func commitEnv(authorDate string) []string {
-	if authorDate == "" {
-		authorDate = "2024-01-01T00:00:00Z"
-	}
+func commitEnv() []string {
+	const authorDate = "2024-01-01T00:00:00Z"
 	return []string{"GIT_AUTHOR_DATE=" + authorDate, "GIT_COMMITTER_DATE=" + authorDate}
 }
 
@@ -36,7 +34,7 @@ func writeAndCommit(t *testing.T, dir, msg string, files map[string]string) {
 		writeFile(t, dir, path, content)
 	}
 	runGitOrFatal(t, dir, "add", "-A")
-	vcstest.GitWithEnv(t, dir, commitEnv(""), "commit", "-q", "-m", msg)
+	vcstest.GitWithEnv(t, dir, commitEnv(), "commit", "-q", "-m", msg)
 }
 
 func TestOpen_NotARepository(t *testing.T) {
