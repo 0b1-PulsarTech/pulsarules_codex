@@ -39,6 +39,7 @@ type Entry struct {
 	SubagentStop SubagentStop `yaml:"subagent-stop"`
 	PostEdit     PostEdit     `yaml:"post-edit-analysis"`
 	Steering     Steering     `yaml:"steering"`
+	SkillRank    SkillRank    `yaml:"skill-rank"`
 }
 
 type PreSearch struct {
@@ -106,5 +107,6 @@ func (entry Entry) Overlaid(private Entry) Entry {
 		SubagentStop: entry.SubagentStop.overlaid(private.SubagentStop),
 		PostEdit:     entry.PostEdit.overlaid(private.PostEdit),
 		Steering:     entry.Steering.overlaid(private.Steering),
+		SkillRank:    entry.SkillRank.overlaid(private.SkillRank),
 	}
 }
