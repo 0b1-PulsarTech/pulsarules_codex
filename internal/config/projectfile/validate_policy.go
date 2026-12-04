@@ -32,4 +32,13 @@ func (val *validator) checkLayoutPolicy(file *File) {
 			config.UnknownLayout("unknown layout", clip(file.Layout)))
 	}
 	val.checkPolicy(file.Policy)
+	val.checkErrors(file.Errors)
+}
+
+func (val *validator) checkErrors(errs ErrorsEntry) {
+	if errs.ResultForm == "" || slices.Contains(config.ResultForms(), errs.ResultForm) {
+		return
+	}
+	val.fail(val.root.Key("errors").Key(config.ErrorsResultForm), "%s",
+		config.UnknownResultForm(clip(errs.ResultForm)))
 }

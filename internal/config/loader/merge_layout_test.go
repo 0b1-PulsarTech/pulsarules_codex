@@ -25,6 +25,18 @@ func mergeLayoutCases() []mergeCase {
 			}},
 		},
 		{
+			name:    "errors: private result form wins when set",
+			base:    "version: 1\nerrors: {result_form: positional}\n",
+			private: "version: 1\nerrors: {result_form: named}\n",
+			want:    projectfile.File{Errors: projectfile.ErrorsEntry{ResultForm: "named"}},
+		},
+		{
+			name:    "errors: base result form stays when private is silent",
+			base:    "version: 1\nerrors: {result_form: named}\n",
+			private: "version: 1\n",
+			want:    projectfile.File{Errors: projectfile.ErrorsEntry{ResultForm: "named"}},
+		},
+		{
 			name:    "mcp: tracker on in the base stays on",
 			base:    "version: 1\nmcp: {tracker: true}\n",
 			private: "version: 1\n",

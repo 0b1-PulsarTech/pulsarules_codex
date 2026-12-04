@@ -52,6 +52,7 @@ func fileLayout(file *projectfile.File, idx *knowledge.Index) string {
 }
 
 func profileIDs(layout string, file *projectfile.File, idx *knowledge.Index) []string {
+	const errorsNamedProfile = "errors-named"
 	var ids []string
 	if layout != "" {
 		ids = append(ids, layout)
@@ -59,6 +60,10 @@ func profileIDs(layout string, file *projectfile.File, idx *knowledge.Index) []s
 	isStrict := file != nil && file.Preset == config.PresetStrict
 	if isStrict && layout != config.PresetStrict && hasProfile(idx, config.PresetStrict) {
 		ids = append(ids, config.PresetStrict)
+	}
+	isNamed := file != nil && config.Errors(file.Errors).IsNamedResult()
+	if isNamed && hasProfile(idx, errorsNamedProfile) {
+		ids = append(ids, errorsNamedProfile)
 	}
 	return ids
 }
