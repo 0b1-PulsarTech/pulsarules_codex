@@ -19,6 +19,9 @@ func leadingCommentLine(extension string, src []byte, comments []syntax.Comment)
 	if lang.ID == language.Dockerfile {
 		skip = isParserDirective
 	}
+	if lang.ID == language.Python {
+		skip = isPythonPragma
+	}
 	pos, ok := firstContentLine(lines, skip)
 	if !ok {
 		return 0, false

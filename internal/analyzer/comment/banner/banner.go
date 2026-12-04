@@ -53,7 +53,7 @@ func defaultExtensions() []string {
 	return language.Extensions(
 		language.Go, language.Proto, language.SQL, language.Nix, language.Svelte,
 		language.TypeScript, language.Dart, language.JavaScript, language.Terraform,
-		language.Dockerfile,
+		language.Dockerfile, language.Python,
 	)
 }
 

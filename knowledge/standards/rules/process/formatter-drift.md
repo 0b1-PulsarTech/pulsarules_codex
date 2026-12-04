@@ -27,7 +27,8 @@ Applies to: every Go project that formats with gofumpt and golines.
 2. Use the line length the project's golangci configuration sets: golines `max-len` (v2) or lll
    `line-length` (v2 `linters.settings`, v1 `linters-settings`), and 100 when it sets none.
 3. Name the formatters in the `formatters` param, a list of bare names from `gofumpt`, `golines`,
-   `gofmt`, `goimports` and `dart` (it judges `.dart` files only, `dart format`); the analyzer
+   `gofmt`, `goimports`, `dart` (it judges `.dart` files only, `dart format`) and `ruff` (it
+   judges `.py` files only, `ruff format`, with the nearest ruff config); the analyzer
    is idle without it. The analyzer builds every command line
    itself, so a name with arguments, any other name or the old `commands` key is a config error that
    runs nothing.

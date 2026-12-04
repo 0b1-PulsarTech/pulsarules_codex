@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/movepurity/dartsrc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/movepurity/specsrc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/gosrc"
 )
@@ -100,7 +101,7 @@ func isDartFile(file string) bool { return strings.HasSuffix(file, ".dart") }
 
 func (moves *moveContext) dartEdit(edit fileEdit) verdict {
 	if !isDartFile(edit.oldPath) || !isDartFile(edit.newPath) {
-		return verdictEdited
+		return moves.specEdit(edit)
 	}
 	oldSrc, oldErr := moves.head.blob(edit.oldPath)
 	newSrc, newErr := moves.staged.blob(edit.newPath)
@@ -133,7 +134,9 @@ func (moves *moveContext) rootsFunc(snap *snapshot) func() dartsrc.Roots {
 }
 
 func (moves *moveContext) identicalMove(rename pass.Rename) verdict {
-	if isDartFile(rename.OldPath) && isDartFile(rename.NewPath) {
+	family := specsrc.Family(rename.OldPath)
+	isDart := isDartFile(rename.OldPath) && isDartFile(rename.NewPath)
+	if isDart || family != "" && family == specsrc.Family(rename.NewPath) {
 		return moves.dartIdentical(rename)
 	}
 	return moves.identicalVerdict(rename)

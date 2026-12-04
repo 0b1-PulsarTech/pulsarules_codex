@@ -3,6 +3,8 @@ package banner
 import (
 	"slices"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
 func isToolPragma(line string) bool {
@@ -32,6 +34,10 @@ func pragmaArgsMatch(tag string, args []string) bool {
 
 func oneOf(args []string, values ...string) bool {
 	return len(args) == 1 && slices.Contains(values, args[0])
+}
+
+func isPythonPragma(line string) bool {
+	return lexer.IsDirectiveLine(lexer.DialectPython, line)
 }
 
 func isParserDirective(line string) bool {

@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/movepurity/dartsrc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/movepurity/specsrc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/gosrc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
@@ -135,4 +136,36 @@ func (moves *moveContext) rootsOf(snap *snapshot) dartsrc.Roots {
 		}
 		return dartsrc.BuildRoots(files, snap.blob)
 	})
+}
+
+func (moves *moveContext) specEdit(edit fileEdit) verdict {
+	family := specsrc.Family(edit.oldPath)
+	if family == "" || family != specsrc.Family(edit.newPath) {
+		return verdictEdited
+	}
+	oldSrc, oldErr := moves.head.blob(edit.oldPath)
+	newSrc, newErr := moves.staged.blob(edit.newPath)
+	oldFile, isOldParsed := specsrc.Parse(edit.oldPath, oldSrc)
+	newFile, isNewParsed := specsrc.Parse(edit.newPath, newSrc)
+	if oldErr != nil || newErr != nil || !isOldParsed || !isNewParsed {
+		return verdictEdited
+	}
+	isEquivalent, rewrites := specsrc.Equivalent(
+		specsrc.Source{File: oldFile, Path: edit.oldPath},
+		specsrc.Source{File: newFile, Path: edit.newPath},
+		moves.stemFollows,
+	)
+	if isEquivalent && (rewrites > 0 || edit.isSame) {
+		return verdictPure
+	}
+	return verdictEdited
+}
+
+func (moves *moveContext) stemFollows(oldStem, newStem string) bool {
+	for oldPath, newPath := range moves.movedTo {
+		if specsrc.StemOf(oldPath) == oldStem {
+			return specsrc.StemOf(newPath) == newStem
+		}
+	}
+	return newStem == oldStem
 }
