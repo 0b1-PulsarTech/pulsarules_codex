@@ -8,33 +8,46 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/scriptfixture"
 )
 
+type scriptCase struct {
+	name   string
+	path   string
+	source string
+	want   []string
+}
+
+func runScriptCases(t *testing.T, testCases []scriptCase) {
+	t.Helper()
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := scriptfixture.Context(t, map[string]string{testCase.path: testCase.source})
+			hits := NewAnalyzer().Analyze(ctx)
+			got := make([]string, 0, len(hits))
+			for _, hit := range hits {
+				got = append(got, strconv.Itoa(hit.Line)+" "+hit.Message)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("messages\n got %q\nwant %q", got, testCase.want)
+			}
+		})
+	}
+}
+
 func TestAnalyzeScriptLanguages(t *testing.T) {
 	t.Parallel()
 
-	const tsSource = `const retry1 = 0;
-const retry2 = 0;
-const sha256 = 0;
-const strName = "";
-const manager: Manager = load();
-function fetchAll(data: number) {
-  const info = 1;
-  const user = data + info;
-  return user;
-}
-class Scale {
-  tally(iCount: number) { return iCount; }
-}
-const sizes = [1].map((strItem) => strItem);
-function build(manager: Manager) { return manager; }
-`
-	testCases := []struct {
-		name   string
-		path   string
-		source string
-		want   []string
-	}{
+	runScriptCases(t, []scriptCase{
 		{
-			name: "typescript", path: "src/a.ts", source: tsSource,
+			name: "typescript",
+			path: "src/a.ts",
+			source: "const retry1 = 0;\nconst retry2 = 0;\nconst sha256 = 0;\nconst strName = \"\";\n" +
+				"const manager: Manager = load();\nfunction fetchAll(data: number) {\n" +
+				"  const info = 1;\n  const user = data + info;\n  return user;\n}\n" +
+				"class Scale {\n  tally(iCount: number) { return iCount; }\n}\n" +
+				"const sizes = [1].map((strItem) => strItem);\n" +
+				"function build(manager: Manager) { return manager; }\n",
 			want: []string{
 				`1 numbered name "retry1" suggests sequential naming`,
 				`2 numbered name "retry2" suggests sequential naming`,
@@ -68,27 +81,31 @@ function build(manager: Manager) { return manager; }
 				`11 name "iCount" appears to use Hungarian notation`,
 			},
 		},
+	})
+}
+
+func TestAnalyzeSvelteComponents(t *testing.T) {
+	t.Parallel()
+
+	runScriptCases(t, []scriptCase{
 		{
-			name: "svelte", path: "src/Page.svelte",
+			name:   "sveltekit route components receive data from the framework",
+			path:   "src/routes/+page.svelte",
+			source: "<script lang=\"ts\">\n  let { data } = $props();\n</script>\n",
+		},
+		{
+			name: "data is noise in other components", path: "src/lib/Card.svelte",
+			source: "<script lang=\"ts\">\n  let { data } = $props();\n</script>\n",
+			want:   []string{`2 name "data" contains a noise word`},
+		},
+		{
+			name:   "svelte",
+			path:   "src/Page.svelte",
 			source: "<script lang=\"ts\">\n  let retry1 = 0;\n  let retry2 = 0;\n</script>\n<p>hi</p>\n",
 			want: []string{
 				`2 numbered name "retry1" suggests sequential naming`,
 				`3 numbered name "retry2" suggests sequential naming`,
 			},
 		},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			ctx := scriptfixture.Context(t, map[string]string{testCase.path: testCase.source})
-			var got []string
-			for _, hit := range NewAnalyzer().Analyze(ctx) {
-				got = append(got, strconv.Itoa(hit.Line)+" "+hit.Message)
-			}
-			if !slices.Equal(got, testCase.want) {
-				t.Fatalf("messages\n got %q\nwant %q", got, testCase.want)
-			}
-		})
-	}
+	})
 }

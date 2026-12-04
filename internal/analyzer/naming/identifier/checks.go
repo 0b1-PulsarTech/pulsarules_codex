@@ -2,13 +2,24 @@ package identifier
 
 import (
 	"fmt"
+	"path"
+	"path/filepath"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
 type fileChecker struct {
 	index *fileIndex
+	route bool
 	emit  func(line int, msg, suggestion string)
+}
+
+func isRouteComponent(file string) bool {
+	switch path.Base(filepath.ToSlash(file)) {
+	case "+page.svelte", "+layout.svelte", "+error.svelte":
+		return true
+	}
+	return false
 }
 
 func (checker fileChecker) run() {
@@ -58,6 +69,7 @@ func (checker fileChecker) isSequential(name string) bool {
 }
 
 func (checker fileChecker) isNoise(bound syntax.Name) bool {
-	// A binding that repeats the type it was built from is exempt, per binding site.
-	return checkNoiseWord(bound.Name) && !bound.TypeDerived
+	// Exempt per binding: one that repeats its type, or the "data" prop SvelteKit passes a route.
+	routeProp := checker.route && bound.Name == "data"
+	return checkNoiseWord(bound.Name) && !bound.TypeDerived && !routeProp
 }

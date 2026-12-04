@@ -35,6 +35,7 @@ func checkFile(
 	// The sequential and noise rules need the whole file before any name is judged.
 	checker := fileChecker{
 		index: newFileIndex(file),
+		route: isRouteComponent(fc.Path),
 		emit: func(line int, msg, suggestion string) {
 			findings = append(findings, reporter.At(fc.Path, line, msg, suggestion))
 		},
