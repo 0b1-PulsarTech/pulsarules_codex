@@ -1,7 +1,7 @@
 ---
 id: event-sink-worker
 name: Event sink & worker
-description: A relay worker claims due outbox rows and fans out to idempotent Sink[T] consumers; dedupe is a DB unique-index hit; the worker is supervised; ephemeral fan-out uses a weak-pointer bus.
+description: A relay worker claims due outbox rows and fans out to idempotent Sink[T] consumers; dedupe is a DB unique-index hit; the worker is supervised; ephemeral fan-out uses a subscription hub.
 tags:
     - go
     - eventing
@@ -10,7 +10,7 @@ dependencies:
     - eventing
     - concurrency
 composes:
-    - observer-weakptr
+    - observer-subscription
     - retry-backoff
 ---
 
@@ -19,7 +19,7 @@ composes:
 > The relay worker `Run(ctx)` claims due outbox rows on a ticker + `ctx.Done()` and fans out to
 > idempotent `Sink[DomainEvent]` consumers; dedupe is a DB unique-index hit on
 > `unique(sink, idempotency_key)` recorded in the same tx as the enrich/insert; the worker is
-> supervised (`recover()` only at that boundary). Ephemeral fan-out uses a weak-pointer bus.
+> supervised (`recover()` only at that boundary). Ephemeral fan-out uses a subscription hub.
 
 {{define "when"}}
 - Building a relay/worker that drains an outbox.
@@ -93,7 +93,7 @@ func Supervise(ctx context.Context, run func(context.Context) error) error {
 }
 ```
 
-Ephemeral fan-out (weak-pointer bus) - see [[observer-weakptr]] for the registry mechanics.
+Ephemeral fan-out (subscription hub) - see [[observer-subscription]] for the registry mechanics.
 {{end}}
 
 {{define "forbidden"}}
