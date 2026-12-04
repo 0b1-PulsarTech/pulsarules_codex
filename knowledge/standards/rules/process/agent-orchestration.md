@@ -37,7 +37,10 @@ Applies to: any task that fans work out to subagents or runs agents in parallel.
    force-push) on main, a shared ref or a published ref - these stay in the main session under
    direct control (see `[[git-history]]`). The one exception is an agent folding its OWN unpublished
    commits on its OWN branch against the merge base it was given, never against a moving main, and
-   never with `--fixup` (use `rebase -i` with a sequence editor); it reports a fold map too.
+   never with `--fixup`; the agent folds by the manual recipe in `[[git-history]]` (backup ref,
+   `reset --hard`, `cherry-pick --no-commit`, `commit --amend --no-edit`), because the classifier
+   refuses it `rebase -i` with a sequence editor. It reports a fold map too. A refused command is
+   never handed to the orchestrator or a peer to run. Only the orchestrator folds with `rebase -i`.
 5. Give each subagent a return contract (the structured data you need back) and integrate the
    results yourself. When the repo ships agent recipes (`.claude/agents`), use them, never the
    generic agent.
@@ -54,8 +57,12 @@ Applies to: any task that fans work out to subagents or runs agents in parallel.
 9. Brief the agent with the intent behind each task, not just the instruction, and say which side is
    authoritative when a test and the code disagree - "fix the failing test" invites baking the bug
    into the expectation.
-10. Tell the agent which commit to work from, and verify the base yourself: a worktree cut from the
-    wrong base silently produces work against code that no longer exists.
+10. Name the worktree location and the base explicitly in the brief: the absolute worktree path, the
+    branch and the base commit hash. The agent works there and verifies the base itself
+    (`git log -1`, `git branch --show-current`) before its first edit; a mismatch ends the task with
+    a report. Neither side finds the worktree or the rules by looking up an install directory, and a
+    brief that omits the path or the base is incomplete. The orchestrator verifies the base too: a
+    worktree cut from the wrong base silently produces work against code that no longer exists.
 11. Plan before you fan out. Any time more than one agent will run, a single read-only planner runs
     first and returns the slice plan: the slices, the files each one owns, the base commit, the
     return contract per slice, and any ordering the slices impose on each other. The orchestrator

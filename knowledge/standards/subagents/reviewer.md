@@ -25,7 +25,7 @@ not to confirm the work.
 3. Execute, do not just read. Build the binary into the scratch directory
    (`go build -o <scratch>/bin ...`, never into the reviewed tree), run it against throwaway
    directories and try the dangerous paths: delete, uninstall, empty arguments, a foreign file in
-   the target. Defects that destroy a user's data surface from running, not from reading. Use the
+   the target. Delete the scratch dir you created yourself when you finish. Defects that destroy a user's data surface from running, not from reading. Use the
    capped runner the brief names. For each changed assert ask "would it still fail if the feature
    broke?" and prove it with a quick mutant.
 4. When the target is a plan file, apply the plan checklist: file ownership is disjoint between

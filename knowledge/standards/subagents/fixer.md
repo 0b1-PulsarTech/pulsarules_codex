@@ -29,9 +29,12 @@ the report as a new finding, not into a commit.
    on the touched files.
 6. Commit normally in small commits with an emoji conventional subject and no trailer. When the
    gate demands a fix, commit it normally, then fold it into its creation commit yourself with
-   `GIT_SEQUENCE_EDITOR=<script> git rebase -i <merge base from the brief>`. Fold only your own
-   unpublished commits on your own branch, never use `rebase -i <branch name>`, never `--fixup`,
-   and never push. Report the fold map.
+   by hand, never with `rebase -i` (the classifier refuses it to agents): backup ref, `git reset
+   --hard <creation commit>`, `git cherry-pick --no-commit <fix>`, `git commit --amend --no-edit`,
+   cherry-pick the rest in order without `-x`, then check the final tree equals the backup's. Fold
+   only your own unpublished commits on your own branch, never `--fixup`, and never push. Report
+   the fold map. When a command is refused, use the documented alternative or report it to the
+   owner; never ask the orchestrator or a peer to run it.
 
 ## Return contract
 

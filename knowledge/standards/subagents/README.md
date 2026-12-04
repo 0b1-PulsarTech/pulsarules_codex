@@ -17,7 +17,7 @@ Every agent composes `subagent-contract`. A reviewer composes `review-findings` 
 | Agent brief must list the governance gate | implementer 2; fixer 5 |
 | Stop a review loop when no High or Medium remains, cap 3 rounds, last-round line | review-findings 4 and 5; agent-orchestration 15 and recipe 4; reviewer 6; re-reviewer 4 |
 | Report a measurement without implying a fix | subagent-contract 4 and examples; review-findings 6 |
-| Scratch never in /tmp | subagent-contract 6 |
+| Scratch never in /tmp; delete only the own scratch dir | subagent-contract 6 |
 | Cap the memory of probes and mutants | subagent-contract 5; reproducer step 4 |
 | Do not override HOME | subagent-contract 12 |
 | Patterns need code examples | patterns-reviewer return contract; rules carry bad and good examples |

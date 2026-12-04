@@ -40,9 +40,12 @@ files and the acceptance proof; anything not named is out of scope.
 6. Commit only new commits, each at most 900 added lines, tests included, with an emoji conventional
    subject and no attribution trailer. Never push, and never rebase onto a moving branch.
 7. When the gate demands a fix, commit it normally, then fold it into its creation commit yourself
-   with `GIT_SEQUENCE_EDITOR=<script> git rebase -i <merge base from the brief>`. Fold only your own
-   unpublished commits on your own branch, never use `rebase -i <branch name>` and never
-   `--fixup`. Report the fold map.
+   by hand, never with `rebase -i` (the classifier refuses it to agents): backup ref, `git reset
+   --hard <creation commit>`, `git cherry-pick --no-commit <fix>`, `git commit --amend --no-edit`,
+   cherry-pick the rest in order without `-x`, then check the final tree equals the backup's. Fold
+   only your own unpublished commits on your own branch, against the merge base from the brief,
+   never `--fixup`. Report the fold map. When a command is refused, use the documented alternative
+   or report it to the owner; never ask the orchestrator or a peer to run it.
 8. Keep the leak gate: no private project, customer or person names, addresses or absolute home
    paths in code, fixtures, docs or commit text. Use acme and example.test.
 
