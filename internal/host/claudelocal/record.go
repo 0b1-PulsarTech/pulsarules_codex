@@ -66,6 +66,11 @@ func (owned record) owns(name string, have Entry) bool {
 	return found && !written.Preexisting && have.Same(written.Entry)
 }
 
+func heldLocally(name string, local map[string]Entry, owned record) bool {
+	have, present := local[name]
+	return present && !owned.owns(name, have)
+}
+
 func (owned record) own(name string, entry Entry, base string) {
 	bases := owned[name].Bases
 	if !slices.Contains(bases, base) {
