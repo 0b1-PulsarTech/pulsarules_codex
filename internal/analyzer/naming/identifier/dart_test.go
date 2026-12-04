@@ -28,6 +28,8 @@ class Scale {
   const Scale(this.mountain1, this.mountain2);
   int tally(int iCount) => iCount;
 }
+const int strLimit = 3;
+enum Tier { tier1, tier2 }
 `
 	ctx := dartfixture.Context(t, map[string]string{"lib/src/a.dart": source})
 	got := NewAnalyzer().Analyze(ctx)
@@ -42,7 +44,12 @@ class Scale {
 		`name "data" contains a noise word`,
 		`name "info" contains a noise word`,
 		`name "temp" contains a noise word`,
+		`numbered name "s1" suggests sequential naming`,
+		`numbered name "s2" suggests sequential naming`,
 		`name "iCount" appears to use Hungarian notation`,
+		`name "strLimit" appears to use Hungarian notation`,
+		`numbered name "tier1" suggests sequential naming`,
+		`numbered name "tier2" suggests sequential naming`,
 	}
 	if strings.Join(lines, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("messages = %q, want %q", lines, want)

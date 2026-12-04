@@ -23,8 +23,6 @@ const _unjudged = {
   'import alias',
   'type parameter',
   'label',
-  'enum value',
-  'constant',
   'field',
 };
 
