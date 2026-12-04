@@ -63,7 +63,7 @@ func (tracker *sessionTracker) SessionID() string { return tracker.sessionID }
 func (tracker *sessionTracker) Cleanup() {
 	tracker.removeMarkers("skill-route-", "skill-hook-", sessionMarkerPrefix, turnMarkerPrefix,
 		windowMarkerPrefix, marker.RemindPrefix, marker.CallsPrefix, marker.FollowedPrefix,
-		marker.InputPrefix)
+		marker.InputPrefix, marker.DeniedPrefix)
 }
 
 func (tracker *sessionTracker) removeMarkers(prefixes ...string) {

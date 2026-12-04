@@ -292,13 +292,14 @@ hooks:
       dart: {mode: nudge}
   steering:                 # how hard the hooks push the language-server tools
     level: aggressive       # aggressive | misuse | off; unset keeps the per-language defaults
-                            # aggressive: a symbol search is blocked once, then a reminder
+                            # aggressive: a symbol search is blocked deny_count times, then a reminder
                             #   follows; edit checks and capability denies block too
                             # misuse: a search only nudges, never blocks; edit checks and
                             #   capability denies still block once
                             # off: every steering row is silent
     remind_after_calls: 3   # 1..50, repeat a blocked intent's reminder after this many calls
     remind_after_minutes: 5 # 1..120, or after this long, whichever comes first
+    deny_count: 2           # 1..10, search attempts denied per agent before one passes
 ```
 
 - Precedence, lowest first: built-in defaults, the preset (`--preset`, else the highest layer

@@ -21,19 +21,39 @@ func (eng *Engine[Input]) emitRemind(
 	agent := AgentKey(in.Agent())
 	var standard hookcfg.Steering
 	span, calls := cmp.Or(row.Window, standard.Span()), cmp.Or(row.Calls, standard.Calls())
-	verdict := eng.Markers.BlockOrRemind(agent, row.remindKey(in, agent), span, calls)
-	if _, seen := claims[key]; !seen && row.Group != "" {
-		claims[key] = verdict != marker.VerdictQuiet
+	remindKey := row.remindKey(in, agent)
+	verdict := eng.Markers.BlockOrRemind(agent, remindKey, span, calls)
+	limit := max(row.Denies, 1)
+	repeats := 0
+	if verdict == marker.VerdictRemind {
+		eng.Markers.SettleDenies(remindKey, limit)
+	} else {
+		repeats = eng.Markers.TakeDeny(remindKey, limit)
 	}
-	switch verdict {
-	case marker.VerdictBlock:
-		eng.send(row, Deny, setting, emission.Text)
-		if row.Denied != nil && setting != hookcfg.ModeNudge {
-			row.Denied(in)
-		}
-	case marker.VerdictRemind:
+	if _, seen := claims[key]; !seen && row.Group != "" {
+		claims[key] = verdict == marker.VerdictRemind || repeats > 0
+	}
+	if repeats > 0 {
+		return eng.sendDenial(row, in, setting, emission, repeats)
+	}
+	if verdict == marker.VerdictRemind {
 		return eng.sendReminder(row, in)
-	case marker.VerdictQuiet:
+	}
+	return nil
+}
+
+func (eng *Engine[Input]) sendDenial(
+	row Row[Input], in Input, setting hookcfg.Mode, emission Emission, repeats int,
+) error {
+	if row.Denial != nil {
+		var err error
+		if emission, err = row.Denial(in, repeats); err != nil {
+			return err
+		}
+	}
+	eng.send(row, Deny, setting, emission.Text)
+	if row.Denied != nil && setting != hookcfg.ModeNudge {
+		row.Denied(in)
 	}
 	return nil
 }

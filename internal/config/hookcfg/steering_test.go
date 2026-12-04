@@ -77,6 +77,19 @@ func TestSteeringRemindDefaults(t *testing.T) {
 	}
 }
 
+func TestSteeringDenyCountDefaultsToTwo(t *testing.T) {
+	t.Parallel()
+
+	var steering Steering
+	if got := steering.Denies(); got != 2 {
+		t.Errorf("Denies() = %d, want 2", got)
+	}
+	steering = Steering{DenyCount: new(4)}
+	if got := steering.Denies(); got != 4 {
+		t.Errorf("configured Denies() = %d, want 4", got)
+	}
+}
+
 func TestSteeringOverlaid(t *testing.T) {
 	t.Parallel()
 
@@ -118,6 +131,16 @@ func TestSteeringCheck(t *testing.T) {
 			name:     "calls too high",
 			steering: Steering{RemindAfterCalls: new(51)},
 			want:     `hooks.steering.remind_after_calls: 51 is out of range (want 1..50)`,
+		},
+		{
+			name:     "deny count too low",
+			steering: Steering{DenyCount: new(0)},
+			want:     `hooks.steering.deny_count: 0 is out of range (want 1..10)`,
+		},
+		{
+			name:     "deny count too high",
+			steering: Steering{DenyCount: new(11)},
+			want:     `hooks.steering.deny_count: 11 is out of range (want 1..10)`,
 		},
 		{
 			name:     "minutes too high",

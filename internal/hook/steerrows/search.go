@@ -14,6 +14,7 @@ type Spec[Input trigger.Payload] struct {
 	Steer    *steer.Steerer
 	Window   time.Duration
 	Calls    int
+	Denies   int
 	Server   string
 	Tools    trigger.Tools
 	Search   func(Input) searchintent.Request
@@ -99,12 +100,18 @@ func (spec Spec[Input]) text(
 	}
 }
 
+func (spec Spec[Input]) denial(in Input, repeats int) (trigger.Emission, error) {
+	return spec.text(func(st *steer.Steerer, dec steer.Decision) (string, error) {
+		return st.Deny(dec, repeats)
+	})(in)
+}
+
 func (spec Spec[Input]) denyRow(tools trigger.Tools) trigger.Row[Input] {
 	return trigger.Row[Input]{
 		ID: "pre-search-deny", Event: "PreToolUse", Mode: "pre-search", Tools: tools,
 		Requires:  trigger.Requires{ProjectDir: true},
 		Frequency: trigger.BlockThenRemind, Action: trigger.Deny,
-		Window: spec.Window, Calls: spec.Calls,
+		Window: spec.Window, Calls: spec.Calls, Denies: spec.Denies,
 		Match: func(in Input) bool {
 			dec, ok := spec.decide(in)
 			return ok && dec.Deny
@@ -113,7 +120,8 @@ func (spec Spec[Input]) denyRow(tools trigger.Tools) trigger.Row[Input] {
 			dec, _ := spec.decide(in)
 			return "search|" + dec.Row.Lang.ID
 		},
-		Produce: spec.text((*steer.Steerer).Deny),
+		Produce: func(in Input) (trigger.Emission, error) { return spec.denial(in, 1) },
+		Denial:  spec.denial,
 		Remind:  spec.text((*steer.Steerer).Remind),
 		Denied:  spec.Steered,
 	}

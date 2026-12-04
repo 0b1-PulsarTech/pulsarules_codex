@@ -182,7 +182,7 @@ func TestPreSearch_Steers(t *testing.T) {
 				"mcp__nav__go_search", "mcp__nav__go_symbol_references", "ToolSearch",
 				"select:mcp__nav__go_search,mcp__nav__go_symbol_references", "worktree", "go vet",
 				`mcp__nav__go_search {"query":"NewServer"}`,
-				"Run this search again to run it as plain text search",
+				"Run this search 2 more times to run it as plain text search",
 				"fine for strings and comments, not for symbols",
 				"a reminder follows after 3 calls or 5 minutes",
 			},

@@ -61,9 +61,9 @@ func TestPreSearch_BlocksOnceThenReminds(t *testing.T) {
 		want  string
 		has   string
 	}{
-		{"first search is denied", "Grep", goSearch, "deny", "Run this search again"},
-		{"a repeat is quiet", "Grep", goSearch, "none", ""},
-		{"another search is quiet", "Grep", `{"pattern":"OtherServer","type":"go"}`, "none", ""},
+		{"first search is denied", "Grep", goSearch, "deny", "Run this search 2 more times"},
+		{"the repeat is denied again", "Grep", goSearch, "deny", "Run this search once more"},
+		{"the third attempt is quiet", "Grep", goSearch, "none", ""},
 		{"the fourth call reminds", "Grep", goSearch, "context", "mcp__nav__go_search"},
 		{"the reminder does not repeat", "Grep", goSearch, "none", ""},
 	}
@@ -89,6 +89,7 @@ func TestPreSearch_RemindsAfterTheSpan(t *testing.T) {
 
 	ss := newSteerSession(t, steerFixture{files: goProject()})
 	assertSteer(t, steerCase{want: "deny"}, ss.call("", "Grep", goSearch))
+	assertSteer(t, steerCase{want: "deny"}, ss.call("", "Grep", goSearch))
 	assertSteer(t, steerCase{want: "none"}, ss.call("", "Grep", goSearch))
 	ss.ageReminders()
 	assertSteer(t, steerCase{want: "context", contains: []string{"mcp__nav__go_search"}},
@@ -113,7 +114,24 @@ func TestPreSearch_SubagentHasItsOwnWindow(t *testing.T) {
 	ss := newSteerSession(t, steerFixture{files: goProject()})
 	assertSteer(t, steerCase{want: "deny"}, ss.call("", "Grep", goSearch))
 	assertSteer(t, steerCase{want: "deny"}, ss.call("agent-7", "Grep", goSearch))
+	assertSteer(t, steerCase{want: "deny"}, ss.call("agent-7", "Grep", goSearch))
 	assertSteer(t, steerCase{want: "none"}, ss.call("agent-7", "Grep", goSearch))
+}
+
+func TestPreSearch_ConfiguredDenyCountIsUsed(t *testing.T) {
+	t.Parallel()
+
+	fixture := steerFixture{files: goProject(), hooks: hookcfg.Entry{
+		Steering: hookcfg.Steering{DenyCount: new(3), RemindAfterCalls: new(50)},
+	}}
+	ss := newSteerSession(t, fixture)
+	assertSteer(t, steerCase{want: "deny", contains: []string{"3 more times"}},
+		ss.call("", "Grep", goSearch))
+	assertSteer(t, steerCase{want: "deny", contains: []string{"2 more times"}},
+		ss.call("", "Grep", goSearch))
+	assertSteer(t, steerCase{want: "deny", contains: []string{"once more"}},
+		ss.call("", "Grep", goSearch))
+	assertSteer(t, steerCase{want: "none"}, ss.call("", "Grep", goSearch))
 }
 
 func TestPreSearch_LevelsChangeWhatSearchesDo(t *testing.T) {

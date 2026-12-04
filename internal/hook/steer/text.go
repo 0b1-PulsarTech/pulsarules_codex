@@ -17,25 +17,33 @@ type view struct {
 	Tools   []Tool
 	Load    bool
 	Calls   int
+	Repeat  string
 	Minutes int
 	First   string
 	Call    string
 	Others  []Tool
 }
 
-func (st *Steerer) Deny(dec Decision) (string, error) {
-	return st.render("hooks/pre-search-deny.txt.tmpl", dec)
+func (st *Steerer) Deny(dec Decision, repeats int) (string, error) {
+	return st.render("hooks/pre-search-deny.txt.tmpl", dec, repeats)
 }
 
 func (st *Steerer) Remind(dec Decision) (string, error) {
-	return st.render("hooks/pre-search-remind.txt.tmpl", dec)
+	return st.render("hooks/pre-search-remind.txt.tmpl", dec, 0)
 }
 
 func (st *Steerer) Nudge(dec Decision) (string, error) {
-	return st.render("hooks/pre-search.txt.tmpl", dec)
+	return st.render("hooks/pre-search.txt.tmpl", dec, 0)
 }
 
-func (st *Steerer) render(name string, dec Decision) (string, error) {
+func repeatText(repeats int) string {
+	if repeats <= 1 {
+		return "once more"
+	}
+	return fmt.Sprintf("%d more times", repeats)
+}
+
+func (st *Steerer) render(name string, dec Decision, repeats int) (string, error) {
 	var steering hookcfg.Steering
 	if st.deps.Env != nil {
 		steering = st.deps.Env.Steering()
@@ -60,6 +68,7 @@ func (st *Steerer) render(name string, dec Decision) (string, error) {
 		// Codex has no deferred tool loader, so only Claude is told to load the tools first.
 		Load:    !st.deps.Codex,
 		Calls:   steering.Calls(),
+		Repeat:  repeatText(repeats),
 		Minutes: int(steering.Span().Minutes()),
 	})
 }

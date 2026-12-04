@@ -12,6 +12,7 @@ import (
 const (
 	RemindPrefix   = "skill-remind-"
 	CallsPrefix    = "skill-calls-"
+	DeniedPrefix   = "skill-denied-"
 	FollowedPrefix = "skill-followed-"
 	InputPrefix    = "skill-input-"
 )
@@ -30,6 +31,23 @@ func (store Reminders) BlockOrRemind(agent, key string, span time.Duration, call
 		store.path(RemindPrefix+key), store.path(RemindPrefix+key+"-lock"),
 		span, int64(calls), counter,
 	)
+}
+
+func (store Reminders) TakeDeny(key string, limit int) int {
+	path := store.path(DeniedPrefix + key)
+	denied := int(Count(path))
+	if denied >= limit {
+		return 0
+	}
+	Bump(path)
+	return limit - denied
+}
+
+func (store Reminders) SettleDenies(key string, limit int) {
+	path := store.path(DeniedPrefix + key)
+	for denied := int(Count(path)); denied < limit; denied++ {
+		Bump(path)
+	}
 }
 
 func (store Reminders) InputChanged(digest string) bool {
