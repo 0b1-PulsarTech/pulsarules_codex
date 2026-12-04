@@ -832,6 +832,23 @@ skills:
       - python
     compose_rules:
       - py-errors
+  - id: ts-concurrency
+    name: TypeScript concurrency
+    description: Promise ownership and cancellation for TypeScript, JavaScript and Svelte - no floating promise, an AbortSignal first parameter on every blocking function, bounded fan-out, and every timer, interval and listener cleared by the object that started it. The TypeScript analogue of concurrency.
+    triggers:
+      - calling or starting async work, or fanning out promises
+      - starting a setTimeout, setInterval, event listener or subscription
+      - writing a Svelte $effect, onMount or action that touches the outside world
+      - designing a long-running worker or poller loop
+      - propagating or honoring cancellation and timeouts
+    always_load: false
+    order: 50
+    languages:
+      - typescript
+      - javascript
+      - svelte
+    compose_rules:
+      - ts-concurrency
   - id: atomic-design
     name: Atomic design for Svelte
     description: Every .svelte component under web/src/lib/presentation/ belongs to exactly one level (atoms, molecules, organisms, templates); the route is the only level that reads data from load() and navigates; templates hold no state; files stay under ~180 lines.
