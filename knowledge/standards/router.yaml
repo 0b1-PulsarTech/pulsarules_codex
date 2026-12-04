@@ -132,7 +132,7 @@ router:
     - signal: Creating a Dart package, or deciding where a Dart file belongs
       skills: [ dart-placement ]
       note: dart-placement is already in the baseline above for a Dart project; this row is a reminder for a mixed-language repo
-    - signal: Writing or editing a .ts, .js or .svelte file
+    - signal: Writing or editing a .ts, .tsx, .js, .mjs or .svelte file
       skills: [ ts-style ]
       note: ts-style is already in the baseline above for a TypeScript, JavaScript or Svelte project; this row is a reminder for a mixed-language repo
     - signal: Writing or editing a .py file

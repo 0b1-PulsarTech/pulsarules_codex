@@ -749,7 +749,7 @@ skills:
     name: TypeScript style
     description: TypeScript, JavaScript and Svelte naming with Go's acronym casing, three-group imports, no any (unknown with one narrowing at the boundary), closed unions with exhaustive switches, typed boundary values, no flag or output arguments, whole-value comparison, and no mutable top-level state. The TypeScript analogue of go-style.
     triggers:
-      - writing or editing any TypeScript, JavaScript or Svelte source file
+      - writing or editing any .ts, .tsx, .js, .mjs or .svelte file
       - naming a module, directory, file or identifier
       - writing an import block
       - choosing between any and unknown at a JSON, fetch or DOM boundary
@@ -771,7 +771,7 @@ skills:
     name: Python style
     description: Python naming with acronyms in capitals and no stutter, three-group imports, no Any (object with one narrowing at the boundary), closed unions with exhaustive match, typed boundary values, no flag, output or mutable-default arguments, whole-value comparison, and no mutable module-level state. The Python analogue of go-style.
     triggers:
-      - writing or editing any Python source file
+      - writing or editing any .py file
       - naming a package, module, class, function or variable
       - writing an import block
       - choosing between Any and object at a JSON or HTTP boundary
