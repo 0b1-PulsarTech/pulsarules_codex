@@ -1,6 +1,8 @@
 ---
 id: atomic-design
 name: Atomic design for Svelte
+go_counterpart: none
+go_counterpart_reason: Svelte component levels and route load() have no Go package equivalent.
 description: Every component under web/src/lib/presentation/ belongs to exactly one level (atoms, molecules, organisms, templates) plus the route as the pages level; the route is the only level that reads data from load() and navigates; templates are layout-only with no state; files stay under ~150 lines.
 tags:
     - svelte

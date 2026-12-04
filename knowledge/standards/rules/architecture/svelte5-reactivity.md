@@ -1,6 +1,8 @@
 ---
 id: svelte5-reactivity
 name: Svelte 5 reactivity
+go_counterpart: none
+go_counterpart_reason: Svelte runes ($state, $derived, $effect) are a compiler feature Go lacks.
 description: Svelte 5 runes used for what each is for - $derived computes, $effect only touches the outside world, $state.raw holds server-sized data replaced whole, keyed each with stable ids, expensive derivations split from fast-changing inputs, and per-item UI rendered only when opened.
 tags:
     - svelte

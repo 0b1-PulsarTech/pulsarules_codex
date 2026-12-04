@@ -1,6 +1,8 @@
 ---
 id: raw-ui-element
 name: Raw UI elements
+go_counterpart: none
+go_counterpart_reason: Raw HTML elements in Svelte markup have no Go equivalent.
 description: A project that wraps raw HTML elements in atom components uses the atoms outside the atoms directory, never the raw element.
 tags:
     - svelte

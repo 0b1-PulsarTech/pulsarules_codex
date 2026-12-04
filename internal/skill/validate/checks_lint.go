@@ -97,3 +97,49 @@ func fenceLangs(id language.ID) []string {
 	}
 	return nil
 }
+
+func goCounterparts(idx *knowledge.Index) []string {
+	var problems []string
+	for _, rule := range idx.Rules {
+		if lang, ok := nonGoLanguage(rule); ok {
+			problems = append(problems, counterpartProblems(idx, rule, lang)...)
+		}
+	}
+	return problems
+}
+
+func nonGoLanguage(rule knowledge.Rule) (string, bool) {
+	if slices.Contains(rule.Tags, string(language.Go)) {
+		return "", false
+	}
+	others := []language.ID{
+		language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+		language.Vue, language.Python, language.Rust, language.Java, language.Kotlin,
+	}
+	for _, tag := range rule.Tags {
+		if slices.Contains(others, language.ID(tag)) {
+			return tag, true
+		}
+	}
+	return "", false
+}
+
+func counterpartProblems(idx *knowledge.Index, rule knowledge.Rule, lang string) []string {
+	switch {
+	case rule.GoCounterpart == "":
+		return []string{fmt.Sprintf(
+			"rules %q is tagged %s and has no go_counterpart; name its Go rule or set none",
+			rule.ID, lang,
+		)}
+	case rule.GoCounterpart == "none" && rule.GoCounterpartReason == "":
+		return []string{fmt.Sprintf(
+			"rules %q: go_counterpart none needs a go_counterpart_reason naming the forcing fact",
+			rule.ID,
+		)}
+	case rule.GoCounterpart != "none" && !idx.RuleExists(rule.GoCounterpart):
+		return []string{fmt.Sprintf(
+			"rules %q: go_counterpart %q is not a rule", rule.ID, rule.GoCounterpart,
+		)}
+	}
+	return nil
+}

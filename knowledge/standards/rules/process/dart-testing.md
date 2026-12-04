@@ -1,6 +1,7 @@
 ---
 id: dart-testing
 name: Dart testing
+go_counterpart: testing
 description: One _test.dart per source file, colocated by mirroring the lib/src path; table-driven cases named testCases/testCase (never tt); package:test, never package:flutter_test; cover the success path and every DomainError variant a unit can produce.
 tags:
     - dart
