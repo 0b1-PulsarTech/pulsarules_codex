@@ -2,13 +2,13 @@ package governance
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func writeCommittedFile(t *testing.T, dir, name, content string) {
@@ -43,10 +43,7 @@ func writeFileAt(t *testing.T, dir, name, content string) {
 
 func runGitAt(t *testing.T, dir string, args ...string) {
 	t.Helper()
-	cmd := exec.CommandContext(t.Context(), "git", append([]string{"-C", dir}, args...)...)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("git %v: %v\n%s", args, err, out)
-	}
+	vcstest.Git(t, dir, args...)
 }
 
 type movePurityFixture struct {

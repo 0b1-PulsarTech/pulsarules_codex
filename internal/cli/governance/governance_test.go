@@ -3,7 +3,6 @@ package governance
 import (
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -18,6 +17,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -335,10 +335,7 @@ func TestGovernanceConfig_PresetFlag(t *testing.T) {
 			t.Parallel()
 
 			root := writeProjectConfig(t, base)
-			cmd := exec.CommandContext(t.Context(), "git", "-C", root, "init", "-q")
-			if out, err := cmd.CombinedOutput(); err != nil {
-				t.Fatalf("git init: %v\n%s", err, out)
-			}
+			vcstest.Init(t, root)
 			path := filepath.Join(root, ".git", "pulsarules.yaml")
 			if err := os.WriteFile(path, []byte(private), disk.ModeFile); err != nil {
 				t.Fatalf("write private config: %v", err)
@@ -391,10 +388,7 @@ func TestRunGovernance_CatalogFailure(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	if out, err := exec.CommandContext(t.Context(), "git", "-C", dir, "init", "-q").
-		CombinedOutput(); err != nil {
-		t.Fatalf("git init: %v\n%s", err, out)
-	}
+	vcstest.Init(t, dir)
 	repo, err := vcs.Open(dir)
 	if err != nil {
 		t.Fatalf("vcs.Open: %v", err)

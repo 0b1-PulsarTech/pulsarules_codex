@@ -1,11 +1,11 @@
 package vcs
 
 import (
-	"context"
-	"os/exec"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func assertEntriesDiffer(t *testing.T, repo *Repository) {
@@ -245,7 +245,7 @@ func TestAddedBlobs_EmptyTreeKeepsItsName(t *testing.T) {
 	dir := t.TempDir()
 	initRepo(t, dir)
 	writeAndCommit(t, dir, "base", map[string]string{"dir/file.txt": "x\n"})
-	tree := runGitInput(t, dir, "040000 tree "+emptyTreeSHA1+"\tzorblaxdir\n", "mktree")
+	tree := vcstest.GitInput(t, dir, "040000 tree "+emptyTreeSHA1+"\tzorblaxdir\n", "mktree")
 	commit, err := runGit(dir, "commit-tree", "-p", "HEAD", "-m", "empty dir", tree)
 	if err != nil {
 		t.Fatalf("commit-tree: %v", err)
@@ -267,19 +267,6 @@ func TestAddedBlobs_EmptyTreeKeepsItsName(t *testing.T) {
 	if want := []string{"dir/file.txt", "zorblaxdir"}; !slices.Equal(paths, want) {
 		t.Fatalf("paths = %q, want %q", paths, want)
 	}
-}
-
-func runGitInput(t *testing.T, dir, input string, args ...string) string {
-	t.Helper()
-	cmd := exec.CommandContext(
-		context.Background(), "git", append([]string{"-C", dir}, args...)...,
-	)
-	cmd.Stdin = strings.NewReader(input)
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("git %v: %v", args, err)
-	}
-	return strings.TrimSpace(string(out))
 }
 
 func TestParseAdded_NonEmptyTreesAreDropped(t *testing.T) {

@@ -2,10 +2,10 @@ package command
 
 import (
 	"errors"
-	"os/exec"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestOptionalRepository(t *testing.T) {
@@ -13,10 +13,7 @@ func TestOptionalRepository(t *testing.T) {
 
 	wiringErr := errors.New("boom: repository wiring failed")
 	dir := t.TempDir()
-	if out, err := exec.CommandContext(t.Context(), "git", "-C", dir, "init").
-		CombinedOutput(); err != nil {
-		t.Fatalf("git init: %v\n%s", err, out)
-	}
+	vcstest.Init(t, dir)
 	present, err := vcs.Open(dir)
 	if err != nil {
 		t.Fatalf("vcs.Open: %v", err)

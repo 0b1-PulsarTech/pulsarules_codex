@@ -1,14 +1,14 @@
 package vcs
 
 import (
-	"context"
 	"maps"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestRangeMessages(t *testing.T) {
@@ -17,8 +17,10 @@ func TestRangeMessages(t *testing.T) {
 	dir := t.TempDir()
 	initRepo(t, dir)
 	writeAndCommit(t, dir, "first\n\nbody line", map[string]string{"a.txt": "a\n"})
-	runGitOrFatal(t, dir, "config", "user.email", "other@example.test")
-	writeAndCommit(t, dir, "second", map[string]string{"b.txt": "b\n"})
+	writeFile(t, dir, "b.txt", "b\n")
+	runGitOrFatal(t, dir, "add", "-A")
+	other := append(commitEnv(""), "GIT_AUTHOR_EMAIL=other@example.test")
+	vcstest.GitWithEnv(t, dir, other, "commit", "-q", "-m", "second")
 	repo, err := Open(dir)
 	if err != nil {
 		t.Fatalf("Open: %v", err)
@@ -34,7 +36,7 @@ func TestRangeMessages(t *testing.T) {
 		{
 			"whole history oldest first", "HEAD",
 			[]string{"first\n\nbody line", "second"},
-			[]string{"test@example.com", "other@example.test"},
+			[]string{"author@example.test", "other@example.test"},
 			false,
 		},
 		{"one commit", "HEAD~1..HEAD", []string{"second"}, []string{"other@example.test"}, false},
@@ -111,13 +113,10 @@ func TestRangeMessages_Identity(t *testing.T) {
 	initRepo(t, dir)
 	writeFile(t, dir, "a.txt", "a\n")
 	runGitOrFatal(t, dir, "add", "-A")
-	cmd := exec.CommandContext(context.Background(), "git", "-C", dir, "commit", "-q", "-m", "one")
-	cmd.Env = append(commitEnv(""),
+	identity := append(commitEnv(""),
 		"GIT_AUTHOR_NAME=Ana Author", "GIT_AUTHOR_EMAIL=ana@example.test",
 		"GIT_COMMITTER_NAME=Cy Committer", "GIT_COMMITTER_EMAIL=cy@example.test")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("git commit: %v\n%s", err, out)
-	}
+	vcstest.GitWithEnv(t, dir, identity, "commit", "-q", "-m", "one")
 	repo, err := Open(dir)
 	if err != nil {
 		t.Fatalf("Open: %v", err)

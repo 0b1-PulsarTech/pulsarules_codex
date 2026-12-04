@@ -6,7 +6,6 @@ import (
 	"log"
 	"log/slog"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/discovery"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func openRepo(tb testing.TB, root string) *vcs.Repository {
@@ -198,10 +198,7 @@ func TestSweep_WalksTheGatesGitFileSet(t *testing.T) {
 		{"init", "-q"},
 		{"add", ".gitignore", "build/tracked.md"},
 	} {
-		cmd := exec.CommandContext(t.Context(), "git", append([]string{"-C", root}, args...)...)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Skipf("git %v: %v: %s", args, err, out)
-		}
+		vcstest.Git(t, root, args...)
 	}
 
 	var out strings.Builder
@@ -240,14 +237,8 @@ func seedScopedRepo(tb testing.TB) string {
 			tb.Fatalf("seed %q: %v", rel, err)
 		}
 	}
-	cmd := exec.CommandContext(tb.Context(), "git", "-C", root, "init", "-q")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		tb.Skipf("git init: %v: %s", err, out)
-	}
-	add := exec.CommandContext(tb.Context(), "git", "-C", root, "add", "build/tracked.md")
-	if out, err := add.CombinedOutput(); err != nil {
-		tb.Skipf("git add: %v: %s", err, out)
-	}
+	vcstest.Init(tb, root)
+	vcstest.Git(tb, root, "add", "build/tracked.md")
 	return root
 }
 
@@ -416,10 +407,7 @@ func TestSweep_SkipsTheConfiguredSkipDirs(t *testing.T) {
 		{name: "plain walk", open: func(testing.TB, string) discovery.Lister { return nil }},
 		{name: "git listing", open: func(tb testing.TB, root string) discovery.Lister {
 			tb.Helper()
-			cmd := exec.CommandContext(tb.Context(), "git", "-C", root, "init", "-q")
-			if out, err := cmd.CombinedOutput(); err != nil {
-				tb.Skipf("git init: %v: %s", err, out)
-			}
+			vcstest.Init(tb, root)
 			return openRepo(tb, root)
 		}},
 	}

@@ -2,72 +2,32 @@ package governance
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
-	"os/exec"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func gitInitRepo(t *testing.T, dir string) {
 	t.Helper()
-	ctx := context.Background()
-	if out, err := exec.CommandContext(ctx, "git", "-C", dir, "init").
-		CombinedOutput(); err != nil {
-		t.Fatalf("git init: %v\n%s", err, out)
-	}
-	if err := exec.CommandContext(ctx, "git", "-C", dir, "config", "user.email", "test@test.com").
-		Run(); err != nil {
-		t.Fatalf("git config: %v", err)
-	}
-	if err := exec.CommandContext(ctx, "git", "-C", dir, "config", "user.name", "Test").
-		Run(); err != nil {
-		t.Fatalf("git config: %v", err)
-	}
+	vcstest.Init(t, dir)
 }
 
 func commitAllowEmpty(t *testing.T, dir, msg string) {
 	t.Helper()
-	cmd := exec.CommandContext(
-		t.Context(),
-		"git",
-		"-C",
-		dir,
-		"commit",
-		"-q",
-		"--allow-empty",
-		"-m",
-		msg,
-	)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("git commit: %v\n%s", err, out)
-	}
+	vcstest.Git(t, dir, "commit", "-q", "--allow-empty", "-m", msg)
 }
 
 func commitAllowEmptyAt(t *testing.T, dir, msg, authorDate string) {
 	t.Helper()
-	cmd := exec.CommandContext(
-		t.Context(),
-		"git",
-		"-C",
-		dir,
-		"commit",
-		"-q",
-		"--allow-empty",
-		"-m",
-		msg,
-	)
-	cmd.Env = append(os.Environ(), "GIT_AUTHOR_DATE="+authorDate, "GIT_COMMITTER_DATE="+authorDate)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("git commit: %v\n%s", err, out)
-	}
+	dates := []string{"GIT_AUTHOR_DATE=" + authorDate, "GIT_COMMITTER_DATE=" + authorDate}
+	vcstest.GitWithEnv(t, dir, dates, "commit", "-q", "--allow-empty", "-m", msg)
 }
 
 type failingListRepo struct{ *goldenRepo }

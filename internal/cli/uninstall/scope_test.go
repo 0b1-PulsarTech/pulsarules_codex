@@ -4,12 +4,12 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestRun_ProjectNeverTouchesTheUserDirs(t *testing.T) {
@@ -52,10 +52,7 @@ func TestRun_RemovesGitExcludeBlock(t *testing.T) {
 	t.Parallel()
 
 	projectDir := t.TempDir()
-	if out, err := exec.CommandContext(t.Context(), "git", "-C", projectDir, "init", "-q").
-		CombinedOutput(); err != nil {
-		t.Fatalf("git init: %v\n%s", err, out)
-	}
+	vcstest.Init(t, projectDir)
 	exclude := filepath.Join(projectDir, ".git", "info", "exclude")
 	wired := testWiring(t)
 	installArgs := []string{"--project", projectDir, "--skills", "go-style", "--no-mcp"}

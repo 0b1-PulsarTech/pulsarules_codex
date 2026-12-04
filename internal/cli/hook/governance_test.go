@@ -2,7 +2,6 @@ package hook
 
 import (
 	"errors"
-	"os/exec"
 	"strings"
 	"testing"
 
@@ -13,16 +12,14 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestGovernChanges_EmptyRepo(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	if out, err := exec.CommandContext(t.Context(), "git", "-C", dir, "init").
-		CombinedOutput(); err != nil {
-		t.Fatalf("git init: %v\n%s", err, out)
-	}
+	vcstest.Init(t, dir)
 	repo, err := vcs.Open(dir)
 	if err != nil {
 		t.Fatalf("vcs.Open: %v", err)
@@ -274,13 +271,9 @@ func commitAll(t *testing.T, dir string) {
 
 	for _, args := range [][]string{
 		{"add", "-A"},
-		{"-c", "user.name=acme", "-c", "user.email=dev@example.test", "commit", "-m", "base"},
+		{"commit", "-m", "base"},
 	} {
-		full := append([]string{"-C", dir}, args...)
-		if out, err := exec.CommandContext(t.Context(), "git", full...).
-			CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v\n%s", args, err, out)
-		}
+		vcstest.Git(t, dir, args...)
 	}
 }
 

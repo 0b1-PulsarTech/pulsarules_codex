@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -14,6 +13,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
 )
@@ -201,16 +201,10 @@ func TestTrackerSync_LinkedWorktreeUsesTheMainRepositoryName(t *testing.T) {
 	}
 	gitInit(t, main)
 	for _, args := range [][]string{
-		{
-			"-c", "user.name=Acme", "-c", "user.email=dev@example.test", "-c", "core.hooksPath=/dev/null",
-			"commit", "-q", "--allow-empty", "-m", "init",
-		},
+		{"-c", "core.hooksPath=/dev/null", "commit", "-q", "--allow-empty", "-m", "init"},
 		{"worktree", "add", "-q", filepath.Join(base, "wt"), "-b", "probe"},
 	} {
-		cmd := exec.CommandContext(t.Context(), "git", append([]string{"-C", main}, args...)...)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v\n%s", args, err, out)
-		}
+		vcstest.Git(t, main, args...)
 	}
 	disp, out, id := trackerFixture{mcp: trackerMCP}.dispatcherAt(t, filepath.Join(base, "wt"))
 	_ = disp.Dispatch("user-prompt", promptPayload(id, "fix the build"))
