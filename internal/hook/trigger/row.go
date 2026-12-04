@@ -82,6 +82,7 @@ type Row[Input Payload] struct {
 	Key        func(Input) string
 	Produce    func(Input) (Emission, error)
 	Remind     func(Input) (Emission, error)
+	Denied     func(Input)
 }
 
 func (row Row[Input]) claimKey() string {

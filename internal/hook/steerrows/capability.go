@@ -3,6 +3,7 @@ package steerrows
 import (
 	"path/filepath"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
@@ -12,10 +13,10 @@ func (spec Spec[Input]) checkRows() []trigger.Row[Input] {
 	table := steer.Table()
 	rows := make([]trigger.Row[Input], 0, 1+len(table))
 	rows = append(rows, trigger.Row[Input]{
-		ID: "capability-deny", Event: "PreToolUse", Mode: "capability", ClaudeOnly: true,
+		ID: "capability-deny", Event: "PreToolUse", Mode: "tool-calls",
 		// The server name is read at run time; an install-time name would miss a renamed server.
-		Tools:  trigger.Tools{Claude: "mcp__.*"},
-		Action: trigger.Deny,
+		Requires: trigger.Requires{NotDialect: dialect.Codex},
+		Action:   trigger.Deny,
 		Match: func(in Input) bool {
 			text, _ := spec.Steer.CapabilityDenial(spec.Server, spec.Tool(in), spec.File(in))
 			return text != ""

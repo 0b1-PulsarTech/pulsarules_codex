@@ -161,21 +161,21 @@ func TestCapability_DeniesOnlyWhatTheServerTableSays(t *testing.T) {
 			name:    "typescript diagnostics are denied with the command",
 			fixture: steerFixture{files: files},
 			steps: []editStep{{
-				mode: "capability", tool: "mcp__agent-lsp__get_diagnostics", input: tsDiagnostics,
+				mode: "tool-calls", tool: "mcp__agent-lsp__get_diagnostics", input: tsDiagnostics,
 				want: "deny", contains: []string{"tsgo --noEmit"},
 			}},
 		},
 		{
 			name: "python diagnostics are allowed", fixture: steerFixture{files: files},
 			steps: []editStep{{
-				mode: "capability", tool: "mcp__agent-lsp__get_diagnostics",
+				mode: "tool-calls", tool: "mcp__agent-lsp__get_diagnostics",
 				input: `{"file_path":"app/main.py"}`, want: "none",
 			}},
 		},
 		{
 			name: "python preview is allowed", fixture: steerFixture{files: files},
 			steps: []editStep{{
-				mode: "capability", tool: "mcp__agent-lsp__preview_edit",
+				mode: "tool-calls", tool: "mcp__agent-lsp__preview_edit",
 				input: `{"file_path":"app/main.py"}`, want: "none",
 			}},
 		},
@@ -183,7 +183,7 @@ func TestCapability_DeniesOnlyWhatTheServerTableSays(t *testing.T) {
 			name: "a tool the table does not name is allowed", fixture: steerFixture{files: files},
 			steps: []editStep{
 				{
-					mode:  "capability",
+					mode:  "tool-calls",
 					tool:  "mcp__agent-lsp__find_symbol",
 					input: tsDiagnostics,
 					want:  "none",
@@ -197,7 +197,7 @@ func TestCapability_DeniesOnlyWhatTheServerTableSays(t *testing.T) {
 			}},
 			steps: []editStep{
 				{
-					mode:  "capability",
+					mode:  "tool-calls",
 					tool:  "mcp__agent-lsp__get_diagnostics",
 					input: tsDiagnostics,
 					want:  "deny",
@@ -211,7 +211,7 @@ func TestCapability_DeniesOnlyWhatTheServerTableSays(t *testing.T) {
 			}},
 			steps: []editStep{
 				{
-					mode:  "capability",
+					mode:  "tool-calls",
 					tool:  "mcp__agent-lsp__get_diagnostics",
 					input: tsDiagnostics,
 					want:  "none",
@@ -280,20 +280,20 @@ func TestCapability_DeniesPositionlessSymbolToolsOnlyWhenSvelteIsWired(t *testin
 		{
 			name: "find_symbol is denied with svelte wired", fixture: project(svelteArgs),
 			steps: []editStep{{
-				mode: "capability", tool: "mcp__lsp__find_symbol", input: query, want: "deny",
+				mode: "tool-calls", tool: "mcp__lsp__find_symbol", input: query, want: "deny",
 				contains: []string{"mcp__lsp__find_references", "position_pattern"},
 			}},
 		},
 		{
 			name: "go_to_symbol is denied with svelte wired", fixture: project(svelteArgs),
 			steps: []editStep{{
-				mode: "capability", tool: "mcp__lsp__go_to_symbol", input: query, want: "deny",
+				mode: "tool-calls", tool: "mcp__lsp__go_to_symbol", input: query, want: "deny",
 			}},
 		},
 		{
 			name: "find_symbol passes without svelte", fixture: project(tsArgs),
 			steps: []editStep{{
-				mode: "capability", tool: "mcp__lsp__find_symbol", input: query, want: "none",
+				mode: "tool-calls", tool: "mcp__lsp__find_symbol", input: query, want: "none",
 			}},
 		},
 	}

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/searchintent"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
@@ -21,10 +22,25 @@ type Spec[Input trigger.Payload] struct {
 	File     func(Input) string
 	Edited   func(Input) string
 	IsCommit func(Input) bool
+	Steered  func(Input)
+	Followed func(Input) bool
+	Record   func(Input)
 }
 
 func Rows[Input trigger.Payload](spec Spec[Input]) []trigger.Row[Input] {
 	return slices.Concat(spec.searchRows(), spec.counterRows(), spec.editRows(), spec.checkRows())
+}
+
+func (spec Spec[Input]) followedRow() trigger.Row[Input] {
+	return trigger.Row[Input]{
+		ID: "search-followed", Event: "PreToolUse", Mode: "tool-calls",
+		Requires: trigger.Requires{NotDialect: dialect.Codex},
+		Match:    spec.Followed,
+		Produce: func(in Input) (trigger.Emission, error) {
+			spec.Record(in)
+			return trigger.Emission{}, nil
+		},
+	}
 }
 
 func (spec Spec[Input]) counterRows() []trigger.Row[Input] {
@@ -39,6 +55,7 @@ func (spec Spec[Input]) counterRows() []trigger.Row[Input] {
 			Tools:  trigger.Tools{Claude: ".*", Codex: ".*"},
 			Action: trigger.Count,
 		},
+		spec.followedRow(),
 	}
 }
 
@@ -98,5 +115,6 @@ func (spec Spec[Input]) denyRow(tools trigger.Tools) trigger.Row[Input] {
 		},
 		Produce: spec.text((*steer.Steerer).Deny),
 		Remind:  spec.text((*steer.Steerer).Remind),
+		Denied:  spec.Steered,
 	}
 }

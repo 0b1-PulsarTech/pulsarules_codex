@@ -27,8 +27,11 @@ type Collaborators struct {
 }
 
 type Command struct {
-	env flags.Environment
+	env      flags.Environment
+	replayed io.Reader
 }
+
+func (cmd *Command) Replay(payload io.Reader) { cmd.replayed = payload }
 
 func New(env flags.Environment) *Command {
 	return &Command{env: env}
@@ -53,7 +56,12 @@ func (cmd *Command) Run(needs Collaborators, args []string) error {
 	}
 	defer func() { _ = closer.Close() }()
 
-	payload, _ := io.ReadAll(os.Stdin)
+	// The fast path has already consumed stdin when it hands a call over.
+	var source io.Reader = os.Stdin
+	if cmd.replayed != nil {
+		source = cmd.replayed
+	}
+	payload, _ := io.ReadAll(source)
 
 	// Only the stop checklist lints with it, so no other hook mode needs the catalog.
 	disp := newHookDispatcher(hook.Deps{

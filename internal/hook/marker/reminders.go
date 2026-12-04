@@ -3,12 +3,16 @@ package marker
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 )
 
 const (
-	RemindPrefix = "skill-remind-"
-	CallsPrefix  = "skill-calls-"
+	RemindPrefix   = "skill-remind-"
+	CallsPrefix    = "skill-calls-"
+	FollowedPrefix = "skill-followed-"
 )
 
 type Reminders struct {
@@ -29,4 +33,26 @@ func (store Reminders) BlockOrRemind(agent, key string, span time.Duration, call
 
 func (store Reminders) BumpCalls(agent string) {
 	Bump(store.path(CallsPrefix + agent))
+}
+
+func (store Reminders) Steered(agent, toolPrefix string) {
+	_ = os.WriteFile(store.path(FollowedPrefix+agent), []byte(toolPrefix), disk.ModeFilePrivate)
+}
+
+func (store Reminders) PendingFor(agent, tool string) bool {
+	//nolint:gosec // the path is a deterministic marker under the temp dir.
+	raw, err := os.ReadFile(store.path(FollowedPrefix + agent))
+	return err == nil && len(raw) > 0 && strings.HasPrefix(tool, string(raw))
+}
+
+func (store Reminders) FollowedBy(agent, tool string, span time.Duration) bool {
+	if !store.PendingFor(agent, tool) {
+		return false
+	}
+	stamp, err := os.Stat(store.path(FollowedPrefix + agent))
+	return err == nil && time.Since(stamp.ModTime()) < span
+}
+
+func (store Reminders) Spend(agent string) bool {
+	return os.Remove(store.path(FollowedPrefix+agent)) == nil
 }

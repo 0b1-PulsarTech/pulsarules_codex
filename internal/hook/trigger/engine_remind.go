@@ -28,6 +28,9 @@ func (eng *Engine[Input]) emitRemind(
 	switch verdict {
 	case marker.VerdictBlock:
 		eng.send(row, Deny, setting, emission.Text)
+		if row.Denied != nil && setting != hookcfg.ModeNudge {
+			row.Denied(in)
+		}
 	case marker.VerdictRemind:
 		return eng.sendReminder(row, in)
 	case marker.VerdictQuiet:

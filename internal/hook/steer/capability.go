@@ -10,6 +10,21 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
+func MayDenyByCapability(tool string) bool {
+	rest, found := strings.CutPrefix(tool, "mcp__")
+	_, name, hasName := strings.Cut(rest, "__")
+	if !found || !hasName {
+		return false
+	}
+	for _, id := range mcpserver.LanguagesServedBy(mcpserver.AgentLSP) {
+		capability := mcpserver.CapabilityFor(mcpserver.AgentLSP, id)
+		if slices.Contains(capability.Deny, name) || slices.Contains(capability.DenyByName, name) {
+			return true
+		}
+	}
+	return false
+}
+
 func (st *Steerer) CapabilityDenial(server, tool, file string) (string, error) {
 	name, found := strings.CutPrefix(tool, "mcp__"+server+"__")
 	if !found || st == nil || st.deps.Env == nil {
