@@ -8,7 +8,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
-const Caps = syntax.CapCalls | syntax.CapRefs
+const Caps = syntax.CapCalls | syntax.CapRefs | syntax.CapFields
 
 const (
 	kindCall      = "call"
@@ -50,6 +50,7 @@ func (run *scan) walk(node *ts.Node) {
 	}
 	run.producedRefs(node)
 	run.escapes(node)
+	run.field(node)
 	for idx := range node.NamedChildCount() {
 		run.walk(node.NamedChild(idx))
 	}

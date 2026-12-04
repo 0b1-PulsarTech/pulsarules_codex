@@ -10,7 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/tsparse"
 )
 
-const Caps = syntax.CapCalls | syntax.CapRefs
+const Caps = syntax.CapCalls | syntax.CapRefs | syntax.CapFields
 
 type Facts struct {
 	Calls   []syntax.Call
@@ -48,6 +48,7 @@ func (run *scan) walk(node *ast.Node) {
 	}
 	run.producedRefs(node)
 	run.escapes(node)
+	run.field(node)
 	node.ForEachChild(run.each)
 }
 
@@ -59,6 +60,7 @@ func (run *scan) call(node *ast.Node) syntax.Call {
 		Targets: run.targets(node),
 	}
 	built.Package, built.Name, built.Receiver = run.callee(node.Expression())
+	built.Member = run.memberTarget(node)
 	for _, arg := range node.Arguments() {
 		built.Args = append(built.Args, run.arg(arg))
 	}
@@ -83,6 +85,8 @@ func (run *scan) chain(node *ast.Node) ([]string, bool) {
 	switch node.Kind {
 	case ast.KindIdentifier:
 		return []string{node.Text()}, true
+	case ast.KindThisKeyword:
+		return []string{"this"}, true
 	case ast.KindPropertyAccessExpression:
 		base, ok := run.chain(node.Expression())
 		if !ok {

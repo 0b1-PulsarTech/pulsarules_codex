@@ -32,8 +32,18 @@ func (imports *importFacts) collect(statements []*ast.Node) {
 			Literal: imports.sourceOf(spec),
 			Line:    imports.lineAt(stmt.Pos()),
 			Group:   imports.importGroup(spec),
+
+			TypeOnly: isTypeOnlyImport(stmt),
 		})
 	}
+}
+
+func isTypeOnlyImport(stmt *ast.Node) bool {
+	if stmt.Kind != ast.KindImportDeclaration {
+		return false
+	}
+	clause := stmt.AsImportDeclaration().ImportClause
+	return clause != nil && clause.IsTypeOnly()
 }
 
 func importSpecifier(stmt *ast.Node) *ast.Node {

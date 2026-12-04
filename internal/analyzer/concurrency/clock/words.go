@@ -9,8 +9,9 @@ type (
 	calleeSite struct{ pkg, receiver, name string }
 
 	callee struct {
-		site  calleeSite
-		label string
+		site     calleeSite
+		label    string
+		testOnly bool
 	}
 
 	bubbleCalls struct {
@@ -21,7 +22,8 @@ type (
 	words struct {
 		sleeps      []callee
 		bubble      bubbleCalls
-		clockField  string
+		fakeTimers  []string
+		clockFields []string
 		seamLabel   string
 		sleepAdvice string
 		sleepHint   string
@@ -50,6 +52,10 @@ func vocabulary(lang language.ID) (words, bool) {
 		return goWords(), true
 	case language.Dart:
 		return dartWords(), true
+	case language.Python:
+		return pythonWords(), true
+	case language.TypeScript, language.JavaScript, language.Svelte:
+		return scriptWords(), true
 	}
 	return words{}, false
 }
@@ -59,9 +65,9 @@ func goWords() words {
 		sleeps: []callee{
 			{site: calleeSite{pkg: "time", name: "Sleep"}, label: "time.Sleep call"},
 		},
-		bubble:     bubbleCalls{pkg: "testing/synctest", names: []string{"Test", "Run"}},
-		clockField: "func() time.Time",
-		seamLabel:  "now func() time.Time",
+		bubble:      bubbleCalls{pkg: "testing/synctest", names: []string{"Test", "Run"}},
+		clockFields: []string{"func() time.Time"},
+		seamLabel:   "now func() time.Time",
 		sleepAdvice: "pace production code on a ticker/context.Done " +
 			"and drive test timing with testing/synctest, never a real sleep",
 		sleepHint: "replace with a ticker/context wait (production) or synctest.Test (tests)",
@@ -76,9 +82,9 @@ func dartWords() words {
 			{site: calleeSite{receiver: "Future", name: "delayed"}, label: "Future.delayed call"},
 			{site: calleeSite{name: "sleep"}, label: "sleep call"},
 		},
-		bubble:     bubbleCalls{names: []string{"fakeAsync"}},
-		clockField: "DateTime Function()",
-		seamLabel:  "DateTime Function()",
+		bubble:      bubbleCalls{names: []string{"fakeAsync"}},
+		clockFields: []string{"DateTime Function()"},
+		seamLabel:   "DateTime Function()",
 		sleepAdvice: "pace production code on a Timer or stream " +
 			"and drive test timing with package:fake_async, never a real wait",
 		sleepHint: "replace with a Timer wait (production) or fakeAsync with async.elapse (tests)",

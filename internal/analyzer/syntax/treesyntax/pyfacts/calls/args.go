@@ -28,11 +28,26 @@ func (run *scan) arg(node *ts.Node) syntax.Arg {
 		built.Ident = built.Text
 	}
 	built.Str, built.HasStr = run.stringLiteral(node)
+	built.Strs = run.stringElements(node)
 	built.Int, built.HasInt = run.intLiteral(node)
 	if node.Type(run.lang) == kindCall && !run.isConversion(node) {
 		built.Inner = []syntax.Call{run.call(node)}
 	}
 	return built
+}
+
+func (run *scan) stringElements(node *ts.Node) []string {
+	const kindList = "list"
+	if node.Type(run.lang) != kindList {
+		return nil
+	}
+	var found []string
+	for idx := range node.NamedChildCount() {
+		if text, isString := run.stringLiteral(node.NamedChild(idx)); isString {
+			found = append(found, text)
+		}
+	}
+	return found
 }
 
 func (run *scan) names(node *ts.Node) []string {

@@ -24,7 +24,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	needs := syntax.CapCalls | syntax.CapRefs
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		isLog, ok := logPredicate(file)
-		if !ok || strings.HasSuffix(fc.Path, "_test.go") ||
+		if !ok || fc.IsTest || strings.HasSuffix(fc.Path, "_test.go") ||
 			strings.HasSuffix(fc.Path, "_test.dart") {
 			return nil
 		}
@@ -53,6 +53,9 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "security", Needs: syntax.CapCalls | syntax.CapRefs,
-		Languages: []language.ID{language.Go, language.Dart},
+		Languages: []language.ID{
+			language.Go, language.Python, language.TypeScript, language.JavaScript,
+			language.Svelte, language.Dart,
+		},
 	}
 }

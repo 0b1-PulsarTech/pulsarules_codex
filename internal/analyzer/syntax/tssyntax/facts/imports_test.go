@@ -74,7 +74,7 @@ func importCases() []importCase {
 				"Ns.b;\n",
 			want: []syntax.Import{
 				{Literal: "'./a'", Line: 2, Group: 2},
-				{Literal: "'types'", Line: 3, Group: 1},
+				{Literal: "'types'", Line: 3, Group: 1, TypeOnly: true},
 			},
 			wantGroups: []string{"node:", "external", "local"},
 		},

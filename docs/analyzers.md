@@ -316,10 +316,20 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 ## Concurrency and security
 
 - `time-discipline`: a `time.Sleep` outside a `testing/synctest` bubble, and a `func() time.Time`
-  struct field used as a clock seam.
+  struct field used as a clock seam. Python judges `time.sleep`, `asyncio.sleep` (`asyncio.sleep(0)`
+  yields and is exempt) and a `Callable[[], datetime]` class attribute. TypeScript, JavaScript and
+  Svelte judge a bare `sleep` call in every file, `setTimeout` in a test file only (it schedules
+  rather than blocks in production code), a file that calls `useFakeTimers`, exempt, and a
+  `() => Date` property or parameter property.
 - `context-discipline`: a ticker-paced loop with no `<-ctx.Done()` arm and no
   `//pulsarules:process-lifetime <reason>` marker, and a goroutine that only waits on
-  `<-ctx.Done()` (use `context.AfterFunc`).
+  `<-ctx.Done()` (use `context.AfterFunc`). TypeScript, JavaScript and Svelte judge a
+  `setInterval` handle never passed to `clearInterval` (a `this.` handle in the whole file, a local
+  one in its function; a bare `setInterval` is not judged), and an `addEventListener` on a
+  page-wide target (`window`, `document`, `globalThis`, `self`, `navigator`, `screen` or the global
+  scope; a listener on an element dies with it) whose handler is an inline function or `.bind`
+  result, or has no `removeEventListener` in the file with the same target, event name and handler
+  text. A `once` or `signal` option exempts it.
 - `observer-subscription`: Go only. A `Subscribe`, `Subscriber`, `NewSubscriber`, `AddObserver` or
   `AddListener` call whose result is bound to a name that the same function never releases. A
   release is a `Close`, `Unsubscribe`, `Unregister`, `Cancel`, `Stop`, `Drain` or `Dispose` on the
@@ -336,10 +346,12 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   still blocks once full and the buffer size is not visible, so only a select clears the send.
 - `pprof-labels`: a `pprof.Labels` key that names personal data or a secret (`user`, `email`,
   `token`, `password`, ...), since label values reach panic tracebacks.
-- `git-init-without-branch`: Go only, `_test.go` files only. A call that names `git` (a helper such
+- `git-init-without-branch`: test files only. A call that names `git` (a helper such
   as `gitIn` or an `exec.Command("git", ...)` argument) with an `"init"` argument and no `-b` or
-  `--initial-branch` argument.
-- `secret-log`: Go only, `_test.go` files skipped. A `slog`, `log` or `fmt.Print*`/`Fprint*` call
+  `--initial-branch` argument. A list literal of strings counts as arguments, and a single string
+  that starts with `git ` is split on spaces, as `execSync` and `subprocess.run(shell=True)` take.
+- `secret-log`: test files skipped. Python judges `print`, `logging.*` and logger receivers;
+  TypeScript, JavaScript and Svelte judge `console.*` and logger receivers. A Go `slog`, `log` or `fmt.Print*`/`Fprint*` call
   whose argument names a secret; a logger method counts only when its receiver is a logger (last
   word `logger` or `log`, or a variable from `slog.New`, `Default`, `With` or `log.New` in the
   same function). Not covered: zap, logrus, `fmt.Errorf`, `s.Token()` calls, map lookups and
@@ -394,7 +406,12 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 ## Architecture and delegation
 
 - `arch-boundary`: an inner-layer package importing an outer-layer one.
-- `import-cycle`: a cycle among the project's packages.
+- `import-cycle`: a cycle among the project's packages. For TypeScript, JavaScript, Svelte and
+  Python a file is the unit, test files are skipped, and a specifier resolves when it is relative,
+  a SvelteKit `$lib/` path, or a Python dotted module found in the repo. A TypeScript
+  `import type` is erased at compile time, and a Python `from pkg import name` may name a
+  submodule or an `__init__` attribute (the facts do not say which), so those edges count as layer
+  dependencies but never close a cycle. Other tsconfig aliases are not resolved.
 - `golangci-lint`: runs `golangci-lint` and reports each issue as `golangci-lint/<linter>`, an
   error when the linter says so and a warning otherwise. `config_path` (default: golangci-lint's
   own lookup) names the config file; `governance --golangci-config` sets it for one run.

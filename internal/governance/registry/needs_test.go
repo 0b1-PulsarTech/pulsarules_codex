@@ -29,7 +29,7 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 		language.Dart,
 	}
 	return []syntaxreport.Need{
-		{ID: "arch-boundary", Caps: syntax.CapImports, Languages: dart},
+		{ID: "arch-boundary", Caps: syntax.CapImports, Languages: importGraphLangs()},
 		{ID: "big-comment", Caps: syntax.CapComments},
 		{
 			ID: "body-header-comment",
@@ -44,7 +44,10 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 		},
 		{
 			ID:   "context-discipline",
-			Caps: syntax.CapCalls | syntax.CapFields | syntax.CapFunctions, Languages: dart,
+			Caps: syntax.CapCalls | syntax.CapFields | syntax.CapFunctions,
+			Languages: []language.ID{
+				language.TypeScript, language.JavaScript, language.Svelte, language.Dart,
+			},
 		},
 		{ID: "control-flow", Caps: syntax.CapBlocks},
 		{ID: "cross-package-src", Caps: syntax.CapImports, Languages: dart},
@@ -71,11 +74,14 @@ func wantNeedsFromGit() []syntaxreport.Need {
 	return []syntaxreport.Need{
 		{
 			ID: "git-init-without-branch", Caps: syntax.CapCalls,
-			Languages: []language.ID{language.Go, language.Dart},
+			Languages: []language.ID{
+				language.Go, language.Python, language.TypeScript, language.JavaScript,
+				language.Svelte, language.Dart,
+			},
 		},
 		{ID: "grpc-unknown-code", Caps: syntax.CapRefs, Languages: exitLangs},
 		{ID: "history-narration", Caps: syntax.CapComments},
-		{ID: "import-cycle", Caps: syntax.CapImports, Languages: dart},
+		{ID: "import-cycle", Caps: syntax.CapImports, Languages: importGraphLangs()},
 		{ID: "import-groups", Caps: syntax.CapImports},
 		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
@@ -95,7 +101,10 @@ func wantNeedsFromGit() []syntaxreport.Need {
 		{ID: "pprof-labels", Caps: syntax.CapCalls, Languages: golang},
 		{
 			ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs,
-			Languages: []language.ID{language.Go, language.Dart},
+			Languages: []language.ID{
+				language.Go, language.Python, language.TypeScript, language.JavaScript,
+				language.Svelte, language.Dart,
+			},
 		},
 		{ID: "shadowing", Caps: syntax.CapScopes, Languages: dart},
 		{ID: "simplification-path", Caps: syntax.CapComments},
@@ -110,7 +119,10 @@ func wantNeedsFromGit() []syntaxreport.Need {
 		},
 		{
 			ID: "time-discipline", Caps: syntax.CapCalls | syntax.CapFields,
-			Languages: []language.ID{language.Go, language.Dart},
+			Languages: []language.ID{
+				language.Go, language.Python, language.TypeScript, language.JavaScript,
+				language.Svelte, language.Dart,
+			},
 		},
 		{
 			ID: "too-many-results", Caps: syntax.CapResults,
@@ -125,6 +137,12 @@ func wantNeedsFromGit() []syntaxreport.Need {
 			ID: "variadic-index", Caps: syntax.CapRest | syntax.CapClosures,
 			Languages: []language.ID{language.Go},
 		},
+	}
+}
+
+func importGraphLangs() []language.ID {
+	return []language.ID{
+		language.Python, language.TypeScript, language.JavaScript, language.Svelte, language.Dart,
 	}
 }
 

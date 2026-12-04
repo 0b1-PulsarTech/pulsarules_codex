@@ -17,10 +17,25 @@ func (run *scan) arg(node *ast.Node) syntax.Arg {
 		built.Str, built.HasStr = node.Text(), true
 	}
 	built.Int, built.HasInt = intLiteral(node)
+	built.Strs = stringElements(node)
 	if node.Kind == ast.KindCallExpression && !isConversion(node) {
 		built.Inner = []syntax.Call{run.call(node)}
 	}
 	return built
+}
+
+func stringElements(node *ast.Node) []string {
+	if node.Kind != ast.KindArrayLiteralExpression {
+		return nil
+	}
+	var found []string
+	for _, element := range node.AsArrayLiteralExpression().Elements.Nodes {
+		if element.Kind == ast.KindStringLiteral ||
+			element.Kind == ast.KindNoSubstitutionTemplateLiteral {
+			found = append(found, element.Text())
+		}
+	}
+	return found
 }
 
 func (run *scan) names(node *ast.Node) []string {

@@ -22,12 +22,21 @@ type importSite struct {
 }
 
 type importGraph struct {
-	deps  depGraph
-	sites map[edge]importSite
+	deps    depGraph
+	sites   map[edge]importSite
+	soft    map[edge]bool
+	runtime map[edge]bool
+}
+
+func newImportGraph() importGraph {
+	return importGraph{
+		deps: make(depGraph), sites: make(map[edge]importSite),
+		soft: make(map[edge]bool), runtime: make(map[edge]bool),
+	}
 }
 
 func loadImportGraph(index *gomod.Index, modulePath string) importGraph {
-	graph := importGraph{deps: make(depGraph), sites: make(map[edge]importSite)}
+	graph := newImportGraph()
 	fset := index.FileSet()
 	for _, dir := range index.Dirs() {
 		pkg := packageImport(modulePath, dir)

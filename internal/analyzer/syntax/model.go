@@ -103,6 +103,7 @@ type Import struct {
 	Literal, Prefer string
 	Line, Group     int
 	Upward, Foreign bool
+	TypeOnly        bool
 }
 
 type Name struct {

@@ -50,11 +50,19 @@ func argWords(call syntax.Call) []string {
 	var words []string
 	for _, arg := range call.Args {
 		if arg.HasStr {
-			words = append(words, arg.Str)
+			words = append(words, shellWords(arg.Str)...)
 		}
 		words = append(words, arg.Strs...)
 	}
 	return words
+}
+
+func shellWords(text string) []string {
+	fields := strings.Fields(text)
+	if len(fields) > 1 && fields[0] == "git" {
+		return fields
+	}
+	return []string{text}
 }
 
 func runsGitInit(call syntax.Call) bool {
@@ -101,9 +109,12 @@ func namesBranch(call syntax.Call) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:        ID,
-		Rule:      "build",
-		Needs:     syntax.CapCalls,
-		Languages: []language.ID{language.Go, language.Dart},
+		ID:    ID,
+		Rule:  "build",
+		Needs: syntax.CapCalls,
+		Languages: []language.ID{
+			language.Go, language.Python, language.TypeScript, language.JavaScript,
+			language.Svelte, language.Dart,
+		},
 	}
 }

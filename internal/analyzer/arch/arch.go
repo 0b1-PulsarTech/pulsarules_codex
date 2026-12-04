@@ -8,7 +8,6 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
@@ -36,12 +35,13 @@ func loadGraph(
 	ctx *pass.Context, reporter finding.Reporter,
 ) (graph importGraph, modulePath string, findings []finding.Finding) {
 	modulePath, findings = resolveModuleOrFindings(reporter, ctx.GoModule())
-	graph = importGraph{deps: make(depGraph), sites: make(map[edge]importSite)}
+	graph = newImportGraph()
 	if modulePath != "" {
 		graph = loadImportGraph(ctx.GoPackages(), modulePath)
 	}
 	if ctx.Syntax != nil || ctx.RepoSyntax != nil {
 		addDartEdges(ctx, &graph)
+		addScriptEdges(ctx, &graph)
 	}
 	return graph, modulePath, findings
 }
@@ -90,7 +90,7 @@ func (analyzer *ImportCycleAnalyzer) Analyze(ctx *pass.Context) []finding.Findin
 	}
 
 	graph, modulePath, findings := loadGraph(ctx, analyzer.reporter)
-	cycles := findCycles(graph.deps)
+	cycles := findCycles(graph.runtimeDeps())
 
 	for _, cycle := range cycles {
 		var builder strings.Builder
@@ -114,13 +114,13 @@ func (analyzer *ImportCycleAnalyzer) Analyze(ctx *pass.Context) []finding.Findin
 func DescribeBoundary() pass.Descriptor {
 	return pass.Descriptor{
 		ID: PackageBoundaryID, Rule: "dependency-rule",
-		Needs: dartNeeds, Languages: []language.ID{language.Dart},
+		Needs: dartNeeds, Languages: scriptLanguages(),
 	}
 }
 
 func DescribeCycle() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ImportCycleID, Rule: "module-boundaries",
-		Needs: dartNeeds, Languages: []language.ID{language.Dart},
+		Needs: dartNeeds, Languages: scriptLanguages(),
 	}
 }

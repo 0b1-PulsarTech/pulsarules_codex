@@ -14,6 +14,10 @@ func logPredicate(file *syntax.File) (func(syntax.Call) bool, bool) {
 		return newFileScan(file).isLogCall, true
 	case language.Dart:
 		return isDartLogCall, true
+	case language.Python:
+		return isPythonLogCall, true
+	case language.TypeScript, language.JavaScript, language.Svelte:
+		return isScriptLogCall, true
 	}
 	return nil, false
 }
