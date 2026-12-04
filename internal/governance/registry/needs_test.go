@@ -52,6 +52,7 @@ func TestSyntaxNeeds(t *testing.T) {
 			Languages: []language.ID{language.Go},
 		},
 		{ID: "nolint-reason", Caps: syntax.CapComments},
+		{ID: "observer-fanout-send", Caps: syntax.CapSends, Languages: golang},
 		{
 			ID: "observer-subscription", Caps: syntax.CapCalls | syntax.CapFunctions,
 			Languages: golang,

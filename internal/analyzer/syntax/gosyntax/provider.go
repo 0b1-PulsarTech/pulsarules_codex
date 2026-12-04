@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/calls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/names"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/sends"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/signatures"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
@@ -67,7 +68,7 @@ func summarizeFile(
 	const caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
 		syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames | syntax.CapDocs |
 		syntax.CapImports | calls.Caps | signatures.Caps | fingerprint.Caps |
-		names.Caps
+		names.Caps | sends.Caps
 	funcs := functions(fset, file)
 	fingerprint.Annotate(fset, file, funcs)
 	called := calls.Collect(fset, file)
@@ -83,6 +84,7 @@ func summarizeFile(
 		Escapes:      called.Escapes,
 		Refs:         called.Refs,
 		Fields:       called.Fields,
+		Sends:        sends.Collect(fset, file),
 		Blocks:       blocks(fset, file),
 		Elses:        elses(fset, file),
 		Numbers:      numbers(fset, file),

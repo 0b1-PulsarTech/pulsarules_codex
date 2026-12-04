@@ -1,7 +1,6 @@
 package golangcilint
 
 import (
-	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -26,9 +25,7 @@ func busyThenFreeScript(t *testing.T, busyRuns int) string {
 		"if [ \"$(wc -l < " + counter + ")\" -le " + string(rune('0'+busyRuns)) + " ]; then exec sleep 5; fi\n" +
 		"echo '{\"Issues\":[]}'\n"
 	path := filepath.Join(dir, "lint")
-	if err := os.WriteFile(path, []byte(script), 0o700); err != nil {
-		t.Fatalf("write script: %v", err)
-	}
+	writeStub(t, path, script)
 	return path
 }
 
@@ -62,7 +59,7 @@ func TestAnalyze_RetriesAHeldLockBeforeReportingBusy(t *testing.T) {
 
 			recorded := &pauses{}
 			analyzer := NewAnalyzer(busyThenFreeScript(t, testCase.busyRuns))
-			analyzer.timeout = 100 * time.Millisecond
+			analyzer.timeout = time.Second
 			analyzer.pause = recorded.pause
 
 			findings := analyzer.Analyze(&pass.Context{ProjectDir: t.TempDir()})

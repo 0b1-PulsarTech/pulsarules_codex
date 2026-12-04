@@ -9,6 +9,7 @@ dependencies:
     - concurrency
 analyzers:
     - observer-subscription
+    - observer-fanout-send
 ---
 
 # Eventing & outbox
@@ -56,7 +57,8 @@ Applies to: any side effect that leaves a use-case boundary.
    idempotent, closes the subscriber's channel exactly once, and runs on `context.AfterFunc(ctx)`, so
    the stream ends promptly when its ctx ends. `Emit` MUST NEVER block on a subscriber: a full
    buffer evicts the subscriber (or drops the event when only the latest value matters). No durable
-   delivery here.
+   delivery here. A bare `ch <- evt` inside a loop over subscribers is blocking even on a buffered
+   channel (the buffer fills); only a select with a `default` case or a cancel arm is allowed.
 9. Data erasure/DSAR runs as relay jobs, not inline; erasure records a `data.erased` event.
 {{end}}
 
