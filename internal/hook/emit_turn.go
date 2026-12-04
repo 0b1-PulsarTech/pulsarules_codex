@@ -23,6 +23,7 @@ func (disp *Dispatcher) promptRows() []hookRow {
 	return promptrank.Rows(promptrank.Spec[hookPayload]{
 		Index: disp.index, Settings: settings, Facts: disp.facts, Texts: disp.templates,
 		IsCodex:    disp.dialect == dialect.Codex,
+		IsAntigrav: disp.dialect == dialect.Antigravity,
 		Prompt:     func(in hookPayload) string { return in.Prompt },
 		Transcript: func(in hookPayload) string { return in.TranscriptPath },
 		Suggested: func(in hookPayload, skill string) bool {

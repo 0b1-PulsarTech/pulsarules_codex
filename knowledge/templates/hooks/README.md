@@ -261,3 +261,10 @@ three of them once per session; compaction clears the markers. Claude Code is to
 with the Skill tool, Codex to mention it as `$skill`. `hooks.skill-rank` in the project config sets
 `mode: off`, `top_k` (1..5), `tail_turns` (1..40) and `thinking`. An unreadable transcript falls back
 to the prompt alone.
+
+Antigravity has no UserPromptSubmit; the row runs on PreInvocation, which carries `lastUserInput`,
+and injects the names as a system message; the agent is told to read each SKILL.md under
+`.agents/skills`. opencode runs it through the plugin: `chat.message` captures the user text and
+`experimental.chat.system.transform` sends it and pushes the names onto the system prompt. opencode
+and Antigravity fire these hooks on every model call, so the once-per-session markers keep repeats
+silent, and the per-call turn reset also clears the turn markers each call.

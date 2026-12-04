@@ -1,11 +1,12 @@
 import { accessSync, constants as fsConstants } from "node:fs";
 
 function makeRunHook({ bin, root, $ }) {
-  return async function runHook(mode, sessionId, filePath) {
-    // The JSON payload shape (session_id, tool_input.file_path) must match
+  return async function runHook(mode, sessionId, filePath, promptText) {
+    // The JSON payload shape (session_id, prompt, tool_input.file_path) must match
     // hookPayload in internal/hook/wire.go's decodeHookPayload.
     const payload = JSON.stringify({
       session_id: sessionId,
+      prompt: promptText ?? "",
       tool_input: { file_path: filePath ?? "" },
     });
     try {
@@ -49,17 +50,31 @@ export const PulsarulesGovernance = async ({ directory, worktree, $ }) => {
   }
 
   const runHook = makeRunHook({ bin, root, $ });
+  const prompts = new Map();
 
   return {
+    // chat.message sees the user's text parts; system.transform runs later in the
+    // same turn and is the only hook whose output the model reads, so the prompt
+    // is held here per session until then.
+    "chat.message": async (input, output) => {
+      const text = (output.parts ?? [])
+        .filter((part) => part.type === "text" && part.text)
+        .map((part) => part.text)
+        .join("\n");
+      if (input.sessionID && text) prompts.set(input.sessionID, text);
+    },
+
     // "session-start" is OncePerSession-gated in the binary despite firing
-    // every turn here; "user-prompt" emits nothing and only starts a new turn.
+    // every turn here; "user-prompt" starts a new turn and, given the prompt,
+    // suggests matching skills once per session.
     "experimental.chat.system.transform": async (input, output) => {
       // Some opencode call sites invoke this hook with no sessionID; without
       // this guard it falls into the shared "nosession" tracker key globally.
       if (!input.sessionID) return;
       const contract = await runHook("session-start", input.sessionID);
       if (contract) output.system.push(contract);
-      await runHook("user-prompt", input.sessionID);
+      const picks = await runHook("user-prompt", input.sessionID, "", prompts.get(input.sessionID));
+      if (picks) output.system.push(picks);
     },
 
     // output here is the tool result ({title, metadata, output}), not args;

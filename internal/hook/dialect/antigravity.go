@@ -22,7 +22,7 @@ type antigravityMessage struct {
 func antigravityValue(event string, contexts, denials []string) any {
 	text := strings.Join(contexts, "\n\n")
 	switch event {
-	case "SessionStart":
+	case "SessionStart", "UserPromptSubmit":
 		step := antigravityStep{SystemMessage: antigravityMessage{SystemMessage: text}}
 		return antigravityInject{InjectSteps: []antigravityStep{step}}
 	case "PreToolUse":

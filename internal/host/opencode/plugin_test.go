@@ -257,11 +257,14 @@ func TestPluginScript_DispatchedHooksOnly(
 		{"documents the governance-check gap", "// simplification:", true},
 		{"transform bails out with no sessionID", "if (!input.sessionID) return;", true},
 		{"transform pushes onto output.system", "output.system.push", true},
+		{"registers chat.message to capture the prompt", `"chat.message"`, true},
+		{"reads the text parts of the user message", `part.type === "text"`, true},
 		{
-			"transform calls the per-turn nudge mode every invocation",
-			`runHook("user-prompt", input.sessionID)`,
+			"transform sends the captured prompt with the per-turn mode",
+			`runHook("user-prompt", input.sessionID, "", prompts.get(input.sessionID))`,
 			true,
 		},
+		{"payload carries prompt", "prompt:", true},
 		{
 			"post-edit reads the file path from input.args, not output.args",
 			"input.args?.filePath",

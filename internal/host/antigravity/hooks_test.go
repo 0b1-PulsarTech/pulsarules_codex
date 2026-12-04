@@ -85,6 +85,24 @@ func TestWireHooks_WritesTheDocumentedShape(t *testing.T) {
 	}
 }
 
+func TestWireHooks_RanksSkillsOnPreInvocation(t *testing.T) {
+	t.Parallel()
+
+	scope := Scope{Base: t.TempDir()}
+	if isClashed, err := WireHooks(scope); err != nil || isClashed {
+		t.Fatalf("WireHooks = %v, %v", isClashed, err)
+	}
+	raw, found := readHookFile(t, scope)[HookName]["PreInvocation"]
+	if !found {
+		t.Fatalf("PreInvocation missing from %v", readHookFile(t, scope)[HookName])
+	}
+	for _, want := range []string{"user-prompt", "PULSARULES_HOOK_DIALECT=antigravity"} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("PreInvocation = %s, want it to contain %q", raw, want)
+		}
+	}
+}
+
 func TestUnwireHooks_RestoresTheUserFile(t *testing.T) {
 	t.Parallel()
 

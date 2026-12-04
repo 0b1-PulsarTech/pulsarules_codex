@@ -1,3 +1,4 @@
 {{if .Codex}}Skills that match this request and are not loaded yet: {{range $idx, $id := .Skills}}{{if $idx}}, {{end}}${{$id}}{{end}}.
-Mention each as a $skill (for example ${{index .Skills 0}}) so Codex loads its SKILL.md, and follow it before you act.{{else}}Skills that match this request and are not loaded yet: {{range $idx, $id := .Skills}}{{if $idx}}, {{end}}{{$id}}{{end}}.
+Mention each as a $skill (for example ${{index .Skills 0}}) so Codex loads its SKILL.md, and follow it before you act.{{else if .Antigravity}}Skills that match this request and are not loaded yet: {{range $idx, $id := .Skills}}{{if $idx}}, {{end}}{{$id}}{{end}}.
+Read each one's SKILL.md under .agents/skills/<name>/ (or ~/.gemini/config/skills/<name>/) and follow it before you act.{{else}}Skills that match this request and are not loaded yet: {{range $idx, $id := .Skills}}{{if $idx}}, {{end}}{{$id}}{{end}}.
 Load each with the Skill tool (skill: "{{index .Skills 0}}" and so on) and follow it before you act.{{end}}
