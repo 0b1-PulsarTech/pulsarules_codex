@@ -2,6 +2,7 @@ package formatdrift
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -19,6 +20,8 @@ type job struct {
 	dir     string
 	rel     string
 	mod     []byte
+	// confName is the file mod is staged as; empty means go.mod.
+	confName string
 }
 
 func checked(work job, commands [][]string, timeout time.Duration) (found []finding.Finding) {
@@ -66,8 +69,9 @@ func stage(work job, copyPath string) error {
 		return fmt.Errorf("make copy dir: %w", err)
 	}
 	if work.mod != nil {
-		if err := os.WriteFile(filepath.Join(work.dir, "go.mod"), work.mod, 0o600); err != nil {
-			return fmt.Errorf("write go.mod: %w", err)
+		name := cmp.Or(work.confName, "go.mod")
+		if err := os.WriteFile(filepath.Join(work.dir, name), work.mod, 0o600); err != nil {
+			return fmt.Errorf("write %s: %w", name, err)
 		}
 	}
 	if err := os.WriteFile(copyPath, work.content, 0o600); err != nil {

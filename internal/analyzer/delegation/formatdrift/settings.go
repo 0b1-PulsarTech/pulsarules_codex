@@ -84,17 +84,22 @@ func formatterArgv(name string, maxLen int) ([]string, bool) {
 		return []string{"golines", "--dry-run", "-m", strconv.Itoa(maxLen)}, true
 	case "dart":
 		return []string{"dart", "format", "--output=none", "--show=changed", "--summary=none"}, true
+	case "ruff":
+		return []string{"ruff", "format", "--quiet"}, true
 	}
 	return nil, false
 }
 
 func formatterNames() []string {
-	return []string{"gofumpt", "gofmt", "goimports", "golines", "dart"}
+	return []string{"gofumpt", "gofmt", "goimports", "golines", "dart", "ruff"}
 }
 
 func formats(command []string, file string) bool {
-	if filepath.Base(command[0]) == "dart" {
+	switch filepath.Base(command[0]) {
+	case "dart":
 		return filepath.Ext(file) == ".dart"
+	case "ruff":
+		return filepath.Ext(file) == ".py"
 	}
 	return filepath.Ext(file) == ".go"
 }

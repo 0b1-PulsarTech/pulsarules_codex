@@ -549,7 +549,7 @@ Analyzers in the tooling group.
 | ID | Param | Default |
 | --- | --- | --- |
 | `go-mod-sibling-replace` | `ignore` | none |
-| `formatter-drift` | `formatters` | none (idle); a list from `gofumpt`, `gofmt`, `goimports`, `golines`, or `dart` (`.dart` files only); the strict preset sets `gofumpt`, `golines`. Every argv is built from constants, and the old `commands` key is rejected |
+| `formatter-drift` | `formatters` | none (idle); a list from `gofumpt`, `gofmt`, `goimports`, `golines`, `dart` (`.dart` files only), or `ruff` (`.py` files only, with the nearest ruff config); the strict preset sets `gofumpt`, `golines`. Every argv is built from constants, and the old `commands` key is rejected |
 | `formatter-drift` | `max_line_length` | the golines `max-len` (v2) or lll `line-length` (v2 `linters.settings`, v1 `linters-settings`) in `.golangci.yml`, else 100 |
 | `formatter-drift` | `concurrency` | 4 |
 | `formatter-drift` | `timeout_seconds` | 30 |

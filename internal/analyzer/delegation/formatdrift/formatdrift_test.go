@@ -32,15 +32,19 @@ func stub(t *testing.T, body string) string {
 
 var realDart string
 
+var realRuff string
+
 func TestMain(m *testing.M) {
 	vcstest.Scrub()
 	realDart, _ = exec.LookPath("dart")
+	realRuff, _ = exec.LookPath("ruff")
 	dir, err := os.MkdirTemp("", "formatdrift-stubs-*")
 	if err != nil {
 		panic(err)
 	}
 	scripts := map[string]string{
 		"gofumpt": `grep -q BAD "$last" && echo "$last"; exit 0`,
+		"ruff":    `grep -q BAD "$last" && echo "$last"; exit 0`,
 		"dart":    `grep -q BAD "$last" && echo "Changed $last"; exit 0`,
 		"gofmt":   `[ -f go.mod ] && grep -q '^module acme' go.mod || echo "$last"; exit 0`,
 	}
@@ -87,7 +91,7 @@ type analyzeCase struct {
 
 func analyzeCases(t *testing.T) []analyzeCase {
 	t.Helper()
-	return slices.Concat(idleCases(t), moduleCases(), dartCases())
+	return slices.Concat(idleCases(t), moduleCases(), dartCases(), ruffCases())
 }
 
 func idleCases(t *testing.T) []analyzeCase {

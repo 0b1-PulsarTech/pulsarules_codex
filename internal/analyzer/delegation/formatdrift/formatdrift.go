@@ -12,6 +12,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 var _ pass.Analyzer = (*Analyzer)(nil)
@@ -129,16 +130,12 @@ func changedFiles(ctx *pass.Context) []job {
 	}
 	var jobs []job
 	for _, changed := range ctx.ChangedFiles {
-		isFormatted := changed.Extension == ".go" || changed.Extension == ".dart"
-		if !isFormatted || changed.Generated || ctx.Skips.SkipsPath(changed.Path) {
+		if !slices.Contains(formattedExtensions(), changed.Extension) || changed.Generated ||
+			ctx.Skips.SkipsPath(changed.Path) {
 			continue
 		}
 		if content, ok := ctx.Sources.Read(changed.Path); ok {
-			work := job{path: changed.Path, rel: changed.Path, content: content}
-			if changed.Extension == ".go" {
-				work.rel, work.mod = findModule(ctx.Sources, changed.Path)
-			}
-			jobs = append(jobs, work)
+			jobs = append(jobs, newJob(ctx.Sources, changed.Path, changed.Extension, content))
 		}
 	}
 	slices.SortFunc(
@@ -146,6 +143,21 @@ func changedFiles(ctx *pass.Context) []job {
 		func(left, right job) int { return strings.Compare(left.path, right.path) },
 	)
 	return jobs
+}
+
+func formattedExtensions() []string {
+	return []string{".go", ".dart", ".py"}
+}
+
+func newJob(files source.Provider, file, extension string, content []byte) job {
+	work := job{path: file, rel: file, content: content}
+	switch extension {
+	case ".go":
+		work.rel, work.mod = findModule(files, file)
+	case ".py":
+		work.rel, work.confName, work.mod = findRuffConfig(files, file)
+	}
+	return work
 }
 
 func Describe() pass.Descriptor {
