@@ -849,6 +849,21 @@ skills:
       - svelte
     compose_rules:
       - ts-concurrency
+  - id: py-concurrency
+    name: Python concurrency
+    description: Task and thread ownership with cancellation discipline for Python asyncio and threads - no fire-and-forget create_task, TaskGroup fan-out, CancelledError never swallowed, bounded queues and limits, and every lock held for the smallest scope. The Python analogue of concurrency.
+    triggers:
+      - creating an asyncio task, starting a thread or fanning out work
+      - using asyncio.Queue, asyncio.Lock, threading.Lock or a thread pool
+      - designing a long-running worker or poller loop
+      - propagating or honoring cancellation and timeouts
+      - defining or reading a ContextVar
+    always_load: false
+    order: 50
+    languages:
+      - python
+    compose_rules:
+      - py-concurrency
   - id: ts-placement
     name: TypeScript placement
     description: A TypeScript workspace's packages/<name>/src/** for internals, src/index.ts as the sole public entry named in the package.json exports map, an executable's bin/ kept separate from src/, server-only SvelteKit code under src/lib/server/, and one capability name reused across every package and transport. The TypeScript concrete instantiation of code-placement.
