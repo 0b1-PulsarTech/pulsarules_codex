@@ -255,3 +255,34 @@ func TestWrite_ExcludeModeWritesNoGitignore(t *testing.T) {
 	assertPresent(t, filepath.Join(dir, "SKILL.md"))
 	assertMissing(t, filepath.Join(dir, ".gitignore"))
 }
+
+func TestBackupIfPresent_Errors(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	blocker := filepath.Join(dir, "file")
+	if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
+		t.Fatalf("seed blocker: %v", err)
+	}
+	testCases := []struct {
+		name    string
+		path    string
+		wantErr bool
+	}{
+		{name: "absent file is nothing to back up", path: filepath.Join(dir, "missing.md")},
+		{name: "parent is a file", path: filepath.Join(blocker, "child.md"), wantErr: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			msg, err := backupIfPresent(testCase.path)
+			if (err != nil) != testCase.wantErr {
+				t.Fatalf("err = %v, wantErr %v", err, testCase.wantErr)
+			}
+			if msg != "" {
+				t.Errorf("msg = %q, want empty", msg)
+			}
+		})
+	}
+}

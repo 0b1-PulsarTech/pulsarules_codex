@@ -64,11 +64,8 @@ func removeOwnedSchema(doc *jsondoc.Document) {
 		return
 	}
 	// Only the exact bytes WireConfig writes are ours to remove.
-	want, err := json.Marshal(schemaURL)
-	if err != nil {
-		return
-	}
-	if bytes.Equal(bytes.TrimSpace(raw), want) {
+	const want = `"` + schemaURL + `"`
+	if bytes.Equal(bytes.TrimSpace(raw), []byte(want)) {
 		doc.Delete("$schema")
 	}
 }
