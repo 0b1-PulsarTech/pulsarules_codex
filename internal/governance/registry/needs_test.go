@@ -88,7 +88,13 @@ func wantNeedsFromGit() []syntaxreport.Need {
 		{ID: "import-groups", Caps: syntax.CapImports},
 		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
-		{ID: "named-returns", Caps: syntax.CapResults, Languages: dart},
+		{
+			ID: "named-returns", Caps: syntax.CapResults,
+			Languages: []language.ID{
+				language.Dart, language.Python, language.TypeScript, language.JavaScript,
+				language.Svelte,
+			},
+		},
 		{
 			ID:   "naming",
 			Caps: syntax.CapNames | syntax.CapNameRoles | syntax.CapTypeDerived,
