@@ -26,7 +26,7 @@ func TestScopeIsTarget(t *testing.T) {
 			if err != nil {
 				t.Fatalf("parse: %v", err)
 			}
-			if got := (scope{name: "opts"}).isTarget(expr); got != testCase.want {
+			if got := (legacyScope{name: "opts"}).isTarget(expr); got != testCase.want {
 				t.Fatalf("got %v, want %v", got, testCase.want)
 			}
 		})

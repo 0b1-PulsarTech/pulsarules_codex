@@ -55,6 +55,10 @@ func TestSyntaxNeeds(t *testing.T) {
 			Languages: []language.ID{language.Go},
 		},
 		{ID: "top-of-file", Caps: syntax.CapComments},
+		{
+			ID: "variadic-index", Caps: syntax.CapRest | syntax.CapClosures,
+			Languages: []language.ID{language.Go},
+		},
 	}
 	got := syntaxNeeds(specs())
 	if !slices.EqualFunc(got, want, sameNeed) {

@@ -3,6 +3,7 @@ package variadicindex
 import (
 	"fmt"
 	"go/ast"
+	"go/parser"
 	"go/token"
 	"io/fs"
 	"os"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
 
 func legacyCheck(
@@ -100,4 +102,36 @@ func oracleCorpus(t *testing.T) map[string][]byte {
 		t.Fatalf("read %d files, err %v", len(files), err)
 	}
 	return files
+}
+
+func TestOracle_LegacyMatchesIR(t *testing.T) {
+	t.Parallel()
+
+	total := 0
+	for path, src := range oracleCorpus(t) {
+		fset := token.NewFileSet()
+		parsed, err := parser.ParseFile(fset, path, src, parser.ParseComments)
+		if err != nil {
+			continue
+		}
+		fc := pass.FileChange{Path: path, Extension: ".go"}
+		reporter := NewAnalyzer().reporter
+		want := tuplesOf(legacyCheck(fset, fc, parsed, reporter))
+		cache := astcache.New()
+		if _, parseErr := cache.Parse(path, src); parseErr != nil {
+			t.Fatal(parseErr)
+		}
+		summary, ok := summaries(cache, path, src).Get(path)
+		if !ok {
+			t.Fatalf("no summary for %s", path)
+		}
+		got := tuplesOf(checkFile(fc, summary, reporter))
+		if !slices.Equal(got, want) {
+			t.Errorf("%s:\n ir     = %v\n legacy = %v", path, got, want)
+		}
+		total += len(want)
+	}
+	if total == 0 {
+		t.Fatal("the corpus produced no findings")
+	}
 }
