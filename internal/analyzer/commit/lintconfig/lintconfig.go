@@ -5,6 +5,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/lintconfig/langconfig"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
@@ -93,7 +94,7 @@ func comparator(base string) compareFunc {
 	case ".pulsarules.yaml":
 		return pulsarulesWeakened
 	}
-	return nil
+	return langconfig.Comparator(strings.ToLower(base))
 }
 
 func Describe() pass.Descriptor {

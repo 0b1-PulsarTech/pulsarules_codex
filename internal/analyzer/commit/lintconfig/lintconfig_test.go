@@ -2,6 +2,7 @@ package lintconfig
 
 import (
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
@@ -47,6 +48,33 @@ func changed(paths ...string) []vcs.NumstatEntry {
 		entries = append(entries, vcs.NumstatEntry{Path: path, Added: 1})
 	}
 	return entries
+}
+
+func languageAnalyzeCases() []analyzeCase {
+	return []analyzeCase{
+		{
+			name: "tsconfig strictness turned off",
+			repo: fakeRepo{
+				numstat: changed("web/tsconfig.json"),
+				head: map[string]string{
+					"web/tsconfig.json": "{\"compilerOptions\": {\"strict\": true}}",
+				},
+				staged: map[string]string{
+					"web/tsconfig.json": "{\"compilerOptions\": {\"strict\": false}}",
+				},
+			},
+			wantFile: []string{"web/tsconfig.json"},
+		},
+		{
+			name: "ruff ignore added in pyproject",
+			repo: fakeRepo{
+				numstat: changed("pyproject.toml"),
+				head:    map[string]string{},
+				staged:  map[string]string{"pyproject.toml": "[tool.ruff]\nignore = [\"E501\"]\n"},
+			},
+			wantFile: []string{"pyproject.toml"},
+		},
+	}
 }
 
 func analyzeCases() []analyzeCase {
@@ -118,7 +146,7 @@ func analyzeCases() []analyzeCase {
 func TestAnalyzer_Analyze(t *testing.T) {
 	t.Parallel()
 
-	testCases := analyzeCases()
+	testCases := slices.Concat(analyzeCases(), languageAnalyzeCases())
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
