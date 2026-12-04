@@ -14,7 +14,9 @@ import (
 type scriptsProvider struct{ numbers []syntax.Number }
 
 func (scriptsProvider) Languages() []language.ID {
-	return []language.ID{language.Dart, language.TypeScript, language.JavaScript, language.Svelte}
+	return []language.ID{
+		language.Dart, language.TypeScript, language.JavaScript, language.Svelte, language.Python,
+	}
 }
 
 func (provider scriptsProvider) Summarize(
@@ -24,6 +26,7 @@ func (provider scriptsProvider) Summarize(
 	for _, src := range corpus.Sources {
 		files[src.Path] = &syntax.File{
 			Path:     src.Path,
+			Caps:     syntax.CapNumbers,
 			Language: language.ForExtension(filepath.Ext(src.Path)).ID,
 			Numbers:  provider.numbers,
 		}
@@ -97,6 +100,9 @@ func TestMagicNumberAnalyzer_Scripts(t *testing.T) {
 			[]int{1, 3},
 		},
 		{"dart needs no opt-in", "lib/a.dart", false, nil, []int{1, 4}},
+		{"python needs no opt-in", "src/a.py", false, nil, []int{1, 4}},
+		{"python test file is skipped", "src/a.py", true, nil, nil},
+		{"opt-in list does not turn python off", "src/a.py", false, optIn, []int{1, 4}},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

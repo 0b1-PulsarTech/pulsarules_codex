@@ -232,6 +232,16 @@ func TestFlagsMatchLegacyGoWalk(t *testing.T) {
 	}
 }
 
+func bodyDecls(file *ast.File) []*ast.FuncDecl {
+	var decls []*ast.FuncDecl
+	for _, decl := range file.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil {
+			decls = append(decls, fn)
+		}
+	}
+	return decls
+}
+
 func isBoolType(expr ast.Expr) bool {
 	id, ok := expr.(*ast.Ident)
 	return ok && id.Name == "bool"

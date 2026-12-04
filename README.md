@@ -363,7 +363,7 @@ info: without `dart` on PATH, only the Dart syntax checks are skipped.
   in a child process with per-file limits (256 MiB, 10 seconds, 1 MiB of source).
 - The Dart helper is built once, which needs a populated pub cache or network, and is cached
   under the user cache directory. A failed build is not retried for 10 minutes.
-- Dart is checked by `control-flow` (`forbid_else` included), `magic-number` (Go and Dart; TypeScript, JavaScript and Svelte with `extra_languages`),
+- Dart is checked by `control-flow` (`forbid_else` included), `magic-number` (Go, Dart and Python; TypeScript, JavaScript and Svelte with `extra_languages`),
   `forbidden-token` and `single-letter-name`, among others. `commit-move-purity` follows Dart
   import rewrites, so moving a file and fixing its imports in one commit is not an edit.
 - Test files are recognised per language (`_test.go`, `_test.dart` or `test/`, `.test.` or

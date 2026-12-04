@@ -2,7 +2,6 @@ package complexity
 
 import (
 	"fmt"
-	"go/ast"
 	"math"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -77,14 +76,4 @@ func (th thresholds) checkFunction(fc pass.FileChange, fn syntax.Function) []fin
 		))
 	}
 	return findings
-}
-
-func bodyDecls(file *ast.File) []*ast.FuncDecl {
-	var decls []*ast.FuncDecl
-	for _, decl := range file.Decls {
-		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil {
-			decls = append(decls, fn)
-		}
-	}
-	return decls
 }

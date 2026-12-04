@@ -27,6 +27,7 @@ func TestSyntaxNeeds(t *testing.T) {
 		},
 		{ID: "forbidden-token", Caps: syntax.CapNames},
 		{ID: "import-groups", Caps: syntax.CapImports},
+		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
 	}
