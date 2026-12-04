@@ -1,7 +1,9 @@
 package docs
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -24,7 +26,10 @@ func writeFile(filePath, content string) error {
 
 func backupIfPresent(filePath string) (backedUp string, err error) {
 	if _, statErr := os.Lstat(filePath); statErr != nil {
-		return "", nil //nolint:nilerr // absent is the expected "nothing to back up" case.
+		if errors.Is(statErr, fs.ErrNotExist) {
+			return "", nil
+		}
+		return "", fmt.Errorf("stat %q: %w", filePath, statErr)
 	}
 	backupPath, backupErr := ownedfile.Backup(filePath)
 	if backupErr != nil {
