@@ -14,6 +14,7 @@ func TestSyntaxNeeds(t *testing.T) {
 
 	dart := []language.ID{language.Dart}
 	want := []syntaxreport.Need{
+		{ID: "big-comment", Caps: syntax.CapComments},
 		{
 			ID:   "complexity",
 			Caps: syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags,
@@ -26,10 +27,13 @@ func TestSyntaxNeeds(t *testing.T) {
 			Languages: []language.ID{language.Dart, language.TypeScript, language.Svelte},
 		},
 		{ID: "forbidden-token", Caps: syntax.CapNames},
+		{ID: "history-narration", Caps: syntax.CapComments},
 		{ID: "import-groups", Caps: syntax.CapImports},
 		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
+		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
+		{ID: "top-of-file", Caps: syntax.CapComments},
 	}
 	got := syntaxNeeds(specs())
 	if !slices.EqualFunc(got, want, sameNeed) {

@@ -17,6 +17,8 @@ func NewCommentScanner(syntax CommentSyntax) *CommentScanner {
 
 func (scan *CommentScanner) InBlock() bool { return scan.open != nil }
 
+func (scan *CommentScanner) InHeredoc() bool { return len(scan.heredocs) > 0 }
+
 func (scan *CommentScanner) Body(line string) (body string, inBlock bool) {
 	inBlock = scan.InBlock()
 	inString := len(scan.heredocs) > 0

@@ -1,14 +1,8 @@
 package blocksize
 
 import (
-	"os"
-	"path/filepath"
 	"slices"
 	"testing"
-
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 type directiveCase struct {
@@ -347,23 +341,7 @@ func TestScanFile_DirectiveLines(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			dir := t.TempDir()
-			if err := os.WriteFile(
-				filepath.Join(dir, testCase.file),
-				[]byte(testCase.src),
-				0o644,
-			); err != nil {
-				t.Fatalf("write fixture: %v", err)
-			}
-			findings := NewAnalyzer().Analyze(&pass.Context{
-				ProjectDir: dir,
-				Sources: source.NewProvider(
-					dir, source.NewSkipSet(source.DefaultSkipDirs()),
-				),
-				ChangedFiles: []pass.FileChange{
-					{Path: testCase.file, Extension: language.Extension(testCase.file)},
-				},
-			})
+			findings := analyzeFile(t, testCase.file, testCase.src, nil)
 			if len(findings) != testCase.want {
 				t.Fatalf("got %d findings, want %d: %+v", len(findings), testCase.want, findings)
 			}

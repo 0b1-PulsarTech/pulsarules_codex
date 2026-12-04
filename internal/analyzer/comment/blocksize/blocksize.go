@@ -3,6 +3,7 @@ package blocksize
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -28,14 +29,14 @@ func NewAnalyzer() *Analyzer {
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	ml := analyzer.resolveMaxLines(ctx)
 	extFilter := pass.ExtensionFilter(ctx, ID, language.SourceExtensions())
-	eligible := func(fc pass.FileChange) bool {
-		return extFilter(fc) && language.ForExtension(fc.Extension).ID != ""
-	}
-	return ctx.EachSource(
-		eligible,
-		func(fc pass.FileChange, src []byte) []finding.Finding {
-			syntax := language.ForExtension(fc.Extension).Comments
-			return scanFile(src, fc, syntax, limit{maxLines: ml, reporter: analyzer.reporter})
+	bound := limit{maxLines: ml, reporter: analyzer.reporter}
+	return ctx.EachUnit(
+		syntax.CapComments,
+		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+			if !extFilter(fc) || language.ForExtension(fc.Extension).ID == "" {
+				return nil
+			}
+			return scanFile(fc, file.Comments, bound)
 		},
 	)
 }
@@ -48,6 +49,7 @@ func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:     ID,
 		Rule:   "comments",
+		Needs:  syntax.CapComments,
 		Params: []string{paramMaxLines, pass.ParamExtensions},
 	}
 }

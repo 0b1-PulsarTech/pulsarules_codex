@@ -136,9 +136,6 @@ func factCases() []factCase {
 		factKind("exports", func(file *File) *[]Import { return &file.Exports },
 			func(at int) Import { return Import{Line: at} },
 			func(item Import) int { return item.Line }),
-		factKind("comments", func(file *File) *[]Comment { return &file.Comments },
-			func(at int) Comment { return Comment{Line: at, EndLine: at} },
-			func(item Comment) int { return item.Line }),
 		factKind("functions nested in a withheld one",
 			func(file *File) *[]Function { return &file.Functions },
 			func(at int) Function { return Function{Line: at, BodyEnd: at} },
@@ -178,4 +175,20 @@ func collect[Item any](items []Item, line func(item Item) int) []int {
 		lines = append(lines, line(item))
 	}
 	return lines
+}
+
+func TestFile_Trimmed_KeepsCommentsInBrokenSpans(t *testing.T) {
+	t.Parallel()
+
+	file := &File{
+		Functions: []Function{{Name: "broken", Line: 10, BodyStart: 10, BodyEnd: 20}},
+		Partial:   []Span{{Line: 12, EndLine: 13}},
+		Comments: []Comment{
+			{Line: 12, EndLine: 15}, {Line: 18, EndLine: 18}, {Line: 50, EndLine: 50},
+		},
+	}
+	got, _ := file.Trimmed()
+	if !slices.Equal(got.Comments, file.Comments) {
+		t.Fatalf("Trimmed() comments = %+v, want all of %+v", got.Comments, file.Comments)
+	}
 }

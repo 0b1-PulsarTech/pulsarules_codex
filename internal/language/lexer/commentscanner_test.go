@@ -343,3 +343,25 @@ func TestPulsarulesMarker(t *testing.T) {
 		})
 	}
 }
+
+func TestCommentScanner_InHeredoc(t *testing.T) {
+	t.Parallel()
+
+	scanner := NewCommentScanner(CommentSyntax{Line: []string{"#"}, Heredocs: []string{"<<"}})
+	testCases := []struct {
+		line string
+		want bool
+	}{
+		{"x = <<EOT", false},
+		{"# data", true},
+		{"EOT", true},
+		{"# comment", false},
+	}
+	for _, testCase := range testCases {
+		got := scanner.InHeredoc()
+		scanner.IsCommentLine(testCase.line)
+		if got != testCase.want {
+			t.Errorf("InHeredoc() before %q = %v, want %v", testCase.line, got, testCase.want)
+		}
+	}
+}

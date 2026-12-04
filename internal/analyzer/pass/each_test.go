@@ -241,6 +241,7 @@ func TestContext_EachSyntaxFile(t *testing.T) {
 type unitProvider struct {
 	caps    map[string]syntax.Caps
 	partial map[string][]syntax.Span
+	broken  map[string]string
 }
 
 func (unitProvider) Languages() []language.ID { return []language.ID{language.Go} }
@@ -251,9 +252,10 @@ func (provider unitProvider) Summarize(
 	files := map[string]*syntax.File{}
 	for _, src := range corpus.Sources {
 		files[src.Path] = &syntax.File{
-			Path:    src.Path,
-			Caps:    provider.caps[src.Path],
-			Partial: provider.partial[src.Path],
+			Path:       src.Path,
+			Caps:       provider.caps[src.Path],
+			Partial:    provider.partial[src.Path],
+			ParseError: provider.broken[src.Path],
 			Functions: []syntax.Function{
 				{Name: "ok", Line: 1, BodyEnd: 4},
 				{Name: "hit", Line: 10, BodyEnd: 14},
@@ -308,7 +310,9 @@ func TestContext_EachUnit(t *testing.T) {
 			ctx := &Context{ChangedFiles: changedGo("a.go", "b.go")}
 			read := func(string) ([]byte, bool) { return nil, true }
 			ctx.Syntax = syntax.NewCache(
-				[]syntax.Provider{unitProvider{caps: testCase.caps, partial: testCase.partial}},
+				[]syntax.Provider{unitProvider{
+					caps: testCase.caps, partial: testCase.partial,
+				}},
 				syntax.Corpus{
 					Sources: []syntax.Source{{Path: "a.go"}, {Path: "b.go"}}, Read: read,
 				},

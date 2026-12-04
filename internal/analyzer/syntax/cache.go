@@ -9,7 +9,10 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-const notSummarised = "not summarised"
+const (
+	notSummarised = "not summarised"
+	FrontLexer    = "lexer"
+)
 
 type Unavailable struct {
 	Language language.ID
@@ -40,12 +43,10 @@ func NewCache(providers []Provider, corpus Corpus) *Cache {
 
 func (cache *Cache) run(ctx context.Context, providers []Provider, corpus Corpus) {
 	grouped := make([][]Source, len(providers))
+	var lexed []Source
 	for _, source := range corpus.Sources {
 		id := language.ForExtension(language.Extension(source.Path)).ID
-		idx := slices.IndexFunc(providers, func(provider Provider) bool {
-			return slices.Contains(provider.Languages(), id)
-		})
-		if idx < 0 {
+		if id == "" {
 			continue
 		}
 		content, ok := corpus.Read(source.Path)
@@ -53,13 +54,39 @@ func (cache *Cache) run(ctx context.Context, providers []Provider, corpus Corpus
 			continue
 		}
 		source.Content = content
-		grouped[idx] = append(grouped[idx], source)
+		lexed = append(lexed, source)
+		idx := slices.IndexFunc(providers, func(provider Provider) bool {
+			return slices.Contains(provider.Languages(), id)
+		})
+		if idx >= 0 {
+			grouped[idx] = append(grouped[idx], source)
+		}
 	}
 	for idx, provider := range providers {
 		if len(grouped[idx]) > 0 {
 			narrowed := corpus
 			narrowed.Sources = grouped[idx]
 			cache.summarize(ctx, provider, narrowed)
+		}
+	}
+	cache.addComments(lexed)
+}
+
+func (cache *Cache) addComments(sources []Source) {
+	for _, source := range sources {
+		ext := language.Extension(source.Path)
+		file := cache.files[source.Path]
+		if file == nil {
+			file = &File{
+				Path:     source.Path,
+				Language: language.ForExtension(ext).ID,
+				Front:    FrontLexer,
+			}
+			cache.files[source.Path] = file
+		}
+		if !file.Caps.Has(CapComments) {
+			file.Comments = ScanComments(ext, source.Content)
+			file.Caps |= CapComments
 		}
 	}
 }

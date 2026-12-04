@@ -34,7 +34,6 @@ type factFilter func(file *File, broken []Span)
 func factFilters() []factFilter {
 	return []factFilter{
 		spanFilter(func(file *File) *[]Function { return &file.Functions }, Function.Span),
-		spanFilter(func(file *File) *[]Comment { return &file.Comments }, commentSpan),
 		lineFilter(
 			func(file *File) *[]Block { return &file.Blocks },
 			func(item Block) int { return item.Line },
@@ -81,8 +80,6 @@ func factFilters() []factFilter {
 		),
 	}
 }
-
-func commentSpan(item Comment) Span { return Span{Line: item.Line, EndLine: item.EndLine} }
 
 func lineFilter[Item any](field func(file *File) *[]Item, line func(item Item) int) factFilter {
 	return spanFilter(

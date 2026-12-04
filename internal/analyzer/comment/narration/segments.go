@@ -1,31 +1,16 @@
 package narration
 
 import (
-	"go/ast"
-	"go/token"
-	"strings"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
-func fileSegments(file *ast.File, fset *token.FileSet) []segment {
+func segmentsOf(comments []syntax.Comment, spec lexer.CommentSyntax) []segment {
 	var segments []segment
-	for _, group := range file.Comments {
-		for _, comment := range group.List {
-			segments = append(
-				segments,
-				commentSegments(comment, fset.Position(comment.Slash).Line)...)
+	for _, comment := range comments {
+		for _, part := range commentParts(comment.Text, spec) {
+			segments = append(segments, segment{line: comment.Line + part.row, text: part.text})
 		}
-	}
-	return segments
-}
-
-func commentSegments(comment *ast.Comment, firstLine int) []segment {
-	if body, ok := strings.CutPrefix(comment.Text, "//"); ok {
-		return []segment{{line: firstLine, text: body}}
-	}
-	body := strings.TrimSuffix(strings.TrimPrefix(comment.Text, "/*"), "*/")
-	var segments []segment
-	for offset, text := range strings.Split(body, "\n") {
-		segments = append(segments, segment{line: firstLine + offset, text: text})
 	}
 	return segments
 }

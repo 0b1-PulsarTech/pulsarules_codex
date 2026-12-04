@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
@@ -17,6 +18,46 @@ type analyzeCase struct {
 	file    string
 	content string
 	wantLen int
+}
+
+func contextFor(dir string, config *pass.AnalysisConfig, paths ...string) *pass.Context {
+	provider := source.NewProvider(dir, source.NewSkipSet(source.DefaultSkipDirs()))
+	sources := make([]syntax.Source, 0, len(paths))
+	changed := make([]pass.FileChange, 0, len(paths))
+	for _, path := range paths {
+		sources = append(sources, syntax.Source{Path: path})
+		changed = append(changed, pass.FileChange{Path: path, Extension: filepath.Ext(path)})
+	}
+	return &pass.Context{
+		ProjectDir: dir,
+		Config:     config,
+		Sources:    provider,
+		Syntax: syntax.NewCache(
+			nil, syntax.Corpus{Root: dir, Sources: sources, Read: provider.Read},
+		),
+		ChangedFiles: changed,
+	}
+}
+
+func analyzeFile(
+	t *testing.T, path, content string, config *pass.AnalysisConfig,
+) []string {
+	t.Helper()
+
+	dir := t.TempDir()
+	full := filepath.Join(dir, path)
+	if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+	found := NewAnalyzer().Analyze(contextFor(dir, config, path))
+	messages := make([]string, 0, len(found))
+	for _, each := range found {
+		messages = append(messages, each.Message)
+	}
+	return messages
 }
 
 func analyzeCases() []analyzeCase {
@@ -74,6 +115,11 @@ func analyzeCases() []analyzeCase {
 			"--[[ simplification: skip the rare case ]]\nlocal a = 1\n",
 			0,
 		},
+	}
+}
+
+func blockAnalyzeCases() []analyzeCase {
+	return []analyzeCase{
 		{
 			"block comment marker is not a line marker", "block_marker.go",
 			"package foo\n\n/* simplification: skip the rare case. */\nfunc f() {}\n",
@@ -93,31 +139,38 @@ func analyzeCases() []analyzeCase {
 				"}\n",
 			1,
 		},
+		{
+			"marker inside a raw string is data", "raw_string.go",
+			"package foo\n\nvar src = `\n// simplification: skip the rare case\n`\n",
+			0,
+		},
+		{
+			"python hash marker with no label fires", "no_label.py",
+			"# simplification: skip the rare case\nx = 1\n",
+			1,
+		},
+		{
+			"unknown language is skipped", "notes.json",
+			`{"simplification": "not code"}`,
+			0,
+		},
+		{
+			"testdata fixture is skipped",
+			"testdata/no_label.go",
+			"package fixture\n\n// simplification: skip the rare case because it is rare.\nfunc f() {}\n",
+			0,
+		},
 	}
 }
 
 func TestAnalyze(t *testing.T) {
 	t.Parallel()
 
-	dir := t.TempDir()
-	srcs := source.NewProvider(dir, source.NewSkipSet(source.DefaultSkipDirs()))
-
-	for _, testCase := range analyzeCases() {
-		if err := os.WriteFile(
-			filepath.Join(dir, testCase.file), []byte(testCase.content), 0o644,
-		); err != nil {
-			t.Fatalf("write fixture: %v", err)
-		}
+	for _, testCase := range slices.Concat(analyzeCases(), blockAnalyzeCases()) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := NewAnalyzer().Analyze(&pass.Context{
-				ProjectDir: dir,
-				Sources:    srcs,
-				ChangedFiles: []pass.FileChange{
-					{Path: testCase.file, Extension: filepath.Ext(testCase.file)},
-				},
-			})
+			got := analyzeFile(t, testCase.file, testCase.content, nil)
 			if len(got) != testCase.wantLen {
 				t.Fatalf("got %d findings, want %d: %+v", len(got), testCase.wantLen, got)
 			}
@@ -125,77 +178,23 @@ func TestAnalyze(t *testing.T) {
 	}
 }
 
-func TestAnalyze_NoSources(t *testing.T) {
+func TestAnalyze_NoSyntaxCache(t *testing.T) {
 	t.Parallel()
 
-	analyzer := NewAnalyzer()
-	got := analyzer.Analyze(
+	got := NewAnalyzer().Analyze(
 		&pass.Context{ChangedFiles: []pass.FileChange{{Path: "x.go", Extension: ".go"}}},
 	)
 	if got != nil {
-		t.Fatalf("expected nil findings with no source provider, got %+v", got)
-	}
-}
-
-func TestAnalyze_UnknownLanguageSkipped(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	path := filepath.Join(dir, "notes.json")
-	if err := os.WriteFile(path, []byte(`{"simplification": "not code"}`), 0o644); err != nil {
-		t.Fatalf("write fixture: %v", err)
-	}
-
-	analyzer := NewAnalyzer()
-	got := analyzer.Analyze(&pass.Context{
-		ProjectDir:   dir,
-		Sources:      source.NewProvider(dir, source.NewSkipSet(source.DefaultSkipDirs())),
-		ChangedFiles: []pass.FileChange{{Path: "notes.json", Extension: ".json"}},
-	})
-	if got != nil {
-		t.Fatalf("expected nil findings for an unregistered extension, got %+v", got)
+		t.Fatalf("expected nil findings with no syntax cache, got %+v", got)
 	}
 }
 
 func TestAnalyze_NonexistentFileSkipped(t *testing.T) {
 	t.Parallel()
 
-	dir := t.TempDir()
-	analyzer := NewAnalyzer()
-	got := analyzer.Analyze(&pass.Context{
-		ProjectDir:   dir,
-		Sources:      source.NewProvider(dir, source.NewSkipSet(source.DefaultSkipDirs())),
-		ChangedFiles: []pass.FileChange{{Path: "gone.go", Extension: ".go"}},
-	})
+	got := NewAnalyzer().Analyze(contextFor(t.TempDir(), nil, "gone.go"))
 	if got != nil {
 		t.Fatalf("expected nil findings for a nonexistent file, got %+v", got)
-	}
-}
-
-func TestAnalyze_SkipsTestdata(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	fixtureDir := filepath.Join(dir, "testdata")
-	if err := os.MkdirAll(fixtureDir, 0o750); err != nil {
-		t.Fatalf("mkdir testdata: %v", err)
-	}
-	path := filepath.Join(fixtureDir, "no_label.go")
-	content := "package fixture\n\n" +
-		"// simplification: skip the rare case because it never happens in practice.\n" +
-		"func f() {}\n"
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-		t.Fatalf("write fixture: %v", err)
-	}
-
-	analyzer := NewAnalyzer()
-	got := analyzer.Analyze(&pass.Context{
-		ProjectDir:   dir,
-		Sources:      source.NewProvider(dir, source.NewSkipSet(source.DefaultSkipDirs())),
-		ChangedFiles: []pass.FileChange{{Path: "testdata/no_label.go", Extension: ".go"}},
-	})
-	if got != nil {
-		t.Fatalf("got %+v findings for a testdata fixture, want nil", got)
 	}
 }
 
@@ -224,10 +223,8 @@ func TestBlockNamesUpgradePath_Wrapped(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			if got := blockNamesUpgradePath(
-				lang.Comments,
-				testCase.lines,
-			); got != testCase.want {
+
+			if got := blockNamesUpgradePath(lang.Comments, testCase.lines); got != testCase.want {
 				t.Errorf(
 					"blockNamesUpgradePath(%q) = %v, want %v",
 					testCase.lines,
@@ -256,6 +253,7 @@ func TestMarkerSyntax(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
+
 			got := markerSyntax(language.ForExtension(testCase.ext).Comments)
 			if !slices.Equal(got.Line, testCase.want) || len(got.Blocks) != 0 {
 				t.Fatalf("markerSyntax(%s) = %+v, want line %q", testCase.ext, got, testCase.want)
@@ -267,23 +265,14 @@ func TestMarkerSyntax(t *testing.T) {
 func TestSimplificationPath_ConfiguredUnknownExtensionSkipped(t *testing.T) {
 	t.Parallel()
 
-	dir := t.TempDir()
 	content := "// simplification: x\n// used to be a loop\n" + strings.Repeat("// line\n", 40)
-	if err := os.WriteFile(filepath.Join(dir, "a.xml"), []byte(content), 0o644); err != nil {
-		t.Fatalf("write fixture: %v", err)
-	}
 	config := &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
 		"simplification-path": {
 			Enabled: true,
 			Params:  map[string]any{"extensions": []string{".xml"}},
 		},
 	}}
-	got := NewAnalyzer().Analyze(&pass.Context{
-		ProjectDir:   dir,
-		Config:       config,
-		Sources:      source.NewProvider(dir, source.NewSkipSet(source.DefaultSkipDirs())),
-		ChangedFiles: []pass.FileChange{{Path: "a.xml", Extension: ".xml"}},
-	})
+	got := analyzeFile(t, "a.xml", content, config)
 	if len(got) != 0 {
 		t.Fatalf("got %d findings for an unknown language, want 0: %+v", len(got), got)
 	}
