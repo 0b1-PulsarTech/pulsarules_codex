@@ -19,23 +19,17 @@ mixin LocalDepth on RecursiveAstVisitor<void> {
   }
 }
 
-const _unjudged = {
-  'import alias',
-  'type parameter',
-  'label',
-  'field',
-};
-
 Map<String, Object> roleFacts(
   String kind,
   String name,
   List<String?> derived, {
   bool owned = true,
 }) {
+  const unjudged = {'import alias', 'type parameter', 'label', 'field'};
   final lower = name.toLowerCase();
   return {
     'sibling': true,
-    'judged': owned && !_unjudged.contains(kind),
+    'judged': owned && !unjudged.contains(kind),
     'typeDerived': derived.any((from) => from?.toLowerCase() == lower),
   };
 }

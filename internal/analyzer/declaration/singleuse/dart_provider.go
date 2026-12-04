@@ -16,13 +16,9 @@ func (dartProvider) Declarations(ctx *pass.Context) []declaration {
 	var out []declaration
 	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		for _, decl := range file.Declarations {
-			// A named const or final is the Dart idiom magic-number asks for.
-			if decl.Kind != "var" {
-				continue
-			}
 			out = append(out, declaration{
 				Name:     decl.Name,
-				Kind:     declKind(decl.Kind),
+				Kind:     dartDeclKind(decl.Kind),
 				Exported: !decl.Private,
 				TypeName: decl.Type,
 				Init:     initKind(decl.Init),
@@ -33,6 +29,13 @@ func (dartProvider) Declarations(ctx *pass.Context) []declaration {
 		return nil
 	})
 	return out
+}
+
+func dartDeclKind(kind string) declKind {
+	if kind == "const" {
+		return declConst
+	}
+	return declVar
 }
 
 func (dartProvider) SoleUser(ctx *pass.Context, decl declaration) (string, bool) {

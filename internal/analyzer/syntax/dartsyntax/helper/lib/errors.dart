@@ -3,16 +3,12 @@ import 'package:analyzer/dart/ast/visitor.dart';
 
 import 'lines.dart';
 
-const _throwKind = 'throw';
 const _rethrowKind = 'rethrow';
-const _throwWithTrace = 'throwWithStackTrace';
-const _catchError = 'catchError';
-
-final _matcher = RegExp(r'^throws[A-Z]\w*$');
-final _typeArguments = RegExp(r'<.*$|\?');
 
 class ErrorCollector extends RecursiveAstVisitor<void> {
   ErrorCollector(this.lines);
+
+  static final _matcher = RegExp(r'^throws[A-Z]\w*$');
 
   final Lines lines;
   final throws = <Map<String, Object>>[];
@@ -25,7 +21,7 @@ class ErrorCollector extends RecursiveAstVisitor<void> {
   void visitThrowExpression(ThrowExpression node) {
     throws.add({
       'line': lines.of(node.throwKeyword),
-      'kind': _throwKind,
+      'kind': 'throw',
       'type': _thrownType(node.expression),
     });
     super.visitThrowExpression(node);
@@ -43,15 +39,16 @@ class ErrorCollector extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
+    const throwWithTrace = 'throwWithStackTrace';
     final name = node.methodName;
-    if (name.name == _throwWithTrace && node.target == null) {
+    if (name.name == throwWithTrace && node.target == null) {
       throws.add({
         'line': lines.of(name.token),
         'kind': _rethrowKind,
-        'type': _throwWithTrace,
+        'type': throwWithTrace,
       });
     }
-    if (name.name == _catchError) {
+    if (name.name == 'catchError') {
       catches.add({'line': lines.of(name.token), 'type': ''});
     }
     super.visitMethodInvocation(node);
@@ -114,4 +111,4 @@ String _thrownType(Expression expression) {
 }
 
 String _caughtType(TypeAnnotation? type) =>
-    type == null ? '' : type.toSource().replaceAll(_typeArguments, '');
+    type == null ? '' : type.toSource().replaceAll(RegExp(r'<.*$|\?'), '');

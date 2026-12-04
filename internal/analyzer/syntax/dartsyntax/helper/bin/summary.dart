@@ -4,10 +4,7 @@ import 'dart:io';
 
 import 'package:pulsarules_dart_summary/summary.dart';
 
-const _exitUsage = 64;
 const _exitBadData = 65;
-const _exitNoInput = 66;
-const _exitInternal = 70;
 
 Never _fail(int code, String message) {
   stderr.writeln('summary: $message');
@@ -23,12 +20,13 @@ void _discard(File file) {
 }
 
 Future<String> _readInput(String path) async {
+  const exitNoInput = 66;
   final file = File(path);
   final List<int> bytes;
   try {
     bytes = await file.readAsBytes();
   } on FileSystemException catch (error) {
-    _fail(_exitNoInput, 'cannot read $path: ${error.message}');
+    _fail(exitNoInput, 'cannot read $path: ${error.message}');
   }
   _discard(file);
   try {
@@ -71,8 +69,9 @@ Map<String, Object> _summarizeSafely(_Request request) {
 }
 
 Future<void> _run(List<String> arguments) async {
+  const exitUsage = 64;
   if (arguments.length != 1) {
-    _fail(_exitUsage, 'usage: summary <request.json>');
+    _fail(exitUsage, 'usage: summary <request.json>');
   }
   final requests = _decode(await _readInput(arguments.single));
   final out = <String, Object>{};
@@ -83,8 +82,9 @@ Future<void> _run(List<String> arguments) async {
 }
 
 void main(List<String> arguments) {
+  const exitInternal = 70;
   runZonedGuarded(() => _run(arguments), (error, _) {
     stderr.writeln('summary: internal error: ${error.runtimeType}');
-    exit(_exitInternal);
+    exit(exitInternal);
   });
 }
