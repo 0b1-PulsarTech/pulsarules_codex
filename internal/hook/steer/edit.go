@@ -104,7 +104,7 @@ func (st *Steerer) renderEdit(name string, notice EditNotice) (string, error) {
 	return st.deps.Templates.Render(name, editView{
 		Label: notice.Row.Label, Old: notice.Change.Old, New: notice.Change.New,
 		Rename: "mcp__" + notice.Server + "__" + notice.Row.Rename,
-		Refs:   notice.Row.QualifiedTools(notice.Server)[1],
+		Refs:   "mcp__" + notice.Server + "__" + notice.Row.Refs,
 		Load:   !st.deps.Codex,
 	})
 }
