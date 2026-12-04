@@ -3,8 +3,10 @@ package mcpserver
 import "github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 
 type Capability struct {
-	Deny     []string
-	Fallback string
+	Deny []string
+	// DenyByName lists tools that carry no file_path, so only their name can deny them.
+	DenyByName []string
+	Fallback   string
 }
 
 const AgentLSP = "agent-lsp"
@@ -30,12 +32,12 @@ func CapabilityFor(server string, id language.ID) Capability {
 	if !ok {
 		return Capability{}
 	}
-	deny := untrustedDiagnostics()
+	var byName []string
 	if id == language.Svelte {
 		// svelte-ls exits on a workspace symbol request, which both of these send.
-		deny = append(deny, "go_to_symbol", "find_symbol")
+		byName = []string{"go_to_symbol", "find_symbol"}
 	}
-	return Capability{Deny: deny, Fallback: fallback}
+	return Capability{Deny: untrustedDiagnostics(), DenyByName: byName, Fallback: fallback}
 }
 
 func DiagnosticsFor(id language.ID) string {

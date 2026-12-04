@@ -9,7 +9,22 @@ import (
 )
 
 func svelteEnv(servers map[string]string) fakeEnv {
-	return fakeEnv{languages: map[language.ID]bool{language.Svelte: true}, servers: servers}
+	return fakeEnv{
+		languages: map[language.ID]bool{language.Svelte: true}, servers: servers,
+		lspArgs: []string{"svelte:svelte-ls,--stdio"},
+	}
+}
+
+func TestGuide_SvelteLSMissingGivesNoSvelteLine(t *testing.T) {
+	t.Parallel()
+
+	env := svelteEnv(map[string]string{"agent-lsp": "lsp"})
+	env.lspArgs = []string{"typescript:tsgo,--lsp,--stdio"}
+	got, err := guideSteerer(t, env).SessionGuide()
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertText(t, got, nil, []string{"Svelte", "mcp__lsp__"})
 }
 
 func TestGuide_Svelte(t *testing.T) {

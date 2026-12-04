@@ -11,15 +11,14 @@ import (
 )
 
 func (st *Steerer) CapabilityDenial(server, tool, file string) (string, error) {
-	const agentLSP = "agent-lsp"
 	name, found := strings.CutPrefix(tool, "mcp__"+server+"__")
 	if !found || st == nil || st.deps.Env == nil {
 		return "", nil
 	}
 	id := language.ForExtension(filepath.Ext(file)).ID
-	capability := mcpserver.CapabilityFor(agentLSP, id)
+	capability := mcpserver.CapabilityFor(mcpserver.AgentLSP, id)
 	if !slices.Contains(capability.Deny, name) {
-		return "", nil
+		return st.denyByName(server, name)
 	}
 	if st.deps.Env.PreSearch().ModeFor(id) == hookcfg.ModeOff {
 		return "", nil
@@ -35,6 +34,41 @@ func (st *Steerer) CapabilityDenial(server, tool, file string) (string, error) {
 }
 
 type capabilityView struct{ Tool, Label, Fallback string }
+
+type nameDenialView struct{ Tool, Label, Use string }
+
+func (st *Steerer) denyByName(server, name string) (string, error) {
+	for _, id := range mcpserver.LanguagesServedBy(mcpserver.AgentLSP) {
+		capability := mcpserver.CapabilityFor(mcpserver.AgentLSP, id)
+		if !slices.Contains(capability.DenyByName, name) || !st.servesLanguage(id) ||
+			st.deps.Env.PreSearch().ModeFor(id) == hookcfg.ModeOff {
+			continue
+		}
+		return st.deps.Templates.Render("hooks/capability-deny-symbol.txt.tmpl", nameDenialView{
+			Tool: "mcp__" + server + "__" + name, Label: languageLabel(id),
+			Use: "mcp__" + server + "__find_references",
+		})
+	}
+	return "", nil
+}
+
+func (st *Steerer) servesLanguage(id language.ID) bool {
+	prefix := string(id) + ":"
+	args := st.deps.Env.ServerArgs(st.host(), mcpserver.AgentLSP)
+	return slices.ContainsFunc(
+		args,
+		func(arg string) bool { return strings.HasPrefix(arg, prefix) },
+	)
+}
+
+func languageLabel(id language.ID) string {
+	for _, row := range Table() {
+		if row.Lang.ID == string(id) {
+			return row.Label
+		}
+	}
+	return string(id)
+}
 
 func (st *Steerer) CheckText(id language.ID) (string, error) {
 	row, server, ok := st.Active(id)

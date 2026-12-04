@@ -23,11 +23,12 @@ func addTOML(servers Servers, file string) {
 	}
 	for name, prim := range doc.Servers {
 		var entry struct {
-			Command string `toml:"command"`
+			Command string   `toml:"command"`
+			Args    []string `toml:"args"`
 		}
 		if meta.PrimitiveDecode(prim, &entry) != nil {
 			continue
 		}
-		servers.add(HostCodex, name, entry.Command)
+		servers.add(Server{Name: name, Command: entry.Command, Args: entry.Args, Host: HostCodex})
 	}
 }

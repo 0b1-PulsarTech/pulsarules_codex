@@ -45,7 +45,7 @@ func (st *Steerer) guide() (string, error) {
 		if cfg.ModeFor(id) == hookcfg.ModeOff || !st.deps.Env.HasLanguage(id) {
 			continue
 		}
-		server, ok := st.deps.Env.ServerFor(st.host(), row.Command)
+		server, ok := st.wiredServer(row, id)
 		docs, hasDocs := st.docsServer(id)
 		if !ok && !hasDocs {
 			continue
@@ -70,6 +70,14 @@ func (st *Steerer) guide() (string, error) {
 		listing.Select = strings.Join(deferred, ",")
 	}
 	return st.deps.Templates.Render("hooks/steer-guide.txt.tmpl", listing)
+}
+
+func (st *Steerer) wiredServer(row Row, id language.ID) (string, bool) {
+	server, ok := st.deps.Env.ServerFor(st.host(), row.Command)
+	if row.Command == mcpserver.AgentLSP && !st.servesLanguage(id) {
+		return "", false
+	}
+	return server, ok
 }
 
 func guideRowFor(row Row, id language.ID, server string) guideRow {
