@@ -63,12 +63,7 @@ func TestClosures(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			cache := astcache.New()
-			file, err := cache.Parse("pkg.go", []byte(testCase.body))
-			if err != nil {
-				t.Fatalf("parse: %v", err)
-			}
-			got := Closures(cache.FileSet(), file)
+			got := parseClosures(t, testCase.body)
 			if !reflect.DeepEqual(got, testCase.want) {
 				t.Fatalf("closures = %+v, want %+v", got, testCase.want)
 			}
@@ -98,4 +93,15 @@ func TestCollect_FirstStatement(t *testing.T) {
 			}
 		})
 	}
+}
+
+func parseClosures(t *testing.T, source string) []syntax.Function {
+	t.Helper()
+
+	cache := astcache.New()
+	file, err := cache.Parse("pkg.go", []byte(source))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	return Closures(cache.FileSet(), file)
 }

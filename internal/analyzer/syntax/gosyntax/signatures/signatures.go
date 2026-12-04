@@ -10,7 +10,7 @@ import (
 )
 
 const Caps = syntax.CapResults | syntax.CapTestFuncs | syntax.CapClosures |
-	syntax.CapFirstStatement
+	syntax.CapFirstStatement | syntax.CapRest
 
 func Collect(fset *token.FileSet, file *ast.File, funcs []syntax.Function) []syntax.Signature {
 	var found []syntax.Signature
@@ -43,6 +43,7 @@ func Collect(fset *token.FileSet, file *ast.File, funcs []syntax.Function) []syn
 func describe(fset *token.FileSet, fn *syntax.Function, file *ast.File, decl *ast.FuncDecl) {
 	fn.Results = resultsOf(decl.Type.Results)
 	fn.FirstStatement = firstStatement(fset, decl.Body)
+	fn.Rest = restOf(fset, decl.Type, decl.Body)
 	fn.Test = testfunc.IsTestCode(file, decl)
 	kind, _ := testfunc.Kind(file, decl)
 	fn.Example = kind == testfunc.KindExample

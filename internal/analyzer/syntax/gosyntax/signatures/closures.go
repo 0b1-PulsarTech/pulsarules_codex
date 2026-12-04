@@ -29,6 +29,7 @@ func closure(fset *token.FileSet, lit *ast.FuncLit) syntax.Function {
 		BodyEnd:        fset.Position(lit.Body.Rbrace).Line,
 		Results:        resultsOf(lit.Type.Results),
 		FirstStatement: firstStatement(fset, lit.Body),
+		Rest:           restOf(fset, lit.Type, lit.Body),
 	}
 }
 
