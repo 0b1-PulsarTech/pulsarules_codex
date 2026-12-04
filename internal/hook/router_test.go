@@ -35,6 +35,18 @@ func fakeRouterIndex(t *testing.T) *knowledge.Index {
 		{ID: "dart-testing", Languages: []string{"dart"}},
 		{ID: "ts-errors", Languages: []string{"typescript", "javascript", "svelte"}},
 		{
+			ID:        "ts-style",
+			Languages: []string{"typescript", "javascript", "svelte"},
+			Triggers:  []string{"writing or editing any .ts, .tsx, .js, .mjs or .svelte file"},
+		},
+		{ID: "ts-testing", Languages: []string{"typescript", "javascript", "svelte"}},
+		{
+			ID:        "py-style",
+			Languages: []string{"python"},
+			Triggers:  []string{"writing or editing any .py file"},
+		},
+		{ID: "py-testing", Languages: []string{"python"}},
+		{
 			ID:       "code-minimalism",
 			Triggers: []string{"writing or editing any function/method body"},
 		},
@@ -42,7 +54,11 @@ func fakeRouterIndex(t *testing.T) *knowledge.Index {
 			ID:       "database-persistence",
 			Triggers: []string{"writing a .sql query or generating migrations"},
 		},
-		{ID: "integration-tests", Triggers: []string{"writing unit tests for business logic"}},
+		{
+			ID:        "integration-tests",
+			Languages: []string{"go"},
+			Triggers:  []string{"writing unit tests for business logic"},
+		},
 	})
 	if err != nil {
 		t.Fatalf("NewIndex: %v", err)
@@ -57,11 +73,18 @@ func fakeRouterIndex(t *testing.T) *knowledge.Index {
 				{Skill: "dart-style"},
 				{Skill: "dart-errors"},
 				{Skill: "ts-errors"},
+				{Skill: "ts-style"},
+				{Skill: "py-style"},
 			},
 		},
 		Dispatch: []knowledge.RouterDispatchRow{
 			{Signal: "Any test work", Skills: []string{"integration-tests"}},
 			{Signal: "Writing or editing a _test.dart file", Skills: []string{"dart-testing"}},
+			{
+				Signal: "Writing or editing a .test.ts or .test.js file",
+				Skills: []string{"ts-testing"},
+			},
+			{Signal: "Writing or editing a _test.py file", Skills: []string{"py-testing"}},
 		},
 	}
 	return idx
@@ -89,7 +112,30 @@ func TestRouterSkillsForFile(t *testing.T) {
 			"dart file routes the Dart baseline", "lib/a.dart",
 			[]string{"code-minimalism", "dart-style", "dart-errors"},
 		},
-		{"svelte file routes ts-errors", "src/A.svelte", []string{"code-minimalism", "ts-errors"}},
+		{
+			"svelte file routes ts-errors",
+			"src/A.svelte",
+			[]string{"code-minimalism", "ts-errors", "ts-style"},
+		},
+		{
+			"ts file routes the TS baseline",
+			"src/a.ts",
+			[]string{"code-minimalism", "ts-errors", "ts-style"},
+		},
+		{
+			"mjs file routes the TS baseline",
+			"src/a.mjs",
+			[]string{"code-minimalism", "ts-errors", "ts-style"},
+		},
+		{
+			"ts test file adds ts-testing", "src/a.test.ts",
+			[]string{"code-minimalism", "ts-errors", "ts-style", "ts-testing"},
+		},
+		{"py file routes py-style", "app/a.py", []string{"code-minimalism", "py-style"}},
+		{
+			"py test file adds py-testing", "app/a_test.py",
+			[]string{"code-minimalism", "py-style", "py-testing"},
+		},
 		{"sql file routes database-persistence", "query.sql", []string{"database-persistence"}},
 		{"unmatched extension routes nothing", "README.md", nil},
 		{"extensionless file routes nothing", "Makefile", nil},
@@ -117,7 +163,16 @@ func TestRouterRoutes(t *testing.T) {
 	}{
 		{"go file", newFileRouter(fakeRouterIndex(t)), "pkg/foo.go", true},
 		{"sql file", newFileRouter(fakeRouterIndex(t)), "query.sql", true},
-		{"ts file has no trigger", newFileRouter(fakeRouterIndex(t)), "src/a.ts", false},
+		{"ts file routes by its trigger", newFileRouter(fakeRouterIndex(t)), "src/a.ts", true},
+		{"tsx file routes by its trigger", newFileRouter(fakeRouterIndex(t)), "src/A.tsx", true},
+		{"js file routes by its trigger", newFileRouter(fakeRouterIndex(t)), "src/a.js", true},
+		{
+			"svelte file routes by its trigger",
+			newFileRouter(fakeRouterIndex(t)),
+			"src/A.svelte",
+			true,
+		},
+		{"py file routes by its trigger", newFileRouter(fakeRouterIndex(t)), "app/a.py", true},
 		{"dart file has no trigger", newFileRouter(fakeRouterIndex(t)), "lib/a.dart", false},
 		{"markdown", newFileRouter(fakeRouterIndex(t)), "README.md", false},
 		{"extensionless file", newFileRouter(fakeRouterIndex(t)), "Makefile", false},

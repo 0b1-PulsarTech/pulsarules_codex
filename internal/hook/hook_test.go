@@ -424,25 +424,6 @@ func TestDispatchPostEdit_NonGoFallback(t *testing.T) {
 	}
 }
 
-func TestDispatchPostEdit_SilentForTSAndJS(t *testing.T) {
-	t.Parallel()
-
-	skillsDir := t.TempDir()
-	for _, id := range []string{"dart-style", "ts-errors", "domain-hygiene", "code-minimalism"} {
-		installSkillFixture(t, skillsDir, id)
-	}
-	for _, filePath := range []string{"src/x.ts", "src/X.tsx", "src/x.js"} {
-		t.Run(filePath, func(t *testing.T) {
-			t.Parallel()
-			disp, out := dispatchCapture(Deps{Index: preEditIndex(t), SkillsDir: skillsDir})
-			_ = disp.Dispatch("post-edit", postEditPayload(t, filePath, uniqueSessionID(t)))
-			if strings.TrimSpace(out.String()) != "" {
-				t.Errorf("post-edit %s: output %q, want silence", filePath, out.String())
-			}
-		})
-	}
-}
-
 func TestDispatchPostEdit_SkillsDirUnset(t *testing.T) {
 	t.Parallel()
 

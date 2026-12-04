@@ -184,9 +184,12 @@ func TestDispatchPreEdit(t *testing.T) {
 		{"sql file fires", "q.sql", true},
 		{"proto file fires", "a.proto", true},
 		{"markdown skipped", "r.md", false},
-		{"ts file skipped", "src/x.ts", false},
-		{"tsx file skipped", "src/X.tsx", false},
-		{"js file skipped", "src/x.js", false},
+		{"ts file fires", "src/x.ts", true},
+		{"tsx file fires", "src/X.tsx", true},
+		{"js file fires", "src/x.js", true},
+		{"mjs file fires", "src/x.mjs", true},
+		{"svelte file fires", "src/X.svelte", true},
+		{"py file fires", "app/x.py", true},
 		{"extensionless file skipped", "Makefile", false},
 	}
 	idx := preEditIndex(t)

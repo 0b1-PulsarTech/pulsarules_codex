@@ -26,6 +26,7 @@ router:
     conditional:
       - { skill: concurrency, note: "goroutines, channels, worker loops, context fan-out." }
       - { skill: ts-concurrency, note: "the TypeScript analogue of concurrency: floating promises, AbortSignal, timers and listeners cleared by their owner." }
+      - { skill: py-concurrency, note: "the Python analogue of concurrency: task and thread ownership, TaskGroup fan-out, CancelledError never swallowed, bounded queues." }
       - { skill: security, note: "secrets/config, PII, SQL, JWT/identity, Dockerfile." }
       - { skill: design-patterns, note: "architectural decision or review (DI vs singleton, new external dep, pattern)." }
       - { skill: owner-go-patterns, note: "Go in a project on the strict preset." }
@@ -132,7 +133,7 @@ router:
     - signal: Creating a Dart package, or deciding where a Dart file belongs
       skills: [ dart-placement ]
       note: dart-placement is already in the baseline above for a Dart project; this row is a reminder for a mixed-language repo
-    - signal: Writing or editing a .ts, .js or .svelte file
+    - signal: Writing or editing a .ts, .tsx, .js, .mjs or .svelte file
       skills: [ ts-style ]
       note: ts-style is already in the baseline above for a TypeScript, JavaScript or Svelte project; this row is a reminder for a mixed-language repo
     - signal: Writing or editing a .py file
@@ -147,6 +148,8 @@ router:
       note: py-errors is already in the baseline above for a Python project; this row is a reminder for a mixed-language repo
     - signal: Async TypeScript, a timer, an event listener or a Svelte effect that starts something
       skills: [ ts-concurrency ]
+    - signal: Python asyncio, a task, a thread, a queue or a worker loop
+      skills: [ py-concurrency ]
     - signal: Creating a TypeScript package, or deciding where a TypeScript file belongs
       skills: [ ts-placement ]
       note: ts-placement is already in the baseline above for a TypeScript, JavaScript or Svelte project; this row is a reminder for a mixed-language repo

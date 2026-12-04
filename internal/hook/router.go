@@ -60,10 +60,10 @@ func (router *fileRouter) triggered(filePath, ext string) []string {
 			ids = append(ids, skill.ID)
 		}
 	}
-	if strings.HasSuffix(strings.ToLower(filePath), "_test.go") {
+	if isTestFile(filePath) {
 		for _, id := range router.dispatchSkills("test") {
-			// The word also matches the _test.dart row, whose skills a Go test must not list.
-			if router.index.Fits(id, "go") {
+			// The word also matches the other languages' test rows, which a test here must not list.
+			if router.index.Fits(id, fileLanguages(ext)...) {
 				ids = append(ids, id)
 			}
 		}
@@ -71,10 +71,26 @@ func (router *fileRouter) triggered(filePath, ext string) []string {
 	return ids
 }
 
+func isTestFile(filePath string) bool {
+	name := strings.ToLower(filepath.Base(filePath))
+	ext := filepath.Ext(name)
+	stem := strings.TrimSuffix(name, ext)
+	switch ext {
+	case ".go", ".py":
+		return strings.HasSuffix(stem, "_test")
+	case ".ts", ".tsx", ".js", ".mjs":
+		return strings.HasSuffix(stem, ".test")
+	}
+	return false
+}
+
 func fileLanguages(ext string) []string {
 	id := language.ForExtension(ext).ID
-	// Only these carry a baseline of their own; a TypeScript file routes by trigger alone.
-	if slices.Contains([]language.ID{language.Go, language.Dart, language.Svelte}, id) {
+	withBaseline := []language.ID{
+		language.Go, language.Dart, language.Svelte,
+		language.TypeScript, language.JavaScript, language.Python,
+	}
+	if slices.Contains(withBaseline, id) {
 		return []string{string(id)}
 	}
 	return nil

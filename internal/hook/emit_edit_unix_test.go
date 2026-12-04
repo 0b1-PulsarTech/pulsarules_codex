@@ -4,6 +4,7 @@ package hook
 
 import (
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
@@ -30,7 +31,10 @@ func TestEmitPostEdit_ThrowNoticeSkipsAFIFO(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("post-edit blocked reading a FIFO")
 	}
-	if out.Len() != 0 {
-		t.Errorf("output = %q, want silence", out.String())
+	const wantReminder = "post-edit non-go reminder"
+	if ctx := extractContext(t, out.String()); !strings.Contains(ctx, wantReminder) ||
+		strings.Contains(ctx, "throw") {
+		t.Errorf("output = %q, want only the %q (a .ts edit is routed, no throw notice)",
+			out.String(), wantReminder)
 	}
 }

@@ -749,7 +749,7 @@ skills:
     name: TypeScript style
     description: TypeScript, JavaScript and Svelte naming with Go's acronym casing, three-group imports, no any (unknown with one narrowing at the boundary), closed unions with exhaustive switches, typed boundary values, no flag or output arguments, whole-value comparison, and no mutable top-level state. The TypeScript analogue of go-style.
     triggers:
-      - writing or editing any TypeScript, JavaScript or Svelte source file
+      - writing or editing any .ts, .tsx, .js, .mjs or .svelte file
       - naming a module, directory, file or identifier
       - writing an import block
       - choosing between any and unknown at a JSON, fetch or DOM boundary
@@ -771,7 +771,7 @@ skills:
     name: Python style
     description: Python naming with acronyms in capitals and no stutter, three-group imports, no Any (object with one narrowing at the boundary), closed unions with exhaustive match, typed boundary values, no flag, output or mutable-default arguments, whole-value comparison, and no mutable module-level state. The Python analogue of go-style.
     triggers:
-      - writing or editing any Python source file
+      - writing or editing any .py file
       - naming a package, module, class, function or variable
       - writing an import block
       - choosing between Any and object at a JSON or HTTP boundary
@@ -849,6 +849,21 @@ skills:
       - svelte
     compose_rules:
       - ts-concurrency
+  - id: py-concurrency
+    name: Python concurrency
+    description: Task and thread ownership with cancellation discipline for Python asyncio and threads - no fire-and-forget create_task, TaskGroup fan-out, CancelledError never swallowed, bounded queues and limits, and every lock held for the smallest scope. The Python analogue of concurrency.
+    triggers:
+      - creating an asyncio task, starting a thread or fanning out work
+      - using asyncio.Queue, asyncio.Lock, threading.Lock or a thread pool
+      - designing a long-running worker or poller loop
+      - propagating or honoring cancellation and timeouts
+      - defining or reading a ContextVar
+    always_load: false
+    order: 50
+    languages:
+      - python
+    compose_rules:
+      - py-concurrency
   - id: ts-placement
     name: TypeScript placement
     description: A TypeScript workspace's packages/<name>/src/** for internals, src/index.ts as the sole public entry named in the package.json exports map, an executable's bin/ kept separate from src/, server-only SvelteKit code under src/lib/server/, and one capability name reused across every package and transport. The TypeScript concrete instantiation of code-placement.
