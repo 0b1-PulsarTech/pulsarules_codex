@@ -25,6 +25,12 @@ func locateDir(dir string) (repoPaths, string, bool) {
 	return repo, rest, ok
 }
 
+func (repo repoPaths) ownsLine(line string) bool {
+	rel := strings.TrimSuffix(strings.TrimPrefix(literal(line), "/"), "/")
+	rest, found := strings.CutPrefix(rel, repo.prefix)
+	return found && !strings.Contains(rest, "/")
+}
+
 func pattern(rel string) string {
 	var out strings.Builder
 	out.WriteByte('/')
