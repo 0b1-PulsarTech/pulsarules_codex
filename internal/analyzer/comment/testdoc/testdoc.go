@@ -6,6 +6,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/lexcomments"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -34,13 +35,13 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 func checkFile(
 	fc pass.FileChange, file *syntax.File, reporter finding.Reporter,
 ) []finding.Finding {
-	groups := commentGroups(file.Comments)
+	groups := lexcomments.Groups(file.Comments)
 	var findings []finding.Finding
 	for _, fn := range file.Functions {
 		if !fn.Test {
 			continue
 		}
-		if doc, ok := docOf(groups, fn); ok && !doc.isDirective() {
+		if doc, ok := lexcomments.DocOf(groups, fn); ok && !doc.IsDirective() {
 			findings = append(findings, reporter.At(
 				fc.Path,
 				doc[0].Line,
@@ -48,7 +49,7 @@ func checkFile(
 					"%s carries a doc comment; test functions and helpers carry no comments",
 					fn.Name,
 				),
-				doc.hint("delete it; the name carries what it does"),
+				doc.Hint("delete it; the name carries what it does"),
 			))
 		}
 		findings = append(findings, bodyFindings(fc, fn, groups, reporter)...)
@@ -57,11 +58,11 @@ func checkFile(
 }
 
 func bodyFindings(
-	fc pass.FileChange, fn syntax.Function, groups []group, reporter finding.Reporter,
+	fc pass.FileChange, fn syntax.Function, groups []lexcomments.Group, reporter finding.Reporter,
 ) []finding.Finding {
 	var findings []finding.Finding
 	for _, body := range groups {
-		if !body.inside(fn) || fn.Example && body.isOutput() || body.isDirective() {
+		if !body.Inside(fn) || fn.Example && body.IsOutput() || body.IsDirective() {
 			continue
 		}
 		findings = append(findings, reporter.At(
@@ -70,7 +71,7 @@ func bodyFindings(
 			fmt.Sprintf(
 				"comment inside %s; test functions and helpers carry no comments", fn.Name,
 			),
-			body.hint("delete it; the name carries what it does"),
+			body.Hint("delete it; the name carries what it does"),
 		))
 	}
 	return findings
