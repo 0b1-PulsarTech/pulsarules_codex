@@ -1,7 +1,6 @@
 package dartsyntax
 
 import (
-	"os/exec"
 	"reflect"
 	"testing"
 
@@ -35,9 +34,6 @@ void d(error) => throw error;
 `
 
 	t.Parallel()
-	if _, err := exec.LookPath("dart"); err != nil {
-		t.Skip("dart is not installed")
-	}
 	file := summarizeInline(t, map[string]string{"lib/errors.dart": errorsSource})["lib/errors.dart"]
 	if file == nil || file.ParseError != "" {
 		t.Fatalf("file = %+v", file)
@@ -79,9 +75,6 @@ void d(error) => throw error;
 
 func TestWithoutLogic(t *testing.T) {
 	t.Parallel()
-	if _, err := exec.LookPath("dart"); err != nil {
-		t.Skip("dart is not installed")
-	}
 	sources := map[string]string{
 		"lib/port.dart":     "import 'b.dart';\n\nabstract interface class A {\n\tFuture<int> load({int page = 1});\n\tint get size;\n}\n",
 		"lib/barrel.dart":   "export 'b.dart';\nexport 'c.dart' show C;\n",
@@ -117,9 +110,6 @@ func TestWithoutLogic(t *testing.T) {
 
 func TestExportedDirectives(t *testing.T) {
 	t.Parallel()
-	if _, err := exec.LookPath("dart"); err != nil {
-		t.Skip("dart is not installed")
-	}
 	source := "import 'package:a/src/x.dart';\nexport 'package:b/src/y.dart' show Y;\npart 'z.dart';\n"
 	file := summarizeInline(t, map[string]string{"lib/dir.dart": source})["lib/dir.dart"]
 	if file == nil || file.ParseError != "" {

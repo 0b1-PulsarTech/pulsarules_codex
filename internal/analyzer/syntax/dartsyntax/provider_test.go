@@ -126,9 +126,6 @@ func functionNamed(t *testing.T, file *syntax.File, name string) syntax.Function
 
 func TestSummarizeIntegration(t *testing.T) {
 	t.Parallel()
-	if _, err := exec.LookPath("dart"); err != nil {
-		t.Skip("dart is not installed")
-	}
 	files := summarizeInline(t, map[string]string{
 		"lib/service.dart":       fixture(t, "service.dart"),
 		"lib/flow.dart":          fixture(t, "flow.dart"),

@@ -38,9 +38,6 @@ func semanticsContents(t *testing.T) map[string]string {
 
 func TestHelperSemantics(t *testing.T) {
 	t.Parallel()
-	if _, err := exec.LookPath("dart"); err != nil {
-		t.Skip("dart is not installed")
-	}
 	files := summarizeInline(t, semanticsContents(t))
 	testCases := []struct {
 		name  string
