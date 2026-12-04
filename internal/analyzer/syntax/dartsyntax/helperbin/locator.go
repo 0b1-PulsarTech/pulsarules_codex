@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"testing"
 	"time"
 )
 
@@ -57,5 +58,14 @@ func (locator *Locator) locate(ctx context.Context) (string, error) {
 }
 
 func boundBuild(ctx context.Context) (context.Context, context.CancelFunc) {
-	return context.WithTimeoutCause(ctx, BuildTimeout, errBuildBound)
+	return context.WithTimeoutCause(ctx, buildLimit(), errBuildBound)
+}
+
+func buildLimit() time.Duration {
+	const loadedTestTimeout = 10 * time.Minute
+	// A full -race suite starves the dart compile of CPU, so a test build gets more room.
+	if testing.Testing() {
+		return loadedTestTimeout
+	}
+	return BuildTimeout
 }

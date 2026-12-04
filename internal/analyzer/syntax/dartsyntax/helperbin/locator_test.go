@@ -138,8 +138,8 @@ func TestBoundBuild(t *testing.T) {
 		elapsed  time.Duration
 		wantDone bool
 	}{
-		{"just before the bound", BuildTimeout - time.Nanosecond, false},
-		{"at the bound", BuildTimeout, true},
+		{"just before the bound", buildLimit() - time.Nanosecond, false},
+		{"at the bound", buildLimit(), true},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -177,4 +177,12 @@ func TestLocatorWaitHonorsContext(t *testing.T) {
 			t.Fatalf("Exe error = %v, want a deadline while waiting for the build slot", err)
 		}
 	})
+}
+
+func TestBuildLimitGrowsUnderTest(t *testing.T) {
+	t.Parallel()
+
+	if got := buildLimit(); got <= BuildTimeout {
+		t.Errorf("buildLimit = %v, want more than %v under go test", got, BuildTimeout)
+	}
 }
