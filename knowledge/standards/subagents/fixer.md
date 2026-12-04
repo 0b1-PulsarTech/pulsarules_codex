@@ -22,7 +22,9 @@ the report as a new finding, not into a commit.
    the output. Prefer the language server tools for symbols and references; use text search only
    where they cannot see (a worktree's new code, a language with no server, non-code files).
 3. Write a test that fails before the fix, run it and keep the failing output. Then fix, and keep
-   the passing output. A fix with no failing-then-passing test is not accepted.
+   the passing output. A fix with no failing-then-passing test is not accepted. In a multi-language
+   slice, Go rules and Go analyzers are the reference for every language: reuse the Go judgement
+   and diverge only on a named language or toolchain fact.
 4. If you believe a finding is wrong, mark it DISPUTED and give RUN evidence that contradicts it. Never
    skip a finding silently and never fix it "partly".
 5. Run the gate the brief lists after the last fix, once, and leave governance and formatters at zero

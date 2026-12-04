@@ -1,6 +1,7 @@
 ---
 id: l10n-svelte
 name: Localization catalogue - SvelteKit server resolution
+go_counterpart: l10n
 description: The SvelteKit instantiation of the neutral localization-catalogue rule - the root layout's load() negotiates the locale server-side before the template renders; no i18n runtime or catalogue copy ships in the client bundle.
 tags:
     - svelte

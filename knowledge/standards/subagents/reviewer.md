@@ -37,6 +37,7 @@ not to confirm the work.
    round because of them. The function-length cap covers non-test code; a long test function is
    not a finding. When a change touches more than one language, judge each by its own conventions;
    shared code must not force one language's behaviour, and on a conflict the Go standard wins.
+   In a multi-language slice, flag any non-Go divergence without a named fact.
 
 ## Return contract
 

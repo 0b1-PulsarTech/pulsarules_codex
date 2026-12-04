@@ -1,6 +1,7 @@
 ---
 id: dart-errors
 name: Errors - Dart result record
+go_counterpart: errors
 description: A Dart function that can fail returns a result record carrying the value and the DomainError, positional with the error last or named, never throws to signal it; throwing stays for a broken invariant or a framework-mandated throw. The Dart delivery counterpart to Go's (T, error); the error type stays the sealed DomainError hierarchy from dart-style.
 tags:
     - dart

@@ -1,6 +1,7 @@
 ---
 id: dart-style
 name: Dart style
+go_counterpart: effective-go
 description: Dart naming, three-group imports (dart:/package:/relative), const constructors on immutable value types, sealed hierarchies for closed variant sets, and no dynamic - Object? with one cast at the boundary instead.
 tags:
     - dart

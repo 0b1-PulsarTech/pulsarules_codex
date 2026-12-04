@@ -1,6 +1,7 @@
 ---
 id: ts-errors
 name: Errors - TypeScript result
+go_counterpart: errors
 description: A TypeScript or JavaScript function that can fail returns a result, a tuple with the error last or an object with value and error, and never throws or rejects to signal a recoverable failure; throw stays for a broken invariant or a framework-mandated boundary. The TypeScript and JavaScript delivery counterpart to Go's (T, error); the error type is a closed set of domain errors.
 tags:
     - typescript

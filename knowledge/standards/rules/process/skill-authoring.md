@@ -46,8 +46,32 @@ Applies to: adding or editing any skill, rule, pattern, or workflow in this repo
    `internal/governance/registry/table.go` and gated in `internal/config` - a rule with no analyzer is a
    suggestion, not a guardrail.
 
+9. Go is the reference for every language. A non-Go rule or a non-Go analyzer extension MUST reuse the
+   Go rule's clauses and the Go analyzer's judgement wherever they apply, and extend the existing Go
+   analyzer before writing a new one. Any divergence MUST name its forcing language or toolchain fact
+   in an exception set; house style or community preference is never that fact. Each non-Go rule
+   names its Go rule with `go_counterpart: <rule id>`, or `go_counterpart: none` plus a
+   `go_counterpart_reason`; `validate` fails a non-Go rule with neither (`goCounterparts`).
+
 A code-shaped rule clause SHOULD show a bad/good pair whose good example compiles; no analyzer checks
 this yet, so it is an author duty.
+{{end}}
+
+{{define "examples"}}
+Clause 9 - a Dart rule names the Go rule it follows.
+
+```yaml
+# bad: dart-errors diverges from Go with no counterpart and no reason
+id: dart-errors
+tags: [dart, errors]
+```
+
+```yaml
+# good: the Go rule is named; a real divergence would sit in an exception set with its fact
+id: dart-errors
+tags: [dart, errors]
+go_counterpart: errors
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -55,6 +79,7 @@ this yet, so it is an author duty.
 - A rule/pattern body that defines a non-canonical section key.
 - An em dash (U+2014) or non-ASCII punctuation in any skill/rule/pattern source.
 - Shipping an "enforced" rule with no analyzer wired into the governance pipeline.
+- A non-Go rule or analyzer that diverges from Go with no named language or toolchain fact.
 {{end}}
 
 {{define "validation"}}
@@ -66,4 +91,6 @@ this yet, so it is an author duty.
 - [ ] Author check, not enforced: a code-shaped clause should show a bad/good pair, and the good one
   should compile.
 - [ ] Any objective rule is backed by a registered analyzer.
+- [ ] A non-Go rule names its Go counterpart; a non-Go analyzer reuses the Go judgement, and each
+  divergence names its forcing fact.
 {{end}}

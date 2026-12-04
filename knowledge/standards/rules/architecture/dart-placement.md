@@ -1,6 +1,7 @@
 ---
 id: dart-placement
 name: Code placement - Dart pubspec workspace
+go_counterpart: code-placement-go
 description: A pubspec workspace (root pubspec.yaml workspace field) of Dart packages under packages/<name>/, each exposing one public barrel lib/<name>.dart that exports selected lib/src/** files, everything else in lib/src/ an implementation detail; an executable entry point lives in that package's own bin/, never lib/; a business-capability directory keeps one name across every package/transport it touches. The Dart concrete instantiation of code-placement.
 tags:
     - dart
