@@ -73,8 +73,9 @@ func Resolve(languages []language.ID, settings Settings) Plan {
 			plan.Skipped = append(plan.Skipped, srv.Name)
 			continue
 		}
+		srv.Languages = item.languages
 		if srv.Name == AgentLSP {
-			srv.Args, plan.Findings = backingArgs(item.languages, plan.Findings)
+			srv.Args, srv.Languages, plan.Findings = backingArgs(item.languages, plan.Findings)
 			if len(srv.Args) == 0 {
 				continue
 			}
@@ -84,7 +85,27 @@ func Resolve(languages []language.ID, settings Settings) Plan {
 	return plan
 }
 
-func backingArgs(languages []language.ID, findings []Finding) (args []string, all []Finding) {
+func (plan Plan) ServedLanguages(name string) []language.ID {
+	for _, srv := range plan.Servers {
+		if srv.Name == name {
+			return srv.Languages
+		}
+	}
+	return nil
+}
+
+func (plan Plan) WiredLanguages() []language.ID {
+	var wired []language.ID
+	for _, srv := range plan.Servers {
+		wired = append(wired, srv.Languages...)
+	}
+	slices.Sort(wired)
+	return slices.Compact(wired)
+}
+
+func backingArgs(
+	languages []language.ID, findings []Finding,
+) (args []string, served []language.ID, all []Finding) {
 	for _, id := range languages {
 		backing := routes()[id].Backing
 		path, err := exec.LookPath(backing.Pin.Binary)
@@ -96,8 +117,9 @@ func backingArgs(languages []language.ID, findings []Finding) (args []string, al
 			findings = withFinding(findings, finding)
 		}
 		args = append(args, backing.arg(id))
+		served = append(served, id)
 	}
-	return args, findings
+	return args, served, findings
 }
 
 func withFinding(findings []Finding, add Finding) []Finding {

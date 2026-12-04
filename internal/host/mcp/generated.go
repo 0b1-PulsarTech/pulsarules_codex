@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/docs"
@@ -25,19 +26,40 @@ func OnPath(binary string) bool {
 }
 
 func Planned(
-	idx *knowledge.Index, languages detect.Set,
+	idx *knowledge.Index, languages detect.Set, wired []language.ID,
 ) (planned, missing []knowledge.Skill) {
 	for _, skill := range idx.Generated {
 		if !gated(skill, languages) {
 			continue
 		}
-		if skill.Binary == "" || OnPath(skill.Binary) {
-			planned = append(planned, skill)
+		if len(skill.Languages) > 0 && !servesAny(skill, wired) {
+			missing = append(missing, skill)
 			continue
 		}
-		missing = append(missing, skill)
+		planned = append(planned, skill)
 	}
 	return planned, missing
+}
+
+func servesAny(skill knowledge.Skill, wired []language.ID) bool {
+	// A server is wired only for languages whose binary resolved and that settings leave on.
+	return slices.ContainsFunc(skill.Languages, func(name string) bool {
+		return slices.Contains(wired, language.ID(name))
+	})
+}
+
+func WithheldIDs(idx *knowledge.Index, languages detect.Set, wired []language.ID) []string {
+	planned, _ := Planned(idx, languages, wired)
+	var ids []string
+	for _, skill := range idx.Generated {
+		if !slices.ContainsFunc(
+			planned,
+			func(item knowledge.Skill) bool { return item.ID == skill.ID },
+		) {
+			ids = append(ids, skill.ID)
+		}
+	}
+	return ids
 }
 
 func GeneratedIDs(idx *knowledge.Index) []string {

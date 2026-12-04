@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/docs"
 )
@@ -50,7 +50,7 @@ func installSkills(ctx Context, dest string, report *Report) error {
 			IDs: ctx.IDs,
 			Keep: slices.Concat(
 				mcp.GeneratedIDs(ctx.Index),
-				mcp.PlanVendored(ctx.Languages).Install,
+				mcp.PlanVendored(servedLanguages(ctx)).Install,
 			),
 			RouterFilter: ctx.RouterFilter,
 			Ignore:       ctx.Ignore,
@@ -60,9 +60,12 @@ func installSkills(ctx Context, dest string, report *Report) error {
 }
 
 func pruneVendored(ctx Context, dest string, report *Report) error {
-	keep := mcp.PlanVendored(ctx.Languages).Install
+	served := servedLanguages(ctx)
+	keep := mcp.PlanVendored(served).Install
+	withheld := mcp.WithheldIDs(ctx.Index, ctx.Languages, wiredLanguages(ctx))
 	result, err := docs.RemoveWhere(dest, skillKind().docName, func(id string) bool {
-		return strings.HasPrefix(id, mcp.VendoredPrefix) && !slices.Contains(keep, id)
+		isVendored := strings.HasPrefix(id, mcp.VendoredPrefix) && !slices.Contains(keep, id)
+		return isVendored || slices.Contains(withheld, id)
 	})
 	if err != nil {
 		return fmt.Errorf("prune agent-lsp skills in %q: %w", dest, err)
@@ -74,11 +77,16 @@ func pruneVendored(ctx Context, dest string, report *Report) error {
 	return nil
 }
 
+func servedLanguages(ctx Context) []language.ID {
+	return mcp.ServedLanguages(ctx.Languages, ctx.MCPSettings)
+}
+
+func wiredLanguages(ctx Context) []language.ID {
+	return mcp.WiredLanguages(ctx.Languages, ctx.MCPSettings)
+}
+
 func vendoredSkills(ctx Context, dest string, report *Report) error {
-	if !mcp.OnPath(mcpserver.AgentLSP) {
-		return nil
-	}
-	plan := mcp.PlanVendored(ctx.Languages)
+	plan := mcp.PlanVendored(servedLanguages(ctx))
 	backedUp, err := mcp.WriteVendored(dest, plan.Install, ctx.Ignore)
 	report.Merge(ownedfile.Ledger{BackedUp: backedUp}.Report())
 	if err != nil {

@@ -83,6 +83,7 @@ func TestRouterSkills(t *testing.T) {
 				idx,
 				testCase.choice,
 				testCase.ids,
+				nil,
 			)
 			if !slices.Equal(got, testCase.want) {
 				t.Errorf("routerSkills = %v, want %v", got, testCase.want)

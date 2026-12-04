@@ -64,7 +64,8 @@ func TestPlanned(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			fakeOnPath(t, testCase.tools...)
-			planned, missing := Planned(generatedIndex(), testCase.languages)
+			wired := WiredLanguages(testCase.languages, nil)
+			planned, missing := Planned(generatedIndex(), testCase.languages, wired)
 			if got := skillIDs(planned); !slices.Equal(got, testCase.wantPlanned) {
 				t.Errorf("planned = %v, want %v", got, testCase.wantPlanned)
 			}
