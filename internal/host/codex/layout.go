@@ -31,8 +31,10 @@ func (loc Location) command(mode string) string {
 		dialectEnv = "PULSARULES_HOOK_DIALECT=" + dialect.Codex
 		// An empty or relative $PWD would make the walk spin on dirname, so it ends the hook.
 		// The parent-walk needs no git and ends silently when no checkout carries the script.
+		// It checks $HOME but never climbs above it, so an install above the user's home is not one.
 		walkToScript = `d=$PWD; case $d in /*) ;; *) exit 0;; esac; ` +
-			`while [ "$d" != / ] && [ ! -f "$d/` + scriptRel + `" ]; do d=$(dirname "$d"); done; `
+			`while [ "$d" != / ] && [ "$d" != "$HOME" ] && [ ! -f "$d/` + scriptRel +
+			`" ]; do d=$(dirname "$d"); done; `
 		foundScript = `"$d/` + scriptRel + `"`
 		foundBin    = `"$d/` + binRel + `"`
 	)

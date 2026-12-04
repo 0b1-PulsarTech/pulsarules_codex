@@ -70,7 +70,7 @@ func TestLocation_Command(t *testing.T) {
 	t.Parallel()
 
 	const walk = `d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ "$d" != / ] && ` +
-		`[ ! -f "$d/.codex/hooks/skill-router-reminder.sh" ]; do d=$(dirname "$d"); done; `
+		`[ "$d" != "$HOME" ] && [ ! -f "$d/.codex/hooks/skill-router-reminder.sh" ]; do d=$(dirname "$d"); done; `
 	testCases := []struct {
 		name string
 		loc  Location
