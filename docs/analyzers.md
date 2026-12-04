@@ -406,7 +406,12 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 ## Architecture and delegation
 
 - `arch-boundary`: an inner-layer package importing an outer-layer one.
-- `import-cycle`: a cycle among the project's packages.
+- `import-cycle`: a cycle among the project's packages. For TypeScript, JavaScript, Svelte and
+  Python a file is the unit, test files are skipped, and a specifier resolves when it is relative,
+  a SvelteKit `$lib/` path, or a Python dotted module found in the repo. A TypeScript
+  `import type` is erased at compile time, and a Python `from pkg import name` may name a
+  submodule or an `__init__` attribute (the facts do not say which), so those edges count as layer
+  dependencies but never close a cycle. Other tsconfig aliases are not resolved.
 - `golangci-lint`: runs `golangci-lint` and reports each issue as `golangci-lint/<linter>`, an
   error when the linter says so and a warning otherwise. `config_path` (default: golangci-lint's
   own lookup) names the config file; `governance --golangci-config` sets it for one run.

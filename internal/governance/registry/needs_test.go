@@ -29,7 +29,7 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 		language.Dart,
 	}
 	return []syntaxreport.Need{
-		{ID: "arch-boundary", Caps: syntax.CapImports, Languages: dart},
+		{ID: "arch-boundary", Caps: syntax.CapImports, Languages: importGraphLangs()},
 		{ID: "big-comment", Caps: syntax.CapComments},
 		{
 			ID: "body-header-comment",
@@ -81,7 +81,7 @@ func wantNeedsFromGit() []syntaxreport.Need {
 		},
 		{ID: "grpc-unknown-code", Caps: syntax.CapRefs, Languages: exitLangs},
 		{ID: "history-narration", Caps: syntax.CapComments},
-		{ID: "import-cycle", Caps: syntax.CapImports, Languages: dart},
+		{ID: "import-cycle", Caps: syntax.CapImports, Languages: importGraphLangs()},
 		{ID: "import-groups", Caps: syntax.CapImports},
 		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
@@ -137,6 +137,12 @@ func wantNeedsFromGit() []syntaxreport.Need {
 			ID: "variadic-index", Caps: syntax.CapRest | syntax.CapClosures,
 			Languages: []language.ID{language.Go},
 		},
+	}
+}
+
+func importGraphLangs() []language.ID {
+	return []language.ID{
+		language.Python, language.TypeScript, language.JavaScript, language.Svelte, language.Dart,
 	}
 }
 
