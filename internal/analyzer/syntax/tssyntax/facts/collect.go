@@ -54,7 +54,7 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 	).run(node); err != nil {
 		return syntax.File{}, err
 	}
-	fingerprint.Annotate(root, text, functions.out)
+	fingerprint.Annotate(functions.nodes, functions.out)
 	called := calls.Collect(root, text)
 	file := syntax.File{
 		Functions:   functions.out,
