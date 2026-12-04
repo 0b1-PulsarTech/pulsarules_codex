@@ -3,6 +3,7 @@ import 'package:analyzer/dart/ast/token.dart';
 
 import 'blocks.dart';
 import 'complexity.dart';
+import 'flags.dart';
 import 'frame.dart';
 import 'lines.dart';
 
@@ -41,20 +42,21 @@ class FunctionCollector extends ComplexityCounter {
     Token first,
     FunctionBody body, {
     required FormalParameterList? params,
-    bool nested = false,
-    bool testContainer = false,
+    Placement placement = const Placement(),
   }) {
     final int start, end;
-    if (body is BlockFunctionBody) {
-      start = lines.of(body.block.leftBracket);
-      end = lines.of(body.block.rightBracket);
-      if (!nested || testContainer)
-        blocks.addAll(blockDepths(body.block, lines));
-    } else if (body is ExpressionFunctionBody) {
-      start = lines.of(body.expression.beginToken);
-      end = lines.endOf(body.expression);
-    } else {
-      return null;
+    switch (body) {
+      case BlockFunctionBody():
+        start = lines.of(body.block.leftBracket);
+        end = lines.of(body.block.rightBracket);
+        if (!placement.nested || placement.testContainer) {
+          blocks.addAll(blockDepths(body.block, lines));
+        }
+      case ExpressionFunctionBody():
+        start = lines.of(body.expression.beginToken);
+        end = lines.endOf(body.expression);
+      default:
+        return null;
     }
     final all = params?.parameters ?? const <FormalParameter>[];
     final named = all.where((param) => param.isNamed).length;
@@ -66,27 +68,27 @@ class FunctionCollector extends ComplexityCounter {
       end: end,
       params: all.length - named,
       named: named,
-      nested: nested,
-      testContainer: testContainer,
+      flags: boolParams(all, lines),
+      nested: placement.nested,
+      testContainer: placement.testContainer,
     );
   }
-
-  String _accessorOr(bool getter, bool setter, String otherwise) =>
-      getter || setter ? 'accessor' : otherwise;
 
   @override
   void visitFunctionDeclaration(FunctionDeclaration node) {
     final expression = node.functionExpression;
     final frame = _frame(
       node.name.lexeme,
-      _accessorOr(node.isGetter, node.isSetter, 'function'),
+      node.isGetter || node.isSetter ? 'accessor' : 'function',
       node.firstTokenAfterCommentAndMetadata,
       expression.body,
       params: expression.parameters,
-      testContainer:
-          isTest &&
-          node.name.lexeme == 'main' &&
-          node.parent is CompilationUnit,
+      placement: Placement(
+        testContainer:
+            isTest &&
+            node.name.lexeme == 'main' &&
+            node.parent is CompilationUnit,
+      ),
     );
     _scope(frame, () => super.visitFunctionDeclaration(node));
   }
@@ -95,7 +97,7 @@ class FunctionCollector extends ComplexityCounter {
   void visitMethodDeclaration(MethodDeclaration node) {
     final frame = _frame(
       node.name.lexeme,
-      _accessorOr(node.isGetter, node.isSetter, 'method'),
+      node.isGetter || node.isSetter ? 'accessor' : 'method',
       node.firstTokenAfterCommentAndMetadata,
       node.body,
       params: node.parameters,
@@ -131,8 +133,10 @@ class FunctionCollector extends ComplexityCounter {
       node.beginToken,
       node.body,
       params: node.parameters,
-      nested: !bound,
-      testContainer: isTest && _isTestArgument(node),
+      placement: Placement(
+        nested: !bound,
+        testContainer: isTest && _isTestArgument(node),
+      ),
     );
     _scope(frame, () => super.visitFunctionExpression(node));
   }

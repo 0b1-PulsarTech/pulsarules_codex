@@ -78,9 +78,9 @@ func summarize(
 }
 
 func newSummary(path string) *syntax.File {
-	const caps = syntax.CapFunctions | syntax.CapParams | syntax.CapBlocks |
-		syntax.CapElseAfterExit | syntax.CapNumbers | syntax.CapNames | syntax.CapDocs |
-		syntax.CapImports | syntax.CapThrows
+	const caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
+		syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
+		syntax.CapDocs | syntax.CapImports | syntax.CapThrows
 	return &syntax.File{
 		Path:     path,
 		Language: language.ForExtension(filepath.Ext(path)).ID,

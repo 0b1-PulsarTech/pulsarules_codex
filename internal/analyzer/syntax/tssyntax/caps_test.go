@@ -9,9 +9,9 @@ import (
 func TestSummarize_Caps(t *testing.T) {
 	t.Parallel()
 
-	const want = syntax.CapFunctions | syntax.CapParams | syntax.CapBlocks |
-		syntax.CapElseAfterExit | syntax.CapNumbers | syntax.CapNames | syntax.CapDocs |
-		syntax.CapImports | syntax.CapThrows
+	const want = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
+		syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
+		syntax.CapDocs | syntax.CapImports | syntax.CapThrows
 	testCases := []struct {
 		name string
 		path string

@@ -91,3 +91,30 @@ void bodies(bool first) {
     }
   }
 }
+
+void exits(bool first, List<int> items) {
+  if (first) {
+    print(15);
+  } else {
+    throw StateError('x');
+  }
+  if (first) {
+    print(16);
+  } else {
+    for (final item in items) print(item);
+  }
+  for (;;) {
+    if (first) {
+      print(17);
+    } else {
+      print(18);
+      continue;
+    }
+    if (first) print(19); else break;
+  }
+  if (first) {
+    print(20);
+  } else {
+    rethrow;
+  }
+}

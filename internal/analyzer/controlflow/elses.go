@@ -1,96 +1,56 @@
 package controlflow
 
 import (
+	"cmp"
 	"fmt"
-	"go/ast"
-	"go/token"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
-func checkElses(
-	fset *token.FileSet,
+type placedFinding struct {
+	line int
+	hit  finding.Finding
+}
+
+func bodyExitElses(
 	fc pass.FileChange,
-	file *ast.File,
+	file *syntax.File,
 	reporter finding.Reporter,
-) map[int][]finding.Finding {
-	findings := map[int][]finding.Finding{}
-	blockIdx := 0
-	emit := func(pos token.Pos, msg, suggestion string) {
-		findings[blockIdx] = append(
-			findings[blockIdx],
-			reporter.At(fc.Path, fset.Position(pos).Line, msg, suggestion),
-		)
+) []placedFinding {
+	var findings []placedFinding
+	for _, branch := range file.Elses {
+		// An else after an exit is reported once by exitSyntaxElses.
+		if branch.Exit.Kind == syntax.ExitNone || branch.AfterExit {
+			continue
+		}
+		message, suggestion := exitMessage(branch.Exit)
+		findings = append(findings, placedFinding{
+			line: branch.Line,
+			hit:  reporter.At(fc.Path, branch.Exit.Line, message, suggestion),
+		})
 	}
-	// An else finding fires just before its block is entered, so blockIdx is that block's index.
-	goast.WalkFile(file, goast.Visitor{
-		Block: func(*ast.BlockStmt, int) { blockIdx++ },
-		Else:  func(block *ast.BlockStmt) { checkElseBlock(block, emit) },
+	// An outer else follows the inner ones its then branch holds, but its fact comes first.
+	slices.SortStableFunc(findings, func(left, right placedFinding) int {
+		return cmp.Compare(left.line, right.line)
 	})
 	return findings
 }
 
-func checkElseBlock(
-	block *ast.BlockStmt,
-	emit func(token.Pos, string, string),
-) {
-	for _, stmt := range block.List {
-		switch typed := stmt.(type) {
-		case *ast.ReturnStmt:
-			emit(
-				typed.Return,
-				"else block contains return; use early return instead",
-				"remove else and return directly",
-			)
-			return
-		case *ast.ExprStmt:
-			if call, ok := typed.X.(*ast.CallExpr); ok {
-				if ident, ok := call.Fun.(*ast.Ident); ok && ident.Name == "panic" {
-					emit(
-						typed.Pos(),
-						"else block contains panic; panic directly instead",
-						"remove else and panic directly",
-					)
-					return
-				}
-			}
-		case *ast.ForStmt, *ast.RangeStmt:
-			emit(
-				typed.Pos(),
-				"else block contains loop; restructure to avoid else",
-				"move loop out of else or invert the condition",
-			)
-			return
-		case *ast.BranchStmt:
-			emit(
-				typed.Pos(),
-				fmt.Sprintf("else block contains %s statement", typed.Tok),
-				"restructure to avoid branch inside else",
-			)
-			return
-		}
+func exitMessage(exit syntax.Exit) (message, suggestion string) {
+	switch exit.Kind {
+	case syntax.ExitReturn:
+		return "else block contains return; use early return instead",
+			"remove else and return directly"
+	case syntax.ExitPanic:
+		return fmt.Sprintf("else block contains %s; %[1]s directly instead", exit.Token),
+			fmt.Sprintf("remove else and %s directly", exit.Token)
+	case syntax.ExitLoop:
+		return "else block contains loop; restructure to avoid else",
+			"move loop out of else or invert the condition"
 	}
-}
-
-func forbidGoElses(
-	fset *token.FileSet,
-	fc pass.FileChange,
-	file *ast.File,
-	reporter finding.Reporter,
-) []finding.Finding {
-	var findings []finding.Finding
-	ast.Inspect(file, func(node ast.Node) bool {
-		if ifStmt, ok := node.(*ast.IfStmt); ok && ifStmt.Else != nil {
-			findings = append(findings, reporter.At(
-				fc.Path,
-				fset.Position(ifStmt.Else.Pos()).Line,
-				forbidElseMessage,
-				forbidElseSuggestion,
-			))
-		}
-		return true
-	})
-	return findings
+	return fmt.Sprintf("else block contains %s statement", exit.Token),
+		"restructure to avoid branch inside else"
 }

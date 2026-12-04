@@ -30,13 +30,14 @@ func newSyntaxScope(ctx *pass.Context, allowed []string) syntaxScope {
 }
 
 func (scope syntaxScope) checks(fc pass.FileChange, file *syntax.File) bool {
-	if fc.IsTest || file.Language == language.Go {
+	if fc.IsTest || strings.HasSuffix(fc.Path, ".d.ts") {
 		return false
 	}
-	if strings.HasSuffix(fc.Path, ".d.ts") {
-		return false
+	switch file.Language {
+	case language.Dart, language.Go, language.Python:
+		return true
 	}
-	return file.Language == language.Dart || slices.Contains(scope.languages, string(file.Language))
+	return slices.Contains(scope.languages, string(file.Language))
 }
 
 func (scope syntaxScope) flags(number syntax.Number) bool {

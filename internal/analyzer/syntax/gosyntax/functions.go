@@ -37,6 +37,23 @@ func summarizeFunc(fset *token.FileSet, fn *ast.FuncDecl) syntax.Function {
 		BodyEnd:    lineOf(fset, fn.Body.Rbrace),
 		Complexity: cyclomaticComplexity(fn),
 		Params:     goast.FieldCount(fn.Type.Params),
+		Flags:      boolParams(fset, fn.Type.Params),
 	}
 	return summary
+}
+
+func boolParams(fset *token.FileSet, params *ast.FieldList) []syntax.Param {
+	if params == nil {
+		return nil
+	}
+	var flags []syntax.Param
+	for _, field := range params.List {
+		if ident, ok := field.Type.(*ast.Ident); !ok || ident.Name != "bool" {
+			continue
+		}
+		for _, name := range field.Names {
+			flags = append(flags, syntax.Param{Name: name.Name, Line: lineOf(fset, name.NamePos)})
+		}
+	}
+	return flags
 }

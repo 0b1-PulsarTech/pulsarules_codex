@@ -12,12 +12,7 @@ class DocCollector extends RecursiveAstVisitor<void> {
   final sites = <Map<String, Object>>[];
   final _owners = <String>[];
 
-  void _site(
-    AnnotatedNode node,
-    String name,
-    String kind, {
-    bool exempt = false,
-  }) {
+  void _site(AnnotatedNode node, String name, String kind) {
     final doc = node.documentationComment;
     if (doc == null || doc.tokens.isEmpty) return;
     final first = node.metadata.isEmpty
@@ -29,7 +24,7 @@ class DocCollector extends RecursiveAstVisitor<void> {
       'symbol': symbol,
       'kind': kind,
       'line': lines.of(doc.tokens.first),
-      'exempt': shape.exempt || exempt,
+      'exempt': shape.exempt,
       'mixedDirective': shape.mixed,
     });
   }
@@ -102,7 +97,9 @@ class DocCollector extends RecursiveAstVisitor<void> {
   void visitFunctionDeclaration(FunctionDeclaration node) {
     final main =
         isTest && node.name.lexeme == 'main' && node.parent is CompilationUnit;
-    _site(node, node.name.lexeme, 'function', exempt: main);
+    final before = sites.length;
+    _site(node, node.name.lexeme, 'function');
+    if (main && sites.length > before) sites.last['exempt'] = true;
     super.visitFunctionDeclaration(node);
   }
 

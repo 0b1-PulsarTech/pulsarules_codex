@@ -14,22 +14,21 @@ class NameCollector extends RecursiveAstVisitor<void> {
 
   void _add(Token? token, String kind, {bool member = false}) {
     if (token == null || isBlankName(token.lexeme)) return;
-    final public =
-        member &&
-        _local == 0 &&
-        !isPrivate(token.lexeme) &&
-        (_types.isEmpty || _types.last);
     names.add({
       'name': token.lexeme,
       'kind': kind,
       'line': lines.of(token),
-      'exported': public,
+      'exported': member && _atTypeLevel && !isPrivate(token.lexeme),
       'exempt': false,
     });
   }
 
+  bool get _atTypeLevel => _local == 0 && (_types.isEmpty || _types.last);
+
+  void _member(Token? token, String kind) => _add(token, kind, member: true);
+
   void _type(Token? name, void Function() visitChildren) {
-    _add(name, 'type', member: true);
+    _member(name, 'type');
     _types.add(name != null && !isPrivate(name.lexeme));
     visitChildren();
     _types.removeLast();
@@ -59,37 +58,37 @@ class NameCollector extends RecursiveAstVisitor<void> {
 
   @override
   void visitGenericTypeAlias(GenericTypeAlias node) {
-    _add(node.name, 'type', member: true);
+    _member(node.name, 'type');
     super.visitGenericTypeAlias(node);
   }
 
   @override
   void visitFunctionTypeAlias(FunctionTypeAlias node) {
-    _add(node.name, 'type', member: true);
+    _member(node.name, 'type');
     super.visitFunctionTypeAlias(node);
   }
 
   @override
   void visitClassTypeAlias(ClassTypeAlias node) {
-    _add(node.name, 'type', member: true);
+    _member(node.name, 'type');
     super.visitClassTypeAlias(node);
   }
 
   @override
   void visitEnumConstantDeclaration(EnumConstantDeclaration node) {
-    _add(node.name, 'enum value', member: true);
+    _member(node.name, 'enum value');
     super.visitEnumConstantDeclaration(node);
   }
 
   @override
   void visitFunctionDeclaration(FunctionDeclaration node) {
-    _add(node.name, 'function', member: true);
+    _member(node.name, 'function');
     super.visitFunctionDeclaration(node);
   }
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) {
-    if (!node.isOperator) _add(node.name, 'method', member: true);
+    if (!node.isOperator) _member(node.name, 'method');
     super.visitMethodDeclaration(node);
   }
 
@@ -99,9 +98,9 @@ class NameCollector extends RecursiveAstVisitor<void> {
     final owner = list.parent;
     final constant = list.isConst ? 'constant' : 'variable';
     if (owner is FieldDeclaration) {
-      _add(node.name, list.isConst ? 'constant' : 'field', member: true);
+      _member(node.name, list.isConst ? 'constant' : 'field');
     } else if (owner is TopLevelVariableDeclaration) {
-      _add(node.name, constant, member: true);
+      _member(node.name, constant);
     } else if (owner is ForPartsWithDeclarations) {
       _add(node.name, 'loop variable');
     } else {

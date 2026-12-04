@@ -59,7 +59,29 @@ func TestFunctions(t *testing.T) {
 				"\tselect {\n\tcase <-make(chan int):\n\t}\n}\n",
 			want: []syntax.Function{{
 				Name: "run", Kind: syntax.FuncFunction, Line: 3, BodyStart: 3, BodyEnd: 20,
-				Params: 2, Complexity: 8,
+				Params: 2, Complexity: 8, Flags: []syntax.Param{{Name: "ok", Line: 3}},
+			}},
+		},
+		{
+			name: "bool parameters across lines and groups",
+			body: "package x\n\nfunc run(a, b bool, c int,\n\td bool, _ bool, f *bool, e ...bool) {}\n",
+			want: []syntax.Function{{
+				Name: "run", Kind: syntax.FuncFunction, Line: 3, BodyStart: 4, BodyEnd: 4,
+				Params: 7, Complexity: 1,
+				Flags: []syntax.Param{
+					{Name: "a", Line: 3},
+					{Name: "b", Line: 3},
+					{Name: "d", Line: 4},
+					{Name: "_", Line: 4},
+				},
+			}},
+		},
+		{
+			name: "method keeps its bool parameter",
+			body: "package x\n\ntype T struct{}\n\nfunc (T) run(on bool) {}\n",
+			want: []syntax.Function{{
+				Name: "run", Kind: syntax.FuncMethod, Line: 5, BodyStart: 5, BodyEnd: 5,
+				Params: 1, Complexity: 1, Flags: []syntax.Param{{Name: "on", Line: 5}},
 			}},
 		},
 		{name: "bodiless declaration is skipped", body: "package x\n\nfunc run()\n"},

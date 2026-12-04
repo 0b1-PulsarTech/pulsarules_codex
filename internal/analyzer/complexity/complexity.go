@@ -3,9 +3,13 @@ package complexity
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
-const ID = "complexity"
+const (
+	ID    = "complexity"
+	needs = syntax.CapFunctions | syntax.CapParams
+)
 
 const (
 	paramMaxComplexity = "max_complexity"
@@ -36,12 +40,9 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	findings := make([]finding.Finding, 0, len(ctx.ChangedFiles))
-	for _, fc := range ctx.ChangedFiles {
-		th := analyzer.resolveThresholds(ctx, fc.Path)
-		findings = append(findings, th.checkChanged(ctx, fc)...)
-	}
-	return findings
+	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+		return analyzer.resolveThresholds(ctx, fc.Path).checkFile(fc, file)
+	})
 }
 
 func (analyzer *Analyzer) resolveThresholds(ctx *pass.Context, path string) thresholds {
@@ -60,5 +61,6 @@ func Describe() pass.Descriptor {
 		Rule:    "code-smells",
 		Params:  []string{paramMaxComplexity, paramMaxFuncLines, paramMaxParams},
 		PerPath: []string{paramMaxComplexity, paramMaxFuncLines, paramMaxParams},
+		Needs:   needs | syntax.CapParamFlags,
 	}
 }

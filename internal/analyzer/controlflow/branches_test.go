@@ -22,6 +22,7 @@ func (provider stubProvider) Summarize(
 	out := map[string]*syntax.File{}
 	for _, src := range corpus.Sources {
 		out[src.Path] = provider.files[src.Path]
+		out[src.Path].Caps |= syntax.CapBlocks | syntax.CapElseAfterExit
 	}
 	return out, nil
 }
@@ -115,5 +116,63 @@ func TestAnalyze_NestingKeepsItsOwnID(t *testing.T) {
 	}
 	if ids[2] != ID || ids[3] != ID+"/else" || len(ids) != 2 {
 		t.Fatalf("ids by line = %v, want nesting on %q and else on %q", ids, ID, ID+"/else")
+	}
+}
+
+func TestAnalyze_OneFindingPerElse(t *testing.T) {
+	t.Parallel()
+
+	const afterExitCase = "else after a branch that already returns, throws, breaks or " +
+		"continues; drop the else"
+	testCases := []struct {
+		name  string
+		elses []syntax.Else
+		want  []string
+	}{
+		{
+			name: "typescript return in both branches",
+			elses: []syntax.Else{{
+				Line: 3, AfterExit: true,
+				Exit: syntax.Exit{Line: 4, Kind: syntax.ExitReturn, Token: "return"},
+			}},
+			want: []string{"3:" + afterExitCase},
+		},
+		{
+			name: "dart return in both branches",
+			elses: []syntax.Else{{
+				Line: 4, AfterExit: true,
+				Exit: syntax.Exit{Line: 5, Kind: syntax.ExitReturn, Token: "return"},
+			}},
+			want: []string{"4:" + afterExitCase},
+		},
+		{
+			name: "python return in both branches",
+			elses: []syntax.Else{{
+				Line: 4, AfterExit: true,
+				Exit: syntax.Exit{Line: 5, Kind: syntax.ExitReturn, Token: "return"},
+			}},
+			want: []string{"4:" + afterExitCase},
+		},
+		{
+			name: "an else holding an exit with no exit before it keeps its own finding",
+			elses: []syntax.Else{{
+				Line: 4, Exit: syntax.Exit{Line: 5, Kind: syntax.ExitReturn, Token: "return"},
+			}},
+			want: []string{"5:else block contains return; use early return instead"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			file := &syntax.File{Path: "a.dart", Elses: testCase.elses}
+			var got []string
+			for _, hit := range NewAnalyzer().Analyze(stubContext(file, nil)) {
+				got = append(got, fmt.Sprintf("%d:%s", hit.Line, hit.Message))
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("findings = %q, want %q", got, testCase.want)
+			}
+		})
 	}
 }

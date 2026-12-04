@@ -61,8 +61,9 @@ func summarizeFile(
 	file *ast.File,
 	modulePath string,
 ) *syntax.File {
-	const caps = syntax.CapFunctions | syntax.CapParams | syntax.CapBlocks | syntax.CapNames |
-		syntax.CapDocs | syntax.CapImports
+	const caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
+		syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames | syntax.CapDocs |
+		syntax.CapImports
 	funcs := functions(fset, file)
 	summary := &syntax.File{
 		Front:        "go/ast",
@@ -71,6 +72,8 @@ func summarizeFile(
 		WithoutLogic: len(funcs) == 0,
 		Functions:    funcs,
 		Blocks:       blocks(fset, file),
+		Elses:        elses(fset, file),
+		Numbers:      numbers(fset, file),
 		Names:        names.Collect(fset, file),
 		DocSites:     docSites(fset, source, file),
 	}

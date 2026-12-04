@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -55,6 +56,8 @@ func TestHelperSemantics(t *testing.T) {
 		{"doc shapes", "lib/docs.dart", checkDocShapes},
 		{"else keywords and exits", "lib/elses.dart", checkElses},
 		{"literals outside const declarations", "lib/numbers.dart", checkNumbers},
+		{"bool parameters", "lib/flags.dart", checkFlags},
+		{"unnamed and named extensions", "lib/extensions.dart", checkExtensionNames},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -193,7 +196,11 @@ func checkDocShapes(t *testing.T, file *syntax.File) {
 func checkElses(t *testing.T, file *syntax.File) {
 	t.Helper()
 	want := []syntax.Else{
-		{Line: 4, AfterExit: true},
+		{
+			Line:      4,
+			AfterExit: true,
+			Exit:      syntax.Exit{Line: 5, Kind: syntax.ExitReturn, Token: "return"},
+		},
 		{Line: 12},
 		{Line: 14},
 		{Line: 16},
@@ -213,9 +220,35 @@ func checkElses(t *testing.T, file *syntax.File) {
 		{Line: 78},
 		{Line: 81},
 		{Line: 89, AfterExit: true},
+		{Line: 98, Exit: syntax.Exit{Line: 99, Kind: syntax.ExitPanic, Token: "throw"}},
+		{Line: 103, Exit: syntax.Exit{Line: 104, Kind: syntax.ExitLoop, Token: "for"}},
+		{Line: 109, Exit: syntax.Exit{Line: 111, Kind: syntax.ExitBranch, Token: "continue"}},
+		{Line: 113, Exit: syntax.Exit{Line: 113, Kind: syntax.ExitBranch, Token: "break"}},
+		{Line: 117, Exit: syntax.Exit{Line: 118, Kind: syntax.ExitPanic, Token: "rethrow"}},
 	}
 	if !reflect.DeepEqual(file.Elses, want) {
 		t.Errorf("elses = %+v, want %+v", file.Elses, want)
+	}
+}
+
+func checkFlags(t *testing.T, file *syntax.File) {
+	t.Helper()
+	want := map[string][]syntax.Param{
+		"run": {
+			{Name: "on", Line: 2},
+			{Name: "off", Line: 4, Named: true},
+			{Name: "force", Line: 5, Named: true},
+			{Name: "verbose", Line: 6, Named: true},
+		},
+		"Toggle":  {{Name: "locked", Line: 11}},
+		"flip":    {{Name: "value", Line: 15}},
+		"state":   nil,
+		"handler": {{Name: "ok", Line: 20}},
+	}
+	for name, flags := range want {
+		if got := functionNamed(t, file, name).Flags; !slices.Equal(got, flags) {
+			t.Errorf("%s flags = %+v, want %+v", name, got, flags)
+		}
 	}
 }
 
@@ -399,5 +432,24 @@ func TestHelperFailures(t *testing.T) {
 			t.Parallel()
 			testCase.check(t, exe)
 		})
+	}
+}
+
+func checkExtensionNames(t *testing.T, file *syntax.File) {
+	t.Helper()
+	seen := map[string]syntax.Name{}
+	for _, name := range file.Names {
+		if name.Name == "" {
+			t.Errorf("empty name recorded: %+v", name)
+		}
+		seen[name.Name] = name
+	}
+	if got := seen["Doubler"]; got.Kind != syntax.NameType || !got.Exported {
+		t.Errorf("Doubler = %+v, want an exported type", got)
+	}
+	for _, member := range []string{"twice", "doubled"} {
+		if _, ok := seen[member]; !ok {
+			t.Errorf("member %q not recorded in %+v", member, file.Names)
+		}
 	}
 }

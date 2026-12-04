@@ -11,7 +11,10 @@ import 'logicless.dart';
 import 'names.dart';
 import 'numbers.dart';
 
-Map<String, Object> summarize(String path, String content, bool isTest) {
+enum SourceKind { library, test }
+
+Map<String, Object> summarize(String path, String content, SourceKind kind) {
+  final isTest = kind == SourceKind.test;
   final result = parseString(
     content: content,
     path: path,

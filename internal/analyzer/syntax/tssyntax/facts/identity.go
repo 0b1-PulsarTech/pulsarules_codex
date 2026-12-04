@@ -102,6 +102,20 @@ func countParams(node *ast.Node) int {
 	return total
 }
 
+func (src source) boolParams(node *ast.Node) []syntax.Param {
+	var flags []syntax.Param
+	for _, param := range node.Parameters() {
+		name := param.Name()
+		kind := param.Type()
+		if name == nil || name.Kind != ast.KindIdentifier || kind == nil ||
+			kind.Kind != ast.KindBooleanKeyword {
+			continue
+		}
+		flags = append(flags, syntax.Param{Name: name.Text(), Line: src.lineAt(name.Pos())})
+	}
+	return flags
+}
+
 func isThisParam(param *ast.Node) bool {
 	name := param.Name()
 	return name != nil && name.Kind == ast.KindIdentifier && name.Text() == "this"

@@ -179,6 +179,16 @@ func TestCollect_ParamFlags(t *testing.T) {
 			name:  "unannotated default is not a flag",
 			lines: []string{"def f(a=True):", "    pass"},
 		},
+		{
+			name:  "keyword-only bool after a bare star is named",
+			lines: []string{"def f(a: bool, *, b: bool = False):", "    pass"},
+			want:  []syntax.Param{{Name: "a", Line: 1}, {Name: "b", Line: 1, Named: true}},
+		},
+		{
+			name:  "keyword-only bool after star args is named",
+			lines: []string{"def f(*args, b: bool):", "    pass"},
+			want:  []syntax.Param{{Name: "b", Line: 1, Named: true}},
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

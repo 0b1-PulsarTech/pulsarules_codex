@@ -32,7 +32,7 @@ func TestMagicNumberAnalyzer_Analyze(t *testing.T) {
 				t.Fatalf("parse: %v", err)
 			}
 			got := NewMagicNumberAnalyzer().Analyze(&pass.Context{
-				ASTCache:     cache,
+				Syntax:       summaries(cache, "foo.go"),
 				ChangedFiles: []pass.FileChange{{Path: "foo.go", Extension: ".go"}},
 			})
 			if len(got) != testCase.expect {
@@ -82,6 +82,7 @@ func (provider numbersProvider) Summarize(
 	for _, src := range corpus.Sources {
 		files[src.Path] = &syntax.File{
 			Path:     src.Path,
+			Caps:     syntax.CapNumbers,
 			Language: language.ForExtension(filepath.Ext(src.Path)).ID,
 			Numbers:  provider.numbers,
 		}
@@ -173,10 +174,10 @@ func syntaxCases() []syntaxCase {
 		},
 		{"test file is skipped", "pkg/test/scale_test.dart", true, nil, []string{"0.5"}, nil},
 		{
-			"Go syntax numbers are left to the AST walk", "pkg/scale.go", false,
+			"Go syntax numbers are flagged like any other language", "pkg/scale.go", false,
 			nil,
 			[]string{"0.5"},
-			nil,
+			[]string{"0.5"},
 		},
 		{
 			"empty configured list keeps the default",
@@ -235,6 +236,47 @@ func TestMagicNumberAnalyzer_SyntaxFiles(t *testing.T) {
 	}
 }
 
+func TestMagicNumberAnalyzer_NamesTheFunction(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name       string
+		number     syntax.Number
+		wantText   string
+		suggestion string
+	}{
+		{
+			name:       "a known function takes the in-function wording",
+			number:     syntax.Number{Value: "42", Func: "run", Line: 4},
+			wantText:   "magic number 42 in run",
+			suggestion: "assign to a named constant",
+		},
+		{
+			name:       "no function keeps the bare wording",
+			number:     syntax.Number{Value: "42", Line: 4},
+			wantText:   "magic number 42",
+			suggestion: "name it with a const declaration",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := numbersContext(
+				pass.FileChange{Path: "pkg/a.dart", Extension: ".dart"}, testCase.number,
+			)
+			got := NewMagicNumberAnalyzer().Analyze(ctx)
+			if len(got) != 1 {
+				t.Fatalf("findings = %v, want one", got)
+			}
+			if got[0].Message != testCase.wantText || got[0].Suggestion != testCase.suggestion {
+				t.Fatalf("message %q suggestion %q, want %q and %q",
+					got[0].Message, got[0].Suggestion, testCase.wantText, testCase.suggestion)
+			}
+		})
+	}
+}
+
 func TestMagicNumberAnalyzer_DisabledOverrideSilencesOneDirectory(t *testing.T) {
 	t.Parallel()
 
@@ -288,7 +330,7 @@ func TestMagicNumberAnalyzer_GoAllowedNumbers(t *testing.T) {
 				t.Fatalf("parse: %v", err)
 			}
 			ctx := &pass.Context{
-				ASTCache:     cache,
+				Syntax:       summaries(cache, "foo.go"),
 				ChangedFiles: []pass.FileChange{{Path: "foo.go", Extension: ".go"}},
 			}
 			if testCase.allowed != nil {
