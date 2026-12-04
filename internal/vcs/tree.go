@@ -1,12 +1,43 @@
 package vcs
 
 import (
+	"errors"
 	"fmt"
 	"path"
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
+
+var errNotASpan = errors.New("vcs: want a two-sided range A..B")
+
+func (repo *Repository) RangeChanges(rng string) ([]Change, error) {
+	if strings.TrimSpace(rng) == "" {
+		return nil, errBlankRange
+	}
+	// A lone revision would make git diff compare it with the worktree.
+	if !strings.Contains(rng, "..") {
+		return nil, errNotASpan
+	}
+	// Deletions are filtered out: no file is left to analyze.
+	out, err := runGitWithin(
+		diffTimeout, repo.root, "diff", "--name-only", "-z", "--find-renames",
+		"--diff-filter=d", "--no-color", "--no-ext-diff", "--no-textconv",
+		"--end-of-options", rng,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("read files changed in %q: %s", rng, gitReason(err))
+	}
+	var changes []Change
+	for file := range strings.SplitSeq(out, "\x00") {
+		if file != "" {
+			changes = append(changes, Change{Path: file, Extension: language.Extension(file)})
+		}
+	}
+	return changes, nil
+}
 
 func (repo *Repository) Entry(side Side, file string) (mode, id string, err error) {
 	args := []string{"--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", file}

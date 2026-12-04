@@ -3,12 +3,35 @@ package governance
 import (
 	"log/slog"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/message"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
+
+func (sess *Session) rangeChanges(req Request) ([]vcs.Change, bool) {
+	if req.Scope != ScopeHistory || req.Range == "" {
+		return nil, false
+	}
+	// A failed or non-span range keeps the old file set; the history analyzers report it themselves.
+	changes, err := sess.repo.RangeChanges(req.Range)
+	if err != nil {
+		sess.logger.Warn("range files unavailable", slog.Any("error", err))
+		return nil, false
+	}
+	return changes, true
+}
+
+func keepInRange(files []pass.FileChange, changes []vcs.Change) []pass.FileChange {
+	return slices.DeleteFunc(files, func(file pass.FileChange) bool {
+		return !slices.ContainsFunc(changes, func(change vcs.Change) bool {
+			return change.Path == file.Path
+		})
+	})
+}
 
 func (sess *Session) gitHistory(commitMsg string) []pass.GitCommitEntry {
 	if sess.repo == nil {

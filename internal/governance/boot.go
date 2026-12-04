@@ -46,6 +46,7 @@ type Repository interface {
 	registry.Repository
 	discovery.Lister
 	WorktreeStatus() (vcs.Status, error)
+	RangeChanges(rng string) ([]vcs.Change, error)
 	StagedRenames(minScore int) ([]vcs.Rename, error)
 	RecentSubjects(limit int) ([]string, error)
 	HeadAuthorEpoch() (int64, bool, error)

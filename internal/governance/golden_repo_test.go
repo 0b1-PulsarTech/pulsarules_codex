@@ -23,6 +23,8 @@ func (repo *goldenRepo) RecentSubjects(int) ([]string, error) { return nil, nil 
 
 func (repo *goldenRepo) WorktreeStatus() (vcs.Status, error) { return vcs.Status{}, nil }
 
+func (repo *goldenRepo) RangeChanges(string) ([]vcs.Change, error) { return nil, nil }
+
 func (repo *goldenRepo) StagedRenames(int) ([]vcs.Rename, error) { return nil, nil }
 
 func (repo *goldenRepo) StagedNumstat() ([]vcs.NumstatEntry, error) { return nil, nil }
