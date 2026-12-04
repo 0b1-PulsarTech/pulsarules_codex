@@ -9,6 +9,18 @@ const (
 	kindBlock       = "block"
 	kindIf          = "if_statement"
 	kindElif        = "elif_clause"
+	kindElse        = "else_clause"
+	kindWith        = "with_statement"
+	kindTry         = "try_statement"
+	kindFinally     = "finally_clause"
+	kindMatch       = "match_statement"
+	kindReturn      = "return_statement"
+	kindRaise       = "raise_statement"
+	kindContinue    = "continue_statement"
+	kindBreak       = "break_statement"
+	kindInteger     = "integer"
+	kindFloat       = "float"
+	kindType        = "type"
 	kindFor         = "for_statement"
 	kindWhile       = "while_statement"
 	kindExcept      = "except_clause"
@@ -39,10 +51,43 @@ const (
 
 func kinds() []string {
 	return []string{
-		kindFunction, kindLambda, kindClass, kindDecorated, kindDecorator, kindBlock,
-		kindIf, kindElif, kindFor, kindWhile, kindExcept, kindCase, kindTernary, kindBoolOp,
-		kindForIn, kindIfClause, kindAssignment, kindIdentifier, kindSplatList, kindSplatDict,
-		kindKeywordSep, kindTyped, kindDefault, kindTypedDef, kindCasePattern,
+		kindFunction,
+		kindLambda,
+		kindClass,
+		kindDecorated,
+		kindDecorator,
+		kindBlock,
+		kindIf,
+		kindElif,
+		kindElse,
+		kindWith,
+		kindTry,
+		kindFinally,
+		kindMatch,
+		kindReturn,
+		kindRaise,
+		kindContinue,
+		kindBreak,
+		kindInteger,
+		kindFloat,
+		kindType,
+		kindFor,
+		kindWhile,
+		kindExcept,
+		kindCase,
+		kindTernary,
+		kindBoolOp,
+		kindForIn,
+		kindIfClause,
+		kindAssignment,
+		kindIdentifier,
+		kindSplatList,
+		kindSplatDict,
+		kindKeywordSep,
+		kindTyped,
+		kindDefault,
+		kindTypedDef,
+		kindCasePattern,
 	}
 }
 

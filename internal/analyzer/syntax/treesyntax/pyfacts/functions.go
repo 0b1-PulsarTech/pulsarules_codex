@@ -39,6 +39,9 @@ func (run *collector) record(kind string, node *ts.Node) {
 	params := run.parameters(node, who)
 	run.summarize(&fn, params)
 	run.out.Functions = append(run.out.Functions, fn)
+	if kind == kindFunction && body != nil {
+		run.addBlocks(body)
+	}
 }
 
 func (run *collector) identify(kind string, node *ts.Node) identity {

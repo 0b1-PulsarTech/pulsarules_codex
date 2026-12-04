@@ -7,7 +7,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags
+const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
+	syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers
 
 type collector struct {
 	lang   *ts.Language
@@ -27,13 +28,30 @@ func (run *collector) visit(node *ts.Node) {
 	kind := node.Type(run.lang)
 	pushed := run.enter(kind, node)
 	run.count(kind, node)
-	for idx := range node.ChildCount() {
-		if child := node.Child(idx); child.IsNamed() || child.IsMissing() {
-			run.visit(child)
+	run.note(kind, node)
+	if !run.isLeaf(kind, node) {
+		for idx := range node.ChildCount() {
+			if child := node.Child(idx); child.IsNamed() || child.IsMissing() {
+				run.visit(child)
+			}
 		}
 	}
 	if pushed {
 		run.frames = run.frames[:len(run.frames)-1]
+	}
+}
+
+func (run *collector) isLeaf(kind string, node *ts.Node) bool {
+	isNamedValue := kind == kindAssignment && run.isConstant(node) && !run.isLogicValue(node)
+	return kind == kindType || isNamedValue
+}
+
+func (run *collector) note(kind string, node *ts.Node) {
+	switch kind {
+	case kindIf:
+		run.addElses(node)
+	case kindInteger, kindFloat:
+		run.addNumber(node)
 	}
 }
 
@@ -57,4 +75,22 @@ func (run *collector) text(node *ts.Node) string {
 
 func (run *collector) field(node *ts.Node, name string) *ts.Node {
 	return node.ChildByFieldName(name, run.lang)
+}
+
+func (run *collector) blocksOf(node *ts.Node) []*ts.Node {
+	var found []*ts.Node
+	for idx := range node.NamedChildCount() {
+		if child := node.NamedChild(idx); child.Type(run.lang) == kindBlock {
+			found = append(found, child)
+		}
+	}
+	return found
+}
+
+func (run *collector) statementsOf(block *ts.Node) []*ts.Node {
+	statements := make([]*ts.Node, 0, block.NamedChildCount())
+	for idx := range block.NamedChildCount() {
+		statements = append(statements, block.NamedChild(idx))
+	}
+	return statements
 }
