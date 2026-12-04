@@ -10,7 +10,7 @@ import (
 func TestExec_RunsClaudeMCPInTheProject(t *testing.T) {
 	bin := t.TempDir()
 	log := filepath.Join(bin, "calls.log")
-	stub := "#!/bin/sh\necho \"$PWD|$*\" >> " + log + "\n"
+	stub := "#!/bin/sh\necho \"$PWD|$HOME|$CLAUDE_CONFIG_DIR|$*\" >> " + log + "\n"
 	if err := os.WriteFile(filepath.Join(bin, "claude"), []byte(stub), 0o700); err != nil {
 		t.Fatalf("stub: %v", err)
 	}
@@ -21,14 +21,14 @@ func TestExec_RunsClaudeMCPInTheProject(t *testing.T) {
 		t.Fatalf("resolve: %v", err)
 	}
 
-	if !Installed() {
-		t.Fatal("Installed = false with a claude on PATH")
+	client := Exec{
+		Path: filepath.Join(bin, "claude"), Home: "/work/acme/home", ConfigDir: "/work/acme/cfg",
 	}
 	entry := Entry{Command: "gopls", Args: []string{"mcp"}, AlwaysLoad: true}
-	if err = (Exec{}).Add(project, "gopls", entry); err != nil {
+	if err = client.Add(project, "gopls", entry); err != nil {
 		t.Fatalf("Add: %v", err)
 	}
-	if err = (Exec{}).Remove(project, "gopls"); err != nil {
+	if err = client.Remove(project, "gopls"); err != nil {
 		t.Fatalf("Remove: %v", err)
 	}
 
@@ -36,13 +36,13 @@ func TestExec_RunsClaudeMCPInTheProject(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read log: %v", err)
 	}
-	lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
+	prefix := want + "|/work/acme/home|/work/acme/cfg|"
 	wantLines := []string{
-		want + `|mcp add-json --scope local -- gopls ` +
+		prefix + `mcp add-json --scope local -- gopls ` +
 			`{"type":"stdio","command":"gopls","args":["mcp"],"alwaysLoad":true}`,
-		want + "|mcp remove --scope local -- gopls",
+		prefix + "mcp remove --scope local -- gopls",
 	}
-	if strings.Join(lines, "\n") != strings.Join(wantLines, "\n") {
-		t.Errorf("calls = %q, want %q", lines, wantLines)
+	if got := strings.TrimSpace(string(raw)); got != strings.Join(wantLines, "\n") {
+		t.Errorf("calls = %q, want %q", got, wantLines)
 	}
 }

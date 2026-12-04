@@ -1,23 +1,55 @@
 package claudelocal
 
 import (
+	"cmp"
 	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
 	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 )
 
 type Entry struct {
-	Command    string            `json:"command"`
+	Type       string            `json:"type,omitempty"`
+	Command    string            `json:"command,omitempty"`
 	Args       []string          `json:"args,omitempty"`
 	Env        map[string]string `json:"env,omitempty"`
 	AlwaysLoad bool              `json:"alwaysLoad,omitempty"`
+	URL        string            `json:"url,omitempty"`
+	Headers    map[string]string `json:"headers,omitempty"`
+}
+
+type Named struct {
+	Name  string
+	Entry Entry
+}
+
+type scalarKey struct {
+	kind, command, url string
+	alwaysLoad         bool
+}
+
+func Tracker(names trackername.Names) Named {
+	names = names.Resolved()
+	own := mcp.OwnTracker(names)
+	return Named{
+		Name:  names.Server,
+		Entry: Entry{Type: own.Type, URL: own.URL, Headers: own.Headers},
+	}
+}
+
+func (entry Entry) kind() string { return cmp.Or(entry.Type, "stdio") }
+
+func (entry Entry) key() scalarKey {
+	return scalarKey{entry.kind(), entry.Command, entry.URL, entry.AlwaysLoad}
 }
 
 func (entry Entry) Same(other Entry) bool {
-	return entry.Command == other.Command && entry.AlwaysLoad == other.AlwaysLoad &&
-		slices.Equal(entry.Args, other.Args) && maps.Equal(entry.Env, other.Env)
+	return entry.key() == other.key() && slices.Equal(entry.Args, other.Args) &&
+		maps.Equal(entry.Env, other.Env) && maps.Equal(entry.Headers, other.Headers)
 }
 
 type claudeJSON struct {
