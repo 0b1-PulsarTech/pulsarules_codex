@@ -76,6 +76,17 @@ func noteLimits(host subagent.Host, rep *report.Report) {
 		rep.Note(
 			"codex cannot enforce tool limits on agents; the limits are stated in each prompt",
 		)
+	case subagent.HostCursor:
+		rep.Note(
+			"cursor agents inherit the session model; only read-only is enforced, and it " +
+				"also blocks state-changing shell commands, so reviewers cannot build into " +
+				"scratch; the planner and reproducer limits are stated in their prompts",
+		)
+	case subagent.HostAntigravity:
+		rep.Note(
+			"antigravity agents set no tools allow-list: its docs give no tool id list and a " +
+				"wrong id can hang the agent; the limits are stated in each prompt",
+		)
 	case subagent.HostOpencode:
 		rep.Note("opencode inherits the session model for agents and does not preload skills")
 	}

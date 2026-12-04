@@ -2,6 +2,7 @@
 name: implementer
 description: Implements one bounded slice.
 model: sonnet
+effort: medium
 disallowedTools: Agent
 ---
 <!-- Installed by pulsarules_cli; re-run install to update, do not hand-edit. -->

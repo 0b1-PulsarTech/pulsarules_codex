@@ -6,10 +6,14 @@ import (
 	"path/filepath"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agentfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/cursor"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 )
+
+const cursorRootDir = ".cursor"
 
 type cursorTarget struct{}
 
@@ -32,7 +36,10 @@ func (cursorTarget) Install(ctx Context) (Report, error) {
 	if err := writeCursorRules(ctx, &report); err != nil {
 		return report, err
 	}
-	noteSubagentsUnsupported(ctx, "cursor", &report)
+	agentsDir := agentfile.Dir(filepath.Join(ctx.Base, cursorRootDir))
+	if err := installSubagents(ctx, subagent.HostCursor, agentsDir, &report); err != nil {
+		return report, err
+	}
 	return report, nil
 }
 
@@ -103,8 +110,11 @@ func (cursorTarget) Uninstall(ctx UninstallContext) (Report, error) {
 	for _, id := range removed {
 		report.Note("removed: %s", filepath.Join(dir, id+".mdc"))
 	}
-	const cursorRootDir = ".cursor"
-	// RulesDir is the only thing written under .cursor, so reaping the empty root is safe.
+	agentsDir := agentfile.Dir(filepath.Join(ctx.Base, cursorRootDir))
+	if err = agentfile.Remove(ctx.Index, agentsDir, &report); err != nil {
+		return report, err
+	}
+	// Only the empty root is reaped: a user's own files keep it.
 	if err = disk.RemoveEmptyDir(filepath.Join(ctx.Base, cursorRootDir)); err != nil {
 		return report, fmt.Errorf("remove empty cursor dir: %w", err)
 	}

@@ -11,6 +11,7 @@ type claudeFront struct {
 	Name            string   `yaml:"name"`
 	Description     string   `yaml:"description"`
 	Model           string   `yaml:"model"`
+	Effort          string   `yaml:"effort,omitempty"`
 	DisallowedTools string   `yaml:"disallowedTools"`
 	Skills          []string `yaml:"skills,omitempty"`
 }
@@ -20,12 +21,16 @@ func renderClaude(agent knowledge.Subagent, body string) (File, error) {
 	if err != nil {
 		return File{}, fmt.Errorf("subagent %q: %w", agent.ID, err)
 	}
+	effort, err := claudeEffort(agent.Tier)
+	if err != nil {
+		return File{}, fmt.Errorf("subagent %q: %w", agent.ID, err)
+	}
 	denied, err := claudeDenied(agent)
 	if err != nil {
 		return File{}, err
 	}
 	front := claudeFront{
-		Name: agent.ID, Description: agent.Description, Model: model,
+		Name: agent.ID, Description: agent.Description, Model: model, Effort: effort,
 		DisallowedTools: strings.Join(denied, ", "), Skills: agent.PreloadSkills,
 	}
 	return markdownFile(agent.ID+".md", front, residualContract(agent.Access), body)

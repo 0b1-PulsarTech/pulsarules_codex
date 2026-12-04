@@ -53,6 +53,8 @@ func TestGenerateSubagents(t *testing.T) {
 	want := []string{
 		"claude/clerk.md", "codex/clerk.toml", "opencode/clerk.md",
 		"claude/scribe.md", "codex/scribe.toml", "opencode/scribe.md",
+		"cursor/clerk.md", "cursor/scribe.md",
+		"antigravity/clerk.md", "antigravity/scribe.md",
 	}
 	slices.Sort(want)
 	slices.Sort(written)

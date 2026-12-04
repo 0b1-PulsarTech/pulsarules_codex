@@ -20,6 +20,8 @@ func subagentTargets() []subagentTarget {
 		{"claude", claudeTarget{}, ".claude/agents", "scout.md", "mine.md"},
 		{"codex", codexTarget{}, ".codex/agents", "scout.toml", "mine.toml"},
 		{"opencode", opencodeTarget{}, ".opencode/agents", "scout.md", "mine.md"},
+		{"cursor", cursorTarget{}, ".cursor/agents", "scout.md", "mine.md"},
+		{"antigravity", antigravityTarget{}, ".agents/agents", "scout.md", "mine.md"},
 	}
 }
 
@@ -148,6 +150,24 @@ func TestSubagents_GlobalPaths(t *testing.T) {
 	}
 }
 
+func TestSubagents_AntigravityGlobalPath(t *testing.T) {
+	t.Parallel()
+
+	home := t.TempDir()
+	ctx := subagentContext(t, home, "scout")
+	ctx.Global = true
+	if _, err := (antigravityTarget{}).Install(ctx); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	path := filepath.Join(home, ".gemini", "config", "agents", "scout.md")
+	assertPresent(t, path)
+	uctx := UninstallContext{Index: ctx.Index, Base: home, Global: true}
+	if _, err := (antigravityTarget{}).Uninstall(uctx); err != nil {
+		t.Fatalf("uninstall: %v", err)
+	}
+	assertMissing(t, path)
+}
+
 func TestSubagents_CodexReportsTheLimitsNote(t *testing.T) {
 	t.Parallel()
 
@@ -156,6 +176,29 @@ func TestSubagents_CodexReportsTheLimitsNote(t *testing.T) {
 		t.Fatalf("install: %v", err)
 	}
 	assertNote(t, report.Notes, "codex cannot enforce tool limits on agents")
+}
+
+func TestSubagents_CursorNotesTheModelAndTheLimits(t *testing.T) {
+	t.Parallel()
+
+	report, err := (cursorTarget{}).Install(subagentContext(t, t.TempDir(), "scout"))
+	if err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	assertNote(t, report.Notes, "cursor agents inherit the session model")
+	assertNote(t, report.Notes, "blocks state-changing shell commands")
+	assertNote(t, report.Notes, "planner and reproducer limits are stated in their prompts")
+}
+
+func TestSubagents_AntigravityNotesTheMissingToolList(t *testing.T) {
+	t.Parallel()
+
+	report, err := (antigravityTarget{}).Install(subagentContext(t, t.TempDir(), "scout"))
+	if err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	assertNote(t, report.Notes, "antigravity agents set no tools allow-list")
+	assertNote(t, report.Notes, "limits are stated in each prompt")
 }
 
 func TestSubagents_OpencodeNotesTheModelAndRefusesGlobal(t *testing.T) {

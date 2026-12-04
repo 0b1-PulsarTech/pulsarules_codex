@@ -10,10 +10,10 @@ import (
 )
 
 func clash(dest Dest, own, id string) string {
-	// Claude and Codex identify an agent by its name field; opencode, by its path.
+	// Claude, Cursor, Antigravity and Codex identify an agent by its name field; opencode, by path.
 	var nameOf func(content []byte) string
 	switch dest.Host {
-	case subagent.HostClaude:
+	case subagent.HostClaude, subagent.HostCursor, subagent.HostAntigravity:
 		nameOf = frontmatterName
 	case subagent.HostCodex:
 		nameOf = tomlName

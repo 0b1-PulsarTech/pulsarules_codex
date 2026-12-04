@@ -25,6 +25,14 @@ func TestInstall_NameClash(t *testing.T) {
 			content: "---\nname: scout\ndescription: x\n---\nbody\n", want: "scout.md",
 		},
 		{
+			name: "cursor frontmatter name", host: subagent.HostCursor, file: "mine.md",
+			content: "---\nname: scout\ndescription: x\n---\nbody\n", want: "scout.md",
+		},
+		{
+			name: "antigravity frontmatter name", host: subagent.HostAntigravity, file: "mine.md",
+			content: "---\nname: scout\ndescription: x\n---\nbody\n", want: "scout.md",
+		},
+		{
 			name: "codex toml name", host: subagent.HostCodex, file: "mine.toml",
 			content: "name = \"scout\"\ndescription = \"x\"\n", want: "scout.toml",
 		},
