@@ -18,6 +18,7 @@ type (
 	Arg struct {
 		Text, Ident, Str string
 		Idents           []string
+		Strs             []string
 		Inner            []Call
 		Int              int
 		HasInt, HasStr   bool

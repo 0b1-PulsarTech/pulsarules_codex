@@ -11,6 +11,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
 )
 
@@ -27,6 +29,29 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
+	return append(analyzer.analyzeGo(ctx), analyzer.analyzeDart(ctx)...)
+}
+
+func (analyzer *Analyzer) analyzeDart(ctx *pass.Context) []finding.Finding {
+	return ctx.EachUnit(syntax.CapDeclarations,
+		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+			var findings []finding.Finding
+			for _, decl := range file.Declarations {
+				if fc.Generated || decl.Kind != "var" {
+					continue
+				}
+				hit := analyzer.reporter.At(
+					fc.Path, decl.Line, "top-level var "+decl.Name,
+					"make it const or final, or move the state into a constructor-built object",
+				)
+				hit.Symbol = decl.Name
+				findings = append(findings, hit)
+			}
+			return findings
+		})
+}
+
+func (analyzer *Analyzer) analyzeGo(ctx *pass.Context) []finding.Finding {
 	dirScans := scanDirs(ctx)
 	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
 		dir := dirOf(fc.Path)
@@ -77,5 +102,8 @@ func isTestFile(file string) bool { return strings.HasSuffix(file, "_test.go") }
 func dirOf(file string) string { return path.Dir(filepath.ToSlash(file)) }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "code-smells"}
+	return pass.Descriptor{
+		ID: ID, Rule: "code-smells", Needs: syntax.CapDeclarations,
+		Languages: []language.ID{language.Dart},
+	}
 }

@@ -28,6 +28,23 @@ class _CallCollector extends RecursiveAstVisitor<void> {
     super.visitMethodInvocation(node);
   }
 
+  @override
+  void visitInstanceCreationExpression(InstanceCreationExpression node) {
+    final ctor = node.constructorName;
+    if (ctor.name != null && ctor.type.typeArguments != null) {
+      calls.add({
+        'line': lines.at(node.offset),
+        'endLine': lines.endOf(node),
+        'name': ctor.name!.name,
+        'receiver': ctor.type.name.lexeme,
+        'args': [
+          for (final arg in node.argumentList.arguments) _arg(unnamed(arg)),
+        ],
+      });
+    }
+    super.visitInstanceCreationExpression(node);
+  }
+
   Map<String, Object> _call(MethodInvocation node) {
     final target = node.target;
     final call = <String, Object>{
@@ -57,6 +74,12 @@ class _CallCollector extends RecursiveAstVisitor<void> {
     if (expr is SimpleStringLiteral) {
       arg['str'] = expr.value;
       arg['hasStr'] = true;
+    }
+    if (expr is ListLiteral) {
+      arg['strs'] = [
+        for (final item in expr.elements)
+          if (item is SimpleStringLiteral) item.value,
+      ];
     }
     final number = _intValue(expr);
     if (number != null) {

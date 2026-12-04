@@ -10,8 +10,6 @@ List<Map<String, Object>> refsOf(CompilationUnit unit, Lines lines) {
   return collector.refs;
 }
 
-List<Map<String, Object>> fieldsOf(CompilationUnit _, Lines _) => const [];
-
 class _RefCollector extends RecursiveAstVisitor<void> {
   _RefCollector(this.lines, this.prefixes);
 
@@ -73,7 +71,7 @@ class _RefCollector extends RecursiveAstVisitor<void> {
   }
 }
 
-(String, String)? _qualified(Expression? expr) {
+(String prefix, String name)? _qualified(Expression? expr) {
   final chain = _chain(expr);
   if (chain == null || chain.length < 2) return null;
   return (chain.first, chain.skip(1).join('.'));

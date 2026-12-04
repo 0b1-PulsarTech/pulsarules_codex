@@ -33,11 +33,11 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `module-boundaries`, `dependency-injection`, `frameworks-as-plugins`, `interop`, `fitness-functions` | NEUTRAL principles apply through `dependency-rule`; Go wiring `N/A` |
 | `errors` | DART `dart-errors` 1 to 7 |
 | `logging-go` | `N/A` (`slog`); `logging` NEUTRAL |
-| `concurrency` | DART `dart-style` 15; goroutines, contexts, `-race` `N/A`; `time-discipline` `GAP` |
+| `concurrency` | DART `dart-style` 15; goroutines, contexts, `-race` `N/A`; `time-discipline` `NEUTRAL`; `context-discipline` `NEUTRAL` |
 | `testing` | DART `dart-testing` 1 to 8; `mockgen`, `synctest`, real-DB, `bufconn`, `goleak` `N/A` |
 | `formatter-drift` | DART `dart-style` 16; analyzer `formatter-drift` is `GAP` |
 | `verification-go` | DART `dart-testing` 6 (`dart test`) and `verification` |
-| `security` | `N/A` for SQL, JWT, images (no Dart server); `NEUTRAL` no secrets in logs; `secret-log` `GAP` |
+| `security` | `N/A` for SQL, JWT, images (no Dart server); `NEUTRAL` no secrets in logs; `secret-log` `NEUTRAL` |
 | `authorization`, `config`, `startup`, `transport`, `eventing`, `database`, `http-clients`, `build` | `N/A`: Go service wiring; Dart here is client code with no server, pool or schema |
 | `grpc`, `cli-commands` | DART analyzers `grpc-unknown-code` and `cli-exit-code` read Dart; the remaining clauses `N/A` |
 | `l10n`, `commits`, `git-history`, `history-leak`, `process` rules | NEUTRAL, not language scoped |
@@ -54,19 +54,20 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `top-level-dirs` | NEUTRAL (path based) |
 | `commit-lint`, `commit-move-purity`, `commit-size`, `commit-order`, `branch-name`, `commit-author`, `root-commit`, `history-leak`, `generated-in-git`, `agent-tooling-files`, `foreign-source`, `tool-reference` | NEUTRAL (not per language; move purity has a Dart directive path) |
 | `body-header-comment` | NEUTRAL (RUN, a Dart fixture with a two-line header in a function and a closure) |
-| `naming` | GAP |
-| `named-returns` | GAP |
+| `naming` | NEUTRAL (RUN, Dart `names` carry the sibling, judged and type-derived roles) |
+| `named-returns` | NEUTRAL (RUN, Dart record `signatures` results; a positional field with a name counts as named) |
 | `shadowing` | GAP (needs a scope fact; Go reads `:=` and block scopes) |
 | `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
-| `package-level-var` | GAP |
+| `package-level-var` | NEUTRAL (RUN, Dart `declarations` fact; a `var` top-level is reported, `const` and `final` are not) |
 | `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
-| `package-file-count` | GAP |
-| `time-discipline`, `context-discipline` | GAP |
-| `secret-log` | GAP |
-| `type-name-collision` | GAP |
+| `package-file-count` | NEUTRAL (RUN, `extensions: [.dart]` counts non-test, non-generated `.dart` files per directory; the default stays `.go`) |
+| `time-discipline` | NEUTRAL (RUN, Dart `calls` and `fields`; `Future.delayed`, `sleep` and a `DateTime Function()` field in `_test.dart`, `fakeAsync` bodies and `Duration.zero` yields exempt) |
+| `context-discipline` | NEUTRAL (RUN, Dart `calls` bound to a handle: `Timer.periodic` and `listen`; released by `cancel`, a tear-off or a collection; a field is judged file-wide, a local in its function) |
+| `secret-log` | NEUTRAL (RUN, Dart `calls` and `refs`; `print`, `debugPrint`, `log`, `stdout`/`stderr` writes and logger receivers, `_test.dart` skipped) |
+| `type-name-collision` | NEUTRAL (RUN, Dart `names` of kind type, one package per directory, tests skipped) |
 | `arch-boundary`, `import-cycle` | NEUTRAL (RUN, Dart imports resolved through pubspec roots into one directory graph) |
 | `formatter-drift` | GAP |
-| `git-init-without-branch` | GAP (low) |
+| `git-init-without-branch` | NEUTRAL (RUN, Dart `calls` with the string items of a list literal argument; `_test.dart` only) |
 | `variadic-index`, `ungrouped-interfaces` | N/A (Dart has no variadics and no interface grouping) |
 | `pprof-labels`, `go-mod-*`, `build-tag-coverage`, `golangci-lint`, `lint-config-change`, `file-role`, `assertion-position` | N/A (Go toolchain, Go module files, `ports.go` roles and `var _ I` assertions; `dart-analyze` is the lint delegate) |
 | `migration-dml`, `raw-ui-element`, `each-without-key`, `effect-only-assign` | N/A (SQL and Svelte files) |
@@ -76,17 +77,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 Each needs a Dart fact in the helper (`internal/analyzer/syntax/dartsyntax`) and a neutral analyzer
 change, never a Dart twin.
 
-- `naming`: run the numbered-name, Hungarian and noise-word checks over Dart `CapNames`.
-- `named-returns`: flag a Dart record type with two or more positional fields of one type.
 - `shadowing`: a Dart scope fact for a local that hides an outer name.
-- `package-level-var`: flag a non-`final`, non-`const` top-level Dart variable.
 - `field-chain-compare`: add `CapFields` to the helper; flag `&&`/`||` chains over `min_fields`
   fields.
-- `package-file-count`: count `.dart` files per `lib/src/<dir>`, `extensions` `.go .dart`.
-- `time-discipline`: flag `Future.delayed`, `sleep` and a `DateTime Function()` field in
-  `_test.dart`.
-- `context-discipline`: flag a `Timer.periodic` or `StreamSubscription` field never cancelled.
-- `secret-log`: flag a `print` or `log` call whose argument names a secret, as for Go.
-- `type-name-collision`: apply the qualifier-plus-role-suffix check to Dart classes.
 - `formatter-drift`: add `dart format --output=none --set-exit-if-changed` as a formatter name.
-- `git-init-without-branch`: flag `Process.run('git', ['init'])` with no `-b` in `_test.dart`.

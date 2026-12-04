@@ -1,6 +1,7 @@
 package gitinitbranch
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -45,14 +46,22 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	)
 }
 
+func argWords(call syntax.Call) []string {
+	var words []string
+	for _, arg := range call.Args {
+		if arg.HasStr {
+			words = append(words, arg.Str)
+		}
+		words = append(words, arg.Strs...)
+	}
+	return words
+}
+
 func runsGitInit(call syntax.Call) bool {
 	isGit := strings.Contains(strings.ToLower(call.Name), "git")
 	hasInit := false
-	for _, arg := range call.Args {
-		if !arg.HasStr {
-			continue
-		}
-		switch arg.Str {
+	for _, word := range argWords(call) {
+		switch word {
 		case "git":
 			isGit = true
 		case "init":
@@ -69,10 +78,8 @@ func namesBranchLater(file *syntax.File, init syntax.Call) bool {
 		if call.Line <= init.EndLine {
 			continue
 		}
-		for _, arg := range call.Args {
-			if arg.HasStr && isBranchWord(arg.Str) {
-				return true
-			}
+		if slices.ContainsFunc(argWords(call), isBranchWord) {
+			return true
 		}
 	}
 	return false
@@ -87,16 +94,16 @@ func isBranchWord(word string) bool {
 }
 
 func namesBranch(call syntax.Call) bool {
-	for _, arg := range call.Args {
-		if arg.HasStr && (arg.Str == "-b" || strings.HasPrefix(arg.Str, "--initial-branch")) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(argWords(call), func(word string) bool {
+		return word == "-b" || strings.HasPrefix(word, "--initial-branch")
+	})
 }
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "build", Needs: syntax.CapCalls, Languages: []language.ID{language.Go},
+		ID:        ID,
+		Rule:      "build",
+		Needs:     syntax.CapCalls,
+		Languages: []language.ID{language.Go, language.Dart},
 	}
 }

@@ -50,6 +50,6 @@ func Describe() pass.Descriptor {
 		ID:        ID,
 		Rule:      "naming",
 		Needs:     needs,
-		Languages: []language.ID{language.Go},
+		Languages: []language.ID{language.Go, language.Dart},
 	}
 }

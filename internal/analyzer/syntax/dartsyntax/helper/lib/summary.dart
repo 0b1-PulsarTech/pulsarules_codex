@@ -7,6 +7,7 @@ import 'declarations.dart';
 import 'docs.dart';
 import 'elses.dart';
 import 'errors.dart';
+import 'fields.dart';
 import 'fingerprint.dart';
 import 'functions.dart';
 import 'imports.dart';

@@ -44,7 +44,7 @@ Map<String, Object> _bodyExit(Statement? other, Lines lines) {
   return const {};
 }
 
-(String, String)? _exitKind(Statement stmt) {
+(String kind, String token)? _exitKind(Statement stmt) {
   if (stmt is ReturnStatement) return ('return', 'return');
   if (stmt is BreakStatement) return ('branch', 'break');
   if (stmt is ContinueStatement) return ('branch', 'continue');

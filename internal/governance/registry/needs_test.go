@@ -12,13 +12,23 @@ import (
 func TestSyntaxNeeds(t *testing.T) {
 	t.Parallel()
 
+	got := syntaxNeeds(specs())
+	if want := wantNeeds(); !slices.EqualFunc(got, want, sameNeed) {
+		t.Fatalf("syntaxNeeds() = %+v, want %+v", got, want)
+	}
+}
+
+func wantNeeds() []syntaxreport.Need {
+	return append(wantNeedsToForbidden(), wantNeedsFromGit()...)
+}
+
+func wantNeedsToForbidden() []syntaxreport.Need {
 	dart := []language.ID{language.Dart}
-	golang := []language.ID{language.Go}
 	exitLangs := []language.ID{
 		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
 		language.Dart,
 	}
-	want := []syntaxreport.Need{
+	return []syntaxreport.Need{
 		{ID: "arch-boundary", Caps: syntax.CapImports, Languages: dart},
 		{ID: "big-comment", Caps: syntax.CapComments},
 		{
@@ -32,6 +42,10 @@ func TestSyntaxNeeds(t *testing.T) {
 			ID:   "complexity",
 			Caps: syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags,
 		},
+		{
+			ID:   "context-discipline",
+			Caps: syntax.CapCalls | syntax.CapFields | syntax.CapFunctions, Languages: dart,
+		},
 		{ID: "control-flow", Caps: syntax.CapBlocks},
 		{ID: "cross-package-src", Caps: syntax.CapImports, Languages: dart},
 		{ID: "doc-comment", Caps: syntax.CapDocs},
@@ -42,17 +56,32 @@ func TestSyntaxNeeds(t *testing.T) {
 		{ID: "field-chain-compare", Caps: syntax.CapComparisons, Languages: dart},
 		{ID: "forbidden-import", Caps: syntax.CapImports},
 		{ID: "forbidden-token", Caps: syntax.CapNames},
-		{ID: "git-init-without-branch", Caps: syntax.CapCalls, Languages: golang},
+	}
+}
+
+func wantNeedsFromGit() []syntaxreport.Need {
+	dart := []language.ID{language.Dart}
+	golang := []language.ID{language.Go}
+	exitLangs := []language.ID{
+		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
+		language.Dart,
+	}
+	return []syntaxreport.Need{
+		{
+			ID: "git-init-without-branch", Caps: syntax.CapCalls,
+			Languages: []language.ID{language.Go, language.Dart},
+		},
 		{ID: "grpc-unknown-code", Caps: syntax.CapRefs, Languages: exitLangs},
 		{ID: "history-narration", Caps: syntax.CapComments},
 		{ID: "import-cycle", Caps: syntax.CapImports, Languages: dart},
 		{ID: "import-groups", Caps: syntax.CapImports},
 		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
+		{ID: "named-returns", Caps: syntax.CapResults, Languages: dart},
 		{
 			ID:        "naming",
 			Caps:      syntax.CapNames | syntax.CapNameRoles | syntax.CapTypeDerived,
-			Languages: []language.ID{language.Go},
+			Languages: []language.ID{language.Go, language.Dart},
 		},
 		{ID: "nolint-reason", Caps: syntax.CapComments},
 		{ID: "observer-fanout-send", Caps: syntax.CapSends, Languages: golang},
@@ -60,8 +89,12 @@ func TestSyntaxNeeds(t *testing.T) {
 			ID: "observer-subscription", Caps: syntax.CapCalls | syntax.CapFunctions,
 			Languages: golang,
 		},
+		{ID: "package-level-var", Caps: syntax.CapDeclarations, Languages: dart},
 		{ID: "pprof-labels", Caps: syntax.CapCalls, Languages: golang},
-		{ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs, Languages: golang},
+		{
+			ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs,
+			Languages: []language.ID{language.Go, language.Dart},
+		},
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
 		{ID: "single-use-declaration", Caps: syntax.CapDeclarations, Languages: dart},
@@ -72,7 +105,10 @@ func TestSyntaxNeeds(t *testing.T) {
 				language.Dart,
 			},
 		},
-		{ID: "time-discipline", Caps: syntax.CapCalls | syntax.CapFields, Languages: golang},
+		{
+			ID: "time-discipline", Caps: syntax.CapCalls | syntax.CapFields,
+			Languages: []language.ID{language.Go, language.Dart},
+		},
 		{
 			ID: "too-many-results", Caps: syntax.CapResults,
 			Languages: []language.ID{
@@ -80,14 +116,11 @@ func TestSyntaxNeeds(t *testing.T) {
 			},
 		},
 		{ID: "top-of-file", Caps: syntax.CapComments},
+		{ID: "type-name-collision", Caps: syntax.CapNames, Languages: dart},
 		{
 			ID: "variadic-index", Caps: syntax.CapRest | syntax.CapClosures,
 			Languages: []language.ID{language.Go},
 		},
-	}
-	got := syntaxNeeds(specs())
-	if !slices.EqualFunc(got, want, sameNeed) {
-		t.Fatalf("syntaxNeeds() = %+v, want %+v", got, want)
 	}
 }
 
