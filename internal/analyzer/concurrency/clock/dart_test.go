@@ -39,8 +39,11 @@ Future<void> yieldOnce() => Future<void>.delayed(Duration.zero);
 		got = append(got, fmt.Sprintf("%s:%d", hit.File, hit.Line))
 	}
 	want := []string{
-		"test/a_test.dart:3", "test/a_test.dart:4", "test/a_test.dart:5", "test/a_test.dart:15",
+		"lib/src/clock.dart:15", "lib/src/clock.dart:3", "lib/src/clock.dart:4",
+		"lib/src/clock.dart:5",
+		"test/a_test.dart:15", "test/a_test.dart:3", "test/a_test.dart:4", "test/a_test.dart:5",
 	}
+	slices.Sort(got)
 	if !slices.Equal(got, want) {
 		t.Fatalf("findings = %v, want %v", got, want)
 	}
