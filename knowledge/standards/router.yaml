@@ -15,11 +15,17 @@ router:
       - { skill: dart-errors, note: "the Dart analogue of errors-logging: return a (value, error) result record, positional or named, never throw for a recoverable failure; a Dart project's baseline load in place of it." }
       - { skill: ts-errors, note: "the TypeScript analogue of errors-logging: return a result (error last, or { value, error }), never throw or reject for a recoverable failure; a TypeScript, JavaScript or Svelte project's baseline load in place of it." }
       - { skill: dart-placement, note: "the Dart analogue of code-placement: lib/src for internals, lib/<name>.dart as the public barrel; a Dart project's baseline load in place of it." }
+      - { skill: ts-style, note: "the TypeScript analogue of go-style; a TypeScript, JavaScript or Svelte project's baseline load in place of it." }
+      - { skill: py-style, note: "the Python analogue of go-style; a Python project's baseline load in place of it." }
+      - { skill: py-errors, note: "the Python analogue of errors-logging: return a (value, error) result, never raise for a recoverable failure; a Python project's baseline load in place of it." }
+      - { skill: ts-placement, note: "the TypeScript analogue of code-placement: src/index.ts and the exports map as the public entry; a TypeScript, JavaScript or Svelte project's baseline load in place of it." }
+      - { skill: py-placement, note: "the Python analogue of code-placement: __init__.py and __all__ as the public surface, underscore modules internal; a Python project's baseline load in place of it." }
     commit_last:
       - { skill: verification-before-done, note: "definition of done - quick check per slice; full battery green once on the release candidate." }
       - { skill: commits, note: "load last, before committing." }
     conditional:
       - { skill: concurrency, note: "goroutines, channels, worker loops, context fan-out." }
+      - { skill: ts-concurrency, note: "the TypeScript analogue of concurrency: floating promises, AbortSignal, timers and listeners cleared by their owner." }
       - { skill: security, note: "secrets/config, PII, SQL, JWT/identity, Dockerfile." }
       - { skill: design-patterns, note: "architectural decision or review (DI vs singleton, new external dep, pattern)." }
       - { skill: owner-go-patterns, note: "Go in a project on the strict preset." }
@@ -126,6 +132,27 @@ router:
     - signal: Creating a Dart package, or deciding where a Dart file belongs
       skills: [ dart-placement ]
       note: dart-placement is already in the baseline above for a Dart project; this row is a reminder for a mixed-language repo
+    - signal: Writing or editing a .ts, .js or .svelte file
+      skills: [ ts-style ]
+      note: ts-style is already in the baseline above for a TypeScript, JavaScript or Svelte project; this row is a reminder for a mixed-language repo
+    - signal: Writing or editing a .py file
+      skills: [ py-style ]
+      note: py-style is already in the baseline above for a Python project; this row is a reminder for a mixed-language repo
+    - signal: Writing or editing a .test.ts or .test.js file
+      skills: [ ts-testing ]
+    - signal: Writing or editing a _test.py file
+      skills: [ py-testing ]
+    - signal: A Python function returning or wrapping an error
+      skills: [ py-errors ]
+      note: py-errors is already in the baseline above for a Python project; this row is a reminder for a mixed-language repo
+    - signal: Async TypeScript, a timer, an event listener or a Svelte effect that starts something
+      skills: [ ts-concurrency ]
+    - signal: Creating a TypeScript package, or deciding where a TypeScript file belongs
+      skills: [ ts-placement ]
+      note: ts-placement is already in the baseline above for a TypeScript, JavaScript or Svelte project; this row is a reminder for a mixed-language repo
+    - signal: Creating a Python package, or deciding where a Python module belongs
+      skills: [ py-placement ]
+      note: py-placement is already in the baseline above for a Python project; this row is a reminder for a mixed-language repo
     - signal: Creating, moving, or classifying a .svelte component
       skills: [ atomic-design ]
     - signal: Writing Svelte 5 runes or reactive state, or rendering a list with each
@@ -140,7 +167,7 @@ router:
       skills: [ l10n-svelte ]
       note: l10n-svelte composes with l10n above for the SvelteKit-specific server-resolution mechanics
   order:
-    - { skills: [ code-placement, dart-placement, dependency-rule ], note: "decide where it lives; keep dependencies pointing inward." }
+    - { skills: [ code-placement, dart-placement, ts-placement, py-placement, dependency-rule ], note: "decide where it lives; keep dependencies pointing inward." }
     - { skills: [ app-bootstrap ], note: "wiring/DI (if a new app or new registration)." }
     - { skills: [ usecase-layout ], note: "domain: the use case plus the relevant feature skill (the business invariants)." }
     - { skills: [ database-persistence, transactions ], note: "persistence, then transactions if multi-write." }

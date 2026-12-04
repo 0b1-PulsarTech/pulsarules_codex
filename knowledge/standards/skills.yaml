@@ -745,6 +745,144 @@ skills:
     compose_rules:
       - code-placement
       - dart-placement
+  - id: ts-style
+    name: TypeScript style
+    description: TypeScript, JavaScript and Svelte naming with Go's acronym casing, three-group imports, no any (unknown with one narrowing at the boundary), closed unions with exhaustive switches, typed boundary values, no flag or output arguments, whole-value comparison, and no mutable top-level state. The TypeScript analogue of go-style.
+    triggers:
+      - writing or editing any TypeScript, JavaScript or Svelte source file
+      - naming a module, directory, file or identifier
+      - writing an import block
+      - choosing between any and unknown at a JSON, fetch or DOM boundary
+      - modeling a closed set of variants (a domain-error union, a result type)
+      - adding a module-level let, Map, Set or array
+      - writing or deleting a comment
+    always_load: true
+    order: 11
+    languages:
+      - typescript
+      - javascript
+      - svelte
+    role: style
+    compose_rules:
+      - ts-style
+      - comments
+      - source-files
+  - id: py-style
+    name: Python style
+    description: Python naming with acronyms in capitals and no stutter, three-group imports, no Any (object with one narrowing at the boundary), closed unions with exhaustive match, typed boundary values, no flag, output or mutable-default arguments, whole-value comparison, and no mutable module-level state. The Python analogue of go-style.
+    triggers:
+      - writing or editing any Python source file
+      - naming a package, module, class, function or variable
+      - writing an import block
+      - choosing between Any and object at a JSON or HTTP boundary
+      - modeling a closed set of variants (a domain-error union, a result type)
+      - adding a module-level list, dict, set or global statement
+      - writing or deleting a comment
+    always_load: true
+    order: 11
+    languages:
+      - python
+    role: style
+    compose_rules:
+      - py-style
+      - comments
+      - source-files
+  - id: ts-testing
+    name: TypeScript testing
+    description: One foo.test.ts beside each foo.ts; table-driven cases named testCases/testCase (never tt); every failure kind covered and asserted whole; fake timers or an injected Clock instead of a real wait; real-database repository tests; shutdown proven to release every timer and listener.
+    triggers:
+      - writing a unit test for a TypeScript, JavaScript or Svelte function, class or module
+      - adding a new source file that has no test yet
+      - testing a function that can produce more than one error kind
+      - testing expiry, backoff, debounce or a timer
+    always_load: false
+    order: 71
+    languages:
+      - typescript
+      - javascript
+      - svelte
+    compose_rules:
+      - ts-testing
+  - id: py-testing
+    name: Python testing
+    description: One foo_test.py beside each foo.py; table-driven parametrize cases named test_cases/test_case (never tt); every failure kind covered and asserted whole; a frozen clock or an injected Clock instead of a real wait; real-database repository tests; shutdown proven to release every task.
+    triggers:
+      - writing a unit test for a Python function, class or module
+      - adding a new source file that has no test yet
+      - testing a function that can produce more than one error kind
+      - testing expiry, backoff, debounce or a timer
+    always_load: false
+    order: 71
+    languages:
+      - python
+    compose_rules:
+      - py-testing
+  - id: py-errors
+    name: Python errors
+    description: A Python function that can fail returns a result, a tuple with the error last, a frozen dataclass only past 3 results, and never raises to signal a recoverable failure; an API that raises is caught and converted at its boundary. raise stays for a broken invariant or a framework-mandated boundary. The Python delivery counterpart to errors-logging's (T, error); the error type is a closed set of domain errors.
+    triggers:
+      - writing a Python function whose outcome can fail with a domain error
+      - deciding whether to raise or return an error
+      - wrapping an API that raises, such as json.loads or an HTTP client
+      - consuming a result at a call site
+      - wiring a framework boundary that itself requires a raise
+    always_load: true
+    order: 20
+    languages:
+      - python
+    compose_rules:
+      - py-errors
+  - id: ts-concurrency
+    name: TypeScript concurrency
+    description: Promise ownership and cancellation for TypeScript, JavaScript and Svelte - no floating promise, an AbortSignal first parameter on every blocking function, bounded fan-out, and every timer, interval and listener cleared by the object that started it. The TypeScript analogue of concurrency.
+    triggers:
+      - calling or starting async work, or fanning out promises
+      - starting a setTimeout, setInterval, event listener or subscription
+      - writing a Svelte $effect, onMount or action that touches the outside world
+      - designing a long-running worker or poller loop
+      - propagating or honoring cancellation and timeouts
+    always_load: false
+    order: 50
+    languages:
+      - typescript
+      - javascript
+      - svelte
+    compose_rules:
+      - ts-concurrency
+  - id: ts-placement
+    name: TypeScript placement
+    description: A TypeScript workspace's packages/<name>/src/** for internals, src/index.ts as the sole public entry named in the package.json exports map, an executable's bin/ kept separate from src/, server-only SvelteKit code under src/lib/server/, and one capability name reused across every package and transport. The TypeScript concrete instantiation of code-placement.
+    triggers:
+      - creating a new package inside a TypeScript workspace
+      - deciding whether a new file is a package's public entry or an internal
+      - adding to or reviewing a package's exports map or entry file
+      - adding an executable to a package
+      - naming a business-capability directory shared across packages or transports
+    always_load: true
+    order: 30
+    languages:
+      - typescript
+      - javascript
+      - svelte
+    compose_rules:
+      - code-placement
+      - ts-placement
+  - id: py-placement
+    name: Python placement
+    description: A Python workspace's packages/<name>/src/<name>/ tree, __init__.py with __all__ as the sole public surface, underscore-prefixed modules for internals, an executable as __main__.py declared in project.scripts, and one capability name reused across every package and transport. The Python concrete instantiation of code-placement.
+    triggers:
+      - creating a new package inside a Python workspace
+      - deciding whether a new module is public or an implementation detail
+      - adding to or reviewing a package's __init__.py and __all__
+      - adding an executable to a package
+      - naming a business-capability module shared across packages or transports
+    always_load: true
+    order: 30
+    languages:
+      - python
+    compose_rules:
+      - code-placement
+      - py-placement
   - id: atomic-design
     name: Atomic design for Svelte
     description: Every .svelte component under web/src/lib/presentation/ belongs to exactly one level (atoms, molecules, organisms, templates); the route is the only level that reads data from load() and navigates; templates hold no state; files stay under ~180 lines.
