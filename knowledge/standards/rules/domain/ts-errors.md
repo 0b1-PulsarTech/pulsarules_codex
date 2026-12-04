@@ -55,6 +55,16 @@ channel) is the same; only the shape differs. Dart states the same idea in [[dar
 6. The error type is a closed set of domain errors - a discriminated union on a `kind` field, or a
    small class hierarchy - the TypeScript analogue of Dart's sealed `DomainError`. This rule
    changes delivery (returned, not thrown), never the type itself.
+7. Wrap a failure that crosses a module boundary: the domain error carries the original in a
+   `cause` field and its message leads with a verb (`load user`, `save order`), so the chain reads
+   like Go's `%w` wrap. A caught exception converted at a boundary is kept as `cause`, never
+   dropped.
+8. Match an error by its `kind` (a `switch` over the union, or `instanceof` for a class), never by
+   comparing or parsing its message text, the TypeScript form of Go's `errors.Is` over a sentinel.
+9. An error message is lowercase with no trailing punctuation, including acronyms, and
+   low-cardinality: variable data (ids, paths, user input) goes in a typed field of the error,
+   never interpolated into the message text, so logs group by message. Log an error once, where it
+   is handled, never log and also return it.
 {{end}}
 
 {{define "examples"}}
@@ -105,6 +115,32 @@ function doubled(raw: string): PriceResult {
   return [cents * 2, null];
 }
 ```
+
+Clauses 7 to 9 - a wrap that keeps the cause, a typed field in place of interpolated data, a
+lowercase message matched by kind.
+
+Bad:
+
+```ts
+function wrapLoad(inner: Error, userID: string): Error {
+  return new Error(`Failed to load user ${userID}.`);
+}
+```
+
+Good:
+
+```ts
+type LoadUserFailed = {
+  kind: "load_user_failed";
+  message: "load user";
+  userID: string;
+  cause: unknown;
+};
+
+function wrapLoad(cause: unknown, userID: string): LoadUserFailed {
+  return { kind: "load_user_failed", message: "load user", userID, cause };
+}
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -115,6 +151,8 @@ function doubled(raw: string): PriceResult {
 - A new ad-hoc error type, or a bare `string` or `Error`, in the error position instead of the
   closed set of domain errors.
 - A throw that escapes an API wrapper instead of being converted to the result there.
+- Comparing or parsing an error's message text; a wrap that drops the original as `cause`.
+- A message with a capital, trailing punctuation or interpolated ids, paths or input.
 {{end}}
 
 {{define "validation"}}
@@ -125,4 +163,6 @@ function doubled(raw: string): PriceResult {
 - [ ] Every API that throws is wrapped once, at its boundary, into the result.
 - [ ] A remaining `throw` is a broken invariant or a framework-mandated boundary, named as such.
 - [ ] The error's type is the closed set of domain errors, not an ad-hoc type.
+- [ ] A wrapped failure keeps the original as `cause`; errors are matched by `kind`, never by
+  message; messages are lowercase, unpunctuated and carry variable data in typed fields.
 {{end}}

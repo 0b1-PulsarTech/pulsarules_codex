@@ -817,6 +817,21 @@ skills:
       - python
     compose_rules:
       - py-testing
+  - id: py-errors
+    name: Python errors
+    description: A Python function that can fail returns a result, a tuple with the error last, a frozen dataclass only past 3 results, and never raises to signal a recoverable failure; an API that raises is caught and converted at its boundary. raise stays for a broken invariant or a framework-mandated boundary. The Python delivery counterpart to errors-logging's (T, error); the error type is a closed set of domain errors.
+    triggers:
+      - writing a Python function whose outcome can fail with a domain error
+      - deciding whether to raise or return an error
+      - wrapping an API that raises, such as json.loads or an HTTP client
+      - consuming a result at a call site
+      - wiring a framework boundary that itself requires a raise
+    always_load: true
+    order: 20
+    languages:
+      - python
+    compose_rules:
+      - py-errors
   - id: atomic-design
     name: Atomic design for Svelte
     description: Every .svelte component under web/src/lib/presentation/ belongs to exactly one level (atoms, molecules, organisms, templates); the route is the only level that reads data from load() and navigates; templates hold no state; files stay under ~180 lines.
