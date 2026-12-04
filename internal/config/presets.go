@@ -38,7 +38,7 @@ func presetTable() []preset {
 
 func minimalAnalyzers() map[string]pass.AnalyzerConfig {
 	return map[string]pass.AnalyzerConfig{
-		// AST and arch analyzers are disabled in minimal mode.
+		// Minimal switches off only the analyzers listed here; the rest stay on.
 		"control-flow":       {Enabled: false},
 		"shadowing":          {Enabled: false},
 		"complexity":         {Enabled: false},

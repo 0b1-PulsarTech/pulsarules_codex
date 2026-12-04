@@ -126,14 +126,18 @@ func TestParseStatus(t *testing.T) {
 ```
 
 Deterministic time with `testing/synctest` (a fake clock advances only when every goroutine is
-blocked; no real sleep, no `now func()` field):
+blocked; no real sleep, no clock or `now func()` argument):
 
 ```go
 synctest.Test(t, func(t *testing.T) {
-    debouncer := NewDebouncer(clock, quiet)
-    debouncer.Push(ctx, "a")
-    debouncer.Push(ctx, "b")
-    synctest.Wait()
+    start := time.Now()
+    debouncer := NewDebouncer(quiet)
+    debouncer.Push("a")
+    debouncer.Push("b")
+    <-debouncer.Fired() // blocking here lets the fake clock jump to the quiet deadline
+    if got := time.Since(start); got != quiet {
+        t.Fatalf("fired after %v, want %v", got, quiet)
+    }
 })
 ```
 {{end}}
