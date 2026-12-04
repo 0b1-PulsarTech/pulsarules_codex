@@ -6,7 +6,13 @@ type (
 		Package, Name string
 		Receiver      string
 		Assign        string
+		Targets       []string
 		Args          []Arg
+	}
+
+	Escape struct {
+		Line int
+		Name string
 	}
 
 	Arg struct {

@@ -11,9 +11,10 @@ import (
 const Caps = syntax.CapCalls | syntax.CapRefs | syntax.CapFields
 
 type Facts struct {
-	Calls  []syntax.Call
-	Refs   []syntax.Ref
-	Fields []syntax.Field
+	Calls   []syntax.Call
+	Escapes []syntax.Escape
+	Refs    []syntax.Ref
+	Fields  []syntax.Field
 }
 
 type scan struct {
@@ -21,11 +22,12 @@ type scan struct {
 	imports  map[string]string
 	dots     []string
 	assigned map[*ast.CallExpr]string
+	targets  map[*ast.CallExpr][]string
 	facts    Facts
 }
 
 func Collect(fset *token.FileSet, file *ast.File) Facts {
-	run := &scan{fset: fset, assigned: assignTargets(file)}
+	run := &scan{fset: fset, assigned: assignTargets(file), targets: multiTargets(file)}
 	run.imports, run.dots = importPaths(file)
 	run.importRefs(file)
 	ast.Inspect(file, run.visit)
@@ -47,6 +49,7 @@ func (run *scan) visit(node ast.Node) bool {
 	for _, expr := range producedValues(node) {
 		run.ref(expr)
 	}
+	run.escapes(node)
 	return true
 }
 
@@ -57,6 +60,7 @@ func (run *scan) call(call *ast.CallExpr) syntax.Call {
 		Line:    run.line(call.Pos()),
 		EndLine: run.line(call.End()),
 		Assign:  run.assigned[call],
+		Targets: run.targets[call],
 	}
 	switch fun := ast.Unparen(call.Fun).(type) {
 	case *ast.Ident:

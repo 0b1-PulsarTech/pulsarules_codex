@@ -80,6 +80,7 @@ func summarizeFile(
 		Signatures:   signatures.Collect(fset, file, funcs),
 		Closures:     signatures.Closures(fset, file),
 		Calls:        called.Calls,
+		Escapes:      called.Escapes,
 		Refs:         called.Refs,
 		Fields:       called.Fields,
 		Blocks:       blocks(fset, file),
