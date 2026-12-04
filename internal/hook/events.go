@@ -62,6 +62,7 @@ func (disp *Dispatcher) searchRows() []hookRow {
 	steering := disp.steering()
 	return steerrows.Rows(steerrows.Spec[hookPayload]{
 		Steer: disp.steer, Window: steering.Span(), Calls: steering.Calls(),
+		Denies: steering.Denies(),
 		Server: disp.lspServer(),
 		Tools:  trigger.Tools{Claude: "Write|Edit|MultiEdit", Codex: codexEditTools},
 		Search: hookPayload.searchRequest, Edit: hookPayload.editRequest,

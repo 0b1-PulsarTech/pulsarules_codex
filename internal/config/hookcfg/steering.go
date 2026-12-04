@@ -19,6 +19,7 @@ type Steering struct {
 	Level              Level `yaml:"level"`
 	RemindAfterCalls   *int  `yaml:"remind_after_calls"`
 	RemindAfterMinutes *int  `yaml:"remind_after_minutes"`
+	DenyCount          *int  `yaml:"deny_count"`
 }
 
 func Levels() []Level {
@@ -28,6 +29,11 @@ func Levels() []Level {
 func (steering Steering) Calls() int {
 	const standard = 3
 	return valueOr(steering.RemindAfterCalls, standard)
+}
+
+func (steering Steering) Denies() int {
+	const standard = 2
+	return valueOr(steering.DenyCount, standard)
 }
 
 func (steering Steering) Span() time.Duration {
@@ -47,14 +53,16 @@ func (steering Steering) overlaid(private Steering) Steering {
 		Level:              cmp.Or(private.Level, steering.Level),
 		RemindAfterCalls:   cmp.Or(private.RemindAfterCalls, steering.RemindAfterCalls),
 		RemindAfterMinutes: cmp.Or(private.RemindAfterMinutes, steering.RemindAfterMinutes),
+		DenyCount:          cmp.Or(private.DenyCount, steering.DenyCount),
 	}
 }
 
 func (steering Steering) check(field *strictyaml.Field, problems *strictyaml.Problems) {
-	const maxCalls, maxMinutes = 50, 120
+	const maxCalls, maxMinutes, maxDenies = 50, 120, 10
 	checkChoice(problems, field.Key("level"), "level", steering.Level, Levels())
 	checkRange(problems, field.Key("remind_after_calls"), steering.RemindAfterCalls, maxCalls)
 	checkRange(problems, field.Key("remind_after_minutes"), steering.RemindAfterMinutes, maxMinutes)
+	checkRange(problems, field.Key("deny_count"), steering.DenyCount, maxDenies)
 }
 
 func checkRange(problems *strictyaml.Problems, field *strictyaml.Field, value *int, highest int) {

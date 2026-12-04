@@ -74,6 +74,7 @@ type Row[Input Payload] struct {
 	Timeout   int
 	Window    time.Duration
 	Calls     int
+	Denies    int
 	Tracker   bool
 	// ClaudeOnly keeps an event with no tool matcher out of Codex, which has no such event.
 	ClaudeOnly bool
@@ -82,7 +83,9 @@ type Row[Input Payload] struct {
 	Key        func(Input) string
 	Produce    func(Input) (Emission, error)
 	Remind     func(Input) (Emission, error)
-	Denied     func(Input)
+	// Denial renders the deny text given the number of repeats still needed to pass.
+	Denial func(Input, int) (Emission, error)
+	Denied func(Input)
 }
 
 func (row Row[Input]) claimKey() string {
@@ -118,6 +121,11 @@ type (
 		BumpCalls(agent string)
 	}
 
+	Denials interface {
+		TakeDeny(key string, limit int) int
+		SettleDenies(key string, limit int)
+	}
+
 	Flags interface {
 		SessionHas(name string) bool
 		TurnHas(name string) bool
@@ -130,6 +138,7 @@ type (
 	Markers interface {
 		Gates
 		Flags
+		Denials
 	}
 )
 

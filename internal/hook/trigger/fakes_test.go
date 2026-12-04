@@ -25,6 +25,7 @@ type fakeMarkers struct {
 	spans    map[string]time.Duration
 	calls    map[string]int
 	stamped  map[string]int
+	denied   map[string]int
 	cleanups int
 	resets   int
 }
@@ -34,6 +35,7 @@ func newFakeMarkers() *fakeMarkers {
 		once: map[string]bool{}, content: map[string]string{},
 		session: map[string]bool{}, turn: map[string]bool{},
 		spans: map[string]time.Duration{}, calls: map[string]int{}, stamped: map[string]int{},
+		denied: map[string]int{},
 	}
 }
 
@@ -54,6 +56,17 @@ func (marks *fakeMarkers) BlockOrRemind(
 	}
 	return marker.VerdictQuiet
 }
+
+func (marks *fakeMarkers) TakeDeny(key string, limit int) int {
+	denied := marks.denied[key]
+	if denied >= limit {
+		return 0
+	}
+	marks.denied[key]++
+	return limit - denied
+}
+
+func (marks *fakeMarkers) SettleDenies(key string, limit int) { marks.denied[key] = limit }
 
 func (marks *fakeMarkers) claimOnce(scope, key string) bool {
 	full := scope + ":" + key

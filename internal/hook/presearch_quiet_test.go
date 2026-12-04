@@ -131,7 +131,8 @@ func TestPreSearch_RetryPassesAnySearchOfTheLanguage(t *testing.T) {
 		want    string
 	}{
 		{"first attempt is denied", denied, "deny"},
-		{"the identical repeat is allowed", denied, "none"},
+		{"the identical repeat is denied again", denied, "deny"},
+		{"the third attempt is allowed", denied, "none"},
 		{"a different search of the language is allowed", other, "none"},
 		{"the first search stays allowed", denied, "none"},
 	}
@@ -150,7 +151,14 @@ func TestPreSearch_RetryIsPerAgent(t *testing.T) {
 	steps := []struct {
 		agent string
 		want  string
-	}{{"agent-a", "deny"}, {"agent-a", "none"}, {"agent-b", "deny"}}
+	}{
+		{"agent-a", "deny"},
+		{"agent-a", "deny"},
+		{"agent-a", "none"},
+		{"agent-b", "deny"},
+		{"agent-b", "deny"},
+		{"agent-b", "none"},
+	}
 	for _, step := range steps {
 		out.Reset()
 		payload := steerPayload(session, step.agent, "Grep", `{"pattern":"NewServer","type":"go"}`)
