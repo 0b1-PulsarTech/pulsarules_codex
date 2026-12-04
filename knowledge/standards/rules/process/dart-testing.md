@@ -49,6 +49,14 @@ analogue of [[testing]] and [[integration-tests]].
 6. Run `dart test` (via the project's `task check`/`task toolchain:check` entrypoint) before reporting
    any Dart change done; a change that touches a `sealed` hierarchy or its exhaustive `switch`
    re-verifies every switch site the compiler now flags.
+7. A unit test does no I/O (no network, disk or database, no real wait): depend on a small
+   `abstract interface class` and pass a hand-written fake. Drive time-dependent behaviour (expiry,
+   backoff, debounce, a `Timer`) with `package:fake_async`'s `fakeAsync`, never `Future.delayed` or a
+   real sleep, and never add a `DateTime Function() now` field only to seam time in a test.
+8. Assert a result whole: one `expect(got, equals(want))` against a complete `want` record or
+   value, never a chain of field checks that skips the fields nobody listed. A test function and
+   its helpers carry no comment beyond a directive (`test-comment`); the `test()` description is the
+   documentation.
 {{end}}
 
 {{define "examples"}}
@@ -89,6 +97,33 @@ for (final testCase in testCases) {
   });
 }
 ```
+
+Clauses 7 and 8 - a fake clock instead of a real wait, and one whole-value assertion.
+
+Bad:
+
+```dart
+test('expires', () async {
+  final cache = Cache(ttl: const Duration(seconds: 1));
+  cache.put('k', 'v');
+  await Future<void>.delayed(const Duration(seconds: 2));
+  expect(cache.get('k').$1, isNull);
+  expect(cache.get('k').$2, isNotNull);
+});
+```
+
+Good:
+
+```dart
+test('expires', () {
+  fakeAsync((async) {
+    final cache = Cache(ttl: const Duration(seconds: 1));
+    cache.put('k', 'v');
+    async.elapse(const Duration(seconds: 2));
+    expect(cache.get('k'), equals((null, const Expired())));
+  });
+});
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -97,6 +132,8 @@ for (final testCase in testCases) {
 - Naming the table collection/row anything other than `testCases`/`testCase` (`tt`, `tests`, `cases`).
 - A single "returns some error" assertion standing in for coverage of a unit's several failure
   variants.
+- Real I/O or a real wait (`Future.delayed`, a real `Timer`) in a unit test; a comment inside a
+  test; a chain of field assertions where one whole-value `expect` says it.
 - A `test()` description that is a coded id instead of a readable scenario phrase.
 {{end}}
 
@@ -107,5 +144,7 @@ for (final testCase in testCases) {
 - [ ] The success path and every failure/error variant the unit can produce are each covered by a
   case asserted on the returned error, not a single generic any-error assertion.
 - [ ] `group()` is named after the symbol/method under test; `test()` descriptions read as scenarios.
+- [ ] Unit tests use fakes behind an interface and `fakeAsync` for time; no real I/O or wait.
+- [ ] Results are asserted whole; tests carry no comments.
 - [ ] `dart test` passes before the change is reported done.
 {{end}}
