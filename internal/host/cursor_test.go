@@ -235,7 +235,7 @@ func TestCursorUninstall_UserFile(t *testing.T) {
 	}
 }
 
-func TestCursorInstall_NotesUnsupportedSubagents(t *testing.T) {
+func TestCursorInstall_WritesSubagentsOnlyWhenRequested(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
@@ -255,11 +255,13 @@ func TestCursorInstall_NotesUnsupportedSubagents(t *testing.T) {
 			if err != nil {
 				t.Fatalf("install: %v", err)
 			}
-			got := strings.Contains(
-				strings.Join(report.Notes, "\n"), "subagents: not supported by target cursor",
-			)
-			if got != testCase.want {
-				t.Errorf("note present = %v, want %v (%v)", got, testCase.want, report.Notes)
+			_, statErr := os.Stat(filepath.Join(base, ".cursor", "agents", "scout.md"))
+			if got := statErr == nil; got != testCase.want {
+				t.Errorf("agent file present = %v, want %v", got, testCase.want)
+			}
+			unsupported := "subagents: not supported by target cursor"
+			if strings.Contains(strings.Join(report.Notes, "\n"), unsupported) {
+				t.Errorf("cursor supports subagents, notes = %v", report.Notes)
 			}
 			assertMissing(t, filepath.Join(base, ".claude"))
 		})

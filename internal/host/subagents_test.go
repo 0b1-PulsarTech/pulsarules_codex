@@ -20,6 +20,7 @@ func subagentTargets() []subagentTarget {
 		{"claude", claudeTarget{}, ".claude/agents", "scout.md", "mine.md"},
 		{"codex", codexTarget{}, ".codex/agents", "scout.toml", "mine.toml"},
 		{"opencode", opencodeTarget{}, ".opencode/agents", "scout.md", "mine.md"},
+		{"cursor", cursorTarget{}, ".cursor/agents", "scout.md", "mine.md"},
 	}
 }
 
@@ -156,6 +157,18 @@ func TestSubagents_CodexReportsTheLimitsNote(t *testing.T) {
 		t.Fatalf("install: %v", err)
 	}
 	assertNote(t, report.Notes, "codex cannot enforce tool limits on agents")
+}
+
+func TestSubagents_CursorNotesTheModelAndTheLimits(t *testing.T) {
+	t.Parallel()
+
+	report, err := (cursorTarget{}).Install(subagentContext(t, t.TempDir(), "scout"))
+	if err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	assertNote(t, report.Notes, "cursor agents inherit the session model")
+	assertNote(t, report.Notes, "blocks state-changing shell commands")
+	assertNote(t, report.Notes, "planner and reproducer limits are stated in their prompts")
 }
 
 func TestSubagents_OpencodeNotesTheModelAndRefusesGlobal(t *testing.T) {
