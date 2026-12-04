@@ -24,6 +24,7 @@ func (entry MCPEntry) Settings() mcpserver.Settings {
 			Version:    server.Version,
 			AlwaysLoad: server.AlwaysLoad,
 			Languages:  languages,
+			Runtime:    server.Runtime,
 		}
 	}
 	return settings
@@ -42,6 +43,7 @@ type ServerEntry struct {
 	Version    string   `yaml:"version"`
 	AlwaysLoad *bool    `yaml:"always_load"`
 	Languages  []string `yaml:"languages"`
+	Runtime    string   `yaml:"runtime"`
 }
 
 func (entry MCPEntry) Names() trackername.Names {
@@ -75,6 +77,7 @@ func (entry ServerEntry) overlaid(private ServerEntry) ServerEntry {
 		Version:    cmp.Or(private.Version, entry.Version),
 		AlwaysLoad: cmp.Or(private.AlwaysLoad, entry.AlwaysLoad),
 		Languages:  entry.Languages,
+		Runtime:    cmp.Or(private.Runtime, entry.Runtime),
 	}
 	if len(private.Languages) > 0 {
 		merged.Languages = private.Languages

@@ -54,11 +54,12 @@ func TestJudge(t *testing.T) {
 		},
 		{name: "pseudo-version match", pin: tsgoPin(), have: tsgoVersion, want: StatusOK},
 		{
-			name:    "older pseudo-version",
-			pin:     tsgoPin(),
-			have:    "v0.0.0-20260101000000-0123456789ab",
-			want:    StatusMismatch,
-			wantMsg: "tsgo v0.0.0-20260101000000-0123456789ab on PATH, pinned " + tsgoVersion + " (install: " + tsgoInstall + ")",
+			name: "older pseudo-version",
+			pin:  tsgoPin(),
+			have: "v0.0.0-20260101000000-0123456789ab",
+			want: StatusBelowFloor,
+			wantMsg: "tsgo v0.0.0-20260101000000-0123456789ab is below " + tsgoVersion +
+				"; not wiring its MCP server (install: " + tsgoInstall + ")",
 		},
 		{
 			name: "no pin accepts any version",
@@ -127,4 +128,46 @@ func lookupSelf(tb testing.TB) string {
 		tb.Fatalf("locate the test binary: %v", err)
 	}
 	return path
+}
+
+func TestFinding_BelowFloorNamesTheLanguagesNotServed(t *testing.T) {
+	t.Parallel()
+
+	pin := Pinned{Binary: "tsgo", Floor: "v2.0.0", Install: "go install example.test/tsgo"}
+	testCases := []struct {
+		name      string
+		languages []string
+		want      string
+	}{
+		{
+			name:      "one language",
+			languages: []string{"TypeScript"},
+			want: "tsgo v1.0.0 is below v2.0.0; TypeScript is not served " +
+				"(install: go install example.test/tsgo)",
+		},
+		{
+			name:      "two languages share the backing",
+			languages: []string{"TypeScript", "JavaScript"},
+			want: "tsgo v1.0.0 is below v2.0.0; TypeScript, JavaScript are not served " +
+				"(install: go install example.test/tsgo)",
+		},
+		{
+			name: "a server has no language",
+			want: "tsgo v1.0.0 is below v2.0.0; not wiring its MCP server " +
+				"(install: go install example.test/tsgo)",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			finding := Finding{
+				Name: "tsgo", Status: StatusBelowFloor, Have: "v1.0.0", Pin: pin,
+				Languages: testCase.languages,
+			}
+			if got := finding.Message(); got != testCase.want {
+				t.Errorf("Message = %q, want %q", got, testCase.want)
+			}
+		})
+	}
 }

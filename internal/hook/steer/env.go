@@ -18,6 +18,7 @@ type Env interface {
 	PreSearch() hookcfg.PreSearch
 	Steering() hookcfg.Steering
 	ServerFor(host projectfacts.Host, command string) (string, bool)
+	ServerArgs(host projectfacts.Host, command string) []string
 	Resolve(cwd, target string) (string, bool)
 	Source(cwd, target string) (SourceFile, bool)
 	NearestLanguage(rel string, ids []string) (string, bool)
@@ -36,6 +37,16 @@ func (set Facts) Steering() hookcfg.Steering { return set.Resolver().Hooks().Ste
 
 func (set Facts) ServerFor(host projectfacts.Host, command string) (string, bool) {
 	return set.Resolver().MCP().For(host).ForCommand(command)
+}
+
+func (set Facts) ServerArgs(host projectfacts.Host, command string) []string {
+	servers := set.Resolver().MCP().For(host)
+	name, found := servers.ForCommand(command)
+	if !found {
+		return nil
+	}
+	srv, _ := servers.Get(name)
+	return srv.Args
 }
 
 func (set Facts) NearestLanguage(rel string, ids []string) (string, bool) {

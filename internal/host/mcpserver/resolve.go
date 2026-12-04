@@ -12,6 +12,7 @@ type Setting struct {
 	Version    string
 	AlwaysLoad *bool
 	Languages  []language.ID
+	Runtime    string
 }
 
 type Settings map[string]Setting
@@ -52,37 +53,70 @@ func grouped(languages []language.ID, settings Settings) []group {
 func Resolve(languages []language.ID, settings Settings) Plan {
 	var plan Plan
 	for _, item := range grouped(languages, settings) {
-		srv := catalogue()[item.name]
-		setting := settings[item.name]
-		if setting.Version != "" {
-			srv.Pin.Version = setting.Version
-		}
-		if setting.AlwaysLoad != nil {
-			srv.AlwaysLoad = *setting.AlwaysLoad
-		}
-		path, err := exec.LookPath(srv.Command)
-		if err != nil {
-			plan.Skipped = append(plan.Skipped, srv.Name)
-			continue
-		}
-		finding := check(srv.Pin, path)
-		if finding.Status != StatusOK {
-			plan.Findings = append(plan.Findings, finding)
-		}
-		if finding.Status == StatusBelowFloor {
-			plan.Skipped = append(plan.Skipped, srv.Name)
+		srv, ok := plan.admit(item.name, settings)
+		if !ok {
 			continue
 		}
 		srv.Languages = item.languages
 		if srv.Name == AgentLSP {
-			srv.Args, srv.Languages, plan.Findings = backingArgs(item.languages, plan.Findings)
+			srv.Args, srv.Languages, plan.Findings = backingArgs(
+				item.languages,
+				func(id language.ID) Backing { return backingFor(id, settings) },
+				plan.Findings,
+			)
 			if len(srv.Args) == 0 {
 				continue
 			}
 		}
 		plan.Servers = append(plan.Servers, srv)
 	}
+	for _, name := range companionNames(languages) {
+		if settings[name].Disabled {
+			continue
+		}
+		if srv, ok := plan.admit(name, settings); ok {
+			plan.Servers = append(plan.Servers, srv)
+		}
+	}
+	plan.Warnings = append(plan.Warnings, runtimeWarnings(settings)...)
 	return plan
+}
+
+func companionNames(languages []language.ID) []string {
+	var names []string
+	for _, id := range languages {
+		for _, name := range companions()[id] {
+			if !slices.Contains(names, name) {
+				names = append(names, name)
+			}
+		}
+	}
+	return names
+}
+
+func (plan *Plan) admit(name string, settings Settings) (Server, bool) {
+	srv := catalogue()[name]
+	setting := settings[name]
+	if setting.Version != "" {
+		srv.Pin.Version = setting.Version
+	}
+	if setting.AlwaysLoad != nil {
+		srv.AlwaysLoad = *setting.AlwaysLoad
+	}
+	path, err := exec.LookPath(srv.Command)
+	if err != nil {
+		plan.Skipped = append(plan.Skipped, srv.Name)
+		return Server{}, false
+	}
+	finding := check(srv.Pin, path)
+	if finding.Status != StatusOK {
+		plan.Findings = append(plan.Findings, finding)
+	}
+	if finding.Status == StatusBelowFloor {
+		plan.Skipped = append(plan.Skipped, srv.Name)
+		return Server{}, false
+	}
+	return srv, true
 }
 
 func (plan Plan) ServedLanguages(name string) []language.ID {
@@ -104,17 +138,24 @@ func (plan Plan) WiredLanguages() []language.ID {
 }
 
 func backingArgs(
-	languages []language.ID, findings []Finding,
+	languages []language.ID, pick func(language.ID) Backing, findings []Finding,
 ) (args []string, served []language.ID, all []Finding) {
 	for _, id := range languages {
-		backing := routes()[id].Backing
+		backing := pick(id)
 		path, err := exec.LookPath(backing.Pin.Binary)
 		if err != nil {
 			findings = withFinding(findings, missing(backing.Pin))
 			continue
 		}
-		if finding := check(backing.Pin, path); finding.Status != StatusOK {
+		finding := check(backing.Pin, path)
+		if finding.Status == StatusBelowFloor {
+			finding.Languages = []string{languageLabel(id)}
+		}
+		if finding.Status != StatusOK {
 			findings = withFinding(findings, finding)
+		}
+		if finding.Status == StatusBelowFloor {
+			continue
 		}
 		args = append(args, backing.arg(id))
 		served = append(served, id)
@@ -124,10 +165,12 @@ func backingArgs(
 
 func withFinding(findings []Finding, add Finding) []Finding {
 	// Two languages can share one backing binary, and it is reported once.
-	if slices.ContainsFunc(findings, func(item Finding) bool {
+	idx := slices.IndexFunc(findings, func(item Finding) bool {
 		return item.Name == add.Name && item.Status == add.Status
-	}) {
-		return findings
+	})
+	if idx < 0 {
+		return append(findings, add)
 	}
-	return append(findings, add)
+	findings[idx].Languages = append(findings[idx].Languages, add.Languages...)
+	return findings
 }

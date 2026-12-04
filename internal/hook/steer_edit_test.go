@@ -261,3 +261,41 @@ func TestPostEdit_NamesTheRealDiagnosticsTool(t *testing.T) {
 	}
 	runEditCases(t, testCases)
 }
+
+func TestCapability_DeniesPositionlessSymbolToolsOnlyWhenSvelteIsWired(t *testing.T) {
+	t.Parallel()
+
+	project := func(args string) steerFixture {
+		return steerFixture{files: map[string]string{
+			"package.json": "{}\n", "src/App.svelte": "<script>let count = 0;</script>\n",
+			".mcp.json": `{"mcpServers":{"lsp":{"command":"agent-lsp","args":[` + args + `]}}}`,
+		}}
+	}
+	const (
+		svelteArgs = `"svelte:svelte-ls,--stdio"`
+		tsArgs     = `"typescript:tsgo,--lsp,--stdio"`
+	)
+	query := `{"query":"NewServer"}`
+	testCases := []editCase{
+		{
+			name: "find_symbol is denied with svelte wired", fixture: project(svelteArgs),
+			steps: []editStep{{
+				mode: "capability", tool: "mcp__lsp__find_symbol", input: query, want: "deny",
+				contains: []string{"mcp__lsp__find_references", "position_pattern"},
+			}},
+		},
+		{
+			name: "go_to_symbol is denied with svelte wired", fixture: project(svelteArgs),
+			steps: []editStep{{
+				mode: "capability", tool: "mcp__lsp__go_to_symbol", input: query, want: "deny",
+			}},
+		},
+		{
+			name: "find_symbol passes without svelte", fixture: project(tsArgs),
+			steps: []editStep{{
+				mode: "capability", tool: "mcp__lsp__find_symbol", input: query, want: "none",
+			}},
+		},
+	}
+	runEditCases(t, testCases)
+}

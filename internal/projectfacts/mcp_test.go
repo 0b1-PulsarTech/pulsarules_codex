@@ -189,3 +189,40 @@ func TestMCP_ForSeesOnlyOneHost(t *testing.T) {
 		t.Errorf("Get(dart) = %+v %v, want host codex", srv, ok)
 	}
 }
+
+func TestMCP_KeepsTheArgsOfEachHost(t *testing.T) {
+	t.Parallel()
+
+	claudeFile := filepath.Join(t.TempDir(), "claude.json")
+	writeFile(
+		t,
+		claudeFile,
+		`{"mcpServers":{"lsp":{"command":"agent-lsp","args":["python:ty,server"]}}}`,
+	)
+	codexDir := t.TempDir()
+	writeFile(
+		t, filepath.Join(codexDir, "config.toml"),
+		"[mcp_servers.lsp]\ncommand = \"agent-lsp\"\nargs = [\"svelte:svelte-ls,--stdio\"]\n",
+	)
+	servers := New(Inputs{
+		Root: t.TempDir(), MCPFiles: []string{claudeFile}, CodexDirs: []string{codexDir},
+	}).MCP()
+	testCases := []struct {
+		name string
+		host Host
+		want []string
+	}{
+		{"claude json", HostClaude, []string{"python:ty,server"}},
+		{"codex toml", HostCodex, []string{"svelte:svelte-ls,--stdio"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			srv, ok := servers.For(testCase.host).Get("lsp")
+			if !ok || !slices.Equal(srv.Args, testCase.want) {
+				t.Errorf("Get(lsp) = %+v %v, want args %v", srv, ok, testCase.want)
+			}
+		})
+	}
+}

@@ -101,9 +101,6 @@ func TestTable_AgentLSPLanguagesComeFromTheServerTable(t *testing.T) {
 	if byID["go"].Rename != "go_rename_symbol" {
 		t.Errorf("go rename = %q, want go_rename_symbol", byID["go"].Rename)
 	}
-	if _, found := byID["svelte"]; found {
-		t.Error("svelte has no MCP server and must have no row")
-	}
 	if !slices.Contains(byID["python"].Lang.Types, "py") {
 		t.Errorf("python types = %v, want py among them", byID["python"].Lang.Types)
 	}

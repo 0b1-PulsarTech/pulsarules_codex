@@ -78,7 +78,22 @@ func TestValidateMCPServers(t *testing.T) {
 		{
 			"unknown server",
 			"version: 1\nmcp: {servers: {acme: {enabled: true}}}\n",
-			`mcp.servers.acme: unknown server (want one of agent-lsp, dart, gopls)`,
+			`mcp.servers.acme: unknown server (want one of agent-lsp, dart, gopls, svelte)`,
+		},
+		{
+			"svelte bun runtime",
+			"version: 1\nmcp: {servers: {svelte: {runtime: bun}}}\n",
+			"",
+		},
+		{
+			"unknown runtime",
+			"version: 1\nmcp: {servers: {svelte: {runtime: deno}}}\n",
+			`mcp.servers.svelte.runtime: "deno" is not a runtime (want node or bun)`,
+		},
+		{
+			"runtime on a server without one",
+			"version: 1\nmcp: {servers: {gopls: {runtime: bun}}}\n",
+			"mcp.servers.gopls.runtime: only the svelte server has a runtime",
 		},
 		{
 			"bad version",

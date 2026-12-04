@@ -18,6 +18,7 @@ const (
 type Server struct {
 	Name    string
 	Command string
+	Args    []string
 	Host    Host
 }
 
@@ -63,14 +64,14 @@ func (servers Servers) ForCommand(command string) (name string, ok bool) {
 	return "", false
 }
 
-func (servers Servers) add(host Host, name, command string) {
-	if current, seen := servers.byHost[host][name]; seen && current.Command != "" {
+func (servers Servers) add(srv Server) {
+	if current, seen := servers.byHost[srv.Host][srv.Name]; seen && current.Command != "" {
 		return
 	}
-	if servers.byHost[host] == nil {
-		servers.byHost[host] = map[string]Server{}
+	if servers.byHost[srv.Host] == nil {
+		servers.byHost[srv.Host] = map[string]Server{}
 	}
-	servers.byHost[host][name] = Server{Name: name, Command: command, Host: host}
+	servers.byHost[srv.Host][srv.Name] = srv
 }
 
 type jsonServers map[string]json.RawMessage
@@ -131,9 +132,10 @@ func addScope(servers Servers, scope json.RawMessage) {
 	}
 	for name, entry := range entries {
 		var body struct {
-			Command string `json:"command"`
+			Command string   `json:"command"`
+			Args    []string `json:"args"`
 		}
 		_ = json.Unmarshal(entry, &body)
-		servers.add(HostClaude, name, body.Command)
+		servers.add(Server{Name: name, Command: body.Command, Args: body.Args, Host: HostClaude})
 	}
 }

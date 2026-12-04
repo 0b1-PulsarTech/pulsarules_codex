@@ -95,6 +95,9 @@ func agentLSPRow(id language.ID) Row {
 	aliases := map[language.ID][]string{
 		language.Python: {"py"}, language.TypeScript: {"ts"}, language.JavaScript: {"js"},
 	}
+	if id == language.Svelte {
+		return svelteRow()
+	}
 	return Row{
 		Lang:  searchLanguage(id, aliases[id]...),
 		Label: cmp.Or(labels[id], string(id)),

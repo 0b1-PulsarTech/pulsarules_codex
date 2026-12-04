@@ -91,6 +91,20 @@ func TestClassify_Web(t *testing.T) {
 			want:  []string{"svelte"},
 		},
 		{
+			name: "sveltekit without a svelte config is svelte, not javascript",
+			files: []string{
+				"package.json", "vite.config.ts", "src/routes/+page.svelte", "src/lib/a.js",
+			},
+			depth: 3,
+			want:  []string{"svelte"},
+		},
+		{
+			name:  "package.json without components is still not svelte",
+			files: []string{"package.json", "vite.config.ts"},
+			depth: 3,
+			want:  nil,
+		},
+		{
 			name:  "svelte config js without components",
 			files: []string{"svelte.config.js"},
 			depth: 3,

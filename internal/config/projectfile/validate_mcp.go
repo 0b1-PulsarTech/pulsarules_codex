@@ -7,6 +7,7 @@ import (
 
 	"golang.org/x/mod/semver"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
@@ -47,6 +48,16 @@ func (val *validator) checkMCP(entry MCPEntry) {
 	}
 }
 
+func (val *validator) checkRuntime(at *strictyaml.Field, name, runtime string) {
+	switch {
+	case runtime == "":
+	case name != "svelte":
+		val.fail(at.Key("runtime"), "only the svelte server has a runtime")
+	case runtime != mcpserver.RuntimeNode && runtime != mcpserver.RuntimeBun:
+		val.fail(at.Key("runtime"), "%q is not a runtime (want node or bun)", clip(runtime))
+	}
+}
+
 func (val *validator) checkMCPServers(servers map[string]ServerEntry) {
 	names := mcpserver.ManagedNames()
 	for _, name := range slices.Sorted(maps.Keys(servers)) {
@@ -61,6 +72,7 @@ func (val *validator) checkMCPServers(servers map[string]ServerEntry) {
 			val.fail(at.Key("version"),
 				"%q is not a version (want a form such as v0.24.0 or 0.0.84)", clip(version))
 		}
+		val.checkRuntime(at, name, entry.Runtime)
 		for idx, raw := range entry.Languages {
 			if _, err := detect.ParseLanguage(raw); err != nil {
 				val.fail(at.Key("languages").Item(idx), "unknown language %q", clip(raw))

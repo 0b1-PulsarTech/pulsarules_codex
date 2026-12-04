@@ -24,6 +24,19 @@ const legacyAgentsInstructionGlob = ".opencode/AGENTS.md"
 const legacySkillsInstructionGlob = SkillsSubdir + "/*/SKILL.md"
 
 func WireConfig(projectDir string, servers []mcpserver.Server) error {
+	return wire(projectDir, func(doc *jsondoc.Document) error {
+		if err := mergeMCP(doc, servers); err != nil {
+			return fmt.Errorf("merge gopls mcp: %w", err)
+		}
+		return nil
+	})
+}
+
+func WireConfigWithoutMCP(projectDir string) error {
+	return wire(projectDir, func(*jsondoc.Document) error { return nil })
+}
+
+func wire(projectDir string, mergeServers func(*jsondoc.Document) error) error {
 	path := filepath.Join(projectDir, configFile)
 	doc, err := jsondoc.Load(path)
 	if err != nil {
@@ -40,10 +53,9 @@ func WireConfig(projectDir string, servers []mcpserver.Server) error {
 	if err = mergeSkills(doc); err != nil {
 		return fmt.Errorf("merge skills: %w", err)
 	}
-	if err = mergeMCP(doc, servers); err != nil {
-		return fmt.Errorf("merge gopls mcp: %w", err)
+	if err = mergeServers(doc); err != nil {
+		return err
 	}
-
 	if err = doc.Save(); err != nil {
 		return fmt.Errorf("save %q: %w", path, err)
 	}
@@ -73,16 +85,43 @@ type serverEntry struct {
 	Type    string   `json:"type"`
 }
 
-func mergeMCP(doc *jsondoc.Document, servers []mcpserver.Server) error {
-	if len(servers) == 0 {
-		return nil
+func pruneStale(merged map[string]json.RawMessage, servers []mcpserver.Server) (pruned bool) {
+	// A managed entry that this plan no longer wires is stale; a user's own is left alone.
+	for _, name := range mcpserver.ManagedNames() {
+		raw, present := merged[name]
+		if !present || slices.ContainsFunc(servers, func(srv mcpserver.Server) bool {
+			return srv.Name == name
+		}) {
+			continue
+		}
+		var entry serverEntry
+		if json.Unmarshal(raw, &entry) == nil && len(entry.Command) > 0 &&
+			mcpserver.IsManaged(name, entry.Command[0]) {
+			delete(merged, name)
+			pruned = true
+		}
 	}
+	return pruned
+}
+
+func mergeMCP(doc *jsondoc.Document, servers []mcpserver.Server) error {
 	merged, err := jsondoc.Section[map[string]json.RawMessage](doc, "mcp")
 	if err != nil {
+		// With nothing to write there is nothing to prune from a section we cannot read either.
+		if len(servers) == 0 {
+			return nil
+		}
 		return jsondoc.PrefixParse(err, "parse existing mcp")
+	}
+	if merged == nil && len(servers) == 0 {
+		return nil
 	}
 	if merged == nil {
 		merged = map[string]json.RawMessage{}
+	}
+	pruned := pruneStale(merged, servers)
+	if len(servers) == 0 && !pruned {
+		return nil
 	}
 	for _, srv := range servers {
 		entry := serverEntry{

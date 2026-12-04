@@ -811,6 +811,7 @@ generated_skills:
       - javascript
       - python
       - rust
+      - svelte
       - typescript
     role: navigation
     binary: agent-lsp

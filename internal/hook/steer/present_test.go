@@ -14,7 +14,15 @@ import (
 type fakeEnv struct {
 	languages map[language.ID]bool
 	servers   map[string]string
+	lspArgs   []string
 	cfg       hookcfg.PreSearch
+}
+
+func (env fakeEnv) ServerArgs(_ projectfacts.Host, command string) []string {
+	if command == "agent-lsp" {
+		return env.lspArgs
+	}
+	return nil
 }
 
 func (env fakeEnv) HasLanguage(id language.ID) bool { return env.languages[id] }
@@ -49,6 +57,7 @@ func TestGuide_GoAndPythonProject(t *testing.T) {
 	env := fakeEnv{
 		languages: map[language.ID]bool{language.Go: true, language.Python: true},
 		servers:   map[string]string{"gopls": "gopls", "agent-lsp": "agent-lsp"},
+		lspArgs:   []string{"python:ty,server"},
 	}
 	got, err := guideSteerer(t, env).SessionGuide()
 	if err != nil {
@@ -89,6 +98,7 @@ func TestGuide_Cases(t *testing.T) {
 			env: fakeEnv{
 				languages: map[language.ID]bool{language.TypeScript: true},
 				servers:   map[string]string{"agent-lsp": "lsp"},
+				lspArgs:   []string{"typescript:tsgo,--lsp,--stdio"},
 			},
 			want:  []string{"mcp__lsp__find_symbol", "check with `tsgo --noEmit`"},
 			lacks: []string{"get_diagnostics"},
@@ -111,14 +121,6 @@ func TestGuide_Cases(t *testing.T) {
 			},
 			subagent: true,
 			lacks:    []string{"Go"},
-		},
-		{
-			name: "svelte has no server so the guide skips it",
-			env: fakeEnv{
-				languages: map[language.ID]bool{language.Svelte: true},
-				servers:   map[string]string{"agent-lsp": "lsp"},
-			},
-			lacks: []string{"Svelte", "svelte"},
 		},
 	}
 	for _, testCase := range testCases {
@@ -148,4 +150,19 @@ func TestGuide_Cases(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestGuide_TyMissingLeavesPythonOutWhileOtherServersStay(t *testing.T) {
+	t.Parallel()
+
+	env := fakeEnv{
+		languages: map[language.ID]bool{language.Go: true, language.Python: true},
+		servers:   map[string]string{"gopls": "gopls", "agent-lsp": "lsp"},
+		lspArgs:   []string{"typescript:tsgo,--lsp,--stdio"},
+	}
+	got, err := guideSteerer(t, env).SessionGuide()
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertText(t, got, []string{"- Go:"}, []string{"Python", "mcp__lsp__"})
 }

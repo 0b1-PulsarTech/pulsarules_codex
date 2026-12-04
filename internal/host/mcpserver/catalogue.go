@@ -9,6 +9,7 @@ func catalogue() map[string]Server {
 				Install: "go install golang.org/x/tools/gopls@{version}",
 			},
 		},
+		svelteServer: svelteDocs(),
 		"dart": {
 			Name: "dart", Command: "dart", Args: []string{"mcp-server"}, AlwaysLoad: true,
 			Pin: Pinned{Binary: "dart"},

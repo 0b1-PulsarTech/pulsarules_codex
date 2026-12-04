@@ -31,7 +31,7 @@ func markerRules() []markerRule {
 		},
 		{
 			lang:    language.Svelte,
-			names:   []string{"svelte.config.js", "svelte.config.ts"},
+			names:   []string{"svelte.config.js", "svelte.config.ts", "package.json"},
 			sources: language.Extensions(language.Svelte),
 		},
 		{

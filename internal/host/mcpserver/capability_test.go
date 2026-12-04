@@ -15,6 +15,7 @@ func TestCapabilityFor(t *testing.T) {
 		server       string
 		lang         language.ID
 		wantDenied   []string
+		wantByName   []string
 		wantAllowed  []string
 		wantFallback string
 	}{
@@ -24,8 +25,12 @@ func TestCapabilityFor(t *testing.T) {
 			wantAllowed: []string{"get_diagnostics", "preview_edit", "find_references"},
 		},
 		{
-			name: "svelte has no capability row", server: "agent-lsp", lang: language.Svelte,
-			wantAllowed: []string{"get_diagnostics"},
+			name:   "svelte-ls publishes no diagnostics and exits on a symbol search",
+			server: "agent-lsp", lang: language.Svelte,
+			wantDenied:   []string{"get_diagnostics", "preview_edit", "simulate_edit"},
+			wantByName:   []string{"go_to_symbol", "find_symbol"},
+			wantAllowed:  []string{"find_references", "rename_symbol", "inspect_symbol"},
+			wantFallback: "svelte-check --workspace . --output machine",
 		},
 		{
 			name: "an unverified backing server blocks the same tools", server: "agent-lsp",
@@ -49,9 +54,19 @@ func TestCapabilityFor(t *testing.T) {
 					t.Errorf("Deny %v lacks %q", got.Deny, tool)
 				}
 			}
+			for _, tool := range testCase.wantByName {
+				if !slices.Contains(got.DenyByName, tool) || slices.Contains(got.Deny, tool) {
+					t.Errorf(
+						"DenyByName %v, Deny %v: want %q by name only",
+						got.DenyByName,
+						got.Deny,
+						tool,
+					)
+				}
+			}
 			for _, tool := range testCase.wantAllowed {
-				if slices.Contains(got.Deny, tool) {
-					t.Errorf("Deny %v holds %q", got.Deny, tool)
+				if slices.Contains(got.Deny, tool) || slices.Contains(got.DenyByName, tool) {
+					t.Errorf("Deny %v or DenyByName %v holds %q", got.Deny, got.DenyByName, tool)
 				}
 			}
 			if got.Fallback != testCase.wantFallback {
@@ -72,6 +87,7 @@ func TestDiagnosticsFor(t *testing.T) {
 		{language.Dart, "mcp__dart__analyze_files"},
 		{language.Python, "mcp__agent-lsp__get_diagnostics"},
 		{language.TypeScript, "tsgo --noEmit"},
+		{language.Svelte, "svelte-check --workspace . --output machine"},
 		{language.ID("acme"), ""},
 	}
 	for _, testCase := range testCases {

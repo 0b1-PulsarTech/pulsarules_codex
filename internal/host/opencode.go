@@ -35,13 +35,10 @@ func (opencodeTarget) Install(ctx Context) (Report, error) {
 	if err := installSkills(ctx, dest, &report); err != nil {
 		return report, err
 	}
-	var servers []mcpserver.Server
 	if !ctx.NoMCP {
 		if err := navigationSkills(ctx, dest, &report); err != nil {
 			return report, err
 		}
-		// A server not on PATH is skipped unreported here; only the claude target reports it.
-		servers = mcpserver.Resolve(ctx.Languages.Sorted(), ctx.MCPSettings).Servers
 	}
 	if err := writeAgents(ctx, &report); err != nil {
 		return report, err
@@ -53,7 +50,7 @@ func (opencodeTarget) Install(ctx Context) (Report, error) {
 	if err := retireLegacyAgents(ctx.Base, &report); err != nil {
 		return report, err
 	}
-	if err := opencode.WireConfig(ctx.Base, servers); err != nil {
+	if err := wireOpencodeConfig(ctx); err != nil {
 		return report, fmt.Errorf("wire opencode config: %w", err)
 	}
 	if !ctx.NoHooks {
@@ -65,6 +62,15 @@ func (opencodeTarget) Install(ctx Context) (Report, error) {
 	}
 	report.Note("wired opencode: %s", filepath.Join(ctx.Base, "opencode.json"))
 	return report, nil
+}
+
+func wireOpencodeConfig(ctx Context) error {
+	if ctx.NoMCP {
+		return opencode.WireConfigWithoutMCP(ctx.Base)
+	}
+	// A server not on PATH is skipped unreported here; only the claude target reports it.
+	servers := mcpserver.Resolve(ctx.Languages.Sorted(), ctx.MCPSettings).Servers
+	return opencode.WireConfig(ctx.Base, servers)
 }
 
 func (opencodeTarget) Uninstall(ctx UninstallContext) (Report, error) {
