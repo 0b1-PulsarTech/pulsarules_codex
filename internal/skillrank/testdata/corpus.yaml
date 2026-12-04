@@ -1,0 +1,125 @@
+cases:
+  - {split: copy, prompt: "Let's bootstrap a new deployable binary for the acme billing app", expect: [app-bootstrap]}
+  - {split: copy, prompt: "I am editing main() and the bootstrap files for acme", expect: [app-bootstrap]}
+  - {split: copy, prompt: "decide singleton vs per-request factory lifetime for the mailer", expect: [app-bootstrap]}
+  - {split: copy, prompt: "protect this endpoint with a permission", expect: [authorization]}
+  - {split: copy, prompt: "granting and revoking permissions for the invoice module", expect: [authorization]}
+  - {split: copy, prompt: "marshal permissions for the DB column and the JWT claim", expect: [authorization]}
+  - {split: copy, prompt: "add a Taskfile target and change the linter config", expect: [build]}
+  - {split: copy, prompt: "run code generation for the sqlc queries", expect: [build, database-persistence]}
+  - {split: copy, prompt: "building a container image for example.test", expect: [build]}
+  - {split: copy, prompt: "add a CLI subcommand to the acme tool", expect: [cli-plan-apply]}
+  - {split: copy, prompt: "write a backfill command that can write rows", expect: [cli-plan-apply]}
+  - {split: copy, prompt: "spawn a goroutine and fan out the work", expect: [concurrency]}
+  - {split: copy, prompt: "use channels and a sync.WaitGroup for the pool", expect: [concurrency]}
+  - {split: copy, prompt: "design a long-running worker loop that honors context cancellation", expect: [concurrency]}
+  - {split: copy, prompt: "review this PR for architectural correctness and pick a design pattern", expect: [design-patterns]}
+  - {split: copy, prompt: "choose DI vs singleton, inheritance vs composition", expect: [design-patterns]}
+  - {split: copy, prompt: "implement the relay worker that publishes outbox events", expect: [eventing-outbox]}
+  - {split: copy, prompt: "define a domain event and the event catalog", expect: [eventing-outbox]}
+  - {split: copy, prompt: "add a new external HTTP fetcher provider for acme payments", expect: [external-provider, http-clients]}
+  - {split: copy, prompt: "bootstrap a new single-service Go repository", expect: [go-service-layout]}
+  - {split: copy, prompt: "wire golangci, depguard and the Taskfile in the service repo", expect: [go-service-layout]}
+  - {split: copy, prompt: "rebuild a squashed commit into clean incremental history", expect: [git-history]}
+  - {split: copy, prompt: "fold a later change into the commit that introduced the file", expect: [git-history]}
+  - {split: copy, prompt: "split a commit that mixes a move with new implementation", expect: [git-history]}
+  - {split: copy, prompt: "implement a gRPC server this app exposes", expect: [grpc-adapter]}
+  - {split: copy, prompt: "map proto messages to domain entities", expect: [grpc-adapter]}
+  - {split: copy, prompt: "make an outbound HTTP call to example.test", expect: [http-clients]}
+  - {split: copy, prompt: "write unit tests for the business logic", expect: [integration-tests]}
+  - {split: copy, prompt: "write repository tests against a real database", expect: [integration-tests]}
+  - {split: copy, prompt: "instrument this use case with tracing spans", expect: [observability]}
+  - {split: copy, prompt: "correlate logs with trace spans", expect: [observability]}
+  - {split: copy, prompt: "validate a bounded numeric value against a window", expect: [proposal-window]}
+  - {split: copy, prompt: "clamp the AI suggested value to policy", expect: [proposal-window]}
+  - {split: copy, prompt: "this function trips funlen and cyclop, clean it up", expect: [refactoring]}
+  - {split: copy, prompt: "clean up a code smell before adding behavior", expect: [refactoring]}
+  - {split: copy, prompt: "expose a use case over REST with typed Input and Output", expect: [rest-adapter]}
+  - {split: copy, prompt: "apply a per-route permission guard to the router", expect: [rest-adapter, authorization]}
+  - {split: copy, prompt: "the sender can fail transiently with a 429, add retries", expect: [retry-backoff]}
+  - {split: copy, prompt: "an operation carries an idempotency key and needs backoff", expect: [retry-backoff]}
+  - {split: copy, prompt: "implement dynamic stored JSON rule configs", expect: [rule-engine]}
+  - {split: copy, prompt: "audit why a rule did not fire", expect: [rule-engine]}
+  - {split: copy, prompt: "loading secrets and credentials from config", expect: [security]}
+  - {split: copy, prompt: "constructing and executing SQL in the repository", expect: [security, database-persistence]}
+  - {split: copy, prompt: "render text from a variable registry", expect: [template-engine]}
+  - {split: copy, prompt: "a use case performs more than one write", expect: [transactions]}
+  - {split: copy, prompt: "write business state and an outbox event together", expect: [transactions, eventing-outbox]}
+  - {split: copy, prompt: "create a new use-case package for the invoice feature", expect: [usecase-layout]}
+  - {split: copy, prompt: "declare the Repository port the use case needs", expect: [usecase-layout]}
+  - {split: copy, prompt: "reshape a module's interface and decide where the seam goes", expect: [codebase-design]}
+  - {split: copy, prompt: "review the codebase for architectural friction", expect: [improve-codebase-architecture]}
+  - {split: copy, prompt: "pin down domain terminology and the ubiquitous language", expect: [domain-modeling]}
+  - {split: copy, prompt: "record an architectural decision as an ADR", expect: [domain-modeling]}
+  - {split: copy, prompt: "stress-test this plan before we build it", expect: [grilling]}
+  - {split: copy, prompt: "read the briefing and claim an issue in the tracker", expect: [tracker-workflow]}
+  - {split: copy, prompt: "message another agent session about the open decision", expect: [multi-session-workflow]}
+  - {split: copy, prompt: "deploy a release and take a production snapshot", expect: [production-ops]}
+  - {split: copy, prompt: "delegate implementation to subagents and run agents in parallel", expect: [agent-orchestration]}
+  - {split: copy, prompt: "add a new skill and wire it into the router", expect: [skill-authoring]}
+  - {split: copy, prompt: "create a new .svelte component and place it in presentation", expect: [atomic-design]}
+  - {split: copy, prompt: "add a new message key to the catalogue for a user-facing string", expect: [l10n]}
+  - {split: copy, prompt: "write a script with $state and $derived runes", expect: [svelte5-reactivity]}
+  - {split: copy, prompt: "write a SvelteKit load and an enhanced form action", expect: [sveltekit-ssr-hydration]}
+  - {split: paraphrase, prompt: "Where should the process entrypoint hand off to the dependency container?", expect: [app-bootstrap]}
+  - {split: paraphrase, prompt: "Should the clock be one shared instance or created for every request?", expect: [app-bootstrap]}
+  - {split: paraphrase, prompt: "Who may call this handler? Gate it by role.", expect: [authorization]}
+  - {split: paraphrase, prompt: "Only admins can purge invoices, enforce that check in the handler", expect: [authorization]}
+  - {split: paraphrase, prompt: "Our make-like runner needs a new task for the lint step", expect: [build]}
+  - {split: paraphrase, prompt: "Produce an OCI artifact from this repo", expect: [build]}
+  - {split: paraphrase, prompt: "I need an ops command that reprocesses old records, previewing first", expect: [cli-plan-apply]}
+  - {split: paraphrase, prompt: "Add a flag so the maintenance tool only applies when asked", expect: [cli-plan-apply]}
+  - {split: paraphrase, prompt: "Two goroutines race on this map, protect it with a mutex", expect: [concurrency]}
+  - {split: paraphrase, prompt: "Shut the background loop down cleanly when the context is cancelled", expect: [concurrency]}
+  - {split: paraphrase, prompt: "Is a factory or a registry the better fit here?", expect: [design-patterns]}
+  - {split: paraphrase, prompt: "Persist the side effect with the same commit and ship it asynchronously", expect: [eventing-outbox, transactions]}
+  - {split: paraphrase, prompt: "Consumers must tolerate delivered twice events from the queue", expect: [eventing-outbox]}
+  - {split: paraphrase, prompt: "Integrate the acme shipping rates API behind a strategy", expect: [external-provider]}
+  - {split: paraphrase, prompt: "Lay out folders for a fresh microservice repository with its lint gates", expect: [go-service-layout]}
+  - {split: paraphrase, prompt: "Tidy my branch: reorder and combine the commits before review", expect: [git-history]}
+  - {split: paraphrase, prompt: "Merge the fix into the earlier commit that created that file", expect: [git-history]}
+  - {split: paraphrase, prompt: "Consume the remote service through generated stubs", expect: [grpc-adapter]}
+  - {split: paraphrase, prompt: "Edit the .proto file and regenerate the bindings", expect: [grpc-adapter]}
+  - {split: paraphrase, prompt: "Where does the client for the third-party API get its timeout?", expect: [http-clients]}
+  - {split: paraphrase, prompt: "Add test coverage that boots the real server end to end", expect: [integration-tests]}
+  - {split: paraphrase, prompt: "Mock the dependency and build fixtures for this table of cases", expect: [integration-tests]}
+  - {split: paraphrase, prompt: "Add distributed tracing around the checkout flow", expect: [observability]}
+  - {split: paraphrase, prompt: "The suggested price must stay inside the allowed range and step", expect: [proposal-window]}
+  - {split: paraphrase, prompt: "This helper is long and deeply nested, restructure it without changing behavior", expect: [refactoring]}
+  - {split: paraphrase, prompt: "Publish this operation as an HTTP route with generated API docs", expect: [rest-adapter]}
+  - {split: paraphrase, prompt: "The provider returns 503 now and then, call it again with waits", expect: [retry-backoff]}
+  - {split: paraphrase, prompt: "Let operators define conditions as data that decide what fires", expect: [rule-engine]}
+  - {split: paraphrase, prompt: "Never print customer emails in a log line", expect: [security]}
+  - {split: paraphrase, prompt: "Parse and sanitize what arrives from the network before using it", expect: [security]}
+  - {split: paraphrase, prompt: "Let users author message text with placeholders filled at send time", expect: [template-engine]}
+  - {split: paraphrase, prompt: "Either both rows are saved or neither is", expect: [transactions]}
+  - {split: paraphrase, prompt: "Where do I put the action that renames an account, plus its mock test?", expect: [usecase-layout]}
+  - {split: paraphrase, prompt: "Make this module shallow-free: a small surface hiding lots of behavior", expect: [codebase-design]}
+  - {split: paraphrase, prompt: "This area keeps breaking and is hard to test, find where to deepen it", expect: [improve-codebase-architecture]}
+  - {split: paraphrase, prompt: "We use the word account for two things; sharpen the vocabulary", expect: [domain-modeling]}
+  - {split: paraphrase, prompt: "Quiz me one question at a time about this design until it holds up", expect: [grilling]}
+  - {split: paraphrase, prompt: "Close the ticket and log what was decided with real dates", expect: [tracker-workflow]}
+  - {split: paraphrase, prompt: "I am stopping for the day, write down the state for the other session", expect: [multi-session-workflow]}
+  - {split: paraphrase, prompt: "Roll out to the live environment and back up the data first", expect: [production-ops]}
+  - {split: paraphrase, prompt: "Hand the review to a separate worker and integrate its result", expect: [agent-orchestration]}
+  - {split: paraphrase, prompt: "Compose shared clauses into a rule and validate every target", expect: [skill-authoring]}
+  - {split: paraphrase, prompt: "Is this widget an atom or a molecule?", expect: [atomic-design]}
+  - {split: paraphrase, prompt: "Support a new locale and keep every translation next to its key", expect: [l10n]}
+  - {split: paraphrase, prompt: "This list re-renders on every keystroke, keyed each block with derived data", expect: [svelte5-reactivity]}
+  - {split: paraphrase, prompt: "The page is slow to navigate, trim what the server load returns", expect: [sveltekit-ssr-hydration]}
+  - {split: paraphrase, prompt: "Add a column to the orders table and write the migration", expect: [database-persistence]}
+  - {split: paraphrase, prompt: "Convert the stored rows into domain objects in the repository", expect: [database-persistence]}
+  - {split: paraphrase, prompt: "Keep the handler thin and map the request body to a domain entity", expect: [transport-interop]}
+  - {split: paraphrase, prompt: "One module needs to call another module's use case through a facade", expect: [transport-interop]}
+  - {split: paraphrase, prompt: "Write a widget test for the Dart parser", files: [/work/acme/test/parser_test.dart], expect: [dart-testing]}
+  - {split: paraphrase, prompt: "Continue", files: [/work/acme/lib/store_test.dart], expect: [dart-testing]}
+  - {split: paraphrase, prompt: "go on", turns: ["Next we need to wrap the client with a retry decorator that backs off on 429"], expect: [retry-backoff]}
+  - {split: paraphrase, prompt: "ok do it", turns: ["Should we split the commits and fold the fix into the first one?"], expect: [git-history]}
+  - {split: paraphrase, prompt: "sounds good", thinking: "I will define the outbox relay worker next and check idempotency keys", expect: [eventing-outbox]}
+  - {split: paraphrase, prompt: "Update the view", files: [/work/acme/web/src/lib/Card.svelte], expect: [atomic-design]}
+  - {split: paraphrase, prompt: "next", tools: [Playwright], expect: []}
+  - {split: paraphrase, prompt: "What is a good name for my cat?", expect: []}
+  - {split: paraphrase, prompt: "Summarize this paragraph about the weather", expect: []}
+  - {split: paraphrase, prompt: "Translate hello into three languages", expect: []}
+  - {split: paraphrase, prompt: "thanks, that is all", expect: []}
+  - {split: paraphrase, prompt: "Who owns the nightly report job, and when does it start?", expect: []}
