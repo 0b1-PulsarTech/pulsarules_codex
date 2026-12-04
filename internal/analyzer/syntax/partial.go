@@ -103,6 +103,10 @@ func factFilters() []factFilter {
 			func(file *File) *[]Field { return &file.Fields },
 			func(item Field) int { return item.Line },
 		),
+		lineFilter(
+			func(file *File) *[]Comparison { return &file.Comparisons },
+			func(item Comparison) int { return item.Line },
+		),
 	}
 }
 
