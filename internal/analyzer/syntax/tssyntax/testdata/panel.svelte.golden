@@ -11,6 +11,8 @@ name Row kind=import alias line=11 exported=false exempt=false
 name rows kind=variable line=13 exported=true exempt=false
 name selected kind=variable line=14 exported=false exempt=false
 name $ kind=label line=16 exported=false exempt=true
+name count kind=variable line=16 exported=false exempt=true
 name pick kind=function line=18 exported=false exempt=false
 name index kind=parameter line=18 exported=false exempt=false
+name selected kind=variable line=20 exported=false exempt=true
 doc link kind=function line=4 exempt=false mixed=false

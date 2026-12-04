@@ -67,6 +67,8 @@ func (names *nameFacts) otherNames(node *ast.Node) {
 	switch node.Kind {
 	case ast.KindLabeledStatement:
 		names.addLabel(node.AsLabeledStatement().Label)
+	case ast.KindBinaryExpression:
+		names.assignment(node.AsBinaryExpression())
 	case ast.KindImportClause, ast.KindNamespaceImport, ast.KindImportEqualsDeclaration:
 		names.addName(node.Name(), syntax.Name{Kind: syntax.NameImportAlias})
 	case ast.KindImportSpecifier:
@@ -74,6 +76,14 @@ func (names *nameFacts) otherNames(node *ast.Node) {
 			names.addName(node.Name(), syntax.Name{Kind: syntax.NameImportAlias})
 		}
 	}
+}
+
+func (names *nameFacts) assignment(assign *ast.BinaryExpression) {
+	if assign.OperatorToken.Kind != ast.KindEqualsToken || assign.Left.Kind != ast.KindIdentifier {
+		return
+	}
+	// A plain assignment only feeds the sibling index; the name rules never judge it.
+	names.addName(assign.Left, syntax.Name{Kind: syntax.NameVariable, Sibling: true, Exempt: true})
 }
 
 func (names *nameFacts) addName(name *ast.Node, template syntax.Name) {

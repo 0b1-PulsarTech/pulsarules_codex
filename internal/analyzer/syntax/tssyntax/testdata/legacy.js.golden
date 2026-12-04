@@ -19,5 +19,6 @@ name root kind=parameter line=9 exported=false exempt=false
 name visit kind=parameter line=9 exported=false exempt=false
 name entries kind=variable line=10 exported=false exempt=false
 name index kind=loop variable line=11 exported=false exempt=false
+name root kind=variable line=19 exported=false exempt=true
 name value kind=parameter line=23 exported=false exempt=false
 doc walk kind=function line=5 exempt=false mixed=false
