@@ -7,6 +7,7 @@ type (
 		Receiver      string
 		Assign        string
 		Member        string
+		IsStatement   bool
 		Targets       []string
 		Args          []Arg
 	}

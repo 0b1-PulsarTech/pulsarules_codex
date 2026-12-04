@@ -69,3 +69,42 @@ func TestAnalyzeScriptLanguages(t *testing.T) {
 		})
 	}
 }
+
+func TestAnalyzeBareSetInterval(t *testing.T) {
+	t.Parallel()
+
+	const tsSource = "export function boot() {\n" +
+		"  setInterval(tick, 1000);\n" +
+		"  window.setInterval(tick, 5);\n" +
+		"  timers.push(setInterval(tick, 7));\n" +
+		"  return setInterval(tick, 9);\n" +
+		"}\n"
+	const svelteSource = "<script lang=\"ts\">\n" +
+		"  setInterval(tick, 1000);\n" +
+		"</script>\n"
+	testCases := []struct {
+		name  string
+		files map[string]string
+		want  []string
+	}{
+		{
+			name:  "typescript statement discards the handle",
+			files: map[string]string{"src/boot.ts": tsSource},
+			want:  []string{"src/boot.ts:2", "src/boot.ts:3"},
+		},
+		{
+			name:  "svelte script statement discards the handle",
+			files: map[string]string{"src/Tick.svelte": svelteSource},
+			want:  []string{"src/Tick.svelte:2"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got := langfixture.Spots(NewAnalyzer().Analyze(langfixture.Context(t, testCase.files)))
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("findings = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}

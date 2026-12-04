@@ -39,6 +39,9 @@ func scriptLeak(file *syntax.File, call syntax.Call) string {
 	switch {
 	case call.Name == "setInterval" && isGlobalReceiver(call.Receiver):
 		handle := cmp.Or(call.Assign, call.Member)
+		if handle == "" && call.IsStatement {
+			return "setInterval discards its handle, so the timer can never be cleared"
+		}
 		if handle != "" && !intervalCleared(file, call, handle) {
 			return handle + " holds a setInterval timer that is never cleared"
 		}

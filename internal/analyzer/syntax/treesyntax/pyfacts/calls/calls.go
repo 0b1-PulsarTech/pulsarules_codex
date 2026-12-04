@@ -62,6 +62,8 @@ func (run *scan) call(node *ts.Node) syntax.Call {
 		EndLine: run.endLine(node),
 		Assign:  run.assignTarget(node),
 		Targets: run.targets(node),
+
+		IsStatement: node.Parent() != nil && node.Parent().Type(run.lang) == "expression_statement",
 	}
 	if fun := node.ChildByFieldName(fieldFunction, run.lang); fun != nil {
 		built.Package, built.Name, built.Receiver = run.callee(fun)

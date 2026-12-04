@@ -58,6 +58,8 @@ func (run *scan) call(node *ast.Node) syntax.Call {
 		EndLine: run.lines.Of(node.End() - 1),
 		Assign:  run.assignTarget(node),
 		Targets: run.targets(node),
+
+		IsStatement: node.Parent != nil && node.Parent.Kind == ast.KindExpressionStatement,
 	}
 	built.Package, built.Name, built.Receiver = run.callee(node.Expression())
 	built.Member = run.memberTarget(node)
