@@ -1,0 +1,37 @@
+package registry
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntaxreport"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+)
+
+func TestSyntaxNeeds(t *testing.T) {
+	t.Parallel()
+
+	dart := []language.ID{language.Dart}
+	want := []syntaxreport.Need{
+		{ID: "cross-package-src", Caps: syntax.CapImports, Languages: dart},
+		{ID: "doc-comment", Caps: syntax.CapDocs},
+		{
+			ID: "error-flow", Caps: syntax.CapThrows,
+			Languages: []language.ID{language.Dart, language.TypeScript, language.Svelte},
+		},
+		{ID: "forbidden-token", Caps: syntax.CapNames},
+		{ID: "import-groups", Caps: syntax.CapImports},
+		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
+		{ID: "single-letter-name", Caps: syntax.CapNames},
+	}
+	got := syntaxNeeds(specs())
+	if !slices.EqualFunc(got, want, sameNeed) {
+		t.Fatalf("syntaxNeeds() = %+v, want %+v", got, want)
+	}
+}
+
+func sameNeed(left, right syntaxreport.Need) bool {
+	return left.ID == right.ID && left.Caps == right.Caps &&
+		slices.Equal(left.Languages, right.Languages)
+}

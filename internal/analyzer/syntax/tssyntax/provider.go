@@ -78,5 +78,13 @@ func summarize(
 }
 
 func newSummary(path string) *syntax.File {
-	return &syntax.File{Path: path, Language: language.ForExtension(filepath.Ext(path)).ID}
+	const caps = syntax.CapFunctions | syntax.CapParams | syntax.CapBlocks |
+		syntax.CapElseAfterExit | syntax.CapNumbers | syntax.CapNames | syntax.CapDocs |
+		syntax.CapImports | syntax.CapThrows
+	return &syntax.File{
+		Path:     path,
+		Language: language.ForExtension(filepath.Ext(path)).ID,
+		Front:    "typescript-go",
+		Caps:     caps,
+	}
 }

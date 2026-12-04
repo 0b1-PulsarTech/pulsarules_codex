@@ -6,6 +6,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
@@ -70,7 +71,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	}
 	eligible := pass.ExtensionFilter(ctx, ID, []string{".dart", ".ts", ".svelte"})
 	var files []scoped
-	ctx.EachSyntaxFile(func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if eligible(fc) && !fc.Generated {
 			files = append(files, scoped{fc: fc, file: file})
 		}
@@ -110,10 +111,16 @@ func set(values []string) map[string]bool {
 
 func slashPath(fc pass.FileChange) string { return filepath.ToSlash(fc.Path) }
 
+const needs = syntax.CapThrows
+
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:   ID,
-		Rule: "dart-errors",
+		ID:    ID,
+		Rule:  "dart-errors",
+		Needs: needs,
+		Languages: []language.ID{
+			language.Dart, language.TypeScript, language.Svelte,
+		},
 		Params: []string{
 			paramEdges, paramDomainRoot, paramAllowTags, paramNeverThrow, pass.ParamExtensions,
 		},

@@ -26,7 +26,13 @@ func (stub stubProvider) Languages() []language.ID { return []language.ID{langua
 func (stub stubProvider) Summarize(
 	_ context.Context, _ syntax.Corpus,
 ) (map[string]*syntax.File, error) {
-	return stub.files, nil
+	stamped := make(map[string]*syntax.File, len(stub.files))
+	for path, file := range stub.files {
+		copied := *file
+		copied.Caps = needs
+		stamped[path] = &copied
+	}
+	return stamped, nil
 }
 
 func contextFor(
@@ -174,7 +180,7 @@ func TestAnalyze_GeneratedIsSkipped(t *testing.T) {
 func TestDescribe(t *testing.T) {
 	t.Parallel()
 
-	want := pass.Descriptor{ID: "forbidden-token", Rule: "naming"}
+	want := pass.Descriptor{ID: "forbidden-token", Rule: "naming", Needs: syntax.CapNames}
 	want.Params = []string{"tokens", "allowed_names"}
 	if got := Describe(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("Describe() = %+v, want %+v", got, want)

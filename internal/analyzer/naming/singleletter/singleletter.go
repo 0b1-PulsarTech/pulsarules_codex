@@ -33,7 +33,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		exportedOnly: params.Bool(paramExportedOnly, false),
 		allowed:      params.Strings(paramAllowedNames, nil),
 	}
-	return ctx.EachSyntaxFile(func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if fc.Generated {
 			return nil
 		}
@@ -73,10 +73,13 @@ func isSingleLetter(name string) bool {
 	return unicode.IsLetter(letter)
 }
 
+const needs = syntax.CapNames
+
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:     ID,
 		Rule:   "naming",
 		Params: []string{paramExportedOnly, paramAllowedNames},
+		Needs:  needs,
 	}
 }

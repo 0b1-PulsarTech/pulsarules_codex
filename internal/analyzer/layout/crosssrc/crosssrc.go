@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
@@ -38,7 +39,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	eligible := pass.ExtensionFilter(ctx, ID, []string{".dart"})
 	var scoped []pass.FileChange
 	directives := map[string][]syntax.Import{}
-	ctx.EachSyntaxFile(func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if eligible(fc) && (len(file.Imports) > 0 || len(file.Exports) > 0) {
 			scoped = append(scoped, fc)
 			directives[fc.Path] = append(slices.Clone(file.Imports), file.Exports...)
@@ -120,10 +121,14 @@ func (space workspace) ownerOf(file string) string {
 	}
 }
 
+const needs = syntax.CapImports
+
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "dart-placement",
-		Params: []string{paramPackages, pass.ParamExtensions},
+		ID:        ID,
+		Rule:      "dart-placement",
+		Params:    []string{paramPackages, pass.ParamExtensions},
+		Needs:     needs,
+		Languages: []language.ID{language.Dart},
 	}
 }

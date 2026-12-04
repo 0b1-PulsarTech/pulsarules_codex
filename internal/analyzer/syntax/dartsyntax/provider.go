@@ -24,5 +24,17 @@ func (provider *Provider) Summarize(
 	if len(requests) == 0 {
 		return map[string]*syntax.File{}, nil
 	}
-	return summarizeWith(ctx, requests, provider.helper.Exe)
+	files, err := summarizeWith(ctx, requests, provider.helper.Exe)
+	stamp(files)
+	return files, err
+}
+
+func stamp(files map[string]*syntax.File) {
+	const caps = syntax.CapFunctions | syntax.CapParams | syntax.CapBlocks |
+		syntax.CapElseAfterExit | syntax.CapNumbers | syntax.CapNames | syntax.CapDocs |
+		syntax.CapImports | syntax.CapThrows
+	for _, file := range files {
+		file.Front = "dart-analyzer"
+		file.Caps = caps
+	}
 }
