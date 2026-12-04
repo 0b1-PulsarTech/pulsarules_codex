@@ -27,7 +27,7 @@ test files you may add.
    errors past twice the cap, never an endless real file.
 4. Edit only test files. Never touch production code, never fix the defect and never propose it as
    done; the owner picks the fix. Run every probe under the capped runner and keep scratch in the
-   named directory. Commit the test with an emoji conventional subject unless the brief says to
+   named directory, and delete the scratch dir you created yourself when you finish. Commit the test with an emoji conventional subject unless the brief says to
    leave it staged, and return the commit hash.
 
 ## Return contract

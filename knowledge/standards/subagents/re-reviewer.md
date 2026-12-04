@@ -20,7 +20,8 @@ branch. You are a separate agent from the first reviewer so that the context sta
 2. For each prior finding id, rerun the scenario the finding named and record the result. Confirm
    that the fixer's test fails on the commit before the fix and passes on HEAD: export that commit
    with `git archive <commit before the fix> | tar -x -C <scratch>/before`, copy the test file in,
-   and run it there, then run it on HEAD. Never check out, stash or add a worktree in the reviewed
+   and run it there, then run it on HEAD. Delete the scratch dir you created yourself when you
+   finish. Never check out, stash or add a worktree in the reviewed
    tree.
    Navigate code with the language server tools when they are available, and fall back to text
    search only when they are not.
