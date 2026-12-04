@@ -25,7 +25,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	findings := ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
 		return checkFile(ctx.ASTCache.FileSet(), fc, file, analyzer.reporter)
 	})
-	return append(findings, analyzer.analyzeDart(ctx)...)
+	findings = append(findings, analyzer.analyzeDart(ctx)...)
+	return append(findings, analyzer.analyzeScript(ctx)...)
 }
 
 type fileCheck struct {
@@ -117,6 +118,8 @@ func isFireAndForgetDone(goStmt *ast.GoStmt) bool {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "concurrency", Needs: dartNeeds,
-		Languages: []language.ID{language.Dart},
+		Languages: []language.ID{
+			language.TypeScript, language.JavaScript, language.Svelte, language.Dart,
+		},
 	}
 }

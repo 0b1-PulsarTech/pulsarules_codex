@@ -44,7 +44,10 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 		},
 		{
 			ID:   "context-discipline",
-			Caps: syntax.CapCalls | syntax.CapFields | syntax.CapFunctions, Languages: dart,
+			Caps: syntax.CapCalls | syntax.CapFields | syntax.CapFunctions,
+			Languages: []language.ID{
+				language.TypeScript, language.JavaScript, language.Svelte, language.Dart,
+			},
 		},
 		{ID: "control-flow", Caps: syntax.CapBlocks},
 		{ID: "cross-package-src", Caps: syntax.CapImports, Languages: dart},

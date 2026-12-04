@@ -6,6 +6,7 @@ type (
 		Package, Name string
 		Receiver      string
 		Assign        string
+		Member        string
 		Targets       []string
 		Args          []Arg
 	}

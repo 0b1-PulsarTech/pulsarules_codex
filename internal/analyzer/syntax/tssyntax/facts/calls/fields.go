@@ -23,6 +23,23 @@ func (run *scan) field(node *ast.Node) {
 	})
 }
 
+func (run *scan) memberTarget(call *ast.Node) string {
+	parent := call.Parent
+	if parent == nil || parent.Kind != ast.KindBinaryExpression {
+		return ""
+	}
+	binary := parent.AsBinaryExpression()
+	if binary.OperatorToken.Kind != ast.KindEqualsToken || binary.Right != call ||
+		binary.Left.Kind != ast.KindPropertyAccessExpression {
+		return ""
+	}
+	chain, ok := run.chain(binary.Left)
+	if !ok {
+		return ""
+	}
+	return strings.Join(chain, ".")
+}
+
 func isFieldDeclaration(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindPropertyDeclaration, ast.KindPropertySignature:

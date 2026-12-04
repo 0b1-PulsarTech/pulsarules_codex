@@ -323,7 +323,13 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   `() => Date` property or parameter property.
 - `context-discipline`: a ticker-paced loop with no `<-ctx.Done()` arm and no
   `//pulsarules:process-lifetime <reason>` marker, and a goroutine that only waits on
-  `<-ctx.Done()` (use `context.AfterFunc`).
+  `<-ctx.Done()` (use `context.AfterFunc`). TypeScript, JavaScript and Svelte judge a
+  `setInterval` handle never passed to `clearInterval` (a `this.` handle in the whole file, a local
+  one in its function; a bare `setInterval` is not judged), and an `addEventListener` on a
+  page-wide target (`window`, `document`, `globalThis`, `self`, `navigator`, `screen` or the global
+  scope; a listener on an element dies with it) whose handler is an inline function or `.bind`
+  result, or has no `removeEventListener` in the file with the same target, event name and handler
+  text. A `once` or `signal` option exempts it.
 - `observer-subscription`: Go only. A `Subscribe`, `Subscriber`, `NewSubscriber`, `AddObserver` or
   `AddListener` call whose result is bound to a name that the same function never releases. A
   release is a `Close`, `Unsubscribe`, `Unregister`, `Cancel`, `Stop`, `Drain` or `Dispose` on the
