@@ -45,7 +45,7 @@ func runClone(t *testing.T, files map[string]string, params pass.ParamSet) []str
 }
 
 func configRow(problem string) string {
-	return ".pulsarules.yaml:0:cross-package-clone: " + problem
+	return ".pulsarules.yaml:0:" + problem
 }
 
 func copies(body string, names ...string) map[string]string {
