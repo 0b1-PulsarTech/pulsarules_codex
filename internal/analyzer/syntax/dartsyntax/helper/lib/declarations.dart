@@ -14,7 +14,7 @@ List<Map<String, Object>> declarationsOf(CompilationUnit unit, Lines lines) {
         name,
         {
           'name': name,
-          'kind': list.isConst ? 'const' : 'var',
+          'kind': list.isConst ? 'const' : (list.isFinal ? 'final' : 'var'),
           'type': list.type?.toSource() ?? '',
           'init': _initKind(variable.initializer),
           'line': lines.of(variable.name),

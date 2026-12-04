@@ -56,7 +56,8 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `body-header-comment` | NEUTRAL (RUN, a Dart fixture with a two-line header in a function and a closure) |
 | `naming` | GAP |
 | `named-returns` | GAP |
-| `shadowing`, `single-use-declaration` | GAP |
+| `shadowing` | GAP (needs a scope fact; Go reads `:=` and block scopes) |
+| `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
 | `package-level-var` | GAP |
 | `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
 | `package-file-count` | GAP |
@@ -77,8 +78,7 @@ change, never a Dart twin.
 
 - `naming`: run the numbered-name, Hungarian and noise-word checks over Dart `CapNames`.
 - `named-returns`: flag a Dart record type with two or more positional fields of one type.
-- `shadowing`, `single-use-declaration`: Dart scope facts for a local that hides an outer name, and
-  a top-level helper used by one function.
+- `shadowing`: a Dart scope fact for a local that hides an outer name.
 - `package-level-var`: flag a non-`final`, non-`const` top-level Dart variable.
 - `field-chain-compare`: add `CapFields` to the helper; flag `&&`/`||` chains over `min_fields`
   fields.

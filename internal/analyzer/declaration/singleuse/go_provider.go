@@ -20,6 +20,9 @@ func declKindFor(tok token.Token) declKind {
 }
 
 func (goProvider) Declarations(ctx *pass.Context) []declaration {
+	if ctx.ASTCache == nil || ctx.Sources == nil {
+		return nil
+	}
 	fset := ctx.ASTCache.FileSet()
 	var out []declaration
 	for fc, file := range ctx.ChangedGoASTs() {

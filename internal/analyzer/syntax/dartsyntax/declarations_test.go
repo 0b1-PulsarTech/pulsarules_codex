@@ -27,10 +27,10 @@ class Thing {
 			Owners: []string{"area", "size", ""},
 		},
 		{
-			Name: "_items", Kind: "var", Init: "composite", Line: 2, Private: true,
+			Name: "_items", Kind: "final", Init: "composite", Line: 2, Private: true,
 			Owners: []string{"size"},
 		},
-		{Name: "_made", Kind: "var", Init: "call", Line: 3, Private: true},
+		{Name: "_made", Kind: "final", Init: "call", Line: 3, Private: true},
 		{Name: "publicName", Kind: "const", Init: "literal", Line: 4},
 		{Name: "_total", Kind: "var", Type: "int", Init: "literal", Line: 5, Private: true},
 	}
