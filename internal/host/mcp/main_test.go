@@ -4,9 +4,12 @@ import (
 	"fmt"
 	"os"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestMain(m *testing.M) {
+	vcstest.Scrub()
 	cache, err := os.MkdirTemp("", "acme-cache-")
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

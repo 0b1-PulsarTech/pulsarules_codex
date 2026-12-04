@@ -5,9 +5,11 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestMain(m *testing.M) {
+	vcstest.Scrub()
 	if RunChild(os.Args, os.Exit) {
 		return
 	}

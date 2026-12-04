@@ -12,6 +12,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
@@ -29,6 +30,7 @@ func stub(t *testing.T, body string) string {
 }
 
 func TestMain(m *testing.M) {
+	vcstest.Scrub()
 	dir, err := os.MkdirTemp("", "formatdrift-stubs-*")
 	if err != nil {
 		panic(err)
