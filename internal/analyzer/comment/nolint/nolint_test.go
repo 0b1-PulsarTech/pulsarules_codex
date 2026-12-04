@@ -4,8 +4,15 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
+
+func lexed(path string, content []byte) *syntax.Cache {
+	return syntax.NewCache(nil, syntax.Corpus{
+		Sources: []syntax.Source{{Path: path}},
+		Read:    func(string) ([]byte, bool) { return content, true },
+	})
+}
 
 func TestAnalyzer_Analyze(t *testing.T) {
 	t.Parallel()
@@ -46,12 +53,8 @@ func TestAnalyzer_Analyze(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			cache := astcache.New()
-			if _, err := cache.Parse("a.go", []byte(testCase.src)); err != nil {
-				t.Fatalf("parse: %v", err)
-			}
 			ctx := &pass.Context{
-				ASTCache:     cache,
+				Syntax:       lexed("a.go", []byte(testCase.src)),
 				ChangedFiles: []pass.FileChange{{Path: "a.go", Extension: ".go"}},
 			}
 			got := NewAnalyzer().Analyze(ctx)

@@ -40,6 +40,7 @@ func TestSyntaxNeeds(t *testing.T) {
 		{ID: "import-groups", Caps: syntax.CapImports},
 		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
+		{ID: "nolint-reason", Caps: syntax.CapComments},
 		{ID: "pprof-labels", Caps: syntax.CapCalls, Languages: golang},
 		{ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs, Languages: golang},
 		{ID: "simplification-path", Caps: syntax.CapComments},

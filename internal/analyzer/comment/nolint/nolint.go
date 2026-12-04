@@ -1,14 +1,18 @@
 package nolint
 
 import (
-	"go/ast"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-const ID = "nolint-reason"
+const (
+	ID    = "nolint-reason"
+	needs = syntax.CapComments
+)
 
 type Analyzer struct {
 	reporter finding.Reporter
@@ -21,20 +25,20 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
-		fset := ctx.ASTCache.FileSet()
+	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+		if file.Language != language.Go {
+			return nil
+		}
 		var findings []finding.Finding
-		for _, group := range file.Comments {
-			for _, comment := range group.List {
-				message := problem(comment.Text)
-				if message == "" {
-					continue
-				}
-				findings = append(findings, analyzer.reporter.At(
-					fc.Path, fset.Position(comment.Slash).Line, message,
-					"name the linter and give the reason: //nolint:<linter> // <why>",
-				))
+		for _, comment := range file.Comments {
+			message := problem(comment.Text)
+			if message == "" {
+				continue
 			}
+			findings = append(findings, analyzer.reporter.At(
+				fc.Path, comment.Line, message,
+				"name the linter and give the reason: //nolint:<linter> // <why>",
+			))
 		}
 		return findings
 	})
@@ -78,5 +82,5 @@ func badName(spec string) string {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "build"}
+	return pass.Descriptor{ID: ID, Rule: "build", Needs: needs}
 }
