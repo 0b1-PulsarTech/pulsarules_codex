@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -41,8 +42,13 @@ func TestConfigRules(t *testing.T) {
 			t.Errorf("registered analyzer %q is not reserved against a delegated id", id)
 		}
 	}
-	if want := configurableIDs(); !slices.Equal(rules.AnalyzerIDs, want) {
-		t.Errorf("AnalyzerIDs = %v, want the configurable ids %v", rules.AnalyzerIDs, want)
+	want := append(configurableIDs(), command.DefaultIDs()...)
+	if !slices.Equal(rules.AnalyzerIDs, want) {
+		t.Errorf(
+			"AnalyzerIDs = %v, want the configurable and default ids %v",
+			rules.AnalyzerIDs,
+			want,
+		)
 	}
 	if slices.Contains(rules.AnalyzerIDs, config.AnalyzerID) {
 		t.Errorf("AnalyzerIDs = %v, want %q not configurable", rules.AnalyzerIDs, config.AnalyzerID)
@@ -50,9 +56,9 @@ func TestConfigRules(t *testing.T) {
 	if len(rules.DelegatedFormats) == 0 || len(rules.Params) == 0 {
 		t.Errorf("ConfigRules() = %+v, want formats and params", rules)
 	}
-	want := []string{"max_complexity", "max_func_lines", "max_params"}
-	if got := rules.PerPath["complexity"]; !slices.Equal(got, want) {
-		t.Errorf("PerPath[complexity] = %v, want %v", got, want)
+	wantKeys := []string{"max_complexity", "max_func_lines", "max_params"}
+	if got := rules.PerPath["complexity"]; !slices.Equal(got, wantKeys) {
+		t.Errorf("PerPath[complexity] = %v, want %v", got, wantKeys)
 	}
 	for id, keys := range rules.PerPath {
 		for _, key := range keys {

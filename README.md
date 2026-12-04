@@ -409,6 +409,9 @@ delegated:
     run: [dart, analyze, --format=json]
 ```
 
+- A project with Python files and `ruff` on PATH gets `ruff check` by default, as findings
+  `ruff/<code>`, with no entry. Its own `ruff-check-json` entry replaces it, and `analyzers.ruff.enabled: false`
+  turns it off. The `strict` preset also adds `ruff` to the formatter-drift formatters.
 - `run` is executed without a shell, so a committed `.pulsarules.yaml` deserves the same review
   as a committed Taskfile.
 - Delegated commands run only at full scope: a plain `governance` run and the `pre-push` hook.
