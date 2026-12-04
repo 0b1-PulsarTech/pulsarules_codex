@@ -118,6 +118,7 @@ func Describe() pass.Descriptor {
 		ID: ID, Rule: "code-smells", Needs: syntax.CapDeclarations,
 		Languages: []language.ID{
 			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Python,
 		},
 	}
 }

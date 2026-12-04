@@ -40,6 +40,7 @@ func Describe() pass.Descriptor {
 		ID: ID, Rule: "minimalism", Needs: needs,
 		Languages: []language.ID{
 			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Python,
 		},
 	}
 }

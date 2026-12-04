@@ -29,6 +29,12 @@ func TestAnalyzeScriptLanguages(t *testing.T) {
 			want:   []string{"total", "table"},
 		},
 		{
+			name: "python", path: "app/state.py",
+			source: "LIMIT = 3\ncount = 0\nCACHE = {}\nROWS = ('a',)\n__all__ = ['count']\n" +
+				"T = TypeVar('T')\nlogger = getLogger('x')\n",
+			want: []string{"count", "CACHE", "logger"},
+		},
+		{
 			name: "svelte component state is not module state", path: "src/A.svelte",
 			source: "<script>\n  let count = 0;\n  const items = [];\n</script>\n",
 		},
