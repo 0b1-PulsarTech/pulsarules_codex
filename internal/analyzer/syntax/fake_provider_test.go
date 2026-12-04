@@ -16,6 +16,7 @@ type fakeProvider struct {
 	extra     []string
 	noResults bool
 	blankLang bool
+	comments  []Comment
 	pathFor   func(string) string
 	calls     [][]Source
 	gotRoot   string
@@ -42,6 +43,10 @@ func (fake *fakeProvider) Summarize(
 			out[source.Path] = nil
 		default:
 			out[source.Path] = &File{Path: source.Path, Language: fake.language}
+			if fake.comments != nil {
+				out[source.Path].Comments = fake.comments
+				out[source.Path].Caps = CapComments
+			}
 			if fake.blankLang {
 				out[source.Path].Language = ""
 			}

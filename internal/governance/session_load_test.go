@@ -103,7 +103,7 @@ func TestSession_Load_BuildsSyntaxCache(t *testing.T) {
 				t.Fatalf("Syntax non-nil = %v, want %v", ctx.Syntax != nil, testCase.wantCache)
 			}
 			_, found := ctx.Syntax.Get("a.go")
-			if found != (len(testCase.wantParsed) > 0) {
+			if found != testCase.wantCache {
 				t.Fatalf("Get(a.go) found = %v", found)
 			}
 			if len(recorder.sources) != len(testCase.wantParsed) {

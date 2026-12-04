@@ -98,7 +98,7 @@ func TestProviderChildCannotStart(t *testing.T) {
 	read := func(string) ([]byte, bool) { return []byte("x = 1\n"), true }
 	sources := []syntax.Source{{Path: "a.py"}}
 	cache := syntax.NewCache([]syntax.Provider{New()}, syntax.Corpus{Sources: sources, Read: read})
-	if file, ok := cache.Get("a.py"); ok {
+	if file, ok := cache.Get("a.py"); ok && file.Front != "lexer" {
 		t.Fatalf("got a summary %+v, want it unavailable", file)
 	}
 	if got := cache.Unavailable(); len(got) != 1 {

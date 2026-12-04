@@ -60,9 +60,16 @@ func (analyzer *Analyzer) uncovered(ctx *pass.Context) []finding.Finding {
 
 func (analyzer *Analyzer) shortfall(ctx *pass.Context, needs syntax.Caps) shortfall {
 	var gap shortfall
+	// The unavailable finding already names these files; a lexer unit would repeat it per analyzer.
+	reported := slices.ContainsFunc(ctx.Syntax.Unavailable(), func(entry syntax.Unavailable) bool {
+		return entry.Language == analyzer.language
+	})
 	for _, fc := range ctx.ChangedFiles {
 		file, ok := ctx.Syntax.Get(fc.Path)
 		if !ok || fc.Generated || file.Language != analyzer.language || file.ParseError != "" {
+			continue
+		}
+		if reported && file.Front == syntax.FrontLexer {
 			continue
 		}
 		if file.Caps.Has(needs) {

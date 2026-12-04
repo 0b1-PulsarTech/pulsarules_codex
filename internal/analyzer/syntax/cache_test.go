@@ -100,9 +100,7 @@ func TestNewCache_Routing(t *testing.T) {
 				}
 			}
 			for _, path := range testCase.wantMissing {
-				if _, ok := cache.Get(path); ok {
-					t.Fatalf("Get(%q) found a file", path)
-				}
+				assertNotSummarised(t, cache, path)
 			}
 			if got := cache.Unavailable(); len(got) != 0 {
 				t.Fatalf("Unavailable() = %v, want none", got)
@@ -281,9 +279,7 @@ func TestNewCache_Results(t *testing.T) {
 				}
 			}
 			for _, path := range testCase.wantMissing {
-				if _, ok := cache.Get(path); ok {
-					t.Fatalf("Get(%q) found a file", path)
-				}
+				assertNotSummarised(t, cache, path)
 			}
 			for path, want := range testCase.wantLanguage {
 				if file, _ := cache.Get(path); file.Language != want {

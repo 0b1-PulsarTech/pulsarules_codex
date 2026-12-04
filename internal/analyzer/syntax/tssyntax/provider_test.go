@@ -299,7 +299,7 @@ func TestProviderChildCannotStart(t *testing.T) {
 			cache := syntax.NewCache(
 				[]syntax.Provider{provider}, syntax.Corpus{Sources: sources, Read: read})
 			for _, path := range testCase.paths {
-				if file, ok := cache.Get(path); ok {
+				if file, ok := cache.Get(path); ok && file.Front != "lexer" {
 					t.Fatalf("%s got a summary %+v, want it unavailable", path, file)
 				}
 			}
