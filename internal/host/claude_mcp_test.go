@@ -13,7 +13,9 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
@@ -425,6 +427,32 @@ func TestWireClaudeMCP_WarnsWithThePinnedInstallCommand(t *testing.T) {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf(".mcp.json lacks %s:\n%s", want, raw)
 		}
+	}
+}
+
+type recordingClaude struct{ added []string }
+
+func (rec *recordingClaude) Add(_, name string, _ claudelocal.Entry) error {
+	rec.added = append(rec.added, name)
+	return nil
+}
+
+func (rec *recordingClaude) Remove(_, _ string) error { return nil }
+
+func TestWriteMCPServers_UsesClaudeLocalScopeWhenPresent(t *testing.T) {
+	t.Parallel()
+
+	base := t.TempDir()
+	rec := &recordingClaude{}
+	plan := mcpserver.Plan{Servers: []mcpserver.Server{{Name: "gopls", Command: "gopls"}}}
+	ctx := Context{Base: base, Claude: rec, ClaudeJSON: filepath.Join(base, "none.json")}
+
+	wired, err := writeMCPServers(ctx, plan, &Report{})
+
+	_, statErr := os.Stat(filepath.Join(base, ".mcp.json"))
+	if err != nil || statErr == nil || !slices.Equal(wired, rec.added) || len(wired) != 1 {
+		t.Errorf("wired = %v, added = %v, err = %v, .mcp.json stat = %v; want local only",
+			wired, rec.added, err, statErr)
 	}
 }
 

@@ -6,8 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/antigravity"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
@@ -28,8 +27,7 @@ func wireClaudeMCP(ctx Context, skillsDir string, report *Report) error {
 	}
 	if len(wired) > 0 {
 		report.Note(
-			"wired MCP servers (%s) into %s",
-			strings.Join(wired, ", "), filepath.Join(ctx.Base, ".mcp.json"),
+			"wired MCP servers (%s) into %s", strings.Join(wired, ", "), mcpLocation(ctx),
 		)
 	}
 	return wireTrackerMCP(ctx, report)
@@ -62,50 +60,50 @@ func belowFloor(plan mcpserver.Plan, name string) bool {
 	})
 }
 
-func releaseGoWork(ctx UninstallContext, report *Report) {
-	codexDir, _, _ := codexPaths(codexScope{ctx.Base, ctx.CodexDir, ctx.Global})
-	configs := []string{
-		filepath.Join(ctx.Base, ".mcp.json"), filepath.Join(codexDir, codex.ConfigFile),
-		antigravity.Scope{Base: ctx.Base, Global: ctx.Global}.MCP(),
-	}
-	if err := mcp.ReleaseGoWork(ctx.Base, configs...); err != nil {
-		report.Warn("could not remove the generated go.work: %v", err)
-	}
-}
-
 func writeMCPServers(ctx Context, plan mcpserver.Plan, report *Report) (wired []string, err error) {
-	if !ctx.Global {
-		var clashed []string
-		wired, clashed, err = mcp.Write(ctx.Base, plan.Servers, ctx.Ignore)
-		for _, name := range clashed {
-			report.Warn("%s already defines %s; left that server alone",
-				filepath.Join(ctx.Base, ".mcp.json"), name)
+	if ctx.Global {
+		// Claude reads user-level servers from ~/.claude.json, which Claude itself rewrites;
+		// a file of ours there would race it, so the user adds the server with Claude's own command.
+		for _, srv := range plan.Servers {
+			report.Note(
+				"add the %s MCP server for every project with: claude mcp add --scope user %s -- %s",
+				srv.Name,
+				srv.Name,
+				strings.Join(append([]string{srv.Command}, srv.Args...), " "),
+			)
 		}
-		return wired, err
+		return nil, nil
 	}
-	// Claude reads user-level servers from ~/.claude.json, which Claude itself rewrites;
-	// a file of ours there would race it, so the user adds the server with Claude's own command.
-	for _, srv := range plan.Servers {
-		report.Note(
-			"add the %s MCP server for every project with: claude mcp add --scope user %s -- %s",
-			srv.Name, srv.Name, strings.Join(append([]string{srv.Command}, srv.Args...), " "),
-		)
+	if ctx.Claude != nil {
+		return wireLocalMCP(ctx, plan, report)
 	}
-	return nil, nil
+	var clashed []string
+	wired, clashed, err = mcp.Write(ctx.Base, plan.Servers, ctx.Ignore)
+	for _, name := range clashed {
+		report.Warn("%s already defines %s; left that server alone",
+			filepath.Join(ctx.Base, ".mcp.json"), name)
+	}
+	return wired, err
 }
 
-func unwireClaudeMCP(repoDir string, report *Report) error {
-	changed, err := mcp.Remove(repoDir)
+func wireLocalMCP(ctx Context, plan mcpserver.Plan, report *Report) ([]string, error) {
+	wiring := claudelocal.Wiring{Claude: ctx.Claude, Base: ctx.Base, ClaudeJSON: ctx.ClaudeJSON}
+	if ctx.TrackerMCP && !ctx.Global {
+		wiring.Extra = []claudelocal.Named{claudelocal.Tracker(ctx.Tracker)}
+	}
+	res, err := wiring.Wire(plan.Servers)
+	report.Merge(Report{Notes: res.Notes, Warnings: res.Warnings})
 	if err != nil {
-		if warnUnparseable(report, err) {
-			return nil
-		}
-		return fmt.Errorf("remove mcp: %w", err)
+		return res.Wired, fmt.Errorf("wire claude local scope: %w", err)
 	}
-	if changed {
-		report.Note("unwired MCP servers from %s", filepath.Join(repoDir, ".mcp.json"))
+	return res.Wired, nil
+}
+
+func mcpLocation(ctx Context) string {
+	if ctx.Claude != nil {
+		return "Claude local scope"
 	}
-	return nil
+	return filepath.Join(ctx.Base, ".mcp.json")
 }
 
 func generateSkill(ctx Context, skill knowledge.Skill, dest string, report *Report) error {
@@ -158,6 +156,9 @@ func wireTrackerMCP(ctx Context, report *Report) error {
 	names := ctx.Tracker.Resolved()
 	for _, name := range mcp.UnsetTrackerEnv(names) {
 		report.Warn("%s is not set; the %s MCP server will not connect", name, names.Server)
+	}
+	if ctx.Claude != nil {
+		return nil
 	}
 	added, err := mcp.WriteTracker(ctx.Base, names, ctx.Ignore)
 	if err != nil {

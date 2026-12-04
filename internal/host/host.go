@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
@@ -38,6 +39,9 @@ type Context struct {
 	Languages     detect.Set
 	MCPSettings   mcpserver.Settings
 	GoModules     []string
+	// Claude is nil when the claude command is missing; the project .mcp.json is used then.
+	Claude     claudelocal.Claude
+	ClaudeJSON string
 	// FactInputs rebuild the MCP facts after this install has wired its own servers.
 	FactInputs projectfacts.Inputs
 }
@@ -61,6 +65,8 @@ type UninstallContext struct {
 	CodexDir      string
 	SettingsFiles []string
 	KeepSkills    bool
+	Claude        claudelocal.Claude
+	ClaudeJSON    string
 }
 
 type Target interface {

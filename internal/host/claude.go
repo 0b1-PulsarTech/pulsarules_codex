@@ -9,8 +9,12 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agentfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/antigravity"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 )
 
@@ -90,6 +94,7 @@ func (claudeTarget) Uninstall(ctx UninstallContext) (Report, error) {
 			return report, err
 		}
 	}
+	unwireLocalMCP(ctx, &report)
 	if err := unwireClaudeMCP(ctx.Base, &report); err != nil {
 		return report, err
 	}
@@ -117,4 +122,42 @@ func unwireClaudeHooks(claudeDir string, files []string, report *Report) error {
 		report.Merge(sub)
 	}
 	return errors.Join(errs...)
+}
+
+func unwireLocalMCP(ctx UninstallContext, report *Report) {
+	if ctx.Global || ctx.ClaudeJSON == "" {
+		return
+	}
+	res := claudelocal.Wiring{
+		Claude: ctx.Claude, Base: ctx.Base, ClaudeJSON: ctx.ClaudeJSON,
+	}.Unwire()
+	report.Merge(Report{Notes: res.Notes, Warnings: res.Warnings})
+}
+
+func unwireClaudeMCP(repoDir string, report *Report) error {
+	changed, err := mcp.Remove(repoDir)
+	if err != nil {
+		if warnUnparseable(report, err) {
+			return nil
+		}
+		return fmt.Errorf("remove mcp: %w", err)
+	}
+	if changed {
+		report.Note("unwired MCP servers from %s", filepath.Join(repoDir, ".mcp.json"))
+	}
+	return nil
+}
+
+func releaseGoWork(ctx UninstallContext, report *Report) {
+	codexDir, _, _ := codexPaths(codexScope{ctx.Base, ctx.CodexDir, ctx.Global})
+	configs := []string{
+		filepath.Join(ctx.Base, ".mcp.json"), filepath.Join(codexDir, codex.ConfigFile),
+		antigravity.Scope{Base: ctx.Base, Global: ctx.Global}.MCP(),
+	}
+	if ctx.ClaudeJSON != "" {
+		configs = append(configs, ctx.ClaudeJSON)
+	}
+	if err := mcp.ReleaseGoWork(ctx.Base, configs...); err != nil {
+		report.Warn("could not remove the generated go.work: %v", err)
+	}
 }

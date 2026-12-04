@@ -94,7 +94,11 @@ func uninstallContext(cmd *Command, index *knowledge.Index) (host.UninstallConte
 	if err != nil {
 		return host.UninstallContext{}, fmt.Errorf("settings files: %w", err)
 	}
-	return host.UninstallContext{
+	client, claudeJSON, err := cmd.env.LocalClaude()
+	if err != nil {
+		return host.UninstallContext{}, err
+	}
+	ctx := host.UninstallContext{
 		Index:         index,
 		Base:          absBase,
 		Global:        cmd.global,
@@ -102,7 +106,12 @@ func uninstallContext(cmd *Command, index *knowledge.Index) (host.UninstallConte
 		CodexDir:      codexDir,
 		SettingsFiles: hooksScope.Files(),
 		KeepSkills:    cmd.keepSkills,
-	}, nil
+		ClaudeJSON:    claudeJSON,
+	}
+	if client.Path != "" {
+		ctx.Claude = client
+	}
+	return ctx, nil
 }
 
 func uninstallTargets(

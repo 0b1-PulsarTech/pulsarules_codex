@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
@@ -132,4 +133,17 @@ func hintsLegacy(legacy detect.Set, languages projectfacts.Languages) bool {
 		return false
 	}
 	return !slices.Equal(legacy.Strings(), languages.Plain.Strings())
+}
+
+func (cmd *Command) claudeLocal(shared *host.Context) error {
+	client, claudeJSON, err := cmd.env.LocalClaude()
+	if err != nil {
+		return err
+	}
+	shared.ClaudeJSON = claudeJSON
+	// An absent command leaves the port nil, which keeps the project .mcp.json path.
+	if client.Path != "" {
+		shared.Claude = client
+	}
+	return nil
 }
