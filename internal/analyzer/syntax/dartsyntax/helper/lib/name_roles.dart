@@ -26,13 +26,26 @@ const _unjudged = {
   'field',
 };
 
-Map<String, Object> roleFacts(String kind, String name, List<String?> derived) {
+Map<String, Object> roleFacts(
+  String kind,
+  String name,
+  List<String?> derived, {
+  bool owned = true,
+}) {
   final lower = name.toLowerCase();
   return {
     'sibling': true,
-    'judged': !_unjudged.contains(kind),
+    'judged': owned && !_unjudged.contains(kind),
     'typeDerived': derived.any((from) => from?.toLowerCase() == lower),
   };
+}
+
+bool ownsParameters(AstNode? owner) {
+  if (owner is FunctionExpression) {
+    return owner.parent is FunctionDeclaration &&
+        owner.parent!.parent is CompilationUnit;
+  }
+  return owner is MethodDeclaration || owner is ConstructorDeclaration;
 }
 
 String? typeNameOf(TypeAnnotation? type) =>

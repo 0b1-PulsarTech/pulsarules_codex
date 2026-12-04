@@ -30,6 +30,10 @@ class Scale {
 }
 const int strLimit = 3;
 enum Tier { tier1, tier2 }
+int total(List<int> items) {
+  int inner(int strInner) => strInner;
+  return items.map((int strItem) => strItem).length + inner(1);
+}
 `
 	ctx := dartfixture.Context(t, map[string]string{"lib/src/a.dart": source})
 	got := NewAnalyzer().Analyze(ctx)

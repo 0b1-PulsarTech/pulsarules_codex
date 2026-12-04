@@ -16,6 +16,7 @@ class NameCollector extends RecursiveAstVisitor<void> with LocalDepth {
     Token? token,
     String kind, {
     bool member = false,
+    bool owned = true,
     List<String?> derived = const [],
   }) {
     if (token == null || isBlankName(token.lexeme)) return;
@@ -25,7 +26,7 @@ class NameCollector extends RecursiveAstVisitor<void> with LocalDepth {
       'line': lines.of(token),
       'exported': member && _atTypeLevel && !isPrivate(token.lexeme),
       'exempt': false,
-      ...roleFacts(kind, token.lexeme, derived),
+      ...roleFacts(kind, token.lexeme, derived, owned: owned),
     });
   }
 
@@ -131,12 +132,18 @@ class NameCollector extends RecursiveAstVisitor<void> with LocalDepth {
 
   @override
   void visitFormalParameterList(FormalParameterList node) {
+    final owned = ownsParameters(node.parent);
     for (final parameter in node.parameters) {
       if (parameter is FieldFormalParameter ||
           parameter is SuperFormalParameter) {
         continue;
       }
-      _add(parameter.name, 'parameter', derived: parameterTypes(parameter));
+      _add(
+        parameter.name,
+        'parameter',
+        owned: owned,
+        derived: parameterTypes(parameter),
+      );
     }
     super.visitFormalParameterList(node);
   }
