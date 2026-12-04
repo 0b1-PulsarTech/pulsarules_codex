@@ -2,8 +2,7 @@ import { accessSync, constants as fsConstants } from "node:fs";
 
 function makeRunHook({ bin, root, $ }) {
   return async function runHook(mode, sessionId, filePath, promptText) {
-    // The JSON payload shape (session_id, prompt, tool_input.file_path) must match
-    // hookPayload in internal/hook/wire.go's decodeHookPayload.
+    // The payload shape must match decodeHookPayload in internal/hook/wire.go.
     const payload = JSON.stringify({
       session_id: sessionId,
       prompt: promptText ?? "",
@@ -69,8 +68,7 @@ export const PulsarulesGovernance = async ({ directory, worktree, $ }) => {
     // every turn here; "user-prompt" starts a new turn and, given the prompt,
     // suggests matching skills once per session.
     "experimental.chat.system.transform": async (input, output) => {
-      // Some opencode call sites invoke this hook with no sessionID; without
-      // this guard it falls into the shared "nosession" tracker key globally.
+      // A call with no sessionID would share the global "nosession" tracker key.
       if (!input.sessionID) return;
       const contract = await runHook("session-start", input.sessionID);
       if (contract) output.system.push(contract);

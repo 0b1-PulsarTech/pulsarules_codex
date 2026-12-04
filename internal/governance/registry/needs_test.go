@@ -36,7 +36,10 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 			ID: "body-header-comment",
 			Caps: syntax.CapComments | syntax.CapFirstStatement | syntax.CapClosures |
 				syntax.CapTestFuncs,
-			Languages: []language.ID{language.Go, language.Dart},
+			Languages: []language.ID{
+				language.Go, language.Dart, language.Python, language.TypeScript,
+				language.JavaScript, language.Svelte,
+			},
 		},
 		{ID: "cli-exit-code", Caps: syntax.CapCalls, Languages: exitLangs},
 		{

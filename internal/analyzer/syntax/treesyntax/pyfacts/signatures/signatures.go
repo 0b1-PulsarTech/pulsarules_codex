@@ -6,7 +6,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
-const Caps = syntax.CapResults | syntax.CapTestFuncs | syntax.CapRest | syntax.CapClosures
+const Caps = syntax.CapResults | syntax.CapTestFuncs | syntax.CapRest | syntax.CapClosures |
+	syntax.CapFirstStatement
 
 type scan struct {
 	lang   *ts.Language
@@ -29,6 +30,7 @@ func Collect(
 			claimed[idx] = true
 			funcs[idx].Results = run.results(node)
 			funcs[idx].Rest = run.rest(node)
+			funcs[idx].FirstStatement = run.firstStatement(node)
 			funcs[idx].Test = run.isTest(node, name)
 			return
 		}
