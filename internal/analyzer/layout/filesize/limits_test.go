@@ -35,43 +35,31 @@ func TestErrorLines(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name      string
-		params    pass.ParamSet
-		extension string
-		want      int
+		name   string
+		params pass.ParamSet
+		want   int
 	}{
-		{name: "svelte defaults to 290", extension: ".svelte", want: 290},
-		{name: "go has no default cap", extension: ".go", want: 0},
-		{name: "dart has no default cap", extension: ".dart", want: 0},
+		{name: "no param means no hard cap", want: 0},
 		{
-			name:      "explicit cap applies to any language",
-			params:    pass.ParamSet{ParamErrorLines: 400},
-			extension: ".go",
-			want:      400,
+			name:   "explicit cap applies",
+			params: pass.ParamSet{ParamErrorLines: 400},
+			want:   400,
 		},
 		{
-			name:      "explicit cap replaces the svelte default",
-			params:    pass.ParamSet{ParamErrorLines: 350},
-			extension: ".svelte",
-			want:      350,
+			name:   "explicit zero keeps the cap off",
+			params: pass.ParamSet{ParamErrorLines: 0},
+			want:   0,
 		},
 		{
-			name:      "explicit zero disables the svelte default",
-			params:    pass.ParamSet{ParamErrorLines: 0},
-			extension: ".svelte",
-			want:      0,
-		},
-		{
-			name:      "unrelated params leave the default",
-			params:    pass.ParamSet{ParamMaxLines: 150},
-			extension: ".svelte",
-			want:      290,
+			name:   "unrelated params leave the default",
+			params: pass.ParamSet{ParamMaxLines: 150},
+			want:   0,
 		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			got := errorLines(testCase.params, testCase.extension)
+			got := errorLines(testCase.params)
 			if got != testCase.want {
 				t.Errorf("errorLines = %d, want %d", got, testCase.want)
 			}

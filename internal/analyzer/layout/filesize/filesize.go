@@ -34,7 +34,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		func(fc pass.FileChange, src []byte) []finding.Finding {
 			params := ctx.ParamsAt(ID, fc.Path)
 			limits := newLineLimits(
-				params.Int(ParamMaxLines, analyzer.maxLines), errorLines(params, fc.Extension),
+				params.Int(ParamMaxLines, analyzer.maxLines), errorLines(params),
 			)
 			lines := countLines(src)
 			limit, hardLimit := limits.forFile(fc), limits.hardFor(fc)

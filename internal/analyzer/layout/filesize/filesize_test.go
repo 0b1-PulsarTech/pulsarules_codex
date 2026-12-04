@@ -294,13 +294,13 @@ func TestAnalyze_HardCap(t *testing.T) {
 			severity: finding.SeverityWarning, count: 1,
 		},
 		{
-			name: "svelte past the default cap errors", file: "a.svelte", lines: 291,
-			severity: finding.SeverityError, count: 1,
+			name: "svelte past 290 lines only warns", file: "a.svelte", lines: 291,
+			severity: finding.SeverityWarning, count: 1,
 		},
 		{name: "svelte under the soft limit is clean", file: "a.svelte", lines: 180},
 		{
-			name: "uppercase extension gets the svelte cap", file: "A.SVELTE", lines: 291,
-			severity: finding.SeverityError, count: 1,
+			name: "uppercase extension shares the soft limit", file: "A.SVELTE", lines: 291,
+			severity: finding.SeverityWarning, count: 1,
 		},
 		{
 			name: "go has no default cap", file: "a.go", lines: 600,
@@ -354,7 +354,8 @@ func TestAnalyze_CapMessages(t *testing.T) {
 
 	runHardCapCases(t, []hardCapCase{
 		{
-			name: "hard cap names itself", file: "a.svelte", lines: 291,
+			name: "hard cap names itself", file: "a.go", lines: 291,
+			config:   scopedConfig([]string{"*.go"}, map[string]any{"error_lines": 290}),
 			severity: finding.SeverityError, count: 1,
 			message: "file is 291 lines, hard cap 290",
 			hint:    "split into smaller files (hard cap 290 lines per file)",
