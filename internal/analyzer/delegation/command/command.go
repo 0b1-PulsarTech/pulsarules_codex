@@ -2,7 +2,10 @@ package command
 
 import (
 	"os/exec"
+	"path"
 	"slices"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -13,8 +16,10 @@ import (
 const (
 	ID = "delegated-command"
 
-	ruffFormat = "ruff-check-json"
-	ruffID     = "ruff"
+	ruffID = "ruff"
+
+	tscFormat = "tsc-text"
+	tsgoID    = "tsgo"
 
 	commandTimeout = 5 * time.Minute
 
@@ -33,8 +38,9 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if ctx.Config == nil {
 		return nil
 	}
+	listed := sync.OnceValue(func() listing { return listingOf(ctx.Sources) })
 	defaults := slices.DeleteFunc(
-		builtinEntries(ctx.Config, ctx.ChangedFiles),
+		builtinEntries(ctx.Config, ctx.ChangedFiles, listed),
 		func(entry pass.DelegatedCommand) bool {
 			_, err := exec.LookPath(entry.Run[0])
 			return err != nil
@@ -45,21 +51,37 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	}
 	var findings []finding.Finding
-	listed := listingOf(ctx.Sources)
 	for _, entry := range entries {
-		findings = append(findings, analyzer.runEntry(ctx.ProjectDir, listed, entry)...)
+		findings = append(findings, analyzer.runEntry(ctx.ProjectDir, listed(), entry)...)
 	}
 	return findings
 }
 
-func builtinEntries(cfg *pass.AnalysisConfig, changed []pass.FileChange) []pass.DelegatedCommand {
+func builtinEntries(
+	cfg *pass.AnalysisConfig, changed []pass.FileChange, listed func() listing,
+) []pass.DelegatedCommand {
 	// Like golangci-lint for Go: on by default, silent when the tool is absent.
-	isPython := func(file pass.FileChange) bool { return file.Extension == ".py" && !file.Deleted }
-	if cfg == nil || !cfg.Enabled(ruffID) || !slices.ContainsFunc(changed, isPython) {
+	if cfg == nil {
 		return nil
 	}
-	own := func(entry pass.DelegatedCommand) bool { return entry.Format == ruffFormat }
-	if slices.ContainsFunc(cfg.Delegated, own) {
+	return slices.Concat(ruffEntries(cfg, changed), tsgoEntries(cfg, changed, listed))
+}
+
+func hasChanged(changed []pass.FileChange, extensions ...string) bool {
+	return slices.ContainsFunc(changed, func(file pass.FileChange) bool {
+		return slices.Contains(extensions, file.Extension) && !file.Deleted
+	})
+}
+
+func hasFormat(cfg *pass.AnalysisConfig, format string) bool {
+	return slices.ContainsFunc(cfg.Delegated, func(entry pass.DelegatedCommand) bool {
+		return entry.Format == format
+	})
+}
+
+func ruffEntries(cfg *pass.AnalysisConfig, changed []pass.FileChange) []pass.DelegatedCommand {
+	const ruffFormat = "ruff-check-json"
+	if !cfg.Enabled(ruffID) || !hasChanged(changed, ".py") || hasFormat(cfg, ruffFormat) {
 		return nil
 	}
 	return []pass.DelegatedCommand{{
@@ -67,8 +89,48 @@ func builtinEntries(cfg *pass.AnalysisConfig, changed []pass.FileChange) []pass.
 	}}
 }
 
+func tsgoEntries(
+	cfg *pass.AnalysisConfig, changed []pass.FileChange, listed func() listing,
+) []pass.DelegatedCommand {
+	if !cfg.Enabled(tsgoID) || !hasChanged(changed, ".ts", ".tsx") {
+		return nil
+	}
+	var entries []pass.DelegatedCommand
+	for file := range listed() {
+		dir, name := path.Split(file)
+		dir = strings.TrimSuffix(dir, "/")
+		if name != "tsconfig.json" || isSvelteDir(listed(), dir) || isTypeChecked(cfg, dir) {
+			continue
+		}
+		entries = append(entries, pass.DelegatedCommand{
+			ID: tsgoID, Dir: dir, Format: tscFormat,
+			Run: []string{tsgoID, "--noEmit", "--pretty", "false"},
+		})
+	}
+	slices.SortFunc(entries, func(left, right pass.DelegatedCommand) int {
+		return strings.Compare(left.Dir, right.Dir)
+	})
+	return entries
+}
+
+func isSvelteDir(listed listing, dir string) bool {
+	// tsgo cannot read .svelte files, so svelte-check is the checker there.
+	for _, name := range []string{"svelte.config.js", "svelte.config.ts"} {
+		if _, found := listed[path.Join(dir, name)]; found {
+			return true
+		}
+	}
+	return false
+}
+
+func isTypeChecked(cfg *pass.AnalysisConfig, dir string) bool {
+	return slices.ContainsFunc(cfg.Delegated, func(entry pass.DelegatedCommand) bool {
+		return entry.Format == tscFormat && path.Clean("/"+entry.Dir) == path.Clean("/"+dir)
+	})
+}
+
 func DefaultIDs() []string {
-	return []string{ruffID}
+	return []string{ruffID, tsgoID}
 }
 
 func Describe() pass.Descriptor {

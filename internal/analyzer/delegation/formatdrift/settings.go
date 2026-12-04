@@ -68,6 +68,9 @@ func readSettings(params pass.ParamSet, files source.Provider) settings {
 		}
 		cfg.commands = append(cfg.commands, argv)
 	}
+	if _, isSet := params[ParamFormatters]; !isSet {
+		cfg.commands = append(cfg.commands, autoCommands()...)
+	}
 	return cfg
 }
 
@@ -86,12 +89,14 @@ func formatterArgv(name string, maxLen int) ([]string, bool) {
 		return []string{"dart", "format", "--output=none", "--show=changed", "--summary=none"}, true
 	case "ruff":
 		return []string{"ruff", "format", "--quiet"}, true
+	case "biome":
+		return []string{"biome", "format", "--write"}, true
 	}
 	return nil, false
 }
 
 func formatterNames() []string {
-	return []string{"gofumpt", "gofmt", "goimports", "golines", "dart", "ruff"}
+	return []string{"gofumpt", "gofmt", "goimports", "golines", "dart", "ruff", "biome"}
 }
 
 func formats(command []string, file string) bool {
@@ -100,6 +105,8 @@ func formats(command []string, file string) bool {
 		return filepath.Ext(file) == ".dart"
 	case "ruff":
 		return filepath.Ext(file) == ".py"
+	case "biome":
+		return isBiomeFile(filepath.Ext(file))
 	}
 	return filepath.Ext(file) == ".go"
 }
