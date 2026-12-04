@@ -19,6 +19,7 @@ func TestSharedSkillsOutliveTheFirstUninstall(t *testing.T) {
 		second Target
 	}{
 		{name: "antigravity first", first: antigravityTarget{}, second: codexTarget{}},
+		{name: "codex first", first: codexTarget{}, second: antigravityTarget{}},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

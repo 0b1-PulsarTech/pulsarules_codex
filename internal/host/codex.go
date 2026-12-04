@@ -9,6 +9,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agentfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/antigravity"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
@@ -138,11 +139,15 @@ func (codexTarget) Uninstall(ctx UninstallContext) (Report, error) {
 	codexDir, skills, agentsDir := codexPaths(codexScope{ctx.Base, ctx.CodexDir, ctx.Global})
 	if !ctx.KeepSkills {
 		// Every remover runs: each one is idempotent and a later one is no less owed.
-		if err := errors.Join(
-			removeSkills(skills, &report),
+		errs := []error{
 			removeAgents(agentsDir, &report),
 			agentfile.Remove(ctx.Index, agentfile.Dir(codexDir), &report),
-		); err != nil {
+		}
+		// Project scope puts both targets' skills in .agents/skills; the last one out removes them.
+		if ctx.Global || !antigravity.Installed(antigravity.Scope{Base: ctx.Base}) {
+			errs = append(errs, removeSkills(skills, &report))
+		}
+		if err := errors.Join(errs...); err != nil {
 			return report, err
 		}
 	}
