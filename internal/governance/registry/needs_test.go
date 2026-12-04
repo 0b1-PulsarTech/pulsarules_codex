@@ -20,6 +20,12 @@ func TestSyntaxNeeds(t *testing.T) {
 	}
 	want := []syntaxreport.Need{
 		{ID: "big-comment", Caps: syntax.CapComments},
+		{
+			ID: "body-header-comment",
+			Caps: syntax.CapComments | syntax.CapFirstStatement | syntax.CapClosures |
+				syntax.CapTestFuncs,
+			Languages: []language.ID{language.Go},
+		},
 		{ID: "cli-exit-code", Caps: syntax.CapCalls, Languages: exitLangs},
 		{
 			ID:   "complexity",

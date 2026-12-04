@@ -2,18 +2,20 @@ package bodyheader
 
 import (
 	"fmt"
-	"go/ast"
-	"go/token"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast/testfunc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/lexcomments"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
 	ID            = "body-header-comment"
 	paramMinLines = "min_lines"
+	needs         = syntax.CapComments | syntax.CapFirstStatement | syntax.CapClosures |
+		syntax.CapTestFuncs
 )
 
 type Analyzer struct {
@@ -27,40 +29,32 @@ func NewAnalyzer() *Analyzer {
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	const defaultMinLines = 2
 	minLines := ctx.Params(ID).Int(paramMinLines, defaultMinLines)
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
+	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if fc.Generated {
 			return nil
 		}
-		settings := check{
-			fset:     ctx.ASTCache.FileSet(),
-			reporter: analyzer.reporter,
-			minLines: minLines,
-		}
-		return settings.file(fc, file)
+		return checkFile(fc, file, analyzer.reporter, minLines)
 	})
 }
 
-type check struct {
-	fset     *token.FileSet
-	reporter finding.Reporter
-	minLines int
-}
-
-func (settings check) file(fc pass.FileChange, file *ast.File) []finding.Finding {
+func checkFile(
+	fc pass.FileChange, file *syntax.File, reporter finding.Reporter, minLines int,
+) []finding.Finding {
+	groups := lexcomments.Groups(file.Comments)
 	var findings []finding.Finding
-	for _, site := range bodySites(fc, file) {
-		groups := headerGroups(file.Comments, site.Body)
+	for _, fn := range bodySites(fc, file) {
+		header := headerGroups(groups, fn)
 		lines := 0
-		for _, group := range groups {
-			lines += goast.ProseLines(group)
+		for _, group := range header {
+			lines += group.ProseLines()
 		}
-		if lines < settings.minLines {
+		if len(header) == 0 || lines < minLines {
 			continue
 		}
-		findings = append(findings, settings.reporter.At(
+		findings = append(findings, reporter.At(
 			fc.Path,
-			settings.fset.Position(groups[0].Pos()).Line,
-			fmt.Sprintf("%s opens with a %d-line comment block", site.Name, lines),
+			header[0][0].Line,
+			fmt.Sprintf("%s opens with a %d-line comment block", fn.Name, lines),
 			"delete it; a removed doc comment is never moved into the body, "+
 				"keep only a one-line why at the statement it explains",
 		))
@@ -68,44 +62,50 @@ func (settings check) file(fc pass.FileChange, file *ast.File) []finding.Finding
 	return findings
 }
 
-func bodySites(fc pass.FileChange, file *ast.File) []goast.FuncSite {
-	var sites []goast.FuncSite
-	ast.Inspect(file, func(node ast.Node) bool {
-		switch fn := node.(type) {
-		case *ast.FuncDecl:
-			if testfunc.Covers(fc, file, fn) {
-				return false
-			}
-			if fn.Body != nil {
-				sites = append(sites, goast.FuncDeclSite(fn))
-			}
-		case *ast.FuncLit:
-			sites = append(sites, goast.FuncLitSite(fn))
+func bodySites(fc pass.FileChange, file *syntax.File) []syntax.Function {
+	var covered, sites []syntax.Function
+	for _, fn := range file.Functions {
+		if fc.IsTest && fn.Test {
+			covered = append(covered, fn)
+			continue
 		}
-		return true
-	})
+		sites = append(sites, fn)
+	}
+	for _, closure := range file.Closures {
+		// A literal inside a test function belongs to test-comment, like the function itself.
+		inside := func(fn syntax.Function) bool {
+			return closure.Line >= fn.Line && closure.BodyEnd <= fn.BodyEnd
+		}
+		if !slices.ContainsFunc(covered, inside) {
+			sites = append(sites, closure)
+		}
+	}
 	return sites
 }
 
-func headerGroups(all []*ast.CommentGroup, body *ast.BlockStmt) []*ast.CommentGroup {
-	limit := body.Rbrace
-	if len(body.List) > 0 {
-		limit = body.List[0].Pos()
+func headerGroups(groups []lexcomments.Group, fn syntax.Function) []lexcomments.Group {
+	limit := fn.BodyEnd
+	if fn.FirstStatement > 0 {
+		limit = fn.FirstStatement
 	}
-	var groups []*ast.CommentGroup
-	for _, group := range all {
-		if group.Pos() > body.Lbrace && group.End() <= limit &&
-			!goast.IsDirectiveGroup(group) && !goast.IsSimplificationGroup(group) {
-			groups = append(groups, group)
+	var header []lexcomments.Group
+	for _, group := range groups {
+		first, last := group[0], group[len(group)-1]
+		opens := first.Line > fn.BodyStart || first.Line == fn.BodyStart && !first.Own
+		closes := last.EndLine < limit || last.EndLine == limit && last.Own
+		if opens && closes && !group.IsDirective() && !group.IsSimplification() {
+			header = append(header, group)
 		}
 	}
-	return groups
+	return header
 }
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "effective-go",
-		Params: []string{paramMinLines},
+		ID:        ID,
+		Rule:      "effective-go",
+		Params:    []string{paramMinLines},
+		Needs:     needs,
+		Languages: []language.ID{language.Go},
 	}
 }

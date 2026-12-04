@@ -4,8 +4,35 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
+
+func summaries(cache *astcache.Cache, path string, content []byte) *syntax.Cache {
+	return syntax.NewCache(
+		[]syntax.Provider{gosyntax.New(cache)},
+		syntax.Corpus{
+			Sources: []syntax.Source{{Path: path}},
+			Read:    func(string) ([]byte, bool) { return content, true },
+			Module:  func() string { return "" },
+		},
+	)
+}
+
+func summarize(t *testing.T, path, content string) *syntax.File {
+	t.Helper()
+
+	cache := astcache.New()
+	if _, err := cache.Parse(path, []byte(content)); err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	file, ok := summaries(cache, path, []byte(content)).Get(path)
+	if !ok {
+		t.Fatalf("no summary for %s", path)
+	}
+	return file
+}
 
 type headerCase struct {
 	name     string
@@ -22,18 +49,13 @@ func TestCheckFile(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			cache := astcache.New()
-			file, err := cache.Parse("p.go", []byte(testCase.source))
-			if err != nil {
-				t.Fatalf("parse: %v", err)
-			}
 			fc := pass.FileChange{Path: "p.go", Extension: ".go"}
-			settings := check{
-				fset:     cache.FileSet(),
-				reporter: NewAnalyzer().reporter,
-				minLines: testCase.minLines,
-			}
-			got := settings.file(fc, file)
+			got := checkFile(
+				fc,
+				summarize(t, "p.go", testCase.source),
+				NewAnalyzer().reporter,
+				testCase.minLines,
+			)
 			if len(got) != testCase.expect {
 				t.Fatalf("findings = %d, want %d: %+v", len(got), testCase.expect, got)
 			}
@@ -72,6 +94,7 @@ func TestAnalyze(t *testing.T) {
 			}
 			ctx := &pass.Context{
 				ASTCache:     cache,
+				Syntax:       summaries(cache, "p.go", source),
 				ChangedFiles: []pass.FileChange{testCase.change},
 			}
 			if got := NewAnalyzer().Analyze(ctx); len(got) != testCase.expect {
@@ -130,16 +153,10 @@ func TestCheckFileInTestFile(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			cache := astcache.New()
-			file, err := cache.Parse("p_test.go", []byte(testCase.source))
-			if err != nil {
-				t.Fatalf("parse: %v", err)
-			}
 			fc := pass.FileChange{Path: "p_test.go", Extension: ".go", IsTest: true}
-			settings := check{
-				fset: cache.FileSet(), reporter: NewAnalyzer().reporter, minLines: 2,
-			}
-			got := settings.file(fc, file)
+			got := checkFile(
+				fc, summarize(t, "p_test.go", testCase.source), NewAnalyzer().reporter, 2,
+			)
 			if len(got) != testCase.expect {
 				t.Fatalf("findings = %d, want %d: %+v", len(got), testCase.expect, got)
 			}
