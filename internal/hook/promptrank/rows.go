@@ -22,6 +22,7 @@ type Spec[Input trigger.Payload] struct {
 	Facts      Facts
 	Texts      templates.Set
 	IsCodex    bool
+	IsAntigrav bool
 	Prompt     func(Input) string
 	Transcript func(Input) string
 	Suggested  func(in Input, skill string) bool
@@ -30,8 +31,9 @@ type Spec[Input trigger.Payload] struct {
 }
 
 type view struct {
-	Codex  bool
-	Skills []string
+	Codex       bool
+	Antigravity bool
+	Skills      []string
 }
 
 func Rows[Input trigger.Payload](spec Spec[Input]) []trigger.Row[Input] {
@@ -59,7 +61,7 @@ func (spec Spec[Input]) produce(in Input) (trigger.Emission, error) {
 	}
 	text, err := spec.Texts.Render(
 		"hooks/skill-rank.txt.tmpl",
-		view{Codex: spec.IsCodex, Skills: fresh},
+		view{Codex: spec.IsCodex, Antigravity: spec.IsAntigrav, Skills: fresh},
 	)
 	if err != nil {
 		return trigger.Emission{}, err

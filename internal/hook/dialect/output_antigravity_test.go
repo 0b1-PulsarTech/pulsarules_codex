@@ -18,6 +18,10 @@ func TestOutput_TakeAntigravity(t *testing.T) {
 			`{"injectSteps":[{"systemMessage":{"systemMessage":"contract"}}]}` + "\n",
 		},
 		{
+			"user prompt injects a system message", "UserPromptSubmit", "load the skill", "",
+			`{"injectSteps":[{"systemMessage":{"systemMessage":"load the skill"}}]}` + "\n",
+		},
+		{
 			"pre tool use context rides an allow", "PreToolUse", "check the router", "",
 			`{"decision":"allow","reason":"check the router"}` + "\n",
 		},

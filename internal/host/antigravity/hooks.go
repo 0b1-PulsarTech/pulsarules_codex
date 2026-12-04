@@ -23,9 +23,10 @@ type toolEntry struct {
 }
 
 type hookEntry struct {
-	SessionStart []handler   `json:"SessionStart"`
-	PreToolUse   []toolEntry `json:"PreToolUse"`
-	Stop         []handler   `json:"Stop"`
+	SessionStart  []handler   `json:"SessionStart"`
+	PreInvocation []handler   `json:"PreInvocation"`
+	PreToolUse    []toolEntry `json:"PreToolUse"`
+	Stop          []handler   `json:"Stop"`
 }
 
 func (scope Scope) entry() hookEntry {
@@ -33,15 +34,17 @@ func (scope Scope) entry() hookEntry {
 		editMatcher      = "write_file|edit_file"
 		modeSessionStart = "session-start"
 		modePreEdit      = "pre-edit"
+		modeUserPrompt   = "user-prompt"
 		modeStop         = "stop"
 	)
 	command := func(mode string) handler {
 		return handler{Type: "command", Command: scope.hookCommand(mode), Timeout: timeoutOf(mode)}
 	}
 	return hookEntry{
-		SessionStart: []handler{command(modeSessionStart)},
-		PreToolUse:   []toolEntry{{Matcher: editMatcher, Hooks: []handler{command(modePreEdit)}}},
-		Stop:         []handler{command(modeStop)},
+		SessionStart:  []handler{command(modeSessionStart)},
+		PreInvocation: []handler{command(modeUserPrompt)},
+		PreToolUse:    []toolEntry{{Matcher: editMatcher, Hooks: []handler{command(modePreEdit)}}},
+		Stop:          []handler{command(modeStop)},
 	}
 }
 
