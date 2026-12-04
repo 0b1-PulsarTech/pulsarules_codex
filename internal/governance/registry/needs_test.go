@@ -33,6 +33,7 @@ func TestSyntaxNeeds(t *testing.T) {
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
+		{ID: "top-of-file", Caps: syntax.CapComments},
 	}
 	got := syntaxNeeds(specs())
 	if !slices.EqualFunc(got, want, sameNeed) {

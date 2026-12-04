@@ -3,6 +3,7 @@ package banner
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -22,19 +23,30 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	eligible := func(fc pass.FileChange) bool {
 		return extFilter(fc) && !fc.Generated && language.ForExtension(fc.Extension).ID != ""
 	}
-	scan := func(fc pass.FileChange, src []byte) []finding.Finding {
-		lineNum, ok := leadingCommentLine(fc.Extension, src)
-		if !ok {
-			return nil
-		}
-		return []finding.Finding{reporterFor(fc.Extension).At(
-			fc.Path,
-			lineNum,
-			"file starts with a comment",
-			"remove the leading comment; no file or package docstrings",
-		)}
-	}
-	return ctx.EachSource(eligible, scan)
+	return ctx.EachUnit(
+		syntax.CapComments,
+		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+			if !eligible(fc) || ctx.Sources == nil {
+				return nil
+			}
+			// The header lines are read from the source: a blank line and a hashbang are
+			// not comments, so the IR cannot tell whether code precedes a comment.
+			src, ok := ctx.Sources.Read(fc.Path)
+			if !ok {
+				return nil
+			}
+			lineNum, found := leadingCommentLine(fc.Extension, src, file.Comments)
+			if !found {
+				return nil
+			}
+			return []finding.Finding{reporterFor(fc.Extension).At(
+				fc.Path,
+				lineNum,
+				"file starts with a comment",
+				"remove the leading comment; no file or package docstrings",
+			)}
+		},
+	)
 }
 
 func defaultExtensions() []string {
@@ -57,6 +69,7 @@ func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:     ID,
 		Rule:   "comments",
+		Needs:  syntax.CapComments,
 		Params: []string{pass.ParamExtensions},
 	}
 }

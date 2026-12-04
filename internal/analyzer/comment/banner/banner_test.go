@@ -8,6 +8,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
@@ -103,12 +104,20 @@ func analyzeChange(
 	if err := os.WriteFile(filepath.Join(dir, file), []byte(src), 0o644); err != nil {
 		t.Fatalf("write fixture: %v", err)
 	}
+	provider := source.NewProvider(dir, source.NewSkipSet(source.DefaultSkipDirs()))
 	return NewAnalyzer().Analyze(&pass.Context{
-		ProjectDir:   dir,
-		Sources:      source.NewProvider(dir, source.NewSkipSet(source.DefaultSkipDirs())),
-		Config:       config,
+		ProjectDir: dir,
+		Sources:    provider,
+		Config:     config,
+		Syntax: syntax.NewCache(nil, syntax.Corpus{
+			Root: dir, Sources: []syntax.Source{{Path: file}}, Read: provider.Read,
+		}),
 		ChangedFiles: []pass.FileChange{change},
 	})
+}
+
+func leadingLine(ext string, src []byte) (int, bool) {
+	return leadingCommentLine(ext, src, syntax.ScanComments(ext, src))
 }
 
 func runLanguageCases(t *testing.T, testCases []languageCase) {

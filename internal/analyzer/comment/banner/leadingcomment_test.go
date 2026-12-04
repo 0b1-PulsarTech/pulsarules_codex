@@ -458,7 +458,7 @@ func TestLeadingCommentLine_Vue(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			gotLine, gotOK := leadingCommentLine(".vue", []byte(testCase.src))
+			gotLine, gotOK := leadingLine(".vue", []byte(testCase.src))
 			if gotLine != testCase.wantLine || gotOK != testCase.wantOK {
 				t.Fatalf("leadingCommentLine(.vue) = (%d, %v), want (%d, %v)",
 					gotLine, gotOK, testCase.wantLine, testCase.wantOK)
