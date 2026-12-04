@@ -17,14 +17,17 @@ func TestLanguageRulesCoverEveryLanguage(t *testing.T) {
 		{"dart", languageRules()[language.Dart]},
 		{"typescript", languageRules()[language.TypeScript]},
 		{"javascript", languageRules()[language.JavaScript]},
+		{"python", languageRules()[language.Python]},
 		{"svelte", languageRules()[language.Svelte]},
 		{"fallback", fallbackRule()},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			if len(testCase.rule.markers)+len(testCase.rule.suffixes) == 0 {
-				t.Errorf("rule %q has no markers or suffixes", testCase.name)
+			count := len(testCase.rule.markers) + len(testCase.rule.suffixes) +
+				len(testCase.rule.prefixes)
+			if count == 0 {
+				t.Errorf("rule %q has no markers, prefixes or suffixes", testCase.name)
 			}
 		})
 	}

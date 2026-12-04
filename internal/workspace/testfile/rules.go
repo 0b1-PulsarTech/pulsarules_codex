@@ -3,6 +3,8 @@ package testfile
 import "github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 
 type rule struct {
+	prefixes  []string
+	names     []string
 	suffixes  []string
 	markers   []string
 	dirs      []string
@@ -27,6 +29,11 @@ func languageRules() map[language.ID]rule {
 		language.TypeScript: web,
 		language.JavaScript: web,
 		language.Svelte:     svelte,
+		language.Python: {
+			prefixes: []string{"test_"},
+			suffixes: []string{"_test.py"},
+			names:    []string{"conftest.py"},
+		},
 	}
 }
 
