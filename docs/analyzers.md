@@ -340,9 +340,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   still blocks once full and the buffer size is not visible, so only a select clears the send.
 - `pprof-labels`: a `pprof.Labels` key that names personal data or a secret (`user`, `email`,
   `token`, `password`, ...), since label values reach panic tracebacks.
-- `git-init-without-branch`: Go only, `_test.go` files only. A call that names `git` (a helper such
+- `git-init-without-branch`: test files only. A call that names `git` (a helper such
   as `gitIn` or an `exec.Command("git", ...)` argument) with an `"init"` argument and no `-b` or
-  `--initial-branch` argument.
+  `--initial-branch` argument. A list literal of strings counts as arguments, and a single string
+  that starts with `git ` is split on spaces, as `execSync` and `subprocess.run(shell=True)` take.
 - `secret-log`: test files skipped. Python judges `print`, `logging.*` and logger receivers;
   TypeScript, JavaScript and Svelte judge `console.*` and logger receivers. A Go `slog`, `log` or `fmt.Print*`/`Fprint*` call
   whose argument names a secret; a logger method counts only when its receiver is a logger (last
