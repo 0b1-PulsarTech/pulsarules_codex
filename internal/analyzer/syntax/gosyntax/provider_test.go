@@ -62,8 +62,9 @@ func summarizeCases() []summarizeCase {
 			wantFuncs: 1, wantImports: 1, wantGroups: 3,
 		},
 		{
-			name: "missing go.mod leaves import data empty", path: "ok.go", noModule: true,
-			body: "package x\n\nimport \"fmt\"\n\nvar _ = fmt.Sprint\n",
+			name: "missing go.mod keeps imports without groups", path: "ok.go", noModule: true,
+			body:        "package x\n\nimport \"fmt\"\n\nvar _ = fmt.Sprint\n",
+			wantImports: 1,
 		},
 		{
 			name: "syntax error becomes a parse error", path: "bad.go", body: "package\n",

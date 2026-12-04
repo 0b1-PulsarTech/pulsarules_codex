@@ -2,17 +2,18 @@ package testdoc
 
 import (
 	"fmt"
-	"go/ast"
-	"go/token"
-	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast/testfunc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/lexcomments"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-const ID = "test-comment"
+const (
+	ID    = "test-comment"
+	needs = syntax.CapTestFuncs | syntax.CapComments
+)
 
 type Analyzer struct {
 	reporter finding.Reporter
@@ -23,88 +24,64 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
+	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if !fc.IsTest || fc.Generated {
 			return nil
 		}
-		return checkFile(ctx.ASTCache.FileSet(), fc, file, analyzer.reporter)
+		return checkFile(fc, file, analyzer.reporter)
 	})
 }
 
-type fileScan struct {
-	fset     *token.FileSet
-	fc       pass.FileChange
-	file     *ast.File
-	reporter finding.Reporter
-}
-
 func checkFile(
-	fset *token.FileSet, fc pass.FileChange, file *ast.File, reporter finding.Reporter,
+	fc pass.FileChange, file *syntax.File, reporter finding.Reporter,
 ) []finding.Finding {
-	scan := fileScan{fset: fset, fc: fc, file: file, reporter: reporter}
+	groups := lexcomments.Groups(file.Comments)
 	var findings []finding.Finding
-	for _, decl := range file.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if !ok || !testfunc.Covers(fc, file, fn) {
+	for _, fn := range file.Functions {
+		if !fn.Test {
 			continue
 		}
-		if !goast.IsDirectiveGroup(fn.Doc) {
+		if doc, ok := lexcomments.DocOf(groups, fn); ok && !doc.IsDirective() {
 			findings = append(findings, reporter.At(
 				fc.Path,
-				fset.Position(fn.Doc.Pos()).Line,
+				doc[0].Line,
 				fmt.Sprintf(
 					"%s carries a doc comment; test functions and helpers carry no comments",
-					fn.Name.Name,
+					fn.Name,
 				),
-				goast.HintFor(fn.Doc, "delete it; the name carries what it does"),
+				doc.Hint("delete it; the name carries what it does"),
 			))
 		}
-		findings = append(findings, scan.body(fn)...)
+		findings = append(findings, bodyFindings(fc, fn, groups, reporter)...)
 	}
 	return findings
 }
 
-func (scan fileScan) body(fn *ast.FuncDecl) []finding.Finding {
-	kind, _ := testfunc.Kind(scan.file, fn)
+func bodyFindings(
+	fc pass.FileChange, fn syntax.Function, groups []lexcomments.Group, reporter finding.Reporter,
+) []finding.Finding {
 	var findings []finding.Finding
-	for _, group := range bodyComments(scan.file.Comments, fn) {
-		if kind == testfunc.KindExample && isExampleOutputComment(group) {
+	for _, body := range groups {
+		if !body.Inside(fn) || fn.Example && body.IsOutput() || body.IsDirective() {
 			continue
 		}
-		if goast.IsDirectiveGroup(group) {
-			continue
-		}
-		findings = append(findings, scan.reporter.At(
-			scan.fc.Path,
-			scan.fset.Position(group.Pos()).Line,
+		findings = append(findings, reporter.At(
+			fc.Path,
+			body[0].Line,
 			fmt.Sprintf(
-				"comment inside %s; test functions and helpers carry no comments",
-				fn.Name.Name,
+				"comment inside %s; test functions and helpers carry no comments", fn.Name,
 			),
-			goast.HintFor(group, "delete it; the name carries what it does"),
+			body.Hint("delete it; the name carries what it does"),
 		))
 	}
 	return findings
 }
 
-func isExampleOutputComment(group *ast.CommentGroup) bool {
-	text := strings.ToLower(strings.TrimSpace(group.Text()))
-	return strings.HasPrefix(text, "output:") || strings.HasPrefix(text, "unordered output:")
-}
-
-func bodyComments(all []*ast.CommentGroup, fn *ast.FuncDecl) []*ast.CommentGroup {
-	if fn.Body == nil {
-		return nil
-	}
-	var groups []*ast.CommentGroup
-	for _, group := range all {
-		if group.Pos() > fn.Body.Pos() && group.End() < fn.Body.End() {
-			groups = append(groups, group)
-		}
-	}
-	return groups
-}
-
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "comments"}
+	return pass.Descriptor{
+		ID:        ID,
+		Rule:      "comments",
+		Needs:     needs,
+		Languages: []language.ID{language.Go},
+	}
 }

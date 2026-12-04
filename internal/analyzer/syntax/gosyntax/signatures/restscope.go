@@ -1,4 +1,4 @@
-package variadicindex
+package signatures
 
 import (
 	"go/ast"

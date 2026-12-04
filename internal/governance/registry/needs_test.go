@@ -20,6 +20,12 @@ func TestSyntaxNeeds(t *testing.T) {
 	}
 	want := []syntaxreport.Need{
 		{ID: "big-comment", Caps: syntax.CapComments},
+		{
+			ID: "body-header-comment",
+			Caps: syntax.CapComments | syntax.CapFirstStatement | syntax.CapClosures |
+				syntax.CapTestFuncs,
+			Languages: []language.ID{language.Go},
+		},
 		{ID: "cli-exit-code", Caps: syntax.CapCalls, Languages: exitLangs},
 		{
 			ID:   "complexity",
@@ -32,6 +38,7 @@ func TestSyntaxNeeds(t *testing.T) {
 			ID: "error-flow", Caps: syntax.CapThrows,
 			Languages: []language.ID{language.Dart, language.TypeScript, language.Svelte},
 		},
+		{ID: "forbidden-import", Caps: syntax.CapImports},
 		{ID: "forbidden-token", Caps: syntax.CapNames},
 		{ID: "git-init-without-branch", Caps: syntax.CapCalls, Languages: golang},
 		{ID: "grpc-unknown-code", Caps: syntax.CapRefs, Languages: exitLangs},
@@ -39,12 +46,30 @@ func TestSyntaxNeeds(t *testing.T) {
 		{ID: "import-groups", Caps: syntax.CapImports},
 		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
+		{
+			ID:        "naming",
+			Caps:      syntax.CapNames | syntax.CapNameRoles | syntax.CapTypeDerived,
+			Languages: []language.ID{language.Go},
+		},
+		{ID: "nolint-reason", Caps: syntax.CapComments},
 		{ID: "pprof-labels", Caps: syntax.CapCalls, Languages: golang},
 		{ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs, Languages: golang},
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
+		{
+			ID: "test-comment", Caps: syntax.CapTestFuncs | syntax.CapComments,
+			Languages: []language.ID{language.Go},
+		},
 		{ID: "time-discipline", Caps: syntax.CapCalls | syntax.CapFields, Languages: golang},
+		{
+			ID: "too-many-results", Caps: syntax.CapResults,
+			Languages: []language.ID{language.Go},
+		},
 		{ID: "top-of-file", Caps: syntax.CapComments},
+		{
+			ID: "variadic-index", Caps: syntax.CapRest | syntax.CapClosures,
+			Languages: []language.ID{language.Go},
+		},
 	}
 	got := syntaxNeeds(specs())
 	if !slices.EqualFunc(got, want, sameNeed) {

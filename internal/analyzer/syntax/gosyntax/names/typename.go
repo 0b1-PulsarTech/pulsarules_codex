@@ -1,4 +1,4 @@
-package identifier
+package names
 
 import (
 	"go/ast"

@@ -25,6 +25,8 @@ const (
 	CapTestFuncs
 	CapTypeDerived
 	CapFirstStatement
+	CapClosures
+	CapNameRoles
 )
 
 func (caps Caps) Has(needs Caps) bool { return caps&needs == needs }
@@ -39,7 +41,7 @@ func (caps Caps) Names() []string {
 		"functions", "params", "param-flags", "blocks", "else-after-exit", "else-body-exit",
 		"numbers", "names", "docs", "imports", "throws", "comments", "types",
 		"results", "rest", "calls", "refs", "fields", "fingerprint", "test-funcs",
-		"type-derived", "first-statement",
+		"type-derived", "first-statement", "closures", "name-roles",
 	}
 	var names []string
 	for idx, label := range labels {

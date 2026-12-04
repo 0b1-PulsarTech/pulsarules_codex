@@ -58,6 +58,7 @@ type File struct {
 	Partial          []Span
 	Comments         []Comment
 	Functions        []Function
+	Closures         []Function
 	Blocks           []Block
 	Imports          []Import
 	ImportGroups     []string
@@ -121,6 +122,7 @@ type Name struct {
 	Line             int
 	Exported, Exempt bool
 	TypeDerived      bool
+	Judged, Sibling  bool
 }
 
 type DocSite struct {

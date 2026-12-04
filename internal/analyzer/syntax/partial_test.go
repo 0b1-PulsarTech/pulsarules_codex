@@ -70,6 +70,23 @@ func TestFile_Trimmed(t *testing.T) {
 	}
 }
 
+func TestFile_Trimmed_Closures(t *testing.T) {
+	t.Parallel()
+
+	closures := []Function{
+		{Name: "early", Kind: FuncClosure, Line: 2, BodyStart: 2, BodyEnd: 3},
+		{Name: "broken", Kind: FuncClosure, Line: 12, BodyStart: 12, BodyEnd: 14},
+	}
+	file := &File{Closures: closures, Partial: []Span{{Line: 13, EndLine: 13}}}
+	got, _ := file.Trimmed()
+	if !slices.Equal(functionNames(got.Closures), []string{"early"}) {
+		t.Fatalf("Trimmed() closures = %v", functionNames(got.Closures))
+	}
+	if len(file.Closures) != len(closures) {
+		t.Fatalf("Trimmed() changed the source file: %d closures", len(file.Closures))
+	}
+}
+
 func TestFile_Trimmed_SharesWhenNothingSkipped(t *testing.T) {
 	t.Parallel()
 

@@ -1,14 +1,19 @@
 package nolint
 
 import (
-	"go/ast"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
-const ID = "nolint-reason"
+const (
+	ID    = "nolint-reason"
+	needs = syntax.CapComments
+)
 
 type Analyzer struct {
 	reporter finding.Reporter
@@ -21,23 +26,29 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
-		fset := ctx.ASTCache.FileSet()
+	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+		spec := language.ForExtension(fc.Extension).Comments
 		var findings []finding.Finding
-		for _, group := range file.Comments {
-			for _, comment := range group.List {
-				message := problem(comment.Text)
-				if message == "" {
-					continue
-				}
-				findings = append(findings, analyzer.reporter.At(
-					fc.Path, fset.Position(comment.Slash).Line, message,
-					"name the linter and give the reason: //nolint:<linter> // <why>",
-				))
+		for _, comment := range file.Comments {
+			message, hint := judge(file.Language, spec, comment)
+			if message == "" {
+				continue
 			}
+			findings = append(findings, analyzer.reporter.At(fc.Path, comment.Line, message, hint))
 		}
 		return findings
 	})
+}
+
+func judge(
+	lang language.ID, spec lexer.CommentSyntax, comment syntax.Comment,
+) (message, hint string) {
+	if lang == language.Go {
+		const goHint = "name the linter and give the reason: //nolint:<linter> // <why>"
+		return problem(comment.Text), goHint
+	}
+	body := lexer.CommentBody(comment.Text, spec)
+	return foreignProblem(lang, body), "name the rule the directive silences, and say why"
 }
 
 func problem(comment string) string {
@@ -52,6 +63,10 @@ func problem(comment string) string {
 	}
 	names, ok := strings.CutPrefix(rest, ":")
 	if !ok {
+		// Words after the directive are prose about it, not a directive.
+		if tail := strings.TrimSpace(rest); tail != "" && !strings.HasPrefix(tail, "//") {
+			return ""
+		}
 		return "bare //nolint names no linter"
 	}
 	spec, reason, _ := strings.Cut(names, "//")
@@ -67,10 +82,11 @@ func problem(comment string) string {
 
 func badName(spec string) string {
 	for name := range strings.SplitSeq(spec, ",") {
-		switch strings.TrimSpace(name) {
-		case "":
+		name = strings.TrimSpace(name)
+		if name == "" {
 			return "bare //nolint names no linter"
-		case "all":
+		}
+		if strings.EqualFold(name, "all") {
 			return "//nolint:all disables every linter"
 		}
 	}
@@ -78,5 +94,5 @@ func badName(spec string) string {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "build"}
+	return pass.Descriptor{ID: ID, Rule: "build", Needs: needs}
 }

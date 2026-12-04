@@ -1,18 +1,20 @@
 package resultcount
 
 import (
+	"cmp"
 	"fmt"
-	"go/ast"
-	"go/token"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
 	ID              = "too-many-results"
 	paramMaxResults = "max_results"
+	needs           = syntax.CapResults
 )
 
 type Analyzer struct {
@@ -26,76 +28,50 @@ func NewAnalyzer() *Analyzer {
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	const defaultMaxResults = 3
 	limit := ctx.Params(ID).Int(paramMaxResults, defaultMaxResults)
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
+	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if fc.Generated {
 			return nil
 		}
-		return rule{
-			reporter: analyzer.reporter,
-			limit:    limit,
-		}.check(
-			ctx.ASTCache.FileSet(),
-			fc,
-			file,
-		)
+		return checkFile(fc, file, analyzer.reporter, limit)
 	})
 }
 
-type rule struct {
-	reporter finding.Reporter
-	limit    int
-}
-
-func (rule rule) check(fset *token.FileSet, fc pass.FileChange, file *ast.File) []finding.Finding {
-	var findings []finding.Finding
-	ast.Inspect(file, func(node ast.Node) bool {
-		for _, site := range sitesOf(node) {
-			count := goast.FieldCount(site.Results)
-			if count <= rule.limit {
-				continue
-			}
-			findings = append(findings, rule.reporter.At(
-				fc.Path,
-				fset.Position(site.Pos).Line,
-				fmt.Sprintf(
-					"%s returns %d results, more than the limit of %d",
-					site.Name,
-					count,
-					rule.limit,
-				),
-				"return a named result of an anonymous struct, or a named struct type "+
-					"when it is reused",
-			))
-		}
-		return true
-	})
-	return findings
-}
-
-func sitesOf(decl ast.Node) []goast.FuncSite {
-	switch node := decl.(type) {
-	case *ast.FuncDecl:
-		return []goast.FuncSite{goast.FuncDeclSite(node)}
-	case *ast.FuncLit:
-		return []goast.FuncSite{goast.FuncLitSite(node)}
-	case *ast.TypeSpec:
-		funcType, ok := node.Type.(*ast.FuncType)
-		if !ok {
-			return nil
-		}
-		return []goast.FuncSite{
-			{Name: node.Name.Name, Pos: node.Pos(), Results: funcType.Results},
-		}
-	case *ast.InterfaceType:
-		return goast.InterfaceMethodSites(node)
+func checkFile(
+	fc pass.FileChange, file *syntax.File, reporter finding.Reporter, limit int,
+) []finding.Finding {
+	sites := make([]syntax.Signature, 0, len(file.Functions)+len(file.Signatures))
+	for _, fn := range file.Functions {
+		sites = append(sites, syntax.Signature{Name: fn.Name, Line: fn.Line, Results: fn.Results})
 	}
-	return nil
+	sites = append(sites, file.Signatures...)
+	slices.SortStableFunc(sites, func(left, right syntax.Signature) int {
+		return cmp.Compare(left.Line, right.Line)
+	})
+	var findings []finding.Finding
+	for _, site := range sites {
+		if len(site.Results) <= limit {
+			continue
+		}
+		findings = append(findings, reporter.At(
+			fc.Path,
+			site.Line,
+			fmt.Sprintf(
+				"%s returns %d results, more than the limit of %d",
+				site.Name, len(site.Results), limit,
+			),
+			"return a named result of an anonymous struct, or a named struct type "+
+				"when it is reused",
+		))
+	}
+	return findings
 }
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "effective-go",
-		Params: []string{paramMaxResults},
+		ID:        ID,
+		Rule:      "effective-go",
+		Params:    []string{paramMaxResults},
+		Needs:     needs,
+		Languages: []language.ID{language.Go},
 	}
 }

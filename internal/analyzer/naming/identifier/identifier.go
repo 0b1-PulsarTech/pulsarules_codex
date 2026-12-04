@@ -1,14 +1,16 @@
 package identifier
 
 import (
-	"go/ast"
-	"go/token"
-
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-const ID = "naming"
+const (
+	ID    = "naming"
+	needs = syntax.CapNames | syntax.CapNameRoles | syntax.CapTypeDerived
+)
 
 type Analyzer struct {
 	reporter finding.Reporter
@@ -21,26 +23,20 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
-		return analyzer.checkFile(ctx.ASTCache.FileSet(), fc, file, analyzer.reporter)
+	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+		return checkFile(fc, file, analyzer.reporter)
 	})
 }
 
-func (analyzer *Analyzer) checkFile(
-	fset *token.FileSet,
-	fc pass.FileChange,
-	file *ast.File,
-	reporter finding.Reporter,
+func checkFile(
+	fc pass.FileChange, file *syntax.File, reporter finding.Reporter,
 ) []finding.Finding {
 	var findings []finding.Finding
 	// The sequential and noise rules need the whole file before any name is judged.
 	checker := fileChecker{
 		index: newFileIndex(file),
-		emit: func(pos token.Pos, msg, suggestion string) {
-			findings = append(
-				findings,
-				reporter.At(fc.Path, fset.Position(pos).Line, msg, suggestion),
-			)
+		emit: func(line int, msg, suggestion string) {
+			findings = append(findings, reporter.At(fc.Path, line, msg, suggestion))
 		},
 	}
 
@@ -50,5 +46,10 @@ func (analyzer *Analyzer) checkFile(
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "naming"}
+	return pass.Descriptor{
+		ID:        ID,
+		Rule:      "naming",
+		Needs:     needs,
+		Languages: []language.ID{language.Go},
+	}
 }

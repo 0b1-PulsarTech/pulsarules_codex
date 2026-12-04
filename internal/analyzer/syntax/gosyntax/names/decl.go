@@ -12,18 +12,22 @@ func (scan *collector) declSite(node ast.Node) {
 	case *ast.FuncDecl:
 		scan.funcDecl(decl)
 	case *ast.FuncType:
-		scan.addFields(decl.TypeParams, syntax.NameTypeParam)
-		scan.addFields(decl.Params, syntax.NameParameter)
-		scan.addFields(decl.Results, syntax.NameResult)
+		level := roleNone
+		if scan.judged[decl] {
+			level = roleJudged
+		}
+		scan.addFields(decl.TypeParams, syntax.NameTypeParam, roleNone)
+		scan.addFields(decl.Params, syntax.NameParameter, level)
+		scan.addFields(decl.Results, syntax.NameResult, level)
 	case *ast.TypeSpec:
-		scan.add(decl.Name, syntax.NameType)
-		scan.addFields(decl.TypeParams, syntax.NameTypeParam)
+		scan.addRole(decl.Name, syntax.NameType, roleJudged)
+		scan.addFields(decl.TypeParams, syntax.NameTypeParam, roleNone)
 	case *ast.GenDecl:
 		scan.genDecl(decl)
 	case *ast.StructType:
-		scan.addFields(decl.Fields, syntax.NameField)
+		scan.addFields(decl.Fields, syntax.NameField, roleNone)
 	case *ast.InterfaceType:
-		scan.addFields(decl.Methods, syntax.NameMethod)
+		scan.addFields(decl.Methods, syntax.NameMethod, roleNone)
 	}
 }
 
@@ -32,8 +36,10 @@ func (scan *collector) funcDecl(decl *ast.FuncDecl) {
 	if decl.Recv != nil {
 		kind = syntax.NameMethod
 	}
-	scan.add(decl.Name, kind)
-	scan.addFields(decl.Recv, syntax.NameReceiver)
+	// Only a declaration's own parameters and results are judged; literals and types are not.
+	scan.judged[decl.Type] = true
+	scan.addRole(decl.Name, kind, roleJudged)
+	scan.addFields(decl.Recv, syntax.NameReceiver, roleSibling)
 	scan.recvTypeParams(decl.Recv)
 }
 
@@ -69,9 +75,7 @@ func (scan *collector) genDecl(decl *ast.GenDecl) {
 	for _, spec := range decl.Specs {
 		switch typed := spec.(type) {
 		case *ast.ValueSpec:
-			for _, ident := range typed.Names {
-				scan.add(ident, kind)
-			}
+			scan.valueSpec(typed, kind)
 		case *ast.ImportSpec:
 			scan.add(typed.Name, syntax.NameImportAlias)
 		}
@@ -81,7 +85,7 @@ func (scan *collector) genDecl(decl *ast.GenDecl) {
 func (scan *collector) stmtSite(node ast.Node) {
 	switch stmt := node.(type) {
 	case *ast.AssignStmt:
-		scan.define(stmt, syntax.NameVariable)
+		scan.assignNames(stmt, syntax.NameVariable)
 	case *ast.RangeStmt:
 		if stmt.Tok == token.DEFINE {
 			scan.addExpr(stmt.Key, syntax.NameLoopVariable)
@@ -89,23 +93,14 @@ func (scan *collector) stmtSite(node ast.Node) {
 		}
 	case *ast.ForStmt:
 		if initStmt, ok := stmt.Init.(*ast.AssignStmt); ok {
-			scan.define(initStmt, syntax.NameLoopVariable)
+			scan.assignNames(initStmt, syntax.NameLoopVariable)
 		}
 	case *ast.TypeSwitchStmt:
 		if assign, ok := stmt.Assign.(*ast.AssignStmt); ok {
-			scan.define(assign, syntax.NameSwitchBinding)
+			scan.assignNames(assign, syntax.NameSwitchBinding)
 		}
 	case *ast.LabeledStmt:
 		scan.add(stmt.Label, syntax.NameLabel)
-	}
-}
-
-func (scan *collector) define(assign *ast.AssignStmt, kind syntax.NameKind) {
-	if assign.Tok != token.DEFINE {
-		return
-	}
-	for _, lhs := range assign.Lhs {
-		scan.addExpr(lhs, kind)
 	}
 }
 
