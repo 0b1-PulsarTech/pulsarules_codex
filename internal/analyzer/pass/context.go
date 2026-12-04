@@ -48,9 +48,12 @@ type Context struct {
 	TestClassifier testfile.Classifier
 	ASTCache       *astcache.Cache
 	Syntax         *syntax.Cache
+	RepoSyntax     func() *syntax.Cache
 	Sources        source.Provider
 	Skips          source.SkipSet
 
+	repoUnits      *syntax.Cache
+	repoUnitsOnce  sync.Once
 	goPackages     *gomod.Index
 	goPackagesOnce sync.Once
 	module         Module

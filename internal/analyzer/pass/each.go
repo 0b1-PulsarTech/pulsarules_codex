@@ -2,6 +2,7 @@ package pass
 
 import (
 	"go/ast"
+	"iter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -43,6 +44,33 @@ func (ctx *Context) EachSyntaxFile(
 	check func(fc FileChange, file *syntax.File) []finding.Finding,
 ) []finding.Finding {
 	return ctx.EachUnit(0, check)
+}
+
+func (ctx *Context) repoCache() *syntax.Cache {
+	ctx.repoUnitsOnce.Do(func() {
+		ctx.repoUnits = ctx.Syntax
+		if ctx.RepoSyntax != nil {
+			ctx.repoUnits = ctx.RepoSyntax()
+		}
+	})
+	return ctx.repoUnits
+}
+
+func (ctx *Context) RepoUnitsPartial() bool {
+	return ctx.repoCache().Partial()
+}
+
+func (ctx *Context) RepoUnits(needs syntax.Caps) iter.Seq[*syntax.File] {
+	return func(yield func(*syntax.File) bool) {
+		for file := range ctx.repoCache().Files() {
+			if !file.Caps.Has(needs) || (file.ParseError != "" && !needs.LexerOnly()) {
+				continue
+			}
+			if !yield(file) {
+				return
+			}
+		}
+	}
 }
 
 func (ctx *Context) EachUnit(

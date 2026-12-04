@@ -3,6 +3,7 @@ package governance
 import (
 	"log/slog"
 	"slices"
+	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -48,6 +49,7 @@ type Session struct {
 	providers   providerFactory
 	classifier  testfile.Classifier
 	seed        []finding.Finding
+	repoBudget  time.Duration
 }
 
 func NewSession(
@@ -132,6 +134,9 @@ func (sess *Session) load(req Request) *pass.Context {
 				Module:  func() string { return ctx.GoModule().Path },
 			},
 		)
+	}
+	if req.Files != FileSetAll && ctx.Sources != nil {
+		ctx.RepoSyntax = sess.wholeRepo(ctx)
 	}
 	return ctx
 }
