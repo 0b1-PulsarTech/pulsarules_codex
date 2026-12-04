@@ -1,6 +1,7 @@
 package pyfacts
 
 import (
+	"slices"
 	"strings"
 
 	ts "github.com/odvcencio/gotreesitter"
@@ -8,11 +9,19 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
-func (run *collector) appendName(name string, kind syntax.NameKind, line int) {
+func (run *collector) appendName(name string, kind syntax.NameKind, line int) *syntax.Name {
 	run.out.Names = append(run.out.Names, syntax.Name{
 		Name: name, Kind: kind, Line: line,
 		Exported: !strings.HasPrefix(name, "_") && len(run.frames) == 0,
 		Exempt:   name == "_",
+	})
+	return &run.out.Names[len(run.out.Names)-1]
+}
+
+func judge(name *syntax.Name, derived ...string) {
+	name.Sibling, name.Judged = true, true
+	name.TypeDerived = slices.ContainsFunc(derived, func(built string) bool {
+		return built != "" && strings.EqualFold(name.Name, built)
 	})
 }
 
@@ -28,7 +37,7 @@ func (run *collector) addFunctionName(who identity, line int) {
 	if who.kind == syntax.FuncFunction {
 		kind = syntax.NameFunction
 	}
-	run.appendName(who.name, kind, line)
+	judge(run.appendName(who.name, kind, line))
 }
 
 func (run *collector) addParameterName(item param) {
@@ -36,13 +45,17 @@ func (run *collector) addParameterName(item param) {
 	if item.isRecv {
 		kind = syntax.NameReceiver
 	}
-	run.out.Names = append(run.out.Names, syntax.Name{
-		Name: item.name, Kind: kind, Line: item.line, Exempt: item.isRecv,
-	})
+	added := syntax.Name{Name: item.name, Kind: kind, Line: item.line, Exempt: item.isRecv}
+	if item.isRecv {
+		added.Sibling = true
+	} else {
+		judge(&added, item.typeName)
+	}
+	run.out.Names = append(run.out.Names, added)
 }
 
 func (run *collector) addType(node *ts.Node) {
-	run.appendName(run.text(run.field(node, fieldName)), syntax.NameType, run.line(node))
+	judge(run.appendName(run.text(run.field(node, fieldName)), syntax.NameType, run.line(node)))
 }
 
 func (run *collector) addAssignment(node *ts.Node) {
@@ -55,12 +68,34 @@ func (run *collector) addAssignment(node *ts.Node) {
 	if isScreaming(name) && len(run.frames) == 0 {
 		kind = syntax.NameConstant
 	}
-	run.appendName(name, kind, run.line(target))
+	added := run.appendName(name, kind, run.line(target))
+	if run.isClassField(node) && !isScreaming(name) {
+		return
+	}
+	judge(added, typeNameOf(run.text(run.field(node, fieldType))), run.builtType(node))
+}
+
+func (run *collector) isClassField(assignment *ts.Node) bool {
+	statement := assignment.Parent()
+	return run.inClass(assignment) || (statement != nil && run.inClass(statement))
+}
+
+func (run *collector) builtType(assignment *ts.Node) string {
+	value := run.field(assignment, fieldRight)
+	if value == nil || run.kindOf(value) != kindCall {
+		return ""
+	}
+	return typeNameOf(run.text(run.field(value, fieldFunction)))
+}
+
+func typeNameOf(text string) string {
+	generic, _, _ := strings.Cut(text, "[")
+	return generic[strings.LastIndex(generic, ".")+1:]
 }
 
 func (run *collector) addLoopVariable(node *ts.Node) {
 	target := run.field(node, fieldLeft)
 	if target != nil && run.kindOf(target) == kindIdentifier {
-		run.appendName(run.text(target), syntax.NameLoopVariable, run.line(target))
+		judge(run.appendName(run.text(target), syntax.NameLoopVariable, run.line(target)))
 	}
 }

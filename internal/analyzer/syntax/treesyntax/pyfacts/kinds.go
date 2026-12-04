@@ -38,6 +38,7 @@ const (
 	kindDefault     = "default_parameter"
 	kindTypedDef    = "typed_default_parameter"
 	kindCasePattern = "case_pattern"
+	kindCall        = "call"
 )
 
 const (
@@ -47,6 +48,8 @@ const (
 	fieldLeft   = "left"
 	fieldRight  = "right"
 	fieldType   = "type"
+
+	fieldFunction = "function"
 )
 
 func kinds() []string {
@@ -88,9 +91,12 @@ func kinds() []string {
 		kindDefault,
 		kindTypedDef,
 		kindCasePattern,
+		kindCall,
 	}
 }
 
 func fields() []string {
-	return []string{fieldBody, fieldName, fieldParams, fieldLeft, fieldRight, fieldType}
+	return []string{
+		fieldBody, fieldName, fieldParams, fieldLeft, fieldRight, fieldType, fieldFunction,
+	}
 }

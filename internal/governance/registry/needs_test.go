@@ -91,7 +91,7 @@ func wantNeedsFromGit() []syntaxreport.Need {
 			Caps: syntax.CapNames | syntax.CapNameRoles | syntax.CapTypeDerived,
 			Languages: []language.ID{
 				language.Go, language.Dart, language.TypeScript, language.JavaScript,
-				language.Svelte,
+				language.Svelte, language.Python,
 			},
 		},
 		{ID: "nolint-reason", Caps: syntax.CapComments},

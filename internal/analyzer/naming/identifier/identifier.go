@@ -52,6 +52,7 @@ func Describe() pass.Descriptor {
 		Needs: needs,
 		Languages: []language.ID{
 			language.Go, language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Python,
 		},
 	}
 }

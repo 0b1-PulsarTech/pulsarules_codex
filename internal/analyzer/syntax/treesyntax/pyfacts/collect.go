@@ -14,7 +14,8 @@ import (
 
 const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
 	syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
-	syntax.CapThrows | docs.Caps | modules.Caps | calls.Caps | signatures.Caps | fingerprint.Caps
+	syntax.CapThrows | syntax.CapNameRoles | syntax.CapTypeDerived | docs.Caps | modules.Caps |
+	calls.Caps | signatures.Caps | fingerprint.Caps
 
 type collector struct {
 	lang   *ts.Language
