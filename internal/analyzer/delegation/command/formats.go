@@ -3,7 +3,10 @@ package command
 import (
 	"maps"
 	"slices"
+	"strconv"
+	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command/svelteout"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 )
 
@@ -31,6 +34,7 @@ func formats() map[string]format {
 	)
 	const (
 		ruffExitViolations = 1
+		svelteExitErrors   = 1
 		tscExitSkipped     = 1
 		tscExitEmitted     = 2
 	)
@@ -47,6 +51,12 @@ func formats() map[string]format {
 			precheck:       noPrecheck,
 			codegen:        noCodegen,
 		},
+		"svelte-check-machine-verbose": {
+			decode:         decodeSvelteCheck,
+			reportingExits: []int{svelteExitErrors},
+			precheck:       noPrecheck,
+			codegen:        noCodegen,
+		},
 		"tsc-text": {
 			decode:         decodeTSCText,
 			reportingExits: []int{tscExitSkipped, tscExitEmitted},
@@ -54,6 +64,28 @@ func formats() map[string]format {
 			codegen:        noCodegen,
 		},
 	}
+}
+
+func decodeSvelteCheck(output []byte) ([]diagnostic, error) {
+	severities := map[string]finding.Severity{
+		"ERROR": finding.SeverityError, "WARNING": finding.SeverityWarning,
+	}
+	items := svelteout.Decode(output)
+	found := make([]diagnostic, 0, len(items))
+	for _, item := range items {
+		code := strings.ToLower(item.Code)
+		if _, err := strconv.Atoi(code); err == nil {
+			code = "ts" + code
+		}
+		severity, known := severities[item.Level]
+		if !known {
+			severity = finding.SeverityInfo
+		}
+		found = append(found, diagnostic{
+			code: code, severity: severity, file: item.File, line: item.Line, message: item.Message,
+		})
+	}
+	return found, nil
 }
 
 func noPrecheck(string, string, listing) string { return "" }

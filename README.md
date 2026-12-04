@@ -390,8 +390,9 @@ info: without `dart` on PATH, only the Dart syntax checks are skipped.
 ## Delegated commands
 
 A project can hand a check to its own tool and get the output back as findings. The formats are
-`dart-analyze-json`, `ruff-check-json` (`ruff check --output-format=json`) and `tsc-text`
-(`tsc --noEmit --pretty false`, or the same flags on `tsgo`); `dart-analyze-json` looks like:
+`dart-analyze-json`, `ruff-check-json` (`ruff check --output-format=json`), `tsc-text`
+(`tsc --noEmit --pretty false`, or the same flags on `tsgo`) and `svelte-check-machine-verbose`
+(`svelte-check --output machine-verbose`); `dart-analyze-json` looks like:
 
 ```yaml
 delegated:
