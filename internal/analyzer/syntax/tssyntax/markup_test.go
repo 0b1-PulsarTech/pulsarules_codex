@@ -47,19 +47,24 @@ func scriptNumberCases() []numberCase {
 		{
 			name: "lower case constant does not",
 			path: "a.ts",
-			text: "const wait = 250;\n",
+			text: "function g() { const wait = 250; }\n",
 			want: []syntax.Number{{Value: "250", Line: 1}},
 		},
 		{
 			name: "let with an upper case name is not a constant",
 			path: "a.ts",
-			text: "let WAIT = 250;\n",
+			text: "function g() { let WAIT = 250; }\n",
 			want: []syntax.Number{{Value: "250", Line: 1}},
+		},
+		{
+			name: "module level literals are outside any function body",
+			path: "a.ts",
+			text: "const wait = 250;\nlet n = 4;\nconst codes = { a: 3 } as const;\nf(7);\n",
 		},
 		{
 			name: "hex and separators keep their spelling",
 			path: "a.ts",
-			text: "f(0xFF, 1_000);\n",
+			text: "function g() { f(0xFF, 1_000); }\n",
 			want: []syntax.Number{{Value: "0xFF", Line: 1}, {Value: "1_000", Line: 1}},
 		},
 		{
@@ -70,7 +75,7 @@ func scriptNumberCases() []numberCase {
 		{
 			name: "number inside a template substitution",
 			path: "a.ts",
-			text: "const label = `n${count * 3}`;\n",
+			text: "function g() { return `n${count * 3}`; }\n",
 			want: []syntax.Number{{Value: "3", Line: 1}},
 		},
 		{
@@ -81,8 +86,13 @@ func scriptNumberCases() []numberCase {
 		{
 			name: "component script",
 			path: "A.svelte",
-			text: "<script lang=\"ts\">\n\tsetTimeout(() => {}, 250);\n</script>\n",
+			text: "<script lang=\"ts\">\n\tfunction g() { f(250); }\n</script>\n",
 			want: []syntax.Number{{Value: "250", Line: 2}},
+		},
+		{
+			name: "component script top level is not a function body",
+			path: "A.svelte",
+			text: "<script lang=\"ts\">\n\tconst wait = 250;\n\tsetTimeout(f, 300);\n</script>\n",
 		},
 		{
 			name: "component style is not read",

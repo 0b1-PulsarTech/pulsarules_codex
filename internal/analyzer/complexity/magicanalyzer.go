@@ -62,6 +62,8 @@ func (analyzer *MagicNumberAnalyzer) report(
 }
 
 func DescribeMagicNumber() pass.Descriptor {
+	// Read by nothing; declared so a config written before the default flipped still loads.
+	const paramExtraLanguages = "extra_languages"
 	return pass.Descriptor{
 		ID:     MagicID,
 		Rule:   "code-smells",
