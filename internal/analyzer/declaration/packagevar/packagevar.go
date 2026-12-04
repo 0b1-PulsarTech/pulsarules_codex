@@ -37,18 +37,25 @@ func (analyzer *Analyzer) analyzeDart(ctx *pass.Context) []finding.Finding {
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 			var findings []finding.Finding
 			for _, decl := range file.Declarations {
-				if fc.Generated || decl.Kind != "var" {
+				if fc.Generated || !isDartState(decl) {
 					continue
 				}
 				hit := analyzer.reporter.At(
-					fc.Path, decl.Line, "top-level var "+decl.Name,
-					"make it const or final, or move the state into a constructor-built object",
+					fc.Path, decl.Line, "top-level "+decl.Kind+" "+decl.Name,
+					"make it const, or move the state into a constructor-built object",
 				)
 				hit.Symbol = decl.Name
 				findings = append(findings, hit)
 			}
 			return findings
 		})
+}
+
+func isDartState(decl syntax.Declaration) bool {
+	if decl.Kind == "final" {
+		return decl.Init == "call" || decl.Init == "composite"
+	}
+	return decl.Kind == "var"
 }
 
 func (analyzer *Analyzer) analyzeGo(ctx *pass.Context) []finding.Finding {
