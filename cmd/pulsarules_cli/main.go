@@ -5,6 +5,7 @@ import (
 	"flag"
 	"os"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/bootstrap"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli"
@@ -13,8 +14,12 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/version"
 )
 
+func runsAsParserChild() bool {
+	return tssyntax.RunChild(os.Args, os.Exit) || treesyntax.RunChild(os.Args, os.Exit)
+}
+
 func main() {
-	if tssyntax.RunChild(os.Args, os.Exit) {
+	if runsAsParserChild() {
 		return
 	}
 	call, err := cli.Parse(os.Args[1:], flags.ReadEnvironment(), os.Stdout)

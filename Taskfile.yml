@@ -2,6 +2,7 @@ version: "3"
 
 vars:
   BIN: build/bin/pulsarules_cli
+  GO_TAGS: grammar_subset,grammar_subset_python,gotreesitter_no_copyleft
   # pinned per knowledge/standards/rules/infra/build.md #8: no curl|sh downloads,
   # tool versions must be pinned. govulncheck has no tools/go.mod entry point in
   # this single-module repo, so it is pinned via `go run <module>@<version>`.
@@ -60,7 +61,7 @@ tasks:
     desc: build the installer into build/bin
     cmds:
       - mkdir -p build/bin
-      - CGO_ENABLED=0 go build -o {{.BIN}} ./cmd/pulsarules_cli
+      - CGO_ENABLED=0 go build -tags {{.GO_TAGS}} -o {{.BIN}} ./cmd/pulsarules_cli
 
   build:package:
     desc: zip all skills into build/
