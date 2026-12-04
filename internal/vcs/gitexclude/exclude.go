@@ -131,7 +131,7 @@ func Add(base string, plan Plan) (string, error) {
 
 func Remove(base string) (string, error) {
 	path, err := updateExclude(base, func(repo repoPaths, current string) string {
-		return rewriteBlock(current, stillInstalled(repo.top, blockEntries(current)))
+		return rewriteBlock(current, stillInstalled(repo, blockEntries(current)))
 	})
 	if err != nil || path == "" {
 		return "", err
@@ -139,10 +139,13 @@ func Remove(base string) (string, error) {
 	return "removed agent file excludes from git: " + path, nil
 }
 
-func stillInstalled(top string, entries []string) []string {
+func stillInstalled(repo repoPaths, entries []string) []string {
 	// Only a definite not-exist drops an entry; any other stat error errs toward ignoring.
 	return slices.DeleteFunc(slices.Clone(entries), func(entry string) bool {
-		_, err := os.Stat(filepath.Join(top, strings.TrimPrefix(literal(entry), "/")))
+		if !repo.ownsLine(entry) {
+			return false
+		}
+		_, err := os.Stat(filepath.Join(repo.top, strings.TrimPrefix(literal(entry), "/")))
 		return errors.Is(err, fs.ErrNotExist)
 	})
 }

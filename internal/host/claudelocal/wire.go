@@ -62,7 +62,7 @@ func (wiring Wiring) Wire(servers []mcpserver.Server) (Result, error) {
 	leaving := slices.Concat(
 		res.Wired,
 		slices.DeleteFunc(slices.Clone(ours), func(name string) bool {
-			return planned(wanted, name)
+			return planned(wanted, name) && !heldLocally(name, local, owned)
 		}),
 	)
 	moved, err := mcp.Migrate(wiring.Base, leaving)
