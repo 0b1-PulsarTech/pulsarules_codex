@@ -113,6 +113,7 @@ type Name struct {
 	Exported, Exempt bool
 	TypeDerived      bool
 	Judged, Sibling  bool
+	Interface        bool
 }
 
 type DocSite struct {

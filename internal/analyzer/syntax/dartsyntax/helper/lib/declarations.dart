@@ -17,6 +17,7 @@ List<Map<String, Object>> declarationsOf(CompilationUnit unit, Lines lines) {
           'kind': list.isConst ? 'const' : (list.isFinal ? 'final' : 'var'),
           'type': list.type?.toSource() ?? '',
           'init': _initKind(variable.initializer),
+          'ctor': _ctorOf(variable.initializer),
           'line': lines.of(variable.name),
           'private': isPrivate(name),
         },
@@ -34,6 +35,12 @@ List<Map<String, Object>> declarationsOf(CompilationUnit unit, Lines lines) {
       {...fact, if (owners.containsKey(name)) 'owners': owners[name]!},
   ];
 }
+
+String _ctorOf(Expression? init) => switch (init) {
+  MethodInvocation() => init.methodName.name,
+  InstanceCreationExpression() => init.constructorName.type.name.lexeme,
+  _ => '',
+};
 
 String _initKind(Expression? init) {
   if (init == null) return '';

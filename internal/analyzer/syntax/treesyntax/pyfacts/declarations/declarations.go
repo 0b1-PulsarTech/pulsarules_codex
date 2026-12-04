@@ -80,6 +80,9 @@ func (run *scan) add(node *ts.Node) {
 		Private: strings.HasPrefix(name, "_") || (run.public != nil && !run.public[name]),
 	}
 	fact.Kind = declKind(name, fact.Init)
+	if fact.Init == kindCall {
+		fact.Ctor = run.callee(value)
+	}
 	if fact.Private {
 		run.private[name] = len(run.facts)
 	}

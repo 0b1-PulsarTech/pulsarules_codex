@@ -49,6 +49,7 @@ type (
 
 	Declaration struct {
 		Name, Kind, Type, Init string
+		Ctor                   string
 		Line                   int
 		Private                bool
 		Owners                 []string
