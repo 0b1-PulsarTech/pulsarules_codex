@@ -38,6 +38,8 @@ type view struct {
 
 func Rows[Input trigger.Payload](spec Spec[Input]) []trigger.Row[Input] {
 	enabled := spec.Settings.Enabled() && spec.Index != nil
+	raw := spec.Prompt
+	spec.Prompt = func(in Input) string { return OwnerText(raw(in)) }
 	return []trigger.Row[Input]{{
 		ID: "skill-rank", Event: "UserPromptSubmit", Mode: "user-prompt",
 		Match:   func(in Input) bool { return enabled && spec.Prompt(in) != "" },
