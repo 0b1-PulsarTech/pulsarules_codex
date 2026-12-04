@@ -50,6 +50,9 @@ func Write(
 	if len(rendered) == 0 && !pruned {
 		return nil, clashed, nil
 	}
+	if err = recordPriorState(repoDir); err != nil {
+		return nil, nil, err
+	}
 	if err = doc.Save(); err != nil {
 		return nil, nil, fmt.Errorf("save %q: %w", path, err)
 	}
@@ -62,6 +65,30 @@ func Write(
 		}
 	}
 	return wired, clashed, nil
+}
+
+func Inventory(repoDir string) (ours, foreign []string, err error) {
+	var doc *jsondoc.Document
+	doc, err = jsondoc.Load(filepath.Join(repoDir, ".mcp.json"))
+	if err != nil {
+		return nil, nil, jsondoc.PrefixParse(err, "parse existing .mcp.json")
+	}
+	var servers map[string]json.RawMessage
+	servers, err = jsondoc.Section[map[string]json.RawMessage](doc, "mcpServers")
+	if err != nil {
+		return nil, nil, jsondoc.PrefixParse(err, "parse existing mcpServers")
+	}
+	for _, name := range mcpserver.ManagedNames() {
+		raw, present := servers[name]
+		switch {
+		case !present:
+		case isOurs(name, raw, repoDir):
+			ours = append(ours, name)
+		default:
+			foreign = append(foreign, name)
+		}
+	}
+	return ours, foreign, nil
 }
 
 func renderServers(
