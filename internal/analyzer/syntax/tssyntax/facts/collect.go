@@ -62,6 +62,7 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 		Calls:       called.Calls,
 		Refs:        called.Refs,
 		Fields:      called.Fields,
+		Escapes:     called.Escapes,
 		Blocks:      functions.blocks,
 		Names:       names.out,
 		Imports:     imports.out,

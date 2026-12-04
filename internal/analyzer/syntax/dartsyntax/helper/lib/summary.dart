@@ -7,6 +7,7 @@ import 'declarations.dart';
 import 'docs.dart';
 import 'elses.dart';
 import 'errors.dart';
+import 'escapes.dart';
 import 'fields.dart';
 import 'fingerprint.dart';
 import 'functions.dart';
@@ -53,6 +54,7 @@ Map<String, Object> summarize(String path, String content, SourceKind kind) {
         .toList(),
     'signatures': signaturesOf(unit, lines),
     'calls': callsOf(unit, lines),
+    'escapes': escapesOf(unit, lines),
     'refs': refsOf(unit, lines),
     'fields': fieldsOf(unit, lines),
     'comparisons': comparisonsOf(unit, lines),

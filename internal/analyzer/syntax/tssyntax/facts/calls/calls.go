@@ -13,9 +13,10 @@ import (
 const Caps = syntax.CapCalls | syntax.CapRefs
 
 type Facts struct {
-	Calls  []syntax.Call
-	Refs   []syntax.Ref
-	Fields []syntax.Field
+	Calls   []syntax.Call
+	Refs    []syntax.Ref
+	Fields  []syntax.Field
+	Escapes []syntax.Escape
 }
 
 type scan struct {
@@ -46,6 +47,7 @@ func (run *scan) walk(node *ast.Node) {
 		run.facts.Calls = append(run.facts.Calls, run.call(node))
 	}
 	run.producedRefs(node)
+	run.escapes(node)
 	node.ForEachChild(run.each)
 }
 
@@ -54,6 +56,7 @@ func (run *scan) call(node *ast.Node) syntax.Call {
 		Line:    run.lineAt(node.Pos()),
 		EndLine: run.lines.Of(node.End() - 1),
 		Assign:  run.assignTarget(node),
+		Targets: run.targets(node),
 	}
 	built.Package, built.Name, built.Receiver = run.callee(node.Expression())
 	for _, arg := range node.Arguments() {

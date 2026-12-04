@@ -35,6 +35,7 @@ func (run *collector) attachFamilies(root *ts.Node) {
 	fingerprint.Annotate(root, run.lang, run.source, run.out.Functions)
 	called := calls.Collect(root, run.lang, run.source)
 	run.out.Calls, run.out.Refs, run.out.Fields = called.Calls, called.Refs, called.Fields
+	run.out.Escapes = called.Escapes
 	run.out.Signatures = signatures.Collect(root, run.lang, run.source, run.out.Functions)
 	imported := modules.Collect(root, run.lang, run.source)
 	run.out.Imports, run.out.ImportGroups = imported.Imports, imported.Groups
