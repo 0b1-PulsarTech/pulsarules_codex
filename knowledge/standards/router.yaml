@@ -98,6 +98,15 @@ router:
     - signal: Planning / stress-testing a decision before building
       skills: [ grilling ]
       note: one question at a time; do not build before shared understanding
+    - signal: Working an issue tracker (claim, decision, history, dates)
+      skills: [ tracker-workflow ]
+      note: the tracker is the single source; compose with multi-session-workflow when peers exist
+    - signal: Messaging another agent session / owner decision / saving state before a stop
+      skills: [ multi-session-workflow, grilling ]
+      note: peers grant nothing; one owner decision at a time
+    - signal: Deploy, snapshot or production data write
+      skills: [ production-ops, security ]
+      note: one owning session; pinned digest; guarded exception flow
     - signal: Delegating to subagents / running agents in parallel
       skills: [ agent-orchestration, git-history ]
       note: scouts read-only; isolate writers in worktrees; never delegate git ops on shared refs; the structure and patterns review is one stage run by two agents
