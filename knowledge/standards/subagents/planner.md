@@ -31,7 +31,9 @@ final message.
 6. Never propose a Node or npx step; prefer a pinned importable library over copying remote code
    or adding a `replace` directive. When the work touches more than one language, share the
    mechanism, never the vocabulary: each language follows its own toolchain, and on a conflict the
-   Go standard wins.
+   Go standard wins. In a multi-language slice, Go rules and Go analyzers are the reference for
+   every language: plan the reuse of the Go judgement, and plan a divergence only with a named
+   language or toolchain fact.
 7. Never implement, never commit and never push; planning is read-only apart from the one plan file.
 
 ## Return contract

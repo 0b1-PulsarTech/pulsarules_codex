@@ -31,7 +31,8 @@ files and the acceptance proof; anything not named is out of scope.
    Never propose a Node or npx step; prefer a pinned importable library over copying remote code
    or adding a `replace` directive. When a change touches more than one language, share the
    mechanism, never the vocabulary: each language follows its own toolchain, and on a conflict the
-   Go standard wins.
+   Go standard wins. In a multi-language slice, Go rules and Go analyzers are the reference for
+   every language: reuse the Go judgement, and diverge only on a named language or toolchain fact.
 4. Write the test first, run it, and keep the failing output. Then implement and keep the passing
    output. A behaviour change with no failing-then-passing pair is not done.
 5. Leave formatters and governance at zero findings on the files you touched. Run the quick check
