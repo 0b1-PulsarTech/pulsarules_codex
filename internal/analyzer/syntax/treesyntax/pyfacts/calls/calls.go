@@ -21,9 +21,10 @@ const (
 )
 
 type Facts struct {
-	Calls  []syntax.Call
-	Refs   []syntax.Ref
-	Fields []syntax.Field
+	Calls   []syntax.Call
+	Refs    []syntax.Ref
+	Fields  []syntax.Field
+	Escapes []syntax.Escape
 }
 
 type scan struct {
@@ -48,6 +49,7 @@ func (run *scan) walk(node *ts.Node) {
 		run.facts.Calls = append(run.facts.Calls, run.call(node))
 	}
 	run.producedRefs(node)
+	run.escapes(node)
 	for idx := range node.NamedChildCount() {
 		run.walk(node.NamedChild(idx))
 	}
@@ -58,6 +60,7 @@ func (run *scan) call(node *ts.Node) syntax.Call {
 		Line:    run.line(node),
 		EndLine: run.endLine(node),
 		Assign:  run.assignTarget(node),
+		Targets: run.targets(node),
 	}
 	if fun := node.ChildByFieldName(fieldFunction, run.lang); fun != nil {
 		built.Package, built.Name, built.Receiver = run.callee(fun)
