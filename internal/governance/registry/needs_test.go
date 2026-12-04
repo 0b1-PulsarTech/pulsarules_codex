@@ -24,7 +24,7 @@ func TestSyntaxNeeds(t *testing.T) {
 			ID: "body-header-comment",
 			Caps: syntax.CapComments | syntax.CapFirstStatement | syntax.CapClosures |
 				syntax.CapTestFuncs,
-			Languages: []language.ID{language.Go},
+			Languages: []language.ID{language.Go, language.Dart},
 		},
 		{ID: "cli-exit-code", Caps: syntax.CapCalls, Languages: exitLangs},
 		{

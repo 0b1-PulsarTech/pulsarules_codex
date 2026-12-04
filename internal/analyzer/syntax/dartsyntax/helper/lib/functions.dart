@@ -44,17 +44,22 @@ class FunctionCollector extends ComplexityCounter {
     required FormalParameterList? params,
     Placement placement = const Placement(),
   }) {
-    final int start, end;
+    final int start, end, firstStatement;
     switch (body) {
       case BlockFunctionBody():
         start = lines.of(body.block.leftBracket);
         end = lines.of(body.block.rightBracket);
+        final statements = body.block.statements;
+        firstStatement = statements.isEmpty
+            ? 0
+            : lines.of(statements.first.beginToken);
         if (!placement.nested || placement.testContainer) {
           blocks.addAll(blockDepths(body.block, lines));
         }
       case ExpressionFunctionBody():
         start = lines.of(body.expression.beginToken);
         end = lines.endOf(body.expression);
+        firstStatement = start;
       default:
         return null;
     }
@@ -66,6 +71,7 @@ class FunctionCollector extends ComplexityCounter {
       line: lines.of(first),
       start: start,
       end: end,
+      firstStatement: firstStatement,
       params: all.length - named,
       flags: boolParams(all, lines),
       nested: placement.nested,

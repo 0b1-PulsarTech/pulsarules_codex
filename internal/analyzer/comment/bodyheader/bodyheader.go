@@ -110,6 +110,6 @@ func Describe() pass.Descriptor {
 		Rule:      "effective-go",
 		Params:    []string{paramMinLines},
 		Needs:     needs,
-		Languages: []language.ID{language.Go},
+		Languages: []language.ID{language.Go, language.Dart},
 	}
 }

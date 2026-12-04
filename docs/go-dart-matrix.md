@@ -53,7 +53,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `error-flow`, `missing-test-mirror`, `cross-package-src`, `directory-name`, `dart-syntax`, `dart-analyze` | DART |
 | `top-level-dirs` | NEUTRAL (path based) |
 | `commit-lint`, `commit-move-purity`, `commit-size`, `commit-order`, `branch-name`, `commit-author`, `root-commit`, `history-leak`, `generated-in-git`, `agent-tooling-files`, `foreign-source`, `tool-reference` | NEUTRAL (not per language; move purity has a Dart directive path) |
-| `body-header-comment` | GAP |
+| `body-header-comment` | NEUTRAL (RUN, a Dart fixture with a two-line header in a function and a closure) |
 | `naming` | GAP |
 | `named-returns` | GAP |
 | `shadowing`, `single-use-declaration` | GAP |
@@ -75,8 +75,6 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 Each needs a Dart fact in the helper (`internal/analyzer/syntax/dartsyntax`) and a neutral analyzer
 change, never a Dart twin.
 
-- `body-header-comment`: add `CapFirstStatement` and `CapClosures` to the Dart helper, drop
-  `Languages: Go`.
 - `naming`: run the numbered-name, Hungarian and noise-word checks over Dart `CapNames`.
 - `named-returns`: flag a Dart record type with two or more positional fields of one type.
 - `shadowing`, `single-use-declaration`: Dart scope facts for a local that hides an outer name, and
