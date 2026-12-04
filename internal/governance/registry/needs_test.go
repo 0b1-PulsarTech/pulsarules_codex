@@ -24,7 +24,6 @@ func wantNeeds() []syntaxreport.Need {
 }
 
 func wantNeedsToForbidden() []syntaxreport.Need {
-	dart := []language.ID{language.Dart}
 	exitLangs := []language.ID{
 		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
 		language.Dart,
@@ -63,7 +62,7 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 				language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
 			},
 		},
-		{ID: "field-chain-compare", Caps: syntax.CapComparisons, Languages: dart},
+		{ID: "field-chain-compare", Caps: syntax.CapComparisons, Languages: declLangs()},
 		{
 			ID: "file-role", Caps: syntax.CapNames,
 			Languages: []language.ID{language.Dart, language.TypeScript, language.Python},
