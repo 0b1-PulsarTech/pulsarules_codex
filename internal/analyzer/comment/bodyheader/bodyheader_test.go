@@ -44,7 +44,7 @@ type headerCase struct {
 func TestCheckFile(t *testing.T) {
 	t.Parallel()
 
-	testCases := append(baseCases(), shapeCases()...)
+	testCases := append(append(baseCases(), shapeCases()...), sameLineCases()...)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
@@ -271,6 +271,35 @@ func shapeCases() []headerCase {
 			"const explanation at the body top stays flagged",
 			"package p\n\nfunc f() int {\n\t// maxN bounds the scan; larger inputs\n" +
 				"\t// are truncated by the caller.\n\tconst maxN = 7\n\treturn maxN\n}\n",
+			2,
+			1,
+		},
+	}
+}
+
+func sameLineCases() []headerCase {
+	return []headerCase{
+		{
+			"block comment opened after the brace is flagged",
+			"package p\n\nfunc f() { /* a\n\tb */\n\t_ = 1\n}\n",
+			2,
+			1,
+		},
+		{
+			"multi-line block comment in the signature is not flagged",
+			"package p\n\nfunc f(x int, /* a\n\tb */ y int) {\n\t_ = 1\n}\n",
+			2,
+			0,
+		},
+		{
+			"signature block joins a trailing comment on the brace line",
+			"package p\n\nfunc f(x int /* a */) { // b\n\t_ = 1\n}\n",
+			2,
+			1,
+		},
+		{
+			"signature block is counted into the header group",
+			"package p\n\nfunc f(x int /* a */) { // b\n\t// c\n\t_ = 1\n}\n",
 			2,
 			1,
 		},
