@@ -17,6 +17,8 @@ const (
 	HostCodex    Host = "codex"
 	HostOpencode Host = "opencode"
 	HostCursor   Host = "cursor"
+
+	HostAntigravity Host = "antigravity"
 )
 
 type File struct {
@@ -32,6 +34,8 @@ func renderers() map[Host]renderFunc {
 		HostCodex:    renderCodex,
 		HostOpencode: renderOpencode,
 		HostCursor:   renderCursor,
+
+		HostAntigravity: renderAntigravity,
 	}
 }
 
@@ -68,8 +72,8 @@ func checkText(agent knowledge.Subagent, body string) error {
 
 func loadLine(host Host, agent knowledge.Subagent) string {
 	ids := agent.Skills()
-	if host == HostClaude {
-		// Claude injects preloads itself; listing them again would load them twice.
+	if host == HostClaude || host == HostAntigravity {
+		// These hosts inject preloads themselves; listing them again would load them twice.
 		ids = slices.DeleteFunc(ids, func(id string) bool {
 			return slices.Contains(agent.PreloadSkills, id)
 		})
