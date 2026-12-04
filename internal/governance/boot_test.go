@@ -161,6 +161,7 @@ func styleIDs() []string {
 		"package-file-count",
 		"time-discipline",
 		"context-discipline",
+		"observer-subscription",
 		"pprof-labels",
 		"secret-log",
 		"git-init-without-branch",

@@ -66,6 +66,7 @@ tables list it.
 | `top-level-dirs` | commit | `code-placement-go` | warning |
 | `time-discipline` | commit | `concurrency` | warning |
 | `context-discipline` | commit | `concurrency` | warning |
+| `observer-subscription` | commit | `eventing` | warning |
 | `pprof-labels` | commit | `security` | error |
 | `secret-log` | commit | `security` | warning |
 | `git-init-without-branch` | commit | `build` | warning |
@@ -311,6 +312,12 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 - `context-discipline`: a ticker-paced loop with no `<-ctx.Done()` arm and no
   `//pulsarules:process-lifetime <reason>` marker, and a goroutine that only waits on
   `<-ctx.Done()` (use `context.AfterFunc`).
+- `observer-subscription`: Go only. A `Subscribe`, `Subscriber`, `NewSubscriber`, `AddObserver` or
+  `AddListener` call whose result is bound to a name that the same function never releases. A
+  release is a `Close`, `Unsubscribe`, `Unregister`, `Cancel`, `Stop`, `Drain` or `Dispose` on the
+  handle (or the handle called as a cancel func), the handle passed to any call or as a method
+  value, or handed out (returned, stored, sent, aliased). An unbound result is not judged. The
+  last non-`err` name of a multi-value call is the handle.
 - `pprof-labels`: a `pprof.Labels` key that names personal data or a secret (`user`, `email`,
   `token`, `password`, ...), since label values reach panic tracebacks.
 - `git-init-without-branch`: Go only, `_test.go` files only. A call that names `git` (a helper such
