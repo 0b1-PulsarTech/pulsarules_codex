@@ -1,6 +1,7 @@
 package steer
 
 import (
+	"os"
 	"path"
 	"path/filepath"
 
@@ -10,11 +11,15 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectroot"
 )
 
+type SourceFile struct{ Rel, Text string }
+
 type Env interface {
 	HasLanguage(id language.ID) bool
 	PreSearch() hookcfg.PreSearch
+	Steering() hookcfg.Steering
 	ServerFor(host projectfacts.Host, command string) (string, bool)
 	Resolve(cwd, target string) (string, bool)
+	Source(cwd, target string) (SourceFile, bool)
 	NearestLanguage(rel string, ids []string) (string, bool)
 }
 
@@ -26,6 +31,8 @@ type Facts struct {
 func (set Facts) HasLanguage(id language.ID) bool { return set.Resolver().HasLanguage(id) }
 
 func (set Facts) PreSearch() hookcfg.PreSearch { return set.Resolver().Hooks().Search() }
+
+func (set Facts) Steering() hookcfg.Steering { return set.Resolver().Hooks().Steering }
 
 func (set Facts) ServerFor(host projectfacts.Host, command string) (string, bool) {
 	return set.Resolver().MCP().For(host).ForCommand(command)
@@ -80,4 +87,20 @@ func (set Facts) relative(inside string) (string, bool) {
 	}
 	rel, err := filepath.Rel(root, inside)
 	return filepath.ToSlash(rel), err == nil
+}
+
+func (set Facts) Source(cwd, target string) (SourceFile, bool) {
+	rel, found := set.Resolve(cwd, target)
+	if !found {
+		return SourceFile{}, false
+	}
+	full := filepath.Join(set.Root, rel)
+	if projectroot.StatGate(full) != "" {
+		return SourceFile{}, false
+	}
+	raw, err := os.ReadFile(full) //nolint:gosec // Resolve kept the path inside the project.
+	if err != nil {
+		return SourceFile{}, false
+	}
+	return SourceFile{Rel: rel, Text: string(raw)}, true
 }

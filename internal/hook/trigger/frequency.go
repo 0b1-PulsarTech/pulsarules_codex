@@ -16,7 +16,7 @@ func (cl claimer[Input]) claim(row Row[Input], in Input, content string) bool {
 	case OncePerSession:
 		return cl.markers.OncePerSession(key)
 	case OncePerAgent:
-		return cl.markers.OncePerSession(key + "-agent-" + agentKey(in.Agent()))
+		return cl.markers.OncePerSession(key + "-agent-" + AgentKey(in.Agent()))
 	case OncePerTurn:
 		return cl.markers.OncePerTurn(key)
 	case OncePerWindow:
@@ -41,7 +41,7 @@ func (cl claimer[Input]) taken(row Row[Input], in Input) bool {
 	case OncePerSession:
 		return cl.markers.SessionClaimed(key)
 	case OncePerAgent:
-		return cl.markers.SessionClaimed(key + "-agent-" + agentKey(in.Agent()))
+		return cl.markers.SessionClaimed(key + "-agent-" + AgentKey(in.Agent()))
 	case OncePerTurn:
 		return cl.markers.TurnClaimed(key)
 	case OncePerWindow:
@@ -54,7 +54,7 @@ func (cl claimer[Input]) taken(row Row[Input], in Input) bool {
 	}
 }
 
-func agentKey(agentID string) string {
+func AgentKey(agentID string) string {
 	const mainAgent, agentChars = "main", 16
 	if agentID == "" {
 		return mainAgent

@@ -80,3 +80,31 @@ func TestTable_CoversTheSteeredLanguages(t *testing.T) {
 		t.Errorf("table languages %v, config steers %v", ids, want)
 	}
 }
+
+func TestTable_AgentLSPLanguagesComeFromTheServerTable(t *testing.T) {
+	t.Parallel()
+
+	byID := map[string]Row{}
+	for _, row := range Table() {
+		byID[row.Lang.ID] = row
+	}
+	for _, id := range []string{"python", "typescript", "javascript", "rust"} {
+		row, ok := byID[id]
+		if !ok || row.Command != "agent-lsp" {
+			t.Errorf("row %s = %+v (found %v), want an agent-lsp row", id, row, ok)
+			continue
+		}
+		if row.Tools[0].Name != "find_symbol" || row.Rename != "rename_symbol" {
+			t.Errorf("row %s tools %v rename %q", id, row.Tools, row.Rename)
+		}
+	}
+	if byID["go"].Rename != "go_rename_symbol" {
+		t.Errorf("go rename = %q, want go_rename_symbol", byID["go"].Rename)
+	}
+	if _, found := byID["svelte"]; found {
+		t.Error("svelte has no MCP server and must have no row")
+	}
+	if !slices.Contains(byID["python"].Lang.Types, "py") {
+		t.Errorf("python types = %v, want py among them", byID["python"].Lang.Types)
+	}
+}

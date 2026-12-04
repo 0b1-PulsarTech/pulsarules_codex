@@ -8,6 +8,27 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
+func countRow() Row[fakePayload] {
+	return Row[fakePayload]{ID: "count", Event: "Pre", Mode: "m", Action: Count}
+}
+
+func TestEngineCountBumpsEveryCall(t *testing.T) {
+	t.Parallel()
+
+	marks := newFakeMarkers()
+	engine := Engine[fakePayload]{
+		Rows: []Row[fakePayload]{countRow()}, Markers: marks, Sink: &fakeSink{},
+		Facts: countingFacts{calls: new(int)},
+	}
+	payloads := []fakePayload{{tool: "Read"}, {tool: "Edit"}, {tool: "Read", agent: "sub"}}
+	if err := engine.Run("m", payloads); err != nil {
+		t.Fatal(err)
+	}
+	if marks.calls["main"] != 2 || len(marks.calls) != 2 {
+		t.Fatalf("calls = %v, want main 2 and one subagent", marks.calls)
+	}
+}
+
 func remindRow() Row[fakePayload] {
 	return Row[fakePayload]{
 		ID: "r", Event: "Pre", Mode: "m", Frequency: BlockThenRemind,
@@ -88,7 +109,8 @@ func TestEngineBlockThenRemind(t *testing.T) {
 			t.Parallel()
 			sink := &fakeSink{}
 			engine := Engine[fakePayload]{
-				Rows: []Row[fakePayload]{remindRow()}, Markers: newFakeMarkers(), Sink: sink,
+				Rows:    []Row[fakePayload]{countRow(), remindRow()},
+				Markers: newFakeMarkers(), Sink: sink,
 				Facts: countingFacts{calls: new(int)},
 				Modes: map[string]hookcfg.Mode{"r": testCase.setting},
 			}
@@ -99,4 +121,25 @@ func TestEngineBlockThenRemind(t *testing.T) {
 			assertStrings(t, "adds", sink.adds, testCase.wantAdds)
 		})
 	}
+}
+
+func TestEngineRemindGroupSiblingFollowsTheClaim(t *testing.T) {
+	t.Parallel()
+
+	blocker := remindRow()
+	blocker.Group = "g"
+	sibling := Row[fakePayload]{
+		ID: "s", Event: "Pre", Mode: "m", Group: "g", Produce: text("sibling"),
+	}
+	sink := &fakeSink{}
+	engine := Engine[fakePayload]{
+		Rows: []Row[fakePayload]{blocker, sibling}, Markers: newFakeMarkers(), Sink: sink,
+		Facts: countingFacts{calls: new(int)},
+		Modes: map[string]hookcfg.Mode{"r": "", "s": ""},
+	}
+	if err := engine.Run("m", []fakePayload{{text: "x"}, {text: "x"}}); err != nil {
+		t.Fatal(err)
+	}
+	assertStrings(t, "deny", sink.deny, []string{"blocked"})
+	assertStrings(t, "adds", sink.adds, []string{"sibling"})
 }

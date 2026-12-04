@@ -72,7 +72,8 @@ func assertRowOutput(t *testing.T, event Event, session *sessionTracker, output 
 
 	silentModes := map[string]bool{
 		"user-prompt": true, "post-skill": true, "post-tracker": true, "pre-ask": true,
-		"subagent-stop": true, "subagent-handback": true,
+		"subagent-stop": true, "subagent-handback": true, "tool-calls": true,
+		"capability": true, "refs-mark": true,
 	}
 	switch {
 	case event.Mode == "session-end":
@@ -380,6 +381,13 @@ func TestEvents_WiringComesFromTheRows(t *testing.T) {
 		{Host: "SessionEnd", Mode: "session-end"},
 		{Host: "PreToolUse", Mode: "pre-edit", Matcher: edit, CodexMatcher: codexEdit},
 		{Host: "PreToolUse", Mode: "pre-search", Matcher: "Grep|Glob|Bash", CodexMatcher: "Bash"},
+		{Host: "PreToolUse", Mode: "tool-calls", Matcher: ".*", CodexMatcher: ".*"},
+		{
+			Host: "PostToolUse", Mode: "refs-mark", ClaudeOnly: true,
+			Matcher: "mcp__.*__(go_symbol_references|find_references|find_callers|callers|" +
+				"blast_radius|explore_symbol)",
+		},
+		{Host: "PreToolUse", Mode: "capability", Matcher: "mcp__agent-lsp__.*", ClaudeOnly: true},
 		{Host: "PostToolUse", Mode: "post-edit", Matcher: edit, CodexMatcher: codexEdit},
 		{Host: "PostToolUse", Mode: "post-skill", Matcher: "Skill", ClaudeOnly: true},
 		{

@@ -6,6 +6,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steerrows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trackerrows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
@@ -56,6 +57,19 @@ func (disp *Dispatcher) trackerSync() hookcfg.TrackerSync {
 	return disp.facts.Hooks().TrackerSync
 }
 
+func (disp *Dispatcher) searchRows() []hookRow {
+	steering := disp.steering()
+	return steerrows.Rows(steerrows.Spec[hookPayload]{
+		Steer: disp.steer, Window: steering.Span(), Calls: steering.Calls(),
+		Server: disp.lspServer(),
+		Tools:  trigger.Tools{Claude: "Write|Edit|MultiEdit", Codex: codexEditTools},
+		Search: hookPayload.searchRequest, Edit: hookPayload.editRequest,
+		Tool: func(in hookPayload) string { return in.ToolName },
+		File: hookPayload.filePath, Edited: hookPayload.editedPath,
+		IsCommit: func(in hookPayload) bool { return tracker.IsCommit(in.ToolInput.Command) },
+	})
+}
+
 func (disp *Dispatcher) trackerRows() []hookRow {
 	return trackerrows.Rows(trackerrows.Spec[hookPayload]{
 		Server: trackerServer(disp.trackerServer), Sync: disp.trackerSync(), Dir: disp.projectDir,
@@ -91,6 +105,11 @@ func (disp *Dispatcher) sessionRows() []hookRow {
 			ID: "tracker-start", Event: start, Mode: group, Group: group,
 			Requires:  trigger.Requires{MCPName: disp.trackerServer},
 			Frequency: trigger.OncePerSession, Produce: disp.asset("hooks/tracker-start.txt"),
+		},
+		{
+			ID: "session-steer", Event: start, Mode: group, Group: group,
+			Requires:  trigger.Requires{ProjectDir: true},
+			Frequency: trigger.OncePerSession, Produce: disp.sessionSteer,
 		},
 		{
 			ID: "subagent-start", Event: "SubagentStart", Mode: "subagent-start",
@@ -150,31 +169,5 @@ func newSteerer(deps Deps, facts factSet) *steer.Steerer {
 		Env:       steer.Facts{Root: deps.ProjectDir, Resolver: facts.resolver},
 		Codex:     deps.Dialect == dialect.Codex,
 		Templates: deps.Templates,
-	})
-}
-
-func (disp *Dispatcher) searchRows() []hookRow {
-	const event = "PreToolUse"
-	tools := trigger.Tools{Claude: "Grep|Glob|Bash", Codex: "Bash"}
-	rows := []hookRow{{
-		ID: "pre-search-deny", Event: event, Mode: "pre-search", Tools: tools,
-		Requires:  trigger.Requires{ProjectDir: true},
-		Frequency: trigger.OncePerContent, Action: trigger.Deny,
-		Match: disp.steersDeny, Key: disp.steerKey, Produce: disp.denyText,
-	}}
-	// One nudge row per language gives each its own once-only marker.
-	for _, steered := range steer.Table() {
-		rows = append(rows, hookRow{
-			ID: "pre-search-nudge-" + steered.Lang.ID, Event: event, Mode: "pre-search",
-			Tools: tools, Requires: trigger.Requires{ProjectDir: true},
-			Frequency: trigger.FromConfig(disp.steer.Frequency()),
-			Match:     disp.steersNudge(steered.Lang.ID), Produce: disp.nudgeText,
-		})
-	}
-	return append(rows, hookRow{
-		ID: "commit-seen", Event: event, Mode: "pre-search",
-		Tools:  trigger.Tools{Claude: "Bash", Codex: "Bash"},
-		Action: trigger.Mark, Mark: trigger.Marker{Name: "edited"},
-		Match: func(in hookPayload) bool { return tracker.IsCommit(in.ToolInput.Command) },
 	})
 }

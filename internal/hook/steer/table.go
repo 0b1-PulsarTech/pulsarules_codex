@@ -1,6 +1,8 @@
 package steer
 
 import (
+	"cmp"
+
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/searchintent"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
@@ -14,6 +16,8 @@ type Row struct {
 	Label   string
 	Command string
 	Tools   []Tool
+	Call    string
+	Rename  string
 	Note    string
 }
 
@@ -41,14 +45,18 @@ func Table() []Row {
 	return rows
 }
 
-func searchLanguage(id language.ID) searchintent.Language {
+func searchLanguage(id language.ID, aliases ...string) searchintent.Language {
 	return searchintent.Language{
-		ID: string(id), Exts: language.Extensions(id), Types: []string{string(id)},
+		ID: string(
+			id,
+		),
+		Exts:  language.Extensions(id),
+		Types: append([]string{string(id)}, aliases...),
 	}
 }
 
 func rowData() map[language.ID]Row {
-	return map[language.ID]Row{
+	rows := map[language.ID]Row{
 		language.Go: {
 			Lang:  searchLanguage(language.Go),
 			Label: "Go",
@@ -56,6 +64,8 @@ func rowData() map[language.ID]Row {
 				{"go_search", "to find a symbol"},
 				{"go_symbol_references", "before changing one"},
 			},
+			Call:   `{"query":%q}`,
+			Rename: "go_rename_symbol",
 			Note: "Inside a git worktree gopls answers for the main checkout: pass the main " +
 				"checkout's file paths, or fall back to go vet.",
 		},
@@ -66,6 +76,33 @@ func rowData() map[language.ID]Row {
 				{"lsp", "with command resolveWorkspaceSymbol and a query to find a symbol"},
 				{"analyze_files", "to check what a change broke"},
 			},
+			Call: `{"command":"resolveWorkspaceSymbol","query":%q}`,
 		},
+	}
+	for _, id := range mcpserver.Languages() {
+		if server, ok := mcpserver.ServerFor(id); ok && server.Name == "agent-lsp" {
+			rows[id] = agentLSPRow(id)
+		}
+	}
+	return rows
+}
+
+func agentLSPRow(id language.ID) Row {
+	labels := map[language.ID]string{
+		language.Python: "Python", language.TypeScript: "TypeScript",
+		language.JavaScript: "JavaScript", language.Rust: "Rust",
+	}
+	aliases := map[language.ID][]string{
+		language.Python: {"py"}, language.TypeScript: {"ts"}, language.JavaScript: {"js"},
+	}
+	return Row{
+		Lang:  searchLanguage(id, aliases[id]...),
+		Label: cmp.Or(labels[id], string(id)),
+		Tools: []Tool{
+			{"find_symbol", "to find a symbol"},
+			{"find_references", "before changing one"},
+		},
+		Call:   `{"query":%q}`,
+		Rename: "rename_symbol",
 	}
 }

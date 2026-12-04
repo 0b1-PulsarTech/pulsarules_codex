@@ -30,6 +30,7 @@ const (
 	Cleanup
 	ResetTurn
 	Warn
+	Count
 )
 
 type Marker struct {

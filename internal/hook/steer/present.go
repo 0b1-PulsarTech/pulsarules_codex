@@ -1,19 +1,45 @@
 package steer
 
 import (
+	"strings"
+
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-func (st *Steerer) Present() []string {
+type guideTool struct{ Name, Use string }
+
+type guideRow struct {
+	Label  string
+	Tools  []guideTool
+	Rename string
+	Check  string
+}
+
+type guideView struct {
+	Rows   []guideRow
+	Select string
+}
+
+func (st *Steerer) SessionGuide() (string, error) {
 	if st == nil || st.deps.Env == nil {
-		return nil
+		return "", nil
 	}
+	return st.guide()
+}
+
+func (st *Steerer) SubagentGuide() (string, error) {
+	if st == nil || st.deps.Env == nil || !st.deps.Env.PreSearch().SteersSubagents() {
+		return "", nil
+	}
+	return st.guide()
+}
+
+func (st *Steerer) guide() (string, error) {
+	var listing guideView
+	var deferred []string
 	cfg := st.deps.Env.PreSearch()
-	if !cfg.SteersSubagents() {
-		return nil
-	}
-	var names []string
 	for _, row := range Table() {
 		id := language.ID(row.Lang.ID)
 		if cfg.ModeFor(id) == hookcfg.ModeOff || !st.deps.Env.HasLanguage(id) {
@@ -23,7 +49,44 @@ func (st *Steerer) Present() []string {
 		if !ok {
 			continue
 		}
-		names = append(names, row.QualifiedTools(server)...)
+		listing.Rows = append(listing.Rows, guideRowFor(row, id, server))
+		if managed, found := mcpserver.ServerFor(id); found && !managed.AlwaysLoad {
+			deferred = append(deferred, row.QualifiedTools(server)...)
+		}
 	}
-	return names
+	if len(listing.Rows) == 0 {
+		return "", nil
+	}
+	// Codex has no deferred tool loader, so only Claude is told to load the tools first.
+	if !st.deps.Codex {
+		listing.Select = strings.Join(deferred, ",")
+	}
+	return st.deps.Templates.Render("hooks/steer-guide.txt.tmpl", listing)
+}
+
+func guideRowFor(row Row, id language.ID, server string) guideRow {
+	out := guideRow{Label: row.Label, Check: Check(id, server)}
+	for idx, name := range row.QualifiedTools(server) {
+		out.Tools = append(out.Tools, guideTool{Name: name, Use: row.Tools[idx].Use})
+		if name == out.Check {
+			out.Check = ""
+		}
+	}
+	if row.Rename != "" {
+		out.Rename = "mcp__" + server + "__" + row.Rename
+	}
+	return out
+}
+
+func Check(id language.ID, server string) string {
+	diagnostics := mcpserver.DiagnosticsFor(id)
+	managed, found := mcpserver.ServerFor(id)
+	if !found {
+		return diagnostics
+	}
+	rest, isTool := strings.CutPrefix(diagnostics, "mcp__"+managed.Name+"__")
+	if !isTool {
+		return diagnostics
+	}
+	return "mcp__" + server + "__" + rest
 }

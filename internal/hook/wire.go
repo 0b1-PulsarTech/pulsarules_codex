@@ -1,14 +1,15 @@
 package hook
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/applypatch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/searchintent"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 )
 
 type hookPayload struct {
@@ -21,16 +22,27 @@ type hookPayload struct {
 	Source         string `json:"source"`
 	Prompt         string `json:"prompt"`
 	ToolInput      struct {
-		FilePath string `json:"file_path"`
-		Pattern  string `json:"pattern"`
-		Glob     string `json:"glob"`
-		Path     string `json:"path"`
-		Type     string `json:"type"`
-		Command  string `json:"command"`
-		Skill    string `json:"skill"`
+		FilePath   string `json:"file_path"`
+		File       string `json:"file"`
+		Pattern    string `json:"pattern"`
+		Glob       string `json:"glob"`
+		Path       string `json:"path"`
+		Type       string `json:"type"`
+		Command    string `json:"command"`
+		Skill      string `json:"skill"`
+		OldString  string `json:"old_string"`
+		NewString  string `json:"new_string"`
+		ReplaceAll bool   `json:"replace_all"`
+		Content    string `json:"content"`
+		Edits      []struct {
+			OldString  string `json:"old_string"`
+			NewString  string `json:"new_string"`
+			ReplaceAll bool   `json:"replace_all"`
+		} `json:"edits"`
 	} `json:"tool_input"`
 	// patchOp is how a Codex patch touches ToolInput.FilePath; the zero value means "not a patch".
-	patchOp applypatch.Op
+	patchOp    applypatch.Op
+	patchHunks []applypatch.Hunk
 }
 
 // simplification: a malformed payload degrades to the zero value (handlers
@@ -54,11 +66,13 @@ func decodeHookPayloads(payload []byte, dialectName string) []hookPayload {
 	if len(edits) == 0 {
 		return []hookPayload{in}
 	}
+	hunks := applypatch.Hunks(in.ToolInput.Command, in.CWD)
 	payloads := make([]hookPayload, 0, len(edits))
 	for _, patched := range edits {
 		edit := in
 		edit.ToolInput.FilePath = patched.Path
 		edit.patchOp = patched.Op
+		edit.patchHunks = hunks[patched.Path]
 		payloads = append(payloads, edit)
 	}
 	return payloads
@@ -108,38 +122,49 @@ func (in hookPayload) searchRequest() searchintent.Request {
 	}
 }
 
-func (disp *Dispatcher) steersDeny(in hookPayload) bool {
-	dec, ok := disp.steer.Decide(in.searchRequest(), in.AgentID)
-	return ok && dec.Deny
-}
-
-func (disp *Dispatcher) steersNudge(lang string) func(hookPayload) bool {
-	return func(in hookPayload) bool {
-		dec, ok := disp.steer.Decide(in.searchRequest(), in.AgentID)
-		return ok && !dec.Deny && dec.Row.Lang.ID == lang
+func (in hookPayload) editRequest() steer.EditRequest {
+	req := steer.EditRequest{
+		CWD: in.CWD, Path: in.ToolInput.FilePath,
+		Content: in.ToolInput.Content, IsWrite: in.ToolName == "Write",
 	}
-}
-
-func (disp *Dispatcher) steerKey(in hookPayload) string {
-	dec, _ := disp.steer.Decide(in.searchRequest(), in.AgentID)
-	return in.AgentID + "\n" + dec.Fingerprint
-}
-
-func (disp *Dispatcher) denyText(in hookPayload) (trigger.Emission, error) {
-	return disp.steerText(in, (*steer.Steerer).Deny)
-}
-
-func (disp *Dispatcher) nudgeText(in hookPayload) (trigger.Emission, error) {
-	return disp.steerText(in, (*steer.Steerer).Nudge)
-}
-
-func (disp *Dispatcher) steerText(
-	in hookPayload, render func(*steer.Steerer, steer.Decision) (string, error),
-) (trigger.Emission, error) {
-	dec, ok := disp.steer.Decide(in.searchRequest(), in.AgentID)
-	if !ok {
-		return trigger.Emission{}, nil
+	if in.ToolInput.OldString != "" {
+		req.Replacements = []steer.Replacement{{
+			Old: in.ToolInput.OldString, New: in.ToolInput.NewString, All: in.ToolInput.ReplaceAll,
+		}}
 	}
-	text, err := render(disp.steer, dec)
-	return trigger.Emission{Text: text}, err
+	for _, edit := range in.ToolInput.Edits {
+		req.Replacements = append(req.Replacements, steer.Replacement{
+			Old: edit.OldString, New: edit.NewString, All: edit.ReplaceAll,
+		})
+	}
+	for _, hunk := range in.patchHunks {
+		req.Replacements = append(req.Replacements, steer.Replacement{Old: hunk.Old, New: hunk.New})
+	}
+	return req
+}
+
+func (in hookPayload) filePath() string { return cmp.Or(in.ToolInput.FilePath, in.ToolInput.File) }
+
+func (in hookPayload) editedPath() string {
+	if !in.patchOp.PostEdit() {
+		return ""
+	}
+	return in.ToolInput.FilePath
+}
+
+func (disp *Dispatcher) steering() hookcfg.Steering {
+	// Events() builds rows on a zero Dispatcher, which has no facts to read.
+	if disp.facts == nil {
+		return hookcfg.Steering{}
+	}
+	return disp.facts.Hooks().Steering
+}
+
+func (disp *Dispatcher) lspServer() string {
+	const standard = "agent-lsp"
+	if disp.facts == nil {
+		return standard
+	}
+	name, _ := disp.facts.MCPName(standard)
+	return cmp.Or(name, standard)
 }

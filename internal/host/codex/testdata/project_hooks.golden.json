@@ -32,6 +32,16 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" tool-calls",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "SessionEnd": [

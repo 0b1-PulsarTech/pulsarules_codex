@@ -263,13 +263,15 @@ hooks:
     frequency: once-per-agent   # nudge only (deny ignores it): every-call | once-per-session |
                             # once-per-agent | once-per-turn
     subagents: true         # false lets subagents search freely
-    languages:              # go and dart only; beats the shared mode
+    languages:              # the steered languages; beats the shared mode
       dart: {mode: nudge}
   steering:                 # how hard the hooks push the language-server tools
     level: aggressive       # aggressive | misuse | off; unset keeps the per-language defaults
-                            # aggressive: block once for every steered language
-                            # misuse: deny only on clear misuse (details coming; keeps the
-                            # defaults, go deny and dart nudge, until then)
+                            # aggressive: a symbol search is blocked once, then a reminder
+                            #   follows; edit checks and capability denies block too
+                            # misuse: a search only nudges, never blocks; edit checks and
+                            #   capability denies still block once
+                            # off: every steering row is silent
     remind_after_calls: 3   # 1..50, repeat a blocked intent's reminder after this many calls
     remind_after_minutes: 5 # 1..120, or after this long, whichever comes first
 ```

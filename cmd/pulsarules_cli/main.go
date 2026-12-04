@@ -36,6 +36,10 @@ func main() {
 		return
 	}
 
+	if call.RunFast(os.Stdin) {
+		return
+	}
+
 	svc, bootErr := bootstrap.New(call.BootstrapOptions())
 	if bootErr != nil {
 		os.Exit(call.HandleBootstrapErr(bootErr))

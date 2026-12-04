@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/bootstrap"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 )
 
@@ -38,4 +39,13 @@ func (call Invocation) BootstrapOptions() bootstrap.Options {
 		LogPath:       call.env.LogPath,
 		UserConfigDir: call.env.UserConfigDir,
 	}
+}
+
+func (call Invocation) RunFast(stdin io.Reader) bool {
+	if call.Name != "hook" || len(call.args) == 0 || call.args[0] != "tool-calls" {
+		return false
+	}
+	payload, _ := io.ReadAll(stdin)
+	hook.BumpToolCalls(payload)
+	return true
 }

@@ -23,8 +23,12 @@ func TestSteeringModeFor(t *testing.T) {
 		{name: "no level keeps the dart default", lang: "dart", want: ModeNudge},
 		{name: "aggressive denies dart", level: LevelAggressive, lang: "dart", want: ModeDeny},
 		{name: "aggressive denies go", level: LevelAggressive, lang: "go", want: ModeDeny},
-		{name: "misuse keeps the dart default", level: LevelMisuse, lang: "dart", want: ModeNudge},
-		{name: "misuse keeps the go default", level: LevelMisuse, lang: "go", want: ModeDeny},
+		{name: "aggressive denies python", level: LevelAggressive, lang: "python", want: ModeDeny},
+		{name: "no level denies python", lang: "python", want: ModeDeny},
+		{name: "no level denies rust", lang: "rust", want: ModeDeny},
+		{name: "misuse nudges dart", level: LevelMisuse, lang: "dart", want: ModeNudge},
+		{name: "misuse nudges go", level: LevelMisuse, lang: "go", want: ModeNudge},
+		{name: "misuse nudges python", level: LevelMisuse, lang: "python", want: ModeNudge},
 		{name: "off silences go", level: LevelOff, lang: "go", want: ModeOff},
 		{name: "off silences dart", level: LevelOff, lang: "dart", want: ModeOff},
 		{
@@ -38,7 +42,12 @@ func TestSteeringModeFor(t *testing.T) {
 			},
 			level: LevelOff, lang: "go", want: ModeDeny,
 		},
-		{name: "unsteered language stays off", level: LevelAggressive, lang: "rust", want: ModeOff},
+		{
+			name:  "unsteered language stays off",
+			level: LevelAggressive,
+			lang:  "svelte",
+			want:  ModeOff,
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
