@@ -92,18 +92,24 @@ func decodeRuffJSON(output []byte) ([]diagnostic, error) {
 			line:     item.Location.Row,
 			message:  item.Message,
 		}
-		if item.Code == nil {
-			// Ruff gives a syntax error no rule code.
-			hit.severity = finding.SeverityError
-		} else {
-			hit.code = strings.ToLower(*item.Code)
-		}
+		hit.code, hit.severity = ruffCode(item.Code, hit.severity)
 		if item.Fix != nil {
 			hit.suggestion = item.Fix.Message
 		}
 		found = append(found, hit)
 	}
 	return found, nil
+}
+
+func ruffCode(code *string, fallback finding.Severity) (string, finding.Severity) {
+	// Ruff 0.17 names a syntax error "invalid-syntax"; older releases gave it no code.
+	if code == nil {
+		return "", finding.SeverityError
+	}
+	if *code == "invalid-syntax" {
+		return *code, finding.SeverityError
+	}
+	return strings.ToLower(*code), fallback
 }
 
 func decodeTSCText(output []byte) ([]diagnostic, error) {
