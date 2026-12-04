@@ -3,6 +3,7 @@ package governance
 import (
 	"log/slog"
 	"slices"
+	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -21,22 +22,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
-type FileSet int
-
-const (
-	FileSetChanged FileSet = iota
-	FileSetAll
-)
-
-type Request struct {
-	Scope     Scope
-	Status    *vcs.Status
-	Files     FileSet
-	CommitMsg string
-	Range     string
-	Lines     *vcs.ChangedLines
-}
-
 type Session struct {
 	repo        Repository
 	index       *knowledge.Index
@@ -48,6 +33,7 @@ type Session struct {
 	providers   providerFactory
 	classifier  testfile.Classifier
 	seed        []finding.Finding
+	repoBudget  time.Duration
 }
 
 func NewSession(
@@ -105,6 +91,7 @@ func (sess *Session) Analyze(req Request) findings.Report {
 func (sess *Session) load(req Request) *pass.Context {
 	ctx := &pass.Context{
 		CommitMsg:      req.CommitMsg,
+		Origin:         req.Origin,
 		Config:         sess.cfgAnalysis,
 		GitHistory:     sess.gitHistory(req.CommitMsg),
 		Skips:          sess.skips,
@@ -132,6 +119,9 @@ func (sess *Session) load(req Request) *pass.Context {
 				Module:  func() string { return ctx.GoModule().Path },
 			},
 		)
+	}
+	if req.Files != FileSetAll && ctx.Sources != nil {
+		ctx.RepoSyntax = sess.wholeRepo(ctx)
 	}
 	return ctx
 }

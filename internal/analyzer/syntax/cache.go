@@ -2,6 +2,7 @@ package syntax
 
 import (
 	"context"
+	"iter"
 	"maps"
 	"slices"
 	"sync"
@@ -25,6 +26,7 @@ type Cache struct {
 	build       func()
 	files       map[string]*File
 	unavailable []Unavailable
+	partial     bool
 }
 
 type Corpus struct {
@@ -138,6 +140,20 @@ func (cache *Cache) Get(path string) (*File, bool) {
 	cache.ensure()
 	file, ok := cache.files[path]
 	return file, ok
+}
+
+func (cache *Cache) Files() iter.Seq[*File] {
+	return func(yield func(*File) bool) {
+		if cache == nil {
+			return
+		}
+		cache.ensure()
+		for _, path := range slices.Sorted(maps.Keys(cache.files)) {
+			if !yield(cache.files[path]) {
+				return
+			}
+		}
+	}
 }
 
 func (cache *Cache) Unavailable() []Unavailable {

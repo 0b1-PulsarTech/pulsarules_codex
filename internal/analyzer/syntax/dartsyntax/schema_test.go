@@ -26,9 +26,13 @@ func TestDecodeFiles_CallFacts(t *testing.T) {
 	}
 	file := files["lib/a.dart"]
 	wantFn := syntax.Function{
-		Name: "run", Line: 3, Results: []syntax.Result{{Type: "int"}},
-		Rest: syntax.Rest{Name: "args", Line: 3, Reads: []int{5}}, Test: true,
-		Fingerprint: "abc", Statements: 4,
+		Name:        "run",
+		Line:        3,
+		Results:     []syntax.Result{{Type: "int"}},
+		Rest:        syntax.Rest{Name: "args", Line: 3, Reads: []int{5}},
+		Test:        true,
+		Fingerprint: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+		Statements:  4,
 	}
 	if !reflect.DeepEqual(file.Functions[0], wantFn) {
 		t.Errorf("function = %+v, want %+v", file.Functions[0], wantFn)

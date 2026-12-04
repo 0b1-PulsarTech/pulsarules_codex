@@ -13,7 +13,8 @@ func TestSummarizeFile_Caps(t *testing.T) {
 		syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames | syntax.CapDocs |
 		syntax.CapImports | syntax.CapCalls | syntax.CapRefs | syntax.CapFields |
 		syntax.CapResults | syntax.CapTestFuncs | syntax.CapClosures | syntax.CapFirstStatement |
-		syntax.CapRest | syntax.CapNameRoles | syntax.CapTypeDerived
+		syntax.CapRest | syntax.CapNameRoles | syntax.CapTypeDerived |
+		syntax.CapFingerprint
 	testCases := []struct {
 		name string
 		body string

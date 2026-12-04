@@ -29,6 +29,13 @@ type Rename struct {
 	Score   int
 }
 
+type Origin int
+
+const (
+	OriginCLI Origin = iota
+	OriginHook
+)
+
 type GitCommitEntry struct {
 	Subject string
 }
@@ -40,6 +47,7 @@ type Module struct {
 
 type Context struct {
 	ProjectDir     string
+	Origin         Origin
 	ChangedFiles   []FileChange
 	StagedRenames  []Rename
 	CommitMsg      string
@@ -48,9 +56,12 @@ type Context struct {
 	TestClassifier testfile.Classifier
 	ASTCache       *astcache.Cache
 	Syntax         *syntax.Cache
+	RepoSyntax     func() *syntax.Cache
 	Sources        source.Provider
 	Skips          source.SkipSet
 
+	repoUnits      *syntax.Cache
+	repoUnitsOnce  sync.Once
 	goPackages     *gomod.Index
 	goPackagesOnce sync.Once
 	module         Module

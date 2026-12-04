@@ -13,6 +13,7 @@ type functionFacts struct {
 	isTest bool
 	frames []int
 	out    []syntax.Function
+	nodes  []*ast.Node
 	blocks []syntax.Block
 }
 
@@ -63,6 +64,7 @@ func (functions *functionFacts) record(node, body *ast.Node) int {
 		functions.addBlocks(body)
 	}
 	functions.out = append(functions.out, fn)
+	functions.nodes = append(functions.nodes, node)
 	return len(functions.out) - 1
 }
 

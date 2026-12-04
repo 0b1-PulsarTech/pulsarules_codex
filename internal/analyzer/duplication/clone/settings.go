@@ -40,5 +40,7 @@ func (analyzer *Analyzer) settings(params pass.ParamSet) (settings, []finding.Fi
 
 func (analyzer *Analyzer) problem(text string) finding.Finding {
 	const configFile = ".pulsarules.yaml"
-	return analyzer.reporter.At(configFile, 0, ID+": "+text, "fix the param in "+configFile)
+	found := analyzer.reporter.At(configFile, 0, text, "fix the param in "+configFile)
+	found.Severity = finding.SeverityWarning
+	return found
 }

@@ -47,9 +47,17 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 				found.file, found.line,
 				fmt.Sprintf("func %s is copied across packages", found.name),
 				"move the helper into one shared package and import it; other sites: "+
-					strings.Join(group.others(found), ", "),
+					listSites(group.others(found)),
 			))
 		}
+	}
+	// A hook run is time-boxed by wall clock, so a partial scan there is noise, not a signal.
+	if ctx.Origin == pass.OriginCLI && ctx.RepoUnitsPartial() {
+		findings = append(findings, analyzer.reporter.NewWithSuggestion(
+			"clone check was partial: the repo-wide scan ran out of time, so only changed "+
+				"files were compared outside Go",
+			"run the check on a smaller scope, or rerun it with a warm cache",
+		))
 	}
 	slices.SortFunc(findings, func(left, right finding.Finding) int {
 		return cmp.Or(
@@ -58,6 +66,14 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		)
 	})
 	return findings
+}
+
+func listSites(others []string) string {
+	const shown = 5
+	if len(others) <= shown {
+		return strings.Join(others, ", ")
+	}
+	return fmt.Sprintf("%s, and %d more", strings.Join(others[:shown], ", "), len(others)-shown)
 }
 
 func Describe() pass.Descriptor {
