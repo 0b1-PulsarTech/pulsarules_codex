@@ -382,8 +382,8 @@ info: without `dart` on PATH, only the Dart syntax checks are skipped.
   under the user cache directory. A failed build is not retried for 10 minutes.
 - Dart is checked by `control-flow` (`forbid_else` included), `magic-number` (Go, Dart, Python,
   TypeScript, JavaScript and Svelte), `forbidden-token` and
-  `single-letter-name`, among others. `commit-move-purity` follows Dart import rewrites, so moving a
-  file and fixing its imports in one commit is not an edit.
+  `single-letter-name`, among others. `commit-move-purity` follows Dart, TypeScript, JavaScript and Python
+  relative import rewrites, so moving a file and fixing its imports in one commit is not an edit.
 - Test files are recognised per language (`_test.go`, `_test.dart` or `test/`, `.test.` or
   `.spec.`, ...) and get looser limits; the `tests` key adds globs.
 

@@ -52,7 +52,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `cli-exit-code`, `grpc-unknown-code` | NEUTRAL (READ, a Dart `exit` and `StatusCode.unknown` table entry) |
 | `error-flow`, `missing-test-mirror`, `cross-package-src`, `directory-name`, `dart-syntax`, `dart-analyze` | DART |
 | `top-level-dirs` | NEUTRAL (path based) |
-| `commit-lint`, `commit-move-purity`, `commit-size`, `commit-order`, `branch-name`, `commit-author`, `root-commit`, `history-leak`, `generated-in-git`, `agent-tooling-files`, `foreign-source`, `tool-reference` | NEUTRAL (not per language; move purity has a Dart directive path) |
+| `commit-lint`, `commit-move-purity`, `commit-size`, `commit-order`, `branch-name`, `commit-author`, `root-commit`, `history-leak`, `generated-in-git`, `agent-tooling-files`, `foreign-source`, `tool-reference` | NEUTRAL (not per language; move purity has a Dart directive path and a relative-specifier path for TypeScript, JavaScript and Python) |
 | `body-header-comment` | NEUTRAL (RUN, a Dart fixture with a two-line header in a function and a closure) |
 | `naming` | NEUTRAL (RUN, Dart `names` carry the sibling, judged and type-derived roles) |
 | `named-returns` | NEUTRAL (RUN, Dart record `signatures` results; a positional field with a name counts as named) |
