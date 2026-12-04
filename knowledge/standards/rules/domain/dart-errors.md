@@ -54,6 +54,13 @@ this rule governs how that value reaches the caller, not what it is.
    obvious why a result record was not used there.
 5. The error type carried in the record's error field is the `sealed DomainError` hierarchy from
    [[dart-style]] - this rule changes delivery (returned, not thrown), never the type itself.
+6. Wrap a failure that crosses a package boundary: the `DomainError` variant carries the original
+   in a `cause` field and its message leads with a verb (`load user`, `save order`), so the chain
+   reads like Go's `%w` wrap. Match an error by its type with a pattern or `switch` over the sealed
+   hierarchy, never by comparing or parsing its message text.
+7. An error message is lowercase with no trailing punctuation, and low-cardinality: variable data
+   (ids, paths, user input) goes in a typed field of the variant, never interpolated into the
+   message text, so logs group by message.
 {{end}}
 
 {{define "examples"}}
@@ -91,6 +98,26 @@ Future<String> greeting(String id) async {
   return 'hello ${result.$1!.name}';
 }
 ```
+
+Clauses 6 and 7 - a wrap that keeps the cause, a typed field in place of interpolated data, a
+match by type.
+
+Bad:
+
+```dart
+DomainError wrapLoad(DomainError inner, String id) => Unavailable('Load user $id failed.');
+
+bool isMissing(DomainError error) => error.toString().contains('missing');
+```
+
+Good:
+
+```dart
+DomainError wrapLoad(DomainError inner, String id) =>
+    Unavailable('load user', userId: id, cause: inner);
+
+bool isMissing(DomainError error) => error is NotFound;
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -99,6 +126,8 @@ Future<String> greeting(String id) async {
 - Reading the value from a result record with no preceding check of the error.
 - A `try`/`catch` at the call site standing in for checking the record's error.
 - A new ad-hoc error type in the error position instead of the `sealed DomainError` hierarchy.
+- Branching on an error's message text; a message carrying an id, path or user input instead of a
+  typed field; a wrap that drops the original as `cause`.
 {{end}}
 
 {{define "validation"}}
@@ -109,4 +138,6 @@ Future<String> greeting(String id) async {
 - [ ] A remaining `throw` is a broken invariant or a framework-mandated boundary, named as such.
 - [ ] The error's type is the `sealed DomainError` hierarchy ([[dart-style]] rule 4), not a
   new ad-hoc error type.
+- [ ] A wrapped failure keeps the original as `cause`; errors are matched by type, never by message.
+- [ ] Messages are lowercase, unpunctuated and carry variable data in typed fields.
 {{end}}

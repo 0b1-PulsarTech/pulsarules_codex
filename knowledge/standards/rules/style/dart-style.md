@@ -56,6 +56,34 @@ Applies to: every `.dart` file in a project where Dart is the authorial language
    a `[id]/` dynamic-parameter directory are required spellings - renaming `+page.server.dart` to
    `page_server.dart` does not rename a route, it stops the route from loading at all. The same
    class covers `_app.tsx`, `[slug].tsx`, `__init__.py` and `Package.swift`.
+8. Follow Effective Dart naming, which differs from Go on acronyms: `UpperCamelCase` types,
+   `lowerCamelCase` members and variables, and an acronym written as a word (`HttpClient`, `userId`,
+   `parseUrl`). A getter carries no `get` prefix (`name`, not `getName`); a boolean variable, field
+   or getter reads as a question (`isActive`, `hasChildren`, `canRetry`). No package or directory is
+   named `util`, `common` or `helpers`, and a collaborator port is named for its role (`Repository`,
+   `Sender`), not a generic `Port`.
+9. Cross a boundary with a typed value: a record or a class, never a `Map<String, Object?>` handed
+   to another package; a map stays at the raw JSON edge and is translated once. Wrap a domain scalar
+   (identifier, code, email) in an `extension type` instead of passing a bare `String` or `int`.
+10. Model an optional value with its non-null default (`0`, `''`, an empty list), and use `T?` only
+    when "never set" must differ from the default. A list field of a JSON-bound class starts as
+    `const []`, never `null`, so it serialises as `[]`.
+11. No mutable top-level variable: a top-level declaration is `const` or `final`. State lives in a
+    constructor-built object, a field or a parameter.
+12. A boolean parameter that selects one of two behaviours becomes a named enum parameter or two
+    named functions; a function never fills a collection or object passed in just to return a
+    result, it returns the new value. Past three parameters, take a named parameter class or
+    make them `required` named parameters.
+13. Compare a value type whole: define `==` and `hashCode` once (or use a record) and write
+    `got == want`, never a chain of field comparisons joined by `&&` or `||`. Hand out an internal
+    collection as `List.unmodifiable(items)` or a copy, never the live list.
+14. Use the newest fitting language feature: records, patterns, `switch` expressions, `sealed`
+    classes, enhanced enums and `extension type`, over a hand-rolled equivalent.
+15. Await every `Future`, or mark the deliberate fire-and-forget with `unawaited(...)` and a reason;
+    cancel every `Timer` and `StreamSubscription` the object that started it owns when that object
+    is disposed.
+16. Run `dart format` on every changed `.dart` file before committing, and never hand-format; a
+    file `dart format` would still rewrite is formatter drift (see [[formatter-drift]]).
 {{end}}
 
 {{define "examples"}}
@@ -103,6 +131,51 @@ final class Price {
   return (null, const InvalidPrice());
 }
 ```
+
+Clauses 8 to 15 - acronyms as words, a typed boundary value, a named enum instead of a flag, a
+final top-level value, and a timer the owner cancels.
+
+Bad:
+
+```dart
+import 'dart:async';
+
+var retryLimit = 3;
+
+Map<String, Object?> getHTTPClient(bool secure) => {'secure': secure};
+
+class Poller {
+  Poller() {
+    Timer.periodic(const Duration(seconds: 5), (_) {});
+  }
+}
+```
+
+Good:
+
+```dart
+import 'dart:async';
+
+const retryLimit = 3;
+
+enum Transport { plain, secure }
+
+final class HttpClientConfig {
+  const HttpClientConfig(this.transport);
+
+  final Transport transport;
+}
+
+HttpClientConfig httpClient(Transport transport) => HttpClientConfig(transport);
+
+class Poller {
+  Poller() : _timer = Timer.periodic(const Duration(seconds: 5), (_) {});
+
+  final Timer _timer;
+
+  void dispose() => _timer.cancel();
+}
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -117,6 +190,12 @@ final class Price {
   variants is meant; a `default` case on a `switch` over a `sealed` hierarchy.
 - A `tkt_`-prefixed or underscored package name; a scaled numeric value crossing a JSON/JS boundary
   with no unit named in its field.
+- A `get`-prefixed getter, an acronym spelled in capitals, a `util`/`common`/`helpers` package.
+- A `Map<String, Object?>` crossing a package boundary; a bare `String`/`int` for a domain scalar.
+- A mutable top-level variable; a boolean flag parameter; a comparison chain over the fields of one
+  value; a live internal list handed out.
+- An un-awaited `Future` with no `unawaited` reason; a `Timer` or `StreamSubscription` its owner never
+  cancels.
 {{end}}
 
 {{define "validation"}}
@@ -126,6 +205,13 @@ final class Price {
 - [ ] Immutable value types are `@immutable` with a `const` constructor.
 - [ ] A closed variant set is `sealed`, every variant `final`, every `switch` over it exhaustive with
   no `default`.
+- [ ] Names follow Effective Dart (acronyms as words, no `get` prefix, booleans as questions); no
+  `util`/`common`/`helpers` package; no mutable top-level variable.
+- [ ] A boundary carries a record or class, not a raw map; an optional value has a non-null default;
+  no boolean parameter selects a behaviour; a value type is compared whole.
+- [ ] Every `Future` is awaited or `unawaited` with a reason; every `Timer` and `StreamSubscription`
+  is cancelled by its owner.
+- [ ] `dart format` prints no change for any changed `.dart` file.
 - [ ] Package/directory names are lowercase, single-word, unprefixed; a boundary-crossing scaled value
   names its unit in the field.
 - [ ] Files are `snake_case.dart`; a `_test.dart` colocates with the source file it tests.
