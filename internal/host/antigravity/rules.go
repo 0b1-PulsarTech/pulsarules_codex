@@ -1,0 +1,37 @@
+package antigravity
+
+import (
+	"fmt"
+	"os"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+)
+
+func PointerBody(contractText string) string {
+	const description = "Mandatory pulsarules_codex engineering contract - read before " +
+		"any Go/SQL/config change"
+	// A modular rule with no frontmatter, or an unknown trigger, is silently discarded.
+	return fmt.Sprintf(
+		"---\ntrigger: always_on\ndescription: %s\n---\n<!-- %s -->\n\n"+
+			"# pulsarules_codex engineering contract\n\n%s\n\n"+
+			"Skills in the skills directory next to this rules directory carry the full rules; "+
+			"load the ones the task matches.\n",
+		description, ownedfile.Marker, contractText,
+	)
+}
+
+func WriteRule(scope Scope, body string) (ownedfile.Outcome, ownedfile.Ledger, error) {
+	return ownedfile.WriteOwned(scope.Rule(), []byte(body), disk.ModeFilePrivate, makeDir)
+}
+
+func RemoveRule(scope Scope) (ownedfile.Outcome, ownedfile.Ledger, error) {
+	return ownedfile.RemoveOwned(scope.Rule())
+}
+
+func makeDir(dir string) error {
+	if err := os.MkdirAll(dir, disk.ModeDirPrivate); err != nil {
+		return fmt.Errorf("mkdir %q: %w", dir, err)
+	}
+	return nil
+}
