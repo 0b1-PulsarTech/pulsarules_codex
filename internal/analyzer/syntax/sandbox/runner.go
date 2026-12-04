@@ -22,12 +22,21 @@ var (
 )
 
 type Runner struct {
+	mode   Mode
 	memory uint64
 	wall   time.Duration
 }
 
 func NewRunner(memory uint64, wall time.Duration) Runner {
-	return Runner{memory: memory, wall: wall}
+	return NewModeRunner(ModeTypeScript, memory, wall)
+}
+
+func NewModeRunner(mode Mode, memory uint64, wall time.Duration) Runner {
+	return Runner{mode: mode, memory: memory, wall: wall}
+}
+
+func (runner Runner) args() []string {
+	return []string{string(runner.mode), strconv.FormatUint(runner.memory, 10)}
 }
 
 type Outcome struct {
@@ -44,8 +53,8 @@ func (runner Runner) spawn(ctx context.Context) (*worker, error) {
 	if err != nil {
 		return nil, fmt.Errorf("locate executable: %w", err)
 	}
-	args := []string{childArg, strconv.FormatUint(runner.memory, 10)}
 	workCtx, cancel := context.WithCancel(ctx)
+	args := runner.args()
 	cmd := exec.CommandContext(workCtx, exe, args...) //nolint:gosec // Re-executes this binary.
 	cmd.WaitDelay = time.Second
 	process.KillGroupOnCancel(cmd)
