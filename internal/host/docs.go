@@ -3,8 +3,11 @@ package host
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/docs"
 )
@@ -38,14 +41,56 @@ func workflowKind() docKind {
 }
 
 func installSkills(ctx Context, dest string, report *Report) error {
+	if err := pruneVendored(ctx, dest, report); err != nil {
+		return err
+	}
 	result, err := docs.Install(
 		ctx.Index, ctx.Renderer, dest,
 		docs.InstallRequest{
-			IDs: ctx.IDs, Keep: mcp.GeneratedIDs(ctx.Index),
-			RouterFilter: ctx.RouterFilter, Ignore: ctx.Ignore,
+			IDs: ctx.IDs,
+			Keep: slices.Concat(
+				mcp.GeneratedIDs(ctx.Index),
+				mcp.PlanVendored(ctx.Languages).Install,
+			),
+			RouterFilter: ctx.RouterFilter,
+			Ignore:       ctx.Ignore,
 		},
 	)
 	return reportInstalled(skillKind(), dest, result, err, report)
+}
+
+func pruneVendored(ctx Context, dest string, report *Report) error {
+	keep := mcp.PlanVendored(ctx.Languages).Install
+	result, err := docs.RemoveWhere(dest, skillKind().docName, func(id string) bool {
+		return strings.HasPrefix(id, mcp.VendoredPrefix) && !slices.Contains(keep, id)
+	})
+	if err != nil {
+		return fmt.Errorf("prune agent-lsp skills in %q: %w", dest, err)
+	}
+	for _, id := range result.Removed {
+		report.Note("pruned: %s", filepath.Join(dest, id))
+	}
+	report.Merge(result.Report())
+	return nil
+}
+
+func vendoredSkills(ctx Context, dest string, report *Report) error {
+	if !mcp.OnPath(mcpserver.AgentLSP) {
+		return nil
+	}
+	plan := mcp.PlanVendored(ctx.Languages)
+	backedUp, err := mcp.WriteVendored(dest, plan.Install, ctx.Ignore)
+	report.Merge(ownedfile.Ledger{BackedUp: backedUp}.Report())
+	if err != nil {
+		return fmt.Errorf("write agent-lsp skills: %w", err)
+	}
+	if len(plan.Skipped) > 0 {
+		report.Note(
+			"skipped agent-lsp skills that need diagnostics the backing servers lack: %s",
+			strings.Join(plan.Skipped, ", "),
+		)
+	}
+	return nil
 }
 
 func installWorkflows(ctx Context, dest string, report *Report) error {

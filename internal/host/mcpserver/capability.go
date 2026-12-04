@@ -7,7 +7,7 @@ type Capability struct {
 	Fallback string
 }
 
-const agentLSP = "agent-lsp"
+const AgentLSP = "agent-lsp"
 
 func untrustedDiagnostics() []string {
 	return []string{
@@ -17,7 +17,7 @@ func untrustedDiagnostics() []string {
 }
 
 func CapabilityFor(server string, id language.ID) Capability {
-	if server != agentLSP {
+	if server != AgentLSP {
 		return Capability{}
 	}
 	fallbacks := map[language.ID]string{
@@ -41,5 +41,5 @@ func DiagnosticsFor(id language.ID) string {
 	case language.Python:
 		return "mcp__agent-lsp__get_diagnostics"
 	}
-	return CapabilityFor(agentLSP, id).Fallback
+	return CapabilityFor(AgentLSP, id).Fallback
 }

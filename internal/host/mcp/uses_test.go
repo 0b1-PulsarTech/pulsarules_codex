@@ -54,9 +54,17 @@ func TestUses(t *testing.T) {
 	seedSkill(t, skillsDir, "gopls-navigation", "no tool names here")
 	seedSkill(t, skillsDir, "tracker", "call mcp__acme__get_briefing first")
 	seedSkill(t, skillsDir, "plain", "nothing")
+	seedSkill(t, skillsDir, "agent-lsp-navigation", "no tool names here")
 
-	got := Uses(skillsDir, []string{"plain", "tracker", "missing", "gopls-navigation"})
-	want := []Use{{Skill: "tracker", Server: "acme"}, {Skill: "gopls-navigation", Server: "gopls"}}
+	got := Uses(
+		skillsDir,
+		[]string{"plain", "tracker", "missing", "gopls-navigation", "agent-lsp-navigation"},
+	)
+	want := []Use{
+		{Skill: "tracker", Server: "acme"},
+		{Skill: "gopls-navigation", Server: "gopls"},
+		{Skill: "agent-lsp-navigation", Server: "agent-lsp"},
+	}
 	if !slices.Equal(got, want) {
 		t.Errorf("Uses() = %v, want %v", got, want)
 	}

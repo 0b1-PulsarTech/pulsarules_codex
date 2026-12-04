@@ -802,3 +802,15 @@ generated_skills:
       - dart
     role: navigation
     binary: dart
+  - id: agent-lsp-navigation
+    name: agent-lsp navigation
+    description: Navigate and check code with the agent-lsp MCP (go_to_symbol, find_references, inspect_symbol, rename_symbol) instead of text search, in languages with no dedicated MCP server.
+    always_load: false
+    order: 7
+    languages:
+      - javascript
+      - python
+      - rust
+      - typescript
+    role: navigation
+    binary: agent-lsp

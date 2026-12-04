@@ -18,6 +18,10 @@ type RemoveResult struct {
 }
 
 func Remove(dest, docName string) (RemoveResult, error) {
+	return RemoveWhere(dest, docName, func(string) bool { return true })
+}
+
+func RemoveWhere(dest, docName string, drop func(id string) bool) (RemoveResult, error) {
 	var result RemoveResult
 	entries, err := os.ReadDir(dest)
 	if err != nil {
@@ -32,7 +36,7 @@ func Remove(dest, docName string) (RemoveResult, error) {
 		}
 		id := entry.Name()
 		dir := filepath.Join(dest, id)
-		if !isOwnedDoc(dir, docName) {
+		if !drop(id) || !isOwnedDoc(dir, docName) {
 			continue
 		}
 		dirLedger, rmErr := removeOwnedDoc(dir, docName)
@@ -53,6 +57,9 @@ func Remove(dest, docName string) (RemoveResult, error) {
 func removeOwnedDoc(dir, docName string) (ownedfile.Ledger, error) {
 	docPath := filepath.Join(dir, docName)
 	if _, _, err := ownedfile.RemoveOwned(docPath); err != nil {
+		return ownedfile.Ledger{}, err
+	}
+	if err := removeOwnedNested(dir); err != nil {
 		return ownedfile.Ledger{}, err
 	}
 	if _, err := gitignore.Remove(dir, docName, gitignoreName); err != nil {

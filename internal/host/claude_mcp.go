@@ -127,7 +127,7 @@ func navigationSkills(ctx Context, dest string, report *Report) error {
 			return err
 		}
 	}
-	return nil
+	return vendoredSkills(ctx, dest, report)
 }
 
 func warnMissingMCP(ctx Context, skillsDir string, report *Report) {
