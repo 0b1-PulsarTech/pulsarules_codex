@@ -8,7 +8,7 @@ import (
 )
 
 const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
-	syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers
+	syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames
 
 type collector struct {
 	lang   *ts.Language
@@ -25,6 +25,11 @@ func Collect(root *ts.Node, lang *ts.Language, source []byte) syntax.File {
 }
 
 func (run *collector) visit(node *ts.Node) {
+	if node.IsError() || node.IsMissing() {
+		run.out.Partial = append(run.out.Partial, run.span(node))
+		run.recordSwallowed(node)
+		return
+	}
 	kind := node.Type(run.lang)
 	pushed := run.enter(kind, node)
 	run.count(kind, node)
@@ -41,6 +46,24 @@ func (run *collector) visit(node *ts.Node) {
 	}
 }
 
+func (run *collector) recordSwallowed(node *ts.Node) {
+	const defKeyword = "def"
+	for idx := range node.ChildCount() {
+		child := node.Child(idx)
+		switch {
+		case run.kindOf(child) == kindFunction:
+			run.record(kindFunction, child)
+		case node.IsError() && run.kindOf(child) == defKeyword:
+			line := run.line(child)
+			run.out.Functions = append(run.out.Functions, syntax.Function{
+				Kind: syntax.FuncFunction, Line: line, BodyStart: line, BodyEnd: line,
+				Complexity: 1,
+			})
+		}
+		run.recordSwallowed(child)
+	}
+}
+
 func (run *collector) isLeaf(kind string, node *ts.Node) bool {
 	isNamedValue := kind == kindAssignment && run.isConstant(node) && !run.isLogicValue(node)
 	return kind == kindType || isNamedValue
@@ -52,7 +75,17 @@ func (run *collector) note(kind string, node *ts.Node) {
 		run.addElses(node)
 	case kindInteger, kindFloat:
 		run.addNumber(node)
+	case kindClass:
+		run.addType(node)
+	case kindFor:
+		run.addLoopVariable(node)
+	case kindAssignment:
+		run.addAssignment(node)
 	}
+}
+
+func (run *collector) span(node *ts.Node) syntax.Span {
+	return syntax.Span{Line: run.line(node), EndLine: run.endLine(node)}
 }
 
 func (run *collector) line(node *ts.Node) int { return int(node.StartPoint().Row) + 1 }

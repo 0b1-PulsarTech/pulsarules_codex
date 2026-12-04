@@ -38,6 +38,9 @@ func (run *collector) record(kind string, node *ts.Node) {
 	}
 	params := run.parameters(node, who)
 	run.summarize(&fn, params)
+	if kind == kindFunction {
+		run.addSignatureNames(who, run.line(node), params)
+	}
 	run.out.Functions = append(run.out.Functions, fn)
 	if kind == kindFunction && body != nil {
 		run.addBlocks(body)
