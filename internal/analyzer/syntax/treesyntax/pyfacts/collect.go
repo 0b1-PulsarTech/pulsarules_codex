@@ -6,13 +6,14 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/calls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/fingerprint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/modules"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/signatures"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
 	syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
-	calls.Caps | signatures.Caps | fingerprint.Caps
+	modules.Caps | calls.Caps | signatures.Caps | fingerprint.Caps
 
 type collector struct {
 	lang   *ts.Language
@@ -34,6 +35,8 @@ func (run *collector) attachFamilies(root *ts.Node) {
 	called := calls.Collect(root, run.lang, run.source)
 	run.out.Calls, run.out.Refs, run.out.Fields = called.Calls, called.Refs, called.Fields
 	run.out.Signatures = signatures.Collect(root, run.lang, run.source, run.out.Functions)
+	imported := modules.Collect(root, run.lang, run.source)
+	run.out.Imports, run.out.ImportGroups = imported.Imports, imported.Groups
 }
 
 func (run *collector) visit(node *ts.Node) {
