@@ -21,6 +21,15 @@ directory, so no git is needed), and writes the gopls and dart MCP servers into
 when set); a project install then takes over its own sessions. Codex asks you to trust the
 project and approve the hooks once: run /hooks in Codex after install.
 
+The antigravity target renders skills into <target>/.agents/skills, writes one always_on
+rule, <target>/.agents/rules/pulsarules.md, that carries the routing contract, and writes
+the gopls and dart MCP servers into <target>/.agents/mcp_config.json (kept out of git, since
+it names this checkout). With --global it uses ~/.gemini/config instead: skills/, rules/ and
+mcp_config.json there, with no cwd on the servers. The rule is its own file, so a user's
+GEMINI.md or AGENTS.md is never opened, and an existing file of the same name that we did
+not write is left alone. A user's own mcp_config.json entry is never replaced. Antigravity
+hooks use a different payload from the claude and codex dialects and are not wired.
+
 --layout applies a customization profile (e.g. monorepo | inner-modules) that
 overrides which rules a skill composes; --interactive prompts for it when unset.
 
@@ -132,14 +141,16 @@ whole install command before anything is written, naming the valid set. Use
 uninstall reverses install. Unlike install, it does not default to the
 "claude" target: with no --target it probes the project for every layout it
 can detect on disk (a .claude dir, a .codex dir, a .opencode dir / opencode.json,
-a root AGENTS.md, or a .cursor/rules dir) and reverses all of them; with --global
-and no --target it reverses claude and codex. Pass --target to narrow it to one
+a root AGENTS.md, a .cursor/rules dir, or .agents/rules / .agents/mcp_config.json) and
+reverses all of them; with --global and no --target it reverses claude, codex and
+antigravity. Pass --target to narrow it to one
 layout. It removes the hook wiring from both settings.json
 and settings.local.json by default, since it cannot recover which
 --hooks-scope install used; pass --hooks-scope to narrow to just one file. The
 removal is command-level, so an unrelated command sharing the same hook
 matcher group survives. It also removes the gopls entry from .mcp.json, the
-marked MCP block from .codex/config.toml, the codex hooks from .codex/hooks.json, the
+marked MCP block from .codex/config.toml, our entries from the antigravity mcp_config.json,
+the codex hooks from .codex/hooks.json, the
 opencode plugin plus its opencode.json wiring, and the git hooks install wrote
 into .git/hooks/. The root AGENTS.md is removed only when its content still
 carries the marker install wrote it with, so a hand-authored one is never

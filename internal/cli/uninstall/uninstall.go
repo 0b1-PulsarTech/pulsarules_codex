@@ -139,9 +139,9 @@ func removeLanguageConfig(absBase string) error {
 func resolveTargets(cmd *Command, reg *host.Registry, base string) ([]string, error) {
 	explicit := cmd.target
 	if len(explicit) == 0 && cmd.global {
-		// Only claude and codex have a global layout; detection under the home directory
-		// would also match a user's own AGENTS.md or .opencode.
-		return []string{"claude", "codex"}, nil
+		// Only claude, codex and antigravity have a global layout; detection under the home
+		// directory would also match a user's own AGENTS.md or .opencode.
+		return []string{"claude", "codex", "antigravity"}, nil
 	}
 	if len(explicit) == 0 {
 		return reg.DetectTargets(base), nil

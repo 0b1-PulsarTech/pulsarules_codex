@@ -9,6 +9,7 @@ import (
 )
 
 type commandWorld struct {
+	root      string
 	project   string
 	home      string
 	globalDir string
@@ -25,12 +26,20 @@ type worldSetup struct {
 
 func newCommandWorld(t *testing.T, setup worldSetup) commandWorld {
 	t.Helper()
-	world := commandWorld{project: t.TempDir(), home: t.TempDir(), outside: t.TempDir()}
-	world.nested = filepath.Join(world.project, "a", "b")
-	if err := os.MkdirAll(world.nested, 0o750); err != nil {
-		t.Fatal(err)
+	root := t.TempDir()
+	world := commandWorld{
+		root:    root,
+		project: filepath.Join(root, "project"),
+		home:    filepath.Join(root, "home"),
+		outside: filepath.Join(root, "outside"),
 	}
-	world.globalDir = filepath.Join(t.TempDir(), "codex-home")
+	world.nested = filepath.Join(world.project, "a", "b")
+	for _, dir := range []string{world.nested, world.home, world.outside} {
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			t.Fatal(err)
+		}
+	}
+	world.globalDir = filepath.Join(root, "codex-home")
 	if setup.globalInHome {
 		world.globalDir = filepath.Join(world.home, RootDir)
 	}
@@ -71,7 +80,7 @@ func commandCases() []commandCase {
 			cwd:   func(world commandWorld) string { return world.nested },
 			wantRecord: func(world commandWorld) string {
 				return "hook\npost-edit\n" + world.project + "\n" + world.project +
-					"/.agents/skills:/home/tester/.agents/skills\n" + world.project +
+					"/.agents/skills:" + world.root + "/.agents/skills\n" + world.project +
 					"/.codex/hook-execution.log\ncodex\npayload\n"
 			},
 		},
@@ -139,7 +148,10 @@ func TestCommand_Execution(t *testing.T) {
 				loc = Location{GlobalDir: world.globalDir}
 			}
 			record := filepath.Join(t.TempDir(), "record")
-			runShell(t, []string{"sh", "-c", loc.command("post-edit")}, testCase.cwd(world), record)
+			runShellAs(
+				t, []string{"sh", "-c", loc.command("post-edit")}, testCase.cwd(world), record,
+				world.root,
+			)
 			if got, want := readRecord(t, record), testCase.wantRecord(world); got != want {
 				t.Errorf("record = %q, want %q", got, want)
 			}

@@ -38,12 +38,17 @@ func installStubbed(tb testing.TB, codexDir string, loc Location) {
 
 func runShell(tb testing.TB, args []string, workDir, record string) {
 	tb.Helper()
+	runShellAs(tb, args, workDir, record, "/home/tester")
+}
+
+func runShellAs(tb testing.TB, args []string, workDir, record, home string) {
+	tb.Helper()
 	ctx, cancel := context.WithTimeout(tb.Context(), 20*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, args[0], args[1:]...) //nolint:gosec // test command.
 	cmd.Dir = workDir
 	cmd.Env = []string{
-		"PATH=" + os.Getenv("PATH"), "HOME=/home/tester", "RECORD=" + record,
+		"PATH=" + os.Getenv("PATH"), "HOME=" + home, "RECORD=" + record,
 		"CLAUDE_PROJECT_DIR=/must/not/matter",
 	}
 	cmd.Stdin = strings.NewReader("payload\n")

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" post-edit",
+            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ \"$d\" != \"$HOME\" ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" post-edit",
             "timeout": 10
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" pre-edit",
+            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ \"$d\" != \"$HOME\" ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" pre-edit",
             "timeout": 10
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" pre-search",
+            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ \"$d\" != \"$HOME\" ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" pre-search",
             "timeout": 10
           }
         ]
@@ -38,7 +38,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" tool-calls",
+            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ \"$d\" != \"$HOME\" ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" tool-calls",
             "timeout": 10
           }
         ]
@@ -49,7 +49,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" session-end",
+            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ \"$d\" != \"$HOME\" ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" session-end",
             "timeout": 3
           }
         ]
@@ -60,7 +60,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" session-start"
+            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ \"$d\" != \"$HOME\" ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" session-start"
           }
         ]
       }
@@ -70,7 +70,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" stop",
+            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ \"$d\" != \"$HOME\" ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" stop",
             "timeout": 90
           }
         ]
@@ -81,7 +81,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" subagent-start"
+            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ \"$d\" != \"$HOME\" ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" subagent-start"
           }
         ]
       }
@@ -91,7 +91,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" user-prompt",
+            "command": "d=$PWD; case $d in /*) ;; *) exit 0;; esac; while [ \"$d\" != / ] \u0026\u0026 [ \"$d\" != \"$HOME\" ] \u0026\u0026 [ ! -f \"$d/.codex/hooks/skill-router-reminder.sh\" ]; do d=$(dirname \"$d\"); done; [ -f \"$d/.codex/hooks/skill-router-reminder.sh\" ] || exit 0; PULSARULES_HOOK_DIALECT=codex bash \"$d/.codex/hooks/skill-router-reminder.sh\" user-prompt",
             "timeout": 10
           }
         ]

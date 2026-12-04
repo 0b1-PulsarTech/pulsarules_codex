@@ -4,7 +4,7 @@ Engineering standards kept as Markdown, and one Go binary, `pulsarules_cli`, tha
 work. The binary embeds the standards and:
 
 - renders them into AI agent skills and installs them into a project or your home directory, for
-  Claude Code, Codex, opencode, Cursor, or any agent that reads a root `AGENTS.md`;
+  Claude Code, Codex, Antigravity, opencode, Cursor, or any agent that reads a root `AGENTS.md`;
 - installs hooks that remind the agent to load the skills a file needs, and git hooks that check
   each commit;
 - runs the governance analyzers, which check a Go, Dart, TypeScript, JavaScript or Svelte project
@@ -43,8 +43,8 @@ pulsarules_cli install --project . --skills go-style,errors-logging,commits
 - Pick the skills with `--all`, `--skills a,b,c` or `--router-only`. With none of them on a
   terminal, `install` shows a numbered list; without a terminal it fails. `project-router` and the
   `always_load` skills are always installed, and a skill pulls in the skills it composes.
-- `--target claude|codex|opencode|agents|cursor` is repeatable (default `claude`). The table
-  below lists what each writes. `opencode`, `agents` and `cursor` are project only and refuse
+- `--target claude|codex|antigravity|opencode|agents|cursor` is repeatable (default `claude`). The
+  table below lists what each writes. `opencode`, `agents` and `cursor` are project only and refuse
   `--global`.
 - `--languages go,dart` overrides the detected languages for that run only and is never written; to
   keep a choice, set `languages:` in `.pulsarules.yaml`. A legacy `.pulsarules-languages.json` is
@@ -73,6 +73,7 @@ pulsarules_cli install --project . --skills go-style,errors-logging,commits
 | --- | --- | --- |
 | `claude` | `.claude/skills` | hooks in `.claude/settings.json`; MCP in `.mcp.json` |
 | `codex` | `.agents/skills` | `AGENTS.md`; `.codex/hooks.json`; MCP in `.codex/config.toml` |
+| `antigravity` | `.agents/skills` (`~/.gemini/config/skills` global) | always-on rule `rules/pulsarules.md`; MCP in `mcp_config.json` |
 | `opencode` | `.opencode/skills` | `AGENTS.md`; `opencode.json` (skills, MCP); a plugin |
 | `agents` | none | `AGENTS.md` with the routing contract |
 | `cursor` | `.cursor/rules/<id>.mdc`, one per skill | one small always-applied pointer rule |
@@ -86,13 +87,18 @@ pulsarules_cli install --project . --skills go-style,errors-logging,commits
   or a `config.toml` that is a symlink or has an unterminated block, is never replaced.
 - A global `codex` install writes skills to `$HOME/.agents/skills` and the rest under
   `~/.codex` (or `$CODEX_HOME`), with `AGENTS.md` there too.
-- `AGENTS.md` and the Cursor rules are owned files: each carries a hash of what `install` wrote.
+- The `antigravity` target writes under `.agents/` in a project and under `~/.gemini/config` with
+  `--global`. Its routing pointer is its own rule file, so your `GEMINI.md` and `AGENTS.md` are
+  never opened, and global MCP servers carry no `cwd`. A project `mcp_config.json` names this
+  checkout and is kept out of git. A `mcp_config.json` that is not valid JSON, or an entry of your
+  own, is never replaced. Antigravity hooks use another payload dialect and are not wired.
+- `AGENTS.md`, the Cursor rules and the Antigravity rule are owned files: each carries a hash of what `install` wrote.
   A file you edited is moved to `<name>.pulsarules-backup` before it is rewritten or removed,
   never lost, and a file `install` did not write is left alone.
 
 Every step is idempotent: re-running `install` overwrites what it wrote and never duplicates a
 settings entry. `uninstall` reverses it; with no `--target` it removes every layout it finds
-(`--global`: `claude` and `codex`), and `--keep-skills` keeps the rendered skills.
+(`--global`: `claude`, `codex` and `antigravity`), and `--keep-skills` keeps the rendered skills.
 
 ### Where ignore entries go
 

@@ -71,7 +71,7 @@ func TestWrite_PrunesManagedEntriesAbsentFromThePlan(t *testing.T) {
 				"other":     {Command: "other-mcp", Cwd: repoDir},
 				"agent-lsp": {Command: "agent-lsp", Cwd: repoDir},
 			})
-			if _, err := Write(repoDir, testCase.servers, gitignore.ModeGitignore); err != nil {
+			if _, _, err := Write(repoDir, testCase.servers, gitignore.ModeGitignore); err != nil {
 				t.Fatalf("Write: %v", err)
 			}
 			if got := serverNamesIn(t, repoDir); !slices.Equal(got, testCase.want) {

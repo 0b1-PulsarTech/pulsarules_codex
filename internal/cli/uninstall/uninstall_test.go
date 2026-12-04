@@ -458,7 +458,7 @@ func TestResolveTargets_GlobalDefaultsToTheGlobalTargets(t *testing.T) {
 		t.Fatalf("seed AGENTS.md: %v", err)
 	}
 	got, err := resolveTargets(&Command{global: true}, host.NewRegistry(), home)
-	if err != nil || !slices.Equal(got, []string{"claude", "codex"}) {
-		t.Errorf("resolveTargets = %v, %v, want [claude codex]", got, err)
+	if err != nil || !slices.Equal(got, []string{"claude", "codex", "antigravity"}) {
+		t.Errorf("resolveTargets = %v, %v, want [claude codex antigravity]", got, err)
 	}
 }
