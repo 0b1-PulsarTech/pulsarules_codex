@@ -8,7 +8,7 @@ import (
 
 func ConfigRules() projectfile.Rules {
 	return projectfile.Rules{
-		AnalyzerIDs:      configurableIDs(),
+		AnalyzerIDs:      append(configurableIDs(), command.DefaultIDs()...),
 		ReservedIDs:      append(specIDs(), config.AnalyzerID),
 		Params:           specParams(),
 		PerPath:          specPerPath(),

@@ -2,6 +2,7 @@ package config
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -71,8 +72,9 @@ func TestApplyPreset_Strict(t *testing.T) {
 	if !isEnabled(cfg, "complexity") {
 		t.Error("complexity should be enabled in strict preset")
 	}
-	if _, ok := cfg.Analyzers["formatter-drift"].Params["formatters"]; !ok {
-		t.Error("strict preset should set the formatter-drift formatters")
+	formatters, ok := cfg.Analyzers["formatter-drift"].Params["formatters"].([]string)
+	if !ok || !slices.Contains(formatters, "ruff") || !slices.Contains(formatters, "gofumpt") {
+		t.Errorf("strict preset formatters = %v, want gofumpt and ruff", formatters)
 	}
 }
 
