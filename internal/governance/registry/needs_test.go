@@ -60,6 +60,7 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 			ID: "error-flow", Caps: syntax.CapThrows,
 			Languages: []language.ID{
 				language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+				language.Python,
 			},
 		},
 		{ID: "field-chain-compare", Caps: syntax.CapComparisons, Languages: declLangs()},

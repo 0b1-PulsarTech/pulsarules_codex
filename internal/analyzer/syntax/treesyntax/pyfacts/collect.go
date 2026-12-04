@@ -102,6 +102,8 @@ func (run *collector) note(kind string, node *ts.Node) {
 		run.addType(node)
 	case kindRaise:
 		run.addThrow(node)
+	case kindExcept:
+		run.addCatch(node)
 	case kindFor:
 		run.addLoopVariable(node)
 	case kindAssignment:
