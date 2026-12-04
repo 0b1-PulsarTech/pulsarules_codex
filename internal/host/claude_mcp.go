@@ -75,7 +75,13 @@ func releaseGoWork(ctx UninstallContext, report *Report) {
 
 func writeMCPServers(ctx Context, plan mcpserver.Plan, report *Report) (wired []string, err error) {
 	if !ctx.Global {
-		return mcp.Write(ctx.Base, plan.Servers, ctx.Ignore)
+		var clashed []string
+		wired, clashed, err = mcp.Write(ctx.Base, plan.Servers, ctx.Ignore)
+		for _, name := range clashed {
+			report.Warn("%s already defines %s; left that server alone",
+				filepath.Join(ctx.Base, ".mcp.json"), name)
+		}
+		return wired, err
 	}
 	// Claude reads user-level servers from ~/.claude.json, which Claude itself rewrites;
 	// a file of ours there would race it, so the user adds the server with Claude's own command.

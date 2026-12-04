@@ -19,7 +19,7 @@ func TestRemove_DeletesOurFile(t *testing.T) {
 	fakeOnPath(t, "gopls")
 
 	repoDir := t.TempDir()
-	if _, err := Write(repoDir, goServers(), gitignore.ModeGitignore); err != nil {
+	if _, _, err := Write(repoDir, goServers(), gitignore.ModeGitignore); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 
@@ -88,7 +88,7 @@ func TestRemove_StripsGitignore(t *testing.T) {
 		t.Fatalf("seed: %v", err)
 	}
 
-	if _, err := Write(repoDir, goServers(), gitignore.ModeGitignore); err != nil {
+	if _, _, err := Write(repoDir, goServers(), gitignore.ModeGitignore); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 	giPath := filepath.Join(repoDir, ".gitignore")
@@ -217,7 +217,7 @@ func TestRemove_Idempotent(t *testing.T) {
 	fakeOnPath(t, "gopls")
 
 	repoDir := t.TempDir()
-	if _, err := Write(repoDir, goServers(), gitignore.ModeGitignore); err != nil {
+	if _, _, err := Write(repoDir, goServers(), gitignore.ModeGitignore); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
 	if _, err := Remove(repoDir); err != nil {
