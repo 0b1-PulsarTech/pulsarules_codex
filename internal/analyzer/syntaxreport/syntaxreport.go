@@ -2,6 +2,7 @@ package syntaxreport
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -13,21 +14,25 @@ import (
 
 type Analyzer struct {
 	language language.ID
+	needs    []Need
 }
 
 func Languages() []language.ID {
 	return []language.ID{
 		language.Go, language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+		language.Python,
 	}
 }
 
-func NewAnalyzer(lang language.ID) *Analyzer {
-	return &Analyzer{language: lang}
+func NewAnalyzer(lang language.ID, needs []Need) *Analyzer {
+	return &Analyzer{language: lang, needs: needs}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	findings := analyzer.unparsed(ctx)
-	return append(findings, analyzer.unavailable(ctx)...)
+	return slices.Concat(
+		analyzer.unparsed(ctx), analyzer.unavailable(ctx),
+		analyzer.uncovered(ctx), analyzer.partial(ctx),
+	)
 }
 
 func (analyzer *Analyzer) unparsed(ctx *pass.Context) []finding.Finding {

@@ -202,7 +202,7 @@ func TestAnalyze(t *testing.T) {
 			if !testCase.noCache {
 				ctx = buildContext(testCase.provider, testCase.paths, testCase.generated)
 			}
-			got := summarise(NewAnalyzer(testCase.language).Analyze(ctx))
+			got := summarise(NewAnalyzer(testCase.language, nil).Analyze(ctx))
 			if !slices.Equal(got, testCase.want) {
 				t.Fatalf("findings = %+v, want %+v", got, testCase.want)
 			}
@@ -222,6 +222,7 @@ func TestDescribe(t *testing.T) {
 		{language.TypeScript, "typescript-syntax"},
 		{language.JavaScript, "javascript-syntax"},
 		{language.Svelte, "svelte-syntax"},
+		{language.Python, "python-syntax"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.wantID, func(t *testing.T) {
@@ -266,6 +267,7 @@ func TestLanguages(t *testing.T) {
 
 	want := []language.ID{
 		language.Go, language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+		language.Python,
 	}
 	if got := Languages(); !slices.Equal(got, want) {
 		t.Fatalf("Languages() = %v, want %v", got, want)

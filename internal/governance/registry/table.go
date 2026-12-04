@@ -48,11 +48,23 @@ import (
 
 func specs() []entry {
 	// Run order is table order; ordering and dedupe of the results is a pipeline transform.
-	return slices.Concat(contentSpecs(), syntaxSpecs(), styleSpecs(), []entry{
+	content := contentSpecs()
+	rest := slices.Concat(styleSpecs(), []entry{
 		plain(arch.DescribeBoundary(), GateArch, arch.NewPackageBoundaryAnalyzer),
 		plain(arch.DescribeCycle(), GateArch, arch.NewImportCycleAnalyzer),
 	}, historySpecs(), toolingSpecs(), infraSpecs(), repoSpecs(), layoutSpecs(), cliSpecs(),
 		strictSpecs(), clonesSpecs())
+	return slices.Concat(content, syntaxSpecs(syntaxNeeds(content, rest)), rest)
+}
+
+func syntaxNeeds(tables ...[]entry) []syntaxreport.Need {
+	var descriptors []pass.Descriptor
+	for _, table := range tables {
+		for _, spec := range table {
+			descriptors = append(descriptors, spec.Descriptor)
+		}
+	}
+	return syntaxreport.NeedsOf(descriptors)
 }
 
 func contentSpecs() []entry {
@@ -87,12 +99,12 @@ func contentSpecs() []entry {
 	}
 }
 
-func syntaxSpecs() []entry {
+func syntaxSpecs(needs []syntaxreport.Need) []entry {
 	languages := syntaxreport.Languages()
 	specs := make([]entry, 0, len(languages))
 	for _, lang := range languages {
 		specs = append(specs, plain(syntaxreport.Describe(lang), GateStatic,
-			func() *syntaxreport.Analyzer { return syntaxreport.NewAnalyzer(lang) }))
+			func() *syntaxreport.Analyzer { return syntaxreport.NewAnalyzer(lang, needs) }))
 	}
 	return specs
 }
