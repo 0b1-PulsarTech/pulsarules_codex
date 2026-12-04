@@ -45,6 +45,10 @@ func TestSyntaxNeeds(t *testing.T) {
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
 		{ID: "time-discipline", Caps: syntax.CapCalls | syntax.CapFields, Languages: golang},
+		{
+			ID: "too-many-results", Caps: syntax.CapResults,
+			Languages: []language.ID{language.Go},
+		},
 		{ID: "top-of-file", Caps: syntax.CapComments},
 	}
 	got := syntaxNeeds(specs())

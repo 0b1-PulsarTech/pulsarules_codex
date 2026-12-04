@@ -9,6 +9,8 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
@@ -165,10 +167,21 @@ func analyzeSource(t *testing.T, src string, limit int) []finding.Finding {
 	}
 	typeCheck(t, cache.FileSet(), file)
 	reporter := finding.NewReporter("too-many-results", finding.SeverityWarning, finding.CatAST)
-	return rule{reporter: reporter, limit: limit}.check(
-		cache.FileSet(),
-		pass.FileChange{Path: "foo.go", Extension: ".go"},
-		file,
+	summary, ok := summaries(cache, "foo.go", []byte(src)).Get("foo.go")
+	if !ok {
+		t.Fatal("no summary")
+	}
+	return checkFile(pass.FileChange{Path: "foo.go", Extension: ".go"}, summary, reporter, limit)
+}
+
+func summaries(cache *astcache.Cache, path string, content []byte) *syntax.Cache {
+	return syntax.NewCache(
+		[]syntax.Provider{gosyntax.New(cache)},
+		syntax.Corpus{
+			Sources: []syntax.Source{{Path: path}},
+			Read:    func(string) ([]byte, bool) { return content, true },
+			Module:  func() string { return "" },
+		},
 	)
 }
 
@@ -181,6 +194,7 @@ func buildCtx(t *testing.T, src string, params pass.ParamSet) *pass.Context {
 	}
 	ctx := &pass.Context{
 		ASTCache: cache,
+		Syntax:   summaries(cache, "foo.go", []byte(src)),
 		Sources: source.NewFSProvider(fstest.MapFS{
 			"foo.go": &fstest.MapFile{Data: []byte(src)},
 		}, "", source.SkipSet{}),
