@@ -415,6 +415,10 @@ delegated:
 - `run` is executed without a shell, so a committed `.pulsarules.yaml` deserves the same review
   as a committed Taskfile.
 - Delegated commands run only at full scope: a plain `governance` run and the `pre-push` hook.
+- A change to a `.ts` or `.tsx` file with `tsgo` on PATH runs `tsgo` by default in every
+  directory holding a `tsconfig.json`, as findings `tsgo/<code>`. A `tsc-text` entry on that
+  directory replaces it, a `svelte.config.*` beside it leaves it to svelte-check (tsgo cannot read
+  `.svelte`), and `analyzers.tsgo.enabled: false` turns it off.
 - Each run has a 5 minute timeout and a 32 MiB cap per output stream.
 - Findings are `<id>/<code>` with the tool's severity, plus `<id>/unavailable` (the tool is
   missing, or `dart pub get` has not run), `<id>/config`, `<id>/timeout`, `<id>/failed` and
