@@ -83,7 +83,7 @@ type Function struct {
 	Name                     string
 	Kind                     FunctionKind
 	Line, BodyStart, BodyEnd int
-	Params, NamedParams      int
+	Params                   int
 	Flags                    []Param
 	Complexity               int
 	TestContainer, Nested    bool

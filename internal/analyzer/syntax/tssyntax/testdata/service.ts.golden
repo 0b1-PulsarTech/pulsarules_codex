@@ -1,10 +1,10 @@
 file testdata/service.ts language=typescript error=""
-fn Service kind=constructor line=9 body=9-9 params=2 named=0 cx=1 test=false nested=false
-fn size kind=accessor line=11 body=11-13 params=0 named=0 cx=1 test=false nested=false
-fn load kind=method line=15 body=15-32 params=2 named=0 cx=7 test=false nested=false
-fn describeKey kind=closure line=35 body=35-35 params=1 named=0 cx=2 test=false nested=false
-fn read kind=function line=44 body=44-51 params=2 named=0 cx=2 test=false nested=false
-fn closure kind=closure line=45 body=45-50 params=1 named=0 cx=2 test=false nested=true
+fn Service kind=constructor line=9 body=9-9 params=2 cx=1 test=false nested=false
+fn size kind=accessor line=11 body=11-13 params=0 cx=1 test=false nested=false
+fn load kind=method line=15 body=15-32 params=2 cx=7 test=false nested=false
+fn describeKey kind=closure line=35 body=35-35 params=1 cx=2 test=false nested=false
+fn read kind=function line=44 body=44-51 params=2 cx=2 test=false nested=false
+fn closure kind=closure line=45 body=45-50 params=1 cx=2 test=false nested=true
 block line=16 depth=1
 block line=17 depth=2
 block line=20 depth=2

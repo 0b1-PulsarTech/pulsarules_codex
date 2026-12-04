@@ -36,7 +36,7 @@ func TestDecodeFiles(t *testing.T) {
 	requests := []request{{Path: "lib/a.dart"}, {Path: "lib/b.dart"}, {Path: "lib/c.dart"}}
 	const raw = `{
 	  "lib/a.dart": {"functions": [{"name": "run", "kind": "method", "line": 3,
-	    "bodyStart": 3, "bodyEnd": 9, "params": 2, "namedParams": 1, "complexity": 4,
+	    "bodyStart": 3, "bodyEnd": 9, "params": 2, "complexity": 4,
 	    "testContainer": false, "nested": true}],
 	   "blocks": [{"line": 4, "depth": 2}],
 	   "imports": [{"literal": "'dart:io'", "line": 1, "group": 0}],
@@ -85,7 +85,7 @@ func assertFirst(t *testing.T, first *syntax.File) {
 	t.Helper()
 	wantFunc := syntax.Function{
 		Name: "run", Kind: syntax.FuncMethod, Line: 3, BodyStart: 3, BodyEnd: 9,
-		Params: 2, NamedParams: 1, Complexity: 4, Nested: true,
+		Params: 2, Complexity: 4, Nested: true,
 	}
 	if !reflect.DeepEqual(first.Functions, []syntax.Function{wantFunc}) {
 		t.Errorf("functions = %+v", first.Functions)

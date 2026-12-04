@@ -1,6 +1,6 @@
 file testdata/panel.svelte language=svelte error=""
-fn link kind=function line=5 body=5-7 params=1 named=0 cx=1 test=false nested=false
-fn pick kind=function line=18 body=18-22 params=1 named=0 cx=2 test=false nested=false
+fn link kind=function line=5 body=5-7 params=1 cx=1 test=false nested=false
+fn pick kind=function line=18 body=18-22 params=1 cx=2 test=false nested=false
 block line=19 depth=1
 import "$app/paths" line=2 group=1
 import "./Row.svelte" line=11 group=5

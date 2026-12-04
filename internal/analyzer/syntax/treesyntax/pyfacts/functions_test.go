@@ -11,7 +11,7 @@ type shape struct {
 	Name                     string
 	Kind                     syntax.FunctionKind
 	Line, BodyStart, BodyEnd int
-	Params, NamedParams      int
+	Params                   int
 	Nested                   bool
 }
 
@@ -20,7 +20,7 @@ func shapesOf(file syntax.File) []shape {
 	for _, fn := range file.Functions {
 		shapes = append(shapes, shape{
 			Name: fn.Name, Kind: fn.Kind, Line: fn.Line, BodyStart: fn.BodyStart,
-			BodyEnd: fn.BodyEnd, Params: fn.Params, NamedParams: fn.NamedParams, Nested: fn.Nested,
+			BodyEnd: fn.BodyEnd, Params: fn.Params, Nested: fn.Nested,
 		})
 	}
 	return shapes
@@ -56,7 +56,7 @@ func TestCollect_Functions(t *testing.T) {
 			lines: []string{"def f(a, b=1, *args, c, d: int = 3, **kw):", "    pass"},
 			want: []shape{{
 				Name: "f", Kind: syntax.FuncFunction, Line: 1, BodyStart: 1, BodyEnd: 2,
-				Params: 6, NamedParams: 2,
+				Params: 6,
 			}},
 		},
 		{
@@ -64,7 +64,7 @@ func TestCollect_Functions(t *testing.T) {
 			lines: []string{"def f(a, /, b, *, c):", "    pass"},
 			want: []shape{{
 				Name: "f", Kind: syntax.FuncFunction, Line: 1, BodyStart: 1, BodyEnd: 2,
-				Params: 3, NamedParams: 1,
+				Params: 3,
 			}},
 		},
 		{

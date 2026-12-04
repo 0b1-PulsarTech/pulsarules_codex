@@ -1,9 +1,9 @@
 file testdata/legacy.js language=javascript error=""
-fn walk kind=function line=9 body=9-21 params=2 named=0 cx=6 test=false nested=false
-fn helper kind=closure line=23 body=23-23 params=1 named=0 cx=2 test=false nested=false
-fn closure kind=closure line=25 body=25-29 params=0 named=0 cx=1 test=false nested=false
-fn closure kind=closure line=26 body=26-28 params=0 named=0 cx=1 test=false nested=true
-fn closure kind=closure line=27 body=27-27 params=0 named=0 cx=1 test=false nested=true
+fn walk kind=function line=9 body=9-21 params=2 cx=6 test=false nested=false
+fn helper kind=closure line=23 body=23-23 params=1 cx=2 test=false nested=false
+fn closure kind=closure line=25 body=25-29 params=0 cx=1 test=false nested=false
+fn closure kind=closure line=26 body=26-28 params=0 cx=1 test=false nested=true
+fn closure kind=closure line=27 body=27-27 params=0 cx=1 test=false nested=true
 block line=11 depth=1
 block line=12 depth=2
 block line=14 depth=2
