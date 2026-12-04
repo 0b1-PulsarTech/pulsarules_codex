@@ -1,12 +1,15 @@
 package claudelocal
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 )
 
 type Claude interface {
@@ -18,6 +21,7 @@ type Exec struct {
 	Path      string
 	Home      string
 	ConfigDir string
+	Timeout   time.Duration
 }
 
 var _ Claude = Exec{}
@@ -36,11 +40,13 @@ func (client Exec) Remove(project, name string) error {
 }
 
 func (client Exec) run(project, verb string, rest ...string) error {
+	const fallback = 30 * time.Second
+	limit := cmp.Or(client.Timeout, fallback)
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
+	defer cancel()
 	// Fixed binary and verbs; the working directory selects the project Claude keys by.
 	//nolint:gosec // see above.
-	cmd := exec.CommandContext(
-		context.Background(), client.Path, append([]string{"mcp", verb}, rest...)...,
-	)
+	cmd := exec.CommandContext(ctx, client.Path, append([]string{"mcp", verb}, rest...)...)
 	cmd.Dir = project
 	// The same locations the installer resolved, so a redirected home is never bypassed.
 	cmd.Env = os.Environ()
@@ -50,7 +56,16 @@ func (client Exec) run(project, verb string, rest ...string) error {
 	if client.ConfigDir != "" {
 		cmd.Env = append(cmd.Env, "CLAUDE_CONFIG_DIR="+client.ConfigDir)
 	}
+	// A child that inherits the pipe must not keep the run waiting past its own deadline.
+	const pipeShare = 4
+	cmd.WaitDelay = limit / pipeShare
 	out, err := cmd.CombinedOutput()
+	if errors.Is(err, exec.ErrWaitDelay) && cmd.ProcessState.Success() {
+		return nil
+	}
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return fmt.Errorf("claude mcp %s: timed out after %s", verb, limit)
+	}
 	if err != nil {
 		line, _, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
 		return fmt.Errorf("claude mcp %s: %w: %s", verb, err, line)
