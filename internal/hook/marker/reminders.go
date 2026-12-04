@@ -13,6 +13,7 @@ const (
 	RemindPrefix   = "skill-remind-"
 	CallsPrefix    = "skill-calls-"
 	FollowedPrefix = "skill-followed-"
+	InputPrefix    = "skill-input-"
 )
 
 type Reminders struct {
@@ -29,6 +30,15 @@ func (store Reminders) BlockOrRemind(agent, key string, span time.Duration, call
 		store.path(RemindPrefix+key), store.path(RemindPrefix+key+"-lock"),
 		span, int64(calls), counter,
 	)
+}
+
+func (store Reminders) InputChanged(digest string) bool {
+	last, err := os.ReadFile(store.path(InputPrefix))
+	if err == nil && string(last) == digest {
+		return false
+	}
+	_ = os.WriteFile(store.path(InputPrefix), []byte(digest), disk.ModeFilePrivate)
+	return true
 }
 
 func (store Reminders) BumpCalls(agent string) {

@@ -39,6 +39,11 @@ func TestInput_Antigravity(t *testing.T) {
 			`{"conversationId":"c4","lastUserInput":"hi","toolCall":{"name":"run_command","args":{}}}`,
 			`{"session_id":"c4","tool_name":"run_command","prompt":"hi"}`,
 		},
+		{
+			"pre-invocation is per call",
+			`{"conversationId":"c5","lastUserInput":"hi","hookEventName":"PreInvocation"}`,
+			`{"session_id":"c5","prompt":"hi","per_call":true}`,
+		},
 		{"malformed degrades to empty", `not json`, `{}`},
 	}
 	for _, testCase := range testCases {

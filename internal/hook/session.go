@@ -15,11 +15,9 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/marker"
 )
 
-const maxSessionIDBytes = 128
-
-const markerSeparator = "."
-
 const (
+	maxSessionIDBytes   = 128
+	markerSeparator     = "."
 	sessionMarkerPrefix = "skill-session-"
 	turnMarkerPrefix    = "skill-turn-"
 	windowMarkerPrefix  = "skill-window-"
@@ -64,7 +62,8 @@ func (tracker *sessionTracker) SessionID() string { return tracker.sessionID }
 
 func (tracker *sessionTracker) Cleanup() {
 	tracker.removeMarkers("skill-route-", "skill-hook-", sessionMarkerPrefix, turnMarkerPrefix,
-		windowMarkerPrefix, marker.RemindPrefix, marker.CallsPrefix, marker.FollowedPrefix)
+		windowMarkerPrefix, marker.RemindPrefix, marker.CallsPrefix, marker.FollowedPrefix,
+		marker.InputPrefix)
 }
 
 func (tracker *sessionTracker) removeMarkers(prefixes ...string) {

@@ -21,6 +21,7 @@ type hookPayload struct {
 	StopHookActive bool   `json:"stop_hook_active"`
 	Source         string `json:"source"`
 	Prompt         string `json:"prompt"`
+	PerCall        bool   `json:"per_call"`
 	TranscriptPath string `json:"transcript_path"`
 	ToolInput      struct {
 		FilePath   string `json:"file_path"`
@@ -44,6 +45,12 @@ type hookPayload struct {
 	// patchOp is how a Codex patch touches ToolInput.FilePath; the zero value means "not a patch".
 	patchOp    applypatch.Op
 	patchHunks []applypatch.Hunk
+}
+
+func startsNewTurn(in hookPayload) bool {
+	// Per-call hosts fire this row on every model call, so only a new input starts a turn.
+	return !in.PerCall ||
+		newSessionTracker(in.SessionID).InputChanged(fingerprint([]byte(in.Prompt)))
 }
 
 // simplification: a malformed payload degrades to the zero value (handlers
