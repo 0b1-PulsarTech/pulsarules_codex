@@ -3,6 +3,7 @@ package testmirror
 import (
 	"fmt"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -39,17 +40,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		))
 	}
 	eligible := pass.ExtensionFilter(ctx, ID, []string{".dart"})
-	var pending []wanted
-	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-		if !eligible(fc) || fc.IsTest || fc.Generated || file.WithoutLogic ||
-			exempt.Match(fc.Path) {
-			return nil
-		}
-		if mirror, ok := mirrorOf(fc.Path, file); ok {
-			pending = append(pending, wanted{source: fc.Path, mirror: mirror})
-		}
-		return nil
-	})
+	findings = append(findings, analyzer.misplaced(ctx, eligible, exempt)...)
+	pending := pendingMirrors(ctx, eligible, exempt)
 	if len(pending) == 0 {
 		return findings
 	}
@@ -67,6 +59,23 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	return findings
 }
 
+func pendingMirrors(
+	ctx *pass.Context, eligible func(pass.FileChange) bool, exempt pass.Globs,
+) []wanted {
+	var pending []wanted
+	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+		if !eligible(fc) || fc.IsTest || fc.Generated || file.WithoutLogic ||
+			exempt.Match(fc.Path) {
+			return nil
+		}
+		if mirror, ok := mirrorOf(fc.Path, file); ok {
+			pending = append(pending, wanted{source: fc.Path, mirror: mirror})
+		}
+		return nil
+	})
+	return pending
+}
+
 type wanted struct {
 	source string
 	mirror string
@@ -78,7 +87,10 @@ type tests struct {
 }
 
 func (found tests) has(mirror string) bool {
-	return found.files[mirror] || found.dirs[dartlayout.WithoutTestSuffix(mirror)]
+	return found.files[mirror] || found.dirs[dartlayout.WithoutTestSuffix(mirror)] ||
+		slices.ContainsFunc(scriptVariants(mirror), func(variant string) bool {
+			return found.files[variant]
+		})
 }
 
 func (found tests) covers(item wanted) bool {
@@ -88,7 +100,7 @@ func (found tests) covers(item wanted) bool {
 func testPaths(ctx *pass.Context) tests {
 	found := tests{files: map[string]bool{}, dirs: map[string]bool{}}
 	ctx.Sources.Walk(func(file, _ string) bool {
-		if isGoTest(file) {
+		if isGoTest(file) || isPythonTest(file) || isScriptTest(file) {
 			found.files[file] = true
 		}
 		if !dartlayout.IsTestFile(file) {

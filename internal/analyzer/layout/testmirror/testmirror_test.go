@@ -16,7 +16,12 @@ import (
 
 type stubProvider map[string]*syntax.File
 
-func (stub stubProvider) Languages() []language.ID { return []language.ID{language.Dart, language.Go} }
+func (stub stubProvider) Languages() []language.ID {
+	return []language.ID{
+		language.Dart, language.Go, language.Python,
+		language.TypeScript, language.JavaScript, language.Svelte,
+	}
+}
 
 func (stub stubProvider) Summarize(
 	_ context.Context, _ syntax.Corpus,
