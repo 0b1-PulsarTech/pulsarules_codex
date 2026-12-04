@@ -2,10 +2,12 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
+import 'alias_names.dart';
 import 'lines.dart';
 import 'name_roles.dart';
 
-class NameCollector extends RecursiveAstVisitor<void> with LocalDepth {
+class NameCollector extends RecursiveAstVisitor<void>
+    with LocalDepth, AliasNames {
   NameCollector(this.lines);
 
   final Lines lines;
@@ -17,6 +19,7 @@ class NameCollector extends RecursiveAstVisitor<void> with LocalDepth {
     String kind, {
     bool member = false,
     bool owned = true,
+    bool interface = false,
     List<String?> derived = const [],
   }) {
     if (token == null || isBlankName(token.lexeme)) return;
@@ -26,6 +29,7 @@ class NameCollector extends RecursiveAstVisitor<void> with LocalDepth {
       'line': lines.of(token),
       'exported': member && _atTypeLevel && !isPrivate(token.lexeme),
       'exempt': false,
+      if (interface) 'interface': true,
       ...roleFacts(kind, token.lexeme, derived, owned: owned),
     });
   }
@@ -35,16 +39,23 @@ class NameCollector extends RecursiveAstVisitor<void> with LocalDepth {
   void _member(Token? token, String kind, [List<String?> derived = const []]) =>
       _add(token, kind, member: true, derived: derived);
 
-  void _type(Token? name, void Function() visitChildren) {
-    _member(name, 'type');
+  void _type(
+    Token? name,
+    void Function() visitChildren, {
+    bool interface = false,
+  }) {
+    _add(name, 'type', member: true, interface: interface);
     _types.add(name != null && !isPrivate(name.lexeme));
     visitChildren();
     _types.removeLast();
   }
 
   @override
-  void visitClassDeclaration(ClassDeclaration node) =>
-      _type(node.namePart.typeName, () => super.visitClassDeclaration(node));
+  void visitClassDeclaration(ClassDeclaration node) => _type(
+    node.namePart.typeName,
+    () => super.visitClassDeclaration(node),
+    interface: node.abstractKeyword != null && node.interfaceKeyword != null,
+  );
 
   @override
   void visitMixinDeclaration(MixinDeclaration node) =>
@@ -65,22 +76,7 @@ class NameCollector extends RecursiveAstVisitor<void> with LocalDepth {
   );
 
   @override
-  void visitGenericTypeAlias(GenericTypeAlias node) {
-    _member(node.name, 'type');
-    super.visitGenericTypeAlias(node);
-  }
-
-  @override
-  void visitFunctionTypeAlias(FunctionTypeAlias node) {
-    _member(node.name, 'type');
-    super.visitFunctionTypeAlias(node);
-  }
-
-  @override
-  void visitClassTypeAlias(ClassTypeAlias node) {
-    _member(node.name, 'type');
-    super.visitClassTypeAlias(node);
-  }
+  void addAlias(Token? name) => _member(name, 'type');
 
   @override
   void visitEnumConstantDeclaration(EnumConstantDeclaration node) {

@@ -61,7 +61,7 @@ func declarationNameCasesTail() []nameCase {
 			name: "interface members and type parameters",
 			text: "interface Box<T> {\n  size: T;\n  grow(by: number): void;\n}\n",
 			want: []syntax.Name{
-				{Name: "Box", Kind: syntax.NameType, Line: 1},
+				{Name: "Box", Kind: syntax.NameType, Line: 1, Interface: true},
 				{Name: "T", Kind: syntax.NameTypeParam, Line: 1},
 				{Name: "size", Kind: syntax.NameField, Line: 2},
 				{Name: "grow", Kind: syntax.NameMethod, Line: 3},

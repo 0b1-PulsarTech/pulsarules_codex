@@ -45,7 +45,11 @@ func (names *nameFacts) collect(node *ast.Node) {
 	case ast.KindMethodDeclaration, ast.KindMethodSignature, ast.KindGetAccessor,
 		ast.KindSetAccessor:
 		names.addName(node.Name(), syntax.Name{Kind: syntax.NameMethod})
-	case ast.KindClassDeclaration, ast.KindClassExpression, ast.KindInterfaceDeclaration,
+	case ast.KindInterfaceDeclaration:
+		names.addExported(
+			node.Name(), syntax.Name{Kind: syntax.NameType, Interface: declaresMethods(node)},
+		)
+	case ast.KindClassDeclaration, ast.KindClassExpression,
 		ast.KindTypeAliasDeclaration, ast.KindEnumDeclaration, ast.KindModuleDeclaration:
 		names.addExported(node.Name(), syntax.Name{Kind: syntax.NameType})
 	case ast.KindEnumMember:
@@ -154,4 +158,18 @@ func (names *nameFacts) binding(name *ast.Node, template syntax.Name) {
 	default:
 		names.addExported(name, template)
 	}
+}
+
+func declaresMethods(node *ast.Node) bool {
+	members := node.AsInterfaceDeclaration().Members
+	if members == nil {
+		return false
+	}
+	return slices.ContainsFunc(members.Nodes, func(member *ast.Node) bool {
+		switch member.Kind {
+		case ast.KindMethodSignature, ast.KindCallSignature, ast.KindConstructSignature:
+			return true
+		}
+		return false
+	})
 }

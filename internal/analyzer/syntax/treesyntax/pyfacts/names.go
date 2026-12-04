@@ -55,7 +55,9 @@ func (run *collector) addParameterName(item param) {
 }
 
 func (run *collector) addType(node *ts.Node) {
-	judge(run.appendName(run.text(run.field(node, fieldName)), syntax.NameType, run.line(node)))
+	added := run.appendName(run.text(run.field(node, fieldName)), syntax.NameType, run.line(node))
+	added.Interface = run.isInterface(node)
+	judge(added)
 }
 
 func (run *collector) addAssignment(node *ts.Node) {
@@ -98,4 +100,25 @@ func (run *collector) addLoopVariable(node *ts.Node) {
 	if target != nil && run.kindOf(target) == kindIdentifier {
 		judge(run.appendName(run.text(target), syntax.NameLoopVariable, run.line(target)))
 	}
+}
+
+func (run *collector) isInterface(class *ts.Node) bool {
+	bases := run.field(class, "superclasses")
+	if bases == nil {
+		return false
+	}
+	for idx := range bases.NamedChildCount() {
+		base, want := bases.NamedChild(idx), []string{"Protocol", "ABC"}
+		if run.kindOf(base) == "keyword_argument" {
+			base, want = run.field(base, "value"), []string{"ABCMeta"}
+		}
+		name, _, _ := strings.Cut(run.text(base), "[")
+		if _, last, found := strings.CutLast(name, "."); found {
+			name = last
+		}
+		if slices.Contains(want, name) {
+			return true
+		}
+	}
+	return false
 }
