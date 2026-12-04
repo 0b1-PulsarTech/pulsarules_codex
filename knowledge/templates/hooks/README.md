@@ -252,3 +252,12 @@ live Codex session. Running a search of the denied language again (same agent) p
 engine records the block per agent and language. A nudge fires once per agent
 (`frequency` changes that), a subagent is steered like the main agent unless `subagents: false`,
 and Codex reports no `agent_id`, so its once per agent is once per session.
+
+## Prompt skill ranking
+
+On every UserPromptSubmit the `skill-rank` row ranks the installed skills against the prompt and the
+tail of the transcript (recent turns, tools, file extensions, non-empty thinking) and names up to
+three of them once per session; compaction clears the markers. Claude Code is told to load each
+with the Skill tool, Codex to mention it as `$skill`. `hooks.skill-rank` in the project config sets
+`mode: off`, `top_k` (1..5), `tail_turns` (1..40) and `thinking`. An unreadable transcript falls back
+to the prompt alone.
