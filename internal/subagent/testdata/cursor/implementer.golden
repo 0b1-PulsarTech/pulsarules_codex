@@ -1,0 +1,10 @@
+---
+name: implementer
+description: Implements one bounded slice.
+---
+<!-- Installed by pulsarules_cli; re-run install to update, do not hand-edit. -->
+Implement the slice.
+
+## Return contract
+
+Return the commits.

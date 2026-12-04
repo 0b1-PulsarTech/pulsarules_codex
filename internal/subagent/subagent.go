@@ -16,6 +16,7 @@ const (
 	HostClaude   Host = "claude"
 	HostCodex    Host = "codex"
 	HostOpencode Host = "opencode"
+	HostCursor   Host = "cursor"
 )
 
 type File struct {
@@ -30,6 +31,7 @@ func renderers() map[Host]renderFunc {
 		HostClaude:   renderClaude,
 		HostCodex:    renderCodex,
 		HostOpencode: renderOpencode,
+		HostCursor:   renderCursor,
 	}
 }
 
