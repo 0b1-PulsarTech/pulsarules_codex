@@ -125,7 +125,7 @@ func wantNeedsFromSecret() []syntaxreport.Need {
 			ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs,
 			Languages: allLangs(),
 		},
-		{ID: "shadowing", Caps: syntax.CapScopes, Languages: []language.ID{language.Dart}},
+		{ID: "shadowing", Caps: syntax.CapScopes, Languages: declLangs()},
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
 		{ID: "single-use-declaration", Caps: syntax.CapDeclarations, Languages: declLangs()},

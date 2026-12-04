@@ -207,7 +207,9 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   once, as `forbidden-token/dir`. `allowed_names` (default none) exempts exact names, file base
   names and directory names.
 - `shadowing`: a Go identifier that shadows an outer one, or a `:=` that redeclares a name in the
-  block that declared it.
+  block that declared it. Dart, TS, JS, Svelte and Python read a `scopes` fact: a function,
+  block, loop, catch or closure scope for the first four, and a function, lambda or comprehension
+  scope for Python; `ok` is exempt and module-level names are not outer scopes.
 - `single-use-declaration`: a Go declaration referenced only inside one function; move it there.
 - `package-level-var`: a package-level Go `var`. Sentinel errors, `//go:embed` variables,
   interface assertions and constant enum groups are exempt.

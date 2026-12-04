@@ -56,7 +56,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `body-header-comment` | NEUTRAL (RUN, a Dart fixture with a two-line header in a function and a closure) |
 | `naming` | NEUTRAL (RUN, Dart `names` carry the sibling, judged and type-derived roles) |
 | `named-returns` | NEUTRAL (RUN, Dart record `signatures` results; a positional field with a name counts as named) |
-| `shadowing` | NEUTRAL (RUN, Dart `scopes` fact; judged over names in order, closure parameters included, `ok` exempt; Go still reads `:=` from its AST) |
+| `shadowing` | NEUTRAL (RUN, Dart, TS, JS, Svelte and Python `scopes` fact; judged over names in order, closure parameters included, `ok` exempt; Go still reads `:=` from its AST) |
 | `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
 | `package-level-var` | NEUTRAL (RUN, Dart `declarations` fact; a `var` top-level is reported, `const` and `final` are not) |
 | `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |

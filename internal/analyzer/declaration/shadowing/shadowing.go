@@ -134,9 +134,12 @@ func declareFields(scopes *scopeStack, lists ...*ast.FieldList) {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:        ID,
-		Rule:      "effective-go",
-		Needs:     needs,
-		Languages: []language.ID{language.Dart},
+		ID:    ID,
+		Rule:  "effective-go",
+		Needs: needs,
+		Languages: []language.ID{
+			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Python,
+		},
 	}
 }

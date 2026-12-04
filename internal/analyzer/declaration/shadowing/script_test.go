@@ -1,0 +1,87 @@
+package shadowing
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/scriptfixture"
+)
+
+func TestAnalyzeScriptLanguages(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		path   string
+		source string
+		want   []int
+	}{
+		{
+			name: "typescript block, closure and catch names",
+			path: "src/a.ts",
+			source: `export function run(total: number, items: number[]) {
+  let count = 0;
+  for (const item of items) {
+    const total = item;
+    count += total;
+  }
+  items.forEach((count) => print(count));
+  items.forEach((ok) => print(ok));
+  try {
+    count++;
+  } catch (total) {
+    print(total);
+  }
+  return count;
+}
+`,
+			want: []int{4, 7, 11},
+		},
+		{
+			name: "javascript sibling closures do not shadow each other",
+			path: "src/a.js",
+			source: `export function run(items) {
+  items.forEach((item) => print(item));
+  items.map((item) => item);
+}
+`,
+		},
+		{
+			name: "python comprehension, lambda and nested def names",
+			path: "app/a.py",
+			source: `def run(total, items):
+    count = 0
+    names = [count for count in items]
+    key = lambda total: total
+    def inner(items):
+        return items
+    return count
+`,
+			want: []int{3, 4, 5},
+		},
+		{
+			name: "python sibling functions and module names stay quiet",
+			path: "app/b.py",
+			source: `count = 1
+def first(count):
+    return count
+def second(count):
+    return [count for item in range(3)]
+`,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := scriptfixture.Context(t, map[string]string{testCase.path: testCase.source})
+			var got []int
+			for _, hit := range NewAnalyzer().Analyze(ctx) {
+				got = append(got, hit.Line)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("lines = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
