@@ -9,7 +9,9 @@ type words struct {
 }
 
 func vocabulary(lang language.ID) (words, bool) {
-	if lang == language.Go {
+	ignored := []string{"err", "ok", "_"}
+	switch lang {
+	case language.Go:
 		return words{
 			subscribes: []string{
 				"Subscribe",
@@ -21,7 +23,31 @@ func vocabulary(lang language.ID) (words, bool) {
 			releases: []string{
 				"Close", "Unsubscribe", "Unregister", "Cancel", "Stop", "Drain", "Dispose",
 			},
-			ignored: []string{"err", "ok", "_"},
+			ignored: ignored,
+		}, true
+	case language.Python:
+		return words{
+			subscribes: []string{"subscribe", "add_observer", "add_listener"},
+			releases: []string{
+				"close", "unsubscribe", "unregister", "cancel", "stop", "dispose", "remove",
+			},
+			ignored: ignored,
+		}, true
+	case language.TypeScript, language.JavaScript, language.Svelte:
+		return words{
+			subscribes: []string{"subscribe", "addObserver", "addListener"},
+			releases: []string{
+				"close", "unsubscribe", "unregister", "cancel", "stop", "dispose", "remove", "off",
+			},
+			ignored: ignored,
+		}, true
+	case language.Dart:
+		return words{
+			subscribes: []string{"listen", "subscribe"},
+			releases: []string{
+				"cancel", "close", "unsubscribe", "unregister", "stop", "dispose", "remove",
+			},
+			ignored: ignored,
 		}, true
 	}
 	return words{}, false

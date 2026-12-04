@@ -31,13 +31,21 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		}
 		var findings []finding.Finding
 		for _, leak := range leaks(file, terms) {
-			findings = append(findings, analyzer.report(fc.Path, leak))
+			findings = append(findings, analyzer.report(fc.Path, file.Language, leak))
 		}
 		return findings
 	})
 }
 
-func (analyzer *Analyzer) report(path string, leak leakedHandle) finding.Finding {
+func (analyzer *Analyzer) report(
+	path string, lang language.ID, leak leakedHandle,
+) finding.Finding {
+	suggestion := "release it on every path: defer the matching unsubscribe or cancel, " +
+		"or tie that release to the ctx with context.AfterFunc"
+	if lang != language.Go {
+		suggestion = "release it on every path: call the matching unsubscribe or cancel " +
+			"in a finally block, a disposer or a teardown hook"
+	}
 	return analyzer.reporter.At(
 		path,
 		leak.line,
@@ -46,13 +54,15 @@ func (analyzer *Analyzer) report(path string, leak leakedHandle) finding.Finding
 				"ends on its ctx and its handle is released explicitly",
 			leak.handle, leak.callee,
 		),
-		"release it on every path: defer the matching unsubscribe or cancel, "+
-			"or tie that release to the ctx with context.AfterFunc",
+		suggestion,
 	)
 }
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "eventing", Needs: needs, Languages: []language.ID{language.Go},
+		ID: ID, Rule: "eventing", Needs: needs, Languages: []language.ID{
+			language.Go, language.Python, language.TypeScript, language.JavaScript,
+			language.Svelte, language.Dart,
+		},
 	}
 }
