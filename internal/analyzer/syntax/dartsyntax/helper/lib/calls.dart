@@ -58,6 +58,12 @@ class _CallCollector extends RecursiveAstVisitor<void> {
       arg['str'] = expr.value;
       arg['hasStr'] = true;
     }
+    if (expr is ListLiteral) {
+      arg['strs'] = [
+        for (final item in expr.elements)
+          if (item is SimpleStringLiteral) item.value,
+      ];
+    }
     final number = _intValue(expr);
     if (number != null) {
       arg['int'] = number;

@@ -63,7 +63,10 @@ func wantNeedsFromGit() []syntaxreport.Need {
 		language.Dart,
 	}
 	return []syntaxreport.Need{
-		{ID: "git-init-without-branch", Caps: syntax.CapCalls, Languages: golang},
+		{
+			ID: "git-init-without-branch", Caps: syntax.CapCalls,
+			Languages: []language.ID{language.Go, language.Dart},
+		},
 		{ID: "grpc-unknown-code", Caps: syntax.CapRefs, Languages: exitLangs},
 		{ID: "history-narration", Caps: syntax.CapComments},
 		{ID: "import-cycle", Caps: syntax.CapImports, Languages: dart},

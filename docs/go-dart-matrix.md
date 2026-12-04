@@ -66,7 +66,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `type-name-collision` | NEUTRAL (RUN, Dart `names` of kind type, one package per directory, tests skipped) |
 | `arch-boundary`, `import-cycle` | NEUTRAL (RUN, Dart imports resolved through pubspec roots into one directory graph) |
 | `formatter-drift` | GAP |
-| `git-init-without-branch` | GAP (low) |
+| `git-init-without-branch` | NEUTRAL (RUN, Dart `calls` with the string items of a list literal argument; `_test.dart` only) |
 | `variadic-index`, `ungrouped-interfaces` | N/A (Dart has no variadics and no interface grouping) |
 | `pprof-labels`, `go-mod-*`, `build-tag-coverage`, `golangci-lint`, `lint-config-change`, `file-role`, `assertion-position` | N/A (Go toolchain, Go module files, `ports.go` roles and `var _ I` assertions; `dart-analyze` is the lint delegate) |
 | `migration-dml`, `raw-ui-element`, `each-without-key`, `effect-only-assign` | N/A (SQL and Svelte files) |
@@ -83,4 +83,3 @@ change, never a Dart twin.
   `_test.dart`.
 - `context-discipline`: flag a `Timer.periodic` or `StreamSubscription` field never cancelled.
 - `formatter-drift`: add `dart format --output=none --set-exit-if-changed` as a formatter name.
-- `git-init-without-branch`: flag `Process.run('git', ['init'])` with no `-b` in `_test.dart`.
