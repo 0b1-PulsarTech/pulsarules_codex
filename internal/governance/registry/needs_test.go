@@ -16,6 +16,7 @@ func TestSyntaxNeeds(t *testing.T) {
 	golang := []language.ID{language.Go}
 	want := []syntaxreport.Need{
 		{ID: "big-comment", Caps: syntax.CapComments},
+		{ID: "cli-exit-code", Caps: syntax.CapCalls, Languages: golang},
 		{
 			ID:   "complexity",
 			Caps: syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags,
@@ -34,6 +35,7 @@ func TestSyntaxNeeds(t *testing.T) {
 		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
 		{ID: "pprof-labels", Caps: syntax.CapCalls, Languages: golang},
+		{ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs, Languages: golang},
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
 		{ID: "time-discipline", Caps: syntax.CapCalls | syntax.CapFields, Languages: golang},

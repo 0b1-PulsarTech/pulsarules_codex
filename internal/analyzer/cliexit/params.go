@@ -2,6 +2,8 @@ package cliexit
 
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
@@ -24,5 +26,8 @@ func readSettings(params pass.ParamSet) settings {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "cli-commands", Params: []string{paramAllowed, paramPaths}}
+	return pass.Descriptor{
+		ID: ID, Rule: "cli-commands", Params: []string{paramAllowed, paramPaths},
+		Needs: syntax.CapCalls, Languages: []language.ID{language.Go},
+	}
 }
