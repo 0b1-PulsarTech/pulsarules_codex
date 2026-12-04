@@ -1,10 +1,13 @@
 package simplification
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/lexcomments"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
@@ -25,74 +28,67 @@ func NewAnalyzer() *Analyzer {
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	extFilter := pass.ExtensionFilter(ctx, ID, language.SourceExtensions())
-	eligible := func(fc pass.FileChange) bool {
-		return extFilter(fc) && language.ForExtension(fc.Extension).ID != ""
-	}
-	return ctx.EachSource(
-		eligible,
-		func(fc pass.FileChange, src []byte) []finding.Finding {
-			return scanFile(src, fc.Path, language.ForExtension(fc.Extension), analyzer.reporter)
+	return ctx.EachUnit(
+		syntax.CapComments,
+		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+			lang := language.ForExtension(fc.Extension)
+			if !extFilter(fc) || lang.ID == "" {
+				return nil
+			}
+			return scanFile(file.Comments, fc.Path, lang, analyzer.reporter)
 		},
 	)
 }
 
 func scanFile(
-	src []byte,
+	comments []syntax.Comment,
 	path string,
 	lang language.Language,
 	reporter finding.Reporter,
 ) []finding.Finding {
 	var findings []finding.Finding
-	lines := strings.Split(string(src), "\n")
-	// A block is the marker line plus every comment line immediately after it. One
-	// scanner runs in file order first, so continuations match big-comment's reading.
-	syntax := lang.Comments
-	isComment := scanComments(lines, syntax)
-	marker := markerSyntax(syntax)
-	for lineIdx := 0; lineIdx < len(lines); lineIdx++ {
-		if !lexer.IsSimplificationMarker(lines[lineIdx], marker) {
+	marker := markerSyntax(lang.Comments)
+	// A block is the marker line plus every comment line immediately after it, which is
+	// the rest of the run.
+	for _, run := range lexcomments.Runs(comments) {
+		start := slices.IndexFunc(run, func(line lexcomments.Line) bool {
+			return lexer.IsSimplificationMarker(line.Text, marker)
+		})
+		if start < 0 || blockNamesUpgradePath(lang.Comments, textsOf(run[start:])) {
 			continue
 		}
-		blockEnd := lineIdx + 1
-		for blockEnd < len(lines) && isComment[blockEnd] {
-			blockEnd++
-		}
-		if !blockNamesUpgradePath(syntax, lines[lineIdx:blockEnd]) {
-			findings = append(findings, reporter.At(
-				path,
-				lineIdx+1,
-				"simplification comment names no upgrade path",
-				`add "Upgrade path: ..." or "revisit when ..." to the comment block`,
-			))
-		}
-		lineIdx = blockEnd - 1
+		findings = append(findings, reporter.At(
+			path,
+			run[start].No,
+			"simplification comment names no upgrade path",
+			`add "Upgrade path: ..." or "revisit when ..." to the comment block`,
+		))
 	}
 	return findings
 }
 
-func markerSyntax(syntax lexer.CommentSyntax) lexer.CommentSyntax {
+func textsOf(lines []lexcomments.Line) []string {
+	texts := make([]string, 0, len(lines))
+	for _, line := range lines {
+		texts = append(texts, line.Text)
+	}
+	return texts
+}
+
+func markerSyntax(spec lexer.CommentSyntax) lexer.CommentSyntax {
 	switch {
-	case len(syntax.Line) > 0:
-		return lexer.CommentSyntax{Line: syntax.Line[:1]}
-	case len(syntax.Blocks) > 0:
-		return lexer.CommentSyntax{Line: []string{syntax.Blocks[0].Open}}
+	case len(spec.Line) > 0:
+		return lexer.CommentSyntax{Line: spec.Line[:1]}
+	case len(spec.Blocks) > 0:
+		return lexer.CommentSyntax{Line: []string{spec.Blocks[0].Open}}
 	}
 	return lexer.CommentSyntax{}
 }
 
-func scanComments(lines []string, syntax lexer.CommentSyntax) []bool {
-	scanner := lexer.NewCommentScanner(syntax)
-	isComment := make([]bool, len(lines))
-	for lineIdx, line := range lines {
-		isComment[lineIdx] = scanner.IsCommentLine(line)
-	}
-	return isComment
-}
-
-func blockNamesUpgradePath(syntax lexer.CommentSyntax, lines []string) bool {
+func blockNamesUpgradePath(spec lexer.CommentSyntax, lines []string) bool {
 	words := make([]string, 0, len(lines))
 	for _, line := range lines {
-		words = append(words, lexer.CommentBody(line, syntax))
+		words = append(words, lexer.CommentBody(line, spec))
 	}
 	// Joined with a space: golines wraps prose, and a label split across two lines is
 	// still one label.
@@ -104,6 +100,7 @@ func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:     ID,
 		Rule:   "minimalism",
+		Needs:  syntax.CapComments,
 		Params: []string{pass.ParamExtensions},
 	}
 }
