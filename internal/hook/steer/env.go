@@ -25,7 +25,7 @@ type Facts struct {
 
 func (set Facts) HasLanguage(id language.ID) bool { return set.Resolver().HasLanguage(id) }
 
-func (set Facts) PreSearch() hookcfg.PreSearch { return set.Resolver().Hooks().PreSearch }
+func (set Facts) PreSearch() hookcfg.PreSearch { return set.Resolver().Hooks().Search() }
 
 func (set Facts) ServerFor(host projectfacts.Host, command string) (string, bool) {
 	return set.Resolver().MCP().For(host).ForCommand(command)
