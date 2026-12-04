@@ -7,6 +7,8 @@ tags:
     - eventing
 dependencies:
     - concurrency
+analyzers:
+    - observer-subscription
 ---
 
 # Eventing & outbox

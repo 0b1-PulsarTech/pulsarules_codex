@@ -74,6 +74,7 @@ type File struct {
 	Exports          []Import
 	Signatures       []Signature
 	Calls            []Call
+	Escapes          []Escape
 	Refs             []Ref
 	Fields           []Field
 	WithoutLogic     bool

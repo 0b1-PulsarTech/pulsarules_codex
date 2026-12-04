@@ -92,6 +92,10 @@ func factFilters() []factFilter {
 			func(item Ref) int { return item.Line },
 		),
 		lineFilter(
+			func(file *File) *[]Escape { return &file.Escapes },
+			func(item Escape) int { return item.Line },
+		),
+		lineFilter(
 			func(file *File) *[]Field { return &file.Fields },
 			func(item Field) int { return item.Line },
 		),

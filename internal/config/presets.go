@@ -45,6 +45,8 @@ func minimalAnalyzers() map[string]pass.AnalyzerConfig {
 		"magic-number":       {Enabled: false},
 		"named-returns":      {Enabled: false},
 		"context-discipline": {Enabled: false},
+		// Heuristic over call facts in every file; the lightest preset skips it.
+		"observer-subscription": {Enabled: false},
 		// pprof-labels stays enabled even in minimal: it catches PII leaking
 		// into panic tracebacks, so the lightest preset must not disable it.
 		"arch-boundary": {Enabled: false},

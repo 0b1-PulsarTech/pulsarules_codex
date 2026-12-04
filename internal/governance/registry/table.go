@@ -19,6 +19,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/complexity"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/clock"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/loopexit"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/subscription"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/controlflow"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/interfacegroup"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/packagevar"
@@ -131,6 +132,7 @@ func styleSpecs() []entry {
 		plain(filecount.Describe(), GateStatic, filecount.NewAnalyzer),
 		plain(clock.Describe(), GateStatic, clock.NewAnalyzer),
 		plain(loopexit.Describe(), GateStatic, loopexit.NewAnalyzer),
+		plain(subscription.Describe(), GateStatic, subscription.NewAnalyzer),
 		plain(pproflabel.Describe(), GateStatic, pproflabel.NewAnalyzer),
 		plain(secretlog.Describe(), GateStatic, secretlog.NewAnalyzer),
 		plain(gitinitbranch.Describe(), GateStatic, gitinitbranch.NewAnalyzer),
