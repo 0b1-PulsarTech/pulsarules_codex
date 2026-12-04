@@ -3,6 +3,7 @@
 Every analyzer `pulsarules_cli governance` runs, in run order. A finding names its analyzer id;
 that id is the key under `analyzers:` and `overrides:` in `.pulsarules.yaml`.
 
+- Which analyzers and rule clauses reach Dart is in [go-dart-matrix.md](go-dart-matrix.md).
 - Scope is the narrowest `--scope` that runs the analyzer: `commit` analyzers run in every scope,
   `changed` ones in `changed` and `full`, `full` ones only in a full run (the default, and the
   `pre-push` hook), `history` ones only in `--scope history`, which runs everything else too.
