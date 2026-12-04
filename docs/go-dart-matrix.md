@@ -60,7 +60,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
 | `package-level-var` | NEUTRAL (RUN, Dart `declarations` fact; a `var` top-level is reported, `const` and `final` are not) |
 | `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
-| `package-file-count` | GAP |
+| `package-file-count` | NEUTRAL (RUN, `extensions: [.dart]` counts non-test, non-generated `.dart` files per directory; the default stays `.go`) |
 | `time-discipline`, `context-discipline` | GAP |
 | `secret-log` | GAP |
 | `type-name-collision` | NEUTRAL (RUN, Dart `names` of kind type, one package per directory, tests skipped) |
@@ -79,7 +79,6 @@ change, never a Dart twin.
 - `shadowing`: a Dart scope fact for a local that hides an outer name.
 - `field-chain-compare`: add `CapFields` to the helper; flag `&&`/`||` chains over `min_fields`
   fields.
-- `package-file-count`: count `.dart` files per `lib/src/<dir>`, `extensions` `.go .dart`.
 - `time-discipline`: flag `Future.delayed`, `sleep` and a `DateTime Function()` field in
   `_test.dart`.
 - `context-discipline`: flag a `Timer.periodic` or `StreamSubscription` field never cancelled.
