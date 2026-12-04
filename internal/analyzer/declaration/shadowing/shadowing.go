@@ -7,6 +7,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
@@ -27,9 +28,10 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
+	goFindings := ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
 		return analyzer.checkFile(ctx.ASTCache.FileSet(), fc, file, analyzer.reporters)
 	})
+	return append(goFindings, analyzer.analyzeScopes(ctx)...)
 }
 
 type fileReporters struct {
@@ -132,7 +134,9 @@ func declareFields(scopes *scopeStack, lists ...*ast.FieldList) {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:   ID,
-		Rule: "effective-go",
+		ID:        ID,
+		Rule:      "effective-go",
+		Needs:     needs,
+		Languages: []language.ID{language.Dart},
 	}
 }
