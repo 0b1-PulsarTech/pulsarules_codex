@@ -16,6 +16,15 @@ const (
 	CapThrows
 	CapComments
 	CapTypes
+	CapResults
+	CapRest
+	CapCalls
+	CapRefs
+	CapFields
+	CapFingerprint
+	CapTestFuncs
+	CapTypeDerived
+	CapFirstStatement
 )
 
 func (caps Caps) Has(needs Caps) bool { return caps&needs == needs }
@@ -29,6 +38,8 @@ func (caps Caps) Names() []string {
 	labels := [...]string{
 		"functions", "params", "param-flags", "blocks", "else-after-exit", "else-body-exit",
 		"numbers", "names", "docs", "imports", "throws", "comments", "types",
+		"results", "rest", "calls", "refs", "fields", "fingerprint", "test-funcs",
+		"type-derived", "first-statement",
 	}
 	var names []string
 	for idx, label := range labels {

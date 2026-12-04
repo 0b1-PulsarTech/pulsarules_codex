@@ -78,6 +78,22 @@ func factFilters() []factFilter {
 			func(file *File) *[]Import { return &file.Exports },
 			func(item Import) int { return item.Line },
 		),
+		lineFilter(
+			func(file *File) *[]Signature { return &file.Signatures },
+			func(item Signature) int { return item.Line },
+		),
+		spanFilter(
+			func(file *File) *[]Call { return &file.Calls },
+			func(item Call) Span { return Span{Line: item.Line, EndLine: item.EndLine} },
+		),
+		lineFilter(
+			func(file *File) *[]Ref { return &file.Refs },
+			func(item Ref) int { return item.Line },
+		),
+		lineFilter(
+			func(file *File) *[]Field { return &file.Fields },
+			func(item Field) int { return item.Line },
+		),
 	}
 }
 

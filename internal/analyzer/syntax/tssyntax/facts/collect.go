@@ -6,9 +6,15 @@ import (
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/calls"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/fingerprint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/signatures"
 )
 
-const MaxTreeDepth = 50_000
+const (
+	MaxTreeDepth = 50_000
+	FamilyCaps   = calls.Caps | signatures.Caps | fingerprint.Caps
+)
 
 var errTooDeep = errors.New("syntax tree is nested too deeply")
 
@@ -48,8 +54,14 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 	).run(node); err != nil {
 		return syntax.File{}, err
 	}
+	fingerprint.Annotate(root, text, functions.out)
+	called := calls.Collect(root, text)
 	file := syntax.File{
 		Functions:   functions.out,
+		Signatures:  signatures.Collect(root, text, functions.out),
+		Calls:       called.Calls,
+		Refs:        called.Refs,
+		Fields:      called.Fields,
 		Blocks:      functions.blocks,
 		Names:       names.out,
 		Imports:     imports.out,

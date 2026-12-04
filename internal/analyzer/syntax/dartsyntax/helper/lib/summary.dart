@@ -1,15 +1,18 @@
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/utilities.dart';
 
+import 'calls.dart';
 import 'docs.dart';
 import 'elses.dart';
 import 'errors.dart';
+import 'fingerprint.dart';
 import 'functions.dart';
 import 'imports.dart';
 import 'lines.dart';
 import 'logicless.dart';
 import 'names.dart';
 import 'numbers.dart';
+import 'signatures.dart';
 
 enum SourceKind { library, test }
 
@@ -35,7 +38,19 @@ Map<String, Object> summarize(String path, String content, SourceKind kind) {
   final errors = ErrorCollector(lines);
   unit.accept(errors);
   return {
-    'functions': functions.functions.map((frame) => frame.toJson()).toList(),
+    'functions': functions.functions
+        .map(
+          (frame) => {
+            ...frame.toJson(),
+            ...signatureFacts(frame),
+            ...fingerprintFacts(frame),
+          },
+        )
+        .toList(),
+    'signatures': signaturesOf(unit, lines),
+    'calls': callsOf(unit, lines),
+    'refs': refsOf(unit, lines),
+    'fields': fieldsOf(unit, lines),
     'blocks': functions.blocks,
     'imports': importsOf(unit, lines),
     'importGroups': importGroups,

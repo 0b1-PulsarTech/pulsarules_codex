@@ -90,6 +90,10 @@ func merge(target *syntax.File, part syntax.File, block int) {
 	target.Catches = append(target.Catches, part.Catches...)
 	target.NullResults = append(target.NullResults, part.NullResults...)
 	target.Numbers = append(target.Numbers, part.Numbers...)
+	target.Signatures = append(target.Signatures, part.Signatures...)
+	target.Calls = append(target.Calls, part.Calls...)
+	target.Refs = append(target.Refs, part.Refs...)
+	target.Fields = append(target.Fields, part.Fields...)
 	mergeImports(target, part, block)
 }
 

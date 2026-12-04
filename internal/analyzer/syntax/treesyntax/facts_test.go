@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/sandbox"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts"
 )
 
@@ -57,5 +58,36 @@ func TestProviderPartial(t *testing.T) {
 	kept, skipped := file.Trimmed()
 	if skipped != 1 || len(kept.Functions) != 2 {
 		t.Fatalf("trimmed kept %d skipped %d, want 2 and 1", len(kept.Functions), skipped)
+	}
+}
+
+func TestHandleRequest_TestFileFunctionDocsAreExempt(t *testing.T) {
+	t.Parallel()
+
+	const text = "class Box:\n    '''A box.'''\n\ndef test_run():\n    '''Run it.'''\n"
+	testCases := []struct {
+		name   string
+		isTest bool
+		want   []bool
+	}{
+		{name: "library file keeps the doc site", isTest: false, want: []bool{false, false}},
+		{name: "test file exempts the function only", isTest: true, want: []bool{false, true}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			source := syntax.Source{
+				Path: "pkg/test_m.py", IsTest: testCase.isTest, Content: []byte(text),
+			}
+			file := handleRequest(sandbox.Request{Source: source})
+			got := make([]bool, 0, len(file.DocSites))
+			for _, site := range file.DocSites {
+				got = append(got, site.Exempt)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("exempt flags = %v, want %v", got, testCase.want)
+			}
+		})
 	}
 }

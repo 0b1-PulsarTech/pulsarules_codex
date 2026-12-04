@@ -8,7 +8,10 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/calls"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/names"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/signatures"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -63,14 +66,20 @@ func summarizeFile(
 ) *syntax.File {
 	const caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
 		syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames | syntax.CapDocs |
-		syntax.CapImports
+		syntax.CapImports | calls.Caps | signatures.Caps | fingerprint.Caps
 	funcs := functions(fset, file)
+	fingerprint.Annotate(fset, file, funcs)
+	called := calls.Collect(fset, file)
 	summary := &syntax.File{
 		Front:        "go/ast",
 		Caps:         caps,
 		Package:      file.Name.Name,
 		WithoutLogic: len(funcs) == 0,
 		Functions:    funcs,
+		Signatures:   signatures.Collect(fset, file, funcs),
+		Calls:        called.Calls,
+		Refs:         called.Refs,
+		Fields:       called.Fields,
 		Blocks:       blocks(fset, file),
 		Elses:        elses(fset, file),
 		Numbers:      numbers(fset, file),

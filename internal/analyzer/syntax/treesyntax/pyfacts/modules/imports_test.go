@@ -1,0 +1,108 @@
+package modules
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	ts "github.com/odvcencio/gotreesitter"
+	"github.com/odvcencio/gotreesitter/grammars/python"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+)
+
+func TestCollect_Imports(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name  string
+		lines []string
+		want  []syntax.Import
+	}{
+		{name: "no imports", lines: []string{"x = 1"}},
+		{
+			name:  "plain statement with several names",
+			lines: []string{"import os, requests, helpers.util as util"},
+			want: []syntax.Import{
+				{Literal: "os", Line: 1, Group: GroupStdlib},
+				{Literal: "requests", Line: 1, Group: GroupThirdParty},
+				{Literal: "helpers.util", Line: 1, Group: GroupThirdParty},
+			},
+		},
+		{
+			name: "from statements and relative forms",
+			lines: []string{
+				"from __future__ import annotations", "from os.path import join",
+				"from requests import get", "from . import sibling", "from ..pkg import mod",
+				"from .a.b import c",
+			},
+			want: []syntax.Import{
+				{Literal: "__future__", Line: 1, Group: GroupStdlib},
+				{Literal: "os.path", Line: 2, Group: GroupStdlib},
+				{Literal: "requests", Line: 3, Group: GroupThirdParty},
+				{Literal: ".", Line: 4, Group: GroupLocal},
+				{Literal: "..pkg", Line: 5, Group: GroupLocal},
+				{Literal: ".a.b", Line: 6, Group: GroupLocal},
+			},
+		},
+		{
+			name:  "only module level imports count",
+			lines: []string{"import sys", "def run():", "    import json"},
+			want:  []syntax.Import{{Literal: "sys", Line: 1, Group: GroupStdlib}},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			source := []byte(strings.Join(testCase.lines, "\n") + "\n")
+			lang := python.Language()
+			tree, err := ts.NewParser(lang).ParseStrict(source)
+			if err != nil {
+				t.Fatalf("parse: %v", err)
+			}
+			defer tree.Release()
+			got := Collect(tree.RootNode(), lang, source)
+			if !slices.Equal(got.Imports, testCase.want) {
+				t.Fatalf("Imports = %+v, want %+v", got.Imports, testCase.want)
+			}
+			wantGroups := []string{"stdlib", "third-party", "local"}
+			if len(testCase.want) == 0 {
+				wantGroups = nil
+			}
+			if !slices.Equal(got.Groups, wantGroups) {
+				t.Fatalf("Groups = %v, want %v", got.Groups, wantGroups)
+			}
+		})
+	}
+}
+
+func TestIsStdlib(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		module string
+		want   bool
+	}{
+		{module: "os", want: true},
+		{module: "__future__", want: true},
+		{module: "zoneinfo", want: true},
+		{module: "_compression", want: true},
+		{module: "cgi", want: true},
+		{module: "telnetlib", want: true},
+		{module: "lib2to3", want: true},
+		{module: "distutils", want: true},
+		{module: "__main__", want: true},
+		{module: "requests", want: false},
+		{module: "", want: false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.module, func(t *testing.T) {
+			t.Parallel()
+
+			if got := isStdlib(testCase.module); got != testCase.want {
+				t.Fatalf("isStdlib(%q) = %v, want %v", testCase.module, got, testCase.want)
+			}
+		})
+	}
+}

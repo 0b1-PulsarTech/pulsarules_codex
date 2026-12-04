@@ -36,3 +36,30 @@ func TestExit_TravelsWithElse(t *testing.T) {
 		})
 	}
 }
+
+func TestFile_TrimmedCallFacts(t *testing.T) {
+	t.Parallel()
+
+	file := &File{
+		Partial:    []Span{{Line: 12, EndLine: 13}},
+		Signatures: []Signature{{Name: "kept", Line: 2}, {Name: "dropped", Line: 12}},
+		Calls: []Call{
+			{Name: "kept", Line: 3, EndLine: 3},
+			{Name: "spans", Line: 10, EndLine: 14},
+			{Name: "dropped", Line: 13, EndLine: 13},
+		},
+		Refs:   []Ref{{Name: "kept", Line: 4}, {Name: "dropped", Line: 12}},
+		Fields: []Field{{Name: "kept", Line: 5}, {Name: "dropped", Line: 13}},
+	}
+	got, _ := file.Trimmed()
+	if len(got.Signatures) != 1 || len(got.Calls) != 1 || len(got.Refs) != 1 ||
+		len(got.Fields) != 1 {
+		t.Fatalf("Trimmed() = %+v, want one kept fact per family", got)
+	}
+	if got.Calls[0].Name != "kept" {
+		t.Fatalf("Trimmed() kept call %q, want kept", got.Calls[0].Name)
+	}
+	if len(file.Calls) != 3 {
+		t.Fatalf("Trimmed() changed the source file: %d calls", len(file.Calls))
+	}
+}
