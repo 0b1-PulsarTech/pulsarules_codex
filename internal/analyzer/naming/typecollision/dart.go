@@ -1,0 +1,31 @@
+package typecollision
+
+import (
+	"path"
+	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+)
+
+func collectDart(ctx *pass.Context, suffixes, allowed []string) map[string][]site {
+	sites := map[string][]site{}
+	for file := range ctx.RepoUnits(syntax.CapNames) {
+		if file.Language != language.Dart || ctx.TestClassifier.IsTest(file.Path) ||
+			(ctx.Sources != nil && isGenerated(ctx, file.Path)) {
+			continue
+		}
+		for _, name := range file.Names {
+			if name.Kind != syntax.NameType || !name.Exported ||
+				slices.Contains(allowed, name.Name) ||
+				!isQualified(name.Name, suffixes) {
+				continue
+			}
+			sites[name.Name] = append(sites[name.Name], site{
+				file: file.Path, dir: path.Dir(file.Path), line: name.Line,
+			})
+		}
+	}
+	return sites
+}

@@ -11,6 +11,8 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
@@ -40,9 +42,6 @@ type site struct {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	if ctx.ProjectDir == "" || ctx.Sources == nil {
-		return nil
-	}
 	params := ctx.Params(ID)
 	minPackages, problems := analyzer.minPackages(params)
 	if len(problems) > 0 {
@@ -51,9 +50,17 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if minPackages == 0 {
 		return nil
 	}
-	sites := collect(
-		ctx, params.Strings(paramSuffixes, defaultSuffixes()), params.Strings(paramAllow, nil),
+	suffixes, allowed := params.Strings(
+		paramSuffixes,
+		defaultSuffixes(),
+	), params.Strings(
+		paramAllow,
+		nil,
 	)
+	sites := collect(ctx, suffixes, allowed)
+	for name, found := range collectDart(ctx, suffixes, allowed) {
+		sites[name] = append(sites[name], found...)
+	}
 	var findings []finding.Finding
 	for name, found := range sites {
 		if len(distinctDirs(found)) < minPackages {
@@ -98,8 +105,11 @@ func isQualified(name string, suffixes []string) bool {
 }
 
 func collect(ctx *pass.Context, suffixes, allowed []string) map[string][]site {
-	index := ctx.GoPackages()
 	sites := map[string][]site{}
+	if ctx.ProjectDir == "" || ctx.Sources == nil {
+		return sites
+	}
+	index := ctx.GoPackages()
 	for _, dir := range index.Dirs() {
 		for _, file := range index.Files(dir) {
 			if file.Syntax == nil || ctx.TestClassifier.IsTest(file.Path) ||
@@ -145,8 +155,10 @@ func isGenerated(ctx *pass.Context, file string) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "naming",
-		Params: []string{paramAllow, paramMinPackages, paramSuffixes},
+		ID:        ID,
+		Rule:      "naming",
+		Params:    []string{paramAllow, paramMinPackages, paramSuffixes},
+		Needs:     syntax.CapNames,
+		Languages: []language.ID{language.Dart},
 	}
 }

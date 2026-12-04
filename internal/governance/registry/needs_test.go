@@ -103,6 +103,7 @@ func wantNeedsFromGit() []syntaxreport.Need {
 			},
 		},
 		{ID: "top-of-file", Caps: syntax.CapComments},
+		{ID: "type-name-collision", Caps: syntax.CapNames, Languages: dart},
 		{
 			ID: "variadic-index", Caps: syntax.CapRest | syntax.CapClosures,
 			Languages: []language.ID{language.Go},

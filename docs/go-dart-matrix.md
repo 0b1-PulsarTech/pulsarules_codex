@@ -63,7 +63,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `package-file-count` | GAP |
 | `time-discipline`, `context-discipline` | GAP |
 | `secret-log` | GAP |
-| `type-name-collision` | GAP |
+| `type-name-collision` | NEUTRAL (RUN, Dart `names` of kind type, one package per directory, tests skipped) |
 | `arch-boundary`, `import-cycle` | NEUTRAL (RUN, Dart imports resolved through pubspec roots into one directory graph) |
 | `formatter-drift` | GAP |
 | `git-init-without-branch` | GAP (low) |
@@ -84,6 +84,5 @@ change, never a Dart twin.
   `_test.dart`.
 - `context-discipline`: flag a `Timer.periodic` or `StreamSubscription` field never cancelled.
 - `secret-log`: flag a `print` or `log` call whose argument names a secret, as for Go.
-- `type-name-collision`: apply the qualifier-plus-role-suffix check to Dart classes.
 - `formatter-drift`: add `dart format --output=none --set-exit-if-changed` as a formatter name.
 - `git-init-without-branch`: flag `Process.run('git', ['init'])` with no `-b` in `_test.dart`.
