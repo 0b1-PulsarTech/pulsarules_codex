@@ -19,7 +19,7 @@ func TestRangeMessages(t *testing.T) {
 	writeAndCommit(t, dir, "first\n\nbody line", map[string]string{"a.txt": "a\n"})
 	writeFile(t, dir, "b.txt", "b\n")
 	runGitOrFatal(t, dir, "add", "-A")
-	other := append(commitEnv(""), "GIT_AUTHOR_EMAIL=other@example.test")
+	other := append(commitEnv(), "GIT_AUTHOR_EMAIL=other@example.test")
 	vcstest.GitWithEnv(t, dir, other, "commit", "-q", "-m", "second")
 	repo, err := Open(dir)
 	if err != nil {
@@ -113,7 +113,7 @@ func TestRangeMessages_Identity(t *testing.T) {
 	initRepo(t, dir)
 	writeFile(t, dir, "a.txt", "a\n")
 	runGitOrFatal(t, dir, "add", "-A")
-	identity := append(commitEnv(""),
+	identity := append(commitEnv(),
 		"GIT_AUTHOR_NAME=Ana Author", "GIT_AUTHOR_EMAIL=ana@example.test",
 		"GIT_COMMITTER_NAME=Cy Committer", "GIT_COMMITTER_EMAIL=cy@example.test")
 	vcstest.GitWithEnv(t, dir, identity, "commit", "-q", "-m", "one")

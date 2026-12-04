@@ -37,14 +37,13 @@ func render(file *syntax.File) string {
 	for _, fn := range file.Functions {
 		fmt.Fprintf(
 			&out,
-			"fn %s kind=%s line=%d body=%d-%d params=%d named=%d cx=%d test=%t nested=%t\n",
+			"fn %s kind=%s line=%d body=%d-%d params=%d cx=%d test=%t nested=%t\n",
 			fn.Name,
 			fn.Kind,
 			fn.Line,
 			fn.BodyStart,
 			fn.BodyEnd,
 			fn.Params,
-			fn.NamedParams,
 			fn.Complexity,
 			fn.TestContainer,
 			fn.Nested,

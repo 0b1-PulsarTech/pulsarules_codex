@@ -36,7 +36,7 @@ func formatVersion(build *debug.BuildInfo) string {
 	revision := buildRevision(build)
 	release := build.Main.Version
 	if release == "" || release == "(devel)" {
-		// A go run build has no vcs.revision, so it reports the cut release.
+		// Without a vcs stamp (go run) the version is fallbackVersion, the last tagged release.
 		if revision == "" {
 			return fallbackVersion
 		}

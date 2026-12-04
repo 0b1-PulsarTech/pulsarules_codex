@@ -231,7 +231,7 @@ func checkCommit(t *testing.T, got, want Message) {
 func checkHeader(t *testing.T, got, want Message) {
 	t.Helper()
 
-	if !emojisEqual(got.LeadingEmojis, want.LeadingEmojis) {
+	if !slices.Equal(got.LeadingEmojis, want.LeadingEmojis) {
 		t.Errorf("LeadingEmojis = %v, want %v", got.LeadingEmojis, want.LeadingEmojis)
 	}
 	if got.Type != want.Type {
@@ -260,7 +260,7 @@ func checkBody(t *testing.T, got, want Message) {
 	if got.Body != want.Body {
 		t.Errorf("Body = %q, want %q", got.Body, want.Body)
 	}
-	if !footersEqual(got.Footers, want.Footers) {
+	if !slices.Equal(got.Footers, want.Footers) {
 		t.Errorf("Footers = %v, want %v", got.Footers, want.Footers)
 	}
 }
@@ -305,30 +305,6 @@ func TestToolTrailer(t *testing.T) {
 	}
 }
 
-func emojisEqual(left, right []string) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for idx := range left {
-		if left[idx] != right[idx] {
-			return false
-		}
-	}
-	return true
-}
-
-func footersEqual(left, right []Footer) bool {
-	if len(left) != len(right) {
-		return false
-	}
-	for idx := range left {
-		if left[idx].Key != right[idx].Key || left[idx].Value != right[idx].Value {
-			return false
-		}
-	}
-	return true
-}
-
 func TestParseKind(t *testing.T) {
 	t.Parallel()
 
@@ -366,7 +342,7 @@ func TestParseKind(t *testing.T) {
 			if got.Kind != testCase.wantKind {
 				t.Errorf("Kind = %v, want %v", got.Kind, testCase.wantKind)
 			}
-			if !emojisEqual(got.LeadingEmojis, testCase.wantEmojis) {
+			if !slices.Equal(got.LeadingEmojis, testCase.wantEmojis) {
 				t.Errorf("LeadingEmojis = %v, want %v", got.LeadingEmojis, testCase.wantEmojis)
 			}
 		})

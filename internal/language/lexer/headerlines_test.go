@@ -78,7 +78,9 @@ type headerTestCase struct {
 }
 
 func toolingHeaderCases() []headerTestCase {
-	return append(toolingAnnotationCases(), toolingMigrationCases()...)
+	cases := toolingAnnotationCases()
+	cases = append(cases, toolingMigrationCases()...)
+	return append(cases, toolingDirectiveCases()...)
 }
 
 func toolingAnnotationCases() []headerTestCase {
@@ -111,15 +113,24 @@ func toolingAnnotationCases() []headerTestCase {
 		{name: "sqlc missing the command", line: "-- name: GetUser", want: false},
 		{name: "sqlc extra field", line: "-- name: GetUser :one extra", want: false},
 		{name: "sqlc command without a colon", line: "-- name: GetUser one", want: false},
-		{name: "goose up", line: "-- +goose Up", want: true},
-		{name: "goose no transaction", line: "-- +goose NO TRANSACTION", want: true},
-		{name: "dbmate", line: "-- migrate:up", want: true},
 	}
 }
 
 func toolingMigrationCases() []headerTestCase {
 	return []headerTestCase{
+		{name: "goose up", line: "-- +goose Up", want: true},
+		{name: "goose no transaction", line: "-- +goose NO TRANSACTION", want: true},
+		{name: "dbmate", line: "-- migrate:up", want: true},
 		{name: "sql-migrate", line: "-- +migrate Down", want: true},
+		{name: "atlas txmode", line: "-- atlas:txmode none", want: true},
+		{name: "atlas nolint", line: "-- atlas:nolint destructive", want: true},
+		{name: "atlas delimiter", line: "-- atlas:delimiter \\\\", want: true},
+		{name: "liquibase formatted sql", line: "--liquibase formatted sql", want: true},
+	}
+}
+
+func toolingDirectiveCases() []headerTestCase {
+	return []headerTestCase{
 		{name: "dart language version", line: "// @dart=2.12", want: true},
 		{name: "dart language version spaced", line: "// @dart = 2.12", want: true},
 		{name: "amd module", line: `/// <amd-module name="x" />`, want: true},
@@ -140,9 +151,6 @@ func toolingMigrationCases() []headerTestCase {
 		{name: "go debug", line: "//go:debug panicnil=1", want: true},
 		{name: "dart format width", line: "// dart format width=120", want: true},
 		{name: "dart format off", line: "// dart format off", want: true},
-		{name: "atlas txmode", line: "-- atlas:txmode none", want: true},
-		{name: "atlas nolint", line: "-- atlas:nolint destructive", want: true},
-		{name: "atlas delimiter", line: "-- atlas:delimiter \\\\", want: true},
 		{name: "global comment", line: "/* global window */", want: true},
 		{name: "tslint disable", line: "/* tslint:disable */", want: true},
 		{name: "biome ignore all", line: "// biome-ignore-all lint: legacy", want: true},
@@ -153,7 +161,6 @@ func toolingMigrationCases() []headerTestCase {
 			want: false,
 		},
 		{name: "nolint glued to a word is prose", line: "//nolinting is fun", want: false},
-		{name: "liquibase formatted sql", line: "--liquibase formatted sql", want: true},
 		{name: "dart format prose", line: "// dart formatting notes", want: false},
 	}
 }

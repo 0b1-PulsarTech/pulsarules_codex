@@ -16,13 +16,17 @@ func main() {
 }
 
 func run() error {
-	const outDir = "internal/emoji/data"
+	const (
+		outDir       = "internal/emoji/data"
+		shortcodeURL = "https://api.github.com/emojis"
+		unicodeURL   = "https://unicode.org/Public/emoji/latest/emoji-test.txt"
+	)
 
-	shortcodes, err := fetchShortcodes()
+	shortcodes, err := fetchShortcodes(shortcodeURL)
 	if err != nil {
 		return err
 	}
-	meta, err := fetchUnicodeMeta()
+	meta, err := fetchUnicodeMeta(unicodeURL)
 	if err != nil {
 		return err
 	}

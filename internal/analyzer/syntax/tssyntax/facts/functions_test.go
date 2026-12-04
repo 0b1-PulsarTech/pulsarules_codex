@@ -15,15 +15,15 @@ func single(name string, kind syntax.FunctionKind, line, params int) syntax.Func
 }
 
 type functionKey struct {
-	name                                                      string
-	kind                                                      syntax.FunctionKind
-	line, bodyStart, bodyEnd, params, namedParams, complexity int
-	isTestContainer, isNested                                 bool
+	name                                         string
+	kind                                         syntax.FunctionKind
+	line, bodyStart, bodyEnd, params, complexity int
+	isTestContainer, isNested                    bool
 }
 
 func keyOf(fn syntax.Function) functionKey {
 	return functionKey{
-		fn.Name, fn.Kind, fn.Line, fn.BodyStart, fn.BodyEnd, fn.Params, fn.NamedParams,
+		fn.Name, fn.Kind, fn.Line, fn.BodyStart, fn.BodyEnd, fn.Params,
 		fn.Complexity, fn.TestContainer, fn.Nested,
 	}
 }

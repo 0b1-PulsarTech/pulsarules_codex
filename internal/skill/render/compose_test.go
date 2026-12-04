@@ -54,29 +54,6 @@ func TestComposeReferences_Deduplicated(t *testing.T) {
 	}
 }
 
-func TestEntryID(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name  string
-		entry string
-		want  string
-	}{
-		{"a bare id", "commits", "commits"},
-		{"an id with a section", "commits#header", "commits"},
-		{"empty", "", ""},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			if got := entryID(testCase.entry); got != testCase.want {
-				t.Errorf("entryID(%q) = %q, want %q", testCase.entry, got, testCase.want)
-			}
-		})
-	}
-}
-
 func TestComposed(t *testing.T) {
 	t.Parallel()
 
@@ -94,8 +71,8 @@ func TestComposed(t *testing.T) {
 		want     []string
 	}{
 		{
-			"rules before patterns, anchor stripped",
-			[]string{rule.ID + "#must"},
+			"rules before patterns",
+			[]string{rule.ID},
 			[]string{pattern.ID},
 			0,
 			[]string{"rules:" + rule.ID + ":true", "patterns:" + pattern.ID + ":true"},

@@ -67,7 +67,6 @@ class FunctionCollector extends ComplexityCounter {
       start: start,
       end: end,
       params: all.length - named,
-      named: named,
       flags: boolParams(all, lines),
       nested: placement.nested,
       testContainer: placement.testContainer,

@@ -9,16 +9,19 @@ func TestSplitFrontmatter(t *testing.T) {
 		name     string
 		input    string
 		wantErr  bool
+		wantMeta string
 		wantBody string
 	}{
 		{
 			name:     "well-formed",
 			input:    "---\nid: x\nname: X\n---\n# X\nbody line\n",
+			wantMeta: "id: x\nname: X",
 			wantBody: "# X\nbody line\n",
 		},
 		{
 			name:     "no body",
 			input:    "---\nid: x\nname: X\n---\n",
+			wantMeta: "id: x\nname: X",
 			wantBody: "",
 		},
 		{
@@ -44,6 +47,9 @@ func TestSplitFrontmatter(t *testing.T) {
 			}
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
+			}
+			if string(meta) != testCase.wantMeta {
+				t.Errorf("meta = %q, want %q", meta, testCase.wantMeta)
 			}
 			if body != testCase.wantBody {
 				t.Errorf("body = %q, want %q", body, testCase.wantBody)

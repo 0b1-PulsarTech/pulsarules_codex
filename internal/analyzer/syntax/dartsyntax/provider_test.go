@@ -156,12 +156,12 @@ func TestSummarizeIntegration(t *testing.T) {
 }
 
 type signatureShape struct {
-	kind                                          syntax.FunctionKind
-	params, namedParams, line, bodyStart, bodyEnd int
+	kind                             syntax.FunctionKind
+	params, line, bodyStart, bodyEnd int
 }
 
 type paramShape struct {
-	params, namedParams, bodyEnd int
+	params, bodyEnd int
 }
 
 type flowShape struct {
@@ -172,7 +172,7 @@ func checkSignatures(t *testing.T, file *syntax.File) {
 	t.Helper()
 	add := functionNamed(t, file, "add")
 	gotAdd := signatureShape{
-		kind: add.Kind, params: add.Params, namedParams: add.NamedParams,
+		kind: add.Kind, params: add.Params,
 		line: add.Line, bodyStart: add.BodyStart, bodyEnd: add.BodyEnd,
 	}
 	wantAdd := signatureShape{
@@ -186,10 +186,8 @@ func checkSignatures(t *testing.T, file *syntax.File) {
 		t.Errorf("add = %+v, want %+v", gotAdd, wantAdd)
 	}
 	configure := functionNamed(t, file, "configure")
-	gotConfigure := paramShape{
-		params: configure.Params, namedParams: configure.NamedParams, bodyEnd: configure.BodyEnd,
-	}
-	wantConfigure := paramShape{params: 1, namedParams: 2, bodyEnd: 8}
+	gotConfigure := paramShape{params: configure.Params, bodyEnd: configure.BodyEnd}
+	wantConfigure := paramShape{params: 1, bodyEnd: 8}
 	if gotConfigure != wantConfigure {
 		t.Errorf("configure = %+v, want %+v", gotConfigure, wantConfigure)
 	}
