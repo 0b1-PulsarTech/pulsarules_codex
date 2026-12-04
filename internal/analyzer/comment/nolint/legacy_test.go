@@ -15,6 +15,36 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
 
+func legacyProblem(comment string) string {
+	const directive = "//nolint"
+
+	rest, ok := strings.CutPrefix(comment, directive)
+	if !ok {
+		return ""
+	}
+	if rest != "" && rest[0] != ':' && rest[0] != ' ' && rest[0] != '\t' {
+		return ""
+	}
+	names, ok := strings.CutPrefix(rest, ":")
+	if !ok {
+		return "bare //nolint names no linter"
+	}
+	spec, reason, _ := strings.Cut(names, "//")
+	spec = strings.TrimSpace(spec)
+	for name := range strings.SplitSeq(spec, ",") {
+		switch strings.TrimSpace(name) {
+		case "":
+			return "bare //nolint names no linter"
+		case "all":
+			return "//nolint:all disables every linter"
+		}
+	}
+	if strings.TrimSpace(reason) == "" {
+		return directive + ":" + spec + " has no reason after a second //"
+	}
+	return ""
+}
+
 func legacyTuples(path string, src []byte) []string {
 	fset := token.NewFileSet()
 	file, err := parser.ParseFile(fset, path, src, parser.ParseComments)
@@ -24,7 +54,7 @@ func legacyTuples(path string, src []byte) []string {
 	var tuples []string
 	for _, group := range file.Comments {
 		for _, comment := range group.List {
-			message := problem(comment.Text)
+			message := legacyProblem(comment.Text)
 			if message == "" {
 				continue
 			}

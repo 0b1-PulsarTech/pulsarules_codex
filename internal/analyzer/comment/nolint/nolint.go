@@ -56,6 +56,10 @@ func problem(comment string) string {
 	}
 	names, ok := strings.CutPrefix(rest, ":")
 	if !ok {
+		// Words after the directive are prose about it, not a directive.
+		if tail := strings.TrimSpace(rest); tail != "" && !strings.HasPrefix(tail, "//") {
+			return ""
+		}
 		return "bare //nolint names no linter"
 	}
 	spec, reason, _ := strings.Cut(names, "//")
@@ -71,10 +75,11 @@ func problem(comment string) string {
 
 func badName(spec string) string {
 	for name := range strings.SplitSeq(spec, ",") {
-		switch strings.TrimSpace(name) {
-		case "":
+		name = strings.TrimSpace(name)
+		if name == "" {
 			return "bare //nolint names no linter"
-		case "all":
+		}
+		if strings.EqualFold(name, "all") {
 			return "//nolint:all disables every linter"
 		}
 	}
