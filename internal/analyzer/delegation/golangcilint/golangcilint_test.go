@@ -68,9 +68,7 @@ func TestRun_BoundsOutput(t *testing.T) {
 
 	path := filepath.Join(t.TempDir(), "noisy-golangci-lint")
 	script := fmt.Sprintf("#!/bin/sh\nhead -c %d /dev/zero\n", command.MaxOutputBytes+1)
-	if err := os.WriteFile(path, []byte(script), 0o700); err != nil {
-		t.Fatalf("write noisy script: %v", err)
-	}
+	writeStub(t, path, script)
 
 	findings := NewAnalyzer(path).Analyze(&pass.Context{ProjectDir: t.TempDir()})
 	if len(findings) != 1 {
@@ -86,9 +84,7 @@ func writeExecSleepScriptNoGrandchild(t *testing.T) string {
 	t.Helper()
 
 	path := filepath.Join(t.TempDir(), "slow-golangci-lint")
-	if err := os.WriteFile(path, []byte("#!/bin/sh\nexec sleep 5\n"), 0o700); err != nil {
-		t.Fatalf("write slow script: %v", err)
-	}
+	writeStub(t, path, "#!/bin/sh\nexec sleep 5\n")
 	return path
 }
 
