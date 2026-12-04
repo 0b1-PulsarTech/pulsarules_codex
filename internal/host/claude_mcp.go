@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/antigravity"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
@@ -65,6 +66,7 @@ func releaseGoWork(ctx UninstallContext, report *Report) {
 	codexDir, _, _ := codexPaths(codexScope{ctx.Base, ctx.CodexDir, ctx.Global})
 	configs := []string{
 		filepath.Join(ctx.Base, ".mcp.json"), filepath.Join(codexDir, codex.ConfigFile),
+		antigravity.Scope{Base: ctx.Base, Global: ctx.Global}.MCP(),
 	}
 	if err := mcp.ReleaseGoWork(ctx.Base, configs...); err != nil {
 		report.Warn("could not remove the generated go.work: %v", err)

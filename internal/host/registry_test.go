@@ -22,6 +22,7 @@ func TestRegistryHas(t *testing.T) {
 		{"opencode registered", "opencode", true},
 		{"agents registered", "agents", true},
 		{"cursor registered", "cursor", true},
+		{"antigravity registered", "antigravity", true},
 		{"unknown not registered", "bogus", false},
 		{"empty not registered", "", false},
 	}
@@ -37,7 +38,7 @@ func TestRegistryHas(t *testing.T) {
 
 func TestRegistryNames(t *testing.T) {
 	t.Parallel()
-	want := []string{"agents", "claude", "codex", "cursor", "opencode"}
+	want := []string{"agents", "antigravity", "claude", "codex", "cursor", "opencode"}
 	if got := NewRegistry().Names(); !slices.Equal(got, want) {
 		t.Fatalf("Names() = %v, want %v", got, want)
 	}
@@ -65,6 +66,12 @@ func TestRegistryInstall(t *testing.T) {
 			"cursor",
 			false,
 			filepath.Join(".cursor", "rules", "go-style.mdc"),
+		},
+		{
+			"antigravity dispatch",
+			"antigravity",
+			false,
+			filepath.Join(".agents", "skills", "go-style", "SKILL.md"),
 		},
 		{"unknown target errors", "bogus", true, ""},
 	}
