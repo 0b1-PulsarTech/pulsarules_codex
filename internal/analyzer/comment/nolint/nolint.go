@@ -7,6 +7,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
 const (
@@ -26,22 +27,28 @@ func NewAnalyzer() *Analyzer {
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-		if file.Language != language.Go {
-			return nil
-		}
+		spec := language.ForExtension(fc.Extension).Comments
 		var findings []finding.Finding
 		for _, comment := range file.Comments {
-			message := problem(comment.Text)
+			message, hint := judge(file.Language, spec, comment)
 			if message == "" {
 				continue
 			}
-			findings = append(findings, analyzer.reporter.At(
-				fc.Path, comment.Line, message,
-				"name the linter and give the reason: //nolint:<linter> // <why>",
-			))
+			findings = append(findings, analyzer.reporter.At(fc.Path, comment.Line, message, hint))
 		}
 		return findings
 	})
+}
+
+func judge(
+	lang language.ID, spec lexer.CommentSyntax, comment syntax.Comment,
+) (message, hint string) {
+	if lang == language.Go {
+		const goHint = "name the linter and give the reason: //nolint:<linter> // <why>"
+		return problem(comment.Text), goHint
+	}
+	body := lexer.CommentBody(comment.Text, spec)
+	return foreignProblem(lang, body), "name the rule the directive silences, and say why"
 }
 
 func problem(comment string) string {
