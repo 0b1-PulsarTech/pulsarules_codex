@@ -97,7 +97,25 @@ func merge(target *syntax.File, part syntax.File, block int) {
 	target.Fields = append(target.Fields, part.Fields...)
 	target.Comparisons = append(target.Comparisons, part.Comparisons...)
 	target.Declarations = append(target.Declarations, part.Declarations...)
+	mergeScopes(target, part)
 	mergeImports(target, part, block)
+}
+
+func mergeScopes(target *syntax.File, part syntax.File) {
+	ids, seqs := len(target.Scopes), 0
+	for _, held := range target.Scopes {
+		seqs += len(held.Names)
+	}
+	for _, scope := range part.Scopes {
+		scope.ID += ids
+		if scope.Parent != 0 {
+			scope.Parent += ids
+		}
+		for idx := range scope.Names {
+			scope.Names[idx].Seq += seqs
+		}
+		target.Scopes = append(target.Scopes, scope)
+	}
 }
 
 func mergeImports(target *syntax.File, part syntax.File, block int) {
