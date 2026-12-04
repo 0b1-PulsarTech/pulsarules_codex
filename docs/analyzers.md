@@ -726,7 +726,10 @@ strict`.
 - `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint
   and an alias are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
   with `models`, a struct named `*Request`, `*Response` or `*DTO` outside `models.go`. Test and
-  generated files are skipped, and so are packages under `min_files` source files.
+  generated files are skipped, and so are packages under `min_files` source files. For Dart,
+  TypeScript and Python only `models` applies: a type named `*Request`, `*Response` or `*DTO`
+  outside `models.dart`, `models.ts` or `models.py`; `ports` and `errors` need an interface kind
+  the shared model does not carry, so they stay Go-only.
 - `assertion-position`: a `var _ I = (*T)(nil)` group that follows a declaration other than the
   imports or another assertion group. Test and generated files are skipped.
 

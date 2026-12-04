@@ -8,6 +8,8 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
@@ -43,7 +45,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	}
 	const defaultMinFiles = 2
 	minFiles := params.Int(paramMinFiles, defaultMinFiles)
-	counts := sourceCounts(ctx)
+	findings = append(findings, analyzer.checkModels(ctx, active, minFiles)...)
+	counts := sourceCounts(ctx, language.Go)
 	return append(findings, ctx.EachGoFile(
 		func(fc pass.FileChange, file *ast.File) []finding.Finding {
 			dir := path.Dir(filepath.ToSlash(fc.Path))
@@ -59,11 +62,11 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	)...)
 }
 
-func sourceCounts(ctx *pass.Context) map[string]int {
+func sourceCounts(ctx *pass.Context, lang language.ID) map[string]int {
 	counts := make(map[string]int)
 	ctx.Sources.Walk(func(file string, ext string) bool {
 		file = filepath.ToSlash(file)
-		if ext == ".go" && !ctx.TestClassifier.IsTest(file) {
+		if language.ForExtension(ext).ID == lang && !ctx.TestClassifier.IsTest(file) {
 			counts[path.Dir(file)]++
 		}
 		return true
@@ -72,5 +75,8 @@ func sourceCounts(ctx *pass.Context) map[string]int {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "go-strict", Params: []string{paramRoles, paramMinFiles}}
+	return pass.Descriptor{
+		ID: ID, Rule: "go-strict", Params: []string{paramRoles, paramMinFiles},
+		Needs: syntax.CapNames, Languages: modelLanguages(),
+	}
 }
