@@ -745,6 +745,48 @@ skills:
     compose_rules:
       - code-placement
       - dart-placement
+  - id: ts-style
+    name: TypeScript style
+    description: TypeScript, JavaScript and Svelte naming with Go's acronym casing, three-group imports, no any (unknown with one narrowing at the boundary), closed unions with exhaustive switches, typed boundary values, no flag or output arguments, whole-value comparison, and no mutable top-level state. The TypeScript analogue of go-style.
+    triggers:
+      - writing or editing any TypeScript, JavaScript or Svelte source file
+      - naming a module, directory, file or identifier
+      - writing an import block
+      - choosing between any and unknown at a JSON, fetch or DOM boundary
+      - modeling a closed set of variants (a domain-error union, a result type)
+      - adding a module-level let, Map, Set or array
+      - writing or deleting a comment
+    always_load: true
+    order: 11
+    languages:
+      - typescript
+      - javascript
+      - svelte
+    role: style
+    compose_rules:
+      - ts-style
+      - comments
+      - source-files
+  - id: py-style
+    name: Python style
+    description: Python naming with acronyms in capitals and no stutter, three-group imports, no Any (object with one narrowing at the boundary), closed unions with exhaustive match, typed boundary values, no flag, output or mutable-default arguments, whole-value comparison, and no mutable module-level state. The Python analogue of go-style.
+    triggers:
+      - writing or editing any Python source file
+      - naming a package, module, class, function or variable
+      - writing an import block
+      - choosing between Any and object at a JSON or HTTP boundary
+      - modeling a closed set of variants (a domain-error union, a result type)
+      - adding a module-level list, dict, set or global statement
+      - writing or deleting a comment
+    always_load: true
+    order: 11
+    languages:
+      - python
+    role: style
+    compose_rules:
+      - py-style
+      - comments
+      - source-files
   - id: atomic-design
     name: Atomic design for Svelte
     description: Every .svelte component under web/src/lib/presentation/ belongs to exactly one level (atoms, molecules, organisms, templates); the route is the only level that reads data from load() and navigates; templates hold no state; files stay under ~180 lines.
