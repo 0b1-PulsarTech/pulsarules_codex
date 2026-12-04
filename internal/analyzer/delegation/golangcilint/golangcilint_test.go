@@ -282,3 +282,14 @@ func TestLintArgs_WaitsForTheLock(t *testing.T) {
 		t.Fatalf("args %v lack --allow-serial-runners", args)
 	}
 }
+
+func TestLintArgs_ReportsEveryIssue(t *testing.T) {
+	t.Parallel()
+
+	args := lintArgs("./...", "")
+	for _, flag := range []string{"--max-issues-per-linter=0", "--max-same-issues=0"} {
+		if !slices.Contains(args, flag) {
+			t.Errorf("args %v lack %s", args, flag)
+		}
+	}
+}
