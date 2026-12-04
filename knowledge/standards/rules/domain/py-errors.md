@@ -37,7 +37,9 @@ type, not a side channel) is the same; only the shape differs. TypeScript states
    returns that tuple from the coroutine; it does not raise out of the `await`. The named form, a
    frozen dataclass with `value` and `error` fields, is allowed only where a tuple would exceed 3
    elements, the point `too-many-results` fires for Go: past it, return one named type so call
-   sites read by field name.
+   sites read by field name. Positional is the default; a project whose `.pulsarules.yaml` sets
+   `errors: {result_form: named}` uses the frozen dataclass for every result instead, and its
+   installed skill says so ([[py-errors-named]]).
 2. Exactly one side is `None` on return: an `error` of `None` means the value is the result; a
    non-`None` error means the value carries no meaning the caller may read. The union annotation
    makes a function returning both set or both `None` a type error rather than a convention.

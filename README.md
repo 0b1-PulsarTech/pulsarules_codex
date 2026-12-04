@@ -260,6 +260,7 @@ policy:                     # each key optional; an unset key changes nothing
   commit_gate: every-commit     # every-commit | final-tree
   generated_code: own-commit    # own-commit | ci
   tag_move: never               # never | unconsumed
+errors: {result_form: positional}   # positional | named
 mcp: {tracker: true}        # add the tracker MCP server to .mcp.json on install
                             # optional: tracker_server, tracker_url_env, tracker_token_env
 include_generated: false
@@ -327,6 +328,11 @@ hooks:
   and passes tests, `final-tree` means only the final tree has to. `tag_move`: `never` means a
   consumed tag never moves, `unconsumed` means a tag nobody has consumed yet may be moved with the
   owner's confirmation.
+- `errors.result_form` picks the result shape the `dart-errors`, `ts-errors` and `py-errors` skills
+  ask for. `positional` (the default, the Go `(T, error)` parity) is a tuple or record with the
+  error last; `named` is the `{value, error}` record, object or frozen dataclass for every result.
+  `install` applies the `errors-named` profile when it is `named`, so the installed skills state
+  the named form; no analyzer judges the result form. An unknown value is a config error.
 - Without `--config`, three files are layered, each merged key by key over the one before:
   a user file, `<user-config-dir>/pulsarules/pulsarules.yaml` (`$XDG_CONFIG_HOME` or
   `~/.config` on Linux), then the project's `.pulsarules.yaml`, then a private file,
