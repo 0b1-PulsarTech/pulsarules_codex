@@ -36,7 +36,7 @@ func TestParseOutput_LockContention(t *testing.T) {
 			t.Parallel()
 
 			result := process.Result{Stderr: testCase.stderr}
-			got := NewAnalyzer("").parseOutput(result, &exec.ExitError{}, lintRoots{})
+			got := NewAnalyzer("").parseOutput(result, timedOutError(), lintRoots{})
 			if len(got) != 1 {
 				t.Fatalf("got %d findings, want 1: %+v", len(got), got)
 			}
@@ -107,6 +107,15 @@ func exitStatusCases() []parseCase {
 			name:         "a timeout reports the stderr like an exit status",
 			cmdErr:       timedOutError(),
 			wantMessages: []string{"golangci-lint failed: boom"},
+			wantSeverity: []finding.Severity{finding.SeverityError},
+		},
+		{
+			name:   "an exit with lock contention is a failure",
+			stderr: "Error: parallel golangci-lint is running\n",
+			cmdErr: failedExit("3"),
+			wantMessages: []string{
+				"golangci-lint failed: Error: parallel golangci-lint is running",
+			},
 			wantSeverity: []finding.Severity{finding.SeverityError},
 		},
 		{
@@ -247,4 +256,33 @@ func TestParseOutput_EmptyStderrHasNoDanglingColon(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestParseOutput_SilentTimeoutIsBusy(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		cmdErr error
+	}{
+		{name: "a deadline with no stderr", cmdErr: timedOutError()},
+		{name: "a kill by signal with no stderr", cmdErr: killedBySignal()},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := NewAnalyzer("").parseOutput(process.Result{}, testCase.cmdErr, lintRoots{})
+			if len(got) != 1 || got[0].Severity != finding.SeverityWarning {
+				t.Fatalf("want one busy warning, got %+v", got)
+			}
+			if !strings.HasPrefix(got[0].Message, "golangci-lint was busy elsewhere") {
+				t.Fatalf("message = %q", got[0].Message)
+			}
+		})
+	}
+}
+
+func killedBySignal() error {
+	return exec.CommandContext(context.Background(), "sh", "-c", "kill -9 $$").Run()
 }

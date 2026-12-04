@@ -16,6 +16,7 @@ const (
 type Analyzer struct {
 	path    string
 	timeout time.Duration
+	pause   func(time.Duration)
 	failure finding.Reporter
 	warning finding.Reporter
 }
@@ -27,6 +28,7 @@ func NewAnalyzer(golangciLintPath string) *Analyzer {
 		// Per call, not aggregated over runPerModule's loop: modules vary in size,
 		// so sharing one budget would starve a large one.
 		timeout: golangciLintTimeout,
+		pause:   time.Sleep,
 		failure: finding.NewReporter(ID, finding.SeverityError, finding.CatSyntax),
 		warning: finding.NewReporter(ID, finding.SeverityWarning, finding.CatSyntax),
 	}

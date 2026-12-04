@@ -20,6 +20,19 @@ func unavailable(stderr string) bool {
 	return strings.Contains(stderr, lockContention)
 }
 
+func cutShort(outcome command.Outcome, code int) bool {
+	const killedBySignal = -1
+	return outcome == command.TimedOut || (outcome == command.Exited && code == killedBySignal)
+}
+
+func waitedForLock(result process.Result) bool {
+	// A wait for the lock that is cut short prints nothing, so silence counts as busy.
+	if strings.TrimSpace(result.Stdout) != "" {
+		return false
+	}
+	return strings.TrimSpace(result.Stderr) == "" || unavailable(result.Stderr)
+}
+
 type lintReport struct {
 	Issues []lintIssue `json:"Issues"`
 }
@@ -56,20 +69,17 @@ func (analyzer *Analyzer) parseOutput(
 }
 
 func (analyzer *Analyzer) exitFailure(result process.Result, cmdErr error) []finding.Finding {
-	const (
-		issuesFound    = 1
-		errorWasLogged = 7 // pkg/exitcodes: "ran fine, found something", not a failure
-	)
-	outcome, _ := command.Classify(cmdErr, []int{issuesFound, errorWasLogged})
-	switch outcome {
-	case command.Completed, command.Reported:
+	outcome, _ := command.Classify(cmdErr, lintExitCodes())
+	if outcome == command.Completed || outcome == command.Reported {
 		return nil
-	case command.Exited, command.TimedOut:
-		if unavailable(result.Stderr) {
-			return []finding.Finding{analyzer.warning.New(
-				"golangci-lint was busy elsewhere; its checks did not run",
-			)}
-		}
+	}
+	if isBusy(result, cmdErr) {
+		return []finding.Finding{analyzer.warning.New(
+			"golangci-lint was busy elsewhere; its checks did not run",
+		)}
+	}
+	switch outcome {
+	case command.TimedOut, command.Exited:
 		return []finding.Finding{analyzer.failed("golangci-lint failed", result.Stderr)}
 	case command.OutputExceeded:
 		reason := fmt.Sprintf(
