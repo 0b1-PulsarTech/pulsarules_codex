@@ -50,6 +50,15 @@ func TestAnalyze(t *testing.T) {
 	}
 }
 
+func TestDescribe_NeedsFlagFactsForReporting(t *testing.T) {
+	t.Parallel()
+
+	const want = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags
+	if got := Describe().Needs; got != want {
+		t.Fatalf("Needs = %v, want %v", got.Names(), want.Names())
+	}
+}
+
 type bareProvider struct{ caps syntax.Caps }
 
 func (bareProvider) Languages() []language.ID { return []language.ID{language.Dart} }

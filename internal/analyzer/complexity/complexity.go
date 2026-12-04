@@ -61,6 +61,6 @@ func Describe() pass.Descriptor {
 		Rule:    "code-smells",
 		Params:  []string{paramMaxComplexity, paramMaxFuncLines, paramMaxParams},
 		PerPath: []string{paramMaxComplexity, paramMaxFuncLines, paramMaxParams},
-		Needs:   needs,
+		Needs:   needs | syntax.CapParamFlags,
 	}
 }

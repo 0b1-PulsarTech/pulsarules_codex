@@ -13,7 +13,11 @@ class ElseCollector extends RecursiveAstVisitor<void> {
   void visitIfStatement(IfStatement node) {
     final keyword = node.elseKeyword;
     if (keyword != null) {
-      elses.add({'line': lines.of(keyword), 'afterExit': _chainExits(node)});
+      elses.add({
+        'line': lines.of(keyword),
+        'afterExit': _chainExits(node),
+        'exit': _bodyExit(node.elseStatement, lines),
+      });
     }
     super.visitIfStatement(node);
   }
@@ -26,6 +30,33 @@ class ElseCollector extends RecursiveAstVisitor<void> {
     }
     super.visitIfElement(node);
   }
+}
+
+Map<String, Object> _bodyExit(Statement? other, Lines lines) {
+  if (other == null || other is IfStatement) return const {};
+  final body = other is Block ? other.statements : [other];
+  for (final stmt in body) {
+    final kind = _exitKind(stmt);
+    if (kind != null) {
+      return {'line': lines.at(stmt.offset), 'kind': kind.$1, 'token': kind.$2};
+    }
+  }
+  return const {};
+}
+
+(String, String)? _exitKind(Statement stmt) {
+  if (stmt is ReturnStatement) return ('return', 'return');
+  if (stmt is BreakStatement) return ('branch', 'break');
+  if (stmt is ContinueStatement) return ('branch', 'continue');
+  if (stmt is WhileStatement) return ('loop', 'while');
+  if (stmt is DoStatement) return ('loop', 'do');
+  if (stmt is ForStatement) return ('loop', 'for');
+  if (stmt is ExpressionStatement) {
+    final expression = stmt.expression;
+    if (expression is ThrowExpression) return ('panic', 'throw');
+    if (expression is RethrowExpression) return ('panic', 'rethrow');
+  }
+  return null;
 }
 
 bool _chainExits(IfStatement node) {

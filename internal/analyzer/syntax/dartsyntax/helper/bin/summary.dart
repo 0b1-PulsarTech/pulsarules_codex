@@ -63,7 +63,8 @@ List<_Request> _decode(String input) {
 
 Map<String, Object> _summarizeSafely(_Request request) {
   try {
-    return summarize(request.path, request.content, request.test);
+    final kind = request.test ? SourceKind.test : SourceKind.library;
+    return summarize(request.path, request.content, kind);
   } on Object catch (error) {
     return {'parseError': 'helper failed: ${error.runtimeType}'};
   }
