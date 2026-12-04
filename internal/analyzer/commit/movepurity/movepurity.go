@@ -41,7 +41,11 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		moves = newMoveContext(analyzer.reader, ctx.StagedRenames)
 	}
 	var findings []finding.Finding
+	const gitRenameFloor = 50
 	for _, rename := range ctx.StagedRenames {
+		if rename.Score < gitRenameFloor {
+			continue
+		}
 		if hit, ok := renameFinding(moves, analyzer.reporter, rename, minSimilarity); ok {
 			findings = append(findings, hit)
 		}
