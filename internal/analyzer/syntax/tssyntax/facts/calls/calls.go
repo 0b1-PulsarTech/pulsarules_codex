@@ -84,6 +84,8 @@ func (run *scan) chain(node *ast.Node) ([]string, bool) {
 	switch node.Kind {
 	case ast.KindIdentifier:
 		return []string{node.Text()}, true
+	case ast.KindThisKeyword:
+		return []string{"this"}, true
 	case ast.KindPropertyAccessExpression:
 		base, ok := run.chain(node.Expression())
 		if !ok {

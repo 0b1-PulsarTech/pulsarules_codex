@@ -343,7 +343,8 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 - `git-init-without-branch`: Go only, `_test.go` files only. A call that names `git` (a helper such
   as `gitIn` or an `exec.Command("git", ...)` argument) with an `"init"` argument and no `-b` or
   `--initial-branch` argument.
-- `secret-log`: Go only, `_test.go` files skipped. A `slog`, `log` or `fmt.Print*`/`Fprint*` call
+- `secret-log`: test files skipped. Python judges `print`, `logging.*` and logger receivers;
+  TypeScript, JavaScript and Svelte judge `console.*` and logger receivers. A Go `slog`, `log` or `fmt.Print*`/`Fprint*` call
   whose argument names a secret; a logger method counts only when its receiver is a logger (last
   word `logger` or `log`, or a variable from `slog.New`, `Default`, `With` or `log.New` in the
   same function). Not covered: zap, logrus, `fmt.Errorf`, `s.Token()` calls, map lookups and
