@@ -12,8 +12,8 @@ func TestSummarize_Caps(t *testing.T) {
 	const want = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
 		syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
 		syntax.CapDocs | syntax.CapImports | syntax.CapThrows | syntax.CapCalls | syntax.CapRefs |
-		syntax.CapFingerprint | syntax.CapResults | syntax.CapTestFuncs |
-		syntax.CapFields
+		syntax.CapFingerprint | syntax.CapResults | syntax.CapTestFuncs | syntax.CapNameRoles |
+		syntax.CapTypeDerived | syntax.CapFields
 	testCases := []struct {
 		name string
 		path string

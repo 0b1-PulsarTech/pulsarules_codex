@@ -8,12 +8,13 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/calls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/fingerprint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/roles"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/signatures"
 )
 
 const (
 	MaxTreeDepth = 50_000
-	FamilyCaps   = calls.Caps | signatures.Caps | fingerprint.Caps
+	FamilyCaps   = calls.Caps | signatures.Caps | fingerprint.Caps | roles.Caps
 )
 
 var errTooDeep = errors.New("syntax tree is nested too deeply")

@@ -1,9 +1,13 @@
 package facts
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/roles"
 )
 
 type nameFacts struct {
@@ -13,6 +17,26 @@ type nameFacts struct {
 }
 
 func (names *nameFacts) visit(node *ast.Node) {
+	before := len(names.out)
+	names.collect(node)
+	names.annotate(node, before)
+}
+
+func (names *nameFacts) annotate(node *ast.Node, from int) {
+	if from == len(names.out) || !roles.IsJudgedSite(node) {
+		return
+	}
+	derived := roles.DerivedTypes(node)
+	for idx := from; idx < len(names.out); idx++ {
+		added := &names.out[idx]
+		added.Sibling, added.Judged = true, true
+		added.TypeDerived = slices.ContainsFunc(derived, func(built string) bool {
+			return built != "" && strings.EqualFold(added.Name, built)
+		})
+	}
+}
+
+func (names *nameFacts) collect(node *ast.Node) {
 	switch node.Kind {
 	case ast.KindFunctionDeclaration:
 		names.addExported(node.Name(), syntax.Name{Kind: syntax.NameFunction})

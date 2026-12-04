@@ -87,9 +87,12 @@ func wantNeedsFromGit() []syntaxreport.Need {
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
 		{ID: "named-returns", Caps: syntax.CapResults, Languages: dart},
 		{
-			ID:        "naming",
-			Caps:      syntax.CapNames | syntax.CapNameRoles | syntax.CapTypeDerived,
-			Languages: []language.ID{language.Go, language.Dart},
+			ID:   "naming",
+			Caps: syntax.CapNames | syntax.CapNameRoles | syntax.CapTypeDerived,
+			Languages: []language.ID{
+				language.Go, language.Dart, language.TypeScript, language.JavaScript,
+				language.Svelte,
+			},
 		},
 		{ID: "nolint-reason", Caps: syntax.CapComments},
 		{ID: "observer-fanout-send", Caps: syntax.CapSends, Languages: golang},
