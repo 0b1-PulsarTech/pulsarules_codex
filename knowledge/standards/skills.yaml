@@ -594,6 +594,39 @@ skills:
     order: 85
     compose_rules:
       - grilling
+  - id: tracker-workflow
+    name: Tracker workflow
+    description: Work through one issue tracker as the single source - claim before working, fixed queue meanings, decisions as typed comments, evidence on close, redaction before publishing, and real sourced dates in history.
+    triggers:
+      - reading a briefing, claiming or closing an issue in the tracker
+      - filing an owner decision or writing a tracker page or plan
+      - publishing history for work done on an earlier date
+    always_load: false
+    order: 91
+    compose_rules:
+      - tracker-discipline
+  - id: multi-session-workflow
+    name: Multi-session workflow
+    description: Coordinate several agent sessions that share one owner - list peers before messaging, write self-contained messages, grant nothing across sessions, ask the owner one decision at a time, and save state before a stop.
+    triggers:
+      - messaging another agent session
+      - asking the owner a decision while other sessions run
+      - the owner stops for the day or restarts the sessions
+    always_load: false
+    order: 92
+    compose_rules:
+      - multi-session
+  - id: production-ops
+    name: Production operations
+    description: Change production through one owning session and a repeatable routine - images pinned by digest, a checked snapshot first, post-deploy evidence, no hand-made data writes outside a guarded flow, secrets through stdin.
+    triggers:
+      - deploying a release or taking a production snapshot
+      - a request that would write production data
+      - handling a production secret
+    always_load: false
+    order: 93
+    compose_rules:
+      - production-ops
   - id: agent-orchestration
     name: Agent orchestration
     description: Split work across agents safely - a read-only planner scopes the slices before any fan-out, the main session orchestrates and integrates, implementation runs a separate-agent loop (implement, review, fix, test) before returning, scouts are read-only, parallel writers get isolated worktrees, and git-history operations on main or shared refs are never delegated (an agent folds only its own unpublished commits on its own branch against the given merge base).
