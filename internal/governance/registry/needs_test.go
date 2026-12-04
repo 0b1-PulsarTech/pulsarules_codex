@@ -14,9 +14,13 @@ func TestSyntaxNeeds(t *testing.T) {
 
 	dart := []language.ID{language.Dart}
 	golang := []language.ID{language.Go}
+	exitLangs := []language.ID{
+		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
+		language.Dart,
+	}
 	want := []syntaxreport.Need{
 		{ID: "big-comment", Caps: syntax.CapComments},
-		{ID: "cli-exit-code", Caps: syntax.CapCalls, Languages: golang},
+		{ID: "cli-exit-code", Caps: syntax.CapCalls, Languages: exitLangs},
 		{
 			ID:   "complexity",
 			Caps: syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags,
@@ -29,7 +33,7 @@ func TestSyntaxNeeds(t *testing.T) {
 			Languages: []language.ID{language.Dart, language.TypeScript, language.Svelte},
 		},
 		{ID: "forbidden-token", Caps: syntax.CapNames},
-		{ID: "grpc-unknown-code", Caps: syntax.CapRefs, Languages: golang},
+		{ID: "grpc-unknown-code", Caps: syntax.CapRefs, Languages: exitLangs},
 		{ID: "history-narration", Caps: syntax.CapComments},
 		{ID: "import-groups", Caps: syntax.CapImports},
 		{ID: "magic-number", Caps: syntax.CapNumbers},

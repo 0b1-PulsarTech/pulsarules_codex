@@ -28,6 +28,10 @@ func readSettings(params pass.ParamSet) settings {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "cli-commands", Params: []string{paramAllowed, paramPaths},
-		Needs: syntax.CapCalls, Languages: []language.ID{language.Go},
+		Needs: syntax.CapCalls,
+		Languages: []language.ID{
+			language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Dart,
+		},
 	}
 }

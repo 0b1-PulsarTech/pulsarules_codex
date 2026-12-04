@@ -6,17 +6,20 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const ID = "cli-exit-code"
 
 type Analyzer struct {
 	reporter finding.Reporter
+	exits    map[language.ID]exits
 }
 
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
 		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
+		exits:    vocabularies(),
 	}
 }
 
@@ -56,13 +59,13 @@ func (analyzer *Analyzer) invalid(settings settings) []finding.Finding {
 func (analyzer *Analyzer) checkFile(
 	fc pass.FileChange, file *syntax.File, allowed map[int]bool,
 ) []finding.Finding {
-	exits, ok := vocabulary(file.Language)
+	known, ok := analyzer.exits[file.Language]
 	if !ok {
 		return nil
 	}
 	var findings []finding.Finding
 	for _, call := range file.Calls {
-		name := exits.nameOf(call)
+		name := known.nameOf(call)
 		if name == "" || len(call.Args) != 1 || !call.Args[0].HasInt || allowed[call.Args[0].Int] {
 			continue
 		}

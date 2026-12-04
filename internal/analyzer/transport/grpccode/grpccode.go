@@ -11,11 +11,13 @@ const ID = "grpc-unknown-code"
 
 type Analyzer struct {
 	reporter finding.Reporter
+	codes    map[language.ID]unknownCode
 }
 
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
 		reporter: finding.NewReporter(ID, finding.SeverityError, finding.CatAST),
+		codes:    vocabularies(),
 	}
 }
 
@@ -26,7 +28,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			if fc.IsTest {
 				return nil
 			}
-			unknown, ok := vocabulary(file.Language)
+			unknown, ok := analyzer.codes[file.Language]
 			if !ok {
 				return nil
 			}
@@ -48,15 +50,24 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 
 type unknownCode struct{ pkg, name string }
 
-func vocabulary(lang language.ID) (unknownCode, bool) {
-	if lang == language.Go {
-		return unknownCode{pkg: "google.golang.org/grpc/codes", name: "Unknown"}, true
+func vocabularies() map[language.ID]unknownCode {
+	nodeCode := unknownCode{pkg: "@grpc/grpc-js", name: "status.UNKNOWN"}
+
+	return map[language.ID]unknownCode{
+		language.Go:         {pkg: "google.golang.org/grpc/codes", name: "Unknown"},
+		language.Python:     {pkg: "grpc", name: "StatusCode.UNKNOWN"},
+		language.TypeScript: nodeCode,
+		language.JavaScript: nodeCode,
+		language.Svelte:     nodeCode,
+		language.Dart:       {pkg: "package:grpc/grpc.dart", name: "StatusCode.unknown"},
 	}
-	return unknownCode{}, false
 }
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "grpc", Needs: syntax.CapRefs, Languages: []language.ID{language.Go},
+		ID: ID, Rule: "grpc", Needs: syntax.CapRefs, Languages: []language.ID{
+			language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Dart,
+		},
 	}
 }

@@ -6,24 +6,34 @@ import (
 )
 
 type (
-	exitCall struct{ pkg, name, display string }
+	exitCall struct{ pkg, recv, name, display string }
 
 	exits []exitCall
 )
 
-func vocabulary(lang language.ID) (exits, bool) {
-	if lang == language.Go {
-		return exits{
+func vocabularies() map[language.ID]exits {
+	nodeExits := exits{{recv: "process", name: "exit", display: "process.exit"}}
+
+	return map[language.ID]exits{
+		language.Go: {
 			{pkg: "os", name: "Exit", display: "os.Exit"},
 			{pkg: "syscall", name: "Exit", display: "syscall.Exit"},
-		}, true
+		},
+		language.Python: {
+			{pkg: "sys", name: "exit", display: "sys.exit"},
+			{pkg: "os", name: "_exit", display: "os._exit"},
+		},
+		language.TypeScript: nodeExits,
+		language.JavaScript: nodeExits,
+		language.Svelte:     nodeExits,
+		language.Dart:       {{pkg: "dart:io", name: "exit", display: "exit"}},
 	}
-	return nil, false
 }
 
 func (known exits) nameOf(call syntax.Call) string {
 	for _, exit := range known {
-		if call.Package == exit.pkg && call.Name == exit.name {
+		sameTarget := call.Package == exit.pkg && (exit.pkg != "" || call.Receiver == exit.recv)
+		if sameTarget && call.Name == exit.name {
 			return exit.display
 		}
 	}
