@@ -163,6 +163,7 @@ func styleIDs() []string {
 		"context-discipline",
 		"pprof-labels",
 		"secret-log",
+		"git-init-without-branch",
 		"error-flow",
 		"tool-reference",
 		"directory-name",

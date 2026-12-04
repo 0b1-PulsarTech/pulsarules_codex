@@ -67,6 +67,7 @@ tables list it.
 | `context-discipline` | commit | `concurrency` | warning |
 | `pprof-labels` | commit | `security` | error |
 | `secret-log` | commit | `security` | warning |
+| `git-init-without-branch` | commit | `build` | warning |
 | `error-flow` | commit | `dart-errors` | warning |
 | `missing-test-mirror` | commit | `dart-testing` | warning |
 | `cross-package-src` | commit | `dart-placement` | warning |
@@ -311,6 +312,9 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   `<-ctx.Done()` (use `context.AfterFunc`).
 - `pprof-labels`: a `pprof.Labels` key that names personal data or a secret (`user`, `email`,
   `token`, `password`, ...), since label values reach panic tracebacks.
+- `git-init-without-branch`: Go only, `_test.go` files only. A call that names `git` (a helper such as
+  `gitIn` or an `exec.Command("git", ...)` argument) with an `"init"` argument and no `-b` or
+  `--initial-branch` argument.
 - `secret-log`: Go only, `_test.go` files skipped. A `slog`, `log` or `fmt.Print*`/`Fprint*` call
   whose argument names a secret; a logger method counts only when its receiver is a logger (last
   word `logger` or `log`, or a variable from `slog.New`, `Default`, `With` or `log.New` in the
