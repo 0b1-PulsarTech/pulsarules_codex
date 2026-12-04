@@ -85,3 +85,29 @@ func TestRenderClaude_Fields(t *testing.T) {
 		t.Error("skills key present without preload_skills")
 	}
 }
+
+func TestRenderClaude_EffortByTier(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name  string
+		index int
+		want  any
+	}{
+		{"deep", 0, "high"},
+		{"standard", 1, "medium"},
+		{"fast has no effort key", 2, nil},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			file, err := renderClaude(fixtureAgents()[testCase.index].agent, "body")
+			if err != nil {
+				t.Fatalf("renderClaude: %v", err)
+			}
+			if got := frontmatterOf(t, string(file.Body))["effort"]; got != testCase.want {
+				t.Errorf("effort = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}

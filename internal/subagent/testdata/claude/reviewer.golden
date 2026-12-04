@@ -2,6 +2,7 @@
 name: reviewer
 description: 'Reviews a change: runs it and reports findings.'
 model: opus
+effort: high
 disallowedTools: Agent, Write, Edit, NotebookEdit, WebFetch, WebSearch
 skills:
     - verification-before-done

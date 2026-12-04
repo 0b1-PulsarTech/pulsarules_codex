@@ -69,3 +69,29 @@ func TestCodexEffort(t *testing.T) {
 		})
 	}
 }
+
+func TestClaudeEffort(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		tier    knowledge.SubagentTier
+		want    string
+		wantErr error
+	}{
+		{"fast", knowledge.TierFast, "", nil},
+		{"standard", knowledge.TierStandard, "medium", nil},
+		{"deep", knowledge.TierDeep, "high", nil},
+		{"unknown", "huge", "", ErrUnknownTier},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := claudeEffort(testCase.tier)
+			if !errors.Is(err, testCase.wantErr) || got != testCase.want {
+				t.Fatalf("claudeEffort() = %q, %v; want %q, %v",
+					got, err, testCase.want, testCase.wantErr)
+			}
+		})
+	}
+}
