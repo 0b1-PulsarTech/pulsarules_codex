@@ -80,6 +80,7 @@ type File struct {
 	Fields           []Field
 	Comparisons      []Comparison
 	Declarations     []Declaration
+	Scopes           []Scope
 	WithoutLogic     bool
 }
 

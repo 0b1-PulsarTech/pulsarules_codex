@@ -17,6 +17,7 @@ import 'logicless.dart';
 import 'names.dart';
 import 'numbers.dart';
 import 'refs.dart';
+import 'scopes.dart';
 import 'signatures.dart';
 
 enum SourceKind { library, test }
@@ -60,6 +61,7 @@ Map<String, Object> summarize(String path, String content, SourceKind kind) {
     'fields': fieldsOf(unit, lines),
     'comparisons': comparisonsOf(unit, lines),
     'declarations': declarationsOf(unit, lines),
+    'scopes': scopesOf(unit, lines),
     'blocks': functions.blocks,
     'imports': importsOf(unit, lines),
     'importGroups': importGroups,

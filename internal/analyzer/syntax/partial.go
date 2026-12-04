@@ -120,6 +120,10 @@ func analysisFilters() []factFilter {
 			func(file *File) *[]Declaration { return &file.Declarations },
 			func(item Declaration) int { return item.Line },
 		),
+		lineFilter(
+			func(file *File) *[]Scope { return &file.Scopes },
+			func(item Scope) int { return item.Line },
+		),
 	}
 }
 
