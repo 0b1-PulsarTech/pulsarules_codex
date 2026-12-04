@@ -29,7 +29,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `minimalism-go` | DART `dart-navigation` skill replaces `gopls`; thresholds via `complexity` |
 | `go-strict` | `N/A` ports.go, role files and `regexp` (Go idiom); `NEUTRAL` no-else via `control-flow` `forbid_else` |
 | `package-roles`, `code-placement-go*`, `code-placement-monorepo`, `code-placement-inner-modules` | DART `dart-placement` 1 to 5 and `code-placement` 5; Go layout `N/A` |
-| `dependency-rule`, `dependency-rule-go` | NEUTRAL clauses; DART `dart-placement` 5; analyzer `arch-boundary` is `GAP` |
+| `dependency-rule`, `dependency-rule-go` | NEUTRAL clauses; DART `dart-placement` 5; analyzer `arch-boundary` is `NEUTRAL` |
 | `module-boundaries`, `dependency-injection`, `frameworks-as-plugins`, `interop`, `fitness-functions` | NEUTRAL principles apply through `dependency-rule`; Go wiring `N/A` |
 | `errors` | DART `dart-errors` 1 to 7 |
 | `logging-go` | `N/A` (`slog`); `logging` NEUTRAL |
@@ -63,7 +63,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `time-discipline`, `context-discipline` | GAP |
 | `secret-log` | GAP |
 | `type-name-collision` | GAP |
-| `arch-boundary`, `import-cycle` | GAP (both read Go imports only) |
+| `arch-boundary`, `import-cycle` | NEUTRAL (RUN, Dart imports resolved through pubspec roots into one directory graph) |
 | `formatter-drift` | GAP |
 | `git-init-without-branch` | GAP (low) |
 | `variadic-index`, `ungrouped-interfaces` | N/A (Dart has no variadics and no interface grouping) |
@@ -88,6 +88,5 @@ change, never a Dart twin.
 - `context-discipline`: flag a `Timer.periodic` or `StreamSubscription` field never cancelled.
 - `secret-log`: flag a `print` or `log` call whose argument names a secret, as for Go.
 - `type-name-collision`: apply the qualifier-plus-role-suffix check to Dart classes.
-- `arch-boundary`, `import-cycle`: resolve `package:` and relative imports through `CapImports`.
 - `formatter-drift`: add `dart format --output=none --set-exit-if-changed` as a formatter name.
 - `git-init-without-branch`: flag `Process.run('git', ['init'])` with no `-b` in `_test.dart`.

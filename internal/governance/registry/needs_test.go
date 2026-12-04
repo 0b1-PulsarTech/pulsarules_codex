@@ -19,6 +19,7 @@ func TestSyntaxNeeds(t *testing.T) {
 		language.Dart,
 	}
 	want := []syntaxreport.Need{
+		{ID: "arch-boundary", Caps: syntax.CapImports, Languages: dart},
 		{ID: "big-comment", Caps: syntax.CapComments},
 		{
 			ID: "body-header-comment",
@@ -43,6 +44,7 @@ func TestSyntaxNeeds(t *testing.T) {
 		{ID: "git-init-without-branch", Caps: syntax.CapCalls, Languages: golang},
 		{ID: "grpc-unknown-code", Caps: syntax.CapRefs, Languages: exitLangs},
 		{ID: "history-narration", Caps: syntax.CapComments},
+		{ID: "import-cycle", Caps: syntax.CapImports, Languages: dart},
 		{ID: "import-groups", Caps: syntax.CapImports},
 		{ID: "magic-number", Caps: syntax.CapNumbers},
 		{ID: "missing-test-mirror", Caps: syntax.CapFunctions, Languages: dart},
