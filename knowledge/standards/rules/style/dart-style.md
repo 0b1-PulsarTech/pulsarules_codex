@@ -57,9 +57,10 @@ Applies to: every `.dart` file in a project where Dart is the authorial language
    a `[id]/` dynamic-parameter directory are required spellings - renaming `+page.server.dart` to
    `page_server.dart` does not rename a route, it stops the route from loading at all. The same
    class covers `_app.tsx`, `[slug].tsx`, `__init__.py` and `Package.swift`.
-8. Follow Effective Dart naming, which differs from Go on acronyms: `UpperCamelCase` types,
-   `lowerCamelCase` members and variables, and an acronym written as a word (`HttpClient`, `userId`,
-   `parseUrl`). A getter carries no `get` prefix (`name`, not `getName`); a boolean variable, field
+8. Follow Effective Dart naming with Go's acronym casing ([[naming]]): `UpperCamelCase` types,
+   `lowerCamelCase` members and variables, and an acronym kept in capitals (`ID`, `HTTP`, `URL`,
+   `JWT`, `API`) as in `HTTPClient`, `userID`, `parseURL`, never `HttpClient`, `userId`, `parseUrl`.
+   A getter carries no `get` prefix (`name`, not `getName`); a boolean variable, field
    or getter reads as a question (`isActive`, `hasChildren`, `canRetry`). No package or directory is
    named `util`, `common` or `helpers`, and a collaborator port is named for its role (`Repository`,
    `Sender`), not a generic `Port`.
@@ -133,7 +134,7 @@ final class Price {
 }
 ```
 
-Clauses 8 to 15 - acronyms as words, a typed boundary value, a named enum instead of a flag, a
+Clauses 8 to 15 - acronyms in capitals, a typed boundary value, a named enum instead of a flag, a
 final top-level value, and a timer the owner cancels.
 
 Bad:
@@ -143,7 +144,7 @@ import 'dart:async';
 
 var retryLimit = 3;
 
-Map<String, Object?> getHTTPClient(bool secure) => {'secure': secure};
+Map<String, Object?> getHttpClient(bool secure) => {'secure': secure};
 
 class Poller {
   Poller() {
@@ -161,13 +162,13 @@ const retryLimit = 3;
 
 enum Transport { plain, secure }
 
-final class HttpClientConfig {
-  const HttpClientConfig(this.transport);
+final class HTTPClientConfig {
+  const HTTPClientConfig(this.transport);
 
   final Transport transport;
 }
 
-HttpClientConfig httpClient(Transport transport) => HttpClientConfig(transport);
+HTTPClientConfig httpClient(Transport transport) => HTTPClientConfig(transport);
 
 class Poller {
   Poller() : _timer = Timer.periodic(const Duration(seconds: 5), (_) {});
