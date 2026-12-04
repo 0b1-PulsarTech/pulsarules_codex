@@ -15,7 +15,8 @@ func TestStamp(t *testing.T) {
 	const want = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
 		syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
 		syntax.CapDocs | syntax.CapImports | syntax.CapThrows | syntax.CapComparisons |
-		syntax.CapDeclarations | syntax.CapNameRoles | syntax.CapTypeDerived | calls.Caps | signatures.Caps | fingerprint.Caps
+		syntax.CapDeclarations | syntax.CapNameRoles | syntax.CapTypeDerived | syntax.CapFields |
+		calls.Caps | signatures.Caps | fingerprint.Caps
 	files := map[string]*syntax.File{"lib/a.dart": {}, "lib/b.dart": {}}
 	stamp(files)
 	for path, file := range files {

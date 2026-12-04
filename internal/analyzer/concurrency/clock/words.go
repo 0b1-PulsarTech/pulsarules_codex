@@ -1,9 +1,17 @@
 package clock
 
-import "github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+import (
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+)
 
 type (
-	callee struct{ pkg, name string }
+	calleeSite struct{ pkg, receiver, name string }
+
+	callee struct {
+		site  calleeSite
+		label string
+	}
 
 	bubbleCalls struct {
 		pkg   string
@@ -11,19 +19,73 @@ type (
 	}
 
 	words struct {
-		sleep      callee
-		bubble     bubbleCalls
-		clockField string
+		sleeps      []callee
+		bubble      bubbleCalls
+		clockField  string
+		seamLabel   string
+		sleepAdvice string
+		sleepHint   string
+		seamHint    string
+		onlySuffix  string
+		// Go also sets Receiver on a package-qualified call, so only Dart reads it.
+		byReceiver bool
+		// A zero-length wait yields to the event loop and waits on no clock.
+		yieldArg string
 	}
 )
 
+func (vocab words) isYield(call syntax.Call) bool {
+	return vocab.yieldArg != "" && len(call.Args) > 0 && call.Args[0].Text == vocab.yieldArg
+}
+
+func (vocab words) receiverOf(call syntax.Call) string {
+	if vocab.byReceiver {
+		return call.Receiver
+	}
+	return ""
+}
+
 func vocabulary(lang language.ID) (words, bool) {
-	if lang == language.Go {
-		return words{
-			sleep:      callee{pkg: "time", name: "Sleep"},
-			bubble:     bubbleCalls{pkg: "testing/synctest", names: []string{"Test", "Run"}},
-			clockField: "func() time.Time",
-		}, true
+	switch lang {
+	case language.Go:
+		return goWords(), true
+	case language.Dart:
+		return dartWords(), true
 	}
 	return words{}, false
+}
+
+func goWords() words {
+	return words{
+		sleeps: []callee{
+			{site: calleeSite{pkg: "time", name: "Sleep"}, label: "time.Sleep call"},
+		},
+		bubble:     bubbleCalls{pkg: "testing/synctest", names: []string{"Test", "Run"}},
+		clockField: "func() time.Time",
+		seamLabel:  "now func() time.Time",
+		sleepAdvice: "pace production code on a ticker/context.Done " +
+			"and drive test timing with testing/synctest, never a real sleep",
+		sleepHint: "replace with a ticker/context wait (production) or synctest.Test (tests)",
+		seamHint: "drive test timing with testing/synctest instead of seaming time " +
+			"with a func() time.Time field; richer code takes an injected Clock",
+	}
+}
+
+func dartWords() words {
+	return words{
+		sleeps: []callee{
+			{site: calleeSite{receiver: "Future", name: "delayed"}, label: "Future.delayed call"},
+			{site: calleeSite{name: "sleep"}, label: "sleep call"},
+		},
+		bubble:      bubbleCalls{names: []string{"fakeAsync"}},
+		clockField:  "DateTime Function()",
+		seamLabel:   "DateTime Function()",
+		sleepAdvice: "drive test timing with package:fake_async, never a real wait",
+		sleepHint:   "wrap the test body in fakeAsync and advance it with async.elapse",
+		seamHint: "drive test timing with fakeAsync instead of seaming time " +
+			"with a DateTime Function() field",
+		onlySuffix: "_test.dart",
+		byReceiver: true,
+		yieldArg:   "Duration.zero",
+	}
 }

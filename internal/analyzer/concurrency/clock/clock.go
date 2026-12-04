@@ -2,6 +2,7 @@ package clock
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -26,7 +27,7 @@ func NewAnalyzer() *Analyzer {
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		words, ok := vocabulary(file.Language)
-		if !ok {
+		if !ok || !strings.HasSuffix(fc.Path, words.onlySuffix) {
 			return nil
 		}
 		findings := analyzer.sleeps(fc.Path, file, words)
@@ -40,16 +41,17 @@ func (analyzer *Analyzer) sleeps(path string, file *syntax.File, words words) []
 	for _, call := range file.Calls {
 		// A sleep in a synctest bubble advances the fake clock, so flagging it
 		// would ask the author to replace correct code.
-		if call.Package != words.sleep.pkg || call.Name != words.sleep.name ||
-			insideBubble(bubbles, call.Line) {
+		idx := slices.IndexFunc(words.sleeps, func(sleep callee) bool {
+			return sleep.site == calleeSite{call.Package, words.receiverOf(call), call.Name}
+		})
+		if idx < 0 || insideBubble(bubbles, call.Line) || words.isYield(call) {
 			continue
 		}
 		findings = append(findings, analyzer.reporter.At(
 			path,
 			call.Line,
-			"time.Sleep call; pace production code on a ticker/context.Done "+
-				"and drive test timing with testing/synctest, never a real sleep",
-			"replace with a ticker/context wait (production) or synctest.Test (tests)",
+			words.sleeps[idx].label+"; "+words.sleepAdvice,
+			words.sleepHint,
 		))
 	}
 	return findings
@@ -64,9 +66,8 @@ func (analyzer *Analyzer) seams(path string, file *syntax.File, words words) []f
 		findings = append(findings, analyzer.reporter.At(
 			path,
 			field.Line,
-			"field "+field.Name+" is a now func() time.Time clock-injection seam",
-			"drive test timing with testing/synctest instead of seaming time "+
-				"with a func() time.Time field; richer code takes an injected Clock",
+			"field "+field.Name+" is a "+words.seamLabel+" clock-injection seam",
+			words.seamHint,
 		))
 	}
 	return findings
@@ -90,6 +91,9 @@ func insideBubble(bubbles []syntax.Span, line int) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "concurrency", Needs: needs, Languages: []language.ID{language.Go},
+		ID:        ID,
+		Rule:      "concurrency",
+		Needs:     needs,
+		Languages: []language.ID{language.Go, language.Dart},
 	}
 }

@@ -10,8 +10,6 @@ List<Map<String, Object>> refsOf(CompilationUnit unit, Lines lines) {
   return collector.refs;
 }
 
-List<Map<String, Object>> fieldsOf(CompilationUnit _, Lines _) => const [];
-
 class _RefCollector extends RecursiveAstVisitor<void> {
   _RefCollector(this.lines, this.prefixes);
 

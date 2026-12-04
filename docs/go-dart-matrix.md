@@ -33,7 +33,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `module-boundaries`, `dependency-injection`, `frameworks-as-plugins`, `interop`, `fitness-functions` | NEUTRAL principles apply through `dependency-rule`; Go wiring `N/A` |
 | `errors` | DART `dart-errors` 1 to 7 |
 | `logging-go` | `N/A` (`slog`); `logging` NEUTRAL |
-| `concurrency` | DART `dart-style` 15; goroutines, contexts, `-race` `N/A`; `time-discipline` `GAP` |
+| `concurrency` | DART `dart-style` 15; goroutines, contexts, `-race` `N/A`; `time-discipline` `NEUTRAL`; `context-discipline` `GAP` |
 | `testing` | DART `dart-testing` 1 to 8; `mockgen`, `synctest`, real-DB, `bufconn`, `goleak` `N/A` |
 | `formatter-drift` | DART `dart-style` 16; analyzer `formatter-drift` is `GAP` |
 | `verification-go` | DART `dart-testing` 6 (`dart test`) and `verification` |
@@ -61,7 +61,8 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `package-level-var` | NEUTRAL (RUN, Dart `declarations` fact; a `var` top-level is reported, `const` and `final` are not) |
 | `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
 | `package-file-count` | NEUTRAL (RUN, `extensions: [.dart]` counts non-test, non-generated `.dart` files per directory; the default stays `.go`) |
-| `time-discipline`, `context-discipline` | GAP |
+| `time-discipline` | NEUTRAL (RUN, Dart `calls` and `fields`; `Future.delayed`, `sleep` and a `DateTime Function()` field in `_test.dart`, `fakeAsync` bodies and `Duration.zero` yields exempt) |
+| `context-discipline` | GAP |
 | `secret-log` | NEUTRAL (RUN, Dart `calls` and `refs`; `print`, `debugPrint`, `log`, `stdout`/`stderr` writes and logger receivers, `_test.dart` skipped) |
 | `type-name-collision` | NEUTRAL (RUN, Dart `names` of kind type, one package per directory, tests skipped) |
 | `arch-boundary`, `import-cycle` | NEUTRAL (RUN, Dart imports resolved through pubspec roots into one directory graph) |
@@ -79,7 +80,5 @@ change, never a Dart twin.
 - `shadowing`: a Dart scope fact for a local that hides an outer name.
 - `field-chain-compare`: add `CapFields` to the helper; flag `&&`/`||` chains over `min_fields`
   fields.
-- `time-discipline`: flag `Future.delayed`, `sleep` and a `DateTime Function()` field in
-  `_test.dart`.
 - `context-discipline`: flag a `Timer.periodic` or `StreamSubscription` field never cancelled.
 - `formatter-drift`: add `dart format --output=none --set-exit-if-changed` as a formatter name.

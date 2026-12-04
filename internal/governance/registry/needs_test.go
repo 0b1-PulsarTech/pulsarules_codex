@@ -101,7 +101,10 @@ func wantNeedsFromGit() []syntaxreport.Need {
 				language.Dart,
 			},
 		},
-		{ID: "time-discipline", Caps: syntax.CapCalls | syntax.CapFields, Languages: golang},
+		{
+			ID: "time-discipline", Caps: syntax.CapCalls | syntax.CapFields,
+			Languages: []language.ID{language.Go, language.Dart},
+		},
 		{
 			ID: "too-many-results", Caps: syntax.CapResults,
 			Languages: []language.ID{
