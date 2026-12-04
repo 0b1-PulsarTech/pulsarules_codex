@@ -99,7 +99,7 @@ func scriptLanguages() []Language {
 			extensions:    []string{".go"},
 			Comments:      lexer.SlashSyntax(),
 			strings:       goStrings(),
-			prose:         likeStrings(),
+			prose:         goProse(),
 			astral:        goRune,
 			packageClause: isGoPackage,
 		},

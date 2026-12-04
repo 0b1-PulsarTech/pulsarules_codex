@@ -22,6 +22,16 @@ func likeStrings() lexer.StringSyntax {
 	}}
 }
 
+func goProse() lexer.StringSyntax {
+	syntax := likeStrings()
+	for idx, delim := range syntax.Delims {
+		if delim.Open == "`" {
+			syntax.Delims[idx].Escapes = false
+		}
+	}
+	return syntax
+}
+
 func rustStrings() lexer.StringSyntax {
 	return lexer.StringSyntax{EndAtNewline: true, Delims: []lexer.StringDelim{
 		rawPrefixed("r"),
