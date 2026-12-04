@@ -20,7 +20,7 @@ func (read reader) rest(node *ast.Node) syntax.Rest {
 	}
 	found := syntax.Rest{Name: name.Text(), Line: read.lineOf(name)}
 	scan := restScan{reader: read, name: found.Name}
-	scan.visit(body)
+	scan.visitBody(body)
 	found.Reads = scan.lines
 	return found
 }
@@ -38,7 +38,31 @@ func (scan *restScan) children(node *ast.Node) {
 	})
 }
 
+func (scan *restScan) visitBody(body *ast.Node) {
+	if body.Kind != ast.KindBlock {
+		scan.visit(body)
+		return
+	}
+	for _, stmt := range body.Statements() {
+		scan.visit(stmt)
+	}
+}
+
+func (scan *restScan) block(node *ast.Node) {
+	for _, stmt := range node.Statements() {
+		if stmt.Kind == ast.KindVariableStatement &&
+			scan.declares(stmt.AsVariableStatement().DeclarationList) {
+			return
+		}
+		scan.visit(stmt)
+	}
+}
+
 func (scan *restScan) visit(node *ast.Node) {
+	if node.Kind == ast.KindBlock {
+		scan.block(node)
+		return
+	}
 	if scan.shadows(node) {
 		return
 	}
@@ -53,13 +77,10 @@ func (scan *restScan) visit(node *ast.Node) {
 
 func (scan *restScan) shadows(node *ast.Node) bool {
 	switch node.Kind {
-	case ast.KindBlock:
-		for _, stmt := range node.Statements() {
-			if stmt.Kind == ast.KindVariableStatement &&
-				scan.declares(stmt.AsVariableStatement().DeclarationList) {
-				return true
-			}
-		}
+	case ast.KindCatchClause:
+		decl := node.AsCatchClause().VariableDeclaration
+		return decl != nil && decl.Name() != nil && decl.Name().Kind == ast.KindIdentifier &&
+			decl.Name().Text() == scan.name
 	case ast.KindForStatement, ast.KindForInStatement, ast.KindForOfStatement:
 		init := node.Initializer()
 		return init != nil && init.Kind == ast.KindVariableDeclarationList && scan.declares(init)

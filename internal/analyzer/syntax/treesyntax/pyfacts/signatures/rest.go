@@ -35,23 +35,32 @@ func (run *scan) splatName(param *ts.Node) string {
 }
 
 func (run *scan) restReads(node *ts.Node, name string) []int {
-	const kindSubscript = "subscript"
-	var lines []int
+	lines := make([]int, 0, node.NamedChildCount())
 	for idx := range node.NamedChildCount() {
-		child := node.NamedChild(idx)
-		if run.rebinds(child, name) {
-			continue
-		}
-		if child.Type(run.lang) == kindSubscript {
-			value := child.ChildByFieldName("value", run.lang)
-			if value != nil && value.Type(run.lang) == "identifier" &&
-				value.Text(run.source) == name {
-				lines = append(lines, int(child.StartPoint().Row)+1)
-			}
-		}
-		lines = append(lines, run.restReads(child, name)...)
+		lines = append(lines, run.nodeReads(node.NamedChild(idx), name)...)
 	}
 	return lines
+}
+
+func (run *scan) nodeReads(child *ts.Node, name string) []int {
+	const kindSubscript = "subscript"
+	if run.rebinds(child, name) {
+		return nil
+	}
+	if run.isComprehension(child) {
+		if lines, isShadowed := run.comprehensionReads(child, name); isShadowed {
+			return lines
+		}
+	}
+	var lines []int
+	if child.Type(run.lang) == kindSubscript {
+		value := child.ChildByFieldName("value", run.lang)
+		if value != nil && value.Type(run.lang) == "identifier" &&
+			value.Text(run.source) == name {
+			lines = append(lines, int(child.StartPoint().Row)+1)
+		}
+	}
+	return append(lines, run.restReads(child, name)...)
 }
 
 func (run *scan) rebinds(node *ts.Node, name string) bool {

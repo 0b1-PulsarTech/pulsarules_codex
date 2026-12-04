@@ -38,6 +38,15 @@ func TestAnalyzeRestLanguages(t *testing.T) {
 			want: []string{"src/b.ts:1"},
 		},
 		{
+			name: "typescript read before the block redeclaration",
+			path: "src/d.ts",
+			source: "export function early(...args: number[]) {\n" +
+				"  { const first = args[0];\n    const args = [first];\n    return args[0]; }\n}\n" +
+				"export function caught(...args: number[]) {\n" +
+				"  try { run(); } catch (args) { return args[0]; }\n}\n",
+			want: []string{"src/d.ts:2"},
+		},
+		{
 			name:   "javascript rest indexed",
 			path:   "src/c.js",
 			source: "function first(...names) {\n  return names[0];\n}\n",
@@ -51,8 +60,11 @@ func TestAnalyzeRestLanguages(t *testing.T) {
 				"def other(*args):\n    rows = [1]\n    return rows[0]\n" +
 				"def shadow(*args):\n    def inner(args):\n        return args[0]\n" +
 				"    return inner\n" +
+				"def comp(*args):\n    return [args[0] for args in rows]\n" +
+				"def comp_outer(*args):\n    return [row for row in args[0]]\n" +
+				"def comp_clash(*args):\n    return [row for args in args[0]]\n" +
 				"def kw(**kwargs):\n    return kwargs['x']\n",
-			want: []string{"pkg/a.py:2"},
+			want: []string{"pkg/a.py:15", "pkg/a.py:17", "pkg/a.py:2"},
 		},
 	}
 	for _, testCase := range testCases {
