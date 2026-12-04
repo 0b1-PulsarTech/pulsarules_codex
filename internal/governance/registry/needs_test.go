@@ -149,7 +149,10 @@ func wantNeedsFromSecret() []syntaxreport.Need {
 		},
 		{
 			ID: "variadic-index", Caps: syntax.CapRest | syntax.CapClosures,
-			Languages: []language.ID{language.Go},
+			Languages: []language.ID{
+				language.Go, language.Python, language.TypeScript, language.JavaScript,
+				language.Svelte,
+			},
 		},
 	}
 }
