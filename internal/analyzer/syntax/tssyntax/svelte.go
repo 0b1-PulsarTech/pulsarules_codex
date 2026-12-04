@@ -12,8 +12,6 @@ import (
 )
 
 func summarizeSvelte(summary *syntax.File, options facts.Options, text string) {
-	// A Svelte script's top-level bindings are per-component state, not module state.
-	options.ComponentScope = true
 	scripts, err := sfc.Extract(text)
 	partial := errors.Is(err, sfc.ErrDroppedScript) || errors.Is(err, sfc.ErrUnclosed)
 	if err != nil && !partial {
@@ -25,6 +23,9 @@ func summarizeSvelte(summary *syntax.File, options facts.Options, text string) {
 		if script.TypeScript {
 			kind = core.ScriptKindTS
 		}
+		// An instance script's top-level bindings are per-component state; a module script's are
+		// shared by every instance, like a Go package var.
+		options.ComponentScope = !script.Module
 		before := summary.ParseError
 		summarizeScript(summary, options, scriptBlock{text: script.Text, kind: kind, index: block})
 		if before != "" {

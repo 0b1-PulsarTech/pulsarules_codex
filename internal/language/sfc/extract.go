@@ -10,6 +10,7 @@ var (
 
 type Script struct {
 	TypeScript bool
+	Module     bool
 	Text       string
 }
 

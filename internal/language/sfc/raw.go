@@ -26,6 +26,7 @@ func (scan *markup) raw(name, attrs string) error {
 	if record {
 		scan.scripts = append(scan.scripts, Script{
 			TypeScript: isTypeScript(attrs),
+			Module:     isModule(attrs),
 			Text:       blank(scan.text, start, stop),
 		})
 	}
