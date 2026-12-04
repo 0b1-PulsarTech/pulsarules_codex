@@ -90,7 +90,7 @@ func TestGuide_Cases(t *testing.T) {
 				languages: map[language.ID]bool{language.TypeScript: true},
 				servers:   map[string]string{"agent-lsp": "lsp"},
 			},
-			want:  []string{"mcp__lsp__find_symbol", "check with `tsc --noEmit`"},
+			want:  []string{"mcp__lsp__find_symbol", "check with `tsgo --noEmit`"},
 			lacks: []string{"get_diagnostics"},
 		},
 		{

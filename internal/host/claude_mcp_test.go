@@ -387,7 +387,7 @@ func TestClaudeInstall_SeesTheServerItJustWired(t *testing.T) {
 
 //nolint:paralleltest // fakeToolsOnPath needs t.Setenv, which bars t.Parallel.
 func TestWireClaudeMCP_WarnsWithThePinnedInstallCommand(t *testing.T) {
-	fakeToolsOnPath(t, "agent-lsp", "typescript-language-server")
+	fakeToolsOnPath(t, "agent-lsp", "tsgo")
 	tyDir := filepath.Dir(mustLookPath(t, "agent-lsp"))
 	if err := os.WriteFile(
 		filepath.Join(tyDir, "ty"), []byte("#!/bin/sh\necho ty 0.0.67\n"), 0o700,
@@ -408,6 +408,8 @@ func TestWireClaudeMCP_WarnsWithThePinnedInstallCommand(t *testing.T) {
 		"ty 0.0.67 on PATH, pinned 0.0.84 (install: uv tool install ty@0.0.84)",
 		"agent-lsp unknown on PATH, pinned v0.24.7 (install: go install " +
 			"github.com/blackwell-systems/agent-lsp/cmd/agent-lsp@v0.24.7)",
+		"tsgo unknown on PATH, pinned v0.0.0-20260820064610-89d5d5b2849a (install: go install " +
+			"github.com/microsoft/typescript-go/cmd/tsgo@v0.0.0-20260820064610-89d5d5b2849a)",
 	} {
 		if !strings.Contains(warned, want) {
 			t.Errorf("warnings lack %q:\n%s", want, warned)
@@ -418,7 +420,7 @@ func TestWireClaudeMCP_WarnsWithThePinnedInstallCommand(t *testing.T) {
 		t.Fatalf("read .mcp.json: %v", err)
 	}
 	for _, want := range []string{
-		`"python:ty,server"`, `"typescript:typescript-language-server,--stdio"`, `"alwaysLoad": true`,
+		`"python:ty,server"`, `"typescript:tsgo,--lsp,--stdio"`, `"alwaysLoad": true`,
 	} {
 		if !strings.Contains(string(raw), want) {
 			t.Errorf(".mcp.json lacks %s:\n%s", want, raw)

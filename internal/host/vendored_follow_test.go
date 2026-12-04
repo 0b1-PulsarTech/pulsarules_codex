@@ -28,13 +28,13 @@ func TestVendoredSkills_FollowTheResolvedBackingServer(t *testing.T) {
 		{"agent-lsp without a backing server", []string{"agent-lsp"}, python(), 0, false},
 		{"agent-lsp with ty", []string{"agent-lsp", "ty"}, python(), 10, true},
 		{
-			"agent-lsp with typescript-language-server only",
-			[]string{"agent-lsp", "typescript-language-server"},
+			"agent-lsp with tsgo only",
+			[]string{"agent-lsp", "tsgo"},
 			detect.NewSet(language.TypeScript), 7, true,
 		},
 		{
 			"python without ty, typescript with its server",
-			[]string{"agent-lsp", "typescript-language-server"},
+			[]string{"agent-lsp", "tsgo"},
 			detect.NewSet(language.Python, language.TypeScript), 7, true,
 		},
 	}

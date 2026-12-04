@@ -10,6 +10,8 @@ import (
 func TestJudge(t *testing.T) {
 	t.Parallel()
 
+	const tsgoInstall = "go install github.com/microsoft/typescript-go/cmd/tsgo@" + tsgoVersion
+
 	pinned := Pinned{
 		Binary: "agent-lsp", Version: "v0.24.7", Floor: "v0.24.0",
 		Install: "go install example.test/agent-lsp@{version}",
@@ -49,6 +51,14 @@ func TestJudge(t *testing.T) {
 			probe:   errors.New("not a go binary"),
 			want:    StatusMismatch,
 			wantMsg: "agent-lsp unknown on PATH, pinned v0.24.7 (install: go install example.test/agent-lsp@v0.24.7)",
+		},
+		{name: "pseudo-version match", pin: tsgoPin(), have: tsgoVersion, want: StatusOK},
+		{
+			name:    "older pseudo-version",
+			pin:     tsgoPin(),
+			have:    "v0.0.0-20260101000000-0123456789ab",
+			want:    StatusMismatch,
+			wantMsg: "tsgo v0.0.0-20260101000000-0123456789ab on PATH, pinned " + tsgoVersion + " (install: " + tsgoInstall + ")",
 		},
 		{
 			name: "no pin accepts any version",

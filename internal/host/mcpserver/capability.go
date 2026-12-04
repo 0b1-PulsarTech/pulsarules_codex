@@ -21,8 +21,8 @@ func CapabilityFor(server string, id language.ID) Capability {
 		return Capability{}
 	}
 	fallbacks := map[language.ID]string{
-		language.TypeScript: "tsc --noEmit",
-		language.JavaScript: "tsc --noEmit",
+		language.TypeScript: "tsgo --noEmit",
+		language.JavaScript: "tsgo --noEmit",
 		language.Rust:       "cargo check",
 	}
 	fallback, ok := fallbacks[id]

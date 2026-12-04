@@ -24,10 +24,12 @@ func (backing Backing) arg(id language.ID) string {
 func routes() map[language.ID]Route {
 	tsServer := Backing{
 		Pin: Pinned{
-			Binary:  "typescript-language-server",
-			Install: "npm i -g typescript-language-server typescript@6",
+			Binary:  "tsgo",
+			Version: "v0.0.0-20260820064610-89d5d5b2849a",
+			Probe:   ProbeBuildInfo,
+			Install: "go install github.com/microsoft/typescript-go/cmd/tsgo@{version}",
 		},
-		Args: []string{"--stdio"},
+		Args: []string{"--lsp", "--stdio"},
 	}
 	return map[language.ID]Route{
 		language.Go:   {Server: "gopls"},
