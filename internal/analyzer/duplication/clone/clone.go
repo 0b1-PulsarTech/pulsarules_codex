@@ -51,6 +51,14 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			))
 		}
 	}
+	// A hook run is time-boxed by wall clock, so a partial scan there is noise, not a signal.
+	if ctx.Origin == pass.OriginCLI && ctx.RepoUnitsPartial() {
+		findings = append(findings, analyzer.reporter.NewWithSuggestion(
+			"clone check was partial: the repo-wide scan ran out of time, so only changed "+
+				"files were compared outside Go",
+			"run the check on a smaller scope, or rerun it with a warm cache",
+		))
+	}
 	slices.SortFunc(findings, func(left, right finding.Finding) int {
 		return cmp.Or(
 			strings.Compare(left.File, right.File), cmp.Compare(left.Line, right.Line),

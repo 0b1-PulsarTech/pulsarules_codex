@@ -63,6 +63,7 @@ func (gov governor) analyze(
 ) findings.Report {
 	// The empty commit message is deliberate: only the git commit-msg hook validates one.
 	cfg, configFindings := gov.loader().ForRoot(repo.Root())
+	req.Origin = governance.OriginHook
 	result := governance.NewSession(repo, gov.index, catalog, cfg).Analyze(req)
 	result.Findings = slices.Concat(configFindings, result.Findings)
 	return result

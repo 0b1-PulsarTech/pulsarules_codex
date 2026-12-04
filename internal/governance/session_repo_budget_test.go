@@ -99,3 +99,26 @@ func TestSession_Load_SummarisesEachFileOnce(t *testing.T) {
 		}
 	}
 }
+
+func TestSession_Load_CarriesTheRequestOrigin(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		origin Origin
+	}{
+		{"cli", OriginCLI},
+		{"hook", OriginHook},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, sess, req := repoUnitsSession(t, ScopeChanged)
+			req.Origin = testCase.origin
+			if got := sess.load(req).Origin; got != testCase.origin {
+				t.Fatalf("Origin = %v, want %v", got, testCase.origin)
+			}
+		})
+	}
+}

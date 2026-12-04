@@ -2,12 +2,13 @@ package clone
 
 import (
 	"fmt"
-	"go/ast"
 	"path"
 	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
@@ -16,10 +17,16 @@ type site struct {
 	dir  string
 	name string
 	line int
+	ref  string
 }
 
 type group struct {
 	sites []site
+}
+
+type groupKey struct {
+	lang language.ID
+	hash string
 }
 
 func (item group) packages() []string {
@@ -37,10 +44,9 @@ func (item group) others(self site) []string {
 	var rows []string
 	for _, found := range item.sites {
 		if found != self {
-			rows = append(rows, fmt.Sprintf("%s:%d", found.file, found.line))
+			rows = append(rows, found.ref)
 		}
 	}
-	slices.Sort(rows)
 	return rows
 }
 
@@ -49,45 +55,41 @@ func isSkippedName(name string) bool {
 }
 
 func collect(ctx *pass.Context, minStatements int, allowed []string) []group {
-	index := ctx.GoPackages()
-	byHash := map[string]*group{}
-	var order []string
-	for _, dir := range index.Dirs() {
-		for _, file := range index.Files(dir) {
-			if file.Syntax == nil || !isCandidateFile(ctx, file.Path) {
+	byKey := map[groupKey]*group{}
+	var order []groupKey
+	for file := range ctx.RepoUnits(syntax.CapFunctions | syntax.CapFingerprint) {
+		if !isCandidateFile(ctx, file.Path) {
+			continue
+		}
+		for _, fn := range file.Functions {
+			if !isCandidate(fn, minStatements, allowed) {
 				continue
 			}
-			for _, fn := range candidates(file.Syntax, minStatements, allowed) {
-				hash := fingerprint(fn)
-				if byHash[hash] == nil {
-					byHash[hash] = &group{}
-					order = append(order, hash)
-				}
-				byHash[hash].sites = append(byHash[hash].sites, site{
-					file: file.Path, dir: path.Dir(file.Path), name: fn.Name.Name,
-					line: index.FileSet().Position(fn.Pos()).Line,
-				})
+			key := groupKey{lang: file.Language, hash: fn.Fingerprint}
+			if byKey[key] == nil {
+				byKey[key] = &group{}
+				order = append(order, key)
 			}
+			byKey[key].sites = append(byKey[key].sites, site{
+				file: file.Path, dir: path.Dir(file.Path), name: fn.Name, line: fn.Line,
+				ref: fmt.Sprintf("%s:%d", file.Path, fn.Line),
+			})
 		}
 	}
 	groups := make([]group, 0, len(order))
-	for _, hash := range order {
-		groups = append(groups, *byHash[hash])
+	for _, key := range order {
+		item := *byKey[key]
+		slices.SortFunc(item.sites, func(left, right site) int {
+			return strings.Compare(left.ref, right.ref)
+		})
+		groups = append(groups, item)
 	}
 	return groups
 }
 
-func candidates(file *ast.File, minStatements int, allowed []string) []*ast.FuncDecl {
-	var funcs []*ast.FuncDecl
-	for _, decl := range file.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if !ok || fn.Body == nil || isSkippedName(fn.Name.Name) ||
-			slices.Contains(allowed, fn.Name.Name) || countStatements(fn.Body) < minStatements {
-			continue
-		}
-		funcs = append(funcs, fn)
-	}
-	return funcs
+func isCandidate(fn syntax.Function, minStatements int, allowed []string) bool {
+	return fn.Fingerprint != "" && !isSkippedName(fn.Name) &&
+		!slices.Contains(allowed, fn.Name) && fn.Statements >= minStatements
 }
 
 func isCandidateFile(ctx *pass.Context, file string) bool {

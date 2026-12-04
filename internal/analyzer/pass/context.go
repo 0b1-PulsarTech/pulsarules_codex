@@ -29,6 +29,13 @@ type Rename struct {
 	Score   int
 }
 
+type Origin int
+
+const (
+	OriginCLI Origin = iota
+	OriginHook
+)
+
 type GitCommitEntry struct {
 	Subject string
 }
@@ -40,6 +47,7 @@ type Module struct {
 
 type Context struct {
 	ProjectDir     string
+	Origin         Origin
 	ChangedFiles   []FileChange
 	StagedRenames  []Rename
 	CommitMsg      string
