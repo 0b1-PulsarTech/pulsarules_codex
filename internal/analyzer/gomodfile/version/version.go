@@ -24,16 +24,32 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	isGoMod := func(fc pass.FileChange) bool { return path.Base(fc.Path) == "go.mod" }
-	return ctx.EachSource(isGoMod, func(fc pass.FileChange, src []byte) []finding.Finding {
-		file, err := modfile.Parse(fc.Path, src, nil)
-		if err != nil {
-			return []finding.Finding{analyzer.reporter.At(
-				fc.Path, 0, fc.Path+" cannot be parsed", err.Error(),
-			)}
-		}
-		return analyzer.check(fc.Path, file)
+	isManifest := func(fc pass.FileChange) bool { return analyzer.handler(fc.Path) != nil }
+	return ctx.EachSource(isManifest, func(fc pass.FileChange, src []byte) []finding.Finding {
+		return analyzer.handler(fc.Path)(fc.Path, src)
 	})
+}
+
+func (analyzer *Analyzer) handler(file string) func(string, []byte) []finding.Finding {
+	switch path.Base(file) {
+	case "go.mod":
+		return analyzer.goMod
+	case "pubspec.yaml":
+		return analyzer.pubspec
+	case "package.json":
+		return analyzer.packageJSON
+	case "pyproject.toml":
+		return analyzer.pyproject
+	}
+	return nil
+}
+
+func (analyzer *Analyzer) goMod(file string, src []byte) []finding.Finding {
+	mod, err := modfile.Parse(file, src, nil)
+	if err != nil {
+		return analyzer.unparsable(file, err)
+	}
+	return analyzer.check(file, mod)
 }
 
 func (analyzer *Analyzer) check(file string, mod *modfile.File) []finding.Finding {
