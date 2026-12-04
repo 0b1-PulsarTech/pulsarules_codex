@@ -134,6 +134,47 @@ func runCheckFile(t *testing.T, source string, expect int) {
 	}
 }
 
+func TestExitMessage(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name           string
+		exit           syntax.Exit
+		wantMessage    string
+		wantSuggestion string
+	}{
+		{
+			name:           "go panic",
+			exit:           syntax.Exit{Kind: syntax.ExitPanic, Token: "panic"},
+			wantMessage:    "else block contains panic; panic directly instead",
+			wantSuggestion: "remove else and panic directly",
+		},
+		{
+			name:           "throw names its own keyword",
+			exit:           syntax.Exit{Kind: syntax.ExitPanic, Token: "throw"},
+			wantMessage:    "else block contains throw; throw directly instead",
+			wantSuggestion: "remove else and throw directly",
+		},
+		{
+			name:           "branch token",
+			exit:           syntax.Exit{Kind: syntax.ExitBranch, Token: "continue"},
+			wantMessage:    "else block contains continue statement",
+			wantSuggestion: "restructure to avoid branch inside else",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			message, suggestion := exitMessage(testCase.exit)
+			if message != testCase.wantMessage || suggestion != testCase.wantSuggestion {
+				t.Fatalf("exitMessage = %q, %q; want %q, %q",
+					message, suggestion, testCase.wantMessage, testCase.wantSuggestion)
+			}
+		})
+	}
+}
+
 func TestBodyExitElses(t *testing.T) {
 	t.Parallel()
 

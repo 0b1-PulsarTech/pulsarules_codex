@@ -104,6 +104,7 @@ func (elses *elseFacts) visit(node *ast.Node) {
 	elses.out = append(elses.out, syntax.Else{
 		Line:      elses.source.lineAt(branch.ElseStatement.Pos() - 1),
 		AfterExit: chainExits(node),
+		Exit:      elses.source.bodyExit(branch.ElseStatement),
 	})
 }
 

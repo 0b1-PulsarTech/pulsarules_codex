@@ -22,7 +22,8 @@ func bodyExitElses(
 ) []placedFinding {
 	var findings []placedFinding
 	for _, branch := range file.Elses {
-		if branch.Exit.Kind == syntax.ExitNone {
+		// An else after an exit is reported once by exitSyntaxElses.
+		if branch.Exit.Kind == syntax.ExitNone || branch.AfterExit {
 			continue
 		}
 		message, suggestion := exitMessage(branch.Exit)
@@ -44,8 +45,8 @@ func exitMessage(exit syntax.Exit) (message, suggestion string) {
 		return "else block contains return; use early return instead",
 			"remove else and return directly"
 	case syntax.ExitPanic:
-		return "else block contains panic; panic directly instead",
-			"remove else and panic directly"
+		return fmt.Sprintf("else block contains %s; %[1]s directly instead", exit.Token),
+			fmt.Sprintf("remove else and %s directly", exit.Token)
 	case syntax.ExitLoop:
 		return "else block contains loop; restructure to avoid else",
 			"move loop out of else or invert the condition"

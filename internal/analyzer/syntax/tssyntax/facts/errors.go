@@ -92,3 +92,39 @@ func (errs *errorFacts) object(node *ast.Node) {
 		errs.nulls = append(errs.nulls, syntax.NullResult{Line: errs.source.lineAt(node.Pos())})
 	}
 }
+
+func (src source) bodyExit(other *ast.Node) syntax.Exit {
+	if other.Kind == ast.KindIfStatement {
+		return syntax.Exit{}
+	}
+	body := []*ast.Node{other}
+	if other.Kind == ast.KindBlock {
+		body = other.Statements()
+	}
+	for _, stmt := range body {
+		if kind, token := exitOf(stmt.Kind); kind != syntax.ExitNone {
+			return syntax.Exit{Line: src.lineAt(stmt.Pos()), Kind: kind, Token: token}
+		}
+	}
+	return syntax.Exit{}
+}
+
+func exitOf(kind ast.Kind) (syntax.ExitKind, string) {
+	switch kind {
+	case ast.KindReturnStatement:
+		return syntax.ExitReturn, "return"
+	case ast.KindThrowStatement:
+		return syntax.ExitPanic, "throw"
+	case ast.KindBreakStatement:
+		return syntax.ExitBranch, "break"
+	case ast.KindContinueStatement:
+		return syntax.ExitBranch, "continue"
+	case ast.KindForStatement, ast.KindForInStatement, ast.KindForOfStatement:
+		return syntax.ExitLoop, "for"
+	case ast.KindWhileStatement:
+		return syntax.ExitLoop, "while"
+	case ast.KindDoStatement:
+		return syntax.ExitLoop, "do"
+	}
+	return syntax.ExitNone, ""
+}

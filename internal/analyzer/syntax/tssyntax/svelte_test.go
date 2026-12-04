@@ -231,7 +231,10 @@ func TestSummarizeSvelteElses(t *testing.T) {
 		{
 			name: "script else keeps the file line",
 			text: "<p>x</p>\n{#if ok}\n{:else}\n{/if}\n<script>\nfunction f(a) {\nif (a) {\nreturn 1;\n} else {\nreturn 2;\n}\n}\n</script>\n",
-			want: []syntax.Else{{Line: 9, AfterExit: true}},
+			want: []syntax.Else{{
+				Line: 9, AfterExit: true,
+				Exit: syntax.Exit{Line: 10, Kind: syntax.ExitReturn, Token: "return"},
+			}},
 		},
 		{
 			name: "two scripts merge their elses",

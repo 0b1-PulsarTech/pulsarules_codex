@@ -115,7 +115,10 @@ func TestElses(t *testing.T) {
 		{
 			name: "else after return",
 			text: "function f() {\nif (a) {\nreturn 1;\n} else {\nreturn 2;\n}\n}\n",
-			want: []syntax.Else{{Line: 4, AfterExit: true}},
+			want: []syntax.Else{{
+				Line: 4, AfterExit: true,
+				Exit: syntax.Exit{Line: 5, Kind: syntax.ExitReturn, Token: "return"},
+			}},
 		},
 		{
 			name: "else on its own line is located at the keyword",
@@ -145,6 +148,60 @@ func TestElses(t *testing.T) {
 			name: "exit before the last statement is not an exit",
 			text: "if (a) {\nreturn 1;\nf();\n} else {\n}\n",
 			want: []syntax.Else{{Line: 4}},
+		},
+	})
+}
+
+func TestElseExits(t *testing.T) {
+	t.Parallel()
+
+	runElses(t, []elseCase{
+		{
+			name: "throw is the panic kind and keeps its token",
+			text: "if (a) {\nf();\n} else {\nthrow new Error('x');\n}\n",
+			want: []syntax.Else{{
+				Line: 3, Exit: syntax.Exit{Line: 4, Kind: syntax.ExitPanic, Token: "throw"},
+			}},
+		},
+		{
+			name: "loops of every flavour are the loop kind",
+			text: "if (a) {\n} else {\nwhile (b) {\n}\n}\nif (a) {\n} else {\nfor (const x of y) {\n}\n}\n",
+			want: []syntax.Else{
+				{Line: 2, Exit: syntax.Exit{Line: 3, Kind: syntax.ExitLoop, Token: "while"}},
+				{Line: 7, Exit: syntax.Exit{Line: 8, Kind: syntax.ExitLoop, Token: "for"}},
+			},
+		},
+		{
+			name: "break and continue are the branch kind",
+			text: "for (;;) {\nif (a) {\nf();\n} else {\nbreak;\n}\nif (b) {\ng();\n} else {\ncontinue;\n}\n}\n",
+			want: []syntax.Else{
+				{Line: 4, Exit: syntax.Exit{Line: 5, Kind: syntax.ExitBranch, Token: "break"}},
+				{Line: 9, Exit: syntax.Exit{Line: 10, Kind: syntax.ExitBranch, Token: "continue"}},
+			},
+		},
+		{
+			name: "a bare else statement counts like a block",
+			text: "if (a) {\nf();\n} else return 1;\n",
+			want: []syntax.Else{{
+				Line: 3, Exit: syntax.Exit{Line: 3, Kind: syntax.ExitReturn, Token: "return"},
+			}},
+		},
+		{
+			name: "the first exiting statement of the block wins",
+			text: "if (a) {\nf();\n} else {\ng();\nreturn 1;\nthrow x;\n}\n",
+			want: []syntax.Else{{
+				Line: 3, Exit: syntax.Exit{Line: 5, Kind: syntax.ExitReturn, Token: "return"},
+			}},
+		},
+		{
+			name: "an else if carries no exit",
+			text: "if (a) {\nf();\n} else if (b) {\nreturn 1;\n}\n",
+			want: []syntax.Else{{Line: 3}},
+		},
+		{
+			name: "an exit nested in an inner statement is not direct",
+			text: "if (a) {\nf();\n} else {\nif (b) {\nreturn 1;\n}\n}\n",
+			want: []syntax.Else{{Line: 3}},
 		},
 	})
 }
