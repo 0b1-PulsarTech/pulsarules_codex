@@ -39,7 +39,7 @@ func TestControlledClockScript(t *testing.T) {
 		{
 			name:  "a file with an unrelated install call still waits for real",
 			files: map[string]string{"a.test.ts": "npm.install();\n" + vitestWait},
-			want:  []string{"a.test.ts:3 warning"},
+			want:  []string{"a.test.ts:3 error"},
 		},
 		{
 			name: "a wrapper defined in a controlled file is exempt",
@@ -57,7 +57,7 @@ func TestControlledClockScript(t *testing.T) {
 				"test/b.test.mjs": "import { pause } from './support.mjs';\n" +
 					"test('b', async () => {\n  await pause(2000);\n});\n",
 			},
-			want:     []string{"test/support.mjs:1 warning"},
+			want:     []string{"test/support.mjs:1 error"},
 			contains: []string{"1 call,", "2.0 s"},
 		},
 	}
@@ -86,7 +86,7 @@ func TestControlledClockPython(t *testing.T) {
 		{
 			name:  "a plain file still waits for real",
 			files: map[string]string{"app/a_test.py": "import time\nimport pytest" + wait},
-			want:  []string{"app/a_test.py:5 warning"},
+			want:  []string{"app/a_test.py:5 error"},
 		},
 	}
 	runCostCases(t, testCases)
@@ -108,7 +108,7 @@ func TestControlledClockGo(t *testing.T) {
 		{
 			name:   "a file without synctest still waits for real",
 			source: "package foo\nimport \"time\"\nfunc f() { time.Sleep(time.Second) }\n",
-			want:   []string{"foo.go:3 warning"},
+			want:   []string{"foo.go:3 error"},
 		},
 	}
 	for _, testCase := range testCases {
@@ -150,7 +150,7 @@ func TestControlledClockDart(t *testing.T) {
 		{
 			name:   "a plain file still waits for real",
 			source: "void main() {}\n" + wait,
-			want:   []string{"test/a_test.dart:3 warning"},
+			want:   []string{"test/a_test.dart:3 error"},
 		},
 	}
 	for _, testCase := range testCases {

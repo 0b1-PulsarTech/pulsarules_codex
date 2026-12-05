@@ -18,8 +18,8 @@ type waitSite struct {
 
 func rank(reporter finding.Reporter, sites []waitSite) []finding.Finding {
 	const (
-		warnSites  = 10
-		warnMillis = msPerSecond
+		errorSites  = 10
+		errorMillis = msPerSecond
 	)
 	slices.SortStableFunc(sites, func(left, right waitSite) int {
 		return cmp.Or(
@@ -31,9 +31,9 @@ func rank(reporter finding.Reporter, sites []waitSite) []finding.Finding {
 	findings := make([]finding.Finding, 0, len(sites))
 	for idx, site := range sites {
 		hit := reporter.At(site.path, site.line, site.message, site.hint)
-		hit.Severity = finding.SeverityInfo
-		if idx < warnSites && site.millis >= warnMillis {
-			hit.Severity = finding.SeverityWarning
+		hit.Severity = finding.SeverityWarning
+		if idx < errorSites && site.millis >= errorMillis {
+			hit.Severity = finding.SeverityError
 		}
 		findings = append(findings, hit)
 	}

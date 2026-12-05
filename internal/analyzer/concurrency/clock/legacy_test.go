@@ -98,7 +98,7 @@ func legacyCheckFile(
 						"and drive test timing with testing/synctest, never a real sleep",
 					"replace with a ticker/context wait (production) or synctest.Test (tests)",
 				)
-				hit.Severity = finding.SeverityInfo
+				hit.Severity = finding.SeverityWarning
 				findings = append(findings, hit)
 			}
 		case *ast.StructType:

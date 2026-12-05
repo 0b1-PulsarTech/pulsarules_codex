@@ -317,7 +317,7 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 
 ## Concurrency and security
 
-- `time-discipline`: a `time.Sleep` outside a `testing/synctest` bubble, and a `func() time.Time`
+- `time-discipline`: a `time.Sleep` in a file that does not import `testing/synctest`, and a `func() time.Time`
   struct field used as a clock seam. Python judges `time.sleep`, `asyncio.sleep` (`asyncio.sleep(0)`
   yields and is exempt) and a `Callable[[], datetime]` class attribute. TypeScript, JavaScript and
   Svelte judge a bare `sleep` call in every file, `setTimeout` in a test file only (it schedules
@@ -325,7 +325,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   `() => Date` property or parameter property. In every language a wait wrapper (a function whose
   body is only one wait) is followed to its call sites, in its own file and in the files that import
   it, and weighed as the literal duration times the calls. Findings carry the estimated cost and are
-  ordered by it: the ten costliest sites of at least one second are warnings, the rest info. A file
+  ordered by it: the ten costliest sites of at least one second are errors, the rest warnings. A file
+  that runs a controlled clock (imports `testing/synctest`, calls `useFakeTimers`, `page.clock.install`,
+  `fakeAsync`, `FakeAsync` or `withClock`, or imports freezegun, time_machine or looptime) has its
+  waits exempt, and wrapper calls from such a file are not counted. A file
   importing puppeteer or playwright is advised on the page clock (`page.clock`,
   `evaluateOnNewDocument` fake timers, CDP `Emulation.setVirtualTimePolicy`), not `vi.useFakeTimers`.
   A duration held in a module constant is resolved in every language (Go `5 * time.Second` and
