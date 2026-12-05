@@ -13,7 +13,7 @@ dependencies:
 
 > A domain has one error type carrying a code and the wrapped cause. The code is the contract: a
 > single table maps it to an HTTP status, a gRPC status and a database state, so no transport invents
-> its own mapping. It is the concrete shape of `[[errors]]` rule 4: the `*Error` implements the
+> its own mapping. It is the concrete shape of [[errors#status-at-transport]]: the `*Error` implements the
 > `statusCoder` interface by returning the table status for its code.
 
 Applies to: a domain whose errors cross a transport or persistence boundary.
@@ -76,8 +76,8 @@ var ErrNotFound = NewNotFound(errors.New("resource"))
 
 A sentinel is an `*Error` built with a code, so `errors.Is(err, ErrNotFound)` matches any `*Error`
 of that code, whatever its cause. A sentinel made with `errors.New` would never match, because `Is`
-compares codes only. `Error()` keeps the lowercase, low-cardinality text of `[[errors]]` rules 7 and
-9: the code name plus the cause message, never a bare number or an id.
+compares codes only. `Error()` keeps the lowercase, low-cardinality text of [[errors#message-shape]]:
+the code name plus the cause message, never a bare number or an id.
 
 Bad, a string compared in the transport, so the mapping lives wherever someone wrote it:
 
