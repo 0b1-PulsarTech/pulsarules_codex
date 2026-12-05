@@ -1,8 +1,6 @@
 package registry
 
 import (
-	"slices"
-
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
@@ -97,16 +95,6 @@ func configurableIDs() []string {
 		}
 	}
 	return ids
-}
-
-func specParams() map[string][]string {
-	params := make(map[string][]string)
-	for _, spec := range specs() {
-		if names := spec.ParamNames(); len(names) > 0 {
-			params[spec.ID] = slices.Clone(names)
-		}
-	}
-	return params
 }
 
 func plain[Concrete pass.Analyzer](
