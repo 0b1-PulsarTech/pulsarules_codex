@@ -19,7 +19,7 @@ const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syn
 	syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
 	syntax.CapThrows | syntax.CapNameRoles | syntax.CapTypeDerived | docs.Caps | modules.Caps |
 	calls.Caps | signatures.Caps | fingerprint.Caps | declarations.Caps | comparisons.Caps |
-	scopes.Caps
+	scopes.Caps | declarations.ConstantCaps
 
 type collector struct {
 	lang   *ts.Language
@@ -46,6 +46,7 @@ func (run *collector) attachFamilies(root *ts.Node) {
 	run.out.Imports, run.out.ImportGroups = imported.Imports, imported.Groups
 	run.out.DocSites = docs.Collect(root, run.lang, run.source)
 	run.out.Declarations = declarations.Collect(root, run.lang, run.source)
+	run.out.Constants = declarations.Constants(root, run.lang, run.source)
 	run.out.Comparisons = comparisons.Collect(root, run.lang, run.source)
 	run.out.Scopes = scopes.Collect(root, run.lang, run.source)
 }

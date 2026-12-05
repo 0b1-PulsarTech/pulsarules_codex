@@ -54,9 +54,11 @@ fake timers are the bubble's counterpart.
 6. Deterministic time: code under test never reads the wall clock or sleeps just so a test can
    pass, and you NEVER add a `now: () => Date` field only to seam time in a test. Drive expiry,
    backoff, debounce, ticks and timeouts with fake timers (`vi.useFakeTimers()`,
-   `vi.advanceTimersByTime(ms)`), restoring real timers in `afterEach`. Domain and worker code that
-   needs richer time takes a small injected `Clock` interface (`now`, `since`, `after`), never a
-   direct `Date.now()` or `setTimeout`. A test that pins the clock imports its pinning module
+   `vi.advanceTimersByTime(ms)`, `vi.setSystemTime(at)`), restoring real timers in `afterEach`;
+   the analyzer flags a `() => Date` field as it flags `now func() time.Time` in Go. In a browser
+   E2E suite (puppeteer, playwright) the clock that matters is the page's, which `vi.useFakeTimers`
+   never reaches: control it with `page.clock` or `evaluateOnNewDocument` fake timers, or CDP
+   `Emulation.setVirtualTimePolicy`. A test that pins the clock imports its pinning module
    first, before any module that reads the clock at load.
 7. Never sleep to wait for readiness or for an effect: await the promise or advance the fake
    timers. Every test isolates its own state; every timer, server and listener a test starts is
@@ -168,7 +170,7 @@ test("exactly one claim wins", async () => {
 - [ ] Each source file has a `foo.test.ts` beside it; no separate test tree.
 - [ ] Unit tests do no I/O; a fake has at most 2 methods, a larger one is a typed mock.
 - [ ] Tables use `testCases` and `testCase`, never `tt` or `tests`; every error kind has a row.
-- [ ] Time is driven by fake timers or an injected `Clock`; no real wait; the clock pin imports first.
+- [ ] Time is driven by fake timers (the page clock in a browser suite); no real wait; the clock pin imports first.
 - [ ] Repository tests use a real database in their own project; no SQL mock.
 - [ ] Concurrency tests gate every task on a shared `start` promise.
 - [ ] An owner of timers or listeners has a test proving its shutdown.

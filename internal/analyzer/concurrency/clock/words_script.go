@@ -6,6 +6,7 @@ func pythonWords() words {
 			{site: calleeSite{pkg: "time", name: "sleep"}, label: "time.sleep call"},
 			{site: calleeSite{pkg: "asyncio", name: "sleep"}, label: "asyncio.sleep call"},
 		},
+		style:       styleSeconds,
 		clockFields: []string{"Callable[[],datetime]", "Callable[[],datetime.datetime]"},
 		seamLabel:   "Callable[[], datetime]",
 		sleepAdvice: "pace production code on an event or timer " +
@@ -25,8 +26,15 @@ func scriptWords() words {
 				site:     calleeSite{name: "setTimeout"},
 				label:    "setTimeout wait in a test",
 				testOnly: true,
+				arg:      1,
 			},
 		},
+		browserImports: []string{"puppeteer", "playwright"},
+		browserAdvice: "this suite drives a real browser, so fake timers in the runner never " +
+			"reach the page: control the page clock (page.clock or evaluateOnNewDocument " +
+			"fake timers), never a real wait",
+		browserHint: "install a page clock (page.clock, evaluateOnNewDocument fake timers) " +
+			"or CDP Emulation.setVirtualTimePolicy instead of waiting",
 		fakeTimers:  []string{"useFakeTimers"},
 		clockFields: []string{"()=>Date"},
 		seamLabel:   "() => Date",

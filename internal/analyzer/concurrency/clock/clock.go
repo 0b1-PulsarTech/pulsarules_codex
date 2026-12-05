@@ -12,7 +12,7 @@ import (
 
 const ID = "time-discipline"
 
-const needs = syntax.CapCalls | syntax.CapFields
+const needs = syntax.CapCalls | syntax.CapFields | syntax.CapFunctions | syntax.CapImports
 
 type Analyzer struct {
 	reporter finding.Reporter
@@ -25,39 +25,70 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+	var sites []waitSite
+	findings := ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		words, ok := vocabulary(file.Language)
 		if !ok {
 			return nil
 		}
-		findings := analyzer.sleeps(fc, file, words)
-		return append(findings, analyzer.seams(fc.Path, file, words)...)
+		sites = append(sites, analyzer.sleeps(ctx, fc, file, words)...)
+		return analyzer.seams(fc.Path, file, words)
 	})
+	return append(findings, rank(analyzer.reporter, sites)...)
+}
+
+func matchSleep(change pass.FileChange, words words, call syntax.Call) (callee, bool) {
+	idx := slices.IndexFunc(words.sleeps, func(sleep callee) bool {
+		return sleep.site == calleeSite{call.Package, words.receiverOf(call), call.Name} &&
+			(change.IsTest || !sleep.testOnly)
+	})
+	if idx < 0 {
+		return callee{}, false
+	}
+	return words.sleeps[idx], true
 }
 
 func (analyzer *Analyzer) sleeps(
-	change pass.FileChange, file *syntax.File, words words,
-) []finding.Finding {
-	var findings []finding.Finding
+	ctx *pass.Context, change pass.FileChange, file *syntax.File, words words,
+) []waitSite {
+	var sites []waitSite
 	bubbles := bubbleSpans(file, words)
+	gauge := measure{style: words.style, ctx: ctx, file: file}
+	wrappers := findWrappers(change, gauge, words)
 	for _, call := range file.Calls {
 		// A sleep in a synctest bubble advances the fake clock, so flagging it
 		// would ask the author to replace correct code.
-		idx := slices.IndexFunc(words.sleeps, func(sleep callee) bool {
-			return sleep.site == calleeSite{call.Package, words.receiverOf(call), call.Name} &&
-				(change.IsTest || !sleep.testOnly)
-		})
-		if idx < 0 || insideBubble(bubbles, call.Line) || words.isYield(call) {
+		sleep, ok := matchSleep(change, words, call)
+		if !ok || insideBubble(bubbles, call.Line) || words.isYield(call) {
 			continue
 		}
-		findings = append(findings, analyzer.reporter.At(
-			change.Path,
-			call.Line,
-			words.sleeps[idx].label+"; "+words.sleepAdvice,
-			words.sleepHint,
-		))
+		millis := sleep.waited(call, gauge)
+		message, browser := directMessage(sleep.label, millis), words.isBrowser(file)
+		if wrap, found := wrapperAt(wrappers, call.Line); found {
+			spent := analyzer.usageOf(ctx, file, wrap, words)
+			if spent.calls > 0 {
+				message, millis = wrapperMessage(wrap, spent), spent.millis
+				browser = browser || spent.browser
+			}
+		}
+		advice, hint := words.sleepAdvice, words.sleepHint
+		if browser {
+			advice, hint = words.browserAdvice, words.browserHint
+		}
+		sites = append(sites, waitSite{
+			path: change.Path, line: call.Line, message: message + "; " + advice,
+			hint: hint, millis: millis,
+		})
 	}
-	return findings
+	return sites
+}
+
+func (sleep callee) waited(call syntax.Call, gauge measure) float64 {
+	if sleep.arg >= len(call.Args) {
+		return 0
+	}
+	total, _ := gauge.millis(call.Args[sleep.arg])
+	return total
 }
 
 func (analyzer *Analyzer) seams(path string, file *syntax.File, words words) []finding.Finding {

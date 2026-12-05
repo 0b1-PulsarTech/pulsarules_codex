@@ -789,7 +789,7 @@ skills:
       - source-files
   - id: ts-testing
     name: TypeScript testing
-    description: One foo.test.ts beside each foo.ts; table-driven cases named testCases/testCase (never tt); every failure kind covered and asserted whole; fake timers or an injected Clock instead of a real wait; real-database repository tests; shutdown proven to release every timer and listener.
+    description: One foo.test.ts beside each foo.ts; table-driven cases named testCases/testCase (never tt); every failure kind covered and asserted whole; fake timers (the page clock in a browser suite) instead of a real wait; real-database repository tests; shutdown proven to release every timer and listener.
     triggers:
       - writing a unit test for a TypeScript, JavaScript or Svelte function, class or module
       - adding a new source file that has no test yet
@@ -805,7 +805,7 @@ skills:
       - ts-testing
   - id: py-testing
     name: Python testing
-    description: One foo_test.py beside each foo.py; table-driven parametrize cases named test_cases/test_case (never tt); every failure kind covered and asserted whole; a frozen clock or an injected Clock instead of a real wait; real-database repository tests; shutdown proven to release every task.
+    description: One foo_test.py beside each foo.py; table-driven parametrize cases named test_cases/test_case (never tt); every failure kind covered and asserted whole; a frozen clock instead of a real wait; real-database repository tests; shutdown proven to release every task.
     triggers:
       - writing a unit test for a Python function, class or module
       - adding a new source file that has no test yet

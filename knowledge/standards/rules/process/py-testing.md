@@ -53,9 +53,9 @@ detect, and a frozen clock is the bubble's counterpart.
 6. Deterministic time: code under test never reads the wall clock or sleeps just so a test can
    pass, and you NEVER add a `now: Callable[[], datetime]` argument only to seam time in a test.
    Freeze and advance the clock (`time-machine` or `freezegun`: `traveller.shift(seconds)`) and
-   drive async waits with a fake event-loop clock. Domain and worker code that needs richer time
-   takes a small injected `Clock` protocol (`now`, `since`, `sleep`), never a direct
-   `datetime.now()` or `time.sleep()`.
+   drive async waits with a fake event-loop clock. Domain and worker code reads time through
+   `datetime.now()` and `time.sleep()` that the frozen clock controls, never a clock argument or
+   field added only to seam time (the analyzer flags it, as it flags `now func() time.Time` in Go).
 7. Never sleep to wait for readiness or for an effect: await the task or advance the frozen clock.
    Every test isolates its own state, and every task, server and connection a test starts is
    released by a fixture finalizer.
@@ -166,7 +166,7 @@ async def test_exactly_one_claim_wins() -> None:
 - [ ] Each source file has a `foo_test.py` beside it; pytest `python_files` is `*_test.py`.
 - [ ] Unit tests do no I/O; a fake has at most 2 methods, a larger one is an autospec mock.
 - [ ] Tables use `test_cases` and `test_case`, never `tt` or `tests`; every error kind has a row.
-- [ ] Time is driven by a frozen clock or an injected `Clock`; no real wait.
+- [ ] Time is driven by a frozen clock; no real wait.
 - [ ] Repository tests use a real database behind a marker; no SQL mock.
 - [ ] Concurrency tests gate every task on a shared barrier.
 - [ ] An owner of tasks or threads has a test proving its shutdown.

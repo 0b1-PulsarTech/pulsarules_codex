@@ -48,10 +48,10 @@ type seams struct {
 	iface      interface{ Now() time.Time }
 }
 
-func run() {
-	time.Sleep(1)
-	clk.Sleep(2)
-	Sleep(3)
+func run(wait time.Duration) {
+	time.Sleep(wait)
+	clk.Sleep(wait)
+	Sleep(wait)
 	_ = struct{ inner func() time.Time }{}
 }
 `
@@ -66,15 +66,15 @@ import (
 	"time"
 )
 
-func TestBubble(t *testing.T) {
-	time.Sleep(1)
+func TestBubble(t *testing.T, wait time.Duration) {
+	time.Sleep(wait)
 	synctest.Test(t, func(t *testing.T) {
-		time.Sleep(2)
-		go func() { time.Sleep(3) }()
+		time.Sleep(wait)
+		go func() { time.Sleep(wait) }()
 	})
-	time.Sleep(4)
+	time.Sleep(wait)
 	synctest.Run(func() {
-		time.Sleep(5)
+		time.Sleep(wait)
 	})
 }
 `
@@ -91,13 +91,15 @@ func legacyCheckFile(
 		case *ast.CallExpr:
 			if goast.PkgCall(file, typed, "time", "Sleep") &&
 				!legacyInsideBubble(bubbles, typed.Pos()) {
-				findings = append(findings, reporter.At(
+				hit := reporter.At(
 					fc.Path,
 					fset.Position(typed.Pos()).Line,
 					"time.Sleep call; pace production code on a ticker/context.Done "+
 						"and drive test timing with testing/synctest, never a real sleep",
 					"replace with a ticker/context wait (production) or synctest.Test (tests)",
-				))
+				)
+				hit.Severity = finding.SeverityInfo
+				findings = append(findings, hit)
 			}
 		case *ast.StructType:
 			for _, field := range typed.Fields.List {

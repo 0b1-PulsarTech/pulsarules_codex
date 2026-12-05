@@ -62,10 +62,11 @@ analogue of [[testing]] and [[integration-tests]].
    its helpers carry no comment beyond a directive (`test-comment`); the `test()` description is the
    documentation.
 9. Domain and worker code that needs richer time than a `Timer` (a deadline, an age, a ticker)
-   takes a small injected `Clock` (`package:clock`: `clock.now()`, `clock.agoBy(...)`), never a
-   direct `DateTime.now()`, the counterpart of Go's injected `Clock` interface. `fakeAsync` swaps
-   in a fake `Clock` for the closure, so the same code runs under the real clock in production and
-   a controlled one in a test, with no `DateTime Function() now` field added only to seam time.
+   reads `clock.now()` from `package:clock`, never a direct `DateTime.now()` and never a
+   `DateTime Function() now` field added only to seam time (the analyzer flags it, as it flags a
+   `now func() time.Time` field in Go). A test controls the clock with `fakeAsync` or
+   `withClock(Clock.fixed(at), () { ... })`, the counterpart of Go's `testing/synctest` bubble, so
+   the same code runs under the real clock in production and a controlled one in a test.
 {{end}}
 
 {{define "examples"}}
@@ -153,7 +154,7 @@ test('expires', () {
 });
 ```
 
-Clause 9 - the injected `Clock` instead of a direct `DateTime.now()`.
+Clause 9 - `package:clock` under `withClock` instead of a direct `DateTime.now()`.
 
 Bad:
 
@@ -171,6 +172,7 @@ Good:
 
 ```dart
 import 'package:clock/clock.dart';
+import 'package:test/test.dart';
 
 class Session {
   Session(this.issuedAt);
@@ -178,6 +180,14 @@ class Session {
   final DateTime issuedAt;
 
   bool get isExpired => clock.now().difference(issuedAt) > const Duration(hours: 1);
+}
+
+void main() {
+  test('expires after an hour', () {
+    withClock(Clock.fixed(DateTime(2026, 1, 1, 12)), () {
+      expect(Session(DateTime(2026, 1, 1, 10)).isExpired, isTrue);
+    });
+  });
 }
 ```
 {{end}}
@@ -193,7 +203,7 @@ class Session {
 - A `test()` description that is a coded id instead of a readable scenario phrase.
 - A hand-written fake of more than 2 methods where a generated mock belongs.
 - A direct `DateTime.now()` in domain or worker code, or a `DateTime Function() now` field added
-  only to seam time, where the injected `Clock` belongs.
+  only to seam time, where `package:clock` under `fakeAsync` or `withClock` belongs.
 {{end}}
 
 {{define "validation"}}
@@ -205,7 +215,7 @@ class Session {
 - [ ] `group()` is named after the symbol/method under test; `test()` descriptions read as scenarios.
 - [ ] Unit tests use fakes behind an interface and `fakeAsync` for time; no real I/O or wait.
 - [ ] A fake has at most 2 methods; a larger dependency uses a generated mock.
-- [ ] Time-reading domain code uses the injected `Clock`, never `DateTime.now()`.
+- [ ] Time-reading domain code reads `clock.now()`, never `DateTime.now()`, and tests use `withClock`.
 - [ ] Results are asserted whole; tests carry no comments.
 - [ ] `dart test` passes before the change is reported done.
 {{end}}
