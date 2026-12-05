@@ -60,7 +60,10 @@ func TestFormats_Biome(t *testing.T) {
 	t.Parallel()
 
 	command := []string{"biome", "format", "--write"}
-	for _, file := range []string{"a.ts", "a.tsx", "a.js", "a.mjs", "a.svelte"} {
+	files := []string{
+		"a.ts", "a.tsx", "a.mts", "a.cts", "a.js", "a.jsx", "a.mjs", "a.cjs", "a.svelte",
+	}
+	for _, file := range files {
 		if !formats(command, file) {
 			t.Errorf("biome does not format %s", file)
 		}
@@ -88,6 +91,13 @@ func TestChangedFiles_BiomeNeedsAConfig(t *testing.T) {
 			name:  "config beside the sources",
 			files: map[string]string{"biome.json": "{}", "src/a.ts": "x\n"},
 			want:  []string{"src/a.ts"},
+		},
+		{
+			name: "module and jsx extensions reach biome",
+			files: map[string]string{
+				"biome.json": "{}", "a.mts": "x\n", "b.cts": "x\n", "c.jsx": "x\n", "d.cjs": "x\n",
+			},
+			want: []string{"a.mts", "b.cts", "c.jsx", "d.cjs"},
 		},
 		{
 			name:  "go files need no biome config",

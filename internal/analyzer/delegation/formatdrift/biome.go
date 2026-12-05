@@ -6,11 +6,12 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 func biomeExtensions() []string {
-	return []string{".ts", ".tsx", ".js", ".mjs", ".svelte"}
+	return language.Extensions(language.TypeScript, language.JavaScript, language.Svelte)
 }
 
 func findBiomeConfig(files source.Provider, file string) (rel, name string, content []byte) {

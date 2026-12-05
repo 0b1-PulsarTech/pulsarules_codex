@@ -154,12 +154,12 @@ func formattedExtensions() []string {
 
 func newJob(files source.Provider, file, extension string, content []byte) job {
 	work := job{path: file, rel: file, content: content}
-	switch extension {
-	case ".go":
+	switch {
+	case extension == ".go":
 		work.rel, work.mod = findModule(files, file)
-	case ".py":
+	case extension == ".py":
 		work.rel, work.confName, work.mod = findRuffConfig(files, file)
-	case ".ts", ".tsx", ".js", ".mjs", ".svelte":
+	case isBiomeFile(extension):
 		work.rel, work.confName, work.mod = findBiomeConfig(files, file)
 	}
 	return work

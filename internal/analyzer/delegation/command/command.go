@@ -10,6 +10,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -92,7 +93,7 @@ func ruffEntries(cfg *pass.AnalysisConfig, changed []pass.FileChange) []pass.Del
 func tsgoEntries(
 	cfg *pass.AnalysisConfig, changed []pass.FileChange, listed func() listing,
 ) []pass.DelegatedCommand {
-	if !cfg.Enabled(tsgoID) || !hasChanged(changed, ".ts", ".tsx") {
+	if !cfg.Enabled(tsgoID) || !hasChanged(changed, language.Extensions(language.TypeScript)...) {
 		return nil
 	}
 	var entries []pass.DelegatedCommand
