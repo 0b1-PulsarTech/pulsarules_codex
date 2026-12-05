@@ -71,3 +71,16 @@ func TestUsage_SynopsisNamesEveryFlagOfEveryCommand(t *testing.T) {
 		})
 	}
 }
+
+func TestHelpNames_EveryListedNameIsHelp(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range HelpNames() {
+		if !IsHelp(name) {
+			t.Errorf("IsHelp(%q) = false, want every listed name to match", name)
+		}
+	}
+	if IsHelp("version") {
+		t.Error("IsHelp(version) = true, want false")
+	}
+}

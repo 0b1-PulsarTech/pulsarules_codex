@@ -4,17 +4,18 @@ import (
 	"fmt"
 	"os"
 	"runtime/debug"
+	"slices"
 	"strings"
 )
 
 const fallbackVersion = "0.7.1"
 
+func Names() []string {
+	return []string{"version", "-v", "--version"}
+}
+
 func IsVersion(command string) bool {
-	switch command {
-	case "version", "-v", "--version":
-		return true
-	}
-	return false
+	return slices.Contains(Names(), command)
 }
 
 func PrintVersion() {

@@ -2,6 +2,10 @@ package governance
 
 import (
 	"flag"
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 )
 
 func (cmd *Command) Bind(fs *flag.FlagSet) {
@@ -12,7 +16,8 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		&cmd.preset,
 		"preset",
 		"",
-		"analyzer preset (`recommended|strict|minimal`); wins over the project config file",
+		"analyzer preset (`"+strings.Join(config.Presets(), "|")+
+			"`); wins over the project config file",
 	)
 	fs.StringVar(
 		&cmd.config,
@@ -20,7 +25,13 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		"",
 		"config file `PATH` replacing the user, project and private layers (default: all three)",
 	)
-	fs.StringVar(&cmd.scope, "scope", "full", "analysis scope (`full|commit|changed|history`)")
+	scopes := governance.ScopeNames()
+	fs.StringVar(
+		&cmd.scope,
+		"scope",
+		scopes[0],
+		"analysis scope (`"+strings.Join(scopes, "|")+"`)",
+	)
 	fs.StringVar(
 		&cmd.rng,
 		"range",

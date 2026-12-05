@@ -63,10 +63,10 @@ func TestScopeNames(t *testing.T) {
 	t.Parallel()
 
 	want := []string{"full", "commit", "changed", "history"}
-	if got := scopeNames(); !slices.Equal(got, want) {
-		t.Fatalf("scopeNames() = %v, want %v", got, want)
+	if got := ScopeNames(); !slices.Equal(got, want) {
+		t.Fatalf("ScopeNames() = %v, want %v", got, want)
 	}
-	for _, name := range scopeNames() {
+	for _, name := range ScopeNames() {
 		if _, err := ParseScope(name); err != nil {
 			t.Errorf("ParseScope(%q) error = %v, want every listed name to parse", name, err)
 		}

@@ -87,3 +87,16 @@ func TestFormatVersion(t *testing.T) {
 		})
 	}
 }
+
+func TestIsVersion_ReadsNames(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range Names() {
+		if !IsVersion(name) {
+			t.Errorf("IsVersion(%q) = false, want every listed name to match", name)
+		}
+	}
+	if IsVersion("help") {
+		t.Error("IsVersion(help) = true, want false")
+	}
+}

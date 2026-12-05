@@ -4,10 +4,12 @@ import (
 	_ "embed"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/version"
 )
 
 //go:embed usage.txt
@@ -42,13 +44,13 @@ func synopsisLines() ([]string, error) {
 		}
 		lines = append(lines, strings.TrimSpace(candidate.name+" "+terms))
 	}
-	return append(lines, "version"), nil
+	return append(lines, version.Names()[0]), nil
+}
+
+func HelpNames() []string {
+	return []string{"help", "-h", "--help"}
 }
 
 func IsHelp(arg string) bool {
-	switch arg {
-	case "help", "-h", "--help":
-		return true
-	}
-	return false
+	return slices.Contains(HelpNames(), arg)
 }

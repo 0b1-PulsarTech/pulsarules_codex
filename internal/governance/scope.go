@@ -28,7 +28,7 @@ func scopeTable() []namedScope {
 	}
 }
 
-func scopeNames() []string {
+func ScopeNames() []string {
 	table := scopeTable()
 	names := make([]string, len(table))
 	for idx, listed := range table {
@@ -46,5 +46,5 @@ func ParseScope(raw string) (Scope, error) {
 			return listed.scope, nil
 		}
 	}
-	return ScopeFull, fmt.Errorf("%q (want %s)", raw, strings.Join(scopeNames(), "|"))
+	return ScopeFull, fmt.Errorf("%q (want %s)", raw, strings.Join(ScopeNames(), "|"))
 }

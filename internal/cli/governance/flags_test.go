@@ -2,9 +2,12 @@ package governance
 
 import (
 	"flag"
+	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 )
 
 func TestCommand_Bind(t *testing.T) {
@@ -110,6 +113,33 @@ func TestCommand_ProjectDir(t *testing.T) {
 
 			if got := testCase.cmd.ProjectDir(); got != testCase.want {
 				t.Errorf("ProjectDir() = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestCommand_Bind_EnumUsageReadsTheTables(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		flag string
+		want []string
+	}{
+		{flag: "scope", want: governance.ScopeNames()},
+		{flag: "preset", want: config.Presets()},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.flag, func(t *testing.T) {
+			t.Parallel()
+
+			flagSet := flag.NewFlagSet("governance", flag.ContinueOnError)
+			(&Command{}).Bind(flagSet)
+			found := flagSet.Lookup(testCase.flag)
+			if found == nil {
+				t.Fatalf("flag %q is not bound", testCase.flag)
+			}
+			if want := strings.Join(testCase.want, "|"); !strings.Contains(found.Usage, want) {
+				t.Errorf("usage %q does not list %q", found.Usage, want)
 			}
 		})
 	}
