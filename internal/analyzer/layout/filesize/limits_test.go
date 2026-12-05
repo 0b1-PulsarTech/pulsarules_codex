@@ -30,39 +30,3 @@ func TestHardFor(t *testing.T) {
 		})
 	}
 }
-
-func TestErrorLines(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name   string
-		params pass.ParamSet
-		want   int
-	}{
-		{name: "no param means no hard cap", want: 0},
-		{
-			name:   "explicit cap applies",
-			params: pass.ParamSet{ParamErrorLines: 400},
-			want:   400,
-		},
-		{
-			name:   "explicit zero keeps the cap off",
-			params: pass.ParamSet{ParamErrorLines: 0},
-			want:   0,
-		},
-		{
-			name:   "unrelated params leave the default",
-			params: pass.ParamSet{ParamMaxLines: 150},
-			want:   0,
-		},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			got := errorLines(testCase.params)
-			if got != testCase.want {
-				t.Errorf("errorLines = %d, want %d", got, testCase.want)
-			}
-		})
-	}
-}

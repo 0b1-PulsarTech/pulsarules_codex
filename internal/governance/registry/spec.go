@@ -112,6 +112,8 @@ func plain[Concrete pass.Analyzer](
 }
 
 func viaDeps(desc pass.Descriptor, gate Gate, ctor func(Deps) pass.Analyzer) entry {
+	// A schema owns the param lists; the table keeps them filled for every reader.
+	desc.Params, desc.PerPath = desc.ParamNames(), desc.PerPathNames()
 	return entry{
 		Descriptor: desc,
 		gate:       gate,

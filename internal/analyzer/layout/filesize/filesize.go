@@ -6,21 +6,19 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const ID = "file-size"
 
 type Analyzer struct {
-	maxLines int
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 	hardCap  finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
-	const defaultMaxLines = 180
 	return &Analyzer{
-		maxLines: defaultMaxLines,
+		schema:   schema(),
 		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatProject),
 		// A severity override on file-size downgrades the cap too, since both share one ID.
 		hardCap: finding.NewReporter(ID, finding.SeverityError, finding.CatProject),
@@ -28,14 +26,13 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	eligible := pass.ExtensionFilter(ctx, ID, language.SourceExtensions())
+	base, _ := analyzer.schema.Decode(ctx.Params(ID))
+	eligible := pass.ExtensionFilter(ctx, ID, base.extensions)
 	return ctx.EachSource(
 		eligible,
 		func(fc pass.FileChange, src []byte) []finding.Finding {
-			params := ctx.ParamsAt(ID, fc.Path)
-			limits := newLineLimits(
-				params.Int(ParamMaxLines, analyzer.maxLines), errorLines(params),
-			)
+			cfg, _ := analyzer.schema.Decode(ctx.ParamsAt(ID, fc.Path))
+			limits := newLineLimits(cfg.maxLines, cfg.errorLines)
 			lines := countLines(src)
 			limit, hardLimit := limits.forFile(fc), limits.hardFor(fc)
 			switch {
@@ -69,9 +66,10 @@ func countLines(src []byte) int {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:      ID,
-		Rule:    "source-files",
-		Params:  []string{ParamMaxLines, ParamErrorLines, pass.ParamExtensions},
-		PerPath: []string{ParamMaxLines, ParamErrorLines},
+		ID:       ID,
+		Rule:     "source-files",
+		Summary:  "a source file longer than max_lines",
+		Severity: "warning, error past the hard cap",
+		Schema:   schema(),
 	}
 }
