@@ -267,7 +267,7 @@ func TestDescribe(t *testing.T) {
 	t.Parallel()
 
 	got := Describe()
-	if got.ID != ID || !slices.Equal(got.Params, []string{"tags", "exempt"}) {
+	if got.ID != ID || !slices.Equal(got.ParamNames(), []string{"tags", "exempt"}) {
 		t.Fatalf("Describe() = %+v", got)
 	}
 }

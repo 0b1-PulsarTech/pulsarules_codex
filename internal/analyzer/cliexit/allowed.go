@@ -15,7 +15,7 @@ func readAllowed(raw any) (map[int]bool, []string) {
 	items, ok := allowedItems(raw)
 	if !ok {
 		return allowed, []string{fmt.Sprintf(
-			"invalid allowed value %#v: want a list, an integer or a comma-separated string", raw,
+			"invalid value %#v: want a list, an integer or a comma-separated string", raw,
 		)}
 	}
 	var problems []string
@@ -23,7 +23,7 @@ func readAllowed(raw any) (map[int]bool, []string) {
 		code, valid := exitCode(item)
 		if !valid {
 			problems = append(problems, fmt.Sprintf(
-				"invalid allowed entry %#v: want a whole-number exit code", item,
+				"invalid entry %#v: want a whole-number exit code", item,
 			))
 			continue
 		}

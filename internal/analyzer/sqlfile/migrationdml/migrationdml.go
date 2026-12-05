@@ -22,12 +22,9 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	const (
-		configFile   = ".pulsarules.yaml"
-		defaultPaths = "**/migrations/**/*.sql"
-	)
-	configured := ctx.Params(ID).Strings(paramPaths, []string{defaultPaths})
-	paths, problems := pass.ParamSet{paramPaths: configured}.Globs(paramPaths)
+	const configFile = ".pulsarules.yaml"
+	cfg, problems := schema().Decode(ctx.Params(ID))
+	paths := cfg.paths
 	var findings []finding.Finding
 	for _, problem := range problems {
 		findings = append(findings, analyzer.reporter.At(configFile, 0, problem, "fix the param"))
@@ -71,5 +68,11 @@ func (analyzer *Analyzer) checkFile(path, src string) []finding.Finding {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "database", Params: []string{paramPaths}}
+	return pass.Descriptor{
+		ID:       ID,
+		Rule:     "database",
+		Summary:  "a data statement inside a schema migration",
+		Severity: "error",
+		Schema:   schema(),
+	}
 }

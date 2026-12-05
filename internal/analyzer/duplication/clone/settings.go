@@ -11,31 +11,39 @@ type settings struct {
 	allowed       []string
 }
 
-func (analyzer *Analyzer) settings(params pass.ParamSet) (settings, []finding.Finding) {
+func schema() pass.Schema[settings] {
 	const (
 		defaultPackages   = 3
 		defaultStatements = 4
-		invalid           = -1
 	)
-	found := settings{
-		minPackages:   defaultPackages,
-		minStatements: defaultStatements,
-		allowed:       params.Strings(paramAllow, nil),
-	}
-	var problems []finding.Finding
-	if _, set := params[paramMinPackages]; set {
-		found.minPackages = params.NonNegativeInt(paramMinPackages, invalid)
-		if found.minPackages == invalid || found.minPackages == 1 {
-			problems = append(problems, analyzer.problem("min_packages must be 0 or at least 2"))
+	return pass.NewSchema(
+		pass.Count(
+			paramMinPackages, "packages a copied func must span; 0 is off", defaultPackages,
+			func(cfg *settings, value int) { cfg.minPackages = value },
+		).LoosensWhenRaised(),
+		pass.Int(
+			paramMinStatement, "statements a func needs to count as a copy", defaultStatements,
+			func(cfg *settings, value int) { cfg.minStatements = value },
+		).LoosensWhenRaised(),
+		pass.Strings(
+			paramAllow, "func names that may be copied across packages", nil,
+			func(cfg *settings, value []string) { cfg.allowed = value },
+		),
+	).Across(func(cfg settings) string {
+		if cfg.minPackages == 1 {
+			return paramMinPackages + ": must be 0 or at least 2"
 		}
+		return ""
+	})
+}
+
+func (analyzer *Analyzer) settings(params pass.ParamSet) (settings, []finding.Finding) {
+	cfg, problems := schema().Decode(params)
+	found := make([]finding.Finding, 0, len(problems))
+	for _, problem := range problems {
+		found = append(found, analyzer.problem(problem))
 	}
-	if _, set := params[paramMinStatement]; set {
-		found.minStatements = params.Int(paramMinStatement, invalid)
-		if found.minStatements == invalid {
-			problems = append(problems, analyzer.problem("min_statements must be at least 1"))
-		}
-	}
-	return found, problems
+	return cfg, found
 }
 
 func (analyzer *Analyzer) problem(text string) finding.Finding {

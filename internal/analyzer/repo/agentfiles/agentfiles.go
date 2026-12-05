@@ -32,11 +32,10 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if analyzer.repo == nil {
 		return nil
 	}
-	params := ctx.Params(ID)
-	extra, extraProblems := params.Globs(ParamPaths)
-	allow, allowProblems := params.Globs(ParamAllow)
+	cfg, problems := schema().Decode(ctx.Params(ID))
+	extra, allow := cfg.extra, cfg.allow
 	var findings []finding.Finding
-	for _, problem := range append(extraProblems, allowProblems...) {
+	for _, problem := range problems {
 		findings = append(findings, analyzer.reporter.At(
 			".pulsarules.yaml", 0, problem, "fix the param",
 		))
@@ -64,8 +63,10 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "agent-tooling-files",
-		Params: []string{ParamPaths, ParamAllow},
+		ID:       ID,
+		Rule:     "agent-tooling-files",
+		Summary:  "an agent tooling file that is tracked in git",
+		Severity: "error",
+		Schema:   schema(),
 	}
 }

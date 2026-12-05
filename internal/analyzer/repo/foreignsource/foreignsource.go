@@ -33,13 +33,12 @@ func NewAnalyzer(repo fileLister) *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	params := ctx.Params(ID)
-	names := params.Strings(ParamForbidden, nil)
-	if analyzer.repo == nil || len(names) == 0 {
+	cfg, problems := schema().Decode(ctx.Params(ID))
+	if analyzer.repo == nil || len(cfg.forbidden) == 0 {
 		return nil
 	}
-	allow, problems := params.Globs(ParamAllow)
-	forbidden, unknown := forbiddenIDs(names)
+	allow := cfg.allow
+	forbidden, unknown := forbiddenIDs(cfg.forbidden)
 	problems = append(problems, unknown...)
 	var findings []finding.Finding
 	for _, problem := range problems {
@@ -107,8 +106,10 @@ func forbiddenIDs(names []string) (known []language.ID, problems []string) {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "foreign-source",
-		Params: []string{ParamForbidden, ParamAllow},
+		ID:       ID,
+		Rule:     "foreign-source",
+		Summary:  "a tracked source file in a language the project forbids",
+		Severity: "error",
+		Schema:   schema(),
 	}
 }

@@ -36,7 +36,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if ctx.Sources == nil {
 		return nil
 	}
-	eligible := pass.ExtensionFilter(ctx, ID, defaultExtensions())
+	cfg, _ := schema().Decode(ctx.Params(ID))
+	eligible := pass.ExtensionFilter(ctx, ID, cfg.extensions)
 	var scoped []pass.FileChange
 	directives := map[string][]syntax.Import{}
 	langs := map[string]language.ID{}
@@ -51,7 +52,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if len(scoped) == 0 {
 		return nil
 	}
-	space := discover(ctx, ctx.Params(ID).Strings(paramPackages, nil))
+	space := discover(ctx, cfg.packages)
 	var findings []finding.Finding
 	for _, fc := range scoped {
 		owner := space.ownerOf(fc.Path)
@@ -139,10 +140,12 @@ const needs = syntax.CapImports
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "dart-placement",
-		Params: []string{paramPackages, pass.ParamExtensions},
-		Needs:  needs,
+		ID:       ID,
+		Rule:     "dart-placement",
+		Summary:  "an import of another workspace package's internals",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    needs,
 		Languages: []language.ID{
 			language.Python, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Dart,

@@ -29,7 +29,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	}
 	modules, findings := loadModules(ctx, analyzer.reporter)
-	ignored := ctx.Params(ID).Strings(paramIgnore, nil)
+	cfg, _ := schema().Decode(ctx.Params(ID))
+	ignored := cfg.ignore
 	for _, mod := range modules {
 		if slices.Contains(ignored, mod.path) {
 			continue
@@ -109,5 +110,11 @@ func reachable(start *module, modules []*module) map[string]bool {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "build", Params: []string{paramIgnore}}
+	return pass.Descriptor{
+		ID:       ID,
+		Rule:     "build",
+		Summary:  "a go.mod that imports a sibling module without a replace",
+		Severity: "error",
+		Schema:   schema(),
+	}
 }

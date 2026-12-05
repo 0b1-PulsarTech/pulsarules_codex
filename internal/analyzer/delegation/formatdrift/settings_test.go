@@ -86,6 +86,35 @@ func settingsCases() []settingsCase {
 	}
 }
 
+func TestSchema_Defaults(t *testing.T) {
+	t.Parallel()
+
+	got, problems := schema().Decode(nil)
+	if len(problems) != 0 || got.isListed || got.formatters != nil || got.maxLen != 0 ||
+		got.concurrency != 4 || got.timeoutSeconds != 30 {
+		t.Fatalf("settings = %+v, problems = %q", got, problems)
+	}
+	wantNames := []string{ParamFormatters, ParamMaxLen, ParamConcurrency, ParamTimeout}
+	specs := schema().Specs()
+	for idx, spec := range specs {
+		if spec.Name != wantNames[idx] {
+			t.Fatalf("spec %d = %q, want %q", idx, spec.Name, wantNames[idx])
+		}
+	}
+	if len(specs) != len(wantNames) {
+		t.Fatalf("specs = %d, want %d", len(specs), len(wantNames))
+	}
+}
+
+func TestSchema_WrongType(t *testing.T) {
+	t.Parallel()
+
+	got, problems := schema().Decode(pass.ParamSet{ParamConcurrency: "many"})
+	if len(problems) != 1 || got.concurrency != 4 {
+		t.Fatalf("settings = %+v, problems = %q", got, problems)
+	}
+}
+
 func TestReadSettings(t *testing.T) {
 	t.Parallel()
 

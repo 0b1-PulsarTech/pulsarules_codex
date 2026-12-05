@@ -47,13 +47,16 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 
 func extractGolangciConfigPath(ctx *pass.Context) string {
 	// Through ctx.Params, not ctx.Config, which dereferences a nil Config.
-	return ctx.Params(ID).String(ParamConfigPath, "")
+	cfg, _ := schema().Decode(ctx.Params(ID))
+	return cfg.configPath
 }
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "code-smells",
-		Params: []string{ParamConfigPath},
+		ID:       ID,
+		Rule:     "code-smells",
+		Summary:  "a finding reported by golangci-lint",
+		Severity: "error",
+		Schema:   schema(),
 	}
 }
