@@ -28,17 +28,15 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	params := ctx.Params(ID)
-	forbidden := params.Strings(paramImports, nil)
-	if len(forbidden) == 0 {
+	cfg, _ := schema().Decode(ctx.Params(ID))
+	if len(cfg.imports) == 0 {
 		return nil
 	}
-	allowTests := params.Bool(paramAllowTests, true)
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-		if fc.Generated || fc.IsTest && allowTests {
+		if fc.Generated || fc.IsTest && cfg.isTestAllowed {
 			return nil
 		}
-		return analyzer.checkFile(fc, file, forbidden)
+		return analyzer.checkFile(fc, file, cfg.imports)
 	})
 }
 
@@ -67,9 +65,11 @@ func (analyzer *Analyzer) checkFile(
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "go-strict",
-		Params: []string{paramImports, paramAllowTests},
-		Needs:  needs,
+		ID:       ID,
+		Rule:     "go-strict",
+		Summary:  "an import of a path the project forbids",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    needs,
 	}
 }

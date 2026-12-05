@@ -23,8 +23,7 @@ func NewMagicNumberAnalyzer() *MagicNumberAnalyzer {
 }
 
 func (analyzer *MagicNumberAnalyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	allowed := ctx.Params(MagicID).Strings(paramAllowedNumbers, defaultAllowedNumbers())
-	scope := newSyntaxScope(ctx, allowed)
+	scope, _ := magicSchema().Decode(ctx.Params(MagicID))
 	return ctx.EachUnit(
 		syntax.CapNumbers,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
@@ -62,12 +61,12 @@ func (analyzer *MagicNumberAnalyzer) report(
 }
 
 func DescribeMagicNumber() pass.Descriptor {
-	// Read by nothing; declared so a config written before the default flipped still loads.
-	const paramExtraLanguages = "extra_languages"
 	return pass.Descriptor{
-		ID:     MagicID,
-		Rule:   "code-smells",
-		Params: []string{paramAllowedNumbers, paramExtraLanguages, paramExemptAttributes},
-		Needs:  syntax.CapNumbers,
+		ID:       MagicID,
+		Rule:     "code-smells",
+		Summary:  "a number literal that is not named by a constant",
+		Severity: "info",
+		Schema:   magicSchema(),
+		Needs:    syntax.CapNumbers,
 	}
 }

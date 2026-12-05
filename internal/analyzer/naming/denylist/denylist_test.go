@@ -182,9 +182,13 @@ func TestAnalyze_GeneratedIsSkipped(t *testing.T) {
 func TestDescribe(t *testing.T) {
 	t.Parallel()
 
-	want := pass.Descriptor{ID: "forbidden-token", Rule: "naming", Needs: syntax.CapNames}
-	want.Params = []string{"tokens", "allowed_names"}
-	if got := Describe(); !reflect.DeepEqual(got, want) {
-		t.Fatalf("Describe() = %+v, want %+v", got, want)
+	type key struct {
+		id, rule string
+		needs    syntax.Caps
+	}
+	got := Describe()
+	want := key{"forbidden-token", "naming", syntax.CapNames}
+	if (key{got.ID, got.Rule, got.Needs}) != want {
+		t.Fatalf("Describe() = %+v", got)
 	}
 }

@@ -18,10 +18,8 @@ const (
 )
 
 type Analyzer struct {
-	maxComplexity int
-	maxFuncLines  int
-	maxParams     int
-	warnReporter  finding.Reporter
+	schema       pass.Schema[thresholds]
+	warnReporter finding.Reporter
 }
 
 const (
@@ -32,10 +30,8 @@ const (
 
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
-		maxComplexity: defaultMaxComplexity,
-		maxFuncLines:  defaultMaxFuncLines,
-		maxParams:     defaultMaxParams,
-		warnReporter:  finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
+		schema:       schema(),
+		warnReporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
 	}
 }
 
@@ -46,21 +42,18 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 }
 
 func (analyzer *Analyzer) resolveThresholds(ctx *pass.Context, path string) thresholds {
-	params := ctx.ParamsAt(ID, path)
-	return thresholds{
-		maxComplexity: params.Int(paramMaxComplexity, analyzer.maxComplexity),
-		maxFuncLines:  params.Int(paramMaxFuncLines, analyzer.maxFuncLines),
-		maxParams:     params.Int(paramMaxParams, analyzer.maxParams),
-		warnReporter:  analyzer.warnReporter,
-	}
+	limits, _ := analyzer.schema.Decode(ctx.ParamsAt(ID, path))
+	limits.warnReporter = analyzer.warnReporter
+	return limits
 }
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:      ID,
-		Rule:    "code-smells",
-		Params:  []string{paramMaxComplexity, paramMaxFuncLines, paramMaxParams},
-		PerPath: []string{paramMaxComplexity, paramMaxFuncLines, paramMaxParams},
-		Needs:   needs | syntax.CapParamFlags,
+		ID:       ID,
+		Rule:     "code-smells",
+		Summary:  "a function past the complexity, length or parameter limit",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    needs | syntax.CapParamFlags,
 	}
 }

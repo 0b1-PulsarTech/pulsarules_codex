@@ -24,7 +24,7 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	if !ctx.Params(ID).Bool(paramEnabled, false) {
+	if cfg, _ := schema().Decode(ctx.Params(ID)); !cfg.isEnabled {
 		return nil
 	}
 	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
@@ -79,5 +79,11 @@ func isAssertionGroup(gen *ast.GenDecl) bool {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "go-strict", Params: []string{paramEnabled}}
+	return pass.Descriptor{
+		ID:       ID,
+		Rule:     "go-strict",
+		Summary:  "a package-level interface assertion that is not first in its file",
+		Severity: "warning",
+		Schema:   schema(),
+	}
 }

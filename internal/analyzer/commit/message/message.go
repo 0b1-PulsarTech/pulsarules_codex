@@ -45,7 +45,6 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	}
 
-	const paramToolTerms = "terms"
 	msg := commitmsg.Parse(ctx.CommitMsg)
 	windowCfg := analyzer.windowCfg.merge(ctx.Params(ID))
 
@@ -59,7 +58,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		reporters: analyzer.reporters,
 	}.validate()...)
 	findings = append(findings, validateToolMention(
-		msg, wordmatch.New(ctx.Params(toolref.ID).Strings(paramToolTerms, nil)),
+		msg, wordmatch.New(ctx.Params(toolref.ID).Strings(toolref.ParamTerms, nil)),
 		analyzer.reporters,
 	)...)
 	for index := range findings {

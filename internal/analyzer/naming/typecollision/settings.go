@@ -3,9 +3,9 @@ package typecollision
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
 
 func otherSites(found []site, self site) []string {
@@ -19,20 +19,14 @@ func otherSites(found []site, self site) []string {
 	return rows
 }
 
-func (analyzer *Analyzer) minPackages(params pass.ParamSet) (int, []finding.Finding) {
-	const (
-		defaultPackages = 3
-		invalid         = -1
-	)
-	if _, set := params[paramMinPackages]; !set {
-		return defaultPackages, nil
+func (analyzer *Analyzer) refusedMinPackages(problems []string) []finding.Finding {
+	for _, problem := range problems {
+		if strings.HasPrefix(problem, paramMinPackages+":") {
+			return []finding.Finding{analyzer.reporter.At(
+				".pulsarules.yaml", 0, ID+": min_packages must be 0 or at least 2",
+				"fix the param in .pulsarules.yaml",
+			)}
+		}
 	}
-	value := params.NonNegativeInt(paramMinPackages, invalid)
-	if value != invalid && value != 1 {
-		return value, nil
-	}
-	return 0, []finding.Finding{analyzer.reporter.At(
-		".pulsarules.yaml", 0, ID+": min_packages must be 0 or at least 2",
-		"fix the param in .pulsarules.yaml",
-	)}
+	return nil
 }

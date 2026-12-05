@@ -26,8 +26,8 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	const defaultMaxResults = 3
-	limit := ctx.Params(ID).Int(paramMaxResults, defaultMaxResults)
+	cfg, _ := schema().Decode(ctx.Params(ID))
+	limit := cfg.maxResults
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if fc.Generated {
 			return nil
@@ -87,10 +87,12 @@ func suggestionFor(lang language.ID) string {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "effective-go",
-		Params: []string{paramMaxResults},
-		Needs:  needs,
+		ID:       ID,
+		Rule:     "effective-go",
+		Summary:  "a function that returns more than max_results values",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    needs,
 		Languages: []language.ID{
 			language.Go, language.Python, language.TypeScript, language.JavaScript,
 			language.Svelte, language.Dart,

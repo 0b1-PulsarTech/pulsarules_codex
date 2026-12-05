@@ -30,11 +30,12 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		if fc.Generated {
 			return nil
 		}
+		cfg, _ := schema().Decode(ctx.ParamsAt(ID, fc.Path))
 		scan := fileScan{
 			fset:      ctx.ASTCache.FileSet(),
 			fc:        fc,
 			reporter:  analyzer.reporter,
-			minFields: ctx.ParamsAt(ID, fc.Path).Int(paramMinFields, defaultMinFields),
+			minFields: cfg.minFields,
 		}
 		return scan.check(file)
 	})
@@ -165,11 +166,12 @@ func isZeroLiteral(expr ast.Expr) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:      ID,
-		Rule:    "types",
-		Params:  []string{paramMinFields},
-		PerPath: []string{paramMinFields},
-		Needs:   needs,
+		ID:       ID,
+		Rule:     "types",
+		Summary:  "a comparison that checks min_fields fields one by one",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    needs,
 		Languages: []language.ID{
 			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Python,

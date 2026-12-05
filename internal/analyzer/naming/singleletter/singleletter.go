@@ -27,12 +27,8 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	params := ctx.Params(ID)
-	cfg := settings{
-		reporter:     analyzer.reporter,
-		exportedOnly: params.Bool(paramExportedOnly, false),
-		allowed:      params.Strings(paramAllowedNames, nil),
-	}
+	cfg, _ := schema().Decode(ctx.Params(ID))
+	cfg.reporter = analyzer.reporter
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if fc.Generated {
 			return nil
@@ -77,9 +73,11 @@ const needs = syntax.CapNames
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "naming",
-		Params: []string{paramExportedOnly, paramAllowedNames},
-		Needs:  needs,
+		ID:       ID,
+		Rule:     "naming",
+		Summary:  "an identifier that is a single letter",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    needs,
 	}
 }

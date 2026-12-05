@@ -42,21 +42,14 @@ type site struct {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	params := ctx.Params(ID)
-	minPackages, problems := analyzer.minPackages(params)
-	if len(problems) > 0 {
-		return problems
+	cfg, problems := schema().Decode(ctx.Params(ID))
+	if refused := analyzer.refusedMinPackages(problems); refused != nil {
+		return refused
 	}
+	minPackages, suffixes, allowed := cfg.minPackages, cfg.suffixes, cfg.allow
 	if minPackages == 0 {
 		return nil
 	}
-	suffixes, allowed := params.Strings(
-		paramSuffixes,
-		defaultSuffixes(),
-	), params.Strings(
-		paramAllow,
-		nil,
-	)
 	sites := collect(ctx, suffixes, allowed)
 	for name, found := range collectFacts(ctx, suffixes, allowed) {
 		sites[name] = append(sites[name], found...)
@@ -155,10 +148,12 @@ func isGenerated(ctx *pass.Context, file string) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "naming",
-		Params: []string{paramAllow, paramMinPackages, paramSuffixes},
-		Needs:  syntax.CapNames,
+		ID:       ID,
+		Rule:     "naming",
+		Summary:  "a role-suffixed type name declared in several packages",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    syntax.CapNames,
 		Languages: []language.ID{
 			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Python,

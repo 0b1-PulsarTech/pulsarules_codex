@@ -12,8 +12,8 @@ import (
 
 const (
 	ID          = "tool-reference"
-	paramTerms  = "terms"
-	paramExempt = "exempt"
+	ParamTerms  = "terms"
+	ParamExempt = "exempt"
 )
 
 type Analyzer struct {
@@ -27,14 +27,16 @@ func NewAnalyzer() *Analyzer {
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	const configFile = ".pulsarules.yaml"
 
-	params := ctx.Params(ID)
-	terms := params.Strings(paramTerms, nil)
+	cfg, problems := schema().Decode(ctx.Params(ID))
+	terms, exempt := cfg.terms, cfg.exempt
 	if len(terms) == 0 || ctx.Sources == nil {
 		return nil
 	}
-	exempt, problems := params.Globs(paramExempt)
 	var findings []finding.Finding
 	for _, problem := range problems {
+		if strings.HasPrefix(problem, ParamTerms+":") {
+			continue
+		}
 		findings = append(
 			findings,
 			analyzer.reporter.At(configFile, 0, problem, "fix the exempt param"),
@@ -83,8 +85,10 @@ func reference(pattern *regexp.Regexp, line string) string {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "source-files",
-		Params: []string{paramTerms, paramExempt},
+		ID:       ID,
+		Rule:     "source-files",
+		Summary:  "a file that names a tool listed in terms",
+		Severity: "warning",
+		Schema:   schema(),
 	}
 }
