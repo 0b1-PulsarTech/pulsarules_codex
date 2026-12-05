@@ -22,41 +22,60 @@ const (
 )
 
 type settings struct {
-	commands    [][]string
-	concurrency int
-	timeout     time.Duration
-	problems    []string
+	commands       [][]string
+	concurrency    int
+	timeout        time.Duration
+	problems       []string
+	formatters     []string
+	isListed       bool
+	maxLen         int
+	timeoutSeconds int
 }
 
-func readSettings(params pass.ParamSet, files source.Provider) settings {
+func schema() pass.Schema[settings] {
 	const (
-		defaultMaxLen     = 100
 		defaultWorkers    = 4
 		defaultTimeoutSec = 30
 	)
-	maxLen := params.Int(ParamMaxLen, 0)
-	if maxLen <= 0 {
-		maxLen = golangciMaxLen(files)
+	return pass.NewSchema(
+		pass.Opaque(
+			ParamFormatters, "formatters to run; unset detects them, an empty list is off",
+			"detected", decodeFormatters,
+			func(cfg *settings, value []string) { cfg.formatters, cfg.isListed = value, true },
+		),
+		pass.Int(
+			ParamMaxLen, "golines line length; 0 reads the golangci config, then 100", 0,
+			func(cfg *settings, value int) { cfg.maxLen = value },
+		),
+		pass.Int(
+			ParamConcurrency, "formatter processes that run at once", defaultWorkers,
+			func(cfg *settings, value int) { cfg.concurrency = value },
+		),
+		pass.Int(
+			ParamTimeout, "seconds one formatter run may take", defaultTimeoutSec,
+			func(cfg *settings, value int) { cfg.timeoutSeconds = value },
+		).LoosensWhenRaised(),
+	)
+}
+
+func decodeFormatters(raw any) ([]string, string) {
+	return pass.ParamSet{ParamFormatters: raw}.Strings(ParamFormatters, nil), ""
+}
+
+func readSettings(params pass.ParamSet, files source.Provider) settings {
+	const defaultMaxLen = 100
+	cfg, problems := schema().Decode(params)
+	cfg.problems = problems
+	cfg.timeout = time.Duration(cfg.timeoutSeconds) * time.Second
+	if cfg.maxLen <= 0 {
+		cfg.maxLen = golangciMaxLen(files)
 	}
-	if maxLen <= 0 {
-		maxLen = defaultMaxLen
-	}
-	cfg := settings{
-		concurrency: params.Int(ParamConcurrency, defaultWorkers),
-		timeout:     defaultTimeoutSec * time.Second,
-	}
-	if _, isSet := params[ParamTimeout]; isSet {
-		seconds := params.Int(ParamTimeout, 0)
-		if seconds <= 0 {
-			cfg.problems = append(cfg.problems, ParamTimeout+": must be greater than 0")
-		}
-		cfg.timeout = cmp.Or(time.Duration(seconds)*time.Second, cfg.timeout)
-	}
+	cfg.maxLen = cmp.Or(cfg.maxLen, defaultMaxLen)
 	if _, isSet := params["commands"]; isSet {
 		cfg.problems = append(cfg.problems, "commands: removed, name the formatters instead")
 	}
-	for _, name := range params.Strings(ParamFormatters, nil) {
-		argv, ok := formatterArgv(name, maxLen)
+	for _, name := range cfg.formatters {
+		argv, ok := formatterArgv(name, cfg.maxLen)
 		if !ok {
 			cfg.problems = append(cfg.problems, fmt.Sprintf(
 				"%s: %q is not one of %s",
@@ -68,7 +87,7 @@ func readSettings(params pass.ParamSet, files source.Provider) settings {
 		}
 		cfg.commands = append(cfg.commands, argv)
 	}
-	if _, isSet := params[ParamFormatters]; !isSet {
+	if !cfg.isListed {
 		cfg.commands = append(cfg.commands, autoCommands()...)
 	}
 	return cfg
