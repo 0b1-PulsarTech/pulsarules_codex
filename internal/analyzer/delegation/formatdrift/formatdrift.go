@@ -153,6 +153,6 @@ func Describe() pass.Descriptor {
 		Rule:     "formatter-drift",
 		Summary:  "a changed file the project's formatter would still rewrite",
 		Severity: "error",
-		Params:   []string{ParamFormatters, ParamMaxLen, ParamConcurrency, ParamTimeout},
+		Schema:   schema(),
 	}
 }

@@ -109,16 +109,6 @@ func specParams() map[string][]string {
 	return params
 }
 
-func specPerPath() map[string][]string {
-	perPath := make(map[string][]string)
-	for _, spec := range specs() {
-		if names := spec.PerPathNames(); len(names) > 0 {
-			perPath[spec.ID] = slices.Clone(names)
-		}
-	}
-	return perPath
-}
-
 func plain[Concrete pass.Analyzer](
 	desc pass.Descriptor, gate Gate, ctor func() Concrete,
 ) entry {
@@ -126,8 +116,6 @@ func plain[Concrete pass.Analyzer](
 }
 
 func viaDeps(desc pass.Descriptor, gate Gate, ctor func(Deps) pass.Analyzer) entry {
-	// A schema owns the param lists; the table keeps them filled for every reader.
-	desc.Params, desc.PerPath = desc.ParamNames(), desc.PerPathNames()
 	return entry{
 		Descriptor: desc,
 		gate:       gate,

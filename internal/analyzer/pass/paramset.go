@@ -29,24 +29,6 @@ func (params ParamSet) number(key string) (int, bool) {
 	return 0, false
 }
 
-func (params ParamSet) Int(key string, fallback int) int {
-	value, ok := params.number(key)
-	// Callers read limits and counts; zero or below falls back to the default.
-	if !ok || value <= 0 {
-		return fallback
-	}
-	return value
-}
-
-func (params ParamSet) NonNegativeInt(key string, fallback int) int {
-	value, ok := params.number(key)
-	// For a limit where an explicit zero means off and so must not fall back.
-	if !ok || value < 0 {
-		return fallback
-	}
-	return value
-}
-
 func (params ParamSet) Bool(key string, fallback bool) bool {
 	switch val := params[key].(type) {
 	case bool:
@@ -88,14 +70,6 @@ func (params ParamSet) Strings(key string, fallback []string) []string {
 		return fallback
 	}
 	return trimmed
-}
-
-func (params ParamSet) String(key string, fallback string) string {
-	val, ok := params[key].(string)
-	if !ok {
-		return fallback
-	}
-	return val
 }
 
 func (ctx *Context) Params(analyzerID string) ParamSet {

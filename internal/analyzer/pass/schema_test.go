@@ -88,14 +88,8 @@ func TestDescriptor_ParamNames(t *testing.T) {
 		wantPerPath []string
 	}{
 		{
-			"legacy lists",
-			Descriptor{Params: []string{"a", "b"}, PerPath: []string{"a"}},
-			[]string{"a", "b"},
-			[]string{"a"},
-		},
-		{
-			"schema wins",
-			Descriptor{Params: []string{"zz"}, Schema: crossSchema()},
+			"schema",
+			Descriptor{Schema: crossSchema()},
 			[]string{"soft", "hard"},
 			[]string{"soft"},
 		},
