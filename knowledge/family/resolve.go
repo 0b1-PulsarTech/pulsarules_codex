@@ -1,6 +1,9 @@
 package family
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 type Resolved struct {
 	ID   string
@@ -10,6 +13,27 @@ type Resolved struct {
 
 func (resolved Resolved) isNumbered() bool {
 	return resolved.Lang.Kind != KindNA && resolved.Lang.Kind != KindSee
+}
+
+func (concept Concept) Sentence() string {
+	parts := make([]string, 0, len(concept.Text))
+	for _, line := range concept.Text {
+		parts = append(parts, line.text)
+	}
+	return strings.Join(parts, " ")
+}
+
+func (concept Concept) TextLine() int {
+	if len(concept.Text) == 0 {
+		return concept.Line
+	}
+	return concept.Text[0].line
+}
+
+func HasCodeSpan(text string) bool {
+	_, rest, found := strings.Cut(text, "`")
+	span, _, closed := strings.Cut(rest, "`")
+	return found && closed && strings.TrimSpace(span) != ""
 }
 
 func resolve(base Base, lang Lang) ([]Resolved, error) {

@@ -130,6 +130,14 @@ multi-language variants.
 | [root-commit.md](process/root-commit.md)     | The root commit subject is the configured one               |
 | [testing.md](process/testing.md)             | Colocated table-driven tests; real-DB integration tests     |
 
+## Families
+
+A rule that states one concept for several languages is not written here. It lives under
+[`../families/`](../families/README.md) as a shared `base.md` plus one folder per language, and the
+loader synthesizes the language rules into the index. A family rule has no file in this tree, keeps
+its `rules/...` path as `Rule.Path`, and composes into skills like any other rule. A hand rule and a
+family rule MUST NOT share an ID.
+
 ## How rules relate to skills
 
 Rules are the knowledge; skills are generated. A skill composes one or more rules (and patterns) -

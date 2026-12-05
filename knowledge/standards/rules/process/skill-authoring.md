@@ -53,6 +53,11 @@ Applies to: adding or editing any skill, rule, pattern, or workflow in this repo
    names its Go rule with `go_counterpart: <rule id>`, or `go_counterpart: none` plus a
    `go_counterpart_reason`; `validate` fails a non-Go rule with neither (`goCounterparts`).
 
+10. A concept stated for several languages is a family under `knowledge/standards/families/<family>/`:
+    a `base.md` plus one folder per language, synthesized at load, with no generated `rules/` file
+    to edit. Refer to its clauses by anchor (`[[rule#concept]]`), never by number; `validate` fails a
+    broken anchor, an `N/A` that names no code span, and a `See:` whose target is not co-composed.
+
 A code-shaped rule clause SHOULD show a bad/good pair whose good example compiles; no analyzer checks
 this yet, so it is an author duty.
 {{end}}
