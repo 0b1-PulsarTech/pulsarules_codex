@@ -82,7 +82,7 @@ func (check fileCheck) bodyFindings(fn syntax.Function) []finding.Finding {
 	var findings []finding.Finding
 	for _, body := range check.groups {
 		if !body.Inside(fn) || fn.Example && body.IsOutput() || body.IsDirective(check.dialect) ||
-			check.reported[body[0].Line] {
+			body.IsReasonedDirective(check.dialect) || check.reported[body[0].Line] {
 			continue
 		}
 		// A test callback nested in a suite callback holds the same comment twice.

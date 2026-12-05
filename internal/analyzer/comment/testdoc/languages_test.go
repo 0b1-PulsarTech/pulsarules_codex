@@ -37,7 +37,30 @@ func languageCases() []languageCase {
 	plain.fns[0].Test = false
 	doc := inside("python doc above", language.Python, "# explain", 1)
 	doc.note[0].Line, doc.note[0].EndLine = 2, 2
+	reasoned := func(name string, lang language.ID, reason, directive string, want int) languageCase {
+		result := inside(name, lang, reason, want)
+		result.note = append(result.note, syntax.Comment{
+			Line: 6, EndLine: 6, Text: directive, Own: true, Directive: true,
+		})
+		return result
+	}
 	return []languageCase{
+		reasoned(
+			"dart reason above ignore",
+			language.Dart,
+			"// printed on purpose",
+			"// ignore: avoid_print",
+			0,
+		),
+		reasoned(
+			"ts reason above eslint",
+			language.TypeScript,
+			"// loaded once",
+			"// eslint-disable-line x",
+			0,
+		),
+		reasoned("go reason above nolint", language.Go, "// explain", "//nolint:gosec // why", 1),
+		reasoned("dart prose above prose", language.Dart, "// explain", "// more prose", 1),
 		inside("python prose inside", language.Python, "# explain", 1),
 		inside("python noqa inside", language.Python, "# noqa: E501", 0),
 		doc,

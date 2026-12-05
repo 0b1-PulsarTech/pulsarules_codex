@@ -84,6 +84,16 @@ func (candidate Group) IsDirective(dialect lexer.Dialect) bool {
 	})
 }
 
+func (candidate Group) IsReasonedDirective(dialect lexer.Dialect) bool {
+	// Only Go carries its reason inside the directive; elsewhere nolint-reason demands the line above.
+	if dialect == lexer.DialectGo || len(candidate) != 2 {
+		return false
+	}
+	reason, directive := candidate[0], candidate[1]
+	return reason.Own && reason.EndLine == reason.Line && !isDirectiveLine(reason.Text, dialect) &&
+		isDirectiveLine(directive.Text, dialect) && !isBlank(directive.Text, dialect)
+}
+
 func (candidate Group) IsSimplification() bool {
 	return lexer.IsSimplificationMarker(candidate[0].Text, lexer.AnyCommentSyntax())
 }
