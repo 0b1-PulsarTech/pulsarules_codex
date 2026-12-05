@@ -16,14 +16,6 @@ type syntaxScope struct {
 	attributes []string
 }
 
-func newSyntaxScope(ctx *pass.Context, allowed []string) syntaxScope {
-	params := ctx.Params(MagicID)
-	return syntaxScope{
-		allowed:    allowed,
-		attributes: params.Strings(paramExemptAttributes, defaultExemptAttributes()),
-	}
-}
-
 func (scope syntaxScope) checks(fc pass.FileChange, file *syntax.File) bool {
 	if fc.IsTest || strings.HasSuffix(fc.Path, ".d.ts") {
 		return false

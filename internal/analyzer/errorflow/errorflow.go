@@ -65,11 +65,11 @@ type settings struct {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	params := ctx.Params(ID)
-	if _, configured := params[paramEdges]; !configured {
+	if _, configured := ctx.Params(ID)[paramEdges]; !configured {
 		return nil
 	}
-	eligible := pass.ExtensionFilter(ctx, ID, []string{".dart", ".ts", ".js", ".svelte", ".py"})
+	opts, _ := schema().Decode(ctx.Params(ID))
+	eligible := pass.ExtensionFilter(ctx, ID, opts.extensions)
 	var files []scoped
 	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if eligible(fc) && !fc.Generated {
@@ -77,14 +77,12 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		}
 		return nil
 	})
-	edges, problems := parseEdges(params.Strings(paramEdges, nil))
+	edges, problems := parseEdges(opts.edges)
 	cfg := settings{
-		edges:  edges,
-		domain: domainNames(files, params.String(paramDomainRoot, "DomainError")),
-		allowTags: params.Strings(paramAllowTags, []string{
-			"// panic:", "// framework:", "# panic:", "# framework:",
-		}),
-		neverThrow: set(params.Strings(paramNeverThrow, nil)),
+		edges:      edges,
+		domain:     domainNames(files, opts.domainRoot),
+		allowTags:  opts.allowTags,
+		neverThrow: set(opts.neverThrow),
 	}
 	findings := analyzer.edgeProblems(problems)
 	for _, item := range files {
@@ -117,15 +115,15 @@ const needs = syntax.CapThrows
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:    ID,
-		Rule:  "dart-errors",
-		Needs: needs,
+		ID:       ID,
+		Rule:     "dart-errors",
+		Summary:  "a throw, catch or result shape that breaks the error model",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    needs,
 		Languages: []language.ID{
 			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Python,
-		},
-		Params: []string{
-			paramEdges, paramDomainRoot, paramAllowTags, paramNeverThrow, pass.ParamExtensions,
 		},
 	}
 }

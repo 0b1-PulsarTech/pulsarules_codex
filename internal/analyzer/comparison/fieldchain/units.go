@@ -15,7 +15,8 @@ func (analyzer *Analyzer) analyzeUnits(ctx *pass.Context) []finding.Finding {
 		if fc.Generated {
 			return nil
 		}
-		minFields := ctx.ParamsAt(ID, fc.Path).Int(paramMinFields, defaultMinFields)
+		cfg, _ := schema().Decode(ctx.ParamsAt(ID, fc.Path))
+		minFields := cfg.minFields
 		var findings []finding.Finding
 		for _, chain := range file.Comparisons {
 			root, count := widestOperandRoot(chain.Operands)

@@ -29,7 +29,8 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	forbid := ctx.Params(ID).Bool(paramForbidElse, false)
+	cfg, _ := schema().Decode(ctx.Params(ID))
+	forbid := cfg.isElseForbidden
 	return ctx.EachUnit(
 		syntax.CapBlocks,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
@@ -75,7 +76,11 @@ func (analyzer *Analyzer) checkBlocks(
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "code-smells", Params: []string{paramForbidElse},
-		Needs: syntax.CapBlocks,
+		ID:       ID,
+		Rule:     "code-smells",
+		Summary:  "a block nested past the depth limit, or an else after an exit",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    syntax.CapBlocks,
 	}
 }
