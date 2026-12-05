@@ -2,21 +2,34 @@ package loader
 
 import (
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 )
 
 func parseFile(t *testing.T, name, content string) *projectfile.File {
 	t.Helper()
-	file, err := projectfile.Parse(name, []byte(content), testLoader().rules)
+	file, err := projectfile.Parse(name, []byte(content), looseRules())
 	if err != nil {
 		t.Fatalf("Parse(%s) error = %v", name, err)
 	}
 	return file
+}
+
+func looseRules() projectfile.Rules {
+	rules := testLoader().rules
+	rules.Params = maps.Clone(rules.Params)
+	rules.Params["big-comment"] = pass.NewSchema(
+		pass.Opaque("max_lines", "any value", "none",
+			func(raw any) (any, string) { return raw, "" },
+			func(*struct{}, any) {}),
+	)
+	return rules
 }
 
 type mergeCase struct {
@@ -281,7 +294,7 @@ func TestMergeMatchesSingleFile(t *testing.T) {
 			t.Parallel()
 			base := parseFile(t, ".pulsarules.yaml", testCase.base)
 			private := parseFile(t, ".git/pulsarules.yaml", testCase.private)
-			got, err := layers{base: base, private: private, rules: testLoader().rules}.merge()
+			got, err := layers{base: base, private: private, rules: looseRules()}.merge()
 			if err != nil {
 				t.Fatalf("merge() error = %v", err)
 			}

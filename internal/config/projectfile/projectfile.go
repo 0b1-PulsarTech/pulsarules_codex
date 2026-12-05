@@ -3,6 +3,7 @@ package projectfile
 import (
 	"slices"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
@@ -16,8 +17,7 @@ const (
 type Rules struct {
 	AnalyzerIDs      []string
 	ReservedIDs      []string
-	Params           map[string][]string
-	PerPath          map[string][]string
+	Params           map[string]pass.ParamSchema
 	DelegatedFormats []string
 	AnyAnalyzer      bool
 }

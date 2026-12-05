@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 )
@@ -291,7 +292,11 @@ func TestLoadLayers_TrackedFileRefusesPrivateParam(t *testing.T) {
 	)
 	rules := projectfile.Rules{
 		AnalyzerIDs: []string{"history-leak"},
-		Params:      map[string][]string{"history-leak": {"private_terms"}},
+		Params: map[string]pass.ParamSchema{
+			"history-leak": pass.NewSchema(
+				pass.Strings("private_terms", "terms", nil, func(*struct{}, []string) {}),
+			),
+		},
 	}
 	_, err := New(rules, "").Load(root, "", "")
 	if err == nil || !strings.Contains(err.Error(), "never a tracked file") {
