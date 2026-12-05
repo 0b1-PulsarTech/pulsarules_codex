@@ -8,14 +8,23 @@ import (
 )
 
 func findModule(files source.Provider, file string) (rel string, mod []byte) {
+	rel, _, mod = nearestConfig(files, file, []string{"go.mod"}, nil)
+	return rel, mod
+}
+
+func nearestConfig(
+	files source.Provider, file string, names []string, accepts func(name string, text []byte) bool,
+) (rel, name string, content []byte) {
 	dir := path.Dir(file)
 	for {
-		name := path.Join(dir, "go.mod")
-		if content, ok := files.Read(name); ok {
-			return strings.TrimPrefix(file, dir+"/"), content
+		for _, candidate := range names {
+			text, ok := files.Read(path.Join(dir, candidate))
+			if ok && (accepts == nil || accepts(candidate, text)) {
+				return strings.TrimPrefix(file, dir+"/"), candidate, text
+			}
 		}
 		if dir == "." || dir == "/" {
-			return file, nil
+			return file, "", nil
 		}
 		dir = path.Dir(dir)
 	}
