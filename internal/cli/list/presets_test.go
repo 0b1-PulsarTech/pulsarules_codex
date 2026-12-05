@@ -46,7 +46,7 @@ func TestWriteList_RejectsUnsupportedFormat(t *testing.T) {
 	}{
 		{name: "json on skills", kind: "skills", format: "json"},
 		{name: "json on presets", kind: "presets", format: "json"},
-		{name: "yaml on rules", kind: "rules", format: "yaml"},
+		{name: "yaml on analyzers", kind: "analyzers", format: "yaml"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -71,7 +71,7 @@ func TestWriteList_UnknownKindNamesEveryKind(t *testing.T) {
 	if err == nil {
 		t.Fatal("want an error")
 	}
-	want := "skills|rules|patterns|workflows|subagents|presets|formats"
+	want := "skills|rules|patterns|workflows|subagents|analyzers|presets|formats"
 	if !strings.Contains(err.Error(), want) {
 		t.Errorf("err = %q, want it to contain %q", err, want)
 	}

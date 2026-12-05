@@ -39,6 +39,7 @@ func renderEntries() []entry {
 			build: listRunner,
 			terms: []command.Term{
 				command.Opt("root"),
+				command.Opt("format"),
 				command.Lit(list.Synopsis()),
 			},
 		},

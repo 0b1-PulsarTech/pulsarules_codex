@@ -8,14 +8,17 @@ import (
 	"strings"
 	"text/tabwriter"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
 const (
 	formatText = "text"
+	formatJSON = "json"
 )
 
 type Sources struct {
+	Catalog     func() []registry.Listing
 	Presets     func() []string
 	Formats     func() []string
 	PresetParam func(preset, analyzerID, param string) (value any, found bool)
@@ -44,6 +47,7 @@ func kinds() []kind {
 		{"patterns", "", textOnly, writePatterns},
 		{"workflows", "", textOnly, writeWorkflows},
 		{"subagents", "", textOnly, writeSubagents},
+		{"analyzers", "ID", []string{formatText, formatJSON}, writeAnalyzers},
 		{"presets", "", textOnly, writePresets},
 		{"formats", "", textOnly, writeFormats},
 	}

@@ -23,6 +23,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/validate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp/ide"
 )
 
@@ -42,6 +43,7 @@ func validateRunner(env flags.Environment) runner {
 
 func listRunner(flags.Environment) runner {
 	cmd := list.New(list.Sources{
+		Catalog:     registry.Catalog,
 		Presets:     config.Presets,
 		Formats:     delegated.Formats,
 		PresetParam: config.PresetParam,
