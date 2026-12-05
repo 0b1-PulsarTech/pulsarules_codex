@@ -22,6 +22,17 @@ func newFileIndex(file *syntax.File) *fileIndex {
 	return idx
 }
 
+func (idx *fileIndex) counterSiblings(name, stem string) int {
+	total := 0
+	for other := range idx.declared {
+		if otherStem, otherValue, ok := numberedStem(other); ok && other != name &&
+			otherStem == stem && isCounterValue(otherValue) {
+			total++
+		}
+	}
+	return total
+}
+
 func (idx *fileIndex) hasNumberedSibling(name, stem string) bool {
 	if idx.declared[stem] {
 		return true
