@@ -37,7 +37,7 @@ func (analyzer *Analyzer) analyzeFacts(ctx *pass.Context) []finding.Finding {
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 			var findings []finding.Finding
 			for _, decl := range file.Declarations {
-				if fc.Generated || !isMutableState(decl) || isFrameworkExport(fc.Path, decl) {
+				if fc.Generated || !isMutableState(decl) || isFrameworkExport(fc.Path, file, decl) {
 					continue
 				}
 				hit := analyzer.reporter.At(
@@ -73,9 +73,33 @@ func isMutableState(decl syntax.Declaration) bool {
 	return decl.Kind == "var"
 }
 
-func isFrameworkExport(file string, decl syntax.Declaration) bool {
-	// A SvelteKit route module exports values the framework reads by name, as go:embed pins a var.
-	return !decl.Private && strings.HasPrefix(path.Base(filepath.ToSlash(file)), "+")
+func isFrameworkExport(file string, unit *syntax.File, decl syntax.Declaration) bool {
+	if decl.Private {
+		return false
+	}
+	slashed := filepath.ToSlash(file)
+	base := path.Base(slashed)
+	switch {
+	case strings.HasPrefix(base, "+"):
+		// A SvelteKit route module exports values the framework reads by name, as go:embed pins a var.
+		return true
+	case isKitHooksFile(slashed):
+		return true
+	case unit.Language == language.Svelte && decl.Ctor == "Symbol":
+		// A context key crosses components only as an export of the module script.
+		return true
+	}
+	// Svelte shares reactive state across components only as a rune exported from a .svelte module.
+	isRuneModule := strings.HasSuffix(base, ".svelte.ts") || strings.HasSuffix(base, ".svelte.js")
+	return isRuneModule && len(unit.Declarations) == 1
+}
+
+func isKitHooksFile(file string) bool {
+	hooks := []string{
+		"hooks.ts", "hooks.js", "hooks.client.ts", "hooks.client.js",
+		"hooks.server.ts", "hooks.server.js",
+	}
+	return path.Base(path.Dir(file)) == "src" && slices.Contains(hooks, path.Base(file))
 }
 
 func (analyzer *Analyzer) analyzeGo(ctx *pass.Context) []finding.Finding {
