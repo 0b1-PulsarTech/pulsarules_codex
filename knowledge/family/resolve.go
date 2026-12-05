@@ -36,11 +36,12 @@ func HasCodeSpan(text string) bool {
 	return found && closed && strings.TrimSpace(span) != ""
 }
 
-func resolve(base Base, lang Lang) ([]Resolved, error) {
-	concepts := base.Clauses
+func conceptsFor(base Base, lang Lang) ([]Concept, error) {
+	if lang.Variant != "" && lang.Group != "" {
+		return nil, fmt.Errorf("%s: a file takes a variant or a group, not both", lang.Path)
+	}
 	if lang.Variant != "" {
-		var found bool
-		concepts, found = base.Variant[lang.Variant]
+		concepts, found := base.Variant[lang.Variant]
 		if !found {
 			return nil, fmt.Errorf(
 				"%s: variant %q is not in %s",
@@ -49,6 +50,22 @@ func resolve(base Base, lang Lang) ([]Resolved, error) {
 				base.Path,
 			)
 		}
+		return concepts, nil
+	}
+	if lang.Group == "" {
+		return base.Clauses, nil
+	}
+	concepts, found := base.Group[lang.Group]
+	if !found {
+		return nil, fmt.Errorf("%s: group %q is not in %s", lang.Path, lang.Group, base.Path)
+	}
+	return concepts, nil
+}
+
+func resolve(base Base, lang Lang) ([]Resolved, error) {
+	concepts, err := conceptsFor(base, lang)
+	if err != nil {
+		return nil, err
 	}
 	own := map[string]Concept{}
 	for _, concept := range lang.Clauses {

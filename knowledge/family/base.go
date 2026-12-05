@@ -15,7 +15,10 @@ type Base struct {
 	Variants  []string
 	Applies   []sourceLine
 	Clauses   []Concept
+	Groups    []string
+	Group     map[string][]Concept
 	Variant   map[string][]Concept
+	plain     bool
 }
 
 type baseMeta struct {
@@ -66,7 +69,7 @@ func ParseBase(path string, src Source) (Base, error) {
 	}
 	base := Base{
 		Path: path, Family: meta.Family, Languages: meta.Languages, Variants: meta.Variants,
-		Variant: map[string][]Concept{},
+		Variant: map[string][]Concept{}, Group: map[string][]Concept{},
 	}
 	for _, blk := range blocks {
 		if err = base.take(blk); err != nil {
@@ -79,13 +82,44 @@ func ParseBase(path string, src Source) (Base, error) {
 	return base, nil
 }
 
+func (base *Base) takeGroup(blk block, name string) error {
+	if base.plain {
+		return fmt.Errorf("%s:%d: plain and grouped Clauses together", base.Path, blk.head.line)
+	}
+	if slices.Contains(base.Groups, name) {
+		return fmt.Errorf("%s:%d: duplicate group %q", base.Path, blk.head.line, name)
+	}
+	concepts, err := conceptsOf(base.Path, blk.kids, roleBase)
+	if err != nil {
+		return err
+	}
+	for _, concept := range concepts {
+		if slices.ContainsFunc(
+			base.Clauses,
+			func(have Concept) bool { return have.ID == concept.ID },
+		) {
+			return fmt.Errorf("%s:%d: duplicate concept %q", base.Path, concept.Line, concept.ID)
+		}
+	}
+	base.Groups = append(base.Groups, name)
+	base.Group[name] = concepts
+	base.Clauses = append(base.Clauses, concepts...)
+	return nil
+}
+
 func (base *Base) take(blk block) error {
 	var err error
 	name, isVariant := strings.CutPrefix(blk.head.title, "Variant: ")
+	group, isGroup := strings.CutPrefix(blk.head.title, "Clauses: ")
 	switch {
 	case blk.head.title == "Applies to":
 		base.Applies = trimBlank(blk.head.body)
+	case isGroup:
+		err = base.takeGroup(blk, strings.TrimSpace(group))
+	case blk.head.title == "Clauses" && len(base.Groups) > 0:
+		err = fmt.Errorf("%s:%d: plain and grouped Clauses together", base.Path, blk.head.line)
 	case blk.head.title == "Clauses":
+		base.plain = true
 		base.Clauses, err = conceptsOf(base.Path, blk.kids, roleBase)
 	case isVariant && slices.Contains(base.Variants, name):
 		base.Variant[name], err = conceptsOf(base.Path, blk.kids, roleBase)

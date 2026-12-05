@@ -15,6 +15,7 @@ type Member struct {
 	Lang     string
 	ID       string
 	Variant  string
+	Group    string
 	Target   string
 	Meta     []byte
 	Doc      Lang
@@ -61,8 +62,15 @@ func buildMember(base Base, file LangFile) (Member, error) {
 		return Member{}, err
 	}
 	return Member{
-		Lang: file.Lang, ID: file.Doc.ID, Variant: file.Doc.Variant, Target: file.Doc.Target,
-		Meta: file.Doc.Meta, Doc: file.Doc, Resolved: resolved, Rendered: rendered,
+		Lang:     file.Lang,
+		ID:       file.Doc.ID,
+		Variant:  file.Doc.Variant,
+		Group:    file.Doc.Group,
+		Target:   file.Doc.Target,
+		Meta:     file.Doc.Meta,
+		Doc:      file.Doc,
+		Resolved: resolved,
+		Rendered: rendered,
 	}, nil
 }
 
@@ -72,6 +80,9 @@ func (fam Family) checkCoverage() error {
 		if main == nil {
 			return fmt.Errorf("%s: language %q has no rule file", fam.Base.Path, lang)
 		}
+		if err := fam.checkGroups(lang); err != nil {
+			return err
+		}
 		for _, variant := range fam.Base.Variants {
 			_, isNA := main.Doc.Variants[variant]
 			if isNA == (fam.member(lang, variant) != nil) {
@@ -80,6 +91,33 @@ func (fam Family) checkCoverage() error {
 					fam.Base.Path, lang, variant, main.Doc.Path,
 				)
 			}
+		}
+	}
+	return nil
+}
+
+func (fam Family) checkGroups(lang string) error {
+	if len(fam.Base.Groups) == 0 {
+		return nil
+	}
+	covered := map[string]int{}
+	// An ungrouped file covers every group, so it counts once for each of them.
+	for _, member := range fam.Members {
+		if member.Lang != lang || member.Variant != "" {
+			continue
+		}
+		for _, group := range fam.Base.Groups {
+			if member.Group == "" || member.Group == group {
+				covered[group]++
+			}
+		}
+	}
+	for _, group := range fam.Base.Groups {
+		if covered[group] != 1 {
+			return fmt.Errorf(
+				"%s: language %q covers group %q %d times, want exactly once",
+				fam.Base.Path, lang, group, covered[group],
+			)
 		}
 	}
 	return nil

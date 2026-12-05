@@ -12,6 +12,7 @@ type Lang struct {
 	ID       string
 	Target   string
 	Variant  string
+	Group    string
 	Meta     []byte
 	Title    sourceLine
 	Summary  []sourceLine
@@ -26,6 +27,7 @@ type langMeta struct {
 	ID      string `yaml:"id"`
 	Target  string `yaml:"target"`
 	Variant string `yaml:"variant"`
+	Group   string `yaml:"group"`
 }
 
 func ParseLang(path string, src Source) (Lang, error) {
@@ -44,8 +46,14 @@ func ParseLang(path string, src Source) (Lang, error) {
 		)
 	}
 	lang := Lang{
-		Path: path, ID: meta.ID, Target: meta.Target, Variant: meta.Variant, Meta: src.Meta,
-		Words: map[string]string{}, Variants: map[string]Concept{},
+		Path:     path,
+		ID:       meta.ID,
+		Target:   meta.Target,
+		Variant:  meta.Variant,
+		Group:    meta.Group,
+		Meta:     src.Meta,
+		Words:    map[string]string{},
+		Variants: map[string]Concept{},
 	}
 	_, secs := splitSections(src.Body, src.FirstLine)
 	blocks, err := blocksOf(path, secs)
