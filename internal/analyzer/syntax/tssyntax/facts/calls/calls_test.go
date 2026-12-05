@@ -34,7 +34,7 @@ func TestCollectCalls(t *testing.T) {
 			text: "process.exit(2);\n",
 			want: []syntax.Call{{
 				Line: 1, EndLine: 1, Name: "exit", Receiver: "process", IsStatement: true,
-				Args: []syntax.Arg{{Text: "2", Int: 2, HasInt: true}},
+				Args: []syntax.Arg{{Text: "2", Int: 2, HasInt: true, Millis: 2, HasMillis: true}},
 			}},
 		},
 		{
@@ -74,7 +74,9 @@ func TestCollectCalls(t *testing.T) {
 				{Line: 1, EndLine: 1, Name: "make", Assign: "log"},
 				{
 					Line: 3, EndLine: 5, Name: "build", Assign: "other",
-					Args: []syntax.Arg{{Text: "1", Int: 1, HasInt: true}},
+					Args: []syntax.Arg{
+						{Text: "1", Int: 1, HasInt: true, Millis: 1, HasMillis: true},
+					},
 				},
 				{Line: 6, EndLine: 6, Name: "run", IsStatement: true},
 			},

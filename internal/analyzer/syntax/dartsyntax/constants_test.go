@@ -21,9 +21,20 @@ func TestSummarizeConstants(t *testing.T) {
 				"const Span = const Duration(minutes: 1, seconds: 30);\n" +
 				"const _retries = 3;\n",
 			want: []syntax.Constant{
-				{Name: "_grace", Value: "Duration(seconds: 4)"},
-				{Name: "Span", Value: "const Duration(minutes: 1, seconds: 30)", Exported: true},
+				{Name: "_grace", Value: "Duration(seconds: 4)", Millis: 4000, HasMillis: true},
+				{
+					Name: "Span", Value: "const Duration(minutes: 1, seconds: 30)",
+					Millis: 90000, HasMillis: true, Exported: true,
+				},
 				{Name: "_retries", Value: "3"},
+			},
+		},
+		{
+			name:   "an alias of another const is kept for the reader to follow",
+			source: "const _a = Duration(seconds: 4);\nconst _b = _a;\n",
+			want: []syntax.Constant{
+				{Name: "_a", Value: "Duration(seconds: 4)", Millis: 4000, HasMillis: true},
+				{Name: "_b", Value: "_a", Alias: "_a"},
 			},
 		},
 		{

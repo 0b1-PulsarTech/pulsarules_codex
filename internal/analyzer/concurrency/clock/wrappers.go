@@ -1,13 +1,11 @@
 package clock
 
 import (
-	"path"
 	"slices"
-	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/duration"
 )
 
 type (
@@ -47,8 +45,8 @@ func (wrap wrapper) cost(call syntax.Call, gauge measure) float64 {
 	if millis, ok := gauge.millis(call.Args[0]); ok {
 		return millis
 	}
-	if value, ok := parseNumber(call.Args[0].Text); ok {
-		return value * wrap.factor
+	if call.Args[0].HasInt {
+		return float64(call.Args[0].Int) * wrap.factor
 	}
 	return 0
 }
@@ -94,32 +92,41 @@ func wrapperAt(wrappers []wrapper, line int) (wrapper, bool) {
 }
 
 func newWrapper(name string, wait syntax.Call, words words, gauge measure) wrapper {
-	wrap := wrapper{name: name, waitLine: wait.Line, factor: words.style.bareFactor()}
+	wrap := wrapper{name: name, waitLine: wait.Line, factor: duration.Bare(gauge.file.Language)}
 	sleep, _ := matchSleep(pass.FileChange{IsTest: true}, words, wait)
 	if sleep.arg >= len(wait.Args) {
 		return wrap
 	}
-	wrap.literal, wrap.isLiteral = gauge.millis(wait.Args[sleep.arg])
-	wrap.factor = words.style.wrapperFactor(wait.Args[sleep.arg].Text)
+	waited := wait.Args[sleep.arg]
+	wrap.literal, wrap.isLiteral = gauge.millis(waited)
+	if waited.Unit > 0 {
+		wrap.factor = waited.Unit
+	}
 	return wrap
 }
 
 func (analyzer *Analyzer) usageOf(
-	ctx *pass.Context, def *syntax.File, wrap wrapper, words words,
+	ctx *pass.Context, def *syntax.File, wrap wrapper,
 ) usage {
-	var spent usage
+	var family []*syntax.File
+	var paths []string
 	for file := range ctx.RepoUnits(syntax.CapCalls | syntax.CapImports) {
+		if sameFamily(file.Language, def.Language) {
+			family = append(family, file)
+			paths = append(paths, file.Path)
+		}
+	}
+	refs := newReferrer(ctx, def.Language, paths)
+	var spent usage
+	for _, file := range family {
 		vocab, ok := vocabulary(file.Language)
-		if !ok || family(file.Language) != family(def.Language) {
+		if !ok || vocab.control.runs(file) {
 			continue
 		}
-		if vocab.control.runs(file) {
-			continue
-		}
-		gauge := measure{style: words.style, ctx: ctx, file: file}
+		gauge := measure{ctx: ctx, file: file}
 		before := spent.calls
 		for _, call := range file.Calls {
-			if !refersTo(file, call, def, wrap.name) {
+			if !refs.refersTo(file, call, def, wrap.name) {
 				continue
 			}
 			spent.calls++
@@ -128,29 +135,4 @@ func (analyzer *Analyzer) usageOf(
 		spent.browser = spent.browser || (spent.calls > before && vocab.isBrowser(file))
 	}
 	return spent
-}
-
-func family(lang language.ID) language.ID {
-	if lang == language.JavaScript || lang == language.Svelte {
-		return language.TypeScript
-	}
-	return lang
-}
-
-func refersTo(file *syntax.File, call syntax.Call, def *syntax.File, name string) bool {
-	if call.Name != name {
-		return false
-	}
-	if def.Language == language.Go {
-		return call.Package == "" && call.Receiver == "" &&
-			path.Dir(file.Path) == path.Dir(def.Path) && file.Package == def.Package
-	}
-	if call.Package == "" {
-		return call.Receiver == "" && file.Path == def.Path
-	}
-	// The IR resolves an imported call to its import literal, so match it by file stem.
-	stem := strings.TrimSuffix(path.Base(def.Path), path.Ext(def.Path))
-	base := path.Base(strings.Trim(call.Package, "'\""))
-	dotted := base[strings.LastIndex(base, ".")+1:]
-	return strings.TrimSuffix(base, path.Ext(base)) == stem || dotted == stem
 }

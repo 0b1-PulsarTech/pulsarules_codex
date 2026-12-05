@@ -6,7 +6,7 @@ func pythonWords() words {
 			{site: calleeSite{pkg: "time", name: "sleep"}, label: "time.sleep call"},
 			{site: calleeSite{pkg: "asyncio", name: "sleep"}, label: "asyncio.sleep call"},
 		},
-		style:       styleSeconds,
+		timers:      pythonTimers(),
 		control:     controlSignals{imports: []string{"freezegun", "time_machine", "looptime"}},
 		clockFields: []string{"Callable[[],datetime]", "Callable[[],datetime.datetime]"},
 		seamLabel:   "Callable[[], datetime]",
@@ -30,6 +30,7 @@ func scriptWords() words {
 				arg:      1,
 			},
 		},
+		timers:         scriptTimers(),
 		browserImports: []string{"puppeteer", "playwright"},
 		browserAdvice: "this suite drives a real browser, so fake timers in the runner never " +
 			"reach the page: control the page clock (page.clock or evaluateOnNewDocument " +

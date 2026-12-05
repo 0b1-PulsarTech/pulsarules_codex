@@ -33,7 +33,10 @@ func TestCollectCalls(t *testing.T) {
 			want: []syntax.Call{
 				{
 					Line: 6, EndLine: 7, Package: "time", Name: "Sleep", Receiver: "time",
-					Args: []syntax.Arg{{Text: "5 * time.Second", Idents: []string{"Second"}}},
+					Args: []syntax.Arg{{
+						Text: "5 * time.Second", Idents: []string{"Second"},
+						Millis: 5000, Unit: 1000, HasMillis: true,
+					}},
 				},
 			},
 		},

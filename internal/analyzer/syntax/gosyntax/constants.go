@@ -4,9 +4,9 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
-	"unicode"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/duration"
 )
 
 func constants(file *ast.File) []syntax.Constant {
@@ -28,37 +28,25 @@ func constants(file *ast.File) []syntax.Constant {
 func specConstants(spec *ast.ValueSpec) []syntax.Constant {
 	var found []syntax.Constant
 	for idx, name := range spec.Names {
-		if idx >= len(spec.Values) || !isDurationExpr(spec.Values[idx]) {
+		if idx >= len(spec.Values) {
 			continue
 		}
-		found = append(found, syntax.Constant{
+		item := syntax.Constant{
 			Name:     name.Name,
 			Value:    types.ExprString(spec.Values[idx]),
-			Exported: unicode.IsUpper([]rune(name.Name)[0]),
-		})
+			Exported: ast.IsExported(name.Name),
+		}
+		if alias, isAlias := ast.Unparen(spec.Values[idx]).(*ast.Ident); isAlias {
+			item.Alias = alias.Name
+			found = append(found, item)
+			continue
+		}
+		measure := duration.Go(spec.Values[idx])
+		if !measure.HasMillis {
+			continue
+		}
+		item.Millis, item.HasMillis = measure.Millis, true
+		found = append(found, item)
 	}
 	return found
-}
-
-func isDurationExpr(expr ast.Expr) bool {
-	if _, isAlias := ast.Unparen(expr).(*ast.Ident); isAlias {
-		return true
-	}
-	units, ok := durationUnits(expr)
-	return ok && units == 1
-}
-
-func durationUnits(expr ast.Expr) (units int, ok bool) {
-	switch typed := ast.Unparen(expr).(type) {
-	case *ast.BasicLit:
-		return 0, typed.Kind == token.INT || typed.Kind == token.FLOAT
-	case *ast.SelectorExpr:
-		pkg, isIdent := typed.X.(*ast.Ident)
-		return 1, isIdent && pkg.Name == "time"
-	case *ast.BinaryExpr:
-		left, leftOK := durationUnits(typed.X)
-		right, rightOK := durationUnits(typed.Y)
-		return left + right, typed.Op == token.MUL && leftOK && rightOK && left+right == 1
-	}
-	return 0, false
 }

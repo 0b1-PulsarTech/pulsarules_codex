@@ -25,6 +25,8 @@ type (
 		Inner            []Call
 		Int              int
 		HasInt, HasStr   bool
+		Millis, Unit     float64
+		HasMillis        bool
 	}
 
 	Ref struct {
@@ -57,6 +59,9 @@ type (
 
 	Constant struct {
 		Name, Value string
+		Alias       string
+		Millis      float64
+		HasMillis   bool
 		Exported    bool
 	}
 

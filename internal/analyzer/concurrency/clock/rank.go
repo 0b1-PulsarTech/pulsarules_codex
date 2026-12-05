@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/duration"
 )
 
 type waitSite struct {
@@ -19,7 +20,7 @@ type waitSite struct {
 func rank(reporter finding.Reporter, sites []waitSite) []finding.Finding {
 	const (
 		errorSites  = 10
-		errorMillis = msPerSecond
+		errorMillis = duration.MsPerSecond
 	)
 	slices.SortStableFunc(sites, func(left, right waitSite) int {
 		return cmp.Or(
@@ -41,8 +42,8 @@ func rank(reporter finding.Reporter, sites []waitSite) []finding.Finding {
 }
 
 func costLabel(millis float64) string {
-	if millis >= msPerSecond {
-		return fmt.Sprintf("%.1f s", millis/msPerSecond)
+	if millis >= duration.MsPerSecond {
+		return fmt.Sprintf("%.1f s", millis/duration.MsPerSecond)
 	}
 	return fmt.Sprintf("%.0f ms", millis)
 }
