@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 
+	delegated "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/bootstrap"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/clean"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
@@ -20,6 +21,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/pruneusermcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/uninstall"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/validate"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp/ide"
 )
@@ -39,7 +41,11 @@ func validateRunner(env flags.Environment) runner {
 }
 
 func listRunner(flags.Environment) runner {
-	cmd := list.Command{}
+	cmd := list.New(list.Sources{
+		Presets:     config.Presets,
+		Formats:     delegated.Formats,
+		PresetParam: config.PresetParam,
+	})
 	return runner{command: cmd, run: func(svc bootstrap.Services, args []string) error {
 		return cmd.Run(svc.Index, args)
 	}}
