@@ -700,7 +700,7 @@ skills:
       - dart-testing
   - id: dart-errors
     name: Dart errors
-    description: A Dart function that can fail returns a result record, positional with the error last (T?, DomainError?), named ({T? value, DomainError? error}) only past 3 results, never throws to signal it - Dart has no throws clause, so a thrown error is invisible at the call site and the compiler. Throwing stays for a broken invariant or a framework-mandated throw. The Dart delivery counterpart to errors-logging's (T, error); the error type stays dart-style's sealed DomainError.
+    description: A Dart function that can fail returns a result record, positional with the error last (T?, DomainError?), named ({T? value, DomainError? error}) only past 3 results, never throws to signal it - Dart has no throws clause, so a thrown error is invisible at the call site and the compiler. Throwing stays at boot and at a framework-mandated throw. The Dart delivery counterpart to errors-logging's (T, error); the error type stays dart-style's sealed DomainError.
     triggers:
       - writing a Dart function whose outcome can fail with a domain error
       - deciding whether to throw or return a DomainError

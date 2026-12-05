@@ -1,0 +1,52 @@
+{{clauses "result-form" "caller-checks"}} - a result record with the error last, and the caller checks the error before it reads the value.
+
+Bad:
+
+```dart
+Future<User> loadUser(String id) async {
+  final row = await store.find(id);
+  if (row == null) {
+    throw StateError('user $id missing');
+  }
+  return User.fromRow(row);
+}
+```
+
+Good:
+
+```dart
+Future<(User?, DomainError?)> loadUser(String id) async {
+  final row = await store.find(id);
+  if (row == null) {
+    return (null, NotFound('user', id));
+  }
+  return (User.fromRow(row), null);
+}
+
+Future<String> greeting(String id) async {
+  final result = await loadUser(id);
+  if (result.$2 case final error?) {
+    return 'unknown (${error.code})';
+  }
+  return 'hello ${result.$1!.name}';
+}
+```
+
+{{clauses "wrap-with-cause" "match-by-kind" "message-shape"}} - a wrap that keeps the cause, a typed field in place of interpolated data, a match by type.
+
+Bad:
+
+```dart
+DomainError wrapLoad(DomainError inner, String id) => Unavailable('Load user $id failed.');
+
+bool isMissing(DomainError error) => error.toString().contains('missing');
+```
+
+Good:
+
+```dart
+DomainError wrapLoad(DomainError inner, String id) =>
+    Unavailable('load user', userID: id, cause: inner);
+
+bool isMissing(DomainError error) => error is NotFound;
+```
