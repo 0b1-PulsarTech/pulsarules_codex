@@ -176,5 +176,5 @@ func DefaultIDs() []string {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID}
+	return pass.Descriptor{ID: ID, Summary: "a delegated lint command", Severity: "from the tool"}
 }

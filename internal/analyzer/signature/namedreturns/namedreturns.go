@@ -98,6 +98,8 @@ func duplicateResultType(results *ast.FieldList) (string, bool) {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "named-returns", Needs: syntax.CapResults,
+		Summary:  "a function returning more than one unnamed result of the same type",
+		Severity: "warning",
 		Languages: []language.ID{
 			language.Dart, language.Python, language.TypeScript, language.JavaScript,
 			language.Svelte,

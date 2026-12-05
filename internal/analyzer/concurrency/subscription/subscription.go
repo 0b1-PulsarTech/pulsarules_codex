@@ -60,7 +60,10 @@ func (analyzer *Analyzer) report(
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "eventing", Needs: needs, Languages: []language.ID{
+		ID: ID, Rule: "eventing", Needs: needs,
+		Summary:  "a Subscribe-style method that gives the caller no way to unsubscribe",
+		Severity: "warning",
+		Languages: []language.ID{
 			language.Go, language.Python, language.TypeScript, language.JavaScript,
 			language.Svelte, language.Dart,
 		},

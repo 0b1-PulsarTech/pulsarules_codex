@@ -104,5 +104,9 @@ func suggestedOrder(file *syntax.File) string {
 const needs = syntax.CapImports
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "imports", Needs: needs}
+	return pass.Descriptor{
+		ID: ID, Rule: "imports", Needs: needs,
+		Summary:  "import blocks out of order",
+		Severity: "error, warning for /path",
+	}
 }

@@ -101,9 +101,11 @@ func (check fileCheck) bodyFindings(fn syntax.Function) []finding.Finding {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:    ID,
-		Rule:  "comments",
-		Needs: needs,
+		ID:       ID,
+		Rule:     "comments",
+		Needs:    needs,
+		Summary:  "a doc comment, or any comment, inside a test function or helper",
+		Severity: "warning",
 		Languages: []language.ID{
 			language.Go, language.Python, language.TypeScript, language.JavaScript, language.Dart,
 		},

@@ -98,5 +98,9 @@ func comparator(base string) compareFunc {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "lint-config-change"}
+	return pass.Descriptor{
+		ID: ID, Rule: "lint-config-change",
+		Summary:  "a staged golangci config change that loosens the linter set",
+		Severity: "warning",
+	}
 }

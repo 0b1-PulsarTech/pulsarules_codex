@@ -72,5 +72,9 @@ func (analyzer *Analyzer) check(file string, mod *modfile.File) []finding.Findin
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "build"}
+	return pass.Descriptor{
+		ID: ID, Rule: "build",
+		Summary:  "a go directive with a patch version",
+		Severity: "warning",
+	}
 }

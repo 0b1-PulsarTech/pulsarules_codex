@@ -108,5 +108,9 @@ func badName(spec string) string {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "build", Needs: needs}
+	return pass.Descriptor{
+		ID: ID, Rule: "build", Needs: needs,
+		Summary:  "a nolint directive with no linter or no reason",
+		Severity: "warning",
+	}
 }

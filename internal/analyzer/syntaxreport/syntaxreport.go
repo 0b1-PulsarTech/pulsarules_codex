@@ -115,7 +115,11 @@ func leadingNumber(text string) int {
 }
 
 func Describe(lang language.ID) pass.Descriptor {
-	return pass.Descriptor{ID: idFor(lang)}
+	return pass.Descriptor{
+		ID:       idFor(lang),
+		Summary:  "a file that does not parse, or a parser that cannot run",
+		Severity: "warning, info",
+	}
 }
 
 func idFor(lang language.ID) string { return string(lang) + "-syntax" }

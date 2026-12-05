@@ -116,5 +116,9 @@ func mainGroup(decls []interfaceDecl) *ast.GenDecl {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "effective-go"}
+	return pass.Descriptor{
+		ID: ID, Rule: "effective-go",
+		Summary:  "a Go file with two or more interfaces outside one type block",
+		Severity: "warning",
+	}
 }

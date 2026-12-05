@@ -47,5 +47,9 @@ func (analyzer *Analyzer) eachIn(file, text string) []finding.Finding {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "svelte5-reactivity"}
+	return pass.Descriptor{
+		ID: ID, Rule: "svelte5-reactivity",
+		Summary:  "a Svelte each block with no key expression",
+		Severity: "warning",
+	}
 }

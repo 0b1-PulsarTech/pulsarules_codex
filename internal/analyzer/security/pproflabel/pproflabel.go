@@ -100,5 +100,7 @@ func isPIILabelKey(key string) bool {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "security", Needs: syntax.CapCalls, Languages: []language.ID{language.Go},
+		Summary:  "a pprof.Labels key that names personal data or a secret",
+		Severity: "error",
 	}
 }

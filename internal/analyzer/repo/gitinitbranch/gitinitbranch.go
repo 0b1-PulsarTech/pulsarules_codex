@@ -109,9 +109,11 @@ func namesBranch(call syntax.Call) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:    ID,
-		Rule:  "build",
-		Needs: syntax.CapCalls,
+		ID:       ID,
+		Rule:     "build",
+		Needs:    syntax.CapCalls,
+		Summary:  "a test's git init call with no initial branch argument",
+		Severity: "warning",
 		Languages: []language.ID{
 			language.Go, language.Python, language.TypeScript, language.JavaScript,
 			language.Svelte, language.Dart,

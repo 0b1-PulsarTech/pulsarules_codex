@@ -169,6 +169,8 @@ func dirOf(file string) string { return path.Dir(filepath.ToSlash(file)) }
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "code-smells", Needs: syntax.CapDeclarations | syntax.CapComments,
+		Summary:  "a package-level var outside the exempt set",
+		Severity: "warning",
 		Languages: []language.ID{
 			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Python,

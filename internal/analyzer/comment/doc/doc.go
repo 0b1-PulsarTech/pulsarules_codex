@@ -66,5 +66,9 @@ func hintFor(site syntax.DocSite) string {
 const needs = syntax.CapDocs
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "effective-go", Needs: needs}
+	return pass.Descriptor{
+		ID: ID, Rule: "effective-go", Needs: needs,
+		Summary:  "a doc comment on a func, method, type or interface method",
+		Severity: "warning",
+	}
 }

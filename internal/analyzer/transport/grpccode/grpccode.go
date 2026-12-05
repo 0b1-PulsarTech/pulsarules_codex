@@ -65,7 +65,10 @@ func vocabularies() map[language.ID]unknownCode {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "grpc", Needs: syntax.CapRefs, Languages: []language.ID{
+		ID: ID, Rule: "grpc", Needs: syntax.CapRefs,
+		Summary:  "a codes.Unknown reference that produces a gRPC status code",
+		Severity: "error",
+		Languages: []language.ID{
 			language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Dart,
 		},
