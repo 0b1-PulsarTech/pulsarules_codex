@@ -1,24 +1,24 @@
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/utilities.dart';
 
-import 'calls.dart';
-import 'comparisons.dart';
-import 'declarations.dart';
-import 'docs.dart';
-import 'elses.dart';
-import 'errors.dart';
-import 'escapes.dart';
-import 'fields.dart';
-import 'fingerprint.dart';
-import 'functions.dart';
-import 'imports.dart';
-import 'lines.dart';
-import 'logicless.dart';
-import 'names.dart';
-import 'numbers.dart';
-import 'refs.dart';
-import 'scopes.dart';
-import 'signatures.dart';
+import 'package:pulsarules_dart_summary/calls/calls.dart';
+import 'package:pulsarules_dart_summary/calls/comparisons.dart';
+import 'package:pulsarules_dart_summary/names/declarations.dart';
+import 'package:pulsarules_dart_summary/docs/docs.dart';
+import 'package:pulsarules_dart_summary/docs/elses.dart';
+import 'package:pulsarules_dart_summary/docs/errors.dart';
+import 'package:pulsarules_dart_summary/calls/escapes.dart';
+import 'package:pulsarules_dart_summary/calls/fields.dart';
+import 'package:pulsarules_dart_summary/calls/fingerprint.dart';
+import 'package:pulsarules_dart_summary/core/functions.dart';
+import 'package:pulsarules_dart_summary/names/imports.dart';
+import 'package:pulsarules_dart_summary/core/lines.dart';
+import 'package:pulsarules_dart_summary/core/logicless.dart';
+import 'package:pulsarules_dart_summary/names/names.dart';
+import 'package:pulsarules_dart_summary/core/numbers.dart';
+import 'package:pulsarules_dart_summary/calls/refs.dart';
+import 'package:pulsarules_dart_summary/names/scopes.dart';
+import 'package:pulsarules_dart_summary/docs/signatures.dart';
 
 enum SourceKind { library, test }
 

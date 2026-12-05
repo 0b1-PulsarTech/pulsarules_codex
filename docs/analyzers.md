@@ -121,7 +121,7 @@ Params, in the order each analyzer declares them:
 | `too-many-results` | `max_results` | 3 |
 | `package-file-count` | `max_files` | 10 |
 | `package-file-count` | `exempt` | none |
-| `package-file-count` | `extensions` | `.go` |
+| `package-file-count` | `extensions` | every Go, Dart, Python, TS, JS and Svelte extension |
 | `top-level-dirs` | `allowed` | none, so the analyzer is idle; the `layout` key sets it |
 | `error-flow` | `edges` | unset, so the analyzer is idle |
 | `error-flow` | `domain_root` | `DomainError` |
@@ -165,7 +165,7 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   local paths and aliases. The `import-groups/path` warning flags a `../` import that an alias
   covers, an own-directory alias, and an import that climbs out of its directory or package.
 - `package-file-count`: a Go package directory with more than `max_files` (default 10) non-test
-  files. `exempt` takes path patterns (`dir/**` exempts a tree). `extensions`: `.go`.
+  files. `exempt` takes path patterns (`dir/**` exempts a tree). `extensions` defaults to every language's.
 - `top-level-dirs`: a changed file whose first path segment is not in `allowed`. Dot directories and
   root files are ignored, deleted files are not flagged, and each directory is reported once. Idle
   until `allowed` is set; the project file `layout` key fills it (`go-base`: cmd, internal, pkg,
@@ -207,7 +207,9 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   once, as `forbidden-token/dir`. `allowed_names` (default none) exempts exact names, file base
   names and directory names.
 - `shadowing`: a Go identifier that shadows an outer one, or a `:=` that redeclares a name in the
-  block that declared it.
+  block that declared it. Dart, TS, JS, Svelte and Python read a `scopes` fact: a function,
+  block, loop, catch or closure scope for the first four, and a function, lambda or comprehension
+  scope for Python; `ok` is exempt and module-level names are not outer scopes.
 - `single-use-declaration`: a Go declaration referenced only inside one function; move it there.
 - `package-level-var`: a package-level Go `var`. Sentinel errors, `//go:embed` variables,
   interface assertions and constant enum groups are exempt.
@@ -727,7 +729,7 @@ strict`.
   and an alias are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
   with `models`, a struct named `*Request`, `*Response` or `*DTO` outside `models.go`. Test and
   generated files are skipped, and so are packages under `min_files` source files. For Dart,
-  TypeScript and Python `models` applies as a type named `*Request`, `*Response` or `*DTO`
+  TypeScript, JavaScript and Python `models` applies as a type named `*Request`, `*Response` or `*DTO`
   outside `models.dart`, `models.ts` or `models.py`, and `ports` as an interface-kind type outside
   `ports.dart`, `ports.ts` or `ports.py`: a Dart `abstract interface class`, a TS interface that
   declares a method or call signature (a property-only one is a data shape), a Python `Protocol`

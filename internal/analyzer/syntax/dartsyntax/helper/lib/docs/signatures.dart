@@ -2,8 +2,8 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
-import 'frame.dart';
-import 'lines.dart';
+import 'package:pulsarules_dart_summary/core/frame.dart';
+import 'package:pulsarules_dart_summary/core/lines.dart';
 
 List<Map<String, Object>> signaturesOf(CompilationUnit unit, Lines lines) {
   final collector = _SignatureCollector(lines);

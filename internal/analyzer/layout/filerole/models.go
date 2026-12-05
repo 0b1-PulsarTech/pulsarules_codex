@@ -16,7 +16,9 @@ import (
 const scriptCaps = syntax.CapNames | syntax.CapDeclarations
 
 func scriptLanguages() []language.ID {
-	return []language.ID{language.Dart, language.TypeScript, language.Python}
+	return []language.ID{
+		language.Dart, language.TypeScript, language.JavaScript, language.Python,
+	}
 }
 
 func (analyzer *Analyzer) checkScripts(

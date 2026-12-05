@@ -111,6 +111,23 @@ func TestAnalyzeModelsScriptLanguages(t *testing.T) {
 	}
 }
 
+func TestAnalyzeModelsJavaScript(t *testing.T) {
+	t.Parallel()
+
+	files := map[string]string{
+		"src/users/service.js": "export class ListRequest {}\n",
+		"src/users/models.js":  "export class GetResponse {}\n",
+		"src/users/other.js":   "export class Plain {}\n",
+	}
+	ctx := withRoles(
+		scriptfixture.Context(t, files), files, pass.ParamSet{"roles": []any{"models"}},
+	)
+	want := []string{"src/users/service.js"}
+	if got := hitFiles(ctx); !slices.Equal(got, want) {
+		t.Fatalf("files = %q, want %q", got, want)
+	}
+}
+
 func TestAnalyzeModelsDart(t *testing.T) {
 	t.Parallel()
 

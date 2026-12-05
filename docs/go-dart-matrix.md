@@ -56,11 +56,11 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `body-header-comment` | NEUTRAL (RUN, a Dart fixture with a two-line header in a function and a closure) |
 | `naming` | NEUTRAL (RUN, Dart `names` carry the sibling, judged and type-derived roles) |
 | `named-returns` | NEUTRAL (RUN, Dart record `signatures` results; a positional field with a name counts as named) |
-| `shadowing` | NEUTRAL (RUN, Dart `scopes` fact; judged over names in order, closure parameters included, `ok` exempt; Go still reads `:=` from its AST) |
+| `shadowing` | NEUTRAL (RUN, Dart, TS, JS, Svelte and Python `scopes` fact; judged over names in order, closure parameters included, `ok` exempt; Go still reads `:=` from its AST) |
 | `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
 | `package-level-var` | NEUTRAL (RUN, Dart `declarations` fact; a `var` top-level is reported, `const` and `final` are not) |
 | `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
-| `package-file-count` | NEUTRAL (RUN, `extensions: [.dart]` counts non-test, non-generated `.dart` files per directory; the default stays `.go`) |
+| `package-file-count` | NEUTRAL (RUN, non-test, non-generated files per directory; the default extensions cover every language, `extensions` narrows) |
 | `time-discipline` | NEUTRAL (RUN, Dart `calls` and `fields`; `Future.delayed`, `sleep` and a `DateTime Function()` field in `_test.dart`, `fakeAsync` bodies and `Duration.zero` yields exempt) |
 | `context-discipline` | NEUTRAL (RUN, Dart `calls` bound to a handle: `Timer.periodic` and `listen`; released by `cancel`, a tear-off or a collection; a field is judged file-wide, a local in its function) |
 | `secret-log` | NEUTRAL (RUN, Dart `calls` and `refs`; `print`, `debugPrint`, `log`, `stdout`/`stderr` writes and logger receivers, `_test.dart` skipped) |

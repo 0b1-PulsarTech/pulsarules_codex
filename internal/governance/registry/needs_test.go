@@ -66,7 +66,9 @@ func wantNeedsToForbidden() []syntaxreport.Need {
 		{ID: "field-chain-compare", Caps: syntax.CapComparisons, Languages: declLangs()},
 		{
 			ID: "file-role", Caps: syntax.CapNames | syntax.CapDeclarations,
-			Languages: []language.ID{language.Dart, language.TypeScript, language.Python},
+			Languages: []language.ID{
+				language.Dart, language.TypeScript, language.JavaScript, language.Python,
+			},
 		},
 		{ID: "forbidden-import", Caps: syntax.CapImports},
 		{ID: "forbidden-token", Caps: syntax.CapNames},
@@ -123,7 +125,7 @@ func wantNeedsFromSecret() []syntaxreport.Need {
 			ID: "secret-log", Caps: syntax.CapCalls | syntax.CapRefs,
 			Languages: allLangs(),
 		},
-		{ID: "shadowing", Caps: syntax.CapScopes, Languages: []language.ID{language.Dart}},
+		{ID: "shadowing", Caps: syntax.CapScopes, Languages: declLangs()},
 		{ID: "simplification-path", Caps: syntax.CapComments},
 		{ID: "single-letter-name", Caps: syntax.CapNames},
 		{ID: "single-use-declaration", Caps: syntax.CapDeclarations, Languages: declLangs()},

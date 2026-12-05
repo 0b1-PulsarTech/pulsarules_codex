@@ -55,6 +55,34 @@ func TestSpecEdit_TypeScriptMovedFile(t *testing.T) {
 	runRenameCases(t, testCases)
 }
 
+func TestSpecEdit_SvelteMovedFile(t *testing.T) {
+	t.Parallel()
+
+	const (
+		oldPath = "src/a/Card.svelte"
+		newPath = "src/a/legacy/Card.svelte"
+		markup  = "</script>\n<p>{x}</p>\n"
+	)
+	row := func(name, oldSrc, newSrc string) renameCase {
+		return specMove(name, oldPath, newPath, oldSrc, newSrc)
+	}
+	testCases := []renameCase{
+		accepted(row("relative specifier fixed",
+			"<script>\n  import { x } from '../expired';\n"+markup,
+			"<script>\n  import { x } from '../../expired';\n"+markup)),
+		accepted(row("package import untouched",
+			"<script>\n  import { x } from 'svelte';\n"+markup,
+			"<script>\n  import { x } from 'svelte';\n"+markup)),
+		row("specifier switched to another module",
+			"<script>\n  import { x } from '../expired';\n"+markup,
+			"<script>\n  import { x } from '../../scale';\n"+markup),
+		row("markup edit beside a fix",
+			"<script>\n  import { x } from '../expired';\n"+markup,
+			"<script>\n  import { x } from '../../expired';\n"+markup+"<b>y</b>\n"),
+	}
+	runRenameCases(t, testCases)
+}
+
 func TestSpecEdit_PythonMovedFile(t *testing.T) {
 	t.Parallel()
 

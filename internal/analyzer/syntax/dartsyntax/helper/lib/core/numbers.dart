@@ -2,7 +2,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
-import 'lines.dart';
+import 'package:pulsarules_dart_summary/core/lines.dart';
 
 class NumberCollector extends RecursiveAstVisitor<void> {
   NumberCollector(this.lines);

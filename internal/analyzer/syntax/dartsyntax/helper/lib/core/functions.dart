@@ -1,11 +1,11 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 
-import 'blocks.dart';
-import 'complexity.dart';
-import 'flags.dart';
-import 'frame.dart';
-import 'lines.dart';
+import 'package:pulsarules_dart_summary/core/blocks.dart';
+import 'package:pulsarules_dart_summary/core/complexity.dart';
+import 'package:pulsarules_dart_summary/core/flags.dart';
+import 'package:pulsarules_dart_summary/core/frame.dart';
+import 'package:pulsarules_dart_summary/core/lines.dart';
 
 class FunctionCollector extends ComplexityCounter {
   FunctionCollector(this.lines, this.isTest);

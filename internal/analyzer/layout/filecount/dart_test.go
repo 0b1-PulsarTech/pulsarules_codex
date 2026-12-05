@@ -34,7 +34,13 @@ func TestAnalyzeDart(t *testing.T) {
 		params map[string]any
 		want   []string
 	}{
-		{name: "default extensions skip dart", params: map[string]any{"max_files": 3}},
+		{
+			name:   "default extensions count dart",
+			params: map[string]any{"max_files": 3},
+			want: []string{
+				"lib/src/users/a.dart:1:package lib/src/users has 4 non-test source files, max 3",
+			},
+		},
 		{
 			name: "dart extension counts non-test non-generated files",
 			params: map[string]any{
