@@ -17,15 +17,42 @@ import (
 const (
 	ID = "delegated-command"
 
-	ruffID = "ruff"
-
-	tscFormat = "tsc-text"
-	tsgoID    = "tsgo"
-
 	commandTimeout = 5 * time.Minute
 
 	MaxOutputBytes = 32 << 20
 )
+
+type builtinScope string
+
+const (
+	scopeRoot builtinScope = "root"
+	scopeDir  builtinScope = "dir"
+)
+
+type builtin struct {
+	id         string
+	lang       language.ID
+	format     string
+	run        []string
+	scope      builtinScope
+	marker     string
+	skipSvelte bool
+}
+
+func builtins() []builtin {
+	return []builtin{
+		{
+			id: "ruff", lang: language.Python, format: "ruff-check-json",
+			run:   []string{"ruff", "check", "--output-format=json", "."},
+			scope: scopeRoot,
+		},
+		{
+			id: "tsgo", lang: language.TypeScript, format: "tsc-text",
+			run:   []string{"tsgo", "--noEmit", "--pretty", "false"},
+			scope: scopeDir, marker: "tsconfig.json", skipSvelte: true,
+		},
+	}
+}
 
 type Analyzer struct {
 	index *knowledge.Index
@@ -65,7 +92,49 @@ func builtinEntries(
 	if cfg == nil {
 		return nil
 	}
-	return slices.Concat(ruffEntries(cfg, changed), tsgoEntries(cfg, changed, listed))
+	var all []pass.DelegatedCommand
+	for _, row := range builtins() {
+		all = append(all, row.entries(cfg, changed, listed)...)
+	}
+	return all
+}
+
+func (row builtin) entries(
+	cfg *pass.AnalysisConfig, changed []pass.FileChange, listed func() listing,
+) []pass.DelegatedCommand {
+	if !cfg.Enabled(row.id) || !hasChanged(changed, language.Extensions(row.lang)...) {
+		return nil
+	}
+	if row.scope == scopeRoot {
+		if hasConfigured(cfg, row.format, func(string) bool { return true }) {
+			return nil
+		}
+		return []pass.DelegatedCommand{row.command("")}
+	}
+	var found []pass.DelegatedCommand
+	for file := range listed() {
+		dir, name := path.Split(file)
+		dir = strings.TrimSuffix(dir, "/")
+		sameDir := func(other string) bool { return path.Clean("/"+other) == path.Clean("/"+dir) }
+		if name != row.marker || row.skipSvelte && isSvelteDir(listed(), dir) ||
+			hasConfigured(cfg, row.format, sameDir) {
+			continue
+		}
+		found = append(found, row.command(dir))
+	}
+	slices.SortFunc(found, func(left, right pass.DelegatedCommand) int {
+		return strings.Compare(left.Dir, right.Dir)
+	})
+	return found
+}
+
+func (row builtin) command(dir string) pass.DelegatedCommand {
+	return pass.DelegatedCommand{
+		ID:     row.id,
+		Dir:    dir,
+		Format: row.format,
+		Run:    slices.Clone(row.run),
+	}
 }
 
 func hasChanged(changed []pass.FileChange, extensions ...string) bool {
@@ -74,44 +143,10 @@ func hasChanged(changed []pass.FileChange, extensions ...string) bool {
 	})
 }
 
-func hasFormat(cfg *pass.AnalysisConfig, format string) bool {
+func hasConfigured(cfg *pass.AnalysisConfig, format string, inDir func(string) bool) bool {
 	return slices.ContainsFunc(cfg.Delegated, func(entry pass.DelegatedCommand) bool {
-		return entry.Format == format
+		return entry.Format == format && inDir(entry.Dir)
 	})
-}
-
-func ruffEntries(cfg *pass.AnalysisConfig, changed []pass.FileChange) []pass.DelegatedCommand {
-	const ruffFormat = "ruff-check-json"
-	if !cfg.Enabled(ruffID) || !hasChanged(changed, ".py") || hasFormat(cfg, ruffFormat) {
-		return nil
-	}
-	return []pass.DelegatedCommand{{
-		ID: ruffID, Format: ruffFormat, Run: []string{ruffID, "check", "--output-format=json", "."},
-	}}
-}
-
-func tsgoEntries(
-	cfg *pass.AnalysisConfig, changed []pass.FileChange, listed func() listing,
-) []pass.DelegatedCommand {
-	if !cfg.Enabled(tsgoID) || !hasChanged(changed, language.Extensions(language.TypeScript)...) {
-		return nil
-	}
-	var entries []pass.DelegatedCommand
-	for file := range listed() {
-		dir, name := path.Split(file)
-		dir = strings.TrimSuffix(dir, "/")
-		if name != "tsconfig.json" || isSvelteDir(listed(), dir) || isTypeChecked(cfg, dir) {
-			continue
-		}
-		entries = append(entries, pass.DelegatedCommand{
-			ID: tsgoID, Dir: dir, Format: tscFormat,
-			Run: []string{tsgoID, "--noEmit", "--pretty", "false"},
-		})
-	}
-	slices.SortFunc(entries, func(left, right pass.DelegatedCommand) int {
-		return strings.Compare(left.Dir, right.Dir)
-	})
-	return entries
 }
 
 func isSvelteDir(listed listing, dir string) bool {
@@ -131,14 +166,13 @@ func isSvelteDir(listed listing, dir string) bool {
 	return false
 }
 
-func isTypeChecked(cfg *pass.AnalysisConfig, dir string) bool {
-	return slices.ContainsFunc(cfg.Delegated, func(entry pass.DelegatedCommand) bool {
-		return entry.Format == tscFormat && path.Clean("/"+entry.Dir) == path.Clean("/"+dir)
-	})
-}
-
 func DefaultIDs() []string {
-	return []string{ruffID, tsgoID}
+	rows := builtins()
+	ids := make([]string, 0, len(rows))
+	for _, row := range rows {
+		ids = append(ids, row.id)
+	}
+	return ids
 }
 
 func Describe() pass.Descriptor {

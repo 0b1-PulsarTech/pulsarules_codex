@@ -135,7 +135,11 @@ func runTsgoEntries(t *testing.T, testCases []tsgoEntriesCase) {
 			for _, file := range testCase.files {
 				listed[file] = struct{}{}
 			}
-			got := tsgoEntries(testCase.config, testCase.changed, func() listing { return listed })
+			got := builtinEntries(
+				testCase.config,
+				testCase.changed,
+				func() listing { return listed },
+			)
 			if !slices.EqualFunc(got, testCase.want, sameEntry) {
 				t.Fatalf("got %+v, want %+v", got, testCase.want)
 			}
