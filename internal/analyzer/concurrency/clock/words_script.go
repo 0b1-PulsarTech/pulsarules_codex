@@ -7,6 +7,7 @@ func pythonWords() words {
 			{site: calleeSite{pkg: "asyncio", name: "sleep"}, label: "asyncio.sleep call"},
 		},
 		style:       styleSeconds,
+		control:     controlSignals{imports: []string{"freezegun", "time_machine", "looptime"}},
 		clockFields: []string{"Callable[[],datetime]", "Callable[[],datetime.datetime]"},
 		seamLabel:   "Callable[[], datetime]",
 		sleepAdvice: "pace production code on an event or timer " +
@@ -35,7 +36,9 @@ func scriptWords() words {
 			"fake timers), never a real wait",
 		browserHint: "install a page clock (page.clock, evaluateOnNewDocument fake timers) " +
 			"or CDP Emulation.setVirtualTimePolicy instead of waiting",
-		fakeTimers:  []string{"useFakeTimers"},
+		control: controlSignals{calls: []controlCall{
+			{name: "useFakeTimers"}, {receiver: "clock", name: "install"},
+		}},
 		clockFields: []string{"()=>Date"},
 		seamLabel:   "() => Date",
 		sleepAdvice: "pace production code on an event or timer " +

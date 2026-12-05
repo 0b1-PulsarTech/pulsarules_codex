@@ -113,11 +113,13 @@ func (analyzer *Analyzer) usageOf(
 		if !ok || family(file.Language) != family(def.Language) {
 			continue
 		}
-		bubbles := bubbleSpans(file, vocab)
+		if vocab.control.runs(file) {
+			continue
+		}
 		gauge := measure{style: words.style, ctx: ctx, file: file}
 		before := spent.calls
 		for _, call := range file.Calls {
-			if !refersTo(file, call, def, wrap.name) || insideBubble(bubbles, call.Line) {
+			if !refersTo(file, call, def, wrap.name) {
 				continue
 			}
 			spent.calls++

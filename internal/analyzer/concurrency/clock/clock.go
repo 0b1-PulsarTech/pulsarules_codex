@@ -1,7 +1,6 @@
 package clock
 
 import (
-	"math"
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -52,15 +51,16 @@ func matchSleep(change pass.FileChange, words words, call syntax.Call) (callee, 
 func (analyzer *Analyzer) sleeps(
 	ctx *pass.Context, change pass.FileChange, file *syntax.File, words words,
 ) []waitSite {
+	// A controlled clock advances fake time, so its waits are correct code.
+	if words.control.runs(file) {
+		return nil
+	}
 	var sites []waitSite
-	bubbles := bubbleSpans(file, words)
 	gauge := measure{style: words.style, ctx: ctx, file: file}
 	wrappers := findWrappers(change, gauge, words)
 	for _, call := range file.Calls {
-		// A sleep in a synctest bubble advances the fake clock, so flagging it
-		// would ask the author to replace correct code.
 		sleep, ok := matchSleep(change, words, call)
-		if !ok || insideBubble(bubbles, call.Line) || words.isYield(call) {
+		if !ok || words.isYield(call) {
 			continue
 		}
 		millis := sleep.waited(call, gauge)
@@ -106,26 +106,6 @@ func (analyzer *Analyzer) seams(path string, file *syntax.File, words words) []f
 		))
 	}
 	return findings
-}
-
-func bubbleSpans(file *syntax.File, words words) []syntax.Span {
-	var bubbles []syntax.Span
-	for _, call := range file.Calls {
-		if call.Package == words.bubble.pkg && slices.Contains(words.bubble.names, call.Name) {
-			bubbles = append(bubbles, syntax.Span{Line: call.Line, EndLine: call.EndLine})
-		}
-		// Fake timers are installed for the whole file, not for a lexical span.
-		if slices.Contains(words.fakeTimers, call.Name) {
-			return []syntax.Span{{Line: 0, EndLine: math.MaxInt}}
-		}
-	}
-	return bubbles
-}
-
-func insideBubble(bubbles []syntax.Span, line int) bool {
-	return slices.ContainsFunc(bubbles, func(span syntax.Span) bool {
-		return line >= span.Line && line <= span.EndLine
-	})
 }
 
 func Describe() pass.Descriptor {

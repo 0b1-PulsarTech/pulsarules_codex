@@ -3,6 +3,7 @@ package clock
 import (
 	"go/ast"
 	"go/token"
+	"slices"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -85,12 +86,11 @@ func legacyCheckFile(
 ) []finding.Finding {
 	var findings []finding.Finding
 
-	bubbles := legacySynctestBubbles(file)
+	controlled := legacyImportsSynctest(file)
 	ast.Inspect(file, func(node ast.Node) bool {
 		switch typed := node.(type) {
 		case *ast.CallExpr:
-			if goast.PkgCall(file, typed, "time", "Sleep") &&
-				!legacyInsideBubble(bubbles, typed.Pos()) {
+			if goast.PkgCall(file, typed, "time", "Sleep") && !controlled {
 				hit := reporter.At(
 					fc.Path,
 					fset.Position(typed.Pos()).Line,
@@ -122,30 +122,10 @@ func legacyCheckFile(
 	return findings
 }
 
-func legacySynctestBubbles(file *ast.File) [][2]token.Pos {
-	var bubbles [][2]token.Pos
-	ast.Inspect(file, func(node ast.Node) bool {
-		call, ok := node.(*ast.CallExpr)
-		if !ok || !goast.PkgCall(file, call, "testing/synctest", "Test", "Run") {
-			return true
-		}
-		for _, arg := range call.Args {
-			if lit, isLit := arg.(*ast.FuncLit); isLit {
-				bubbles = append(bubbles, [2]token.Pos{lit.Pos(), lit.End()})
-			}
-		}
-		return true
+func legacyImportsSynctest(file *ast.File) bool {
+	return slices.ContainsFunc(file.Imports, func(spec *ast.ImportSpec) bool {
+		return spec.Path.Value == `"testing/synctest"`
 	})
-	return bubbles
-}
-
-func legacyInsideBubble(bubbles [][2]token.Pos, pos token.Pos) bool {
-	for _, bubble := range bubbles {
-		if pos >= bubble[0] && pos < bubble[1] {
-			return true
-		}
-	}
-	return false
 }
 
 func legacyClockSeamFieldName(file *ast.File, field *ast.Field) (string, bool) {
