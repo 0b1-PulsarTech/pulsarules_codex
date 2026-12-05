@@ -1,0 +1,95 @@
+package family
+
+import (
+	"fmt"
+	"slices"
+)
+
+type LangFile struct {
+	Lang     string
+	Doc      Lang
+	Examples *Document
+}
+
+type Member struct {
+	Lang     string
+	ID       string
+	Variant  string
+	Target   string
+	Meta     []byte
+	Doc      Lang
+	Resolved []Resolved
+	Rendered Rendered
+}
+
+type Family struct {
+	Name    string
+	Base    Base
+	Members []Member
+}
+
+func Build(base Base, files []LangFile) (Family, error) {
+	fam := Family{Name: base.Family, Base: base}
+	for _, file := range files {
+		if !slices.Contains(base.Languages, file.Lang) {
+			return Family{}, fmt.Errorf(
+				"%s: language %q is not in %s",
+				file.Doc.Path,
+				file.Lang,
+				base.Path,
+			)
+		}
+		member, err := buildMember(base, file)
+		if err != nil {
+			return Family{}, err
+		}
+		fam.Members = append(fam.Members, member)
+	}
+	if err := fam.checkCoverage(); err != nil {
+		return Family{}, err
+	}
+	return fam, nil
+}
+
+func buildMember(base Base, file LangFile) (Member, error) {
+	resolved, err := resolve(base, file.Doc)
+	if err != nil {
+		return Member{}, err
+	}
+	rendered, err := Generate(base, file.Doc, resolved, file.Examples)
+	if err != nil {
+		return Member{}, err
+	}
+	return Member{
+		Lang: file.Lang, ID: file.Doc.ID, Variant: file.Doc.Variant, Target: file.Doc.Target,
+		Meta: file.Doc.Meta, Doc: file.Doc, Resolved: resolved, Rendered: rendered,
+	}, nil
+}
+
+func (fam Family) checkCoverage() error {
+	for _, lang := range fam.Base.Languages {
+		main := fam.member(lang, "")
+		if main == nil {
+			return fmt.Errorf("%s: language %q has no rule file", fam.Base.Path, lang)
+		}
+		for _, variant := range fam.Base.Variants {
+			_, isNA := main.Doc.Variants[variant]
+			if isNA == (fam.member(lang, variant) != nil) {
+				return fmt.Errorf(
+					"%s: language %q needs exactly one of a %s variant file or an N/A in %s",
+					fam.Base.Path, lang, variant, main.Doc.Path,
+				)
+			}
+		}
+	}
+	return nil
+}
+
+func (fam Family) member(lang, variant string) *Member {
+	for pos := range fam.Members {
+		if fam.Members[pos].Lang == lang && fam.Members[pos].Variant == variant {
+			return &fam.Members[pos]
+		}
+	}
+	return nil
+}

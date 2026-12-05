@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/safeyaml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/catalog"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/family"
 )
 
 type Index struct {
@@ -17,7 +19,9 @@ type Index struct {
 	Subagents []Subagent
 	Profiles  []Profile
 	Router    RouterSpec
+	Families  []family.Family
 
+	origins    map[string][]family.Origin
 	rules      catalog.Catalog[Rule]
 	patterns   catalog.Catalog[Pattern]
 	workflows  catalog.Catalog[Workflow]
@@ -98,6 +102,32 @@ func (idx *Index) Body(kind Kind, id string) string { return idx.bodies[kind.key
 func (idx *Index) BodyOffset(kind Kind, id string) int { return idx.offsets[kind.key(id)] }
 
 func (idx *Index) Summary(kind Kind, id string) string { return idx.summaries[kind.key(id)] }
+
+func (idx *Index) Position(kind Kind, id string, bodyLine int) string {
+	origins := idx.origins[kind.key(id)]
+	if bodyLine < 1 || bodyLine > len(origins) {
+		return fmt.Sprintf("line %d", bodyLine+idx.BodyOffset(kind, id))
+	}
+	if origin := origins[bodyLine-1]; origin.Line > 0 {
+		return fmt.Sprintf("%s:%d", origin.Path, origin.Line)
+	}
+	return origins[bodyLine-1].Path
+}
+
+func (idx *Index) addMember(name string, member family.Member) error {
+	var rule Rule
+	if err := safeyaml.Unmarshal(member.Meta, &rule); err != nil {
+		return fmt.Errorf("parse %q: %w", member.Doc.Path, err)
+	}
+	if !idx.rules.Add(rule.ID, ruleWithPath(rule, member.Target)) {
+		return fmt.Errorf("duplicate %s id %q (family %q)", KindRule, rule.ID, name)
+	}
+	key := KindRule.key(rule.ID)
+	idx.bodies[key], idx.offsets[key] = member.Rendered.Body, 0
+	idx.summaries[key] = firstBlockquote(member.Rendered.Body)
+	idx.origins[key] = member.Rendered.Origins
+	return nil
+}
 
 func (idx *Index) SkillsOrdered() []Skill {
 	ordered := make([]Skill, len(idx.Skills))
