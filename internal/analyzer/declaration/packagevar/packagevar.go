@@ -33,17 +33,31 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 }
 
 func (analyzer *Analyzer) analyzeFacts(ctx *pass.Context) []finding.Finding {
-	return ctx.EachUnit(syntax.CapDeclarations,
+	return ctx.EachUnit(syntax.CapDeclarations|syntax.CapComments,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 			var findings []finding.Finding
+			spec := language.ForExtension(fc.Extension).Comments
 			for _, decl := range file.Declarations {
 				if fc.Generated || !isMutableState(decl) || isFrameworkExport(fc.Path, file, decl) {
+					continue
+				}
+				marker, isMarked := findLifetimeMarker(file.Comments, spec, decl.Line)
+				if isMarked && marker.reason != "" {
+					continue
+				}
+				if isMarked {
+					findings = append(findings, analyzer.reporter.At(
+						fc.Path, marker.line,
+						"pulsarules:process-lifetime marker has no stated reason",
+						"add a reason after the marker, e.g. pulsarules:process-lifetime <reason>",
+					))
 					continue
 				}
 				hit := analyzer.reporter.At(
 					fc.Path, decl.Line,
 					"top-level "+kindWord(file.Language, decl.Kind)+" "+decl.Name,
-					"make it const, or move the state into a constructor-built object",
+					"make it const, move the state into a constructor-built object, or mark "+
+						"process-lifetime state with pulsarules:process-lifetime <reason>",
 				)
 				hit.Symbol = decl.Name
 				findings = append(findings, hit)
@@ -154,7 +168,7 @@ func dirOf(file string) string { return path.Dir(filepath.ToSlash(file)) }
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "code-smells", Needs: syntax.CapDeclarations,
+		ID: ID, Rule: "code-smells", Needs: syntax.CapDeclarations | syntax.CapComments,
 		Languages: []language.ID{
 			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Python,
