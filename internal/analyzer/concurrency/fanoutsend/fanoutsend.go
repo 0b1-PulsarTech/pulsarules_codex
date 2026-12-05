@@ -69,5 +69,7 @@ func (analyzer *Analyzer) report(path string, send syntax.Send) finding.Finding 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "eventing", Needs: needs, Languages: []language.ID{language.Go},
+		Summary:  "a bare channel send inside a range over subscribers",
+		Severity: "warning",
 	}
 }

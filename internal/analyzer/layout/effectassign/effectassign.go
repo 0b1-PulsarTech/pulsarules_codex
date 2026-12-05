@@ -43,7 +43,11 @@ func (analyzer *Analyzer) effectsIn(file, text string) []finding.Finding {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "svelte5-reactivity"}
+	return pass.Descriptor{
+		ID: ID, Rule: "svelte5-reactivity",
+		Summary:  "a Svelte $effect whose body only assigns plain state",
+		Severity: "warning",
+	}
 }
 
 func assignedLines(script string) []int {

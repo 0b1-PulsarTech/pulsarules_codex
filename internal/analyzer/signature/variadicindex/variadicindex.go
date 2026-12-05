@@ -51,9 +51,11 @@ func checkFile(
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:    ID,
-		Rule:  "flag-arguments",
-		Needs: needs,
+		ID:       ID,
+		Rule:     "flag-arguments",
+		Needs:    needs,
+		Summary:  "positional indexing of a variadic parameter",
+		Severity: "warning",
 		Languages: []language.ID{
 			language.Go, language.Python, language.TypeScript, language.JavaScript,
 			language.Svelte,

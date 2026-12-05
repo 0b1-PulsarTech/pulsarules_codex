@@ -53,6 +53,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "security", Needs: syntax.CapCalls | syntax.CapRefs,
+		Summary:  "a log or print call whose argument names a secret",
+		Severity: "warning",
 		Languages: []language.ID{
 			language.Go, language.Python, language.TypeScript, language.JavaScript,
 			language.Svelte, language.Dart,

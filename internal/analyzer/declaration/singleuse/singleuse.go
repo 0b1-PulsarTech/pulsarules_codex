@@ -38,6 +38,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "minimalism", Needs: needs,
+		Summary:  "a declaration referenced only inside one function",
+		Severity: "warning",
 		Languages: []language.ID{
 			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Python,
