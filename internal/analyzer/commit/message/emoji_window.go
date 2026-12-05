@@ -39,10 +39,30 @@ func HistoryWindow(params pass.ParamSet) int {
 }
 
 func (cfg emojiWindowConfig) merge(params pass.ParamSet) emojiWindowConfig {
-	cfg.HardWindow = min(params.Int(ParamEmojiHardWindow, cfg.HardWindow), maxEmojiWindow)
-	cfg.SoftWindow = min(params.Int(ParamEmojiSoftWindow, cfg.SoftWindow), maxEmojiWindow)
-	cfg.Suggestions = params.Int(ParamEmojiSuggestions, cfg.Suggestions)
-	return cfg
+	merged, _ := windowSchema(cfg).Decode(params)
+	merged.HardWindow = min(merged.HardWindow, maxEmojiWindow)
+	merged.SoftWindow = min(merged.SoftWindow, maxEmojiWindow)
+	return merged
+}
+
+func windowSchema(defaults emojiWindowConfig) pass.Schema[emojiWindowConfig] {
+	return pass.NewSchema(
+		pass.Int(
+			ParamEmojiHardWindow, "recent commits in which an emoji may not repeat",
+			defaults.HardWindow,
+			func(cfg *emojiWindowConfig, value int) { cfg.HardWindow = value },
+		).LoosensWhenLowered(),
+		pass.Int(
+			ParamEmojiSoftWindow,
+			"recent commits in which a repeated emoji is only advised against",
+			defaults.SoftWindow,
+			func(cfg *emojiWindowConfig, value int) { cfg.SoftWindow = value },
+		).LoosensWhenLowered(),
+		pass.Int(
+			ParamEmojiSuggestions, "unused emojis offered when one repeats", defaults.Suggestions,
+			func(cfg *emojiWindowConfig, value int) { cfg.Suggestions = value },
+		),
+	)
 }
 
 func (check emojiCheck) validateWindow() []finding.Finding {

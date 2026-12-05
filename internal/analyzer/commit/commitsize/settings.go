@@ -2,6 +2,7 @@ package commitsize
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/derived"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -14,7 +15,7 @@ const (
 	ParamGenerated           = "generated"
 	ParamExempt              = "exempt"
 	ParamAllowMixedGenerated = "allow_mixed_generated"
-	ParamDerived             = "derived"
+	ParamDerived             = derived.Key
 )
 
 type settings struct {
@@ -26,21 +27,53 @@ type settings struct {
 	problems  []string
 }
 
-func readSettings(params pass.ParamSet) settings {
+func schema() pass.Schema[settings] {
 	const defaultMaxAdded = 900
-	generated, genProblems := params.GlobsPlus(
+	return pass.NewSchema(
+		pass.Int(
+			ParamMaxAdded, "added hand-written lines a commit may carry", defaultMaxAdded,
+			func(cfg *settings, value int) { cfg.maxAdded = value },
+		).LoosensWhenRaised(),
+		pass.GlobList(
+			ParamGenerated, "globs added to the built-in generated-file list", nil,
+			func(cfg *settings, value pass.Globs) { cfg.generated = value },
+		),
+		pass.GlobList(
+			ParamExempt, "globs added to the built-in lock-file list that are not counted", nil,
+			func(cfg *settings, value pass.Globs) { cfg.exempt = value },
+		),
+		pass.Bool(
+			ParamAllowMixedGenerated, "let a commit mix generated files with hand-written ones",
+			false,
+			func(cfg *settings, value bool) { cfg.isMixedOK = value },
+		),
+		pass.Opaque(
+			ParamDerived, "list of {source, generated} glob pairs a commit may regenerate",
+			"none", derived.Decode,
+			func(cfg *settings, value []derived.Pair) { cfg.derived = value },
+		),
+	)
+}
+
+func readSettings(params pass.ParamSet) settings {
+	cfg, problems := schema().Decode(params)
+	generatedDefaults, _ := pass.ParamSet(nil).GlobsPlus(
 		ParamGenerated, append(pass.DefaultGeneratedGlobs(), "**/.terraform.lock.hcl"),
 	)
-	exempt, exemptProblems := params.GlobsPlus(ParamExempt, defaultExempt())
-	pairs, pairProblems := derived.ReadPairs(params, ParamDerived)
-	return settings{
-		maxAdded:  params.Int(ParamMaxAdded, defaultMaxAdded),
-		generated: generated,
-		exempt:    exempt,
-		derived:   pairs,
-		isMixedOK: params.Bool(ParamAllowMixedGenerated, false),
-		problems:  slices.Concat(genProblems, exemptProblems, pairProblems),
-	}
+	exemptDefaults, _ := pass.ParamSet(nil).GlobsPlus(ParamExempt, defaultExempt())
+	cfg.generated = slices.Concat(generatedDefaults, cfg.generated)
+	cfg.exempt = slices.Concat(exemptDefaults, cfg.exempt)
+	_, pairProblems := derived.ReadPairs(params, ParamDerived)
+	cfg.problems = slices.Concat(slices.DeleteFunc(problems, isOwnedElsewhere), pairProblems)
+	return cfg
+}
+
+func isOwnedElsewhere(problem string) bool {
+	// Bad numbers, flags and pairs have their own reporting; only glob problems stay here.
+	return slices.ContainsFunc(
+		[]string{ParamMaxAdded, ParamAllowMixedGenerated, ParamDerived},
+		func(name string) bool { return strings.HasPrefix(problem, name+":") },
+	)
 }
 
 func defaultExempt() []string {
@@ -49,14 +82,10 @@ func defaultExempt() []string {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:   ID,
-		Rule: "commits",
-		Params: []string{
-			ParamMaxAdded,
-			ParamGenerated,
-			ParamExempt,
-			ParamAllowMixedGenerated,
-			ParamDerived,
-		},
+		ID:       ID,
+		Rule:     "commits",
+		Summary:  "a commit that adds more than max_added hand-written lines",
+		Severity: "error",
+		Schema:   schema(),
 	}
 }
