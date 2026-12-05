@@ -4,6 +4,8 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/importresolve"
 )
 
 type Source struct {
@@ -53,7 +55,7 @@ func Equivalent(
 
 func Stem(importer, spec string) (stem string, isLocal bool) {
 	if Family(importer) == "python" {
-		return pythonStem(importer, spec)
+		return importresolve.PythonRelative(importer, spec)
 	}
 	isRelative := spec == "." || spec == ".." ||
 		strings.HasPrefix(spec, "./") || strings.HasPrefix(spec, "../")
@@ -61,19 +63,6 @@ func Stem(importer, spec string) (stem string, isLocal bool) {
 		return "", false
 	}
 	return StemOf(path.Join(path.Dir(importer), spec)), true
-}
-
-func pythonStem(importer, spec string) (string, bool) {
-	module := strings.TrimLeft(spec, ".")
-	level := len(spec) - len(module)
-	if level == 0 {
-		return "", false
-	}
-	base := path.Dir(importer)
-	for range level - 1 {
-		base = path.Dir(base)
-	}
-	return path.Join(base, strings.ReplaceAll(module, ".", "/")), true
 }
 
 func StemOf(file string) string {

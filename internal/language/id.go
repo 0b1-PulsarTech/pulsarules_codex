@@ -31,3 +31,7 @@ const (
 	Terraform  ID = "terraform"
 	Dockerfile ID = "dockerfile"
 )
+
+func (id ID) IsScriptFamily() bool {
+	return id == TypeScript || id == JavaScript || id == Svelte
+}

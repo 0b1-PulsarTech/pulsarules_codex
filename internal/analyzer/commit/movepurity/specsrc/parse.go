@@ -16,10 +16,11 @@ type File struct {
 type span struct{ start, end int }
 
 func Family(file string) string {
-	switch path.Ext(file) {
-	case ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".svelte":
+	id := language.ForExtension(path.Ext(file)).ID
+	switch {
+	case id.IsScriptFamily():
 		return "script"
-	case ".py":
+	case id == language.Python:
 		return "python"
 	}
 	return ""

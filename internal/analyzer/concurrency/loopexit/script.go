@@ -8,13 +8,12 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 func (analyzer *Analyzer) analyzeScript(ctx *pass.Context) []finding.Finding {
 	return ctx.EachUnit(dartNeeds,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-			if fc.Generated || !isScript(file.Language) {
+			if fc.Generated || !file.Language.IsScriptFamily() {
 				return nil
 			}
 			var findings []finding.Finding
@@ -28,10 +27,6 @@ func (analyzer *Analyzer) analyzeScript(ctx *pass.Context) []finding.Finding {
 			}
 			return findings
 		})
-}
-
-func isScript(id language.ID) bool {
-	return id == language.TypeScript || id == language.JavaScript || id == language.Svelte
 }
 
 func scriptLeak(file *syntax.File, call syntax.Call) string {
