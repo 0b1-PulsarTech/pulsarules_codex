@@ -51,13 +51,22 @@ import (
 
 func specs() []entry {
 	// Run order is table order; ordering and dedupe of the results is a pipeline transform.
-	content := contentSpecs()
-	rest := slices.Concat(styleSpecs(), []entry{
-		plain(arch.DescribeBoundary(), GateArch, arch.NewPackageBoundaryAnalyzer),
-		plain(arch.DescribeCycle(), GateArch, arch.NewImportCycleAnalyzer),
-	}, historySpecs(), toolingSpecs(), infraSpecs(), repoSpecs(), layoutSpecs(), cliSpecs(),
-		strictSpecs(), clonesSpecs())
-	return slices.Concat(content, syntaxSpecs(syntaxNeeds(content, rest)), rest)
+	content := grouped("Content analyzers", contentSpecs())
+	rest := slices.Concat(grouped("Style analyzers", styleSpecs()), grouped(
+		"Architecture analyzers", []entry{
+			plain(arch.DescribeBoundary(), GateArch, arch.NewPackageBoundaryAnalyzer),
+			plain(arch.DescribeCycle(), GateArch, arch.NewImportCycleAnalyzer),
+		}),
+		grouped("History analyzers", historySpecs()),
+		grouped("Tooling analyzers", toolingSpecs()),
+		grouped("Infra analyzers", infraSpecs()),
+		grouped("Repo analyzers", repoSpecs()),
+		grouped("Layout analyzers", layoutSpecs()),
+		grouped("CLI analyzers", cliSpecs()),
+		grouped("Strict analyzers", strictSpecs()),
+		grouped("Clones analyzers", clonesSpecs()))
+	reports := grouped("Syntax analyzers", syntaxSpecs(syntaxNeeds(content, rest)))
+	return slices.Concat(content, reports, rest)
 }
 
 func syntaxNeeds(tables ...[]entry) []syntaxreport.Need {

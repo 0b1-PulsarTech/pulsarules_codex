@@ -18,6 +18,19 @@ const (
 	GateHistory
 )
 
+func (gate Gate) Scope() string {
+	switch gate {
+	case GateStatic:
+		return "commit"
+	case GateArch:
+		return "changed"
+	case GateHistory:
+		return "history"
+	default:
+		return "full"
+	}
+}
+
 type Repository interface {
 	CurrentBranch() (string, error)
 	Blob(side vcs.Side, path string) (string, error)
@@ -42,6 +55,7 @@ type entry struct {
 	pass.Descriptor
 	build    func(Deps) pass.Analyzer
 	gate     Gate
+	group    string
 	internal bool
 }
 
@@ -119,6 +133,13 @@ func viaDeps(desc pass.Descriptor, gate Gate, ctor func(Deps) pass.Analyzer) ent
 		gate:       gate,
 		build:      ctor,
 	}
+}
+
+func grouped(name string, table []entry) []entry {
+	for idx := range table {
+		table[idx].group = name
+	}
+	return table
 }
 
 func hide(spec entry) entry {
