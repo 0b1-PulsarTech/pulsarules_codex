@@ -29,5 +29,6 @@ type (
 		Test, Example            bool
 		Fingerprint              string
 		Statements               int
+		ParamDefaults            []string
 	}
 )

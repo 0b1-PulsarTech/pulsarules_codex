@@ -30,6 +30,7 @@ func Collect(
 			claimed[idx] = true
 			funcs[idx].Results = run.results(node)
 			funcs[idx].Rest = run.rest(node)
+			funcs[idx].ParamDefaults = run.paramDefaults(node)
 			funcs[idx].FirstStatement = run.firstStatement(node)
 			funcs[idx].Test = run.isTest(node, name)
 			return

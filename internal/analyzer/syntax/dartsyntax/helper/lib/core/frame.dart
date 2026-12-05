@@ -14,6 +14,7 @@ class Frame {
     required this.firstStatement,
     required this.params,
     required this.flags,
+    required this.paramDefaults,
     required this.nested,
     required this.testContainer,
   });
@@ -21,6 +22,7 @@ class Frame {
   final String name, kind;
   final int line, start, end, firstStatement, params;
   final List<Map<String, Object>> flags;
+  final List<String> paramDefaults;
   final bool nested, testContainer;
   int complexity = 1;
 
@@ -35,6 +37,7 @@ class Frame {
     'firstStatement': firstStatement,
     'params': params,
     'flags': flags,
+    'paramDefaults': paramDefaults,
     'complexity': complexity,
     'testContainer': testContainer,
     'nested': nested,
