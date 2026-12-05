@@ -8,19 +8,14 @@ import (
 
 type (
 	Descriptor struct {
-		ID     string
-		Rule   string
-		Params []string
-		// PerPath lists the Params an override may set for one path; an analyzer that
-		// reads them through Context.ParamsAt declares them here.
-		PerPath []string
+		ID   string
+		Rule string
 		// Needs is the set of IR facts the analyzer reads; a front end that lacks one is
 		// reported as not covering the analyzer instead of showing 0 findings.
 		Needs syntax.Caps
 		// Languages scopes Needs to the languages the analyzer applies to; empty means all.
 		Languages []language.ID
-		// Summary and Severity feed the generated listings; a Schema supersedes Params
-		// and PerPath.
+		// Summary and Severity feed the generated listings.
 		Summary  string
 		Severity string
 		Schema   ParamSchema
@@ -33,14 +28,14 @@ type (
 
 func (desc Descriptor) ParamNames() []string {
 	if desc.Schema == nil {
-		return desc.Params
+		return nil
 	}
 	return specNames(desc.Schema.Specs(), func(ParamSpec) bool { return true })
 }
 
 func (desc Descriptor) PerPathNames() []string {
 	if desc.Schema == nil {
-		return desc.PerPath
+		return nil
 	}
 	return specNames(desc.Schema.Specs(), func(spec ParamSpec) bool { return spec.PerPath })
 }

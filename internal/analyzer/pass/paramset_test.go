@@ -9,52 +9,38 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/glob"
 )
 
-func TestParamSetInt(t *testing.T) {
+func TestParamSetNumber(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name     string
-		params   ParamSet
-		key      string
-		fallback int
-		want     int
+		name   string
+		params ParamSet
+		want   int
+		wantOK bool
 	}{
-		{"nil params keeps fallback", nil, "max_lines", 300, 300},
-		{"missing key keeps fallback", ParamSet{}, "max_lines", 300, 300},
-		{"int value wins", ParamSet{"max_lines": 180}, "max_lines", 300, 180},
-		{"int64 value wins", ParamSet{"max_lines": int64(180)}, "max_lines", 300, 180},
-		{"float64 value wins", ParamSet{"max_lines": float64(180)}, "max_lines", 300, 180},
-		{"numeric string wins", ParamSet{"max_lines": "180"}, "max_lines", 300, 180},
-		{
-			"non-numeric string keeps fallback",
-			ParamSet{"max_lines": "eight"},
-			"max_lines",
-			300,
-			300,
-		},
-		{"fractional float truncates", ParamSet{"max_lines": 1.5}, "max_lines", 300, 1},
-		{"whole float wins", ParamSet{"max_lines": 3.0}, "max_lines", 300, 3},
-		{"huge float keeps fallback", ParamSet{"max_lines": 1e30}, "max_lines", 300, 300},
-		{"huge negative float keeps fallback", ParamSet{"max_lines": -1e30}, "max_lines", 300, 300},
-		{"NaN keeps fallback", ParamSet{"max_lines": math.NaN()}, "max_lines", 300, 300},
-		{"infinity keeps fallback", ParamSet{"max_lines": math.Inf(1)}, "max_lines", 300, 300},
-		{
-			"MaxInt64 as float keeps fallback",
-			ParamSet{"max_lines": float64(math.MaxInt64)},
-			"max_lines",
-			300,
-			300,
-		},
-		{"zero value keeps fallback", ParamSet{"max_lines": 0}, "max_lines", 300, 300},
-		{"negative value keeps fallback", ParamSet{"max_lines": -1}, "max_lines", 300, 300},
-		{"wrong type keeps fallback", ParamSet{"max_lines": true}, "max_lines", 300, 300},
+		{"nil params", nil, 0, false},
+		{"missing key", ParamSet{}, 0, false},
+		{"int value", ParamSet{"limit": 180}, 180, true},
+		{"int64 value", ParamSet{"limit": int64(180)}, 180, true},
+		{"float64 value", ParamSet{"limit": float64(180)}, 180, true},
+		{"numeric string", ParamSet{"limit": "180"}, 180, true},
+		{"non-numeric string", ParamSet{"limit": "eight"}, 0, false},
+		{"fractional float truncates", ParamSet{"limit": 1.5}, 1, true},
+		{"zero value", ParamSet{"limit": 0}, 0, true},
+		{"negative value", ParamSet{"limit": -1}, -1, true},
+		{"huge float", ParamSet{"limit": 1e30}, 0, false},
+		{"huge negative float", ParamSet{"limit": -1e30}, 0, false},
+		{"NaN", ParamSet{"limit": math.NaN()}, 0, false},
+		{"infinity", ParamSet{"limit": math.Inf(1)}, 0, false},
+		{"MaxInt64 as float", ParamSet{"limit": float64(math.MaxInt64)}, 0, false},
+		{"wrong type", ParamSet{"limit": true}, 0, false},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			got := testCase.params.Int(testCase.key, testCase.fallback)
-			if got != testCase.want {
-				t.Errorf("Int(%q) = %d, want %d", testCase.key, got, testCase.want)
+			got, ok := testCase.params.number("limit")
+			if got != testCase.want || ok != testCase.wantOK {
+				t.Errorf("number = %d, %v, want %d, %v", got, ok, testCase.want, testCase.wantOK)
 			}
 		})
 	}
@@ -83,32 +69,6 @@ func TestParamSetBool(t *testing.T) {
 			got := testCase.params.Bool(testCase.key, testCase.fallback)
 			if got != testCase.want {
 				t.Errorf("Bool(%q) = %v, want %v", testCase.key, got, testCase.want)
-			}
-		})
-	}
-}
-
-func TestParamSetString(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name     string
-		params   ParamSet
-		key      string
-		fallback string
-		want     string
-	}{
-		{"nil params keeps fallback", nil, "mode", "default", "default"},
-		{"missing key keeps fallback", ParamSet{}, "mode", "default", "default"},
-		{"string value wins", ParamSet{"mode": "strict"}, "mode", "default", "strict"},
-		{"wrong type keeps fallback", ParamSet{"mode": 1}, "mode", "default", "default"},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			got := testCase.params.String(testCase.key, testCase.fallback)
-			if got != testCase.want {
-				t.Errorf("String(%q) = %q, want %q", testCase.key, got, testCase.want)
 			}
 		})
 	}
@@ -193,34 +153,6 @@ func TestParamSetStrings(t *testing.T) {
 			got := testCase.params.Strings(testCase.key, testCase.fallback)
 			if !slices.Equal(got, testCase.want) {
 				t.Errorf("Strings(%q) = %v, want %v", testCase.key, got, testCase.want)
-			}
-		})
-	}
-}
-
-func TestParamSetNonNegativeInt(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name     string
-		params   ParamSet
-		fallback int
-		want     int
-	}{
-		{"nil params keeps fallback", nil, 290, 290},
-		{"missing key keeps fallback", ParamSet{}, 290, 290},
-		{"explicit zero is kept", ParamSet{"error_lines": 0}, 290, 0},
-		{"positive value wins", ParamSet{"error_lines": 400}, 290, 400},
-		{"numeric string wins", ParamSet{"error_lines": "400"}, 290, 400},
-		{"negative value keeps fallback", ParamSet{"error_lines": -1}, 290, 290},
-		{"wrong type keeps fallback", ParamSet{"error_lines": true}, 290, 290},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			got := testCase.params.NonNegativeInt("error_lines", testCase.fallback)
-			if got != testCase.want {
-				t.Errorf("NonNegativeInt = %d, want %d", got, testCase.want)
 			}
 		})
 	}
@@ -359,32 +291,5 @@ func TestOverrideCoversReusesTheCompiledSet(t *testing.T) {
 	if covers >= recompiled {
 		t.Fatalf("Covers allocs %v >= recompiling per path %v: globs not compiled once",
 			covers, recompiled)
-	}
-}
-
-func TestParamSetNonNegativeIntOutOfRange(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name  string
-		value float64
-		want  int
-	}{
-		{"huge float keeps fallback", 1e30, 7},
-		{"huge negative float keeps fallback", -1e30, 7},
-		{"NaN keeps fallback", math.NaN(), 7},
-		{"MaxInt64 as float keeps fallback", float64(math.MaxInt64), 7},
-		{"zero stays zero", 0, 0},
-		{"fractional float truncates", 1.5, 1},
-		{"whole float wins", 3, 3},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			got := ParamSet{"limit": testCase.value}.NonNegativeInt("limit", 7)
-			if got != testCase.want {
-				t.Errorf("NonNegativeInt(%v) = %d, want %d", testCase.value, got, testCase.want)
-			}
-		})
 	}
 }

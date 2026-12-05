@@ -41,8 +41,8 @@ func TestAnalyzerDocs_MatchRegistry(t *testing.T) {
 			if got := rows[testCase.ID]; got != want {
 				t.Errorf("scope and rule = %q, want %q", got, want)
 			}
-			if got := params[testCase.ID]; !slices.Equal(got, testCase.Params) {
-				t.Errorf("params = %v, want %v", got, testCase.Params)
+			if got, want := params[testCase.ID], testCase.ParamNames(); !slices.Equal(got, want) {
+				t.Errorf("params = %v, want %v", got, want)
 			}
 		})
 	}

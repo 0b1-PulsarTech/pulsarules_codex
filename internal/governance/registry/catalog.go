@@ -40,16 +40,8 @@ func Catalog() []Listing {
 }
 
 func paramSpecs(desc pass.Descriptor) []pass.ParamSpec {
-	if desc.Schema != nil {
-		return desc.Schema.Specs()
+	if desc.Schema == nil {
+		return nil
 	}
-	perPath := make(map[string]bool)
-	for _, name := range desc.PerPath {
-		perPath[name] = true
-	}
-	var params []pass.ParamSpec
-	for _, name := range desc.Params {
-		params = append(params, pass.ParamSpec{Name: name, PerPath: perPath[name]})
-	}
-	return params
+	return desc.Schema.Specs()
 }
