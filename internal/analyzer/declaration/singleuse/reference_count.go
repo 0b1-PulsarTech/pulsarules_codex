@@ -17,11 +17,15 @@ func checkCandidate(
 	if !ok {
 		return nil
 	}
+	hint := fmt.Sprintf("move the declaration inside %s", owner)
+	if isParamDefault(ctx, decl, owner) {
+		hint = "a parameter default cannot see a local: make it a static of the class"
+	}
 	hit := reporter.At(
 		decl.File,
 		decl.Line,
 		fmt.Sprintf("%s is referenced only inside %s", decl.Name, owner),
-		fmt.Sprintf("move the declaration inside %s", owner),
+		hint,
 	)
 	hit.Symbol = decl.Name
 	return []finding.Finding{hit}

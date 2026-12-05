@@ -88,6 +88,16 @@ func checkFileNumberedCases() []checkFileTestCase {
 			expect: 0,
 		},
 		{
+			name:   "a series is judged whole past the counter range",
+			source: "package foo\nvar t02 int\nvar t04 int\nvar t08 int\n",
+			expect: 3,
+		},
+		{
+			name:   "one counter sibling does not make a wide number a series",
+			source: "package foo\nvar sha1 string\nvar sha256 string\n",
+			expect: 0,
+		},
+		{
 			name:   "semantic number is never a counter",
 			source: "package foo\nvar sha256 string\nvar limit32 int\nvar pow10 int\n",
 			expect: 0,

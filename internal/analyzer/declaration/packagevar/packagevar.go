@@ -33,17 +33,31 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 }
 
 func (analyzer *Analyzer) analyzeFacts(ctx *pass.Context) []finding.Finding {
-	return ctx.EachUnit(syntax.CapDeclarations,
+	return ctx.EachUnit(syntax.CapDeclarations|syntax.CapComments,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 			var findings []finding.Finding
+			spec := language.ForExtension(fc.Extension).Comments
 			for _, decl := range file.Declarations {
-				if fc.Generated || !isMutableState(decl) || isFrameworkExport(fc.Path, decl) {
+				if fc.Generated || !isMutableState(decl) || isFrameworkExport(fc.Path, file, decl) {
+					continue
+				}
+				marker, isMarked := findLifetimeMarker(file.Comments, spec, decl.Line)
+				if isMarked && marker.reason != "" {
+					continue
+				}
+				if isMarked {
+					findings = append(findings, analyzer.reporter.At(
+						fc.Path, marker.line,
+						"pulsarules:process-lifetime marker has no stated reason",
+						"add a reason after the marker, e.g. pulsarules:process-lifetime <reason>",
+					))
 					continue
 				}
 				hit := analyzer.reporter.At(
 					fc.Path, decl.Line,
 					"top-level "+kindWord(file.Language, decl.Kind)+" "+decl.Name,
-					"make it const, or move the state into a constructor-built object",
+					"make it const, move the state into a constructor-built object, or mark "+
+						"process-lifetime state with pulsarules:process-lifetime <reason>",
 				)
 				hit.Symbol = decl.Name
 				findings = append(findings, hit)
@@ -73,9 +87,33 @@ func isMutableState(decl syntax.Declaration) bool {
 	return decl.Kind == "var"
 }
 
-func isFrameworkExport(file string, decl syntax.Declaration) bool {
-	// A SvelteKit route module exports values the framework reads by name, as go:embed pins a var.
-	return !decl.Private && strings.HasPrefix(path.Base(filepath.ToSlash(file)), "+")
+func isFrameworkExport(file string, unit *syntax.File, decl syntax.Declaration) bool {
+	if decl.Private {
+		return false
+	}
+	slashed := filepath.ToSlash(file)
+	base := path.Base(slashed)
+	switch {
+	case strings.HasPrefix(base, "+"):
+		// A SvelteKit route module exports values the framework reads by name, as go:embed pins a var.
+		return true
+	case isKitHooksFile(slashed):
+		return true
+	case unit.Language == language.Svelte && decl.Ctor == "Symbol":
+		// A context key crosses components only as an export of the module script.
+		return true
+	}
+	// Svelte shares reactive state across components only as a rune exported from a .svelte module.
+	isRuneModule := strings.HasSuffix(base, ".svelte.ts") || strings.HasSuffix(base, ".svelte.js")
+	return isRuneModule && len(unit.Declarations) == 1
+}
+
+func isKitHooksFile(file string) bool {
+	hooks := []string{
+		"hooks.ts", "hooks.js", "hooks.client.ts", "hooks.client.js",
+		"hooks.server.ts", "hooks.server.js",
+	}
+	return path.Base(path.Dir(file)) == "src" && slices.Contains(hooks, path.Base(file))
 }
 
 func (analyzer *Analyzer) analyzeGo(ctx *pass.Context) []finding.Finding {
@@ -130,7 +168,7 @@ func dirOf(file string) string { return path.Dir(filepath.ToSlash(file)) }
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "code-smells", Needs: syntax.CapDeclarations,
+		ID: ID, Rule: "code-smells", Needs: syntax.CapDeclarations | syntax.CapComments,
 		Languages: []language.ID{
 			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Python,

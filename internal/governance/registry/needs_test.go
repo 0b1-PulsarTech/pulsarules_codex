@@ -114,7 +114,10 @@ func wantNeedsFromGit() []syntaxreport.Need {
 			ID: "observer-subscription", Caps: syntax.CapCalls | syntax.CapFunctions,
 			Languages: exitLangs,
 		},
-		{ID: "package-level-var", Caps: syntax.CapDeclarations, Languages: declLangs()},
+		{
+			ID: "package-level-var", Caps: syntax.CapDeclarations | syntax.CapComments,
+			Languages: declLangs(),
+		},
 		{ID: "pprof-labels", Caps: syntax.CapCalls, Languages: golang},
 	}
 }

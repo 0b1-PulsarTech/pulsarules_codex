@@ -61,8 +61,13 @@ func (checker fileChecker) check(bound syntax.Name) {
 
 func (checker fileChecker) isSequential(name string) bool {
 	stem, value, ok := numberedStem(name)
-	if !ok || !isCounterValue(value) {
+	if !ok {
 		return false
+	}
+	if !isCounterValue(value) {
+		// Two counter siblings make a series; its later members are judged with it.
+		const seriesSize = 2
+		return checker.index.counterSiblings(name, stem) >= seriesSize
 	}
 	// A lone digit proves nothing (sha256, oauth2); a sibling makes it a sequence.
 	return checker.index.hasNumberedSibling(name, stem)

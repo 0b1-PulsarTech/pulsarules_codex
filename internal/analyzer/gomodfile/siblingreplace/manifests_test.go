@@ -83,6 +83,14 @@ func nodeManifestCases() []testCase {
 			},
 		},
 		{
+			name: "node sibling by wildcard range is linked by the workspace",
+			files: map[string]string{
+				"package.json":              root,
+				"packages/web/package.json": "{\"name\": \"web\", \"dependencies\": {\"ui\": \"*\"}}",
+				"packages/ui/package.json":  "{\"name\": \"ui\"}",
+			},
+		},
+		{
 			name: "node sibling with workspace protocol",
 			files: map[string]string{
 				"package.json":              root,

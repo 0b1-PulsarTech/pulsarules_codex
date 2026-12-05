@@ -4,10 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
@@ -105,10 +107,18 @@ func (analyzer *ImportCycleAnalyzer) Analyze(ctx *pass.Context) []finding.Findin
 			".",
 			0,
 			fmt.Sprintf("import cycle: %s", path),
-			"extract the shared dependency into a new package",
+			cycleHint(cycle),
 		))
 	}
 	return findings
+}
+
+func cycleHint(cycle []string) string {
+	// Script and Dart graphs hold files, so a source extension marks a file cycle.
+	if len(cycle) > 0 && language.ForExtension(path.Ext(cycle[0])).ID != "" {
+		return "break the cycle between the files"
+	}
+	return "extract the shared dependency into a new package"
 }
 
 func DescribeBoundary() pass.Descriptor {
