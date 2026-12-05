@@ -1,0 +1,78 @@
+{{clauses "result-form" "caller-checks" "catch-at-boundary" "closed-error-type"}} - a closed error type, a result with the error last, the check before the value, and the raising API wrapped once at its boundary.
+
+Bad:
+
+```python
+import json
+
+
+def parse_price(raw: str) -> int:
+    decoded = json.loads(raw)
+    if not isinstance(decoded.get("cents"), int):
+        raise ValueError("invalid price")
+    return decoded["cents"]
+```
+
+Good:
+
+```python
+import json
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class InvalidJSON:
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class InvalidShape:
+    pass
+
+
+PriceError = InvalidJSON | InvalidShape
+PriceResult = tuple[int, None] | tuple[None, PriceError]
+
+
+def parse_price(raw: str) -> PriceResult:
+    try:
+        decoded = json.loads(raw)
+    except json.JSONDecodeError:
+        return None, InvalidJSON()
+    if not isinstance(decoded, dict) or not isinstance(decoded.get("cents"), int):
+        return None, InvalidShape()
+    return decoded["cents"], None
+
+
+def doubled(raw: str) -> PriceResult:
+    cents, error = parse_price(raw)
+    if error is not None:
+        return None, error
+    return cents * 2, None
+```
+
+{{clauses "wrap-with-cause" "message-shape"}} - a wrap that keeps the cause, a typed field in place of interpolated data, a lowercase message.
+
+Bad:
+
+```python
+def wrap_load(inner: Exception, user_id: str) -> Exception:
+    return RuntimeError(f"Failed to load user {user_id}.")
+```
+
+Good:
+
+```python
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True, slots=True)
+class LoadUserFailed:
+    user_id: str
+    cause: object
+    message: str = "load user"
+
+
+def wrap_load(cause: object, user_id: str) -> LoadUserFailed:
+    return LoadUserFailed(user_id=user_id, cause=cause)
+```
