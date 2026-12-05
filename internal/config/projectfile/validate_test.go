@@ -20,16 +20,7 @@ func testRules() Rules {
 		ReservedIDs: []string{
 			"file-size", "big-comment", "golangci-lint", "complexity", "commit-size", "output",
 		},
-		Params: map[string][]string{
-			"commit-size": {"derived"},
-			"file-size":   {"max_lines", "error_lines", "extensions"},
-			"big-comment": {"allowed_numbers"},
-			"complexity":  {"max_params", "max_func_lines"},
-		},
-		PerPath: map[string][]string{
-			"file-size":  {"max_lines", "error_lines"},
-			"complexity": {"max_params"},
-		},
+		Params:           testSchemas(),
 		DelegatedFormats: []string{"dart-analyze-json"},
 	}
 }

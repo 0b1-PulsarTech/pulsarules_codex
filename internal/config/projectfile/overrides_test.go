@@ -75,9 +75,13 @@ func TestValidateFileSizeParams(t *testing.T) {
 		{"max_lines alone", scoped("{max_lines: 150}"), ""},
 		{"both limits", scoped("{max_lines: 150, error_lines: 290}"), ""},
 		{"zero error_lines disables the cap", scoped("{error_lines: 0}"), ""},
-		{"zero max_lines", scoped("{max_lines: 0}"), prefix + ".max_lines: must be an integer"},
-		{"text max_lines", scoped("{max_lines: x}"), prefix + ".max_lines: must be an integer"},
-		{"negative error_lines", scoped("{error_lines: -1}"), prefix + ".error_lines: must be"},
+		{"zero max_lines", scoped("{max_lines: 0}"), prefix + ".max_lines: want a whole number"},
+		{"text max_lines", scoped("{max_lines: x}"), prefix + ".max_lines: want a whole number"},
+		{
+			"negative error_lines",
+			scoped("{error_lines: -1}"),
+			prefix + ".error_lines: want a whole",
+		},
 		{"unknown key", scoped("{nope: 1}"), prefix + ".nope: unknown param"},
 		{
 			"extensions is not a per-path key",
@@ -87,33 +91,29 @@ func TestValidateFileSizeParams(t *testing.T) {
 		{
 			"error_lines equal to max_lines",
 			scoped("{max_lines: 200, error_lines: 200}"),
-			prefix + ".error_lines: must be above max_lines (200)",
+			prefix + ".error_lines: must be above max_lines",
 		},
 		{
 			"error_lines below max_lines",
 			scoped("{max_lines: 200, error_lines: 100}"),
-			prefix + ".error_lines: must be above max_lines (200)",
+			prefix + ".error_lines: must be above max_lines",
 		},
 		{
 			"project level error_lines below max_lines",
 			"version: 1\nanalyzers: {file-size: {params: {max_lines: 200, error_lines: 100}}}\n",
-			"analyzers.file-size.params.error_lines: must be above max_lines (200)",
+			"analyzers.file-size.params.error_lines: must be above max_lines",
+		},
+		{
+			"override error_lines is judged against the project max_lines",
+			"version: 1\nanalyzers: {file-size: {params: {max_lines: 50}}}\n" +
+				"overrides: [{files: [a], analyzers: {file-size: {params: {error_lines: 100}}}}]\n",
+			"",
+		},
+		{
+			"override max_lines is judged against the project error_lines",
+			"version: 1\nanalyzers: {file-size: {params: {error_lines: 300}}}\n" +
+				"overrides: [{files: [a], analyzers: {file-size: {params: {max_lines: 400}}}}]\n",
+			"overrides[0].analyzers.file-size.params.error_lines: must be above max_lines",
 		},
 	})
-}
-
-func TestValidateLimitChecksStayOnFileSize(t *testing.T) {
-	t.Parallel()
-
-	rules := testRules()
-	rules.Params = map[string][]string{"big-comment": {"max_lines"}}
-	file, err := decodeFile(
-		[]byte("version: 1\nanalyzers: {big-comment: {params: {max_lines: 0}}}\n"),
-	)
-	if err != nil {
-		t.Fatalf("decodeFile() error = %v", err)
-	}
-	if err = file.Validate(rules); err != nil {
-		t.Fatalf("Validate() error = %v, want nil", err)
-	}
 }

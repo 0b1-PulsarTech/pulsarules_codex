@@ -13,6 +13,7 @@ import (
 
 type validator struct {
 	rules     Rules
+	analyzers map[string]AnalyzerEntry
 	delegated map[string]bool
 	root      *strictyaml.Field
 	problems  *strictyaml.Problems
@@ -26,7 +27,8 @@ func (file *File) Validate(rules Rules) error {
 
 func (file *File) check(rules Rules, root *strictyaml.Field, problems *strictyaml.Problems) {
 	val := &validator{
-		rules: rules, delegated: delegatedIDs(file.Delegated), root: root, problems: problems,
+		rules: rules, analyzers: file.Analyzers, delegated: delegatedIDs(file.Delegated),
+		root: root, problems: problems,
 	}
 	val.checkHeader(file)
 	val.checkLayoutPolicy(file)
@@ -95,15 +97,6 @@ func (val *validator) checkSeverity(field *strictyaml.Field, severity string) {
 	if err := finding.ValidateSeverityName(severity); err != nil {
 		val.fail(field, "invalid severity %q (want %s)",
 			strictyaml.ClipValue(severity), strings.Join(finding.SeverityNames(), "|"))
-	}
-}
-
-func (val *validator) checkParams(field *strictyaml.Field, id string, params map[string]any) {
-	declared := val.rules.Params[id]
-	for _, key := range slices.Sorted(maps.Keys(params)) {
-		if !slices.Contains(declared, key) {
-			val.fail(field.Key(key), "unknown param")
-		}
 	}
 }
 

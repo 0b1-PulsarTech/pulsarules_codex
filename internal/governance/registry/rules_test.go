@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -57,16 +58,29 @@ func TestConfigRules(t *testing.T) {
 		t.Errorf("ConfigRules() = %+v, want formats and params", rules)
 	}
 	wantKeys := []string{"max_complexity", "max_func_lines", "max_params"}
-	if got := rules.PerPath["complexity"]; !slices.Equal(got, wantKeys) {
-		t.Errorf("PerPath[complexity] = %v, want %v", got, wantKeys)
+	got := specByID(t, "complexity").PerPathNames()
+	if !slices.Equal(got, wantKeys) {
+		t.Errorf("PerPathNames(complexity) = %v, want %v", got, wantKeys)
 	}
-	for id, keys := range rules.PerPath {
-		for _, key := range keys {
-			if !slices.Contains(rules.Params[id], key) {
-				t.Errorf("per-path param %q of %q is not a declared param", key, id)
-			}
+}
+
+func TestConfigRulesCoverEveryDeclaredParam(t *testing.T) {
+	t.Parallel()
+
+	rules := ConfigRules()
+	for _, spec := range specs() {
+		if len(spec.ParamNames()) > 0 && rules.Params[spec.ID] == nil {
+			t.Errorf("analyzer %q declares params but has no schema in the config rules", spec.ID)
 		}
 	}
+}
+
+func specNames(params []pass.ParamSpec) []string {
+	names := make([]string, len(params))
+	for idx, param := range params {
+		names[idx] = param.Name
+	}
+	return names
 }
 
 func TestPresetsNameRegisteredAnalyzers(t *testing.T) {
@@ -81,10 +95,22 @@ func TestPresetsNameRegisteredAnalyzers(t *testing.T) {
 			if !slices.Contains(rules.AnalyzerIDs, id) {
 				t.Errorf("preset %q names %q, which is not a configurable analyzer", name, id)
 			}
+			if len(analyzer.Params) == 0 {
+				continue
+			}
+			schema := rules.Params[id]
+			if schema == nil {
+				t.Errorf("preset %q sets params on %q, which declares none", name, id)
+				continue
+			}
+			names := specNames(schema.Specs())
 			for key := range analyzer.Params {
-				if !slices.Contains(rules.Params[id], key) {
+				if !slices.Contains(names, key) {
 					t.Errorf("preset %q sets %s param %q, which the analyzer lacks", name, id, key)
 				}
+			}
+			for _, problem := range schema.Check(analyzer.Params) {
+				t.Errorf("preset %q sets %s params the schema rejects: %s", name, id, problem)
 			}
 		}
 	}
