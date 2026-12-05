@@ -3,7 +3,6 @@ package crosssrc
 import (
 	"encoding/json"
 	"path"
-	"slices"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -17,10 +16,7 @@ func defaultExtensions() []string {
 }
 
 func isScript(lang language.ID) bool {
-	return slices.Contains(
-		[]language.ID{language.TypeScript, language.JavaScript, language.Svelte, language.Python},
-		lang,
-	)
+	return lang == language.Python || lang.IsScriptFamily()
 }
 
 func scriptInternalOf(lang language.ID, uri string) (string, bool) {
