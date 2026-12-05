@@ -2,6 +2,7 @@ package clock
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -20,11 +21,19 @@ func (gauge measure) millis(arg syntax.Arg) (float64, bool) {
 	if arg.Ident == "" {
 		return 0, false
 	}
-	value, ok := gauge.constant(arg.Ident)
-	if !ok {
-		return 0, false
+	const maxAliasDepth = 3
+	name := arg.Ident
+	for range maxAliasDepth {
+		value, ok := gauge.constant(name)
+		if !ok {
+			return 0, false
+		}
+		if total, isDuration := gauge.style.millis(value); isDuration {
+			return total, true
+		}
+		name = strings.TrimSpace(value)
 	}
-	return gauge.style.millis(value)
+	return 0, false
 }
 
 func (gauge measure) constant(name string) (string, bool) {
