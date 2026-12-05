@@ -15,15 +15,20 @@ const (
 )
 
 type Analyzer struct {
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
-	return &Analyzer{reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST)}
+	return &Analyzer{
+		schema:   schema(),
+		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
+	}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	allowed := ctx.Params(ID).Strings(ParamAllowed, nil)
+	cfg, _ := analyzer.schema.Decode(ctx.Params(ID))
+	allowed := cfg.allowed
 	// Idle until a layout or the project file names the allowed set.
 	if len(allowed) == 0 {
 		return nil
@@ -80,5 +85,11 @@ func isGone(ctx *pass.Context, path string) bool {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "code-placement-go", Params: []string{ParamAllowed}}
+	return pass.Descriptor{
+		ID:       ID,
+		Rule:     "code-placement-go",
+		Summary:  "a changed file whose top-level directory is not in allowed",
+		Severity: "warning",
+		Schema:   schema(),
+	}
 }

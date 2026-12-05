@@ -20,16 +20,20 @@ const (
 )
 
 type Analyzer struct {
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
-	return &Analyzer{reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST)}
+	return &Analyzer{
+		schema:   schema(),
+		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
+	}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	const defaultMinLines = 2
-	minLines := ctx.Params(ID).Int(paramMinLines, defaultMinLines)
+	cfg, _ := analyzer.schema.Decode(ctx.Params(ID))
+	minLines := cfg.minLines
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if fc.Generated {
 			return nil
@@ -106,10 +110,12 @@ func headerGroups(
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "effective-go",
-		Params: []string{paramMinLines},
-		Needs:  needs,
+		ID:       ID,
+		Rule:     "effective-go",
+		Summary:  "a comment block of min_lines or more lines opening a function body",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    needs,
 		Languages: []language.ID{
 			language.Go, language.Dart, language.Python, language.TypeScript, language.JavaScript,
 			language.Svelte,
