@@ -38,18 +38,8 @@ func raisesPresetDefault(presets []string, now ruleEntry, param string, value fl
 	)
 }
 
-func presetRank(preset string) int {
-	switch preset {
-	case config.PresetMinimal:
-		return 0
-	case config.PresetStrict:
-		return 2
-	}
-	return 1
-}
-
 func presetLoosened(before, after string) string {
-	if before == "" || presetRank(after) >= presetRank(before) {
+	if before == "" || config.PresetRank(after) >= config.PresetRank(before) {
 		return ""
 	}
 	if after == "" {
