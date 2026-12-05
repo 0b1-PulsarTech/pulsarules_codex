@@ -55,6 +55,11 @@ type (
 		Owners                 []string
 	}
 
+	Constant struct {
+		Name, Value string
+		Exported    bool
+	}
+
 	Scope struct {
 		ID, Parent, Line int
 		Names            []ScopeName

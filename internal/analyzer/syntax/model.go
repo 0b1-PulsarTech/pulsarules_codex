@@ -81,6 +81,7 @@ type File struct {
 	Comparisons      []Comparison
 	Declarations     []Declaration
 	Scopes           []Scope
+	Constants        []Constant
 	WithoutLogic     bool
 }
 

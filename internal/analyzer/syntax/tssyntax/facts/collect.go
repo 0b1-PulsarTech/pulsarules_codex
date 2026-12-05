@@ -18,7 +18,7 @@ import (
 const (
 	MaxTreeDepth = 50_000
 	FamilyCaps   = calls.Caps | signatures.Caps | fingerprint.Caps | roles.Caps |
-		declarations.Caps | comparisons.Caps | scopes.Caps
+		declarations.Caps | comparisons.Caps | scopes.Caps | declarations.ConstantCaps
 )
 
 var errTooDeep = errors.New("syntax tree is nested too deeply")
@@ -83,6 +83,7 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 	if len(imports.out) > 0 {
 		file.ImportGroups = importGroupNames()
 	}
+	file.Constants = declarations.Constants(root, text, names.locals)
 	// A test module runs top to bottom as a script, so its bindings are body locals.
 	if !options.ComponentScope && !options.IsTest {
 		file.Declarations = declarations.Collect(root, text, names.locals)
