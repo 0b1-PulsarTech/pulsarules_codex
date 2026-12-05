@@ -58,6 +58,11 @@ func parseNode(file string, src []byte) (member, error) {
 }
 
 func isNodeLink(spec string) bool {
+	// A wildcard range matches every member version, so npm links the workspace member.
+	switch strings.TrimSpace(spec) {
+	case "", "*", "x", "latest":
+		return true
+	}
 	for _, protocol := range []string{"workspace:", "file:", "link:", "portal:"} {
 		if strings.HasPrefix(spec, protocol) {
 			return true
