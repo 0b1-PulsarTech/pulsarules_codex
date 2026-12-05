@@ -10,15 +10,20 @@ import (
 const ID = "history-narration"
 
 type Analyzer struct {
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
-	return &Analyzer{reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatSyntax)}
+	return &Analyzer{
+		schema:   schema(),
+		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatSyntax),
+	}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	extFilter := pass.ExtensionFilter(ctx, ID, language.SourceExtensions())
+	cfg, _ := analyzer.schema.Decode(ctx.Params(ID))
+	extFilter := pass.ExtensionFilter(ctx, ID, cfg.extensions)
 	return ctx.EachUnit(
 		syntax.CapComments,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
@@ -52,9 +57,11 @@ func scanFile(
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "comments",
-		Needs:  syntax.CapComments,
-		Params: []string{pass.ParamExtensions},
+		ID:       ID,
+		Rule:     "comments",
+		Summary:  "a comment that narrates history instead of describing the code",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    syntax.CapComments,
 	}
 }

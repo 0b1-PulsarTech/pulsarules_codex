@@ -25,11 +25,12 @@ type textReporters struct {
 }
 
 type TextAnalyzer struct {
+	schema    pass.Schema[settings]
 	reporters textReporters
 }
 
 func NewTextAnalyzer() *TextAnalyzer {
-	return &TextAnalyzer{reporters: textReporters{
+	return &TextAnalyzer{schema: schema(), reporters: textReporters{
 		// Classes `clean --write` removes outright: no neighbouring context can justify
 		// them, and the bidi controls among them are the Trojan Source vector
 		// (CVE-2021-42574), so they block.
@@ -42,7 +43,8 @@ func NewTextAnalyzer() *TextAnalyzer {
 }
 
 func (analyzer *TextAnalyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	eligible := pass.ExtensionFilter(ctx, TextID, markedExtensions())
+	cfg, _ := analyzer.schema.Decode(ctx.Params(TextID))
+	eligible := pass.ExtensionFilter(ctx, TextID, cfg.extensions)
 	return eachMarkedFile(ctx, eligible, func(fc pass.FileChange, src string) []finding.Finding {
 		return checkCarriers(fc, src, analyzer.reporters)
 	})
@@ -65,11 +67,13 @@ func checkCarriers(fc pass.FileChange, src string, reporters textReporters) []fi
 }
 
 type TypographicAnalyzer struct {
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 }
 
 func NewTypographicAnalyzer() *TypographicAnalyzer {
 	return &TypographicAnalyzer{
+		schema: schema(),
 		// Blocks by default; a project that treats ASCII punctuation as house style
 		// lowers it with the analyzer's "severity" key.
 		reporter: finding.NewReporter(TypographicID, finding.SeverityError, finding.CatSyntax),
@@ -77,7 +81,8 @@ func NewTypographicAnalyzer() *TypographicAnalyzer {
 }
 
 func (analyzer *TypographicAnalyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	eligible := pass.ExtensionFilter(ctx, TypographicID, markedExtensions())
+	cfg, _ := analyzer.schema.Decode(ctx.Params(TypographicID))
+	eligible := pass.ExtensionFilter(ctx, TypographicID, cfg.extensions)
 	return eachMarkedFile(ctx, eligible, func(fc pass.FileChange, src string) []finding.Finding {
 		return checkTypographic(fc, src, analyzer.reporter)
 	})
@@ -132,16 +137,20 @@ func hintMarks(
 
 func DescribeText() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     TextID,
-		Rule:   sourceFilesRule,
-		Params: []string{pass.ParamExtensions},
+		ID:       TextID,
+		Rule:     sourceFilesRule,
+		Summary:  "an invisible or no-break character in a source or markdown file",
+		Severity: "error, warning when context matters",
+		Schema:   schema(),
 	}
 }
 
 func DescribeTypographic() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     TypographicID,
-		Rule:   sourceFilesRule,
-		Params: []string{pass.ParamExtensions},
+		ID:       TypographicID,
+		Rule:     sourceFilesRule,
+		Summary:  "AI typographic punctuation such as an em dash or curly quotes",
+		Severity: "error",
+		Schema:   schema(),
 	}
 }

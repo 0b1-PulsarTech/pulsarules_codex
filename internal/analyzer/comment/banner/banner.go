@@ -9,14 +9,17 @@ import (
 
 const ID = "top-of-file"
 
-type Analyzer struct{}
+type Analyzer struct {
+	schema pass.Schema[settings]
+}
 
 func NewAnalyzer() *Analyzer {
-	return &Analyzer{}
+	return &Analyzer{schema: schema()}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	extFilter := pass.ExtensionFilter(ctx, ID, defaultExtensions())
+	cfg, _ := analyzer.schema.Decode(ctx.Params(ID))
+	extFilter := pass.ExtensionFilter(ctx, ID, cfg.extensions)
 	// Required header lines (lexer.ExemptHeaderSpan) are skipped so a hand comment after
 	// them is still flagged; a lexer.IsContentStartLine line ends the scan, and a
 	// generated file is exempt in full.
@@ -67,9 +70,11 @@ func reporterFor(extension string) finding.Reporter {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "comments",
-		Needs:  syntax.CapComments,
-		Params: []string{pass.ParamExtensions},
+		ID:       ID,
+		Rule:     "comments",
+		Summary:  "a file whose first content is a comment",
+		Severity: "error for Go, warning elsewhere",
+		Schema:   schema(),
+		Needs:    syntax.CapComments,
 	}
 }

@@ -15,11 +15,13 @@ import (
 const ID = "simplification-path"
 
 type Analyzer struct {
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
+		schema: schema(),
 		reporter: finding.NewReporter(
 			ID, finding.SeverityWarning, finding.CatSyntax,
 		),
@@ -27,7 +29,8 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	extFilter := pass.ExtensionFilter(ctx, ID, language.SourceExtensions())
+	cfg, _ := analyzer.schema.Decode(ctx.Params(ID))
+	extFilter := pass.ExtensionFilter(ctx, ID, cfg.extensions)
 	return ctx.EachUnit(
 		syntax.CapComments,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
@@ -98,9 +101,11 @@ func blockNamesUpgradePath(spec lexer.CommentSyntax, lines []string) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "minimalism",
-		Needs:  syntax.CapComments,
-		Params: []string{pass.ParamExtensions},
+		ID:       ID,
+		Rule:     "minimalism",
+		Summary:  "a simplification comment that names no upgrade path",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    syntax.CapComments,
 	}
 }
