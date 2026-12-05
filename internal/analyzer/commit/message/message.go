@@ -2,6 +2,7 @@ package message
 
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/toolref"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/wordmatch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/commitmsg"
@@ -44,6 +45,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	}
 
+	const paramToolTerms = "terms"
 	msg := commitmsg.Parse(ctx.CommitMsg)
 	windowCfg := analyzer.windowCfg.merge(ctx.Params(ID))
 
@@ -57,7 +59,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		reporters: analyzer.reporters,
 	}.validate()...)
 	findings = append(findings, validateToolMention(
-		msg, wordmatch.New(ctx.Params("tool-reference").Strings("terms", nil)),
+		msg, wordmatch.New(ctx.Params(toolref.ID).Strings(paramToolTerms, nil)),
 		analyzer.reporters,
 	)...)
 	for index := range findings {
@@ -77,8 +79,10 @@ func historySubjects(entries []pass.GitCommitEntry) []string {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   commitRule,
-		Params: []string{ParamEmojiHardWindow, ParamEmojiSoftWindow, ParamEmojiSuggestions},
+		ID:       ID,
+		Rule:     commitRule,
+		Summary:  "a commit message that breaks the format, emoji or tool-mention rules",
+		Severity: "error, info for the soft emoji repeat",
+		Schema:   windowSchema(defaultEmojiWindowConfig()),
 	}
 }

@@ -1,16 +1,44 @@
 package generatedingit
 
-import "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+import (
+	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+)
+
+type settings struct {
+	isInGit   bool
+	allow     pass.Globs
+	generated pass.Globs
+}
+
+func schema() pass.Schema[settings] {
+	return pass.NewSchema(
+		pass.Bool(
+			ParamGeneratedInGit,
+			"false when CI generates the code, so the rule judges commits",
+			true,
+			func(cfg *settings, value bool) { cfg.isInGit = value },
+		),
+		pass.GlobList(
+			ParamAllow, "globs of generated-looking files that may be committed", nil,
+			func(cfg *settings, value pass.Globs) { cfg.allow = value },
+		),
+		pass.GlobList(
+			ParamGenerated, "globs added to the built-in generated-file list", nil,
+			func(cfg *settings, value pass.Globs) { cfg.generated = value },
+		),
+	)
+}
 
 type rules struct {
 	allow     pass.Globs
 	generated pass.Globs
 }
 
-func readRules(params pass.ParamSet) (rules, []string) {
-	allow, allowProblems := params.Globs(ParamAllow)
-	generated, genProblems := params.GlobsPlus(ParamGenerated, pass.DefaultGeneratedGlobs())
-	return rules{allow: allow, generated: generated}, append(allowProblems, genProblems...)
+func (cfg settings) rules() rules {
+	defaults, _ := pass.ParamSet(nil).GlobsPlus(ParamGenerated, pass.DefaultGeneratedGlobs())
+	return rules{allow: cfg.allow, generated: slices.Concat(defaults, cfg.generated)}
 }
 
 func (cfg rules) stagedGenerated(files []pass.FileChange) []string {

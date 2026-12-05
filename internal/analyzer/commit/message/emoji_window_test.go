@@ -247,3 +247,17 @@ func TestValidateEmoji_SoftRepeatSuggestionsStayOutsideTheWindow(t *testing.T) {
 		}
 	}
 }
+
+func TestWindowSchema_Defaults(t *testing.T) {
+	t.Parallel()
+
+	defaults := defaultEmojiWindowConfig()
+	got, problems := windowSchema(defaults).Decode(nil)
+	if got != defaults || len(problems) != 0 {
+		t.Fatalf("settings = %+v, problems = %q", got, problems)
+	}
+	desc := Describe()
+	if desc.Schema == nil || desc.Summary == "" || desc.Severity == "" {
+		t.Fatalf("descriptor = %+v", desc)
+	}
+}

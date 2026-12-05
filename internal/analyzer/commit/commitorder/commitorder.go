@@ -3,6 +3,7 @@ package commitorder
 import (
 	"cmp"
 	"fmt"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -22,6 +23,7 @@ type rangeReader interface {
 type Analyzer struct {
 	repo     rangeReader
 	history  string
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 	failures finding.Reporter
 }
@@ -32,6 +34,7 @@ func NewAnalyzer(repo rangeReader, history string) *Analyzer {
 	return &Analyzer{
 		repo:     repo,
 		history:  history,
+		schema:   schema(),
 		reporter: finding.NewReporter(ID, finding.SeverityInfo, finding.CatCommit),
 		failures: finding.NewReporter(ID, finding.SeverityError, finding.CatCommit),
 	}
@@ -42,8 +45,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if analyzer.repo == nil {
 		return nil
 	}
-	params := ctx.Params(ID)
-	rng := cmp.Or(analyzer.history, params.String(ParamRange, ""))
+	cfg, decodeProblems := analyzer.schema.Decode(ctx.Params(ID))
+	rng := cmp.Or(analyzer.history, cfg.rng)
 	isExplicit := rng != ""
 	if !isExplicit {
 		rng = "@{upstream}..HEAD"
@@ -59,9 +62,9 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			"pass a --range git can resolve, such as main..HEAD",
 		)}
 	}
-	automation, problems := globsOr(params, ParamAutomation, defaultAutomation())
+	automation := cfg.automation
 	var findings []finding.Finding
-	for _, problem := range problems {
+	for _, problem := range slices.DeleteFunc(decodeProblems, isRangeProblem) {
 		findings = append(
 			findings, analyzer.reporter.At(configFile, 0, problem, "fix the automation param"),
 		)

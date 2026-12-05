@@ -19,6 +19,7 @@ const (
 type Analyzer struct {
 	repo     gitReader
 	history  string
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 }
 
@@ -26,18 +27,19 @@ func NewAnalyzer(repo gitReader, history string) *Analyzer {
 	return &Analyzer{
 		repo:     repo,
 		history:  history,
+		schema:   schema(),
 		reporter: finding.NewReporter(ID, finding.SeverityError, finding.CatCommit),
 	}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	const configFile = ".pulsarules.yaml"
-	params := ctx.Params(ID)
+	cfg, problems := analyzer.schema.Decode(ctx.Params(ID))
 	// Idle unless the policy generated_code: ci has set the param to false.
-	if analyzer.repo == nil || params.Bool(ParamGeneratedInGit, true) {
+	if analyzer.repo == nil || cfg.isInGit {
 		return nil
 	}
-	rules, problems := readRules(params)
+	rules := cfg.rules()
 	var findings []finding.Finding
 	for _, problem := range problems {
 		findings = append(findings, analyzer.reporter.At(configFile, 0, problem, "fix the param"))
@@ -67,8 +69,10 @@ func (analyzer *Analyzer) report(label string, generated []string) []finding.Fin
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "generated-in-git",
-		Params: []string{ParamGeneratedInGit, ParamAllow, ParamGenerated},
+		ID:       ID,
+		Rule:     "generated-in-git",
+		Summary:  "a generated file staged or committed when CI generates it",
+		Severity: "error",
+		Schema:   schema(),
 	}
 }

@@ -19,6 +19,7 @@ type rootReader interface {
 
 type Analyzer struct {
 	repo     rootReader
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 	notes    finding.Reporter
 }
@@ -26,19 +27,22 @@ type Analyzer struct {
 func NewAnalyzer(repo rootReader) *Analyzer {
 	return &Analyzer{
 		repo:     repo,
+		schema:   schema(),
 		reporter: finding.NewReporter(ID, finding.SeverityError, finding.CatCommit),
 		notes:    finding.NewReporter(ID, finding.SeverityInfo, finding.CatCommit),
 	}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	raw, isSet := ctx.Params(ID)[ParamRootSubject]
-	want, isText := raw.(string)
-	if isSet && raw != nil && !isText {
+	params := ctx.Params(ID)
+	cfg, problems := analyzer.schema.Decode(params)
+	// An explicit null is the same as an unset param.
+	if len(problems) > 0 && params[ParamRootSubject] != nil {
 		return []finding.Finding{analyzer.reporter.NewWithSuggestion(
 			ParamRootSubject+" must be a string", "fix the param in the user or private config",
 		)}
 	}
+	want := cfg.rootSubject
 	if want == "" || analyzer.repo == nil {
 		return nil
 	}
@@ -79,5 +83,24 @@ func (analyzer *Analyzer) hidden() []finding.Finding {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: ID, Params: []string{ParamRootSubject}}
+	return pass.Descriptor{
+		ID:       ID,
+		Rule:     ID,
+		Summary:  "a root commit whose subject is not the configured one",
+		Severity: "error, info when a shallow clone hides the root",
+		Schema:   schema(),
+	}
+}
+
+type settings struct {
+	rootSubject string
+}
+
+func schema() pass.Schema[settings] {
+	return pass.NewSchema(
+		pass.Text(
+			ParamRootSubject, "the one subject every root commit must carry; empty is off", "",
+			func(cfg *settings, value string) { cfg.rootSubject = value },
+		),
+	)
 }

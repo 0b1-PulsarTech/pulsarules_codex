@@ -15,17 +15,16 @@ const ParamMinSimilarity = "min_similarity"
 var _ pass.Analyzer = (*Analyzer)(nil)
 
 type Analyzer struct {
-	minSimilarity int
-	reader        gitReader
-	reporter      finding.Reporter
+	schema   pass.Schema[settings]
+	reader   gitReader
+	reporter finding.Reporter
 }
 
 func NewAnalyzer(reader gitReader) *Analyzer {
-	const defaultMinSimilarity = 90
 	return &Analyzer{
-		minSimilarity: defaultMinSimilarity,
-		reader:        reader,
-		reporter:      finding.NewReporter(ID, finding.SeverityWarning, finding.CatCommit),
+		schema:   schema(),
+		reader:   reader,
+		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatCommit),
 	}
 }
 
@@ -33,8 +32,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if len(ctx.StagedRenames) == 0 {
 		return nil
 	}
-	params := ctx.Params(ID)
-	minSimilarity := params.Int(ParamMinSimilarity, analyzer.minSimilarity)
+	cfg, _ := analyzer.schema.Decode(ctx.Params(ID))
+	minSimilarity := cfg.minSimilarity
 
 	var moves *moveContext
 	if analyzer.reader != nil {
@@ -167,5 +166,11 @@ func unrelatedStagedEdits(
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "commits", Params: []string{ParamMinSimilarity}}
+	return pass.Descriptor{
+		ID:       ID,
+		Rule:     "commits",
+		Summary:  "a staged rename that is not a pure move",
+		Severity: "warning",
+		Schema:   schema(),
+	}
 }

@@ -61,7 +61,17 @@ func TestDescribe(t *testing.T) {
 	want := []string{
 		"max_added", "generated", "exempt", "allow_mixed_generated", "derived",
 	}
-	if got := Describe(); got.ID != "commit-size" || !slices.Equal(got.Params, want) {
+	if got := Describe(); got.ID != "commit-size" || !slices.Equal(got.ParamNames(), want) {
 		t.Fatalf("Describe() = %+v", got)
+	}
+}
+
+func TestSchema_Defaults(t *testing.T) {
+	t.Parallel()
+
+	got, problems := schema().Decode(nil)
+	if len(problems) != 0 || got.maxAdded != 900 || got.isMixedOK || len(got.derived) != 0 ||
+		len(got.generated) != 0 || len(got.exempt) != 0 {
+		t.Fatalf("settings = %+v, problems = %q", got, problems)
 	}
 }

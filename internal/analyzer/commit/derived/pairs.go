@@ -2,9 +2,12 @@ package derived
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
+
+const Key = "derived"
 
 type Pair struct {
 	Source    pass.Globs
@@ -30,6 +33,11 @@ func Links(pairs []Pair, files []string) []Link {
 		links = append(links, pair.Link(files))
 	}
 	return links
+}
+
+func Decode(raw any) ([]Pair, string) {
+	pairs, problems := ReadPairs(pass.ParamSet{Key: raw}, Key)
+	return pairs, strings.Join(problems, "; ")
 }
 
 func ReadPairs(params pass.ParamSet, key string) (pairs []Pair, problems []string) {

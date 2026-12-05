@@ -22,6 +22,7 @@ const (
 type Analyzer struct {
 	repo     source
 	history  string
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 	notes    finding.Reporter
 }
@@ -30,6 +31,7 @@ func NewAnalyzer(repo source, history string) *Analyzer {
 	return &Analyzer{
 		repo:     repo,
 		history:  history,
+		schema:   schema(),
 		reporter: finding.NewReporter(ID, finding.SeverityError, finding.CatCommit),
 		notes:    finding.NewReporter(ID, finding.SeverityInfo, finding.CatCommit),
 	}
@@ -39,7 +41,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if analyzer.repo == nil {
 		return nil
 	}
-	if !isStringList(ctx.Params(ID)[ParamPrivateTerms]) {
+	params := ctx.Params(ID)
+	if !isStringList(params[ParamPrivateTerms]) {
 		return []finding.Finding{
 			analyzer.reporter.NewWithSuggestion(
 				ParamPrivateTerms+" must be a list of non-blank strings",
@@ -47,7 +50,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			),
 		}
 	}
-	found := newScan(ctx)
+	cfg, _ := analyzer.schema.Decode(params)
+	found := newScan(ctx, cfg.privateTerms)
 	if found.idle() {
 		return nil
 	}
@@ -113,5 +117,24 @@ func short(hash string) string {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "history-leak", Params: []string{ParamPrivateTerms}}
+	return pass.Descriptor{
+		ID:       ID,
+		Rule:     "history-leak",
+		Summary:  "a private or tool term in a commit message, identity or committed file",
+		Severity: "error",
+		Schema:   schema(),
+	}
+}
+
+type settings struct {
+	privateTerms []string
+}
+
+func schema() pass.Schema[settings] {
+	return pass.NewSchema(
+		pass.Strings(
+			ParamPrivateTerms, "terms no commit message, identity or blob may name", nil,
+			func(cfg *settings, value []string) { cfg.privateTerms = value },
+		),
+	)
 }
