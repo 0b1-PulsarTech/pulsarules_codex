@@ -19,6 +19,12 @@ type Analyzer struct {
 	repo     stagedReader
 	reporter finding.Reporter
 	narrow   finding.Reporter
+	schemas  SchemaLookup
+}
+
+func (analyzer *Analyzer) WithSchemas(lookup SchemaLookup) *Analyzer {
+	analyzer.schemas = lookup
+	return analyzer
 }
 
 func NewAnalyzer(repo stagedReader) *Analyzer {
@@ -52,7 +58,7 @@ func (analyzer *Analyzer) Analyze(_ *pass.Context) []finding.Finding {
 }
 
 func (analyzer *Analyzer) judge(entry vcs.NumstatEntry) []finding.Finding {
-	compare := comparator(path.Base(entry.Path))
+	compare := analyzer.comparator(path.Base(entry.Path))
 	if compare == nil {
 		return nil
 	}
@@ -84,7 +90,7 @@ func (analyzer *Analyzer) judge(entry vcs.NumstatEntry) []finding.Finding {
 
 type compareFunc func(before, after string) (weakened, narrow []string, err error)
 
-func comparator(base string) compareFunc {
+func (analyzer *Analyzer) comparator(base string) compareFunc {
 	switch strings.ToLower(base) {
 	case ".golangci.yml", ".golangci.yaml":
 		return func(before, after string) ([]string, []string, error) {
@@ -92,7 +98,7 @@ func comparator(base string) compareFunc {
 			return weakened, nil, err
 		}
 	case ".pulsarules.yaml":
-		return pulsarulesWeakened
+		return paramJudge{schemas: analyzer.schemas}.weakened
 	}
 	return langconfig.Comparator(strings.ToLower(base))
 }

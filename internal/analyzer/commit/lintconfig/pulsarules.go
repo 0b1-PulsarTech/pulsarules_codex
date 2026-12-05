@@ -48,7 +48,11 @@ func (file ruleFile) flatten() map[string]ruleEntry {
 	return flat
 }
 
-func pulsarulesWeakened(base, staged string) (weakened, narrow []string, err error) {
+type paramJudge struct {
+	schemas SchemaLookup
+}
+
+func (judge paramJudge) weakened(base, staged string) (weakened, narrow []string, err error) {
 	var before, after ruleFile
 	if err = yaml.Unmarshal([]byte(base), &before); err != nil {
 		return nil, nil, fmt.Errorf("decode base config: %w", err)
@@ -65,7 +69,7 @@ func pulsarulesWeakened(base, staged string) (weakened, narrow []string, err err
 		if reason := weakening(had[key], entry); reason != "" {
 			weakened = append(weakened, key+": "+reason)
 		}
-		wide, tight := raisedParams(had[key], entry, presets)
+		wide, tight := judge.changedParams(had[key], entry, presets)
 		for _, reason := range wide {
 			weakened = append(weakened, key+": "+reason)
 		}

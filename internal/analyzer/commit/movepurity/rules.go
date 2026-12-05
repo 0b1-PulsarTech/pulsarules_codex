@@ -77,6 +77,6 @@ func schema() pass.Schema[settings] {
 			ParamMinSimilarity, "git similarity percent below which a rename is not a pure move",
 			defaultMinSimilarity,
 			func(cfg *settings, value int) { cfg.minSimilarity = value },
-		),
+		).LoosensWhenLowered(),
 	)
 }

@@ -21,7 +21,7 @@ func schema() pass.Schema[settings] {
 		pass.Count(
 			ParamErrorLines, "hard cap reported as an error; 0 is off", 0,
 			func(cfg *settings, value int) { cfg.errorLines = value },
-		).PerPath().LoosensWhenRaised(),
+		).PerPath().LoosensWhenRaised().ZeroDisables(),
 		pass.Extensions(
 			language.SourceExtensions(), "every source extension",
 			func(cfg *settings, value []string) { cfg.extensions = value },

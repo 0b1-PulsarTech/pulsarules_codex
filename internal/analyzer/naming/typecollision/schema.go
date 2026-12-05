@@ -19,7 +19,7 @@ func schema() pass.Schema[settings] {
 			paramMinPackages, "packages that must declare a name to flag it; 0 is off",
 			defaultMinPackages,
 			func(cfg *settings, value int) { cfg.minPackages = value },
-		).LoosensWhenRaised(),
+		).LoosensWhenRaised().ZeroDisables(),
 		pass.Strings(
 			paramSuffixes, "role suffixes that make a type name a collision candidate",
 			defaultSuffixes(),

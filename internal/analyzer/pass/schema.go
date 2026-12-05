@@ -21,12 +21,13 @@ const (
 )
 
 type ParamSpec struct {
-	Name    string
-	Kind    ParamKind
-	Default string
-	Doc     string
-	PerPath bool
-	Loosens Loosens
+	Name         string
+	Kind         ParamKind
+	Default      string
+	Doc          string
+	PerPath      bool
+	Loosens      Loosens
+	ZeroDisables bool
 }
 
 type ParamSchema interface {
@@ -46,6 +47,11 @@ func (field Field[Settings]) PerPath() Field[Settings] {
 
 func (field Field[Settings]) LoosensWhenRaised() Field[Settings] {
 	field.spec.Loosens = LoosensUp
+	return field
+}
+
+func (field Field[Settings]) ZeroDisables() Field[Settings] {
+	field.spec.ZeroDisables = true
 	return field
 }
 
