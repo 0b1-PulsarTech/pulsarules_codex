@@ -18,18 +18,20 @@ const (
 )
 
 type Analyzer struct {
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
+		schema:   schema(),
 		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
 	}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	params := ctx.Params(ID)
-	active, unknown := readRoles(params.Strings(paramRoles, nil))
+	cfg, _ := analyzer.schema.Decode(ctx.Params(ID))
+	active, unknown := readRoles(cfg.roles)
 	var findings []finding.Finding
 	if len(ctx.ChangedFiles) > 0 {
 		for _, name := range unknown {
@@ -42,8 +44,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if len(active) == 0 || ctx.Sources == nil {
 		return findings
 	}
-	const defaultMinFiles = 2
-	minFiles := params.Int(paramMinFiles, defaultMinFiles)
+	minFiles := cfg.minFiles
 	findings = append(findings, analyzer.checkScripts(ctx, active, minFiles)...)
 	counts := sourceCounts(ctx, language.Go)
 	return append(findings, ctx.EachGoFile(
@@ -75,7 +76,12 @@ func sourceCounts(ctx *pass.Context, lang language.ID) map[string]int {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "go-strict", Params: []string{paramRoles, paramMinFiles},
-		Needs: scriptCaps, Languages: scriptLanguages(),
+		ID:        ID,
+		Rule:      "go-strict",
+		Summary:   "a non-test declaration outside the file its role names",
+		Severity:  "warning",
+		Schema:    schema(),
+		Needs:     scriptCaps,
+		Languages: scriptLanguages(),
 	}
 }

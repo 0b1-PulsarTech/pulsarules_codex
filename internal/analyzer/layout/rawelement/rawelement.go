@@ -20,21 +20,25 @@ const (
 )
 
 type Analyzer struct {
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
-	return &Analyzer{reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST)}
+	return &Analyzer{
+		schema:   schema(),
+		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
+	}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	params := ctx.Params(ID)
-	elements := params.Strings(ParamElements, nil)
+	cfg, _ := analyzer.schema.Decode(ctx.Params(ID))
+	elements := cfg.elements
 	// Idle until a project names the raw elements its atoms wrap.
 	if len(elements) == 0 || ctx.Sources == nil {
 		return nil
 	}
-	atoms := normalizeDir(params.String(ParamAtomsDir, "src/lib/presentation/atoms"))
+	atoms := normalizeDir(cfg.atomsDir)
 	var findings []finding.Finding
 	for _, changed := range ctx.ChangedFiles {
 		if changed.Extension != ".svelte" || inDir(changed.Path, atoms) ||
@@ -79,8 +83,10 @@ func inDir(file, dir string) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "raw-ui-element",
-		Params: []string{ParamElements, ParamAtomsDir},
+		ID:       ID,
+		Rule:     "raw-ui-element",
+		Summary:  "a raw element used in a .svelte file outside atoms_dir",
+		Severity: "warning",
+		Schema:   schema(),
 	}
 }

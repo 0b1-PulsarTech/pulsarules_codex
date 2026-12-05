@@ -19,11 +19,15 @@ const (
 )
 
 type Analyzer struct {
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
-	return &Analyzer{reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST)}
+	return &Analyzer{
+		schema:   schema(),
+		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
+	}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
@@ -32,14 +36,19 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if ctx.Sources == nil {
 		return nil
 	}
-	exempt, problems := ctx.Params(ID).Globs(paramExempt)
+	cfg, problems := analyzer.schema.Decode(ctx.Params(ID))
+	exempt := cfg.exempt
 	var findings []finding.Finding
 	for _, problem := range problems {
+		// A wrong-typed param stays silent here; load-time validation owns that report.
+		if !strings.HasPrefix(problem, "invalid ") {
+			continue
+		}
 		findings = append(findings, analyzer.reporter.At(
 			configFile, 0, problem, "fix the exempt param",
 		))
 	}
-	eligible := pass.ExtensionFilter(ctx, ID, []string{".dart"})
+	eligible := pass.ExtensionFilter(ctx, ID, cfg.extensions)
 	findings = append(findings, analyzer.misplaced(ctx, eligible, exempt)...)
 	pending := pendingMirrors(ctx, eligible, exempt)
 	if len(pending) == 0 {
@@ -121,7 +130,9 @@ func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:        ID,
 		Rule:      "dart-testing",
-		Params:    []string{paramExempt, pass.ParamExtensions},
+		Summary:   "a changed source file with no test at the mirrored path",
+		Severity:  "warning",
+		Schema:    schema(),
 		Needs:     needs,
 		Languages: []language.ID{language.Dart},
 	}

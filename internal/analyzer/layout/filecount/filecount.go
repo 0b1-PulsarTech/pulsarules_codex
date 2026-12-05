@@ -16,11 +16,13 @@ const (
 )
 
 type Analyzer struct {
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
+		schema:   schema(),
 		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
 	}
 }
@@ -29,10 +31,10 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if ctx.Sources == nil {
 		return nil
 	}
-	params := ctx.Params(ID)
-	maxFiles := params.Int(paramMaxFiles, 10)
-	exempt := exemptions{patterns: params.Strings(paramExempt, nil)}
-	eligible := pass.ExtensionFilter(ctx, ID, defaultExtensions())
+	cfg, _ := analyzer.schema.Decode(ctx.Params(ID))
+	maxFiles := cfg.maxFiles
+	exempt := exemptions{patterns: cfg.exempt}
+	eligible := pass.ExtensionFilter(ctx, ID, cfg.extensions)
 	anchors := changedAnchors(ctx, eligible)
 
 	var findings []finding.Finding
@@ -83,8 +85,10 @@ func defaultExtensions() []string {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "code-placement-go",
-		Params: []string{paramMaxFiles, paramExempt, pass.ParamExtensions},
+		ID:       ID,
+		Rule:     "code-placement-go",
+		Summary:  "a package directory with more than max_files non-test source files",
+		Severity: "warning",
+		Schema:   schema(),
 	}
 }

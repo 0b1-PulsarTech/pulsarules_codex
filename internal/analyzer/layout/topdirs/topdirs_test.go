@@ -149,7 +149,7 @@ func TestDescribe(t *testing.T) {
 	t.Parallel()
 
 	got := Describe()
-	if got.ID != ID || !slices.Equal(got.Params, []string{ParamAllowed}) {
+	if got.ID != ID || !slices.Equal(got.ParamNames(), []string{ParamAllowed}) {
 		t.Fatalf("Describe() = %+v, want id %q and params [%s]", got, ID, ParamAllowed)
 	}
 }
