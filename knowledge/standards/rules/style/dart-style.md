@@ -70,8 +70,11 @@ Applies to: every `.dart` file in a project where Dart is the authorial language
 10. Model an optional value with its non-null default (`0`, `''`, an empty list), and use `T?` only
     when "never set" must differ from the default. A list field of a JSON-bound class starts as
     `const []`, never `null`, so it serialises as `[]`.
-11. No mutable top-level variable: a top-level declaration is `const` or `final`. State lives in a
-    constructor-built object, a field or a parameter.
+11. No mutable top-level variable: a top-level declaration is `const`, or a `final` whose value is a
+    literal. A `final` built by a call or a collection literal (a `RegExp`, a `Map`) is a Go
+    `var re = regexp.MustCompile(...)` and is flagged the same way. State lives in a
+    constructor-built object, a field or a parameter; process or page lifetime state carries a
+    `pulsarules:process-lifetime <reason>` marker.
 12. A boolean parameter that selects one of two behaviours becomes a named enum parameter or two
     named functions; a function never fills a collection or object passed in just to return a
     result, it returns the new value. Past three parameters, take a named parameter class or
@@ -135,7 +138,7 @@ final class Price {
 ```
 
 Clauses 8 to 15 - acronyms in capitals, a typed boundary value, a named enum instead of a flag, a
-final top-level value, and a timer the owner cancels.
+const top-level value, and a timer the owner cancels.
 
 Bad:
 
