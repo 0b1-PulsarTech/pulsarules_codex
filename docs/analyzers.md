@@ -328,7 +328,13 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   ordered by it: the ten costliest sites of at least one second are warnings, the rest info. A file
   importing puppeteer or playwright is advised on the page clock (`page.clock`,
   `evaluateOnNewDocument` fake timers, CDP `Emulation.setVirtualTimePolicy`), not `vi.useFakeTimers`.
-  A duration held in a named constant is not resolved: the IR carries no constant values.
+  A duration held in a module constant is resolved in every language (Go `5 * time.Second` and
+  aliases of it, Dart `Duration(seconds: 4)`, TypeScript and Python numbers). A production timer
+  whose period is a literal or such a constant (`time.NewTicker`, `time.Tick`, `time.AfterFunc`,
+  `time.NewTimer`, `setInterval`, `setTimeout`, `Timer`, `Timer.periodic`, `threading.Timer`,
+  `call_later`) reports as info when no test can drive it: recurring ones from one second, one-shot
+  ones from five. A period from a parameter, a field or config is injected and is not reported,
+  nor is a test file, `package main`, a `main` or `__main__` module, or a `cmd` or `bin` path.
 - `context-discipline`: a ticker-paced loop with no `<-ctx.Done()` arm and no
   `//pulsarules:process-lifetime <reason>` marker, and a goroutine that only waits on
   `<-ctx.Done()` (use `context.AfterFunc`). TypeScript, JavaScript and Svelte judge a

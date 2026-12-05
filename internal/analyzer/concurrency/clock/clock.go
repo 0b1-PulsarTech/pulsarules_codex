@@ -32,7 +32,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			return nil
 		}
 		sites = append(sites, analyzer.sleeps(ctx, fc, file, words)...)
-		return analyzer.seams(fc.Path, file, words)
+		found := analyzer.seams(fc.Path, file, words)
+		return append(found, analyzer.timers(ctx, fc, file, words)...)
 	})
 	return append(findings, rank(analyzer.reporter, sites)...)
 }

@@ -25,6 +25,7 @@ type (
 
 	words struct {
 		sleeps      []callee
+		timers      []timerCall
 		bubble      bubbleCalls
 		fakeTimers  []string
 		clockFields []string
@@ -64,6 +65,12 @@ func (vocab words) receiverOf(call syntax.Call) string {
 }
 
 func vocabulary(lang language.ID) (words, bool) {
+	vocab, ok := baseVocabulary(lang)
+	vocab.timers = timersFor(lang)
+	return vocab, ok
+}
+
+func baseVocabulary(lang language.ID) (words, bool) {
 	switch lang {
 	case language.Go:
 		return goWords(), true

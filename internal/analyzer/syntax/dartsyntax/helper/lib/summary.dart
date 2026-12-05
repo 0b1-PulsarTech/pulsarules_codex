@@ -3,6 +3,7 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 
 import 'package:pulsarules_dart_summary/calls/calls.dart';
 import 'package:pulsarules_dart_summary/calls/comparisons.dart';
+import 'package:pulsarules_dart_summary/names/constants.dart';
 import 'package:pulsarules_dart_summary/names/declarations.dart';
 import 'package:pulsarules_dart_summary/docs/docs.dart';
 import 'package:pulsarules_dart_summary/docs/elses.dart';
@@ -61,6 +62,7 @@ Map<String, Object> summarize(String path, String content, SourceKind kind) {
     'fields': fieldsOf(unit, lines),
     'comparisons': comparisonsOf(unit, lines),
     'declarations': declarationsOf(unit, lines),
+    'constants': constantsOf(unit),
     'scopes': scopesOf(unit, lines),
     'blocks': functions.blocks,
     'imports': importsOf(unit, lines),
