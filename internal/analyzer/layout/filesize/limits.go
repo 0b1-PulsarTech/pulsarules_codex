@@ -47,7 +47,3 @@ func (limits lineLimits) hardFor(fc pass.FileChange) int {
 	}
 	return limits.hardProduction
 }
-
-func errorLines(params pass.ParamSet) int {
-	return params.NonNegativeInt(ParamErrorLines, 0)
-}
