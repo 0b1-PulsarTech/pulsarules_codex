@@ -23,6 +23,12 @@ func TestAnalyze_Hint(t *testing.T) {
 			want: "a parameter default cannot see a local: make it a static of the class",
 		},
 		{
+			name: "named like a parameter without a default",
+			source: "const limit = 9;\nfunction run(limit, other = 1) {\n  return limit + other;\n}\n" +
+				"export { run };\n",
+			want: "move the declaration inside run",
+		},
+		{
 			name:   "used in the body",
 			source: "const limit = 9;\nfunction run() {\n  return limit;\n}\nexport { run };\n",
 			want:   "move the declaration inside run",

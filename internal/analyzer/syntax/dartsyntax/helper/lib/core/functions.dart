@@ -3,6 +3,7 @@ import 'package:analyzer/dart/ast/token.dart';
 
 import 'package:pulsarules_dart_summary/core/blocks.dart';
 import 'package:pulsarules_dart_summary/core/complexity.dart';
+import 'package:pulsarules_dart_summary/core/defaults.dart';
 import 'package:pulsarules_dart_summary/core/flags.dart';
 import 'package:pulsarules_dart_summary/core/frame.dart';
 import 'package:pulsarules_dart_summary/core/lines.dart';
@@ -64,6 +65,7 @@ class FunctionCollector extends ComplexityCounter {
       firstStatement: firstStatement,
       params: all.length - named,
       flags: boolParams(all, lines),
+      paramDefaults: paramDefaults(all),
       nested: placement.nested,
       testContainer: placement.testContainer,
     );
