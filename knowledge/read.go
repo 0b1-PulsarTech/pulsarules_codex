@@ -8,6 +8,8 @@ import (
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/family"
 )
 
 var (
@@ -20,10 +22,14 @@ func newIndex() *Index {
 		bodies:    map[string]string{},
 		summaries: map[string]string{},
 		offsets:   map[string]int{},
+		origins:   map[string][]family.Origin{},
 	}
 }
 
 func readOverlayIndex(standards fs.FS) (*Index, error) {
+	if _, err := fs.Stat(standards, family.Dir); err == nil {
+		return nil, errors.New("overlays may not carry families: add plain rules instead")
+	}
 	idx, err := readIndex(standards, kindsOptional)
 	if err != nil {
 		return nil, err
@@ -42,6 +48,9 @@ func readIndex(standards fs.FS, presence kindPresence) (*Index, error) {
 	if err := loadKinds(standards, idx, presence); err != nil {
 		return nil, err
 	}
+	if err := readFamilies(standards, idx); err != nil {
+		return nil, fmt.Errorf("load families: %w", err)
+	}
 	if err := readSkills(standards, idx); err != nil {
 		return nil, err
 	}
@@ -59,6 +68,22 @@ func readIndex(standards fs.FS, presence kindPresence) (*Index, error) {
 	}
 	idx.publish()
 	return idx, nil
+}
+
+func readFamilies(standards fs.FS, idx *Index) error {
+	families, err := family.Read(standards, splitFrontmatter)
+	if err != nil {
+		return err
+	}
+	for _, fam := range families {
+		for _, member := range fam.Members {
+			if err = idx.addMember(fam.Name, member); err != nil {
+				return err
+			}
+		}
+		idx.Families = append(idx.Families, fam)
+	}
+	return nil
 }
 
 func (idx *Index) Merge(overlay *Index) error {

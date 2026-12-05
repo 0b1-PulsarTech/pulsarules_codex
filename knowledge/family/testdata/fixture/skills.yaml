@@ -1,0 +1,5 @@
+skills:
+  - id: demo
+    name: Demo
+    description: Fixture skill composing the demo family rules.
+    compose_rules: [demo-go, demo-dart, demo-dart-named]
