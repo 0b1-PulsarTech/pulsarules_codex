@@ -21,14 +21,14 @@ func TestGoDurationConstants(t *testing.T) {
 			name: "a const duration is weighed",
 			source: "package foo\nimport \"time\"\n" +
 				"const pollEvery = 5 * time.Second\nfunc f() {\n\ttime.Sleep(pollEvery)\n}\n",
-			want:     []string{"foo.go:5 warning"},
+			want:     []string{"foo.go:5 error"},
 			contains: []string{"5.0 s"},
 		},
 		{
 			name: "a const block entry is weighed",
 			source: "package foo\nimport \"time\"\n" +
 				"const (\n\tgrace = 3 * time.Second\n)\nfunc f() {\n\ttime.Sleep(grace)\n}\n",
-			want:     []string{"foo.go:7 warning"},
+			want:     []string{"foo.go:7 error"},
 			contains: []string{"3.0 s"},
 		},
 		{
@@ -36,7 +36,7 @@ func TestGoDurationConstants(t *testing.T) {
 			source: "package foo\nimport \"time\"\nconst settle = 2 * time.Second\n" +
 				"func nap(d time.Duration) { time.Sleep(d) }\n" +
 				"func f() {\n\tnap(settle)\n\tnap(settle)\n}\n",
-			want:     []string{"foo.go:4 warning"},
+			want:     []string{"foo.go:4 error"},
 			contains: []string{"2 calls", "4.0 s"},
 		},
 	}
@@ -64,7 +64,7 @@ func TestDartDurationConstants(t *testing.T) {
 			name: "a const duration is weighed",
 			files: map[string]string{"lib/a.dart": "const _grace = Duration(seconds: 4);\n" +
 				"Future<void> f() async {\n  await Future<void>.delayed(_grace);\n}\n"},
-			want:     []string{"lib/a.dart:3 warning"},
+			want:     []string{"lib/a.dart:3 error"},
 			contains: []string{"4.0 s"},
 		},
 	}

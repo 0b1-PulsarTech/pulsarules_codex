@@ -64,7 +64,7 @@ func TestWrapperCost(t *testing.T) {
 				"a.test.mjs": "export const pause = (ms) => new Promise((r) => setTimeout(r, ms));\n" +
 					"test('a', async () => {\n  await pause(5500);\n  await pause(5500);\n});\n",
 			},
-			want:     []string{"a.test.mjs:1 warning"},
+			want:     []string{"a.test.mjs:1 error"},
 			contains: []string{"pause", "2 calls", "11.0 s"},
 		},
 		{
@@ -75,7 +75,7 @@ func TestWrapperCost(t *testing.T) {
 					"test('a', async () => {\n  await pause(1000);\n  await pause(1000);\n  await pause(1000);\n});\n",
 				"test/demo/b.test.mjs": "test('b', async () => {\n  await pause(9000);\n});\n",
 			},
-			want:     []string{"test/support.mjs:1 warning"},
+			want:     []string{"test/support.mjs:1 error"},
 			contains: []string{"3 calls", "3.0 s"},
 		},
 		{
@@ -84,7 +84,7 @@ func TestWrapperCost(t *testing.T) {
 				"a.test.mjs": "const pause = () => new Promise((r) => setTimeout(r, 300));\n" +
 					"test('a', async () => {\n  await pause();\n  await pause();\n  await pause();\n  await pause();\n});\n",
 			},
-			want:     []string{"a.test.mjs:1 warning"},
+			want:     []string{"a.test.mjs:1 error"},
 			contains: []string{"4 calls", "1.2 s"},
 		},
 		{
@@ -93,7 +93,7 @@ func TestWrapperCost(t *testing.T) {
 				"app/wait.py": "import time\n\ndef nap(secs):\n    time.sleep(secs)\n\n" +
 					"def run():\n    nap(3)\n    nap(2)\n",
 			},
-			want:     []string{"app/wait.py:4 warning"},
+			want:     []string{"app/wait.py:4 error"},
 			contains: []string{"nap", "2 calls", "5.0 s"},
 		},
 		{
@@ -101,7 +101,7 @@ func TestWrapperCost(t *testing.T) {
 			files: map[string]string{"a.test.mjs": "const PAUSE_MS = 5500;\n" +
 				"const pause = (ms) => new Promise((r) => setTimeout(r, ms));\n" +
 				"test('a', async () => {\n  await pause(PAUSE_MS);\n  await pause(PAUSE_MS);\n});\n"},
-			want:     []string{"a.test.mjs:2 warning"},
+			want:     []string{"a.test.mjs:2 error"},
 			contains: []string{"2 calls", "11.0 s"},
 		},
 		{
@@ -112,14 +112,14 @@ func TestWrapperCost(t *testing.T) {
 				"test/a.test.mjs": "import { GRACE_MS, pause } from './support.mjs';\n" +
 					"test('a', async () => {\n  await pause(GRACE_MS);\n});\n",
 			},
-			want:     []string{"test/support.mjs:2 warning"},
+			want:     []string{"test/support.mjs:2 error"},
 			contains: []string{"1 call,", "4.0 s"},
 		},
 		{
 			name: "a python wrapper call weighs the constant it passes",
 			files: map[string]string{"app/wait.py": "import time\nWAIT = 2\n\ndef nap(secs):\n" +
 				"    time.sleep(secs)\n\ndef run():\n    nap(WAIT)\n    nap(WAIT)\n"},
-			want:     []string{"app/wait.py:5 warning"},
+			want:     []string{"app/wait.py:5 error"},
 			contains: []string{"2 calls", "4.0 s"},
 		},
 		{
@@ -142,24 +142,24 @@ func TestRankedSeverity(t *testing.T) {
 	}
 	testCases := []costCase{
 		{
-			name: "only the costliest ten sites warn",
+			name: "only the costliest ten sites are errors",
 			files: map[string]string{
 				"a.test.ts": "test('a', async () => {\n" + many.String() + "});\n",
 			},
 			want: []string{
-				"a.test.ts:10 warning", "a.test.ts:11 warning", "a.test.ts:12 warning",
-				"a.test.ts:13 warning", "a.test.ts:2 info", "a.test.ts:3 info",
-				"a.test.ts:4 warning", "a.test.ts:5 warning", "a.test.ts:6 warning",
-				"a.test.ts:7 warning", "a.test.ts:8 warning", "a.test.ts:9 warning",
+				"a.test.ts:10 error", "a.test.ts:11 error", "a.test.ts:12 error",
+				"a.test.ts:13 error", "a.test.ts:2 warning", "a.test.ts:3 warning",
+				"a.test.ts:4 error", "a.test.ts:5 error", "a.test.ts:6 error",
+				"a.test.ts:7 error", "a.test.ts:8 error", "a.test.ts:9 error",
 			},
 			contains: []string{"12.0 s"},
 		},
 		{
-			name: "a cheap wait never warns",
+			name: "a cheap wait is only a warning",
 			files: map[string]string{
 				"a.test.ts": "test('a', async () => {\n  await sleep(50);\n});\n",
 			},
-			want:     []string{"a.test.ts:2 info"},
+			want:     []string{"a.test.ts:2 warning"},
 			contains: []string{"50 ms"},
 		},
 	}
@@ -174,14 +174,14 @@ func TestBrowserAdvice(t *testing.T) {
 			name: "a puppeteer suite is advised on the page clock",
 			files: map[string]string{"a.test.mjs": "import puppeteer from 'puppeteer';\n" +
 				"test('a', async () => {\n  await new Promise((r) => setTimeout(r, 2000));\n});\n"},
-			want:     []string{"a.test.mjs:3 warning"},
+			want:     []string{"a.test.mjs:3 error"},
 			contains: []string{"page clock", "setVirtualTimePolicy"},
 		},
 		{
 			name: "a playwright suite is advised on the page clock",
 			files: map[string]string{"a.test.ts": "import { chromium } from 'playwright';\n" +
 				"test('a', async () => {\n  await sleep(2000);\n});\n"},
-			want:     []string{"a.test.ts:3 warning"},
+			want:     []string{"a.test.ts:3 error"},
 			contains: []string{"page.clock"},
 		},
 		{
@@ -189,7 +189,7 @@ func TestBrowserAdvice(t *testing.T) {
 			files: map[string]string{
 				"a.test.ts": "test('a', async () => {\n  await sleep(2000);\n});\n",
 			},
-			want:     []string{"a.test.ts:2 warning"},
+			want:     []string{"a.test.ts:2 error"},
 			contains: []string{"vi.useFakeTimers"},
 		},
 	}
@@ -204,7 +204,7 @@ func TestGoAndDartWrapperCost(t *testing.T) {
 		hits := analyzeSource(t, "package foo\nimport \"time\"\n"+
 			"func nap(d time.Duration) { time.Sleep(d) }\n"+
 			"func f() {\n\tnap(5 * time.Second)\n\tnap(5 * time.Second)\n}\n")
-		if got, want := costSpots(hits), []string{"foo.go:3 warning"}; !slices.Equal(got, want) {
+		if got, want := costSpots(hits), []string{"foo.go:3 error"}; !slices.Equal(got, want) {
 			t.Fatalf("findings = %v, want %v", got, want)
 		}
 		if text := costText(hits); !strings.Contains(text, "2 calls") ||
@@ -223,7 +223,7 @@ func TestGoAndDartWrapperCost(t *testing.T) {
 		if got, want := costSpots(
 			hits,
 		), []string{
-			"test/a_test.dart:1 warning",
+			"test/a_test.dart:1 error",
 		}; !slices.Equal(
 			got,
 			want,

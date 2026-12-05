@@ -18,16 +18,10 @@ type (
 		arg      int
 	}
 
-	bubbleCalls struct {
-		pkg   string
-		names []string
-	}
-
 	words struct {
 		sleeps      []callee
 		timers      []timerCall
-		bubble      bubbleCalls
-		fakeTimers  []string
+		control     controlSignals
 		clockFields []string
 		seamLabel   string
 		sleepAdvice string
@@ -90,7 +84,7 @@ func goWords() words {
 			{site: calleeSite{pkg: "time", name: "Sleep"}, label: "time.Sleep call"},
 		},
 		style:       styleGo,
-		bubble:      bubbleCalls{pkg: "testing/synctest", names: []string{"Test", "Run"}},
+		control:     controlSignals{imports: []string{"testing/synctest"}},
 		clockFields: []string{"func() time.Time"},
 		seamLabel:   "now func() time.Time",
 		sleepAdvice: "pace production code on a ticker/context.Done " +
@@ -107,8 +101,10 @@ func dartWords() words {
 			{site: calleeSite{receiver: "Future", name: "delayed"}, label: "Future.delayed call"},
 			{site: calleeSite{name: "sleep"}, label: "sleep call"},
 		},
-		style:       styleDart,
-		bubble:      bubbleCalls{names: []string{"fakeAsync"}},
+		style: styleDart,
+		control: controlSignals{calls: []controlCall{
+			{name: "fakeAsync"}, {name: "FakeAsync"}, {name: "withClock"},
+		}},
 		clockFields: []string{"DateTime Function()"},
 		seamLabel:   "DateTime Function()",
 		sleepAdvice: "pace production code on a Timer or stream " +
