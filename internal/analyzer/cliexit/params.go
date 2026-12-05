@@ -18,17 +18,22 @@ type settings struct {
 }
 
 func readSettings(params pass.ParamSet) settings {
-	allowed, allowedProblems := readAllowed(params[paramAllowed])
-	paths, problems := pass.ParamSet{
-		paramPaths: params.Strings(paramPaths, []string{"cmd/**"}),
-	}.Globs(paramPaths)
-	return settings{allowed: allowed, paths: paths, problems: append(allowedProblems, problems...)}
+	cfg, problems := schema().Decode(params)
+	if cfg.allowed == nil {
+		cfg.allowed = map[int]bool{0: true, 1: true, 2: true}
+	}
+	cfg.problems = problems
+	return cfg
 }
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "cli-commands", Params: []string{paramAllowed, paramPaths},
-		Needs: syntax.CapCalls,
+		ID:       ID,
+		Rule:     "cli-commands",
+		Summary:  "a command that exits with a code outside the allowed list",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    syntax.CapCalls,
 		Languages: []language.ID{
 			language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Dart,

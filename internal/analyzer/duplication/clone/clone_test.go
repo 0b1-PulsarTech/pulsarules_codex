@@ -137,31 +137,31 @@ func TestAnalyze_Config(t *testing.T) {
 			name:   "min_packages one is a config finding",
 			files:  copies(helperBody, "aa", "bb", "cc"),
 			params: pass.ParamSet{"min_packages": 1},
-			want:   []string{configRow("min_packages must be 0 or at least 2")},
+			want:   []string{configRow("min_packages: must be 0 or at least 2")},
 		},
 		{
 			name:   "negative min_packages is a config finding",
 			files:  copies(helperBody, "aa", "bb", "cc"),
 			params: pass.ParamSet{"min_packages": -4},
-			want:   []string{configRow("min_packages must be 0 or at least 2")},
+			want:   []string{configRow("min_packages: want a whole number, 0 or more")},
 		},
 		{
 			name:   "non numeric min_packages is a config finding",
 			files:  copies(helperBody, "aa", "bb", "cc"),
 			params: pass.ParamSet{"min_packages": "many"},
-			want:   []string{configRow("min_packages must be 0 or at least 2")},
+			want:   []string{configRow("min_packages: want a whole number, 0 or more")},
 		},
 		{
 			name:   "min_statements zero is a config finding",
 			files:  copies(helperBody, "aa", "bb", "cc"),
 			params: pass.ParamSet{"min_statements": 0},
-			want:   []string{configRow("min_statements must be at least 1")},
+			want:   []string{configRow("min_statements: want a whole number above 0")},
 		},
 		{
 			name:   "negative min_statements is a config finding",
 			files:  copies(helperBody, "aa", "bb", "cc"),
 			params: pass.ParamSet{"min_statements": -1},
-			want:   []string{configRow("min_statements must be at least 1")},
+			want:   []string{configRow("min_statements: want a whole number above 0")},
 		},
 	}
 	for _, testCase := range testCases {

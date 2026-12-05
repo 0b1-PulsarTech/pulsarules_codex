@@ -24,10 +24,7 @@ func NewAnalyzer() *Analyzer {
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	// No gate tags configured means nothing to compare the tree against.
-	set := gate{
-		tags:   ctx.Params(ID).Strings(paramTags, nil),
-		exempt: ctx.Params(ID).Strings(paramExempt, []string{"tools"}),
-	}
+	set, _ := schema().Decode(ctx.Params(ID))
 	if len(set.tags) == 0 || ctx.Sources == nil {
 		return nil
 	}
@@ -47,5 +44,11 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: "build", Params: []string{paramTags, paramExempt}}
+	return pass.Descriptor{
+		ID:       ID,
+		Rule:     "build",
+		Summary:  "a build tag in the tree that the gate does not compile",
+		Severity: "error",
+		Schema:   schema(),
+	}
 }

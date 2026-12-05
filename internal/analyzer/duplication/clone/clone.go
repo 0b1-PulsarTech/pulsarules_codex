@@ -78,8 +78,10 @@ func listSites(others []string) string {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "code-smells",
-		Params: []string{paramMinPackages, paramMinStatement, paramAllow},
+		ID:       ID,
+		Rule:     "code-smells",
+		Summary:  "a func copied across min_packages or more packages",
+		Severity: "info",
+		Schema:   schema(),
 	}
 }
