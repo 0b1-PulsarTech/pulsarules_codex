@@ -3,8 +3,8 @@ import 'package:analyzer/dart/ast/syntactic_entity.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
-import 'frame.dart';
-import 'lines.dart';
+import 'package:pulsarules_dart_summary/core/frame.dart';
+import 'package:pulsarules_dart_summary/core/lines.dart';
 
 Map<String, Object> fingerprintFacts(
   Map<String, Map<String, Object>> shapes,

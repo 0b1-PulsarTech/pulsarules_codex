@@ -1,8 +1,8 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
-import 'doc_text.dart';
-import 'lines.dart';
+import 'package:pulsarules_dart_summary/docs/doc_text.dart';
+import 'package:pulsarules_dart_summary/core/lines.dart';
 
 class DocCollector extends RecursiveAstVisitor<void> {
   DocCollector(this.lines, this.isTest);

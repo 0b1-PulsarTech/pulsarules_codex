@@ -2,7 +2,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
-import 'lines.dart';
+import 'package:pulsarules_dart_summary/core/lines.dart';
 
 List<Map<String, Object>> comparisonsOf(CompilationUnit unit, Lines lines) {
   final collector = _ChainCollector(lines);

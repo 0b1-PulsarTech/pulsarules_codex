@@ -2,9 +2,9 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
-import 'alias_names.dart';
-import 'lines.dart';
-import 'name_roles.dart';
+import 'package:pulsarules_dart_summary/names/alias_names.dart';
+import 'package:pulsarules_dart_summary/core/lines.dart';
+import 'package:pulsarules_dart_summary/names/name_roles.dart';
 
 class NameCollector extends RecursiveAstVisitor<void>
     with LocalDepth, AliasNames {

@@ -1,7 +1,7 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
-import 'lines.dart';
+import 'package:pulsarules_dart_summary/core/lines.dart';
 
 List<Map<String, Object>> callsOf(CompilationUnit unit, Lines lines) {
   final collector = _CallCollector(lines, importPrefixes(unit));

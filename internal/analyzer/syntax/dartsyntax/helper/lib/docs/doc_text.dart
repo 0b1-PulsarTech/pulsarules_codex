@@ -1,7 +1,7 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 
-import 'lines.dart';
+import 'package:pulsarules_dart_summary/core/lines.dart';
 
 String _body(String lexeme) {
   var text = lexeme.trim();
