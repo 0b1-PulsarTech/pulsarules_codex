@@ -88,8 +88,8 @@ func configurableIDs() []string {
 func specParams() map[string][]string {
 	params := make(map[string][]string)
 	for _, spec := range specs() {
-		if len(spec.Params) > 0 {
-			params[spec.ID] = slices.Clone(spec.Params)
+		if names := spec.ParamNames(); len(names) > 0 {
+			params[spec.ID] = slices.Clone(names)
 		}
 	}
 	return params
@@ -98,8 +98,8 @@ func specParams() map[string][]string {
 func specPerPath() map[string][]string {
 	perPath := make(map[string][]string)
 	for _, spec := range specs() {
-		if len(spec.PerPath) > 0 {
-			perPath[spec.ID] = slices.Clone(spec.PerPath)
+		if names := spec.PerPathNames(); len(names) > 0 {
+			perPath[spec.ID] = slices.Clone(names)
 		}
 	}
 	return perPath

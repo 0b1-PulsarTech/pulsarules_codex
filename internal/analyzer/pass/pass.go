@@ -19,9 +19,38 @@ type (
 		Needs syntax.Caps
 		// Languages scopes Needs to the languages the analyzer applies to; empty means all.
 		Languages []language.ID
+		// Summary and Severity feed the generated listings; a Schema supersedes Params
+		// and PerPath.
+		Summary  string
+		Severity string
+		Schema   ParamSchema
 	}
 
 	Analyzer interface {
 		Analyze(ctx *Context) []finding.Finding
 	}
 )
+
+func (desc Descriptor) ParamNames() []string {
+	if desc.Schema == nil {
+		return desc.Params
+	}
+	return specNames(desc.Schema.Specs(), func(ParamSpec) bool { return true })
+}
+
+func (desc Descriptor) PerPathNames() []string {
+	if desc.Schema == nil {
+		return desc.PerPath
+	}
+	return specNames(desc.Schema.Specs(), func(spec ParamSpec) bool { return spec.PerPath })
+}
+
+func specNames(specs []ParamSpec, keep func(ParamSpec) bool) []string {
+	var names []string
+	for _, spec := range specs {
+		if keep(spec) {
+			names = append(names, spec.Name)
+		}
+	}
+	return names
+}
