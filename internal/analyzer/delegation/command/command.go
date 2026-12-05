@@ -120,6 +120,13 @@ func isSvelteDir(listed listing, dir string) bool {
 			return true
 		}
 	}
+	prefix := dir + "/"
+	// SvelteKit 3 may have no svelte.config, so a component under the dir decides it.
+	for file := range listed {
+		if strings.HasSuffix(file, ".svelte") && (dir == "" || strings.HasPrefix(file, prefix)) {
+			return true
+		}
+	}
 	return false
 }
 

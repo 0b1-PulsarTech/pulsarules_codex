@@ -25,18 +25,20 @@ func sameEntry(left, right pass.DelegatedCommand) bool {
 	return keyOf(left) == keyOf(right)
 }
 
+type tsgoEntriesCase struct {
+	name    string
+	files   []string
+	config  *pass.AnalysisConfig
+	changed []pass.FileChange
+	want    []pass.DelegatedCommand
+}
+
 func TestTsgoEntries(t *testing.T) {
 	t.Parallel()
 
 	typescript := []pass.FileChange{{Path: "src/a.ts", Extension: ".ts"}}
 	own := pass.DelegatedCommand{ID: "own", Dir: "web", Format: "tsc-text"}
-	testCases := []struct {
-		name    string
-		files   []string
-		config  *pass.AnalysisConfig
-		changed []pass.FileChange
-		want    []pass.DelegatedCommand
-	}{
+	testCases := []tsgoEntriesCase{
 		{
 			name: "root tsconfig", files: []string{"tsconfig.json"}, changed: typescript,
 			config: &pass.AnalysisConfig{}, want: []pass.DelegatedCommand{tsgoEntry("")},
@@ -62,11 +64,6 @@ func TestTsgoEntries(t *testing.T) {
 			config:  &pass.AnalysisConfig{},
 		},
 		{
-			name:  "svelte project is left to svelte-check",
-			files: []string{"tsconfig.json", "svelte.config.js"}, changed: typescript,
-			config: &pass.AnalysisConfig{},
-		},
-		{
 			name:  "switched off",
 			files: []string{"tsconfig.json"}, changed: typescript,
 			config: &pass.AnalysisConfig{
@@ -85,6 +82,41 @@ func TestTsgoEntries(t *testing.T) {
 			want:   []pass.DelegatedCommand{tsgoEntry("svc")},
 		},
 	}
+	runTsgoEntries(t, testCases)
+}
+
+func TestTsgoEntriesSvelteTrees(t *testing.T) {
+	t.Parallel()
+
+	typescript := []pass.FileChange{{Path: "src/a.ts", Extension: ".ts"}}
+	testCases := []tsgoEntriesCase{
+		{
+			name:  "svelte project is left to svelte-check",
+			files: []string{"tsconfig.json", "svelte.config.js"}, changed: typescript,
+			config: &pass.AnalysisConfig{},
+		},
+		{
+			name: "svelte components without a svelte config are left to svelte-check",
+			files: []string{
+				"web/tsconfig.json",
+				"web/src/routes/+page.svelte",
+			},
+			changed: typescript,
+			config:  &pass.AnalysisConfig{},
+		},
+		{
+			name: "a svelte file outside the tsconfig dir does not skip it",
+			files: []string{
+				"svc/tsconfig.json", "svc/src/a.ts", "web/src/routes/+page.svelte",
+			}, changed: typescript,
+			config: &pass.AnalysisConfig{}, want: []pass.DelegatedCommand{tsgoEntry("svc")},
+		},
+	}
+	runTsgoEntries(t, testCases)
+}
+
+func runTsgoEntries(t *testing.T, testCases []tsgoEntriesCase) {
+	t.Helper()
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
