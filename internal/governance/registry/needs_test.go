@@ -137,7 +137,8 @@ func wantNeedsFromSecret() []syntaxreport.Need {
 			},
 		},
 		{
-			ID: "time-discipline", Caps: syntax.CapCalls | syntax.CapFields,
+			ID:        "time-discipline",
+			Caps:      syntax.CapCalls | syntax.CapFields | syntax.CapFunctions | syntax.CapImports,
 			Languages: allLangs(),
 		},
 		{

@@ -322,7 +322,13 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   yields and is exempt) and a `Callable[[], datetime]` class attribute. TypeScript, JavaScript and
   Svelte judge a bare `sleep` call in every file, `setTimeout` in a test file only (it schedules
   rather than blocks in production code), a file that calls `useFakeTimers`, exempt, and a
-  `() => Date` property or parameter property.
+  `() => Date` property or parameter property. In every language a wait wrapper (a function whose
+  body is only one wait) is followed to its call sites, in its own file and in the files that import
+  it, and weighed as the literal duration times the calls. Findings carry the estimated cost and are
+  ordered by it: the ten costliest sites of at least one second are warnings, the rest info. A file
+  importing puppeteer or playwright is advised on the page clock (`page.clock`,
+  `evaluateOnNewDocument` fake timers, CDP `Emulation.setVirtualTimePolicy`), not `vi.useFakeTimers`.
+  A duration held in a named constant is not resolved: the IR carries no constant values.
 - `context-discipline`: a ticker-paced loop with no `<-ctx.Done()` arm and no
   `//pulsarules:process-lifetime <reason>` marker, and a goroutine that only waits on
   `<-ctx.Done()` (use `context.AfterFunc`). TypeScript, JavaScript and Svelte judge a
