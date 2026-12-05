@@ -19,8 +19,22 @@ type branchReader interface {
 	CurrentBranch() (string, error)
 }
 
+type settings struct {
+	extraTypes []string
+}
+
+func schema() pass.Schema[settings] {
+	return pass.NewSchema(
+		pass.Strings(
+			ParamExtraTypes, "branch types allowed besides the commit and gitflow types", nil,
+			func(cfg *settings, value []string) { cfg.extraTypes = value },
+		),
+	)
+}
+
 type Analyzer struct {
 	repo     branchReader
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 }
 
@@ -29,6 +43,7 @@ var _ pass.Analyzer = (*Analyzer)(nil)
 func NewAnalyzer(repo branchReader) *Analyzer {
 	return &Analyzer{
 		repo:     repo,
+		schema:   schema(),
 		reporter: finding.NewReporter(ID, finding.SeverityError, finding.CatCommit),
 	}
 }
@@ -43,7 +58,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if err != nil || current == "" || isExemptBranch(current) {
 		return nil
 	}
-	allowed := allowedTypes(ctx.Params(ID))
+	cfg, _ := analyzer.schema.Decode(ctx.Params(ID))
+	allowed := allowedTypes(cfg.extraTypes)
 	if hasAllowedType(current, allowed) {
 		return nil
 	}
@@ -62,12 +78,12 @@ func isExemptBranch(name string) bool {
 	return false
 }
 
-func allowedTypes(params pass.ParamSet) []string {
+func allowedTypes(extraTypes []string) []string {
 	gitflowTypes := []string{"feature", "release", "hotfix", "bugfix", "support"}
 	// Gitflow prefixes are allowed by default: the check exists to stop a tool-generated
 	// name reaching a remote, not to block a project's own gitflow convention.
 	allowed := slices.Concat(commitmsg.AllowedTypes(), gitflowTypes)
-	allowed = append(allowed, params.Strings(ParamExtraTypes, nil)...)
+	allowed = append(allowed, extraTypes...)
 	slices.Sort(allowed)
 	return slices.Compact(allowed)
 }
@@ -118,8 +134,10 @@ func isExtraTypeChar(char rune) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "commits",
-		Params: []string{ParamExtraTypes},
+		ID:       ID,
+		Rule:     "commits",
+		Summary:  "a branch name without a type prefix",
+		Severity: "error",
+		Schema:   schema(),
 	}
 }

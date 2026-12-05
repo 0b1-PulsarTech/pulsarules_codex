@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/toolref"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/wordmatch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
@@ -18,13 +19,17 @@ type scan struct {
 	skips   wssource.SkipSet
 }
 
-func newScan(ctx *pass.Context) scan {
+func newScan(ctx *pass.Context, privateTerms []string) scan {
+	const (
+		paramToolTerms  = "terms"
+		paramToolExempt = "exempt"
+	)
 	// The private terms are never echoed: a CI log must not become the leak.
-	toolParams := ctx.Params("tool-reference")
-	exempt, _ := toolParams.Globs("exempt")
+	toolParams := ctx.Params(toolref.ID)
+	exempt, _ := toolParams.Globs(paramToolExempt)
 	return scan{
-		private: wordmatch.New(ctx.Params(ID).Strings(ParamPrivateTerms, nil)),
-		tool:    wordmatch.New(toolParams.Strings("terms", nil)),
+		private: wordmatch.New(privateTerms),
+		tool:    wordmatch.New(toolParams.Strings(paramToolTerms, nil)),
 		exempt:  exempt,
 		skips:   ctx.Skips,
 	}

@@ -3,6 +3,7 @@ package movepurity
 import (
 	"slices"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/gosrc"
 )
 
@@ -63,4 +64,19 @@ func nonEmpty(value string) []string {
 		return nil
 	}
 	return []string{value}
+}
+
+type settings struct {
+	minSimilarity int
+}
+
+func schema() pass.Schema[settings] {
+	const defaultMinSimilarity = 90
+	return pass.NewSchema(
+		pass.Int(
+			ParamMinSimilarity, "git similarity percent below which a rename is not a pure move",
+			defaultMinSimilarity,
+			func(cfg *settings, value int) { cfg.minSimilarity = value },
+		),
+	)
 }

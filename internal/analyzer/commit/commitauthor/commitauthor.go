@@ -27,6 +27,7 @@ type identityReader interface {
 type Analyzer struct {
 	repo     identityReader
 	history  string
+	schema   pass.Schema[settings]
 	reporter finding.Reporter
 }
 
@@ -34,6 +35,7 @@ func NewAnalyzer(repo identityReader, history string) *Analyzer {
 	return &Analyzer{
 		repo:     repo,
 		history:  history,
+		schema:   schema(),
 		reporter: finding.NewReporter(ID, finding.SeverityError, finding.CatCommit),
 	}
 }
@@ -53,15 +55,16 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 }
 
 func (analyzer *Analyzer) expected(ctx *pass.Context) (string, *finding.Finding) {
-	raw := ctx.Params(ID)[ParamExpectedEmail]
-	want, isText := raw.(string)
-	if raw != nil && !isText {
+	params := ctx.Params(ID)
+	cfg, problems := analyzer.schema.Decode(params)
+	// An explicit null is the same as an unset param.
+	if len(problems) > 0 && params[ParamExpectedEmail] != nil {
 		hit := analyzer.reporter.NewWithSuggestion(
 			ParamExpectedEmail+" must be a string", "fix the param in the user or private config",
 		)
 		return "", &hit
 	}
-	return want, nil
+	return cfg.expectedEmail, nil
 }
 
 func (analyzer *Analyzer) judgeCommit(ctx *pass.Context, want string) []finding.Finding {
@@ -121,5 +124,24 @@ func (analyzer *Analyzer) mismatch(label string) finding.Finding {
 }
 
 func Describe() pass.Descriptor {
-	return pass.Descriptor{ID: ID, Rule: ID, Params: []string{ParamExpectedEmail}}
+	return pass.Descriptor{
+		ID:       ID,
+		Rule:     ID,
+		Summary:  "a commit author or committer email that is not the configured one",
+		Severity: "error",
+		Schema:   schema(),
+	}
+}
+
+type settings struct {
+	expectedEmail string
+}
+
+func schema() pass.Schema[settings] {
+	return pass.NewSchema(
+		pass.Text(
+			ParamExpectedEmail, "the one email every commit must carry; empty is off", "",
+			func(cfg *settings, value string) { cfg.expectedEmail = value },
+		),
+	)
 }
