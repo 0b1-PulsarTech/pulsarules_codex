@@ -50,6 +50,16 @@ func TestTsgoEntries(t *testing.T) {
 			want:   []pass.DelegatedCommand{tsgoEntry("svc"), tsgoEntry("web")},
 		},
 		{
+			name: "module typescript extension", files: []string{"tsconfig.json"},
+			changed: []pass.FileChange{{Path: "src/a.mts", Extension: ".mts"}},
+			config:  &pass.AnalysisConfig{}, want: []pass.DelegatedCommand{tsgoEntry("")},
+		},
+		{
+			name: "commonjs typescript extension", files: []string{"tsconfig.json"},
+			changed: []pass.FileChange{{Path: "src/a.cts", Extension: ".cts"}},
+			config:  &pass.AnalysisConfig{}, want: []pass.DelegatedCommand{tsgoEntry("")},
+		},
+		{
 			name: "no tsconfig", files: []string{"src/a.ts"}, changed: typescript,
 			config: &pass.AnalysisConfig{},
 		},
