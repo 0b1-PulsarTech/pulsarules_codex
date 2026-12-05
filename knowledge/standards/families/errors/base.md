@@ -1,6 +1,6 @@
 ---
 family: errors
-languages: [go, typescript]
+languages: [go, typescript, python]
 variants: [named]
 ---
 
