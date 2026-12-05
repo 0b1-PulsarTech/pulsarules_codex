@@ -7,6 +7,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/hook"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/list"
 )
 
 type entry struct {
@@ -38,7 +39,8 @@ func renderEntries() []entry {
 			build: listRunner,
 			terms: []command.Term{
 				command.Opt("root"),
-				command.Lit("[skills|rules|patterns|workflows|subagents]"),
+				command.Opt("format"),
+				command.Lit(list.Synopsis()),
 			},
 		},
 	}

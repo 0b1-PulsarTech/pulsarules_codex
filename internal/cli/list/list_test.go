@@ -100,7 +100,7 @@ func TestWriteList(t *testing.T) {
 			t.Parallel()
 
 			var out strings.Builder
-			err := writeList(&out, testCase.idx, testCase.kind)
+			err := writeList(&out, request{idx: testCase.idx, kind: testCase.kind})
 			if (err != nil) != testCase.wantErr {
 				t.Fatalf("err = %v, wantErr %v", err, testCase.wantErr)
 			}
@@ -150,7 +150,7 @@ func TestWriteList_Subagents(t *testing.T) {
 		{ID: forged, Order: 1},
 	}}
 	var out strings.Builder
-	if err := writeList(&out, idx, "subagents"); err != nil {
+	if err := writeList(&out, request{idx: idx, kind: "subagents"}); err != nil {
 		t.Fatalf("writeList: %v", err)
 	}
 	want := "ID                 TIER  ACCESS     SKILLS\n" +

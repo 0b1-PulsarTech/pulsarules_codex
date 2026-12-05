@@ -72,3 +72,17 @@ func TestScopeNames(t *testing.T) {
 		}
 	}
 }
+
+func TestMaxGateFor_ScopeNamesTheScope(t *testing.T) {
+	t.Parallel()
+
+	for _, listed := range scopeTable() {
+		t.Run(listed.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := maxGateFor(listed.scope).Scope(); got != listed.name {
+				t.Errorf("maxGateFor(%q).Scope() = %q, want %q", listed.name, got, listed.name)
+			}
+		})
+	}
+}
