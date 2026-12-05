@@ -27,25 +27,19 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	const (
-		configFile     = ".pulsarules.yaml"
-		defaultPattern = `^[a-z][a-z0-9]*$`
-	)
-	params := ctx.Params(ID)
-	include, includeProblems := params.Globs(paramInclude)
-	exempt, exemptProblems := params.Globs(paramExempt)
-	allowed, patternErr := regexp.Compile(params.String(paramPattern, defaultPattern))
+	const configFile = ".pulsarules.yaml"
+	cfg, problems := schema().Decode(ctx.Params(ID))
+	include, exempt := cfg.include, cfg.exempt
+	allowed, patternErr := regexp.Compile(cfg.pattern)
 	var findings []finding.Finding
-	for _, problem := range append(includeProblems, exemptProblems...) {
+	for _, problem := range problems {
+		if strings.HasPrefix(problem, paramPattern+":") {
+			continue
+		}
 		findings = append(findings, analyzer.reporter.At(configFile, 0, problem, "fix the param"))
 	}
 	if patternErr != nil {
-		message := fmt.Sprintf(
-			"invalid %s %q: %v",
-			paramPattern,
-			params.String(paramPattern, ""),
-			patternErr,
-		)
+		message := fmt.Sprintf("invalid %s %q: %v", paramPattern, cfg.pattern, patternErr)
 		return append(
 			findings,
 			analyzer.reporter.At(configFile, 0, message, "fix the pattern param"),
@@ -125,8 +119,10 @@ func (item *judge) exists(file string) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "dart-style",
-		Params: []string{paramInclude, paramExempt, paramPattern},
+		ID:       ID,
+		Rule:     "dart-style",
+		Summary:  "a directory name that is not a single lowercase word",
+		Severity: "warning",
+		Schema:   schema(),
 	}
 }

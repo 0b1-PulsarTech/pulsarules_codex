@@ -36,19 +36,17 @@ type settings struct {
 	reporter    finding.Reporter
 	dirReporter finding.Reporter
 	words       matcher
+	tokens      []string
+	allowed     []string
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	params := ctx.Params(ID)
-	tokens := params.Strings(paramTokens, nil)
-	if len(tokens) == 0 {
+	cfg, _ := schema().Decode(ctx.Params(ID))
+	if len(cfg.tokens) == 0 {
 		return nil
 	}
-	cfg := settings{
-		reporter:    analyzer.reporter,
-		dirReporter: analyzer.dirReporter,
-		words:       newMatcher(tokens, params.Strings(paramAllowedNames, nil)),
-	}
+	cfg.reporter, cfg.dirReporter = analyzer.reporter, analyzer.dirReporter
+	cfg.words = newMatcher(cfg.tokens, cfg.allowed)
 	findings := checkPaths(ctx, cfg)
 	return append(findings, ctx.EachUnit(
 		needs,
@@ -81,9 +79,11 @@ const needs = syntax.CapNames
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "naming",
-		Params: []string{paramTokens, paramAllowedNames},
-		Needs:  needs,
+		ID:       ID,
+		Rule:     "naming",
+		Summary:  "a name, file or directory that contains a forbidden word",
+		Severity: "warning",
+		Schema:   schema(),
+		Needs:    needs,
 	}
 }

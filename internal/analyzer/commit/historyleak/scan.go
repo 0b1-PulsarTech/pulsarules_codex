@@ -20,16 +20,13 @@ type scan struct {
 }
 
 func newScan(ctx *pass.Context, privateTerms []string) scan {
-	const (
-		paramToolTerms  = "terms"
-		paramToolExempt = "exempt"
-	)
+	const paramToolExempt = "exempt"
 	// The private terms are never echoed: a CI log must not become the leak.
 	toolParams := ctx.Params(toolref.ID)
 	exempt, _ := toolParams.Globs(paramToolExempt)
 	return scan{
 		private: wordmatch.New(privateTerms),
-		tool:    wordmatch.New(toolParams.Strings(paramToolTerms, nil)),
+		tool:    wordmatch.New(toolParams.Strings(toolref.ParamTerms, nil)),
 		exempt:  exempt,
 		skips:   ctx.Skips,
 	}
