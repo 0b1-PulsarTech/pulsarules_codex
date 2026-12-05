@@ -31,13 +31,7 @@ func Collect(root *ts.Node, lang *ts.Language, source []byte) []syntax.Declarati
 	run := &scan{
 		lang: lang, source: source, private: map[string]int{}, owners: map[string]bool{},
 	}
-	var assigned []*ts.Node
-	for idx := range root.NamedChildCount() {
-		if node := run.assignment(root.NamedChild(idx)); node != nil {
-			assigned = append(assigned, node)
-		}
-	}
-	run.public = run.allList(assigned)
+	assigned := run.assigned(root)
 	for _, node := range assigned {
 		run.add(node)
 	}
@@ -45,6 +39,21 @@ func Collect(root *ts.Node, lang *ts.Language, source []byte) []syntax.Declarati
 		newUses(run).walk(root)
 	}
 	return run.facts
+}
+
+func (run *scan) assigned(root *ts.Node) []*ts.Node {
+	var found []*ts.Node
+	for idx := range root.NamedChildCount() {
+		if node := run.assignment(root.NamedChild(idx)); node != nil {
+			found = append(found, node)
+		}
+	}
+	run.public = run.allList(found)
+	return found
+}
+
+func (run *scan) isPrivate(name string) bool {
+	return strings.HasPrefix(name, "_") || (run.public != nil && !run.public[name])
 }
 
 func (run *scan) assignment(stmt *ts.Node) *ts.Node {
@@ -77,7 +86,7 @@ func (run *scan) add(node *ts.Node) {
 	fact := syntax.Declaration{
 		Name: name, Type: annotation, Init: run.initKind(value),
 		Line:    int(target.StartPoint().Row) + 1,
-		Private: strings.HasPrefix(name, "_") || (run.public != nil && !run.public[name]),
+		Private: run.isPrivate(name),
 	}
 	fact.Kind = declKind(name, fact.Init)
 	if fact.Init == kindCall {

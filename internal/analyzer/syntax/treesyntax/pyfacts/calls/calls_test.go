@@ -44,7 +44,9 @@ func TestCollectCalls(t *testing.T) {
 					Name:        "sleep",
 					Receiver:    "time",
 					IsStatement: true,
-					Args:        []syntax.Arg{{Text: "2", Int: 2, HasInt: true}},
+					Args: []syntax.Arg{
+						{Text: "2", Int: 2, HasInt: true, Millis: 2000, HasMillis: true},
+					},
 				},
 			},
 		},
@@ -101,7 +103,9 @@ func TestCollectBoundCalls(t *testing.T) {
 			want: []syntax.Call{
 				{
 					Line: 3, EndLine: 3, Package: "time", Name: "sleep", IsStatement: true,
-					Args: []syntax.Arg{{Text: "1", Int: 1, HasInt: true}},
+					Args: []syntax.Arg{
+						{Text: "1", Int: 1, HasInt: true, Millis: 1000, HasMillis: true},
+					},
 				},
 				{
 					Line: 4, EndLine: 4, Package: "sys", Name: "exit", IsStatement: true,
@@ -126,7 +130,9 @@ func TestCollectBoundCalls(t *testing.T) {
 			lines: []string{"print(", "    1,", ")"},
 			want: []syntax.Call{{
 				Line: 1, EndLine: 3, Name: "print", IsStatement: true,
-				Args: []syntax.Arg{{Text: "1", Int: 1, HasInt: true}},
+				Args: []syntax.Arg{
+					{Text: "1", Int: 1, HasInt: true, Millis: 1000, HasMillis: true},
+				},
 			}},
 		},
 	}

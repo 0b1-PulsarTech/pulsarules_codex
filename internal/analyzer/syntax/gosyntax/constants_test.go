@@ -20,21 +20,26 @@ func TestSummarizeFile_Constants(t *testing.T) {
 			body: "package x\nimport \"time\"\nconst pollEvery = 5 * time.Second\n" +
 				"const Grace = time.Minute\n",
 			want: []syntax.Constant{
-				{Name: "pollEvery", Value: "5 * time.Second"},
-				{Name: "Grace", Value: "time.Minute", Exported: true},
+				{Name: "pollEvery", Value: "5 * time.Second", Millis: 5000, HasMillis: true},
+				{
+					Name: "Grace", Value: "time.Minute", Millis: 60000, HasMillis: true,
+					Exported: true,
+				},
 			},
 		},
 		{
 			name: "a const block keeps only duration entries",
 			body: "package x\nimport \"time\"\nconst (\n\tretries = 3\n\tgap = 250 * time.Millisecond\n)\n",
-			want: []syntax.Constant{{Name: "gap", Value: "250 * time.Millisecond"}},
+			want: []syntax.Constant{
+				{Name: "gap", Value: "250 * time.Millisecond", Millis: 250, HasMillis: true},
+			},
 		},
 		{
 			name: "an alias of another const is kept for the reader to follow",
 			body: "package x\nimport \"time\"\nconst window = time.Minute\nconst every = window\n",
 			want: []syntax.Constant{
-				{Name: "window", Value: "time.Minute"},
-				{Name: "every", Value: "window"},
+				{Name: "window", Value: "time.Minute", Millis: 60000, HasMillis: true},
+				{Name: "every", Value: "window", Alias: "window"},
 			},
 		},
 		{

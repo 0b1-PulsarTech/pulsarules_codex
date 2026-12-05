@@ -6,6 +6,8 @@ import (
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/duration"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 func (run *scan) arg(node *ast.Node) syntax.Arg {
@@ -17,6 +19,10 @@ func (run *scan) arg(node *ast.Node) syntax.Arg {
 		built.Str, built.HasStr = node.Text(), true
 	}
 	built.Int, built.HasInt = intLiteral(node)
+	if node.Kind == ast.KindNumericLiteral {
+		measure := duration.Scalar(language.TypeScript, node.Text())
+		built.Millis, built.HasMillis = measure.Millis, measure.HasMillis
+	}
 	built.Strs = stringElements(node)
 	if node.Kind == ast.KindCallExpression && !isConversion(node) {
 		built.Inner = []syntax.Call{run.call(node)}

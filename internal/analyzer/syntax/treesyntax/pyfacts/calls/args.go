@@ -4,6 +4,8 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/duration"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 func (run *scan) args(list *ts.Node) []syntax.Arg {
@@ -29,6 +31,10 @@ func (run *scan) arg(node *ts.Node) syntax.Arg {
 	}
 	built.Str, built.HasStr = run.stringLiteral(node)
 	built.Strs = run.stringElements(node)
+	if kind := node.Type(run.lang); kind == "integer" || kind == "float" {
+		measure := duration.Scalar(language.Python, built.Text)
+		built.Millis, built.HasMillis = measure.Millis, measure.HasMillis
+	}
 	built.Int, built.HasInt = run.intLiteral(node)
 	if node.Type(run.lang) == kindCall && !run.isConversion(node) {
 		built.Inner = []syntax.Call{run.call(node)}

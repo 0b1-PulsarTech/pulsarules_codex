@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/duration"
 )
 
 func (run *scan) arg(expr ast.Expr) syntax.Arg {
@@ -16,6 +17,8 @@ func (run *scan) arg(expr ast.Expr) syntax.Arg {
 	}
 	built.Str, built.HasStr = stringLiteral(expr)
 	built.Int, built.HasInt = intLiteral(expr)
+	measure := duration.Go(expr)
+	built.Millis, built.Unit, built.HasMillis = measure.Millis, measure.Unit, measure.HasMillis
 	if call, ok := expr.(*ast.CallExpr); ok && !isConversion(call) {
 		built.Inner = []syntax.Call{run.call(call)}
 	}

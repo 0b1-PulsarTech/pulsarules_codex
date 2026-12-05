@@ -1,6 +1,7 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
+import 'package:pulsarules_dart_summary/core/durations.dart';
 import 'package:pulsarules_dart_summary/core/lines.dart';
 
 List<Map<String, Object>> callsOf(CompilationUnit unit, Lines lines) {
@@ -81,6 +82,7 @@ class _CallCollector extends RecursiveAstVisitor<void> {
           if (item is SimpleStringLiteral) item.value,
       ];
     }
+    arg.addAll(durationFacts(expr));
     final number = _intValue(expr);
     if (number != null) {
       arg['int'] = number;
