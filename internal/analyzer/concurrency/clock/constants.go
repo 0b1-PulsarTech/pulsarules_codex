@@ -2,58 +2,66 @@ package clock
 
 import (
 	"slices"
-	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
-type measure struct {
-	style durationStyle
-	ctx   *pass.Context
-	file  *syntax.File
-}
+type (
+	measure struct {
+		ctx  *pass.Context
+		file *syntax.File
+	}
+
+	constantKey struct {
+		alias     string
+		millis    float64
+		hasMillis bool
+	}
+)
 
 func (gauge measure) millis(arg syntax.Arg) (float64, bool) {
-	if total, ok := gauge.style.millis(arg.Text); ok {
-		return total, true
-	}
-	if arg.Ident == "" {
-		return 0, false
+	if arg.HasMillis {
+		return arg.Millis, true
 	}
 	const maxAliasDepth = 3
 	name := arg.Ident
 	for range maxAliasDepth {
-		value, ok := gauge.constant(name)
+		item, ok := gauge.constant(name)
 		if !ok {
 			return 0, false
 		}
-		if total, isDuration := gauge.style.millis(value); isDuration {
-			return total, true
+		if item.hasMillis {
+			return item.millis, true
 		}
-		name = strings.TrimSpace(value)
+		name = item.alias
 	}
 	return 0, false
 }
 
-func (gauge measure) constant(name string) (string, bool) {
+func (gauge measure) constant(name string) (constantKey, bool) {
+	if name == "" {
+		return constantKey{}, false
+	}
 	if idx := slices.IndexFunc(gauge.file.Constants, func(item syntax.Constant) bool {
 		return item.Name == name
 	}); idx >= 0 {
-		return gauge.file.Constants[idx].Value, true
+		return keyOf(gauge.file.Constants[idx]), true
 	}
-	var values []string
+	shared := map[constantKey]bool{}
 	for other := range gauge.ctx.RepoUnits(syntax.CapConstants) {
 		for _, item := range other.Constants {
 			if item.Name == name && item.Exported {
-				values = append(values, item.Value)
+				shared[keyOf(item)] = true
 			}
 		}
 	}
-	slices.Sort(values)
-	values = slices.Compact(values)
-	if len(values) != 1 {
-		return "", false
+	for key := range shared {
+		return key, len(shared) == 1
 	}
-	return values[0], true
+	return constantKey{}, false
+}
+
+func keyOf(item syntax.Constant) constantKey {
+	return constantKey{alias: item.Alias, millis: item.Millis, hasMillis: item.HasMillis}
 }

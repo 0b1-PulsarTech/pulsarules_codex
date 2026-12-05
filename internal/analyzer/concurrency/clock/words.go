@@ -27,7 +27,6 @@ type (
 		sleepAdvice string
 		sleepHint   string
 		seamHint    string
-		style       durationStyle
 		// A browser suite waits on the page clock, which fake timers in the runner cannot reach.
 		browserImports []string
 		browserAdvice  string
@@ -59,20 +58,14 @@ func (vocab words) receiverOf(call syntax.Call) string {
 }
 
 func vocabulary(lang language.ID) (words, bool) {
-	vocab, ok := baseVocabulary(lang)
-	vocab.timers = timersFor(lang)
-	return vocab, ok
-}
-
-func baseVocabulary(lang language.ID) (words, bool) {
-	switch lang {
-	case language.Go:
+	switch {
+	case lang == language.Go:
 		return goWords(), true
-	case language.Dart:
+	case lang == language.Dart:
 		return dartWords(), true
-	case language.Python:
+	case lang == language.Python:
 		return pythonWords(), true
-	case language.TypeScript, language.JavaScript, language.Svelte:
+	case lang.IsScriptFamily():
 		return scriptWords(), true
 	}
 	return words{}, false
@@ -83,7 +76,7 @@ func goWords() words {
 		sleeps: []callee{
 			{site: calleeSite{pkg: "time", name: "Sleep"}, label: "time.Sleep call"},
 		},
-		style:       styleGo,
+		timers:      goTimers(),
 		control:     controlSignals{imports: []string{"testing/synctest"}},
 		clockFields: []string{"func() time.Time"},
 		seamLabel:   "now func() time.Time",
@@ -101,7 +94,7 @@ func dartWords() words {
 			{site: calleeSite{receiver: "Future", name: "delayed"}, label: "Future.delayed call"},
 			{site: calleeSite{name: "sleep"}, label: "sleep call"},
 		},
-		style: styleDart,
+		timers: dartTimers(),
 		control: controlSignals{calls: []controlCall{
 			{name: "fakeAsync"}, {name: "FakeAsync"}, {name: "withClock"},
 		}},

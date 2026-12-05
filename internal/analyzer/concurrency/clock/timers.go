@@ -8,7 +8,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/duration"
 )
 
 type timerCall struct {
@@ -21,8 +21,8 @@ type timerCall struct {
 
 func (timer timerCall) floor() float64 {
 	const (
-		recurringFloor = msPerSecond
-		oneShotFloor   = 5 * msPerSecond
+		recurringFloor = duration.MsPerSecond
+		oneShotFloor   = 5 * duration.MsPerSecond
 	)
 	// One-shot delays are mostly UI feedback and retry pauses, so only a long one costs a test.
 	if timer.recurring {
@@ -31,45 +31,47 @@ func (timer timerCall) floor() float64 {
 	return oneShotFloor
 }
 
-func timersFor(lang language.ID) []timerCall {
-	switch lang {
-	case language.Go:
-		return []timerCall{
-			{
-				site:      calleeSite{pkg: "time", name: "NewTicker"},
-				label:     "time.NewTicker",
-				recurring: true,
-			},
-			{site: calleeSite{pkg: "time", name: "Tick"}, label: "time.Tick", recurring: true},
-			{site: calleeSite{pkg: "time", name: "AfterFunc"}, label: "time.AfterFunc"},
-			{site: calleeSite{pkg: "time", name: "NewTimer"}, label: "time.NewTimer"},
-		}
-	case language.Dart:
-		return []timerCall{
-			{
-				site:      calleeSite{receiver: "Timer", name: "periodic"},
-				label:     "Timer.periodic",
-				recurring: true,
-			},
-			{site: calleeSite{name: "Timer"}, label: "Timer"},
-		}
-	case language.Python:
-		return []timerCall{
-			{site: calleeSite{pkg: "threading", name: "Timer"}, label: "threading.Timer"},
-			{site: calleeSite{name: "call_later"}, label: "call_later", anyReceiver: true},
-		}
-	case language.TypeScript, language.JavaScript, language.Svelte:
-		return []timerCall{
-			{
-				site:      calleeSite{name: "setInterval"},
-				label:     "setInterval",
-				arg:       1,
-				recurring: true,
-			},
-			{site: calleeSite{name: "setTimeout"}, label: "setTimeout", arg: 1},
-		}
+func goTimers() []timerCall {
+	return []timerCall{
+		{
+			site:      calleeSite{pkg: "time", name: "NewTicker"},
+			label:     "time.NewTicker",
+			recurring: true,
+		},
+		{site: calleeSite{pkg: "time", name: "Tick"}, label: "time.Tick", recurring: true},
+		{site: calleeSite{pkg: "time", name: "AfterFunc"}, label: "time.AfterFunc"},
+		{site: calleeSite{pkg: "time", name: "NewTimer"}, label: "time.NewTimer"},
 	}
-	return nil
+}
+
+func dartTimers() []timerCall {
+	return []timerCall{
+		{
+			site:      calleeSite{receiver: "Timer", name: "periodic"},
+			label:     "Timer.periodic",
+			recurring: true,
+		},
+		{site: calleeSite{name: "Timer"}, label: "Timer"},
+	}
+}
+
+func pythonTimers() []timerCall {
+	return []timerCall{
+		{site: calleeSite{pkg: "threading", name: "Timer"}, label: "threading.Timer"},
+		{site: calleeSite{name: "call_later"}, label: "call_later", anyReceiver: true},
+	}
+}
+
+func scriptTimers() []timerCall {
+	return []timerCall{
+		{
+			site:      calleeSite{name: "setInterval"},
+			label:     "setInterval",
+			arg:       1,
+			recurring: true,
+		},
+		{site: calleeSite{name: "setTimeout"}, label: "setTimeout", arg: 1},
+	}
 }
 
 func (timer timerCall) matches(words words, call syntax.Call) bool {
@@ -99,7 +101,7 @@ func (analyzer *Analyzer) timers(
 		return nil
 	}
 	var findings []finding.Finding
-	gauge := measure{style: words.style, ctx: ctx, file: file}
+	gauge := measure{ctx: ctx, file: file}
 	for _, call := range file.Calls {
 		idx := slices.IndexFunc(words.timers, func(timer timerCall) bool {
 			return timer.matches(words, call)
