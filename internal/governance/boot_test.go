@@ -1,6 +1,9 @@
 package governance
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -77,158 +80,59 @@ type findingPlace struct {
 	line     int
 }
 
-func groupIDs() (arch, commitTail, fullTail []string) {
-	return []string{"arch-boundary", "import-cycle"},
-		[]string{
-			"commit-size",
-			"commit-author",
-			"generated-in-git",
-			"go-mod-version",
-			"nolint-reason",
-			"lint-config-change",
-			"build-tag-coverage",
-			"grpc-unknown-code",
-			"migration-dml",
-			"agent-tooling-files",
-			"foreign-source",
-			"top-level-dirs",
-			"raw-ui-element",
-			"each-without-key",
-			"effect-only-assign",
-			"cli-exit-code",
-			"forbidden-import",
-			"assertion-position",
-		},
-		[]string{
-			"commit-size",
-			"commit-author",
-			"generated-in-git",
-			"go-mod-version",
-			"nolint-reason",
-			"lint-config-change",
-			"build-tag-coverage",
-			"go-mod-sibling-replace",
-			"formatter-drift",
-			"grpc-unknown-code",
-			"migration-dml",
-			"agent-tooling-files",
-			"foreign-source",
-			"top-level-dirs",
-			"raw-ui-element",
-			"each-without-key",
-			"effect-only-assign",
-			"cli-exit-code",
-			"forbidden-import",
-			"file-role",
-			"assertion-position",
-			"cross-package-clone",
-			"type-name-collision",
+type catalogScope struct {
+	ID    string `json:"id"`
+	Scope string `json:"scope"`
+}
+
+func scopeRank(scope string) int {
+	return slices.Index([]string{"commit", "changed", "full", "history"}, scope)
+}
+
+func goldenIDsFor(t *testing.T, scope string) []string {
+	t.Helper()
+
+	body, err := os.ReadFile(filepath.Join("registry", "testdata", "catalog.golden.json"))
+	if err != nil {
+		t.Fatalf("read golden: %v", err)
+	}
+	var ids []string
+	for line := range strings.SplitSeq(strings.TrimSpace(string(body)), "\n") {
+		var entry catalogScope
+		if err = json.Unmarshal([]byte(line), &entry); err != nil {
+			t.Fatalf("decode golden line %q: %v", line, err)
 		}
-}
-
-func staticIDs() []string {
-	return []string{
-		"file-size", "text-markers", "typographic-markers", "import-groups", "naming",
-		"top-of-file", "big-comment", "simplification-path", "commit-lint",
-		"commit-move-purity", "history-narration",
+		if scopeRank(entry.Scope) <= scopeRank(scope) {
+			ids = append(ids, entry.ID)
+		}
 	}
-}
-
-func styleIDs() []string {
-	return []string{
-		"go-syntax",
-		"dart-syntax",
-		"typescript-syntax",
-		"javascript-syntax",
-		"svelte-syntax",
-		"python-syntax",
-		"control-flow",
-		"shadowing",
-		"complexity",
-		"magic-number",
-		"named-returns",
-		"test-comment",
-		"field-chain-compare",
-		"single-use-declaration",
-		"doc-comment",
-		"body-header-comment",
-		"single-letter-name",
-		"forbidden-token",
-		"variadic-index",
-		"too-many-results",
-		"ungrouped-interfaces",
-		"package-level-var",
-		"package-file-count",
-		"time-discipline",
-		"context-discipline",
-		"observer-subscription",
-		"observer-fanout-send",
-		"pprof-labels",
-		"secret-log",
-		"git-init-without-branch",
-		"error-flow",
-		"tool-reference",
-		"directory-name",
-		"cross-package-src",
-		"missing-test-mirror",
-	}
+	return ids
 }
 
 func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 	t.Parallel()
 
-	static, style := staticIDs(), styleIDs()
-	late := []string{"branch-name", "golangci-lint", "delegated-command"}
-	arch, commitTail, fullTail := groupIDs()
-
 	testCases := []struct {
 		name  string
 		scope Scope
-		want  []string
 	}{
-		{
-			name:  "full",
-			scope: ScopeFull,
-			want:  slices.Concat(static, late, style, arch, fullTail),
-		},
-		{
-			name:  "commit",
-			scope: ScopeCommit,
-			want:  slices.Concat(static, style, commitTail),
-		},
-		{
-			name:  "changed",
-			scope: ScopeChanged,
-			want:  slices.Concat(static, style, arch, fullTail),
-		},
-		{
-			name:  "history",
-			scope: ScopeHistory,
-			want: slices.Concat(
-				static,
-				late,
-				style,
-				arch,
-				fullTail[:2],
-				[]string{"commit-order", "history-leak", "root-commit"},
-				fullTail[2:],
-			),
-		},
+		{name: "full", scope: ScopeFull},
+		{name: "commit", scope: ScopeCommit},
+		{name: "changed", scope: ScopeChanged},
+		{name: "history", scope: ScopeHistory},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			built := registry.Analyzers(
-				registry.Deps{Emoji: testCatalog(t)},
-				maxGateFor(testCase.scope),
-			)
+			gate := maxGateFor(testCase.scope)
+			built := registry.Analyzers(registry.Deps{Emoji: testCatalog(t)}, gate)
 			got := make([]string, len(built))
 			for idx, analyzer := range built {
 				got[idx] = analyzer.ID
 			}
-			if !slices.Equal(got, testCase.want) {
-				t.Fatalf("ids = %v, want %v", got, testCase.want)
+			if want := goldenIDsFor(t, gate.Scope()); !slices.Equal(got, want) {
+				t.Fatalf("ids = %v, want %v", got, want)
 			}
 		})
 	}
