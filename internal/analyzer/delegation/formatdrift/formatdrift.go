@@ -12,7 +12,6 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 var _ pass.Analyzer = (*Analyzer)(nil)
@@ -136,7 +135,7 @@ func changedFiles(ctx *pass.Context) []job {
 		}
 		if content, ok := ctx.Sources.Read(changed.Path); ok {
 			work := newJob(ctx.Sources, changed.Path, changed.Extension, content)
-			if !isUnstyledBiome(work, changed.Extension) {
+			if !isUnstyled(work, changed.Extension) {
 				jobs = append(jobs, work)
 			}
 		}
@@ -148,27 +147,12 @@ func changedFiles(ctx *pass.Context) []job {
 	return jobs
 }
 
-func formattedExtensions() []string {
-	return slices.Concat([]string{".go", ".dart", ".py"}, biomeExtensions())
-}
-
-func newJob(files source.Provider, file, extension string, content []byte) job {
-	work := job{path: file, rel: file, content: content}
-	switch {
-	case extension == ".go":
-		work.rel, work.mod = findModule(files, file)
-	case extension == ".py":
-		work.rel, work.confName, work.mod = findRuffConfig(files, file)
-	case isBiomeFile(extension):
-		work.rel, work.confName, work.mod = findBiomeConfig(files, file)
-	}
-	return work
-}
-
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:     ID,
-		Rule:   "formatter-drift",
-		Params: []string{ParamFormatters, ParamMaxLen, ParamConcurrency, ParamTimeout},
+		ID:       ID,
+		Rule:     "formatter-drift",
+		Summary:  "a changed file the project's formatter would still rewrite",
+		Severity: "error",
+		Params:   []string{ParamFormatters, ParamMaxLen, ParamConcurrency, ParamTimeout},
 	}
 }

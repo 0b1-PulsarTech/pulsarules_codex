@@ -22,7 +22,7 @@ func stub(t *testing.T, body string) string {
 	if runtime.GOOS == "windows" {
 		t.Skip("stub formatters are shell scripts")
 	}
-	path := filepath.Join(t.TempDir(), "stubfmt")
+	path := filepath.Join(t.TempDir(), "gofmt")
 	script := "#!/bin/sh\nfor last; do :; done\n" + body + "\n"
 	if err := os.WriteFile(path, []byte(script), 0o755); err != nil {
 		t.Fatalf("write stub: %v", err)
