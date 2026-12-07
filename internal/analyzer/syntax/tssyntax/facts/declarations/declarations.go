@@ -5,6 +5,7 @@ import (
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/scanner"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/declledger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/tsparse"
 )
 
@@ -14,15 +15,13 @@ type collector struct {
 	text     string
 	lines    tsparse.Lines
 	exported map[string]bool
-	facts    []syntax.Declaration
-	private  map[string]int
-	owners   map[string]bool
+	ledger   *declledger.Ledger
 }
 
 func Collect(root *ast.SourceFile, text string, exported map[string]bool) []syntax.Declaration {
 	run := &collector{
 		text: text, lines: tsparse.NewLines(text), exported: exported,
-		private: map[string]int{}, owners: map[string]bool{},
+		ledger: declledger.New(),
 	}
 	top := root.AsNode()
 	for _, stmt := range top.Statements() {
@@ -30,10 +29,10 @@ func Collect(root *ast.SourceFile, text string, exported map[string]bool) []synt
 			run.statement(stmt)
 		}
 	}
-	if len(run.private) > 0 {
+	if run.ledger.HasPrivate() {
 		newUses(run).walk(top)
 	}
-	return run.facts
+	return run.ledger.Facts()
 }
 
 func isAmbient(stmt *ast.Node) bool {
@@ -49,7 +48,7 @@ func (run *collector) statement(stmt *ast.Node) {
 		}
 		init := unwrap(decl.Initializer())
 		if isFunction(init) {
-			run.owners[name.Text()] = true
+			run.ledger.AddOwner(name.Text())
 			continue
 		}
 		run.add(stmt, decl)
@@ -82,8 +81,5 @@ func (run *collector) add(stmt, decl *ast.Node) {
 	if typed := decl.Type(); typed != nil {
 		fact.Type = run.text[scanner.SkipTrivia(run.text, typed.Pos()):typed.End()]
 	}
-	if fact.Private {
-		run.private[name] = len(run.facts)
-	}
-	run.facts = append(run.facts, fact)
+	run.ledger.Add(fact)
 }
