@@ -12,16 +12,23 @@ type part struct {
 	whole  bool
 	names  []string
 	items  map[string]string
+	fields map[string]entry
 	labels map[string]string
 }
 
 func newPart(owner *unit) part {
-	return part{owner: owner, items: map[string]string{}, labels: map[string]string{}}
+	return part{
+		owner:  owner,
+		items:  map[string]string{},
+		fields: map[string]entry{},
+		labels: map[string]string{},
+	}
 }
 
-func (item *part) add(key, label, typ string) {
+func (item *part) add(key, label string, member entry) {
 	item.names = append(item.names, key)
-	item.items[key] = typ
+	item.items[key] = member.ident
+	item.fields[key] = member
 	item.labels[key] = label
 }
 
@@ -36,7 +43,7 @@ func partsOf(item *unit, ignored []string) []part {
 	whole := newPart(item)
 	whole.whole = true
 	for _, member := range item.entries {
-		whole.add(member.flat(), member.name, member.typ)
+		whole.add(member.flat(), member.name, member)
 	}
 	parts := []part{whole}
 	for _, found := range prefixGroups(item.entries, ignored) {
@@ -47,7 +54,7 @@ func partsOf(item *unit, ignored []string) []part {
 		grouped.group = found
 		labels := found.remainders()
 		for pos, member := range found.members {
-			grouped.add(member.suffix(), labels[pos], member.typ)
+			grouped.add(member.suffix(), labels[pos], member)
 		}
 		parts = append(parts, grouped)
 	}

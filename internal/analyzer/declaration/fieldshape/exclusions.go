@@ -4,6 +4,8 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
 func roleSuffixes() []string {
@@ -67,19 +69,18 @@ func (found pair) onlyGeneric() bool {
 
 func (found pair) onlyDependencies(interfaces map[string]bool) bool {
 	for name := range found.shared {
-		if !isDependencyType(found.left.items[name], interfaces) {
+		if !isDependencyType(found.left.fields[name], interfaces) {
 			return false
 		}
 	}
 	return true
 }
 
-func isDependencyType(typ string, interfaces map[string]bool) bool {
-	if strings.HasPrefix(typ, "func(") || strings.HasPrefix(typ, "interface{") ||
-		strings.HasPrefix(typ, "interface {") {
+func isDependencyType(member entry, interfaces map[string]bool) bool {
+	if member.kind == syntax.KindFunc || member.kind == syntax.KindInterface {
 		return true
 	}
-	name := strings.TrimLeft(typ, "*[]")
+	name := strings.TrimLeft(member.typ, "*[]")
 	name = name[strings.LastIndex(name, ".")+1:]
 	if bracket := strings.Index(name, "["); bracket > 0 {
 		name = name[:bracket]

@@ -14,6 +14,8 @@ import (
 type entry struct {
 	name   string
 	typ    string
+	ident  string
+	kind   syntax.TypeKind
 	words  []string
 	isBool bool
 }
@@ -67,7 +69,7 @@ func (items group) isBound() bool { return items.prefix == "max" || items.prefix
 
 func (items group) allFunc() bool {
 	return !slices.ContainsFunc(items.members, func(member entry) bool {
-		return !strings.HasPrefix(member.typ, "func(")
+		return member.kind != syntax.KindFunc
 	})
 }
 
@@ -108,11 +110,20 @@ func entriesOf(shape syntax.Shape) []entry {
 			continue
 		}
 		entries = append(entries, entry{
-			name: field.Name, typ: field.Type, words: identwords.Split(field.Name),
-			isBool: field.Bool,
+			name: field.Name, typ: field.Type, ident: identityOf(field), kind: field.Kind,
+			words: identwords.Split(field.Name), isBool: field.Bool,
 		})
 	}
 	return entries
+}
+
+func identityOf(field syntax.ShapeField) string {
+	var ident strings.Builder
+	ident.WriteString(field.Type)
+	for _, ref := range field.Refs {
+		ident.WriteString("\x00" + ref.Package + "\x01" + ref.Name)
+	}
+	return ident.String()
 }
 
 func mostlyTagged(shape syntax.Shape) bool {

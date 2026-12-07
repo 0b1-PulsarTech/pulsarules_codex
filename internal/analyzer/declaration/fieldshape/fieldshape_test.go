@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -46,7 +47,11 @@ type scenario struct {
 }
 
 func field(name, typ string) syntax.ShapeField {
-	return syntax.ShapeField{Name: name, Type: typ, Line: 1, Bool: typ == "bool"}
+	kind := syntax.TypeKind("")
+	if strings.HasPrefix(typ, "func(") {
+		kind = syntax.KindFunc
+	}
+	return syntax.ShapeField{Name: name, Type: typ, Line: 1, Bool: typ == "bool", Kind: kind}
 }
 
 func fields(names ...string) []syntax.ShapeField {
