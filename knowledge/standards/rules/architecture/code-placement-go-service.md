@@ -34,7 +34,7 @@ Applies to: one Go service repository selected by the `go-service` code-layout p
 
 {{define "must"}}
 Precedence: under `go-service`, this rule's `internal/` tree wins over the app layout of
-[[code-placement-go]] rules 2 and 5. `internal/domain/<capability>/` replaces the
+[[code-placement-go#executable-entry]] and [[code-placement-go#app-tree]]. `internal/domain/<capability>/` replaces the
 `internal/domain/{entities,usecases}` paths used in [[dependency-rule-go]] and [[usecase-layout]],
 and the rest of those rules is unchanged. Clause 8 below replaces the task names of [[build]], and
 clause 7 replaces its `//go:build tools` allowance; its other clauses still apply.
