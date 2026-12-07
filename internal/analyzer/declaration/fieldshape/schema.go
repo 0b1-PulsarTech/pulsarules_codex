@@ -19,6 +19,8 @@ const (
 	paramSkipGeneric      = "skip_generic_pairs"
 	paramSkipTagged       = "skip_tagged_shapes"
 	paramSkipProjections  = "skip_projection_pairs"
+	paramSkipFuncGroups   = "skip_func_groups"
+	paramSkipBounds       = "skip_bound_groups"
 )
 
 type settings struct {
@@ -34,6 +36,8 @@ type settings struct {
 	skipGeneric      bool
 	skipTagged       bool
 	skipProjections  bool
+	skipFuncGroups   bool
+	skipBounds       bool
 }
 
 func defaultIgnoredPrefixes() []string { return []string{"want", "got", "expected"} }
@@ -88,6 +92,14 @@ func schema() pass.Schema[settings] {
 			"skip pairs where a shape is named as a projection, such as Deps or Options",
 			true,
 			func(cfg *settings, value bool) { cfg.skipProjections = value },
+		),
+		pass.Bool(
+			paramSkipFuncGroups, "skip prefix groups whose fields are all functions", true,
+			func(cfg *settings, value bool) { cfg.skipFuncGroups = value },
+		),
+		pass.Bool(
+			paramSkipBounds, "skip prefix groups led by max or min, which only name limits", true,
+			func(cfg *settings, value bool) { cfg.skipBounds = value },
 		),
 	).Across(atLeastTwo)
 }

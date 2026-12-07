@@ -9,15 +9,22 @@ import (
 
 type scalarSettings struct {
 	sizes [3]int
-	flags [7]bool
+	flags [9]bool
 }
 
 func (cfg settings) scalars() scalarSettings {
 	return scalarSettings{
 		sizes: [3]int{cfg.groupSize, cfg.parallelShared, cfg.repeatedShared},
-		flags: [7]bool{
-			cfg.wireTypes, cfg.wholeStructs, cfg.skipDependencies, cfg.skipSameName,
-			cfg.skipGeneric, cfg.skipTagged, cfg.skipProjections,
+		flags: [9]bool{
+			cfg.wireTypes,
+			cfg.wholeStructs,
+			cfg.skipDependencies,
+			cfg.skipSameName,
+			cfg.skipGeneric,
+			cfg.skipTagged,
+			cfg.skipProjections,
+			cfg.skipFuncGroups,
+			cfg.skipBounds,
 		},
 	}
 }
@@ -33,6 +40,8 @@ func defaults() settings {
 		skipGeneric:      true,
 		skipTagged:       true,
 		skipProjections:  true,
+		skipFuncGroups:   true,
+		skipBounds:       true,
 		ignorePrefixes:   defaultIgnoredPrefixes(),
 	}
 }
@@ -51,15 +60,27 @@ func TestSchema_Decode(t *testing.T) {
 	}{
 		{"defaults", nil, defaults(), 0},
 		{
-			"configured", pass.ParamSet{
-				paramMinGroup: 4, paramMinParallel: 3, paramMinRepeated: 5, paramWireTypes: true,
-				paramWholeStructs: false, paramSkipDependencies: false, paramSkipSameName: false,
-				paramSkipGeneric: false, paramSkipTagged: false, paramSkipProjections: false,
-				paramIgnorePrefixes: []string{"old"},
-			}, settings{
+			"configured",
+			pass.ParamSet{
+				paramMinGroup:         4,
+				paramMinParallel:      3,
+				paramMinRepeated:      5,
+				paramWireTypes:        true,
+				paramWholeStructs:     false,
+				paramSkipDependencies: false,
+				paramSkipSameName:     false,
+				paramSkipGeneric:      false,
+				paramSkipTagged:       false,
+				paramSkipProjections:  false,
+				paramSkipFuncGroups:   false,
+				paramSkipBounds:       false,
+				paramIgnorePrefixes:   []string{"old"},
+			},
+			settings{
 				groupSize: 4, parallelShared: 3, repeatedShared: 5, wireTypes: true,
 				ignorePrefixes: []string{"old"},
-			}, 0,
+			},
+			0,
 		},
 		{"below two", pass.ParamSet{paramMinGroup: 1}, belowTwo, 1},
 		{"wrong type", pass.ParamSet{paramMinRepeated: "wide"}, wrongType, 1},
@@ -84,9 +105,19 @@ func TestDescribe_DerivesParamsFromSchema(t *testing.T) {
 
 	desc := Describe()
 	wantParams := []string{
-		paramMinGroup, paramMinParallel, paramMinRepeated, paramIgnorePrefixes,
-		paramWireTypes, paramWholeStructs, paramSkipDependencies, paramSkipSameName,
-		paramSkipGeneric, paramSkipTagged, paramSkipProjections,
+		paramMinGroup,
+		paramMinParallel,
+		paramMinRepeated,
+		paramIgnorePrefixes,
+		paramWireTypes,
+		paramWholeStructs,
+		paramSkipDependencies,
+		paramSkipSameName,
+		paramSkipGeneric,
+		paramSkipTagged,
+		paramSkipProjections,
+		paramSkipFuncGroups,
+		paramSkipBounds,
 	}
 	if got := desc.ParamNames(); !slices.Equal(got, wantParams) {
 		t.Fatalf("params = %q", got)

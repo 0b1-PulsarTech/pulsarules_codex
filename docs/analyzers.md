@@ -121,6 +121,8 @@ group, then their params with defaults.
 | `field-shape` | `skip_generic_pairs` | true | skip pairs whose shared fields all have generic names |
 | `field-shape` | `skip_tagged_shapes` | true | skip shapes whose fields are mostly struct-tagged, since a format fixes their names |
 | `field-shape` | `skip_projection_pairs` | true | skip pairs where a shape is named as a projection, such as Deps or Options |
+| `field-shape` | `skip_func_groups` | true | skip prefix groups whose fields are all functions |
+| `field-shape` | `skip_bound_groups` | true | skip prefix groups led by max or min, which only name limits |
 | `body-header-comment` | `min_lines` | 2 | prose lines that make a comment block a body header |
 | `single-letter-name` | `exported_only` | false | judge exported names only |
 | `single-letter-name` | `allowed_names` | none | single letters that stay allowed; non-text entries are skipped |

@@ -149,3 +149,40 @@ func TestAnalyze_TaggedGroups(t *testing.T) {
 		})
 	}
 }
+
+func TestAnalyze_FuncAndBoundGroups(t *testing.T) {
+	t.Parallel()
+
+	hooks := "newCatalog func() int; newLoader func() int; newLogger func() int; x int"
+	bounds := "maxDepth int; maxLines int; maxParams int; x int"
+	shapeOf := func(fieldList string) scenario {
+		return scenario{
+			shapes: map[string][]syntax.Shape{"acme/a.go": {typed("Hooks", 3, fieldList)}},
+		}
+	}
+	hooksOff := shapeOf(hooks)
+	hooksOff.params = pass.ParamSet{paramSkipFuncGroups: false}
+	boundsOff := shapeOf(bounds)
+	boundsOff.params = pass.ParamSet{paramSkipBounds: false}
+	testCases := []struct {
+		name  string
+		scene scenario
+		want  []string
+	}{
+		{"callback table", shapeOf(hooks), nil},
+		{"param off keeps the table", hooksOff, []string{
+			"acme/a.go:3:newCatalog, newLoader, newLogger share the prefix new",
+		}},
+		{"bounds are not a group", shapeOf(bounds), nil},
+		{"param off keeps the bounds", boundsOff, []string{
+			"acme/a.go:3:maxDepth, maxLines, maxParams share the prefix max",
+		}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			assertFindings(t, testCase.scene, testCase.want)
+		})
+	}
+}

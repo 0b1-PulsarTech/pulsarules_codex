@@ -59,6 +59,12 @@ func (analyzer *Analyzer) shapeFindings(
 	}
 	perPath, _ := schema().Decode(ctx.ParamsAt(ID, item.path))
 	groups := prefixGroups(item.entries, cfg.ignorePrefixes)
+	if cfg.skipFuncGroups {
+		groups = slices.DeleteFunc(groups, group.allFunc)
+	}
+	if cfg.skipBounds {
+		groups = slices.DeleteFunc(groups, group.isBound)
+	}
 	parallel, folded := analyzer.ruleB(item, cfg.parallelShared, groups)
 	return append(parallel, analyzer.ruleA(item, perPath.groupSize, groups, folded)...)
 }

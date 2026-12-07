@@ -63,6 +63,14 @@ func prefixGroups(entries []entry, ignored []string) []group {
 	return groups
 }
 
+func (items group) isBound() bool { return items.prefix == "max" || items.prefix == "min" }
+
+func (items group) allFunc() bool {
+	return !slices.ContainsFunc(items.members, func(member entry) bool {
+		return !strings.HasPrefix(member.typ, "func(")
+	})
+}
+
 func (items group) allBool() bool {
 	return !slices.ContainsFunc(items.members, func(member entry) bool { return !member.isBool })
 }
