@@ -103,3 +103,30 @@ def total(count: int, items: list[int]) -> int:
         return item
     return count
 ```
+
+{{clauses "field-groups"}}
+
+Bad:
+
+```python
+@dataclass(frozen=True)
+class Invoice:
+    bill_name: str
+    bill_city: str
+    bill_postal: str
+```
+
+Good:
+
+```python
+@dataclass(frozen=True)
+class Address:
+    name: str
+    city: str
+    postal: str
+
+
+@dataclass(frozen=True)
+class Invoice:
+    bill: Address
+```

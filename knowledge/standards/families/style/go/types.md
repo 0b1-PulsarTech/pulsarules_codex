@@ -14,6 +14,7 @@ linters:
 analyzers:
     - golangci-lint
     - field-chain-compare
+    - field-shape
 ---
 
 # Types & interfaces
@@ -27,6 +28,8 @@ analyzers:
 - naming_rule: naming
 - typed: a named struct
 - raw_map: `map[string]any`
+- shape: struct
+- reuse: embed or reuse it
 - unit: package
 - members: method
 - interfaces: interfaces
@@ -56,7 +59,7 @@ analyzers:
 
 ### consumer-ports
 
-Fact: Name the port per [[naming#port-names]]; keep interfaces small (`interfacebloat` enforces a method cap); do not export a fat interface from the implementor.
+Fact: Name the port per [[naming#port-names]]; keep interfaces small (`interfacebloat` enforces a method cap).
 Forbidden: A fat interface exported from the implementor.
 
 ### ireturn
@@ -72,10 +75,13 @@ Check: Typed enums over FSM objects; composition over behavioral inheritance.
 ### domain-scalars
 
 Fact: Generate an identifier's underlying value with the standard library's `uuid` package (`uuid.NewV7` when the id should sort by creation time), not a third-party dependency; the named type still wraps it.
-Avoid primitive obsession and data clumps - a recurring group of fields is a named struct.
 Forbidden: A recurring field group passed loose instead of a named struct (data clump).
 Forbidden: A third-party UUID dependency where the standard library's `uuid` package covers the need.
-Check: Identifier values come from the stdlib `uuid` package, wrapped in a named type.
+Check: Ids come from the stdlib `uuid` package, wrapped in a named type.
+
+### field-groups
+
+Check: One named struct per field group (`field-shape`).
 
 ### generic-params
 

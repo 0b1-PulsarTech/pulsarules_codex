@@ -82,3 +82,18 @@ int total(int count, List<int> items) {
   return count;
 }
 ```
+
+{{clauses "field-groups"}}
+
+Bad:
+
+```dart
+typedef Invoice = ({String billName, String billCity, String billPostal});
+```
+
+Good:
+
+```dart
+typedef Address = ({String name, String city, String postal});
+typedef Invoice = ({Address bill});
+```

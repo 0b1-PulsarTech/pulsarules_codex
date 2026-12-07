@@ -69,6 +69,8 @@ tags:
 - naming_rule: py-style
 - typed: a frozen `dataclass`, a `NamedTuple` or a `TypedDict`
 - raw_map: a bare `dict`
+- shape: dataclass
+- reuse: nest or reuse it
 - members: method
 - interfaces: protocols
 - values: values
@@ -233,6 +235,8 @@ Forbidden: A `case _` that returns a default on a closed union.
 ### composition
 
 ### domain-scalars
+
+### field-groups
 
 ### generic-params
 

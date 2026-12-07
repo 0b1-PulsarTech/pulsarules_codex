@@ -70,6 +70,8 @@ analyzers:
 - naming_rule: dart-style
 - typed: a record or a class
 - raw_map: a `Map<String, Object?>`
+- shape: class
+- reuse: compose or reuse it
 - members: member
 - interfaces: interfaces
 - values: values
@@ -165,7 +167,7 @@ N/A: Dart has no `type ( ... )` block; each `abstract interface class` is its ow
 
 ### await-owned
 
-Fact: Cancel every `Timer` and `StreamSubscription` the object that started it owns when that object is disposed.
+Fact: Cancel every `Timer` and `StreamSubscription` in the owner's dispose.
 Forbidden: A `Timer` or `StreamSubscription` its owner never cancels.
 
 ### casing
@@ -237,6 +239,8 @@ Forbidden: A `default` case on a `switch` over a `sealed` hierarchy.
 ### composition
 
 ### domain-scalars
+
+### field-groups
 
 ### generic-params
 
