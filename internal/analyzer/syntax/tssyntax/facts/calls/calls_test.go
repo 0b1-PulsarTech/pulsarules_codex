@@ -175,3 +175,16 @@ func TestCollectRefs(t *testing.T) {
 		t.Fatalf("refs\n got %+v\nwant %+v", got, want)
 	}
 }
+
+func TestCollectDebuggerStatement(t *testing.T) {
+	t.Parallel()
+
+	got := collect(t, "function run() {\n  debugger;\n  debug();\n}\n").Calls
+	want := []syntax.Call{
+		{Line: 2, EndLine: 2, Name: "debugger", IsStatement: true},
+		{Line: 3, EndLine: 3, Name: "debug", IsStatement: true},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("calls = %+v, want %+v", got, want)
+	}
+}

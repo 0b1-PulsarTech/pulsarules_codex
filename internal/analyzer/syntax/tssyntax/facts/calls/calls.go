@@ -47,6 +47,12 @@ func (run *scan) walk(node *ast.Node) {
 	if node.Kind == ast.KindCallExpression {
 		run.facts.Calls = append(run.facts.Calls, run.call(node))
 	}
+	if node.Kind == ast.KindDebuggerStatement {
+		run.facts.Calls = append(run.facts.Calls, syntax.Call{
+			Line: run.lineAt(node.Pos()), EndLine: run.lines.Of(node.End() - 1),
+			Name: "debugger", IsStatement: true,
+		})
+	}
 	if node.Kind == ast.KindNewExpression {
 		run.facts.Constructions = append(run.facts.Constructions, run.call(node))
 	}

@@ -2,6 +2,7 @@ package dartsyntax
 
 import (
 	"context"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/dartsyntax/facts/calls"
@@ -42,6 +43,12 @@ func stamp(files map[string]*syntax.File) {
 	for path, file := range files {
 		file.Front = "dart-analyzer"
 		file.Caps = caps
-		file.Entry = syntax.InBinDir(path)
+		file.Entry = syntax.InBinDir(path) || declaresMain(file)
 	}
+}
+
+func declaresMain(file *syntax.File) bool {
+	return slices.ContainsFunc(file.Functions, func(fn syntax.Function) bool {
+		return fn.Name == "main" && fn.Kind == syntax.FuncFunction && !fn.Nested
+	})
 }
