@@ -20,6 +20,7 @@ linters:
 analyzers:
     - golangci-lint
     - migration-dml
+    - sql-order-tiebreak
 ---
 
 # Database
@@ -78,6 +79,9 @@ Applies to: persistence. Canonical reference stack: `entgo.io/ent`, `atlasgo.io`
     file and every DML statement in it (including a `-- +goose Down` section), otherwise it
     covers the statement that follows it. Any other data change is a backfill
     command, not a migration.
+13. A sqlc `:one` (with `LIMIT`) or `:many` query MUST end its top-level `ORDER BY` in a unique key:
+    a time column gets `, id` after it, so pages and "latest" reads are stable. The
+    `sql-order-tiebreak` analyzer flags it; claim, delete and `SKIP LOCKED` batches are exempt.
 {{end}}
 
 {{define "examples"}}
@@ -114,6 +118,20 @@ func (repo Repo) Get(ctx context.Context, id ids.HexID) (entities.Thing, error) 
 	return repo.cvt.ToEntity(row), nil
 }
 ```
+
+Clause 13 - a time column alone ties; a unique key after it makes the order total.
+
+```sql
+-- bad: two rows with the same occurred_at come back in either order
+-- name: GetLatestMovement :one
+SELECT * FROM movement WHERE lead_id = $1 ORDER BY occurred_at DESC LIMIT 1;
+```
+
+```sql
+-- good: id breaks the tie
+-- name: GetLatestMovement :one
+SELECT * FROM movement WHERE lead_id = $1 ORDER BY occurred_at DESC, id DESC LIMIT 1;
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -130,6 +148,7 @@ func (repo Repo) Get(ctx context.Context, id ids.HexID) (entities.Thing, error) 
 - A use case looping per-entity repo calls where a batched `IN (...)` query would serve the list.
 - A package-level or process-global cache for request-scoped data.
 - A `.Nillable()` field or `sql.Null*` value escaping the repository into a use case or entity.
+- A paged or list `ORDER BY` that ends in a time column with no unique tiebreak.
 {{end}}
 
 {{define "validation"}}
