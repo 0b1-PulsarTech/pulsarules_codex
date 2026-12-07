@@ -272,7 +272,8 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 
 - `error-flow`: Dart, TypeScript, Python, Svelte and Go code that throws or catches instead of
   returning a result. Go joins `error-flow/throw` with a `panic(` call in a non-test file outside
-  `package main`, excused by the same allow tag on its line or the line above. Sub-ids, each
+  `package main`, excused by the same allow tag on its line or the line above; that Go panic check
+  needs no `edges` param, while every other check stays idle until `edges` is set. Sub-ids, each
   configurable in `overrides`: `error-flow/throw` (a `throw`, or a SvelteKit `error()`, `redirect()` or `this.error()` call, with no allow tag on its line or the line above;
   a throw of a `domain_root` subtype or a `never_throw` type, tagged or not), `error-flow/rethrow`
   (`rethrow`, `throwWithStackTrace`), `error-flow/catch` (a `catch`, `on` clause, `.catchError(`

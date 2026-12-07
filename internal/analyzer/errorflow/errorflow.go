@@ -65,9 +65,7 @@ type settings struct {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	if _, configured := ctx.Params(ID)[paramEdges]; !configured {
-		return nil
-	}
+	_, throwModel := ctx.Params(ID)[paramEdges]
 	opts, _ := schema().Decode(ctx.Params(ID))
 	eligible := pass.ExtensionFilter(ctx, ID, opts.extensions)
 	var files []scoped
@@ -77,6 +75,9 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		}
 		return nil
 	})
+	if !throwModel {
+		return analyzer.goPanics(ctx, files, opts.allowTags)
+	}
 	edges, problems := parseEdges(opts.edges)
 	cfg := settings{
 		edges:      edges,
@@ -89,6 +90,25 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		findings = append(findings, analyzer.checkFile(ctx, item, cfg)...)
 	}
 	return append(findings, analyzer.staleEdges(ctx, files, cfg)...)
+}
+
+func (analyzer *Analyzer) goPanics(
+	ctx *pass.Context, files []scoped, allowTags []string,
+) []finding.Finding {
+	var findings []finding.Finding
+	for _, item := range files {
+		if filepath.Ext(item.fc.Path) != ".go" || item.fc.IsTest || item.file.Package == "main" {
+			continue
+		}
+		path := slashPath(item.fc)
+		lines := sourceLines(ctx, path)
+		for _, thrown := range item.file.Throws {
+			if thrown.Kind == syntax.ThrowPanic && !isTagged(lines, thrown.Line, allowTags) {
+				findings = append(findings, analyzer.checkThrow(path, lines, thrown, settings{})...)
+			}
+		}
+	}
+	return findings
 }
 
 func (analyzer *Analyzer) edgeProblems(problems []string) []finding.Finding {

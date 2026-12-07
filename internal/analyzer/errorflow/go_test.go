@@ -84,3 +84,35 @@ func goContext(t *testing.T, change pass.FileChange, text string) *pass.Context 
 		}},
 	}
 }
+
+func TestAnalyzeGoPanicWithoutEdges(t *testing.T) {
+	t.Parallel()
+
+	const (
+		lib   = "package lib\n\nfunc run() {\n\tpanic(\"x\")\n}\n"
+		entry = "package main\n\nfunc main() {\n\tpanic(\"x\")\n}\n"
+		above = "package lib\n\nfunc run() {\n\t// panic: init guard\n\tpanic(\"x\")\n}\n"
+	)
+	testCases := []struct {
+		name string
+		path string
+		text string
+		want []string
+	}{
+		{name: "library panic", path: "lib/a.go", text: lib, want: []string{"lib/a.go:4"}},
+		{name: "package main", path: "cmd/a.go", text: entry},
+		{name: "tagged panic", path: "lib/a.go", text: above},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := goContext(t, pass.FileChange{Path: testCase.path}, testCase.text)
+			delete(ctx.Config.Analyzers[ID].Params, paramEdges)
+			got := langfixture.Spots(NewAnalyzer().Analyze(ctx))
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("spots = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
