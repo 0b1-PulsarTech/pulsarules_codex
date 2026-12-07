@@ -91,6 +91,7 @@ class _CallCollector extends RecursiveAstVisitor<void> {
       'idents': _names(expr),
     };
     if (expr is SimpleIdentifier) arg['ident'] = expr.name;
+    if (expr is BooleanLiteral) arg['bool'] = true;
     if (expr is SimpleStringLiteral) {
       arg['str'] = expr.value;
       arg['hasStr'] = true;

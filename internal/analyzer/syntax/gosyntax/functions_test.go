@@ -57,10 +57,18 @@ func TestFunctions(t *testing.T) {
 				"\tfn := func() {\n\t\tif ok || false {\n\t\t}\n\t}\n\t_ = fn\n" +
 				"\tswitch {\n\tcase ok:\n\tdefault:\n\t}\n" +
 				"\tselect {\n\tcase <-make(chan int):\n\t}\n}\n",
-			want: []syntax.Function{{
-				Name: "run", Kind: syntax.FuncFunction, Line: 3, BodyStart: 3, BodyEnd: 20,
-				Params: 2, Complexity: 8, Flags: []syntax.Param{{Name: "ok", Line: 3}},
-			}},
+			want: []syntax.Function{
+				{
+					Name:       "run",
+					Kind:       syntax.FuncFunction,
+					Line:       3,
+					BodyStart:  3,
+					BodyEnd:    20,
+					Params:     2,
+					Complexity: 8,
+					Flags:      []syntax.Param{{Name: "ok", Line: 3, Branch: true}},
+				},
+			},
 		},
 		{
 			name: "bool parameters across lines and groups",
@@ -70,9 +78,9 @@ func TestFunctions(t *testing.T) {
 				Params: 7, Complexity: 1,
 				Flags: []syntax.Param{
 					{Name: "a", Line: 3},
-					{Name: "b", Line: 3},
-					{Name: "d", Line: 4},
-					{Name: "_", Line: 4},
+					{Name: "b", Line: 3, Pos: 1},
+					{Name: "d", Line: 4, Pos: 3},
+					{Name: "_", Line: 4, Pos: 4},
 				},
 			}},
 		},

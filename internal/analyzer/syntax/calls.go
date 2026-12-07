@@ -29,6 +29,7 @@ type (
 		Inner            []Call
 		Int              int
 		HasInt, HasStr   bool
+		Bool             bool
 		Millis, Unit     float64
 		HasMillis        bool
 	}

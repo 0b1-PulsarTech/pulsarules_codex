@@ -14,6 +14,7 @@ func (run *scan) arg(expr ast.Expr) syntax.Arg {
 	built := syntax.Arg{Text: types.ExprString(expr), Idents: run.names(expr)}
 	if ident, ok := expr.(*ast.Ident); ok {
 		built.Ident = ident.Name
+		built.Bool = ident.Name == "true" || ident.Name == "false"
 	}
 	built.Str, built.HasStr = stringLiteral(expr)
 	built.Int, built.HasInt = intLiteral(expr)

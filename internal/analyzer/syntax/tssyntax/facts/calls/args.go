@@ -12,6 +12,7 @@ import (
 
 func (run *scan) arg(node *ast.Node) syntax.Arg {
 	built := syntax.Arg{Text: run.sourceOf(node), Idents: run.names(node)}
+	built.Bool = node.Kind == ast.KindTrueKeyword || node.Kind == ast.KindFalseKeyword
 	if node.Kind == ast.KindIdentifier {
 		built.Ident = node.Text()
 	}

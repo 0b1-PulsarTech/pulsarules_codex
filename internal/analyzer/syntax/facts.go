@@ -30,9 +30,11 @@ type (
 	}
 
 	Param struct {
-		Name  string
-		Line  int
-		Named bool
+		Name   string
+		Line   int
+		Named  bool
+		Branch bool
+		Pos    int
 	}
 
 	Comment struct {

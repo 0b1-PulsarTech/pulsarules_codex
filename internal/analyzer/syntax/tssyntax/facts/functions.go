@@ -55,7 +55,7 @@ func (functions *functionFacts) record(node, body *ast.Node) int {
 		BodyStart:      functions.lineAt(body.Pos()),
 		BodyEnd:        functions.lines.Of(max(body.End()-1, body.Pos())),
 		Params:         countParams(node),
-		Flags:          functions.boolParams(node),
+		Flags:          functions.boolParams(node, body),
 		Complexity:     1,
 		TestContainer:  container,
 		Nested:         nested,

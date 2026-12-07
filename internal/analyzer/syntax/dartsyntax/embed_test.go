@@ -233,11 +233,11 @@ func checkFlags(t *testing.T, file *syntax.File) {
 	want := map[string][]syntax.Param{
 		"run": {
 			{Name: "on", Line: 2},
-			{Name: "off", Line: 4, Named: true},
-			{Name: "force", Line: 5, Named: true},
-			{Name: "verbose", Line: 6, Named: true},
+			{Name: "off", Line: 4, Named: true, Pos: 2},
+			{Name: "force", Line: 5, Named: true, Pos: 3},
+			{Name: "verbose", Line: 6, Named: true, Pos: 4},
 		},
-		"Toggle":  {{Name: "locked", Line: 11}},
+		"Toggle":  {{Name: "locked", Line: 11, Pos: 1}},
 		"flip":    {{Name: "value", Line: 15}},
 		"state":   nil,
 		"handler": {{Name: "ok", Line: 20}},

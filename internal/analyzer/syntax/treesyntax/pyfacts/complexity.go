@@ -7,6 +7,7 @@ import (
 )
 
 func (run *collector) count(kind string, node *ts.Node) {
+	run.readBranch(kind, node)
 	if !run.isBranch(kind, node) {
 		return
 	}
@@ -38,4 +39,48 @@ func (run *collector) isWildcard(node *ts.Node) bool {
 		}
 	}
 	return false
+}
+
+func (run *collector) readBranch(kind string, node *ts.Node) {
+	condition := run.conditionOf(kind, node)
+	if condition == nil {
+		return
+	}
+	read := map[string]bool{}
+	run.identNames(condition, read)
+	for _, frame := range run.frames {
+		flags := run.out.Functions[frame].Flags
+		for idx := range flags {
+			flags[idx].Branch = flags[idx].Branch || read[flags[idx].Name]
+		}
+	}
+}
+
+func (run *collector) conditionOf(kind string, node *ts.Node) *ts.Node {
+	switch kind {
+	case kindIf, kindElif:
+		return run.field(node, "condition")
+	case kindMatch:
+		return run.field(node, "subject")
+	case kindTernary:
+		return node.NamedChild(1)
+	}
+	return nil
+}
+
+func (run *collector) identNames(node *ts.Node, into map[string]bool) {
+	switch run.kindOf(node) {
+	case kindIdentifier:
+		into[run.text(node)] = true
+		return
+	case "attribute":
+		run.identNames(run.field(node, "object"), into)
+		return
+	case kindCall:
+		run.identNames(run.field(node, fieldFunction), into)
+		return
+	}
+	for idx := range node.NamedChildCount() {
+		run.identNames(node.NamedChild(idx), into)
+	}
 }

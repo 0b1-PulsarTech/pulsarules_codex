@@ -4,6 +4,7 @@ import (
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/branchreads"
 )
 
 const anonymousClosure = "closure"
@@ -102,16 +103,29 @@ func countParams(node *ast.Node) int {
 	return total
 }
 
-func (src source) boolParams(node *ast.Node) []syntax.Param {
+func (src source) boolParams(node, body *ast.Node) []syntax.Param {
 	var flags []syntax.Param
+	var branched map[string]bool
+	pos := -1
 	for _, param := range node.Parameters() {
+		if !isThisParam(param) {
+			pos++
+		}
 		name := param.Name()
 		kind := param.Type()
 		if name == nil || name.Kind != ast.KindIdentifier || kind == nil ||
 			kind.Kind != ast.KindBooleanKeyword {
 			continue
 		}
-		flags = append(flags, syntax.Param{Name: name.Text(), Line: src.lineAt(name.Pos())})
+		if branched == nil {
+			branched = branchreads.Collect(body)
+		}
+		flags = append(flags, syntax.Param{
+			Name:   name.Text(),
+			Line:   src.lineAt(name.Pos()),
+			Branch: branched[name.Text()],
+			Pos:    pos,
+		})
 	}
 	return flags
 }

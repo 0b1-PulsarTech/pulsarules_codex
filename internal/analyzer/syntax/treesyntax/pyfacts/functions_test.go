@@ -166,14 +166,14 @@ func TestCollect_ParamFlags(t *testing.T) {
 		{
 			name:  "annotated bool with and without default",
 			lines: []string{"def f(a: bool, b: int, c: bool = True):", "    pass"},
-			want:  []syntax.Param{{Name: "a", Line: 1}, {Name: "c", Line: 1}},
+			want:  []syntax.Param{{Name: "a", Line: 1}, {Name: "c", Line: 1, Pos: 2}},
 		},
 		{
 			name: "bool on a later line",
 			lines: []string{
 				"def f(", "    a,", "    flag: bool = False,", "):", "    pass",
 			},
-			want: []syntax.Param{{Name: "flag", Line: 3}},
+			want: []syntax.Param{{Name: "flag", Line: 3, Pos: 1}},
 		},
 		{
 			name:  "unannotated default is not a flag",
@@ -182,12 +182,12 @@ func TestCollect_ParamFlags(t *testing.T) {
 		{
 			name:  "keyword-only bool after a bare star is named",
 			lines: []string{"def f(a: bool, *, b: bool = False):", "    pass"},
-			want:  []syntax.Param{{Name: "a", Line: 1}, {Name: "b", Line: 1, Named: true}},
+			want:  []syntax.Param{{Name: "a", Line: 1}, {Name: "b", Line: 1, Named: true, Pos: 1}},
 		},
 		{
 			name:  "keyword-only bool after star args is named",
 			lines: []string{"def f(*args, b: bool):", "    pass"},
-			want:  []syntax.Param{{Name: "b", Line: 1, Named: true}},
+			want:  []syntax.Param{{Name: "b", Line: 1, Named: true, Pos: 1}},
 		},
 	}
 	for _, testCase := range testCases {

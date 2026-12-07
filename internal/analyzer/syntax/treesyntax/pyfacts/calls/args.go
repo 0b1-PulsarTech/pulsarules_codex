@@ -28,6 +28,7 @@ func (run *scan) arg(node *ts.Node) syntax.Arg {
 		node = node.ChildByFieldName("value", run.lang)
 	}
 	built := syntax.Arg{Text: run.text(node), Key: key, Idents: run.names(node)}
+	built.Bool = node.Type(run.lang) == "true" || node.Type(run.lang) == "false"
 	if node.Type(run.lang) == kindIdent {
 		built.Ident = built.Text
 	}
