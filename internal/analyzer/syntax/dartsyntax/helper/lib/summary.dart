@@ -20,6 +20,7 @@ import 'package:pulsarules_dart_summary/core/numbers.dart';
 import 'package:pulsarules_dart_summary/calls/refs.dart';
 import 'package:pulsarules_dart_summary/names/scopes.dart';
 import 'package:pulsarules_dart_summary/docs/signatures.dart';
+import 'package:pulsarules_dart_summary/shapes/flows.dart';
 import 'package:pulsarules_dart_summary/shapes/resolver.dart';
 import 'package:pulsarules_dart_summary/shapes/shapes.dart';
 import 'package:pulsarules_dart_summary/shapes/types.dart';
@@ -59,6 +60,7 @@ Map<String, Object> summarize(Source source) {
   return {
     'packagePath': types.resolver.packagePath,
     'shapes': typeShapesOf(unit, lines, types),
+    'typeFlows': flowsOf(unit, lines, types),
     'functions': functions.functions
         .map(
           (frame) => {

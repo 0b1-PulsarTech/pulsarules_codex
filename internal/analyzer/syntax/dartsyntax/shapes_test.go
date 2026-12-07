@@ -114,9 +114,9 @@ func TestSummarizeShapeFacts(t *testing.T) {
 	if file.PackagePath != "package:acme_app/pair.dart" {
 		t.Errorf("PackagePath = %q, want package:acme_app/pair.dart", file.PackagePath)
 	}
-	want := syntax.CapShapes
+	want := syntax.CapShapes | syntax.CapTypeFlows
 	if !file.Caps.Has(want) {
-		t.Errorf("Caps = %v, want shapes", file.Caps.Names())
+		t.Errorf("Caps = %v, want shapes and type-flows", file.Caps.Names())
 	}
 	if len(file.Shapes) != 1 {
 		t.Fatalf("shapes = %+v, want one", file.Shapes)
