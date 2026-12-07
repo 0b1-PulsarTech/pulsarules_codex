@@ -9,6 +9,7 @@ analyzers:
     - top-of-file
     - big-comment
     - history-narration
+    - workaround-comment
     - test-comment
 ---
 
@@ -55,6 +56,18 @@ Applies to: every source file the project governs (`.go`, `.dart`, `.ts`, `.svel
    `// goverter:`; Dart: `// ignore_for_file:`, `// ignore:`; any language: generated-code markers).
 9. No comments inside test functions or helpers except directive-only groups and an Example's
     `// Output:` (Go, Python, TS/JS and Dart: `test-comment`).
+10. No workaround comment (`workaround-comment`); fix the cause, or encode it as a type, test or lint.
+{{end}}
+
+{{define "examples"}}
+Clause 10.
+
+```go
+// bad: hack for now
+func load(id string) {}
+// good
+func load(id ID) {}
+```
 {{end}}
 
 {{define "forbidden"}}

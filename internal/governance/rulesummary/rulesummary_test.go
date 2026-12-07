@@ -185,6 +185,7 @@ func TestLookupRule(t *testing.T) {
 		{"top-of-file", "comments"},
 		{"big-comment", "comments"},
 		{"history-narration", "comments"},
+		{"workaround-comment", "comments"},
 		{"test-comment", "comments"},
 		{"doc-comment", "effective-go"},
 		{"body-header-comment", "effective-go"},

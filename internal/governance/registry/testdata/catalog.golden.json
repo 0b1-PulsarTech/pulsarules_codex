@@ -9,6 +9,7 @@
 {"id":"commit-lint","group":"Content analyzers","scope":"commit"}
 {"id":"commit-move-purity","group":"Content analyzers","scope":"commit"}
 {"id":"history-narration","group":"Content analyzers","scope":"commit","needs":["comments"]}
+{"id":"workaround-comment","group":"Content analyzers","scope":"commit","needs":["comments"]}
 {"id":"branch-name","group":"Content analyzers","scope":"full"}
 {"id":"golangci-lint","group":"Content analyzers","scope":"full"}
 {"id":"delegated-command","group":"Content analyzers","scope":"full","internal":true}
