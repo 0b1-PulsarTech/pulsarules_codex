@@ -1,0 +1,88 @@
+{{clauses "no-untyped" "acronyms" "domain-scalars" "closed-variants" "no-flag-param" "no-top-level-state"}} - `unknown` narrowed once, acronym casing, a branded scalar, an exhaustive union, a literal union instead of a flag, no top-level state.
+
+Bad:
+
+```ts
+let requestCount = 0;
+
+export function getUrl(raw: any, urgent: boolean): string {
+  return raw.userId;
+}
+
+type Shape = { kind: "circle"; radius: number } | { kind: "square"; side: number };
+
+export function area(shape: Shape): number {
+  switch (shape.kind) {
+    case "circle":
+      return shape.radius ** 2;
+    default:
+      return 0;
+  }
+}
+```
+
+Good:
+
+```ts
+type UserID = string & { readonly brand: "UserID" };
+type Priority = "normal" | "urgent";
+
+export function parseUserID(raw: unknown): UserID | null {
+  return typeof raw === "string" && raw !== "" ? (raw as UserID) : null;
+}
+
+export function send(userID: UserID, priority: Priority): void {}
+
+type Shape = { kind: "circle"; radius: number } | { kind: "square"; side: number };
+
+export function area(shape: Shape): number {
+  switch (shape.kind) {
+    case "circle":
+      return shape.radius ** 2;
+    case "square":
+      return shape.side ** 2;
+    default: {
+      const unreachable: never = shape;
+      return unreachable;
+    }
+  }
+}
+```
+
+{{clauses "composition" "immutable-values" "no-shadow-naked"}} - composition over `extends`, a `readonly` value type, no shadowed name.
+
+Bad:
+
+```ts
+class Logger extends Writer {}
+
+class Price {
+  cents = 0;
+}
+
+export function total(count: number, items: number[]): number {
+  for (const count of items) {
+    return count;
+  }
+  return count;
+}
+```
+
+Good:
+
+```ts
+class Logger {
+  constructor(private readonly writer: Writer) {}
+}
+
+class Price {
+  constructor(readonly cents: number) {}
+}
+
+export function total(count: number, items: number[]): number {
+  for (const item of items) {
+    return item;
+  }
+  return count;
+}
+```

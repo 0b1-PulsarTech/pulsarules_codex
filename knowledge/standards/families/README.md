@@ -24,12 +24,17 @@ Frontmatter: `family`, `languages`, and optionally `variants` (for example `[nam
 - `## Clauses`: one `### <concept-id>` per concept, in clause order. The id is lowercase words joined
   by hyphens. The body is the clause text, one sentence per line, then optional `- Forbidden:` and
   `- Check:` lines.
+- `## Clauses: <rule-id>`: a named group, instead of one plain `## Clauses`, for a language that
+  splits the family over several rules. A concept id is unique across all groups, so an anchor is
+  global.
 - `## Variant: <name>`: the same shape, for the rules of a variant.
 
 ## A language file
 
 Frontmatter: the generated rule's own keys (`id`, `name`, `description`, `tags`, ...) plus `target:`
-(the rule path, `rules/...md`) and, for a variant rule, `variant:`.
+(the rule path, `rules/...md`) and, for a variant rule, `variant:`. In a grouped base, `group:`
+names the one group the file covers; a file with no `group:` covers every group. The files of a
+language together cover each group exactly once.
 
 - `# H1`, then the `> summary` blockquote.
 - `## Words`: a list of `- key: value`, filling the `{{.key}}` actions of the base. A word is required

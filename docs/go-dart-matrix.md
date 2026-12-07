@@ -17,13 +17,13 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 
 | Go rule | Dart status |
 | --- | --- |
-| `effective-go` | DART `dart-style` 8, 11, 14; `NEUTRAL` early return and size via `complexity`; receivers, `iter.Seq`, `uuid` are `N/A` (Go stdlib) |
-| `naming` | DART `dart-style` 8 (Go acronym casing: `ID`, `HTTP`, `URL`), 6 |
-| `imports` | DART `dart-style` 2; proto aliasing `N/A` |
-| `types` | DART `dart-style` 9, 13; generic methods `N/A` (Dart interfaces can declare them) |
-| `flag-arguments` | DART `dart-style` 12; variadics `N/A` (Dart has none) |
-| `named-returns` | DART `dart-errors` 1 (positional record, error last; named only past 3 fields) and `dart-style` 12; `defer` clauses `N/A` |
-| `safety` | DART `dart-style` 13 (unmodifiable view); nil interface, loop `defer`, substring retention, integer narrowing `N/A` (no such Dart semantics) |
+| `effective-go` | DART `dart-style` (`#no-untyped`, `#no-top-level-state`, `#await-owned`); `NEUTRAL` early return and size via `complexity`; receivers, `iter.Seq`, `uuid` are `N/A` (Go stdlib) |
+| `naming` | DART `dart-style` (`#acronyms`, `#casing`; Go acronym casing: `ID`, `HTTP`, `URL`) |
+| `imports` | DART `dart-style` (`#three-blocks`); proto aliasing `N/A` |
+| `types` | DART `dart-style` (`#named-structs`, `#closed-variants`); generic methods `N/A` (Dart interfaces can declare them) |
+| `flag-arguments` | DART `dart-style` (`#no-flag-param`); variadics `N/A` (Dart has none) |
+| `named-returns` | DART `dart-errors` 1 (positional record, error last; named only past 3 fields) and `dart-style` (`#no-flag-param`); `defer` clauses `N/A` |
+| `safety` | DART `dart-style` (`#no-live-view`, unmodifiable view); nil interface, loop `defer`, substring retention, integer narrowing `N/A` (no such Dart semantics) |
 | `comments`, `source-files`, `minimalism`, `command-query-separation`, `logging` | NEUTRAL, clauses are language-agnostic |
 | `code-smells` | DART `dart-style` 11 (top-level state), 9, 13; analyzers below |
 | `minimalism-go` | DART `dart-navigation` skill replaces `gopls`; thresholds via `complexity` |

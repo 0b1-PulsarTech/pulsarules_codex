@@ -30,11 +30,11 @@ over the effective-go clause it names. Everywhere else the effective-go clause s
 
 {{define "must"}}
 1. Never `else`, closures included: return early, or assign the default value first and let the
-   condition override it (`control-flow` with `forbid_else`). This replaces the soft clause 2 of
-   [[effective-go]], which tolerates an `else` over two genuinely different branches.
+   condition override it (`control-flow` with `forbid_else`). This replaces the soft clause of
+   [[effective-go#early-return]], which tolerates an `else` over two genuinely different branches.
 2. Never import `regexp` (`forbidden-import`). Parse and validate with `strings`, `strconv` and
    small generic `[T ~string]` helpers; an id such as `^[a-z0-9_][a-z0-9_-]{0,62}$` is a loop over
-   runes. This replaces the soft clause 10 of [[effective-go]], which reserves `regexp` for real
+   runes. This replaces the soft [[effective-go#no-simple-regexp]] clause, which reserves `regexp` for real
    pattern matching.
 3. A package of two or more non-test source files keeps its roles in fixed files (`file-role`):
    every interface the package consumes in `ports.go`, every sentinel `var Err... =
