@@ -49,6 +49,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 | `file-size`, `text-markers`, `typographic-markers`, `top-of-file`, `big-comment`, `simplification-path`, `history-narration`, `workaround-comment`, `test-comment` | NEUTRAL (READ, extension lists include `.dart`) |
 | `import-groups`, `single-letter-name`, `magic-number`, `control-flow`, `complexity`, `too-many-results`, `doc-comment` | NEUTRAL (RUN, each reported on the fixture) |
 | `forbidden-token`, `forbidden-import`, `cross-package-clone`, `nolint-reason` | NEUTRAL (READ, capability or `ignore:` markers) |
+| `forbidden-call` | NEUTRAL (RUN, a Dart fixture reports `Timer` and `Timer.periodic`) |
 | `cli-exit-code`, `grpc-unknown-code` | NEUTRAL (READ, a Dart `exit` and `StatusCode.unknown` table entry) |
 | `error-flow`, `missing-test-mirror`, `cross-package-src`, `directory-name`, `dart-syntax`, `dart-analyze` | DART |
 | `top-level-dirs` | NEUTRAL (path based) |

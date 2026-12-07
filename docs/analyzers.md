@@ -768,13 +768,14 @@ Analyzers in the cli group.
 
 ### Strict analyzers
 
-Analyzers in the strict group. All three are idle by default and are switched on by `--preset
-strict`.
+Analyzers in the strict group. All four are idle by default; `--preset strict` switches on all but
+`forbidden-call`, which no preset configures.
 
 <!-- BEGIN GENERATED: Strict analyzers -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `forbidden-import` | commit | `go-strict` | warning |
+| `forbidden-call` | commit | `svelte5-reactivity` | warning |
 | `file-role` | changed | `go-strict` | warning |
 | `assertion-position` | commit | `go-strict` | warning |
 
@@ -782,6 +783,8 @@ strict`.
 | --- | --- | --- | --- |
 | `forbidden-import` | `imports` | none | forbidden import paths and their subpaths, each a path or a {path, message, allow} map |
 | `forbidden-import` | `allow_tests` | true | let test files import them |
+| `forbidden-call` | `calls` | none | forbidden callees, each a name or a {callee, message, allow} map; empty is off |
+| `forbidden-call` | `allow_tests` | true | let test files make them |
 | `file-role` | `roles` | - | file roles to enforce: ports, errors, models |
 | `file-role` | `min_files` | 2 | non-test Go files a package needs before roles apply |
 | `assertion-position` | `enabled` | false | turn the rule on; it is off until a project asks |
@@ -791,6 +794,14 @@ strict`.
   included) in a non-generated Go file. The strict preset lists `regexp`. An entry is a plain path
   or a `{path, message, allow}` map: `message` is the suggestion the finding shows, `allow` is a
   list of globs for paths that may import it.
+- `forbidden-call`: a call whose callee equals a listed entry, in a non-generated file of any
+  language with call facts (Go, Python, TypeScript, JavaScript, Svelte, Dart). An entry is a plain
+  callee or a `{callee, message, allow}` map. A bare callee (`setTimeout`) matches the call with no
+  qualifier or on `window`, `globalThis` or `self`; a qualified one (`time.Sleep`) matches that
+  package or receiver; a namespace (`$effect`) also matches its members (`$effect.pre`). Test files
+  are skipped unless `allow_tests` is false. It is idle with no `calls`, and no preset lists any:
+  a bare `setTimeout` or `requestAnimationFrame` also wraps legitimate timers and debouncers, so
+  a project picks its own entries and `allow` globs.
 - `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint
   and an alias are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
   with `models`, a struct named `*Request`, `*Response` or `*DTO` outside `models.go`. Test and
