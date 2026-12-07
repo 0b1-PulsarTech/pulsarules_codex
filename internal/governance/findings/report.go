@@ -10,11 +10,12 @@ type Report struct {
 	Findings   []finding.Finding
 	Suppressed int
 	NotRun     []finding.Unavailable
+	FailOnAny  bool
 }
 
 func (report Report) HasErrors() bool {
 	errors, _, _ := report.tally()
-	return errors > 0
+	return errors > 0 || (report.FailOnAny && len(report.Findings) > 0)
 }
 
 func (report Report) Summary() string {
