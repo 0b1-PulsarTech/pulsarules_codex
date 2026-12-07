@@ -222,13 +222,14 @@ analyzers did not run: ..." naming each one. --require-tools turns that line int
 exit 1, for CI. facts lists each tool, found or not, and what goes dark without it.
 
 --baseline adopts a rule in a legacy repository. `governance --all-files --baseline
-write --include-new` plans a .pulsarules-baseline.json (--baseline-file renames it) of
-the findings that exist today; it writes only with --apply. A plain run then hides the
+write` plans a .pulsarules-baseline.json (--baseline-file renames it) of the findings
+that exist today; it writes only with --apply. A plain run then hides the
 baselined findings behind one count line and fails on any new one, whatever its
 severity. A finding is matched by analyzer, path, a number-normalised message and a hash of the flagged
 line, so inserting lines above it does not make it new. The baseline only shrinks:
 an entry with no finding is stale (reported, and dropped by --baseline write
---apply), and a write never adds entries without --include-new. --baseline ignore
+--apply), and once a baseline exists a write refuses, writing nothing and exiting 1,
+when findings are new, unless --include-new. --baseline ignore
 shows everything. The not-run list and --require-tools are not findings and are
 never baselined.
 
