@@ -1,0 +1,24 @@
+import 'package:acme_core/row.dart';
+import 'package:acme_core/money.dart' show Money;
+import 'package:acme_core/ids.dart' as ids;
+
+class Receipt { Receipt.draft(Money total); }
+class Audit { const Audit(this.note); final String note; }
+class Order {
+  Order(this.id);
+  final int id;
+  factory Order.fromRow(Row row) => Order(row.id);
+  Order.empty() : id = 0;
+  Receipt toReceipt(ids.Tag tag) {
+    final audit = const Audit('x');
+    return Receipt.draft(Money(1));
+  }
+  static Order make() => ids.Order.cloned();
+}
+abstract class Gateway {
+  Future<Order> fetch(ids.Tag tag);
+  void close() {}
+}
+abstract interface class Reader { Stream<Row> rows(); }
+Receipt build(Order order) => Receipt.draft(Money(2));
+int plain(int count) => count + 1;

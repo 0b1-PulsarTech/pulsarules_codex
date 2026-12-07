@@ -20,14 +20,25 @@ import 'package:pulsarules_dart_summary/core/numbers.dart';
 import 'package:pulsarules_dart_summary/calls/refs.dart';
 import 'package:pulsarules_dart_summary/names/scopes.dart';
 import 'package:pulsarules_dart_summary/docs/signatures.dart';
+import 'package:pulsarules_dart_summary/shapes/flows.dart';
+import 'package:pulsarules_dart_summary/shapes/resolver.dart';
+import 'package:pulsarules_dart_summary/shapes/shapes.dart';
+import 'package:pulsarules_dart_summary/shapes/types.dart';
 
 enum SourceKind { library, test }
 
-Map<String, Object> summarize(String path, String content, SourceKind kind) {
-  final isTest = kind == SourceKind.test;
+typedef Source = ({
+  String path,
+  String content,
+  SourceKind kind,
+  PackageInfo package,
+});
+
+Map<String, Object> summarize(Source source) {
+  final isTest = source.kind == SourceKind.test;
   final result = parseString(
-    content: content,
-    path: path,
+    content: source.content,
+    path: source.path,
     throwIfDiagnostics: false,
   );
   final lines = Lines(result.lineInfo);
@@ -45,7 +56,11 @@ Map<String, Object> summarize(String path, String content, SourceKind kind) {
   final errors = ErrorCollector(lines);
   unit.accept(errors);
   final shapes = shapesOf(unit);
+  final types = TypeFacts(Resolver(source.path, source.package, unit));
   return {
+    'packagePath': types.resolver.packagePath,
+    'shapes': typeShapesOf(unit, lines, types),
+    'typeFlows': flowsOf(unit, lines, types),
     'functions': functions.functions
         .map(
           (frame) => {

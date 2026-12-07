@@ -1,6 +1,7 @@
 package fieldshape
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -14,9 +15,14 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
-type shapeProvider struct{ shapes map[string][]syntax.Shape }
+type shapeProvider struct {
+	shapes map[string][]syntax.Shape
+	lang   language.ID
+}
 
-func (provider shapeProvider) Languages() []language.ID { return []language.ID{language.Go} }
+func (provider shapeProvider) Languages() []language.ID {
+	return []language.ID{cmp.Or(provider.lang, language.Go)}
+}
 
 func (provider shapeProvider) Summarize(
 	_ context.Context, corpus syntax.Corpus,
@@ -24,7 +30,7 @@ func (provider shapeProvider) Summarize(
 	out := map[string]*syntax.File{}
 	for _, src := range corpus.Sources {
 		out[src.Path] = &syntax.File{
-			Path: src.Path, Language: language.Go, Caps: syntax.CapShapes,
+			Path: src.Path, Language: cmp.Or(provider.lang, language.Go), Caps: syntax.CapShapes,
 			Shapes: provider.shapes[src.Path],
 		}
 	}
@@ -32,6 +38,7 @@ func (provider shapeProvider) Summarize(
 }
 
 type scenario struct {
+	lang    language.ID
 	shapes  map[string][]syntax.Shape
 	files   map[string]string
 	changed []string
@@ -86,7 +93,7 @@ func run(t *testing.T, scene scenario) []string {
 	}
 	provider := source.NewFSProvider(mapFS, "", source.SkipSet{})
 	cache := syntax.NewCache(
-		[]syntax.Provider{shapeProvider{shapes: scene.shapes}},
+		[]syntax.Provider{shapeProvider{shapes: scene.shapes, lang: scene.lang}},
 		syntax.Corpus{Sources: sources, Read: provider.Read, Module: func() string { return "" }},
 	)
 	ctx := &pass.Context{
@@ -251,6 +258,33 @@ func TestAnalyze_Exclusions(t *testing.T) {
 			t.Parallel()
 
 			assertFindings(t, testCase.scene, testCase.want)
+		})
+	}
+}
+
+func TestAnalyze_SkipsLanguagesOutsideDescribe(t *testing.T) {
+	t.Parallel()
+
+	closed := fields("ID", "ClosedAt", "ClosedBy", "ClosedDispositionCodeID")
+	testCases := []struct {
+		name  string
+		lang  language.ID
+		path  string
+		count int
+	}{
+		{"go is judged", language.Go, "acme/conv.go", 1},
+		{"dart is skipped", language.Dart, "lib/conv.dart", 0},
+		{"typescript is skipped", language.TypeScript, "src/conv.ts", 0},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			scene := one(testCase.path, shapeAt("Conversation", 11, closed))
+			scene.lang = testCase.lang
+			if got := run(t, scene); len(got) != testCase.count {
+				t.Fatalf("findings = %q, want %d", got, testCase.count)
+			}
 		})
 	}
 }

@@ -79,7 +79,11 @@ func collect(ctx *pass.Context, cfg settings) []unit {
 	modules := newModuleIndex(ctx)
 	skipped := flaggedPaths(ctx)
 	var units []unit
+	judged := Describe().Languages
 	for file := range ctx.RepoUnits(syntax.CapShapes) {
+		if !slices.Contains(judged, file.Language) {
+			continue
+		}
 		if skipped[file.Path] || !isCandidateFile(ctx, file.Path) {
 			continue
 		}

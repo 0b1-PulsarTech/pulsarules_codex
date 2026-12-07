@@ -96,12 +96,21 @@ func summarizeInline(t *testing.T, contents map[string]string) map[string]*synta
 	skipWhereXDGIsIgnored(t)
 	sources := make([]syntax.Source, 0, len(contents))
 	for path := range contents {
+		if !strings.HasSuffix(path, ".dart") {
+			continue
+		}
 		sources = append(sources, syntax.Source{
 			Path: path, IsTest: strings.HasSuffix(path, "_test.dart"),
 			Content: []byte(contents[path]),
 		})
 	}
-	files, err := New().Summarize(context.Background(), syntax.Corpus{Sources: sources})
+	read := func(path string) ([]byte, bool) {
+		content, isFound := contents[path]
+		return []byte(content), isFound
+	}
+	files, err := New().Summarize(
+		context.Background(), syntax.Corpus{Sources: sources, Read: read},
+	)
 	if err != nil {
 		for _, unusable := range []string{"dart pub get", "Dart SDK 3.11+ required"} {
 			if strings.Contains(err.Error(), unusable) {

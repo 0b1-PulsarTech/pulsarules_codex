@@ -23,7 +23,7 @@ func (provider *Provider) Languages() []language.ID { return []language.ID{langu
 func (provider *Provider) Summarize(
 	ctx context.Context, corpus syntax.Corpus,
 ) (map[string]*syntax.File, error) {
-	requests := collectRequests(corpus.Sources)
+	requests := withPackages(collectRequests(corpus.Sources), corpus.Read)
 	if len(requests) == 0 {
 		return map[string]*syntax.File{}, nil
 	}
@@ -37,7 +37,8 @@ func stamp(files map[string]*syntax.File) {
 		syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
 		syntax.CapDocs | syntax.CapImports | syntax.CapThrows | syntax.CapComparisons |
 		syntax.CapDeclarations | syntax.CapNameRoles | syntax.CapTypeDerived | syntax.CapFields |
-		syntax.CapScopes | syntax.CapConstants | calls.Caps | signatures.Caps | fingerprint.Caps
+		syntax.CapScopes | syntax.CapConstants | syntax.CapShapes | syntax.CapTypeFlows |
+		calls.Caps | signatures.Caps | fingerprint.Caps
 	for path, file := range files {
 		file.Front = "dart-analyzer"
 		file.Caps = caps

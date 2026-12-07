@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:pulsarules_dart_summary/shapes/resolver.dart';
 import 'package:pulsarules_dart_summary/summary.dart';
 
 const _exitBadData = 65;
@@ -36,7 +37,7 @@ Future<String> _readInput(String path) async {
   }
 }
 
-typedef _Request = ({String path, String content, bool test});
+typedef _Request = ({String path, String content, bool test, PackageInfo info});
 
 List<_Request> _decode(String input) {
   try {
@@ -47,6 +48,10 @@ List<_Request> _decode(String input) {
           path: (request as Map<String, Object?>)['path'] as String,
           content: request['content'] as String,
           test: request['test'] == true,
+          info: (
+            name: request['pkgName'] as String? ?? '',
+            dir: request['pkgDir'] as String? ?? '',
+          ),
         ),
     ];
   } on FormatException catch (error) {
@@ -62,7 +67,12 @@ List<_Request> _decode(String input) {
 Map<String, Object> _summarizeSafely(_Request request) {
   try {
     final kind = request.test ? SourceKind.test : SourceKind.library;
-    return summarize(request.path, request.content, kind);
+    return summarize((
+      path: request.path,
+      content: request.content,
+      kind: kind,
+      package: request.info,
+    ));
   } on Object catch (error) {
     return {'parseError': 'helper failed: ${error.runtimeType}'};
   }
