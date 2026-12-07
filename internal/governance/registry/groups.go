@@ -27,6 +27,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/repo/agentfiles"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/repo/foreignsource"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/lockorder"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/migrationdml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/ordertiebreak"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/grpccode"
@@ -73,6 +74,7 @@ func infraSpecs() []entry {
 		plain(grpccode.Describe(), GateStatic, grpccode.NewAnalyzer),
 		plain(migrationdml.Describe(), GateStatic, migrationdml.NewAnalyzer),
 		plain(ordertiebreak.Describe(), GateStatic, ordertiebreak.NewAnalyzer),
+		plain(lockorder.Describe(), GateStatic, lockorder.NewAnalyzer),
 	}
 }
 

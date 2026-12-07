@@ -66,6 +66,7 @@
 {"id":"grpc-unknown-code","group":"Infra analyzers","scope":"commit","needs":["refs"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"migration-dml","group":"Infra analyzers","scope":"commit"}
 {"id":"sql-order-tiebreak","group":"Infra analyzers","scope":"commit"}
+{"id":"sql-lock-order","group":"Infra analyzers","scope":"commit"}
 {"id":"agent-tooling-files","group":"Repo analyzers","scope":"commit"}
 {"id":"foreign-source","group":"Repo analyzers","scope":"commit"}
 {"id":"top-level-dirs","group":"Layout analyzers","scope":"commit"}

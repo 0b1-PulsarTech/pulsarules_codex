@@ -21,6 +21,7 @@ analyzers:
     - golangci-lint
     - migration-dml
     - sql-order-tiebreak
+    - sql-lock-order
 ---
 
 # Database
@@ -82,6 +83,8 @@ Applies to: persistence. Canonical reference stack: `entgo.io/ent`, `atlasgo.io`
 13. A sqlc `:one` (with `LIMIT`) or `:many` query MUST end its top-level `ORDER BY` in a unique key:
     a time column gets `, id` after it, so pages and "latest" reads are stable. The
     `sql-order-tiebreak` analyzer flags it; claim, delete and `SKIP LOCKED` batches are exempt.
+14. A sqlc query that locks several rows MUST `ORDER BY id` before `FOR UPDATE` or use `SKIP LOCKED`;
+    `sql-lock-order` flags it.
 {{end}}
 
 {{define "examples"}}
@@ -131,6 +134,20 @@ SELECT * FROM movement WHERE lead_id = $1 ORDER BY occurred_at DESC LIMIT 1;
 -- good: id breaks the tie
 -- name: GetLatestMovement :one
 SELECT * FROM movement WHERE lead_id = $1 ORDER BY occurred_at DESC, id DESC LIMIT 1;
+```
+
+Clause 14 - rows locked in id order cannot deadlock each other.
+
+```sql
+-- bad: two transactions may lock the rows in different orders
+-- name: LockContacts :many
+SELECT * FROM contact WHERE id = ANY($1::uuid[]) FOR UPDATE;
+```
+
+```sql
+-- good: every transaction locks in id order
+-- name: LockContacts :many
+SELECT * FROM contact WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE;
 ```
 {{end}}
 
