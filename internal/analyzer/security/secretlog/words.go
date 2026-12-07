@@ -2,40 +2,33 @@ package secretlog
 
 import (
 	"slices"
-	"strings"
 	"unicode"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/identwords"
 )
 
 func splitWords(name string) []string {
-	var words []string
-	runes := []rune(name)
-	start := 0
-	for idx := 1; idx <= len(runes); idx++ {
-		if idx < len(runes) && !isBoundary(runes, idx) {
-			continue
-		}
-		if word := strings.Trim(string(runes[start:idx]), "_-"); word != "" {
-			words = append(words, strings.ToLower(word))
-		}
-		start = idx
+	parts := identwords.SplitLiteralLower(name)
+	words := make([]string, 0, len(parts))
+	for _, word := range parts {
+		words = append(words, digitRuns(word)...)
 	}
 	return words
 }
 
-func isBoundary(runes []rune, idx int) bool {
-	prev, cur := runes[idx-1], runes[idx]
-	if cur == '_' || cur == '-' || prev == '_' || prev == '-' {
-		return true
+func digitRuns(word string) []string {
+	var runs []string
+	start := 0
+	wasDigit := false
+	for idx, char := range word {
+		isDigit := unicode.IsDigit(char)
+		if idx > 0 && isDigit != wasDigit {
+			runs = append(runs, word[start:idx])
+			start = idx
+		}
+		wasDigit = isDigit
 	}
-	if unicode.IsDigit(prev) != unicode.IsDigit(cur) {
-		return true
-	}
-	if unicode.IsLower(prev) && unicode.IsUpper(cur) {
-		return true
-	}
-	next := idx + 1
-	return unicode.IsUpper(prev) && unicode.IsUpper(cur) &&
-		next < len(runes) && unicode.IsLower(runes[next])
+	return append(runs, word[start:])
 }
 
 func isSecretName(name string) bool {
