@@ -122,7 +122,7 @@ group, then their params with defaults.
 | `error-flow` | `domain_root` | DomainError | root class every domain error extends |
 | `error-flow` | `allow_tags` | // panic:,// framework:,# panic:,# framework: | comment prefixes that excuse a throw |
 | `error-flow` | `never_throw` | - | function names that may never throw |
-| `error-flow` | `extensions` | .dart,.ts,.js,.svelte,.py | file extensions the analyzer reads |
+| `error-flow` | `extensions` | .dart,.ts,.js,.svelte,.py,.go | file extensions the analyzer reads |
 | `tool-reference` | `terms` | - | tool names no file may reference; empty is off |
 | `tool-reference` | `exempt` | - | globs of files that may name the tool |
 | `directory-name` | `include` | - | globs of files whose directories are judged; empty is off |
@@ -256,9 +256,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 
 ## Errors
 
-- `error-flow`: Dart, TypeScript and Svelte code that throws or catches instead of returning a
-  result. Sub-ids, each configurable in `overrides`: `error-flow/throw` (a `throw`, or a SvelteKit
-  `error()`, `redirect()` or `this.error()` call, with no allow tag on its line or the line above;
+- `error-flow`: Dart, TypeScript, Python, Svelte and Go code that throws or catches instead of
+  returning a result. Go joins `error-flow/throw` with a `panic(` call in a non-test file outside
+  `package main`, excused by the same allow tag on its line or the line above. Sub-ids, each
+  configurable in `overrides`: `error-flow/throw` (a `throw`, or a SvelteKit `error()`, `redirect()` or `this.error()` call, with no allow tag on its line or the line above;
   a throw of a `domain_root` subtype or a `never_throw` type, tagged or not), `error-flow/rethrow`
   (`rethrow`, `throwWithStackTrace`), `error-flow/catch` (a `catch`, `on` clause, `.catchError(`
   or `.catch(` in a file not listed in `edges`; a catch of a `domain_root` subtype anywhere),
