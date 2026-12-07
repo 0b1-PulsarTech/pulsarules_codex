@@ -19,7 +19,7 @@ Applies to: any asynchronous TypeScript, JavaScript or Svelte code. The TypeScri
 Go's channel, `sync.Mutex`, `recover()` pairing and `-race` clauses are not restated as written,
 because the event loop runs one callback at a time; their reading is below (clause 8 for the lock,
 clause 9 for `recover`, [[ts-testing]] for the proof). Dart states the same ownership in
-[[dart-style]] clause 15.
+[[dart-style#await-owned]].
 
 {{define "when"}}
 - Calling an async function, starting a promise or fanning out work.

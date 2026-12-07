@@ -90,7 +90,7 @@ Applies to: all test code.
 14. Assert a comparable result with one `got != want` against a complete `want` value, printed with
     `%+v`, never a chain of field checks: the chain skips the fields nobody listed, and its
     branches push the test over the complexity cap. The comparison rules, including `time.Time`
-    normalisation and the non-comparable fallback, are [[types]] clause 11.
+    normalisation and the non-comparable fallback, are [[types#whole-compare]].
 15. Every language follows the Go colocation rule: one test file beside each source file, named for
     it. Python is `foo_test.py` beside `foo.py` (set pytest `python_files` to `*_test.py`; the
     `test_foo.py` prefix is not the house name); TypeScript and JavaScript are `foo.test.ts` beside

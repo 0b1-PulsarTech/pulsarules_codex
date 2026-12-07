@@ -18,7 +18,7 @@ Applies to: any asyncio or threaded Python code. The Python analogue of [[concur
 the goroutine's counterpart, `asyncio.CancelledError` the `context.Context`'s cancellation. Go's
 `-race` clause is not restated as written, because CPython ships no race detector; its reading is
 clause 9, and the proof of shutdown lives in [[py-testing]]. Go's `context.Context`-first parameter
-has no Python form for asyncio (clause 2). Async ownership is also stated in [[py-style]] clause 20
+has no Python form for asyncio (clause 2). Async ownership is also stated in [[py-style#await-owned]]
 and the TypeScript form in [[ts-concurrency]].
 
 {{define "when"}}
@@ -77,7 +77,7 @@ and the TypeScript form in [[ts-concurrency]].
     owns the value (`_request_id: Final = ContextVar[str]("request_id")`), and expose it only
     through that module's get and set functions. A bare string key into a shared dict, or a
     `ContextVar` imported and written by other modules, lets keys collide. The name is immutable
-    and the value is per-context, so [[py-style]] clause 19 holds.
+    and the value is per-context, so [[py-style#no-top-level-state]] holds.
 12. Hand off without blocking the producer through a coalescing wake: set an `asyncio.Event`
     (setting it twice is one pending wake) or `queue.put_nowait` and handle `QueueFull` by
     dropping or persisting, never by growing an unbounded buffer. For durable async dispatch use
