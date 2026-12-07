@@ -22,9 +22,10 @@ func NewAnalyzer() *Analyzer {
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	needs := syntax.CapCalls | syntax.CapRefs
+	support := ctx.TestSupport(ID)
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		isLog, ok := logPredicate(file)
-		if !ok || fc.IsTest || strings.HasSuffix(fc.Path, "_test.go") ||
+		if !ok || fc.WithTestSupport(support).IsTest || strings.HasSuffix(fc.Path, "_test.go") ||
 			strings.HasSuffix(fc.Path, "_test.dart") {
 			return nil
 		}
@@ -53,6 +54,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "security", Needs: syntax.CapCalls | syntax.CapRefs,
+		Schema:   pass.TestSupportSchema(),
 		Summary:  "a log or print call whose argument names a secret",
 		Severity: "warning",
 		Languages: []language.ID{

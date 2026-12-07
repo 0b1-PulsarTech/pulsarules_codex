@@ -109,6 +109,7 @@ group, then their params with defaults.
 | `magic-number` | `allowed_numbers` | 0,1,-1,0.0,1.0,2,10,60,100,1000,3600,86400,255,256,1024,1025 | number literals that are never magic |
 | `magic-number` | `extra_languages` | - | read by nothing; kept so an older config still loads |
 | `magic-number` | `exempt_attributes` | cx,cy,d,fill-opacity,offset,opacity,points,r,rx,ry,stop-opacity,stroke-opacity,stroke-width,transform,viewBox,x,x1,x2,y,y1,y2 | markup attributes whose numbers are never magic |
+| `magic-number` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `field-chain-compare` | `min_fields` | 3 | fields compared one by one before the chain is flagged (per path) |
 | `field-shape` | `min_group` | 3 | fields sharing a prefix before they are reported as one group (per path) |
 | `field-shape` | `min_parallel` | 2 | typed suffixes two prefixes of one shape must share |
@@ -133,6 +134,7 @@ group, then their params with defaults.
 | `package-file-count` | `exempt` | - | package directory patterns left out of the count |
 | `package-file-count` | `extensions` | every Go, Dart, Python, TS, JS and Svelte extension | file extensions the analyzer reads |
 | `context-discipline` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `secret-log` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `error-flow` | `edges` | - | files allowed to throw, each written as path plus an edge note |
 | `error-flow` | `domain_root` | DomainError | root class every domain error extends |
 | `error-flow` | `allow_tags` | // panic:,// framework:,# panic:,# framework: | comment prefixes that excuse a throw |
@@ -815,6 +817,7 @@ Analyzers in the cli group.
 | --- | --- | --- | --- |
 | `cli-exit-code` | `allowed` | 0,1,2 | exit codes a command may pass; a list, an integer or comma text |
 | `cli-exit-code` | `paths` | cmd/** | globs of the files whose exit calls are judged |
+| `cli-exit-code` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 <!-- END GENERATED -->
 
 - `cli-exit-code`: an `os.Exit` or `syscall.Exit` call whose argument is an integer literal

@@ -91,7 +91,9 @@ func TestDescribe_DerivesParamsFromSchema(t *testing.T) {
 		t.Fatalf("per path = %q", got)
 	}
 	magic := DescribeMagicNumber()
-	wantMagic := []string{paramAllowedNumbers, "extra_languages", paramExemptAttributes}
+	wantMagic := []string{
+		paramAllowedNumbers, "extra_languages", paramExemptAttributes, pass.ParamTestSupport,
+	}
 	if got := magic.ParamNames(); !slices.Equal(got, wantMagic) {
 		t.Fatalf("magic params = %q", got)
 	}

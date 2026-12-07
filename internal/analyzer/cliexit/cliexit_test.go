@@ -146,6 +146,7 @@ func TestAnalyze(t *testing.T) {
 		{"cmd file is checked", pass.FileChange{Path: "cmd/x/main.go"}, nil, 1},
 		{"outside paths is skipped", pass.FileChange{Path: "internal/x/main.go"}, nil, 0},
 		{"test file is skipped", pass.FileChange{Path: "cmd/x/main_test.go", IsTest: true}, nil, 0},
+		{"test support tree is skipped", pass.FileChange{Path: "cmd/x/testutil/main.go"}, nil, 0},
 		{
 			"custom paths",
 			pass.FileChange{Path: "tools/x/main.go"},

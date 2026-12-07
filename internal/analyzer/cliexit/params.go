@@ -12,9 +12,10 @@ const (
 )
 
 type settings struct {
-	allowed  map[int]bool
-	paths    pass.Globs
-	problems []string
+	allowed     map[int]bool
+	paths       pass.Globs
+	testSupport pass.Globs
+	problems    []string
 }
 
 func readSettings(params pass.ParamSet) settings {
