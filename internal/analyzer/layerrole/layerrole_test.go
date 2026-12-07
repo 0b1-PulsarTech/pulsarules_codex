@@ -93,3 +93,31 @@ func TestOverride(t *testing.T) {
 		})
 	}
 }
+
+func TestFind_Order(t *testing.T) {
+	t.Parallel()
+	table := Table{
+		{Role: "outer", Rank: 1, Patterns: []string{"cmd"}},
+		{Role: "inner", Rank: 2, Patterns: []string{"domain"}},
+	}
+	segments := []string{"cmd", "x", "domain"}
+	type orderCase struct {
+		order    Order
+		wantRole Role
+		wantRank int
+	}
+	testCases := []orderCase{
+		{OrderShallowest, "outer", 1},
+		{OrderDeepest, "inner", 2},
+	}
+	for _, testCase := range testCases {
+		t.Run(string(testCase.order), func(t *testing.T) {
+			t.Parallel()
+			rule, found := Find(segments, table, testCase.order)
+			if !found || rule.Role != testCase.wantRole || rule.Rank != testCase.wantRank {
+				t.Fatalf("Find = %v %v, want %q rank %d",
+					rule, found, testCase.wantRole, testCase.wantRank)
+			}
+		})
+	}
+}

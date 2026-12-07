@@ -18,25 +18,45 @@ const (
 	RoleUnknown     Role = "unknown"
 )
 
+type Order string
+
+const (
+	OrderDeepest    Order = "deepest"
+	OrderShallowest Order = "shallowest"
+)
+
 type Rule struct {
 	Role     Role
+	Rank     int
 	Patterns []string
 }
 
 type Table []Rule
 
 func Of(file string, table Table) Role {
-	segments := strings.Split(path.Dir(strings.ReplaceAll(file, "\\", "/")), "/")
-	for end := len(segments); end > 0; end-- {
+	dir := path.Dir(strings.ReplaceAll(file, "\\", "/"))
+	rule, found := Find(strings.Split(dir, "/"), table, OrderDeepest)
+	if !found {
+		return RoleUnknown
+	}
+	return rule.Role
+}
+
+func Find(segments []string, table Table, order Order) (Rule, bool) {
+	for step := range segments {
+		end := step + 1
+		if order == OrderDeepest {
+			end = len(segments) - step
+		}
 		for _, rule := range table {
 			if slices.ContainsFunc(rule.Patterns, func(pattern string) bool {
 				return endsWith(segments[:end], pattern)
 			}) {
-				return rule.Role
+				return rule, true
 			}
 		}
 	}
-	return RoleUnknown
+	return Rule{}, false
 }
 
 func endsWith(segments []string, pattern string) bool {

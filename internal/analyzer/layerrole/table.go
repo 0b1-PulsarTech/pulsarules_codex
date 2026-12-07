@@ -6,23 +6,27 @@ import (
 	"strings"
 )
 
+func words(role Role, list string) Rule {
+	return Rule{Role: role, Patterns: strings.Fields(list)}
+}
+
 func Default() Table {
 	return Table{
-		{RolePersistence, strings.Fields(
-			"repo repos repository repositories persistence db database store stores " +
-				"storage pg postgres sqlite mongo migrations *repo *store")},
-		{RoleTransport, strings.Fields(
-			"transport http rest grpc api handler handlers controllers inbound web " +
-				"server routes contract ws rpc *api *http")},
-		{RoleProvider, strings.Fields(
-			"provider providers client clients gateway gateways adapter adapters " +
-				"integrations engines infra external sinks sink outbound eventpublish")},
-		{RoleConfig, strings.Fields(
-			"config configs bootstrap cmd conf bootconfig infraconf wiring setup")},
-		{RoleUsecase, strings.Fields(
-			"usecase usecases application services service worker workers")},
-		{RoleDomain, strings.Fields(
-			"domain entities entity model models core domain/*ent")},
+		words(RolePersistence,
+			"repo repos repository repositories persistence db database store stores "+
+				"storage pg postgres sqlite mongo migrations *repo *store"),
+		words(RoleTransport,
+			"transport http rest grpc api handler handlers controllers inbound web "+
+				"server routes contract ws rpc *api *http"),
+		words(RoleProvider,
+			"provider providers client clients gateway gateways adapter adapters "+
+				"integrations engines infra external sinks sink outbound eventpublish"),
+		words(RoleConfig,
+			"config configs bootstrap cmd conf bootconfig infraconf wiring setup"),
+		words(RoleUsecase,
+			"usecase usecases application services service worker workers"),
+		words(RoleDomain,
+			"domain entities entity model models core domain/*ent"),
 	}
 }
 
