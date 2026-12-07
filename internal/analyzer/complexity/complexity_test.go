@@ -50,10 +50,10 @@ func TestAnalyze(t *testing.T) {
 	}
 }
 
-func TestDescribe_NeedsFlagFactsForReporting(t *testing.T) {
+func TestDescribe_NeedsNoFlagFacts(t *testing.T) {
 	t.Parallel()
 
-	const want = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags
+	const want = syntax.CapFunctions | syntax.CapParams
 	if got := Describe().Needs; got != want {
 		t.Fatalf("Needs = %v, want %v", got.Names(), want.Names())
 	}
@@ -177,18 +177,20 @@ func TestAnalyze_HonoursConfiguredSeverity(t *testing.T) {
 	}
 }
 
-func TestAnalyze_DefaultSeverityPerFinding(t *testing.T) {
+func TestAnalyze_BoolParameterIsNotReported(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
 		name   string
 		source string
-		want   finding.Severity
 	}{
 		{
-			name:   "flag argument is warning",
+			name:   "branching bool parameter",
 			source: "package foo\nfunc f(on bool) {\n\tif on {\n\t}\n}\n",
-			want:   finding.SeverityWarning,
+		},
+		{
+			name:   "data bool parameter",
+			source: "package foo\nfunc f(isWon bool) bool {\n\treturn isWon\n}\n",
 		},
 	}
 	for _, testCase := range testCases {
@@ -204,8 +206,8 @@ func TestAnalyze_DefaultSeverityPerFinding(t *testing.T) {
 				Syntax:       summaries(cache, path),
 				ChangedFiles: []pass.FileChange{{Path: path, Extension: ".go"}},
 			})
-			if len(got) != 1 || got[0].Severity != testCase.want {
-				t.Fatalf("findings = %+v, want exactly one at %v", got, testCase.want)
+			if len(got) != 0 {
+				t.Fatalf("findings = %+v, want none", got)
 			}
 		})
 	}
@@ -269,9 +271,7 @@ type checkFileTestCase struct {
 }
 
 func checkFileTestCases() []checkFileTestCase {
-	cases := checkFileCasesThresholds()
-	cases = append(cases, checkFileCasesFlagArgs()...)
-	return cases
+	return checkFileCasesThresholds()
 }
 
 func checkFileCasesThresholds() []checkFileTestCase {
@@ -282,12 +282,12 @@ func checkFileCasesThresholds() []checkFileTestCase {
 			expect: 0,
 		},
 		{
-			name: "flag argument detected",
+			name: "bool parameter is not a finding",
 			source: "package foo\n" +
 				"func f(verbose bool) {\n" +
 				"	_ = verbose\n" +
 				"}\n",
-			expect: 1,
+			expect: 0,
 		},
 		{
 			name: "many params detected",
@@ -319,20 +319,6 @@ func checkFileCasesThresholds() []checkFileTestCase {
 				"	if true {}\n" +
 				"}\n",
 			expect: 1,
-		},
-	}
-}
-
-func checkFileCasesFlagArgs() []checkFileTestCase {
-	return []checkFileTestCase{
-		{
-			name: "fallback bool parameter not flagged as a flag argument",
-			source: "package foo\n" +
-				"func f(key string, fallback bool) bool {\n" +
-				"	_ = key\n" +
-				"	return fallback\n" +
-				"}\n",
-			expect: 0,
 		},
 	}
 }

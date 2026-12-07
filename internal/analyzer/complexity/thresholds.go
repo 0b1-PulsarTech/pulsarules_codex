@@ -38,7 +38,7 @@ func (th thresholds) checkTopLevel(fc pass.FileChange, fn syntax.Function) []fin
 	if fn.Nested {
 		return nil
 	}
-	return append(th.checkFunction(fc, fn), checkFlags(fc, fn, th.warnReporter)...)
+	return th.checkFunction(fc, fn)
 }
 
 func (th thresholds) checkFunction(fc pass.FileChange, fn syntax.Function) []finding.Finding {

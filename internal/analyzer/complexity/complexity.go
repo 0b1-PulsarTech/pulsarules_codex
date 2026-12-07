@@ -54,6 +54,6 @@ func Describe() pass.Descriptor {
 		Summary:  "a function past the complexity, length or parameter limit",
 		Severity: "warning",
 		Schema:   schema(),
-		Needs:    needs | syntax.CapParamFlags,
+		Needs:    needs,
 	}
 }
