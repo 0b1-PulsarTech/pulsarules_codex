@@ -128,6 +128,52 @@ func TestAnalyze_Clean(t *testing.T) {
 	}
 }
 
+func TestAnalyze_CleanBatchesAndLiterals(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		body   string
+		params pass.ParamSet
+	}{
+		{"list due name", "-- name: ListDueRuns :many\nSELECT * FROM t ORDER BY resume_at;\n", nil},
+		{
+			"list stale name",
+			"-- name: ListStaleRuns :many\nSELECT * FROM t ORDER BY updated_at;\n",
+			nil,
+		},
+		{
+			"list expired name",
+			"-- name: ListExpiredRuns :many\nSELECT * FROM t ORDER BY created_at;\n",
+			nil,
+		},
+		{
+			"custom batch name",
+			"-- name: ReapRuns :many\nSELECT * FROM t ORDER BY created_at;\n",
+			pass.ParamSet{paramBatch: []any{"Reap*"}},
+		},
+		{
+			"dollar quote hides order by",
+			"-- name: L :many\nSELECT $$ ORDER BY created_at ( $$ FROM t;\n",
+			nil,
+		},
+		{
+			"escape string hides order by",
+			"-- name: L :many\nSELECT E'it\\'s ORDER BY created_at (' FROM t;\n",
+			nil,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got := NewAnalyzer().Analyze(fileContext(t, testCase.body, testCase.params))
+			if len(got) != 0 {
+				t.Fatalf("got %d findings, want 0: %+v", len(got), got)
+			}
+		})
+	}
+}
+
 func fileContext(t *testing.T, body string, params pass.ParamSet) *pass.Context {
 	t.Helper()
 	const rel = "db/queries/q.sql"

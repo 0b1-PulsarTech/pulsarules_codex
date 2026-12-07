@@ -1,27 +1,27 @@
-package ordertiebreak
+package sqlscan
 
 import "strings"
 
-type query struct {
-	name    string
-	command string
-	line    int
-	body    string
+type Query struct {
+	Name    string
+	Command string
+	Line    int
+	Body    string
 }
 
-func splitQueries(src string) []query {
-	var queries []query
+func SplitQueries(src string) []Query {
+	var queries []Query
 	for idx, text := range strings.Split(src, "\n") {
 		name, command, ok := parseHeader(text)
 		if ok {
-			queries = append(queries, query{name: name, command: command, line: idx + 1})
+			queries = append(queries, Query{Name: name, Command: command, Line: idx + 1})
 			continue
 		}
 		if len(queries) == 0 {
 			continue
 		}
 		last := &queries[len(queries)-1]
-		last.body += text + "\n"
+		last.Body += text + "\n"
 	}
 	return queries
 }

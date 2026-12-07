@@ -673,6 +673,7 @@ Analyzers in the infra group.
 | `grpc-unknown-code` | commit | `grpc` | error |
 | `migration-dml` | commit | `database` | error |
 | `sql-order-tiebreak` | commit | `database` | warning |
+| `sql-lock-order` | commit | `database` | warning |
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
@@ -680,6 +681,9 @@ Analyzers in the infra group.
 | `sql-order-tiebreak` | `paths` | **/*.sql | globs of the sqlc query files that are judged |
 | `sql-order-tiebreak` | `unique_columns` | id | column names that are unique, so an ORDER BY ending in one is stable |
 | `sql-order-tiebreak` | `time_columns` | *_at,*_on,*_time,*_date,*_timestamp,created,updated,date,time,timestamp,ts | column names that are time-like and so tie often |
+| `sql-order-tiebreak` | `batch_names` | Claim*,Delete*,Mark*,ListDue*,ListStale*,ListExpired* | query name globs of worker batches, which are judged by no order |
+| `sql-lock-order` | `paths` | **/*.sql | globs of the sqlc query files that are judged |
+| `sql-lock-order` | `unique_columns` | id | column names that are unique, so a lock keyed or ordered by one is safe |
 <!-- END GENERATED -->
 
 - `grpc-unknown-code`: a `codes.Unknown` reference whose package resolves to
@@ -699,9 +703,15 @@ Analyzers in the infra group.
 - `sql-order-tiebreak`: a sqlc `-- name: X :many` query, or a `:one` query with `LIMIT` or `OFFSET`,
   whose top-level `ORDER BY` ends in a time-like column (`time_columns`) and has no key matching
   `unique_columns` (default `id`, bare or table-qualified). Subqueries, window clauses, comments and
-  strings are skipped; only top-level keys count. Exempt: a name starting `Claim`, `Delete` or
-  `Mark`, `FOR UPDATE`/`SHARE` and `SKIP LOCKED`, and `:exec`. Heuristic: no schema is read, so a
+  strings are skipped; only top-level keys count. Exempt: a name matching `batch_names` (default
+  `Claim*`, `Delete*`, `Mark*`, `ListDue*`, `ListStale*`, `ListExpired*`), `FOR UPDATE`/`SHARE` and
+  `SKIP LOCKED`, and `:exec`. Heuristic: no schema is read, so a
   composite or `*_id` primary key must be added to `unique_columns`; an expression key is not judged.
+- `sql-lock-order`: a `FOR [NO KEY] UPDATE` or `FOR [KEY] SHARE` clause, at the top level or inside a
+  CTE or subquery, with no `SKIP LOCKED` and no key of its own select matching `unique_columns` in
+  `ORDER BY`. Exempt: a `WHERE` that equates a unique column to one parameter or scalar subquery
+  with no `OR` (one row), `LIMIT 1`, and a `:one` query. Comments and strings are skipped. Heuristic: a join is judged by the lock's own
+  select, so `FOR UPDATE OF` a table is not narrowed, and no schema is read.
 
 ### Repo analyzers
 

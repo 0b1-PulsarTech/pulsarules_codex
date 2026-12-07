@@ -1,16 +1,16 @@
-package ordertiebreak
+package sqlscan
 
 import "strings"
 
-type token struct {
-	text  string
-	line  int
-	depth int
-	word  bool
+type Token struct {
+	Text  string
+	Line  int
+	Depth int
+	Word  bool
 }
 
-func (tok token) is(keyword string) bool {
-	return tok.word && strings.EqualFold(tok.text, keyword)
+func (tok Token) Is(keyword string) bool {
+	return tok.Word && strings.EqualFold(tok.Text, keyword)
 }
 
 type lexer struct {
@@ -18,10 +18,10 @@ type lexer struct {
 	pos    int
 	line   int
 	depth  int
-	tokens []token
+	tokens []Token
 }
 
-func tokenize(src string, firstLine int) []token {
+func Tokenize(src string, firstLine int) []Token {
 	state := &lexer{src: src, line: firstLine}
 	for state.pos < len(src) {
 		state.step()
@@ -46,7 +46,9 @@ func (state *lexer) step() {
 		state.skipQuoted('\'')
 	case char == '"':
 		state.quotedIdent()
-	case isWordByte(char):
+	case char == '$' && DollarTag(rest) != "":
+		state.skipTo(DollarTag(rest), len(DollarTag(rest)))
+	case IsWordByte(char):
 		state.word()
 	default:
 		state.punct(char)
@@ -66,41 +68,25 @@ func (state *lexer) skipTo(closer string, opener int) {
 	state.pos = end
 }
 
-func (state *lexer) quotedEnd(quote byte) int {
-	idx := state.pos + 1
-	for idx < len(state.src) {
-		if state.src[idx] != quote {
-			idx++
-			continue
-		}
-		if idx+1 < len(state.src) && state.src[idx+1] == quote {
-			idx += 2
-			continue
-		}
-		return idx + 1
-	}
-	return len(state.src)
-}
-
 func (state *lexer) skipQuoted(quote byte) {
-	end := state.quotedEnd(quote)
+	end := QuotedEnd(state.src, state.pos, quote)
 	state.line += strings.Count(state.src[state.pos:end], "\n")
 	state.pos = end
 }
 
 func (state *lexer) quotedIdent() {
-	end := state.quotedEnd('"')
+	end := QuotedEnd(state.src, state.pos, '"')
 	name := strings.Trim(state.src[state.pos:end], `"`)
-	state.add(token{text: name, word: true})
+	state.add(Token{Text: name, Word: true})
 	state.pos = end
 }
 
 func (state *lexer) word() {
 	end := state.pos
-	for end < len(state.src) && isWordByte(state.src[end]) {
+	for end < len(state.src) && IsWordByte(state.src[end]) {
 		end++
 	}
-	state.add(token{text: state.src[state.pos:end], word: true})
+	state.add(Token{Text: state.src[state.pos:end], Word: true})
 	state.pos = end
 }
 
@@ -108,21 +94,14 @@ func (state *lexer) punct(char byte) {
 	if char == ')' && state.depth > 0 {
 		state.depth--
 	}
-	state.add(token{text: string(char)})
+	state.add(Token{Text: string(char)})
 	if char == '(' {
 		state.depth++
 	}
 	state.pos++
 }
 
-func (state *lexer) add(tok token) {
-	tok.line, tok.depth = state.line, state.depth
+func (state *lexer) add(tok Token) {
+	tok.Line, tok.Depth = state.line, state.depth
 	state.tokens = append(state.tokens, tok)
-}
-
-func isWordByte(char byte) bool {
-	return char == '_' ||
-		(char >= '0' && char <= '9') ||
-		(char >= 'a' && char <= 'z') ||
-		(char >= 'A' && char <= 'Z')
 }

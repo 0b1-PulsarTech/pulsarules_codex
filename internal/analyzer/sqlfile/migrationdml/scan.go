@@ -1,6 +1,10 @@
 package migrationdml
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/sqlscan"
+)
 
 type statement struct {
 	keyword string
@@ -50,7 +54,7 @@ func (state *scanner) step() {
 		state.codeSeen = true
 		state.stmt = stmtState{}
 		state.pos++
-	case isWordByte(char):
+	case sqlscan.IsWordByte(char):
 		state.word()
 	default:
 		state.other(char)
@@ -67,8 +71,8 @@ func (state *scanner) skipLiteral() bool {
 		state.skipTo("*/", 2)
 	case char == '\'' || char == '"':
 		state.quoted(char)
-	case char == '$' && dollarTag(rest) != "":
-		state.dollarBody(dollarTag(rest))
+	case char == '$' && sqlscan.DollarTag(rest) != "":
+		state.dollarBody(sqlscan.DollarTag(rest))
 	default:
 		return false
 	}
@@ -104,37 +108,11 @@ func (state *scanner) skipTo(closer string, opener int) {
 }
 
 func (state *scanner) quoted(quote byte) {
-	idx := state.pos + 1
-	escapes := quote == '\'' && state.escapeString()
-	for idx < len(state.src) {
-		if escapes && state.src[idx] == '\\' {
-			idx += 2
-			continue
-		}
-		if state.src[idx] != quote {
-			idx++
-			continue
-		}
-		if idx+1 < len(state.src) && state.src[idx+1] == quote {
-			idx += 2
-			continue
-		}
-		idx++
-		break
-	}
-	state.advance(min(idx, len(state.src)))
+	state.advance(sqlscan.QuotedEnd(state.src, state.pos, quote))
 	state.markCode()
 }
 
 func (state *scanner) advance(end int) {
 	state.line += strings.Count(state.src[state.pos:end], "\n")
 	state.pos = end
-}
-
-func (state *scanner) escapeString() bool {
-	prefix := state.pos - 1
-	if prefix < 0 || (state.src[prefix] != 'E' && state.src[prefix] != 'e') {
-		return false
-	}
-	return prefix == 0 || !isWordByte(state.src[prefix-1])
 }

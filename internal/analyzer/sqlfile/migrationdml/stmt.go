@@ -1,6 +1,10 @@
 package migrationdml
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/sqlscan"
+)
 
 type stmtMode int
 
@@ -46,7 +50,7 @@ func (state *scanner) markCode() {
 
 func (state *scanner) word() {
 	end := state.pos
-	for end < len(state.src) && isWordByte(state.src[end]) {
+	for end < len(state.src) && sqlscan.IsWordByte(state.src[end]) {
 		end++
 	}
 	keyword := strings.ToUpper(state.src[state.pos:end])

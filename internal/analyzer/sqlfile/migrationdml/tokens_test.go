@@ -40,31 +40,6 @@ func TestParseMarker(t *testing.T) {
 	}
 }
 
-func TestDollarTag(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		rest string
-		want string
-	}{
-		{rest: "$$ x", want: "$$"},
-		{rest: "$body$ x", want: "$body$"},
-		{rest: "$_a1$", want: "$_a1$"},
-		{rest: "$1", want: ""},
-		{rest: "$1$", want: ""},
-		{rest: "$abc", want: ""},
-		{rest: "$", want: ""},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.rest, func(t *testing.T) {
-			t.Parallel()
-			if got := dollarTag(testCase.rest); got != testCase.want {
-				t.Fatalf("dollarTag(%q) = %q, want %q", testCase.rest, got, testCase.want)
-			}
-		})
-	}
-}
-
 func TestIsDML(t *testing.T) {
 	t.Parallel()
 
