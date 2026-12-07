@@ -31,6 +31,7 @@ type Command struct {
 	includeGenerated bool
 	full             bool
 	changedLines     bool
+	requireTools     bool
 	maxLocations     int
 	env              flags.Environment
 }
@@ -99,7 +100,7 @@ func (cmd *Command) Run(
 		return err
 	}
 	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg)
-	return reportGovernance(os.Stderr, sess.Analyze(req), cmd.layout())
+	return cmd.finish(os.Stderr, sess.Analyze(req))
 }
 
 func (cmd *Command) request(scope governance.Scope) governance.Request {

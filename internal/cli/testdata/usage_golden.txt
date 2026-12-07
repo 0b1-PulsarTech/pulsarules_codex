@@ -9,7 +9,7 @@ Usage:
   pulsarules_cli prune-user-mcp [--apply] [--dry-run] [--keep a,b]
   pulsarules_cli package [--root DIR] [--out FILE]
   pulsarules_cli commitlint [--msg MSG | --file FILE] [--project DIR]
-  pulsarules_cli governance [--project DIR] [--root DIR] [--preset recommended|strict|minimal] [--scope full|commit|changed|history] [--range RANGE] [--config PATH] [--golangci-config PATH] [--all-files] [--include-generated] [--full] [--changed-lines] [--max-locations N] [--typographic-severity error|warning|info] [--branch-extra-types a,b]
+  pulsarules_cli governance [--project DIR] [--root DIR] [--preset recommended|strict|minimal] [--scope full|commit|changed|history] [--range RANGE] [--config PATH] [--golangci-config PATH] [--all-files] [--include-generated] [--full] [--changed-lines] [--require-tools] [--max-locations N] [--typographic-severity error|warning|info] [--branch-extra-types a,b]
   pulsarules_cli clean [--project DIR] [--apply | --write] [--dry-run]
   pulsarules_cli facts [--project DIR]
   pulsarules_cli evals --artifact FILE [--scenario ID]

@@ -45,6 +45,7 @@ func TestCommand_Bind(t *testing.T) {
 				"--include-generated",
 				"--full",
 				"--changed-lines",
+				"--require-tools",
 				"--max-locations",
 				"3",
 			},
@@ -59,6 +60,7 @@ func TestCommand_Bind(t *testing.T) {
 				includeGenerated: true,
 				full:             true,
 				changedLines:     true,
+				requireTools:     true,
 				maxLocations:     3,
 				tuning: flags.Tuning{
 					TypographicSeverity: "info",

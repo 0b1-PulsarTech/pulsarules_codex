@@ -26,6 +26,15 @@ func reportGovernance(out io.Writer, report findings.Report, form findings.Layou
 	return nil
 }
 
+func (cmd *Command) finish(out io.Writer, report findings.Report) error {
+	err := reportGovernance(out, report, cmd.layout())
+	if err != nil || !cmd.requireTools || len(report.NotRun) == 0 {
+		return err
+	}
+	_, _ = fmt.Fprintln(out, "governance: --require-tools is set, so missing tools fail the run")
+	return command.ErrFindings
+}
+
 func writeNotRun(out io.Writer, report findings.Report) {
 	if line := finding.NotRunLine(report.NotRun); line != "" {
 		_, _ = fmt.Fprintf(out, "governance: %s\n", line)
