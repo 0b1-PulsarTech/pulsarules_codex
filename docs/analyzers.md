@@ -112,8 +112,12 @@ group, then their params with defaults.
 | `field-chain-compare` | `min_fields` | 3 | fields compared one by one before the chain is flagged (per path) |
 | `field-shape` | `min_group` | 3 | fields sharing a prefix before they are reported as one group (per path) |
 | `field-shape` | `min_parallel` | 2 | typed suffixes two prefixes of one shape must share |
+| `field-shape` | `min_repeated` | 3 | field names and types two shapes must share to repeat each other |
 | `field-shape` | `ignore_prefixes` | want,got,expected | leading words that never form a group |
 | `field-shape` | `wire_types` | false | also check shapes that mirror an external wire format |
+| `field-shape` | `whole_structs` | true | also compare whole shapes with each other |
+| `field-shape` | `skip_dependency_pairs` | true | skip pairs whose shared fields are all dependencies |
+| `field-shape` | `skip_same_name_pairs` | true | skip pairs of same-named shapes in different packages |
 | `body-header-comment` | `min_lines` | 2 | prose lines that make a comment block a body header |
 | `single-letter-name` | `exported_only` | false | judge exported names only |
 | `single-letter-name` | `allowed_names` | none | single letters that stay allowed; non-text entries are skipped |

@@ -1,0 +1,71 @@
+package fieldshape
+
+import (
+	"slices"
+	"strings"
+	"unicode"
+)
+
+type part struct {
+	owner  *unit
+	group  group
+	whole  bool
+	names  []string
+	items  map[string]string
+	labels map[string]string
+}
+
+func newPart(owner *unit) part {
+	return part{owner: owner, items: map[string]string{}, labels: map[string]string{}}
+}
+
+func (item *part) add(key, label, typ string) {
+	item.names = append(item.names, key)
+	item.items[key] = typ
+	item.labels[key] = label
+}
+
+func (item *part) label() string {
+	if item.whole {
+		return item.owner.name
+	}
+	return item.owner.name + "." + item.group.display()
+}
+
+func partsOf(item *unit, ignored []string) []part {
+	whole := newPart(item)
+	whole.whole = true
+	for _, member := range item.entries {
+		whole.add(member.flat(), member.name, member.typ)
+	}
+	parts := []part{whole}
+	for _, found := range prefixGroups(item.entries, ignored) {
+		if len(found.members) < 2 || found.allBool() {
+			continue
+		}
+		grouped := newPart(item)
+		grouped.group = found
+		labels := found.remainders()
+		for pos, member := range found.members {
+			grouped.add(member.suffix(), labels[pos], member.typ)
+		}
+		parts = append(parts, grouped)
+	}
+	return parts
+}
+
+func references(first, second *unit) bool {
+	return mentions(first, second.name) || mentions(second, first.name)
+}
+
+func mentions(item *unit, name string) bool {
+	for _, member := range item.entries {
+		words := strings.FieldsFunc(member.typ, func(char rune) bool {
+			return char != '_' && !unicode.IsLetter(char) && !unicode.IsDigit(char)
+		})
+		if slices.Contains(words, name) {
+			return true
+		}
+	}
+	return false
+}

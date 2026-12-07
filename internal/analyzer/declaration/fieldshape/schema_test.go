@@ -8,36 +8,49 @@ import (
 )
 
 type scalarSettings struct {
-	minGroup, minParallel int
-	wireTypes             bool
+	sizes [3]int
+	flags [4]bool
 }
 
 func (cfg settings) scalars() scalarSettings {
-	return scalarSettings{cfg.minGroup, cfg.minParallel, cfg.wireTypes}
+	return scalarSettings{
+		sizes: [3]int{cfg.groupSize, cfg.parallelShared, cfg.repeatedShared},
+		flags: [4]bool{cfg.wireTypes, cfg.wholeStructs, cfg.skipDependencies, cfg.skipSameName},
+	}
 }
 
-func withSizes(group, parallel int) settings {
-	return settings{group, parallel, defaultIgnoredPrefixes(), false}
+func defaults() settings {
+	return settings{
+		groupSize: 3, parallelShared: 2, repeatedShared: 3, wholeStructs: true,
+		skipDependencies: true, skipSameName: true, ignorePrefixes: defaultIgnoredPrefixes(),
+	}
 }
 
 func TestSchema_Decode(t *testing.T) {
 	t.Parallel()
 
+	belowTwo := defaults()
+	belowTwo.groupSize = 1
+	wrongType := defaults()
 	testCases := []struct {
 		name         string
 		raw          pass.ParamSet
 		want         settings
 		wantProblems int
 	}{
-		{"defaults", nil, withSizes(3, 2), 0},
+		{"defaults", nil, defaults(), 0},
 		{
 			"configured", pass.ParamSet{
-				paramMinGroup: 4, paramMinParallel: 3, paramWireTypes: true,
+				paramMinGroup: 4, paramMinParallel: 3, paramMinRepeated: 5, paramWireTypes: true,
+				paramWholeStructs: false, paramSkipDependencies: false, paramSkipSameName: false,
 				paramIgnorePrefixes: []string{"old"},
-			}, settings{4, 3, []string{"old"}, true}, 0,
+			}, settings{
+				groupSize: 4, parallelShared: 3, repeatedShared: 5, wireTypes: true,
+				ignorePrefixes: []string{"old"},
+			}, 0,
 		},
-		{"below two", pass.ParamSet{paramMinGroup: 1}, withSizes(1, 2), 1},
-		{"wrong type", pass.ParamSet{paramMinParallel: "wide"}, withSizes(3, 2), 1},
+		{"below two", pass.ParamSet{paramMinGroup: 1}, belowTwo, 1},
+		{"wrong type", pass.ParamSet{paramMinRepeated: "wide"}, wrongType, 1},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -58,7 +71,10 @@ func TestDescribe_DerivesParamsFromSchema(t *testing.T) {
 	t.Parallel()
 
 	desc := Describe()
-	wantParams := []string{paramMinGroup, paramMinParallel, paramIgnorePrefixes, paramWireTypes}
+	wantParams := []string{
+		paramMinGroup, paramMinParallel, paramMinRepeated, paramIgnorePrefixes,
+		paramWireTypes, paramWholeStructs, paramSkipDependencies, paramSkipSameName,
+	}
 	if got := desc.ParamNames(); !slices.Equal(got, wantParams) {
 		t.Fatalf("params = %q", got)
 	}

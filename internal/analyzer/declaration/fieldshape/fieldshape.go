@@ -24,12 +24,14 @@ func NewAnalyzer() *Analyzer {
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	cfg, _ := schema().Decode(ctx.Params(ID))
 	changed := changedPaths(ctx)
+	units := collect(ctx, cfg)
 	var findings []finding.Finding
-	for _, item := range collect(ctx, cfg) {
+	for _, item := range units {
 		if changed[item.path] {
 			findings = append(findings, analyzer.shapeFindings(ctx, item, cfg)...)
 		}
 	}
+	findings = append(findings, analyzer.repeatedFindings(units, cfg, changed)...)
 	slices.SortFunc(findings, func(left, right finding.Finding) int {
 		return cmp.Or(
 			strings.Compare(left.File, right.File), cmp.Compare(left.Line, right.Line),
@@ -54,14 +56,48 @@ func (analyzer *Analyzer) shapeFindings(
 ) []finding.Finding {
 	perPath, _ := schema().Decode(ctx.ParamsAt(ID, item.path))
 	groups := prefixGroups(item.entries, cfg.ignorePrefixes)
-	parallel, folded := analyzer.ruleB(item, cfg.minParallel, groups)
-	return append(parallel, analyzer.ruleA(item, perPath.minGroup, groups, folded)...)
+	parallel, folded := analyzer.ruleB(item, cfg.parallelShared, groups)
+	return append(parallel, analyzer.ruleA(item, perPath.groupSize, groups, folded)...)
+}
+
+func (analyzer *Analyzer) repeatedFindings(
+	units []unit, cfg settings, changed map[string]bool,
+) []finding.Finding {
+	var findings []finding.Finding
+	for _, candidate := range ruleC(units, cfg) {
+		found, reported := candidate.orient(changed)
+		if !reported {
+			continue
+		}
+		message, advice := found.describe()
+		findings = append(findings, analyzer.reporter.At(
+			found.left.owner.path, found.left.owner.line, message, advice,
+		))
+	}
+	return findings
+}
+
+func (found pair) orient(changed map[string]bool) (pair, bool) {
+	if found.kind != kindPrefixWhole && !isFirst(found.left.owner, found.right.owner) {
+		found.left, found.right = found.right, found.left
+	}
+	if found.kind != kindPrefixWhole && !changed[found.left.owner.path] &&
+		changed[found.right.owner.path] {
+		found.left, found.right = found.right, found.left
+	}
+	return found, changed[found.left.owner.path]
+}
+
+func isFirst(first, second *unit) bool {
+	return cmp.Or(
+		strings.Compare(first.path, second.path), cmp.Compare(first.line, second.line),
+	) <= 0
 }
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:        ID,
-		Summary:   "fields that share a prefix or repeat in parallel inside one shape",
+		Summary:   "fields that share a prefix, repeat in parallel or repeat in another shape",
 		Severity:  "warning",
 		Schema:    schema(),
 		Needs:     syntax.CapShapes,

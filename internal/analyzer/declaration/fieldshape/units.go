@@ -20,6 +20,8 @@ type entry struct {
 
 type unit struct {
 	path    string
+	module  string
+	kind    syntax.ShapeKind
 	name    string
 	line    int
 	entries []entry
@@ -32,6 +34,10 @@ type group struct {
 
 func (member entry) suffix() string {
 	return strings.ToLower(strings.Join(member.words[1:], ""))
+}
+
+func (member entry) flat() string {
+	return strings.ToLower(strings.Join(member.words, ""))
 }
 
 func prefixGroups(entries []entry, ignored []string) []group {
@@ -61,6 +67,7 @@ func (items group) allBool() bool {
 }
 
 func collect(ctx *pass.Context, cfg settings) []unit {
+	modules := newModuleIndex(ctx)
 	skipped := flaggedPaths(ctx)
 	var units []unit
 	for file := range ctx.RepoUnits(syntax.CapShapes) {
@@ -72,7 +79,8 @@ func collect(ctx *pass.Context, cfg settings) []unit {
 				continue
 			}
 			units = append(units, unit{
-				path: file.Path, name: shape.Name, line: shape.Line, entries: entriesOf(shape),
+				path: file.Path, module: modules.of(file.Path, file.Language),
+				kind: shape.Kind, name: shape.Name, line: shape.Line, entries: entriesOf(shape),
 			})
 		}
 	}
