@@ -1,8 +1,6 @@
 package registry
 
 import (
-	"maps"
-	"reflect"
 	"slices"
 	"testing"
 
@@ -45,48 +43,6 @@ func TestConfigurableIDs(t *testing.T) {
 		if slices.Contains(listed, hidden) {
 			t.Fatalf("configurableIDs() = %v, want %q hidden", listed, hidden)
 		}
-	}
-}
-
-func TestParams_Golden(t *testing.T) {
-	t.Parallel()
-
-	want := map[string][]string{
-		"file-size":           {"max_lines", "error_lines", "extensions"},
-		"big-comment":         {"max_lines", "extensions"},
-		"text-markers":        {"extensions"},
-		"typographic-markers": {"extensions"},
-		"top-of-file":         {"extensions"},
-		"simplification-path": {"extensions"},
-		"history-narration":   {"extensions"},
-		"package-file-count":  {"max_files", "exempt", "extensions"},
-		"error-flow":          {"edges", "domain_root", "allow_tags", "never_throw", "extensions"},
-		"missing-test-mirror": {"exempt", "extensions"},
-		"build-tag-coverage":  {"tags", "exempt"},
-		"cross-package-src":   {"packages", "extensions"},
-		"directory-name":      {"include", "exempt", "pattern"},
-		"tool-reference":      {"terms", "exempt"},
-		"control-flow":        {"forbid_else"},
-		"field-chain-compare": {"min_fields"},
-		"complexity":          {"max_complexity", "max_func_lines", "max_params"},
-		"magic-number":        {"allowed_numbers", "extra_languages", "exempt_attributes"},
-		"single-letter-name":  {"exported_only", "allowed_names"},
-		"forbidden-token":     {"tokens", "allowed_names"},
-		"too-many-results":    {"max_results"},
-		"body-header-comment": {"min_lines"},
-		"branch-name":         {"extra_types"},
-		"golangci-lint":       {"config_path"},
-		"commit-lint":         {"emoji_hard_window", "emoji_soft_window", "emoji_suggestions"},
-		"commit-move-purity":  {"min_similarity"},
-	}
-	for _, group := range []map[string][]string{
-		wantHistoryParams(), wantToolingParams(), wantInfraParams(), wantRepoParams(),
-		wantLayoutParams(), wantCliParams(), wantStrictParams(), wantClonesParams(),
-	} {
-		maps.Copy(want, group)
-	}
-	if got := specParams(); !reflect.DeepEqual(got, want) {
-		t.Fatalf("specParams() = %v, want %v", got, want)
 	}
 }
 

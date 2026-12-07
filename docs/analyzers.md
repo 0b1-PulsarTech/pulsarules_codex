@@ -21,25 +21,27 @@ that id is the key under `analyzers:` and `overrides:` in `.pulsarules.yaml`.
   `overrides`, and an override naming a sub-id falls back to the entry for its base id.
 - `extensions` limits an analyzer to some file extensions; its default is given per analyzer.
 
-Both tables are checked against the analyzer registry by `TestAnalyzerDocs_MatchRegistry` in
-`internal/governance/registry`: a new analyzer, param, rule or scope fails the test until the
-tables list it.
+The tables between `BEGIN GENERATED` and `END GENERATED` markers are rendered from the analyzer
+registry; do not edit them. `TestAnalyzerDocs_Generated` in `internal/governance/registry` fails
+when they are stale, and `task gen:docs` rewrites them. Each block lists the analyzers of its
+group, then their params with defaults.
 
+<!-- BEGIN GENERATED: core -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `file-size` | commit | `source-files` | warning, error past the hard cap |
 | `text-markers` | commit | `source-files` | error, warning when context matters |
 | `typographic-markers` | commit | `source-files` | error |
-| `import-groups` | commit | `imports` | error, warning for `/path` |
+| `import-groups` | commit | `imports` | error, warning for /path |
 | `naming` | commit | `naming` | warning |
 | `top-of-file` | commit | `comments` | error for Go, warning elsewhere |
 | `big-comment` | commit | `comments` | warning |
 | `simplification-path` | commit | `minimalism` | warning |
-| `commit-lint` | commit | `commits` | error, info for soft repeats |
+| `commit-lint` | commit | `commits` | error, info for the soft emoji repeat |
 | `commit-move-purity` | commit | `commits` | warning |
 | `history-narration` | commit | `comments` | warning |
 | `branch-name` | full | `commits` | error |
-| `golangci-lint` | full | `code-smells` | from the linter |
+| `golangci-lint` | full | `code-smells` | error |
 | `go-syntax` | commit | - | warning, info |
 | `dart-syntax` | commit | - | warning, info |
 | `typescript-syntax` | commit | - | warning, info |
@@ -52,18 +54,17 @@ tables list it.
 | `magic-number` | commit | `code-smells` | info |
 | `named-returns` | commit | `named-returns` | warning |
 | `test-comment` | commit | `comments` | warning |
+| `field-chain-compare` | commit | `types` | warning |
 | `single-use-declaration` | commit | `minimalism` | warning |
 | `doc-comment` | commit | `effective-go` | warning |
 | `body-header-comment` | commit | `effective-go` | warning |
 | `single-letter-name` | commit | `naming` | warning |
 | `forbidden-token` | commit | `naming` | warning |
 | `variadic-index` | commit | `flag-arguments` | warning |
-| `field-chain-compare` | commit | `types` | warning |
 | `too-many-results` | commit | `effective-go` | warning |
 | `ungrouped-interfaces` | commit | `effective-go` | warning |
 | `package-level-var` | commit | `code-smells` | warning |
 | `package-file-count` | commit | `code-placement-go` | warning |
-| `top-level-dirs` | commit | `code-placement-go` | warning |
 | `time-discipline` | commit | `concurrency` | warning |
 | `context-discipline` | commit | `concurrency` | warning |
 | `observer-subscription` | commit | `eventing` | warning |
@@ -72,71 +73,63 @@ tables list it.
 | `secret-log` | commit | `security` | warning |
 | `git-init-without-branch` | commit | `build` | warning |
 | `error-flow` | commit | `dart-errors` | warning |
-| `missing-test-mirror` | commit | `dart-testing` | warning |
-| `cross-package-src` | commit | `dart-placement` | warning |
-| `directory-name` | commit | `dart-style` | warning |
 | `tool-reference` | commit | `source-files` | warning |
+| `directory-name` | commit | `dart-style` | warning |
+| `cross-package-src` | commit | `dart-placement` | warning |
+| `missing-test-mirror` | commit | `dart-testing` | warning |
 | `arch-boundary` | changed | `dependency-rule` | error |
 | `import-cycle` | changed | `module-boundaries` | error |
 
-Params, in the order each analyzer declares them:
-
-| ID | Param | Default |
-| --- | --- | --- |
-| `file-size` | `max_lines` | 180 |
-| `file-size` | `error_lines` | 0 (off) |
-| `file-size` | `extensions` | every source extension |
-| `text-markers` | `extensions` | every source extension and `.md` |
-| `typographic-markers` | `extensions` | every source extension and `.md` |
-| `top-of-file` | `extensions` | `.go .proto .sql .nix .svelte .ts .tsx .dart .js .mjs .cjs .jsx .tf .tfvars .hcl .dockerfile` |
-| `big-comment` | `max_lines` | 3 |
-| `big-comment` | `extensions` | every source extension |
-| `simplification-path` | `extensions` | every source extension |
-| `commit-lint` | `emoji_hard_window` | 5 |
-| `commit-lint` | `emoji_soft_window` | 20 |
-| `commit-lint` | `emoji_suggestions` | 7 |
-| `commit-move-purity` | `min_similarity` | 90 |
-| `cli-exit-code` | `allowed` | 0, 1, 2 |
-| `cli-exit-code` | `paths` | `cmd/**` |
-| `history-narration` | `extensions` | every source extension |
-| `branch-name` | `extra_types` | none |
-| `agent-tooling-files` | `paths` | none; extra globs counted as AI tooling |
-| `agent-tooling-files` | `allow` | none; globs of tracked paths to accept |
-| `foreign-source` | `forbidden_languages` | none; the analyzer is idle until a language is listed |
-| `foreign-source` | `allow` | none; globs of tracked paths to accept |
-| `golangci-lint` | `config_path` | golangci-lint's own lookup |
-| `complexity` | `max_complexity` | 15 |
-| `complexity` | `max_func_lines` | 80 |
-| `complexity` | `max_params` | 5 |
-| `control-flow` | `forbid_else` | false |
-| `magic-number` | `allowed_numbers` | the built-in list, below |
-| `magic-number` | `extra_languages` | ignored; TypeScript, JavaScript and Svelte are always checked, the key stays so older configs load |
-| `magic-number` | `exempt_attributes` | the SVG geometry and paint names, below |
-| `body-header-comment` | `min_lines` | 2 |
-| `field-chain-compare` | `min_fields` | 3 |
-| `single-letter-name` | `exported_only` | false |
-| `single-letter-name` | `allowed_names` | none |
-| `forbidden-token` | `tokens` | none (the analyzer is idle) |
-| `forbidden-token` | `allowed_names` | none |
-| `too-many-results` | `max_results` | 3 |
-| `package-file-count` | `max_files` | 10 |
-| `package-file-count` | `exempt` | none |
-| `package-file-count` | `extensions` | every Go, Dart, Python, TS, JS and Svelte extension |
-| `top-level-dirs` | `allowed` | none, so the analyzer is idle; the `layout` key sets it |
-| `error-flow` | `edges` | unset, so the analyzer is idle |
-| `error-flow` | `domain_root` | `DomainError` |
-| `error-flow` | `allow_tags` | `// panic:`, `// framework:` |
-| `error-flow` | `never_throw` | none |
-| `error-flow` | `extensions` | `.dart .ts .svelte` |
-| `missing-test-mirror` | `exempt` | none |
-| `missing-test-mirror` | `extensions` | `.dart`; set `[".dart", ".go"]` to also check `foo.go` against `foo_test.go` |
-| `cross-package-src` | `packages` | the `name:` of every `pubspec.yaml` in the tree |
-| `cross-package-src` | `extensions` | `.dart` |
-| `directory-name` | `include` | none, so the analyzer is idle |
-| `directory-name` | `exempt` | none |
-| `directory-name` | `pattern` | `^[a-z][a-z0-9]*$` |
-| `tool-reference` | `terms` | none, so the analyzer is idle |
-| `tool-reference` | `exempt` | none |
+| ID | Param | Default | Notes |
+| --- | --- | --- | --- |
+| `file-size` | `max_lines` | 180 | lines a source file may hold; a test gets 2.6 times (per path) |
+| `file-size` | `error_lines` | 0 | hard cap reported as an error; 0 is off (per path) |
+| `file-size` | `extensions` | every source extension | file extensions the analyzer reads |
+| `text-markers` | `extensions` | every source extension and .md | file extensions the analyzer reads |
+| `typographic-markers` | `extensions` | every source extension and .md | file extensions the analyzer reads |
+| `top-of-file` | `extensions` | every extension with a comment syntax | file extensions the analyzer reads |
+| `big-comment` | `max_lines` | 3 | lines a comment block may hold |
+| `big-comment` | `extensions` | every source extension | file extensions the analyzer reads |
+| `simplification-path` | `extensions` | every source extension | file extensions the analyzer reads |
+| `commit-lint` | `emoji_hard_window` | 5 | recent commits in which an emoji may not repeat |
+| `commit-lint` | `emoji_soft_window` | 20 | recent commits in which a repeated emoji is only advised against |
+| `commit-lint` | `emoji_suggestions` | 7 | unused emojis offered when one repeats |
+| `commit-move-purity` | `min_similarity` | 90 | git similarity percent below which a rename is not a pure move |
+| `history-narration` | `extensions` | every source extension | file extensions the analyzer reads |
+| `branch-name` | `extra_types` | - | branch types allowed besides the commit and gitflow types |
+| `golangci-lint` | `config_path` | - | golangci-lint config file; empty lets the tool find its own |
+| `control-flow` | `forbid_else` | false | flag every else, not only the one after a returning branch |
+| `complexity` | `max_complexity` | 15 | cyclomatic complexity a function may reach (per path) |
+| `complexity` | `max_func_lines` | 80 | lines a function may hold; a test gets 1.5 times (per path) |
+| `complexity` | `max_params` | 5 | parameters a function may take (per path) |
+| `magic-number` | `allowed_numbers` | 0,1,-1,0.0,1.0,2,10,60,100,1000,3600,86400,255,256,1024,1025 | number literals that are never magic |
+| `magic-number` | `extra_languages` | - | read by nothing; kept so an older config still loads |
+| `magic-number` | `exempt_attributes` | cx,cy,d,fill-opacity,offset,opacity,points,r,rx,ry,stop-opacity,stroke-opacity,stroke-width,transform,viewBox,x,x1,x2,y,y1,y2 | markup attributes whose numbers are never magic |
+| `field-chain-compare` | `min_fields` | 3 | fields compared one by one before the chain is flagged (per path) |
+| `body-header-comment` | `min_lines` | 2 | prose lines that make a comment block a body header |
+| `single-letter-name` | `exported_only` | false | judge exported names only |
+| `single-letter-name` | `allowed_names` | none | single letters that stay allowed; non-text entries are skipped |
+| `forbidden-token` | `tokens` | - | words no name or path segment may contain; empty is off |
+| `forbidden-token` | `allowed_names` | - | whole names that stay allowed |
+| `too-many-results` | `max_results` | 3 | results a function may return |
+| `package-file-count` | `max_files` | 10 | non-test source files a package directory may hold |
+| `package-file-count` | `exempt` | - | package directory patterns left out of the count |
+| `package-file-count` | `extensions` | every Go, Dart, Python, TS, JS and Svelte extension | file extensions the analyzer reads |
+| `error-flow` | `edges` | - | files allowed to throw, each written as path plus an edge note |
+| `error-flow` | `domain_root` | DomainError | root class every domain error extends |
+| `error-flow` | `allow_tags` | // panic:,// framework:,# panic:,# framework: | comment prefixes that excuse a throw |
+| `error-flow` | `never_throw` | - | function names that may never throw |
+| `error-flow` | `extensions` | .dart,.ts,.js,.svelte,.py | file extensions the analyzer reads |
+| `tool-reference` | `terms` | - | tool names no file may reference; empty is off |
+| `tool-reference` | `exempt` | - | globs of files that may name the tool |
+| `directory-name` | `include` | - | globs of files whose directories are judged; empty is off |
+| `directory-name` | `exempt` | - | globs of directories that may break the pattern |
+| `directory-name` | `pattern` | ^[a-z][a-z0-9]*$ | regular expression a directory name must match |
+| `cross-package-src` | `packages` | - | workspace package roots whose internals stay private |
+| `cross-package-src` | `extensions` | .dart,.ts,.tsx,.mts,.js,.jsx,.mjs,.svelte,.py | file extensions the analyzer reads |
+| `missing-test-mirror` | `exempt` | - | source path globs that need no mirrored test |
+| `missing-test-mirror` | `extensions` | .dart | file extensions the analyzer reads |
+<!-- END GENERATED -->
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an
 invalid `.pulsarules.yaml`; it is not an analyzer and cannot be configured.
@@ -443,30 +436,32 @@ a parser limit, and `<lang>-syntax/unavailable` (info) once when the language's 
 
 Analyzers in the history group.
 
+<!-- BEGIN GENERATED: History analyzers -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `commit-size` | commit | `commits` | error |
 | `commit-author` | commit | `commit-author` | error |
-| `generated-in-git` | commit | `generated-in-git` | error |
 | `commit-order` | history | `commits` | info |
 | `history-leak` | history | `history-leak` | error |
-| `root-commit` | history | `root-commit` | error |
+| `root-commit` | history | `root-commit` | error, info when a shallow clone hides the root |
+| `generated-in-git` | commit | `generated-in-git` | error |
 
-| ID | Param | Default |
-| --- | --- | --- |
-| `commit-size` | `max_added` | 900 |
-| `commit-size` | `generated` | `*.pb.go`, `*_gen.go`, `*.sql.go`, `*.g.dart` and similar, at any depth; a configured list adds to these |
-| `commit-size` | `exempt` | `go.sum`, `*.lock`, `package-lock.json`, `pubspec.lock`, at any depth; a configured list adds to these |
-| `commit-size` | `allow_mixed_generated` | false |
-| `commit-size` | `derived` | none; a list of `{source: <glob>, generated: [<glob>...]}` pairs, added to the built-in migration and mockgen pairs |
-| `commit-author` | `expected_email` | none; idle until set, read only from the user and private config layers |
-| `generated-in-git` | `generated_in_git` | true; `policy.generated_code: ci` sets it to false, which turns the analyzer on |
-| `generated-in-git` | `allow` | none; globs of staged or committed paths to accept |
-| `generated-in-git` | `generated` | `*.pb.go`, `*_gen.go`, `*.sql.go`, `*.g.dart` and similar, at any depth (the `commit-size` list); a configured list adds to these |
-| `commit-order` | `automation` | `.github/workflows/**`, and at any depth `.claude/**`, `.codex/**`, `.opencode/**`, `CLAUDE.md`, `AGENTS.md`, `.mcp.json`, `opencode.json` |
-| `commit-order` | `range` | `@{upstream}..HEAD` |
-| `history-leak` | `private_terms` | none; whole words, read only from the user and private config layers |
-| `root-commit` | `root_subject` | none; idle until set, read only from the user and private config layers |
+| ID | Param | Default | Notes |
+| --- | --- | --- | --- |
+| `commit-size` | `max_added` | 900 | added hand-written lines a commit may carry |
+| `commit-size` | `generated` | - | globs added to the built-in generated-file list |
+| `commit-size` | `exempt` | - | globs added to the built-in lock-file list that are not counted |
+| `commit-size` | `allow_mixed_generated` | false | let a commit mix generated files with hand-written ones |
+| `commit-size` | `derived` | none | list of {source, generated} glob pairs a commit may regenerate |
+| `commit-author` | `expected_email` | - | the one email every commit must carry; empty is off |
+| `commit-order` | `automation` | .github/workflows/**,**/.claude/**,**/.codex/**,**/.opencode/**,**/CLAUDE.md,**/AGENTS.md,**/.mcp.json,**/opencode.json | globs of automation and agent files that must come last |
+| `commit-order` | `range` | - | git range to judge when no --range is given; empty means the unpushed commits |
+| `history-leak` | `private_terms` | - | terms no commit message, identity or blob may name |
+| `root-commit` | `root_subject` | - | the one subject every root commit must carry; empty is off |
+| `generated-in-git` | `generated_in_git` | true | false when CI generates the code, so the rule judges commits |
+| `generated-in-git` | `allow` | - | globs of generated-looking files that may be committed |
+| `generated-in-git` | `generated` | - | globs added to the built-in generated-file list |
+<!-- END GENERATED -->
 
 - `generated-in-git`: idle while `generated_in_git` is true (the default). Under
   `policy.generated_code: ci` it is false, and one error names the staged files that carry a
@@ -554,6 +549,7 @@ Analyzers in the history group.
 
 Analyzers in the tooling group.
 
+<!-- BEGIN GENERATED: Tooling analyzers -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `go-mod-version` | commit | `build` | warning |
@@ -561,17 +557,18 @@ Analyzers in the tooling group.
 | `lint-config-change` | commit | `lint-config-change` | warning |
 | `build-tag-coverage` | commit | `build` | error |
 | `go-mod-sibling-replace` | changed | `build` | error |
-| `formatter-drift` | changed | `formatter-drift` | error, info when a formatter cannot run |
+| `formatter-drift` | changed | `formatter-drift` | error |
 
-| ID | Param | Default |
-| --- | --- | --- |
-| `go-mod-sibling-replace` | `ignore` | none |
-| `formatter-drift` | `formatters` | none (idle); a list from `gofumpt`, `gofmt`, `goimports`, `golines`, `dart` (`.dart` files only), or `ruff` (`.py` files only, with the nearest ruff config); `biome` (`.ts`, `.tsx`, `.js`, `.mjs` and `.svelte` script blocks, only beside a `biome.json`; on when the param is unset and biome is on PATH); the strict preset sets `gofumpt`, `golines`, `ruff`, `biome`. Every argv is built from constants, and the old `commands` key is rejected |
-| `formatter-drift` | `max_line_length` | the golines `max-len` (v2) or lll `line-length` (v2 `linters.settings`, v1 `linters-settings`) in `.golangci.yml`, else 100 |
-| `formatter-drift` | `concurrency` | 4 |
-| `formatter-drift` | `timeout_seconds` | 30 |
-| `build-tag-coverage` | `tags` | none, so the analyzer is idle |
-| `build-tag-coverage` | `exempt` | `tools`; tags that are never meant to be built |
+| ID | Param | Default | Notes |
+| --- | --- | --- | --- |
+| `build-tag-coverage` | `tags` | - | build tags the gate compiles; empty is off |
+| `build-tag-coverage` | `exempt` | tools | directories whose build tags are not compared |
+| `go-mod-sibling-replace` | `ignore` | - | module paths that may import a sibling without a replace |
+| `formatter-drift` | `formatters` | detected | formatters to run; unset detects them, an empty list is off |
+| `formatter-drift` | `max_line_length` | 0 | golines line length; 0 reads the golangci config, then 100 |
+| `formatter-drift` | `concurrency` | 4 | formatter processes that run at once |
+| `formatter-drift` | `timeout_seconds` | 30 | seconds one formatter run may take |
+<!-- END GENERATED -->
 
 - `go-mod-version`: a `go` directive with a patch version (`go 1.26.1`; `go 1.26` and `go 1.27rc1`
   are fine) or any `toolchain` directive in a `go.mod`. A `go.mod` that does not parse is one
@@ -629,10 +626,16 @@ Analyzers in the tooling group.
 
 Analyzers in the infra group.
 
+<!-- BEGIN GENERATED: Infra analyzers -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `grpc-unknown-code` | commit | `grpc` | error |
 | `migration-dml` | commit | `database` | error |
+
+| ID | Param | Default | Notes |
+| --- | --- | --- | --- |
+| `migration-dml` | `paths` | **/migrations/**/*.sql | globs of the migration files that are judged |
+<!-- END GENERATED -->
 
 - `grpc-unknown-code`: a `codes.Unknown` reference whose package resolves to
   `google.golang.org/grpc/codes`, through any import alias or a dot import, that produces a code: a
@@ -649,33 +652,43 @@ Analyzers in the infra group.
   nothing. Known gaps: `COPY ... FROM STDIN` data lines and `DELIMITER` trigger bodies are scanned
   as SQL, and nested block comments are not nested.
 
-| ID | Param | Default |
-| --- | --- | --- |
-| `migration-dml` | `paths` | `**/migrations/**/*.sql` |
 
 ### Repo analyzers
 
 Analyzers in the repo group.
 
+<!-- BEGIN GENERATED: Repo analyzers -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `agent-tooling-files` | commit | `agent-tooling-files` | error |
 | `foreign-source` | commit | `foreign-source` | error |
 
+| ID | Param | Default | Notes |
+| --- | --- | --- | --- |
+| `agent-tooling-files` | `paths` | - | extra globs of agent tooling files that must not be tracked |
+| `agent-tooling-files` | `allow` | - | globs of tracked agent files that are accepted |
+| `foreign-source` | `forbidden_languages` | - | languages whose source files must not be tracked; empty is off |
+| `foreign-source` | `allow` | - | globs of tracked files that are accepted |
+<!-- END GENERATED -->
+
 ### Layout analyzers
 
 Analyzers in the layout group.
 
+<!-- BEGIN GENERATED: Layout analyzers -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
+| `top-level-dirs` | commit | `code-placement-go` | warning |
 | `raw-ui-element` | commit | `raw-ui-element` | warning |
 | `each-without-key` | commit | `svelte5-reactivity` | warning |
 | `effect-only-assign` | commit | `svelte5-reactivity` | warning |
 
-| ID | Param | Default |
-| --- | --- | --- |
-| `raw-ui-element` | `elements` | none, so the analyzer is idle |
-| `raw-ui-element` | `atoms_dir` | `src/lib/presentation/atoms` |
+| ID | Param | Default | Notes |
+| --- | --- | --- | --- |
+| `top-level-dirs` | `allowed` | - | top-level directory names; none keeps the analyzer idle |
+| `raw-ui-element` | `elements` | - | raw elements the atoms wrap; none keeps the analyzer idle |
+| `raw-ui-element` | `atoms_dir` | src/lib/presentation/atoms | directory whose components may use the raw elements |
+<!-- END GENERATED -->
 
 - `raw-ui-element`: a `.svelte` file outside `atoms_dir` that opens one of the `elements` as a raw
   HTML tag (`button`, `input`, `table`, ...). The match is the exact lower-case tag name, so a
@@ -705,9 +718,16 @@ Analyzers in the layout group.
 
 Analyzers in the cli group.
 
+<!-- BEGIN GENERATED: CLI analyzers -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `cli-exit-code` | commit | `cli-commands` | warning |
+
+| ID | Param | Default | Notes |
+| --- | --- | --- | --- |
+| `cli-exit-code` | `allowed` | 0,1,2 | exit codes a command may pass; a list, an integer or comma text |
+| `cli-exit-code` | `paths` | cmd/** | globs of the files whose exit calls are judged |
+<!-- END GENERATED -->
 
 - `cli-exit-code`: an `os.Exit` or `syscall.Exit` call whose argument is an integer literal
   (a leading `-` or `+` included) outside `allowed` (default 0, 1, 2), in a non-test, non-generated
@@ -724,19 +744,21 @@ Analyzers in the cli group.
 Analyzers in the strict group. All three are idle by default and are switched on by `--preset
 strict`.
 
+<!-- BEGIN GENERATED: Strict analyzers -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `forbidden-import` | commit | `go-strict` | warning |
 | `file-role` | changed | `go-strict` | warning |
 | `assertion-position` | commit | `go-strict` | warning |
 
-| Analyzer | Param | Default |
-| --- | --- | --- |
-| `forbidden-import` | `imports` | none; an empty list makes the analyzer idle |
-| `forbidden-import` | `allow_tests` | true (a `_test.go` file may import a listed package) |
-| `file-role` | `roles` | none; a list of `ports`, `errors`, `models`; an unknown name is a config finding |
-| `file-role` | `min_files` | 2 (a package with fewer non-test Go files is exempt) |
-| `assertion-position` | `enabled` | false |
+| ID | Param | Default | Notes |
+| --- | --- | --- | --- |
+| `forbidden-import` | `imports` | - | import paths and their subpaths that are forbidden; empty is off |
+| `forbidden-import` | `allow_tests` | true | let test files import them |
+| `file-role` | `roles` | - | file roles to enforce: ports, errors, models |
+| `file-role` | `min_files` | 2 | non-test Go files a package needs before roles apply |
+| `assertion-position` | `enabled` | false | turn the rule on; it is off until a project asks |
+<!-- END GENERATED -->
 
 - `forbidden-import`: an import whose path equals a listed entry (aliased and blank imports
   included) in a non-generated Go file. The strict preset lists `regexp`.
@@ -766,19 +788,21 @@ warning. The preset also sets
 
 Analyzers in the clones group.
 
+<!-- BEGIN GENERATED: Clones analyzers -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `cross-package-clone` | changed | `code-smells` | info |
 | `type-name-collision` | changed | `naming` | warning |
 
-| Analyzer | Param | Default |
-| --- | --- | --- |
-| `cross-package-clone` | `min_packages` | 3 (0 turns it off; 1 or a negative value is a config finding) |
-| `cross-package-clone` | `min_statements` | 4 (below 1 is a config finding) |
-| `cross-package-clone` | `allow` | none |
-| `type-name-collision` | `allow` | none |
-| `type-name-collision` | `min_packages` | 3 (0 turns it off; 1 or a negative value is a config finding) |
-| `type-name-collision` | `suffixes` | `Request Response Query Result Row Item Entry` |
+| ID | Param | Default | Notes |
+| --- | --- | --- | --- |
+| `cross-package-clone` | `min_packages` | 3 | packages a copied func must span; 0 is off |
+| `cross-package-clone` | `min_statements` | 4 | statements a func needs to count as a copy |
+| `cross-package-clone` | `allow` | - | func names that may be copied across packages |
+| `type-name-collision` | `allow` | - | type names that may repeat across packages |
+| `type-name-collision` | `min_packages` | 3 | packages that must declare a name to flag it; 0 is off |
+| `type-name-collision` | `suffixes` | Request,Response,Query,Result,Row,Item,Entry | role suffixes that make a type name a collision candidate |
+<!-- END GENERATED -->
 
 - `cross-package-clone`: a func or method body, hashed with identifiers and literals kept and
   comments dropped, found in `min_packages` or more packages. Test and generated files, vendor

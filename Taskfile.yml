@@ -73,6 +73,11 @@ tasks:
     cmds:
       - go run ./cmd/pulsarules_cli generate
 
+  gen:docs:
+    desc: regenerate the analyzer tables in docs/analyzers.md from the registry
+    cmds:
+      - UPDATE_GOLDEN=1 go test ./internal/governance/registry -run TestAnalyzerDocs_Generated
+
   gen:validate:
     desc: validate the embedded knowledge base
     cmds:
