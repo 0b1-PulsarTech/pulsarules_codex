@@ -28,6 +28,7 @@ func closure(fset *token.FileSet, lit *ast.FuncLit) syntax.Function {
 		BodyStart:      fset.Position(lit.Body.Lbrace).Line,
 		BodyEnd:        fset.Position(lit.Body.Rbrace).Line,
 		Results:        resultsOf(lit.Type.Results),
+		ParamTypes:     paramTypesOf(lit.Type.Params),
 		FirstStatement: firstStatement(fset, lit.Body),
 		Rest:           restOf(fset, lit.Type, lit.Body),
 	}

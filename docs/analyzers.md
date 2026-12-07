@@ -137,6 +137,7 @@ group, then their params with defaults.
 | `error-flow` | `allow_tags` | // panic:,// framework:,# panic:,# framework: | comment prefixes that excuse a throw |
 | `error-flow` | `never_throw` | - | function names that may never throw |
 | `error-flow` | `extensions` | .dart,.ts,.js,.svelte,.py,.go | file extensions the analyzer reads |
+| `error-flow` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `tool-reference` | `terms` | - | tool names no file may reference; empty is off |
 | `tool-reference` | `exempt` | - | globs of files that may name the tool |
 | `directory-name` | `include` | - | globs of files whose directories are judged; empty is off |
@@ -272,9 +273,17 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 ## Errors
 
 - `error-flow`: Dart, TypeScript, Python, Svelte and Go code that throws or catches instead of
-  returning a result. Go joins `error-flow/throw` with a `panic(` call in a non-test file outside
-  `package main`, excused by the same allow tag on its line or the line above; that Go panic check
-  needs no `edges` param, while every other check stays idle until `edges` is set. Sub-ids, each
+  returning a result. A panic is one throw kind: `error-flow/throw` reports it outside an entry
+  point (the `File.Entry` fact: Go `package main`, Dart and TypeScript `bin/`, Python
+  `__main__.py`; Svelte has none) and outside a test file, excused by the same allow tag on its
+  line or the line above (`// panic: <invariant>`). The Go front end marks a panic sanctioned,
+  and it is not reported, when it re-panics a `recover()` value (or an `any` parameter, a value
+  handed in), is `panic(http.ErrAbortHandler)`, or sits in a `Must*` function. Files matching the
+  `test_support` globs (default: `**/testutil/**`, `**/*test/**`, `**/tests/**`, `**/fixtures/**`,
+  `**/genfixtures/**`, `**/dbtest/**`; a configured list replaces them) are judged like test
+  files; the mechanism is shared in `pass`, and a `*test` directory that holds production code is
+  covered too, so narrow the list there. The panic check needs no `edges` param, while every
+  other check stays idle until `edges` is set. Sub-ids, each
   configurable in `overrides`: `error-flow/throw` (a `throw`, or a SvelteKit `error()`, `redirect()` or `this.error()` call, with no allow tag on its line or the line above;
   a throw of a `domain_root` subtype or a `never_throw` type, tagged or not), `error-flow/rethrow`
   (`rethrow`, `throwWithStackTrace`), `error-flow/catch` (a `catch`, `on` clause, `.catchError(`
@@ -368,22 +377,25 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   scope; a listener on an element dies with it) whose handler is an inline function or `.bind`
   result, or has no `removeEventListener` in the file with the same target, event name and handler
   text. A `once` or `signal` option exempts it.
-  - `context-discipline/position`: a Go `context.Context` parameter that is not first (a leading
-    `*testing.T`, `*testing.B`, `*testing.F` or `testing.TB` is allowed; a method receiver is not a
-    parameter), or a TypeScript, JavaScript or Svelte `AbortSignal` parameter that is not first (a
-    `this` parameter is not counted; judged from the type annotation, so untyped JavaScript is not).
-    Only declared functions, methods, interface methods and (Go) named func types are judged; a
-    func literal, or a callback passed as an argument, takes its shape from the type it satisfies.
-    A parameter named `_` is dictated by the signature and is skipped. In Go it overlaps the revive
-    `context-as-argument` check, which reports the same misplaced `context.Context`; keep one of the
-    two on, or accept both findings.
-  - `context-discipline/fresh-root`: Go `context.Background()` or `context.TODO()` inside a function
-    or literal that has, or sits inside one that has, a `context.Context` parameter. TypeScript,
-    JavaScript and Svelte judge `new AbortController()` and `AbortSignal.timeout(...)` where an
-    `AbortSignal` parameter is in scope and is neither passed to `AbortSignal.any([...])` nor given
-    an `abort` listener. `context.WithoutCancel(ctx)` is the sanctioned detach; a deliberate one is
-    excused by a `// detach: <why>` comment on the line or the line above. Python has no context
-    concept (a task is cancelled through its handle), so it is skipped by that language fact.
+  - `context-discipline/position`: one path over the IR, driven by a per-language cancellation type
+    table: Go `context.Context` (a leading `*testing.T`, `*testing.B`, `*testing.F` or `testing.TB`
+    is allowed; a method receiver is not a parameter), TypeScript, JavaScript and Svelte
+    `AbortSignal`, Dart `CancelToken` (a `this` parameter is not counted; judged from the type
+    annotation, so untyped JavaScript is not). Only declared functions, methods, interface methods
+    and (Go) named func types are judged; a func literal, or a callback passed as an argument, takes
+    its shape from the type it satisfies. A parameter named `_`, and an optional or defaulted one
+    (`signal?: AbortSignal`, `signal = undefined`, `[CancelToken? token]`), are skipped. Dart
+    abstract methods are not judged, as the Dart front end emits no bodiless signatures.
+    In Go it overlaps the revive `context-as-argument` check, which reports the same misplaced
+    `context.Context`; keep one of the two on, or accept both findings.
+  - `context-discipline/fresh-root`: a root created where a cancellation parameter is in scope: Go
+    `context.Background()` or `context.TODO()`; TypeScript, JavaScript and Svelte
+    `new AbortController()` and `AbortSignal.timeout(...)`, unless passed to `AbortSignal.any([...])`
+    or given an `abort` listener; Dart `CancelToken()`, unless built from the parameter. A blank
+    parameter puts nothing in scope, and a root that is only compared (`ctx == context.Background()`)
+    is not a created context. `context.WithoutCancel(ctx)` is the sanctioned detach; a deliberate
+    one is excused by a `// detach: <why>` comment on the line or the line above. Python has no
+    context concept (a task is cancelled through its handle), so it is skipped by that language fact.
 - `observer-subscription`: Go only. A `Subscribe`, `Subscriber`, `NewSubscriber`, `AddObserver` or
   `AddListener` call whose result is bound to a name that the same function never releases. A
   release is a `Close`, `Unsubscribe`, `Unregister`, `Cancel`, `Stop`, `Drain` or `Dispose` on the

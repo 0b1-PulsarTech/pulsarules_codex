@@ -85,6 +85,7 @@ type File struct {
 	Constants        []Constant
 	Shapes           []Shape
 	WithoutLogic     bool
+	Entry            bool
 }
 
 type Block struct{ Line, Depth int }
@@ -137,9 +138,10 @@ const (
 
 type (
 	Throw struct {
-		Line int
-		Kind ThrowKind
-		Type string
+		Line       int
+		Kind       ThrowKind
+		Type       string
+		Sanctioned bool
 	}
 
 	Catch struct {

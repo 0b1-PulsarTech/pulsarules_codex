@@ -71,7 +71,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	var files []scoped
 	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if eligible(fc) && !fc.Generated {
-			files = append(files, scoped{fc: fc, file: file})
+			files = append(files, scoped{fc: fc.WithTestSupport(opts.testSupport), file: file})
 		}
 		return nil
 	})
@@ -97,13 +97,14 @@ func (analyzer *Analyzer) goPanics(
 ) []finding.Finding {
 	var findings []finding.Finding
 	for _, item := range files {
-		if filepath.Ext(item.fc.Path) != ".go" || item.fc.IsTest || item.file.Package == "main" {
+		if item.fc.IsTest || item.file.Entry {
 			continue
 		}
 		path := slashPath(item.fc)
 		lines := sourceLines(ctx, path)
 		for _, thrown := range item.file.Throws {
-			if thrown.Kind == syntax.ThrowPanic && !isTagged(lines, thrown.Line, allowTags) {
+			if thrown.Kind == syntax.ThrowPanic && !thrown.Sanctioned &&
+				!isTagged(lines, thrown.Line, allowTags) {
 				findings = append(findings, analyzer.checkThrow(path, lines, thrown, settings{})...)
 			}
 		}

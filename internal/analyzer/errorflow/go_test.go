@@ -26,6 +26,9 @@ func TestAnalyzeGoPanic(t *testing.T) {
 		nested  = "package lib\n\nfunc run() {\n\tdefer func() {\n\t\tpanic(\"x\")\n\t}()\n}\n"
 		shadow  = "package lib\n\nfunc run() {\n\tx.panic(\"x\")\n}\n"
 		testPkg = "package lib\n\nfunc TestRun() {\n\tpanic(\"x\")\n}\n"
+		repanic = "package lib\n\nfunc rePanic(recovered any) {\n\tpanic(recovered)\n}\n"
+		abort   = "package lib\n\nfunc abort() {\n\tpanic(http.ErrAbortHandler)\n}\n"
+		must    = "package lib\n\nfunc MustRun() {\n\tpanic(\"x\")\n}\n"
 	)
 	testCases := []struct {
 		name      string
@@ -42,6 +45,12 @@ func TestAnalyzeGoPanic(t *testing.T) {
 		{name: "method named panic", path: "lib/a.go", text: shadow},
 		{name: "test file", path: "lib/a_test.go", text: testPkg},
 		{name: "generated file", path: "lib/a.go", text: lib, generated: true},
+		{name: "re-panic of a handed in value", path: "lib/a.go", text: repanic},
+		{name: "http abort sentinel", path: "lib/a.go", text: abort},
+		{name: "Must function", path: "lib/a.go", text: must},
+		{name: "dbtest helper package", path: "internal/dbtest/a.go", text: lib},
+		{name: "tests tree", path: "tests/internal/a.go", text: lib},
+		{name: "genfixtures tree", path: "libs/genfixtures/a.go", text: lib},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

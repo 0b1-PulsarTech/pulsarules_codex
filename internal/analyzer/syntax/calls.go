@@ -9,6 +9,7 @@ type (
 		Member        string
 		IsStatement   bool
 		IsDaemon      bool
+		Compared      bool
 		Targets       []string
 		Keys          []string
 		Chain         []string

@@ -3,11 +3,12 @@ package errorflow
 import "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 
 type options struct {
-	edges      []string
-	domainRoot string
-	allowTags  []string
-	neverThrow []string
-	extensions []string
+	edges       []string
+	domainRoot  string
+	allowTags   []string
+	neverThrow  []string
+	extensions  []string
+	testSupport pass.Globs
 }
 
 func defaultExtensions() []string {
@@ -37,5 +38,6 @@ func schema() pass.Schema[options] {
 			defaultExtensions(), ".dart,.ts,.js,.svelte,.py,.go",
 			func(cfg *options, value []string) { cfg.extensions = value },
 		),
+		pass.TestSupport(func(cfg *options, value pass.Globs) { cfg.testSupport = value }),
 	)
 }

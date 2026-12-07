@@ -10,9 +10,11 @@ type (
 	}
 
 	Signature struct {
-		Name    string
-		Line    int
-		Results []Result
+		Name       string
+		Line       int
+		Results    []Result
+		ParamTypes []ParamType
+		Anonymous  bool
 	}
 
 	Function struct {
@@ -34,5 +36,8 @@ type (
 		Anonymous                bool
 	}
 
-	ParamType struct{ Name, Type string }
+	ParamType struct {
+		Name, Type string
+		Optional   bool
+	}
 )

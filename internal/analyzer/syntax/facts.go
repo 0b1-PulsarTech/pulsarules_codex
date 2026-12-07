@@ -1,5 +1,10 @@
 package syntax
 
+import (
+	"slices"
+	"strings"
+)
+
 type ExitKind string
 
 const (
@@ -37,3 +42,8 @@ type (
 		Own, Directive            bool
 	}
 )
+
+func InBinDir(path string) bool {
+	dirs := strings.Split(strings.ReplaceAll(path, `\`, "/"), "/")
+	return slices.Contains(dirs[:len(dirs)-1], "bin")
+}

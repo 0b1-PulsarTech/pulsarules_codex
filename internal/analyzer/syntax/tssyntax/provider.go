@@ -83,10 +83,12 @@ func newSummary(path string) *syntax.File {
 		syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
 		syntax.CapDocs | syntax.CapImports | syntax.CapThrows | syntax.CapFirstStatement |
 		facts.FamilyCaps
+	id := language.ForExtension(filepath.Ext(path)).ID
 	return &syntax.File{
 		Path:     path,
-		Language: language.ForExtension(filepath.Ext(path)).ID,
+		Language: id,
 		Front:    "typescript-go",
 		Caps:     caps,
+		Entry:    id != language.Svelte && syntax.InBinDir(path),
 	}
 }

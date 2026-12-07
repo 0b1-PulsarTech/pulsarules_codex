@@ -27,7 +27,9 @@ func Collect(fset *token.FileSet, file *ast.File, funcs []syntax.Function) []syn
 			}
 			next++
 		case *ast.FuncLit:
-			found = append(found, signature(fset, closureName, typed.Pos(), typed.Type))
+			literal := signature(fset, closureName, typed.Pos(), typed.Type)
+			literal.Anonymous = true
+			found = append(found, literal)
 		case *ast.TypeSpec:
 			if funcType, ok := typed.Type.(*ast.FuncType); ok {
 				found = append(found, signature(fset, typed.Name.Name, typed.Pos(), funcType))
@@ -42,6 +44,7 @@ func Collect(fset *token.FileSet, file *ast.File, funcs []syntax.Function) []syn
 
 func describe(fset *token.FileSet, fn *syntax.Function, file *ast.File, decl *ast.FuncDecl) {
 	fn.Results = resultsOf(decl.Type.Results)
+	fn.ParamTypes = paramTypesOf(decl.Type.Params)
 	fn.FirstStatement = firstStatement(fset, decl.Body)
 	fn.Rest = restOf(fset, decl.Type, decl.Body)
 	fn.Test = testfunc.IsTestCode(file, decl)
@@ -66,10 +69,29 @@ func signature(
 	fset *token.FileSet, name string, pos token.Pos, funcType *ast.FuncType,
 ) syntax.Signature {
 	return syntax.Signature{
-		Name:    name,
-		Line:    fset.Position(pos).Line,
-		Results: resultsOf(funcType.Results),
+		Name:       name,
+		Line:       fset.Position(pos).Line,
+		Results:    resultsOf(funcType.Results),
+		ParamTypes: paramTypesOf(funcType.Params),
 	}
+}
+
+func paramTypesOf(list *ast.FieldList) []syntax.ParamType {
+	if list == nil {
+		return nil
+	}
+	var params []syntax.ParamType
+	for _, field := range list.List {
+		typeText := types.ExprString(field.Type)
+		if len(field.Names) == 0 {
+			params = append(params, syntax.ParamType{Type: typeText})
+			continue
+		}
+		for _, name := range field.Names {
+			params = append(params, syntax.ParamType{Name: name.Name, Type: typeText})
+		}
+	}
+	return params
 }
 
 func resultsOf(list *ast.FieldList) []syntax.Result {

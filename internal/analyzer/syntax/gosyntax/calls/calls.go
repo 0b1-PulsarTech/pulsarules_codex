@@ -25,11 +25,15 @@ type scan struct {
 	dots     []string
 	assigned map[*ast.CallExpr]string
 	targets  map[*ast.CallExpr][]string
+	compared map[*ast.CallExpr]bool
 	facts    Facts
 }
 
 func Collect(fset *token.FileSet, file *ast.File) Facts {
-	run := &scan{fset: fset, assigned: assignTargets(file), targets: multiTargets(file)}
+	run := &scan{
+		fset: fset, assigned: assignTargets(file), targets: multiTargets(file),
+		compared: comparedCalls(file),
+	}
 	run.imports, run.dots = importPaths(file)
 	run.importRefs(file)
 	ast.Inspect(file, run.visit)
@@ -61,10 +65,11 @@ func (run *scan) line(pos token.Pos) int { return run.fset.Position(pos).Line }
 
 func (run *scan) call(call *ast.CallExpr) syntax.Call {
 	built := syntax.Call{
-		Line:    run.line(call.Pos()),
-		EndLine: run.line(call.End()),
-		Assign:  run.assigned[call],
-		Targets: run.targets[call],
+		Line:     run.line(call.Pos()),
+		EndLine:  run.line(call.End()),
+		Assign:   run.assigned[call],
+		Targets:  run.targets[call],
+		Compared: run.compared[call],
 	}
 	switch fun := ast.Unparen(call.Fun).(type) {
 	case *ast.Ident:
@@ -120,6 +125,23 @@ func assignTargets(file *ast.File) map[*ast.CallExpr]string {
 		return true
 	})
 	return targets
+}
+
+func comparedCalls(file *ast.File) map[*ast.CallExpr]bool {
+	compared := map[*ast.CallExpr]bool{}
+	ast.Inspect(file, func(node ast.Node) bool {
+		binary, ok := node.(*ast.BinaryExpr)
+		if !ok || (binary.Op != token.EQL && binary.Op != token.NEQ) {
+			return true
+		}
+		for _, operand := range []ast.Expr{binary.X, binary.Y} {
+			if call, isCall := ast.Unparen(operand).(*ast.CallExpr); isCall {
+				compared[call] = true
+			}
+		}
+		return true
+	})
+	return compared
 }
 
 func bindingSides(node ast.Node) (names, values []ast.Expr) {

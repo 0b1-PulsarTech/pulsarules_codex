@@ -4,7 +4,7 @@ import (
 	"go/ast"
 	"go/token"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/loopexit/ctxroots"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/loopexit/cancelroots"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -15,37 +15,34 @@ const ID = "context-discipline"
 
 type Analyzer struct {
 	reporter finding.Reporter
-	roots    ctxroots.Checker
+	roots    cancelroots.Checker
 }
 
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
 		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
-		roots:    ctxroots.New(ID),
+		roots:    cancelroots.New(ID),
 	}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	findings := ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
 		fset := ctx.ASTCache.FileSet()
-		return append(
-			checkFile(fset, fc, file, analyzer.reporter),
-			analyzer.roots.Go(fset, fc.Path, file)...,
-		)
+		return checkFile(fset, fc, file, analyzer.reporter)
 	})
 	findings = append(findings, analyzer.analyzeDart(ctx)...)
 	findings = append(findings, analyzer.analyzeScript(ctx)...)
-	findings = append(findings, analyzer.analyzeContextScript(ctx)...)
+	findings = append(findings, analyzer.analyzeContextRoots(ctx)...)
 	return append(findings, analyzer.analyzePython(ctx)...)
 }
 
-func (analyzer *Analyzer) analyzeContextScript(ctx *pass.Context) []finding.Finding {
-	return ctx.EachUnit(ctxroots.Needs,
+func (analyzer *Analyzer) analyzeContextRoots(ctx *pass.Context) []finding.Finding {
+	return ctx.EachUnit(cancelroots.Needs,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-			if fc.Generated || !file.Language.IsScriptFamily() {
+			if fc.Generated {
 				return nil
 			}
-			return analyzer.roots.Script(fc.Path, file)
+			return analyzer.roots.Check(fc.Path, file)
 		})
 }
 
