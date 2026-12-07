@@ -368,22 +368,25 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   scope; a listener on an element dies with it) whose handler is an inline function or `.bind`
   result, or has no `removeEventListener` in the file with the same target, event name and handler
   text. A `once` or `signal` option exempts it.
-  - `context-discipline/position`: a Go `context.Context` parameter that is not first (a leading
-    `*testing.T`, `*testing.B`, `*testing.F` or `testing.TB` is allowed; a method receiver is not a
-    parameter), or a TypeScript, JavaScript or Svelte `AbortSignal` parameter that is not first (a
-    `this` parameter is not counted; judged from the type annotation, so untyped JavaScript is not).
-    Only declared functions, methods, interface methods and (Go) named func types are judged; a
-    func literal, or a callback passed as an argument, takes its shape from the type it satisfies.
-    A parameter named `_` is dictated by the signature and is skipped. In Go it overlaps the revive
-    `context-as-argument` check, which reports the same misplaced `context.Context`; keep one of the
-    two on, or accept both findings.
-  - `context-discipline/fresh-root`: Go `context.Background()` or `context.TODO()` inside a function
-    or literal that has, or sits inside one that has, a `context.Context` parameter. TypeScript,
-    JavaScript and Svelte judge `new AbortController()` and `AbortSignal.timeout(...)` where an
-    `AbortSignal` parameter is in scope and is neither passed to `AbortSignal.any([...])` nor given
-    an `abort` listener. `context.WithoutCancel(ctx)` is the sanctioned detach; a deliberate one is
-    excused by a `// detach: <why>` comment on the line or the line above. Python has no context
-    concept (a task is cancelled through its handle), so it is skipped by that language fact.
+  - `context-discipline/position`: one path over the IR, driven by a per-language cancellation type
+    table: Go `context.Context` (a leading `*testing.T`, `*testing.B`, `*testing.F` or `testing.TB`
+    is allowed; a method receiver is not a parameter), TypeScript, JavaScript and Svelte
+    `AbortSignal`, Dart `CancelToken` (a `this` parameter is not counted; judged from the type
+    annotation, so untyped JavaScript is not). Only declared functions, methods, interface methods
+    and (Go) named func types are judged; a func literal, or a callback passed as an argument, takes
+    its shape from the type it satisfies. A parameter named `_`, and an optional or defaulted one
+    (`signal?: AbortSignal`, `signal = undefined`, `[CancelToken? token]`), are skipped. Dart
+    abstract methods are not judged, as the Dart front end emits no bodiless signatures.
+    In Go it overlaps the revive `context-as-argument` check, which reports the same misplaced
+    `context.Context`; keep one of the two on, or accept both findings.
+  - `context-discipline/fresh-root`: a root created where a cancellation parameter is in scope: Go
+    `context.Background()` or `context.TODO()`; TypeScript, JavaScript and Svelte
+    `new AbortController()` and `AbortSignal.timeout(...)`, unless passed to `AbortSignal.any([...])`
+    or given an `abort` listener; Dart `CancelToken()`, unless built from the parameter. A blank
+    parameter puts nothing in scope, and a root that is only compared (`ctx == context.Background()`)
+    is not a created context. `context.WithoutCancel(ctx)` is the sanctioned detach; a deliberate
+    one is excused by a `// detach: <why>` comment on the line or the line above. Python has no
+    context concept (a task is cancelled through its handle), so it is skipped by that language fact.
 - `observer-subscription`: Go only. A `Subscribe`, `Subscriber`, `NewSubscriber`, `AddObserver` or
   `AddListener` call whose result is bound to a name that the same function never releases. A
   release is a `Close`, `Unsubscribe`, `Unregister`, `Cancel`, `Stop`, `Drain` or `Dispose` on the

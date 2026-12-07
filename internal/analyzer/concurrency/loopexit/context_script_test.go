@@ -30,16 +30,30 @@ func scriptPositionCases() []scriptRootCase {
 			files: map[string]string{
 				"src/load.ts": "export function load(id: string, signal: AbortSignal) {}\n" +
 					"export function first(signal: AbortSignal, id: string) {}\n" +
-					"export function opt(id: string, signal?: AbortSignal) {}\n" +
 					"export const arrow = (count: number, signal: AbortSignal | undefined) => count;\n" +
 					"export class Repo {\n  run(count: number, signal: AbortSignal) {}\n}\n" +
 					"export function plain(left: string, right: number) {}\n" +
 					"export function unrelated(left: string, signalName: string) {}\n",
 			},
 			want: []string{
-				"position:src/load.ts:1", "position:src/load.ts:3",
-				"position:src/load.ts:4", "position:src/load.ts:6",
+				"position:src/load.ts:1", "position:src/load.ts:3", "position:src/load.ts:5",
 			},
+		},
+		{
+			name: "an optional or defaulted trailing signal is clean",
+			files: map[string]string{
+				"src/opt.ts": "export function opt(id: string, signal?: AbortSignal) {}\n" +
+					"export function dflt(id: string, signal: AbortSignal | undefined = undefined) {}\n" +
+					"export class Repo {\n  run(id: string, signal?: AbortSignal) {}\n}\n" +
+					"export interface Api {\n  load(id: string, signal?: AbortSignal): void;\n}\n",
+			},
+		},
+		{
+			name: "a required signal in an interface method is judged",
+			files: map[string]string{
+				"src/api.ts": "export interface Api {\n  load(id: string, signal: AbortSignal): void;\n}\n",
+			},
+			want: []string{"position:src/api.ts:2"},
 		},
 		{
 			name: "this parameter does not shift the position",

@@ -1,30 +1,58 @@
 package loopexit
 
 import (
-	"go/parser"
-	"go/token"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"testing"
+	"testing/fstest"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
-func TestCheckFileContextRoots(t *testing.T) {
+func goRootContext(t *testing.T, path, text string) *pass.Context {
+	t.Helper()
+
+	cache := astcache.New()
+	if _, err := cache.Parse(path, []byte(text)); err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	contents := fstest.MapFS{path: &fstest.MapFile{Data: []byte(text)}}
+	provider := source.NewFSProvider(contents, "", source.SkipSet{})
+	return &pass.Context{
+		ASTCache:     cache,
+		ChangedFiles: []pass.FileChange{{Path: path, Extension: filepath.Ext(path)}},
+		Sources:      provider,
+		Syntax: syntax.NewCache(
+			[]syntax.Provider{gosyntax.New(cache)},
+			syntax.Corpus{
+				Sources: []syntax.Source{{Path: path, Content: []byte(text)}}, Read: provider.Read,
+				Module: func() string { return "" },
+			},
+		),
+	}
+}
+
+func TestAnalyzeGoContextRoots(t *testing.T) {
 	t.Parallel()
 
 	testCases := append(goPositionCases(), goFreshRootCases()...)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			fset := token.NewFileSet()
-			file, err := parser.ParseFile(fset, "foo.go", testCase.source, parser.ParseComments)
-			if err != nil {
-				t.Fatal(err)
+
+			ctx := goRootContext(t, "foo.go", testCase.source)
+			var got []string
+			for _, hit := range NewAnalyzer().Analyze(ctx) {
+				if kind, ok := rootKind(hit); ok {
+					got = append(got, kind+":"+strconv.Itoa(hit.Line))
+				}
 			}
-			hits := NewAnalyzer().roots.Go(fset, "foo.go", file)
-			got := make([]string, 0, len(hits))
-			for _, hit := range hits {
-				got = append(got, hit.AnalyzerID+":"+strconv.Itoa(hit.Line))
-			}
+			slices.Sort(got)
 			if !slices.Equal(got, testCase.want) {
 				t.Fatalf("findings = %v, want %v", got, testCase.want)
 			}
@@ -44,7 +72,12 @@ func goPositionCases() []rootCase {
 			name: "ctx after another parameter is flagged",
 			source: "package foo\nimport \"context\"\n" +
 				"func load(id string, ctx context.Context) {}\n",
-			want: []string{"context-discipline/position:3"},
+			want: []string{"position:3"},
+		},
+		{
+			name: "second context after a leading context is clean",
+			source: "package foo\nimport \"context\"\n" +
+				"func drive(ctx, other context.Context, id string) {}\n",
 		},
 		{
 			name: "ctx first is clean",
@@ -60,14 +93,14 @@ func goPositionCases() []rootCase {
 			name: "grouped names count by position",
 			source: "package foo\nimport \"context\"\n" +
 				"func load(left, right int, ctx context.Context) {}\n",
-			want: []string{"context-discipline/position:3"},
+			want: []string{"position:3"},
 		},
 		{
 			name: "interface method and named func type are judged",
 			source: "package foo\nimport \"context\"\n" +
 				"type Loader interface { Load(n int, ctx context.Context) }\n" +
 				"type Handler func(n int, ctx context.Context)\n",
-			want: []string{"context-discipline/position:3", "context-discipline/position:4"},
+			want: []string{"position:3", "position:4"},
 		},
 		{
 			name: "func literal shape is dictated by its callback type",
@@ -106,7 +139,7 @@ func goFreshRootCases() []rootCase {
 				"\tuse(context.Background())\n" +
 				"\tuse(context.TODO())\n}\n" +
 				"func use(context.Context) {}\n",
-			want: []string{"context-discipline/fresh-root:4", "context-discipline/fresh-root:5"},
+			want: []string{"fresh-root:4", "fresh-root:5"},
 		},
 		{
 			name: "background in a func without ctx is a legitimate root",
@@ -120,7 +153,7 @@ func goFreshRootCases() []rootCase {
 				"func load(ctx context.Context) {\n" +
 				"\tgo func() {\n\t\tuse(context.Background())\n\t}()\n}\n" +
 				"func use(context.Context) {}\n",
-			want: []string{"context-discipline/fresh-root:5"},
+			want: []string{"fresh-root:5"},
 		},
 		{
 			name: "func literal with its own ctx param is judged",
@@ -128,7 +161,7 @@ func goFreshRootCases() []rootCase {
 				"func load() {\n" +
 				"\trun := func(ctx context.Context) {\n\t\tuse(context.Background())\n\t}\n\trun(nil)\n}\n" +
 				"func use(context.Context) {}\n",
-			want: []string{"context-discipline/fresh-root:5"},
+			want: []string{"fresh-root:5"},
 		},
 		{
 			name: "WithoutCancel is the sanctioned detach",
@@ -145,6 +178,18 @@ func goFreshRootCases() []rootCase {
 				"\tuse(context.Background())\n" +
 				"\tuse(context.TODO()) // detach: shutdown path\n}\n" +
 				"func use(context.Context) {}\n",
+		},
+		{
+			name: "a blank ctx parameter puts no ctx in scope",
+			source: "package foo\nimport \"context\"\n" +
+				"func serve(_ context.Context) {\n\tuse(context.Background())\n}\n" +
+				"func use(context.Context) {}\n",
+		},
+		{
+			name: "a comparison is not a created context",
+			source: "package foo\nimport \"context\"\n" +
+				"func same(ctx context.Context) bool {\n" +
+				"\treturn ctx == context.Background() || context.TODO() != ctx\n}\n",
 		},
 	}
 }
