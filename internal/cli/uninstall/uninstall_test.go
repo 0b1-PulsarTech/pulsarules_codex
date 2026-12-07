@@ -1,10 +1,8 @@
 package uninstall
 
 import (
-	"bytes"
 	"errors"
 	"flag"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -248,28 +246,6 @@ func TestRun_TargetErrorNotDoubled(t *testing.T) {
 	if strings.Count(err.Error(), `uninstall target "claude"`) > 1 {
 		t.Errorf("error = %q, wraps `uninstall target %q` more than once", err.Error(), "claude")
 	}
-}
-
-func captureStdout(tb testing.TB, fn func()) string {
-	tb.Helper()
-	original := os.Stdout
-	reader, writer, err := os.Pipe()
-	if err != nil {
-		tb.Fatalf("os.Pipe: %v", err)
-	}
-	os.Stdout = writer
-	defer func() { os.Stdout = original }()
-
-	fn()
-
-	if closeErr := writer.Close(); closeErr != nil {
-		tb.Fatalf("close pipe writer: %v", closeErr)
-	}
-	var buf bytes.Buffer
-	if _, copyErr := io.Copy(&buf, reader); copyErr != nil {
-		tb.Fatalf("read pipe: %v", copyErr)
-	}
-	return buf.String()
 }
 
 //nolint:paralleltest // captureStdout swaps os.Stdout.
