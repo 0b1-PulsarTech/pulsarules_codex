@@ -5,6 +5,7 @@ import (
 	"iter"
 	"sync"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/glob"
@@ -65,6 +66,7 @@ type Context struct {
 	Sources        source.Provider
 	Skips          source.SkipSet
 
+	NotRun         finding.NotRun
 	repo           repoView
 	goPackages     *gomod.Index
 	goPackagesOnce sync.Once

@@ -90,6 +90,7 @@ type analyzeCase struct {
 	wantFiles    []string
 	wantSeverity finding.Severity
 	wantMissing  string
+	wantRun      []finding.Unavailable
 }
 
 func analyzeCases(t *testing.T) []analyzeCase {
@@ -125,11 +126,10 @@ func idleCases(t *testing.T) []analyzeCase {
 			params: pass.ParamSet{},
 		},
 		{
-			name:         "missing binary is one info finding",
-			files:        map[string]string{"a.go": "x\n", "b.go": "y\n"},
-			params:       pass.ParamSet{ParamFormatters: []string{"golines"}},
-			wantFiles:    []string{""},
-			wantSeverity: finding.SeverityInfo,
+			name:    "missing binary is a status, not a finding",
+			files:   map[string]string{"a.go": "x\n", "b.go": "y\n"},
+			params:  pass.ParamSet{ParamFormatters: []string{"golines"}},
+			wantRun: []finding.Unavailable{{Analyzer: ID, Reason: "binary not found: golines"}},
 		},
 		{
 			name:         "tracked commands key is a config error and runs nothing",
@@ -190,7 +190,11 @@ func TestAnalyzer_Analyze(t *testing.T) {
 	for _, testCase := range analyzeCases(t) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			got := NewAnalyzer().Analyze(newContext(testCase.files, testCase.params))
+			ctx := newContext(testCase.files, testCase.params)
+			got := NewAnalyzer().Analyze(ctx)
+			if notRun := ctx.NotRun.Items(); !slices.Equal(notRun, testCase.wantRun) {
+				t.Fatalf("NotRun = %v, want %v", notRun, testCase.wantRun)
+			}
 			if len(got) != len(testCase.wantFiles) {
 				t.Fatalf("got %v, want files %v", got, testCase.wantFiles)
 			}
@@ -239,8 +243,11 @@ func TestAnalyzer_RelativePathEntryIsSkipped(t *testing.T) {
 		pass.ParamSet{ParamFormatters: []string{"gofumpt"}},
 	)
 	got := NewAnalyzer().Analyze(ctx)
-	if len(got) != 1 || !strings.Contains(got[0].Message, "resolves to a relative path; skipped") {
-		t.Fatalf("got %v, want one relative-path finding", got)
+	want := []finding.Unavailable{{
+		Analyzer: ID, Reason: "resolves to a relative path: gofumpt",
+	}}
+	if len(got) != 0 || !slices.Equal(ctx.NotRun.Items(), want) {
+		t.Fatalf("got %v, not-run %v, want none and %v", got, ctx.NotRun.Items(), want)
 	}
 }
 

@@ -41,5 +41,8 @@ func (cmd *Command) Run(out io.Writer, deps Collaborators) error {
 	in := projectfacts.InputsFor(root, deps.Env.FactsEnv())
 	in.Config = file
 	cwd, _ := os.Getwd()
-	return report(out, displayPath(root, cwd, deps.Env.Home), projectfacts.New(in))
+	if err = report(out, displayPath(root, cwd, deps.Env.Home), projectfacts.New(in)); err != nil {
+		return err
+	}
+	return writeTools(out, file)
 }

@@ -4,6 +4,7 @@ import (
 	"os/exec"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
@@ -38,8 +39,9 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if analyzer.path == "" {
 		return nil
 	}
-	// A missing binary is an environment fact, not a finding.
+	// A missing binary is an environment fact, not a finding; it is reported as not run.
 	if _, err := exec.LookPath(analyzer.path); err != nil {
+		ctx.NotRun.Report(ID, "binary not found")
 		return nil
 	}
 	return analyzer.runLint(ctx.ProjectDir, extractGolangciConfigPath(ctx))
@@ -49,6 +51,10 @@ func extractGolangciConfigPath(ctx *pass.Context) string {
 	// Through ctx.Params, not ctx.Config, which dereferences a nil Config.
 	cfg, _ := schema().Decode(ctx.Params(ID))
 	return cfg.configPath
+}
+
+func Tools() []tools.Tool {
+	return []tools.Tool{{Name: ID, Analyzer: ID}}
 }
 
 func Describe() pass.Descriptor {

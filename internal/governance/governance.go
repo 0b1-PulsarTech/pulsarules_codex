@@ -81,11 +81,12 @@ func (sess *Session) Analyze(req Request) findings.Report {
 	)
 	reported := onlyChanged(pipe.run(ctx, slices.Clone(sess.seed)), req.Lines)
 
+	notRun := ctx.NotRun.Items()
 	if sess.cfgAnalysis.IncludeGenerated {
-		return findings.Report{Findings: reported}
+		return findings.Report{Findings: reported, NotRun: notRun}
 	}
 	kept, suppressed := detector.Split(reported)
-	return findings.Report{Findings: kept, Suppressed: suppressed}
+	return findings.Report{Findings: kept, Suppressed: suppressed, NotRun: notRun}
 }
 
 func (sess *Session) load(req Request) *pass.Context {

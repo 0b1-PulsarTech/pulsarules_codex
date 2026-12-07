@@ -3,17 +3,14 @@ package governance
 import (
 	"errors"
 	"fmt"
-	"io"
 	"os"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
@@ -34,6 +31,7 @@ type Command struct {
 	includeGenerated bool
 	full             bool
 	changedLines     bool
+	requireTools     bool
 	maxLocations     int
 	env              flags.Environment
 }
@@ -102,7 +100,7 @@ func (cmd *Command) Run(
 		return err
 	}
 	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg)
-	return reportGovernance(os.Stderr, sess.Analyze(req), cmd.layout())
+	return cmd.finish(os.Stderr, sess.Analyze(req))
 }
 
 func (cmd *Command) request(scope governance.Scope) governance.Request {
@@ -119,21 +117,6 @@ func parseScope(raw string) (governance.Scope, error) {
 		return scope, fmt.Errorf("invalid --scope %w", err)
 	}
 	return scope, nil
-}
-
-func reportGovernance(out io.Writer, report findings.Report, form findings.Layout) error {
-	if len(report.Findings) == 0 {
-		_, _ = fmt.Fprintf(out, "governance: %s\n", report.Summary())
-		return nil
-	}
-
-	_, _ = fmt.Fprint(out, report.Text(form, ""))
-	_, _ = fmt.Fprintf(out, "\n%s\n", report.Summary())
-
-	if report.HasErrors() {
-		return command.ErrFindings
-	}
-	return nil
 }
 
 func (cmd *Command) projectConfig(

@@ -71,6 +71,12 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		false,
 		"keep only findings on lines changed against HEAD (file-level findings stay)",
 	)
+	fs.BoolVar(
+		&cmd.requireTools,
+		"require-tools",
+		false,
+		"fail when a delegated tool is missing and its analyzer did not run (for CI)",
+	)
 	fs.IntVar(
 		&cmd.maxLocations,
 		"max-locations",
