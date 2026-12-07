@@ -36,19 +36,18 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if len(cfg.commands) == 0 {
 		return nil
 	}
-	commands, findings := analyzer.available(withFiles(cfg.commands, jobs))
+	commands := available(ctx, withFiles(cfg.commands, jobs))
 	if len(commands) == 0 {
-		return findings
+		return nil
 	}
 	root, err := prepare(jobs)
 	if err != nil {
-		return append(
-			findings,
+		return []finding.Finding{
 			analyzer.reporter.At("", 0, err.Error(), "check the temp directory"),
-		)
+		}
 	}
 	defer func() { _ = os.RemoveAll(root) }()
-	return append(findings, runAll(jobs, commands, cfg)...)
+	return runAll(jobs, commands, cfg)
 }
 
 func (analyzer *Analyzer) configErrors(problems []string) []finding.Finding {
@@ -92,26 +91,20 @@ func runAll(jobs []job, commands [][]string, cfg settings) []finding.Finding {
 	return slices.Concat(found...)
 }
 
-func (analyzer *Analyzer) available(commands [][]string) ([][]string, []finding.Finding) {
+func available(ctx *pass.Context, commands [][]string) [][]string {
 	var usable [][]string
-	var findings []finding.Finding
 	for _, command := range commands {
 		if _, err := exec.LookPath(command[0]); err != nil {
-			reason := " is not on PATH"
+			reason := "binary not found: "
 			if errors.Is(err, exec.ErrDot) {
-				reason = " resolves to a relative path; skipped"
+				reason = "resolves to a relative path: "
 			}
-			hit := analyzer.reporter.At(
-				"", 0, command[0]+reason+", so format drift is unchecked",
-				"install the formatter or drop it from the formatters param",
-			)
-			hit.Severity = finding.SeverityInfo
-			findings = append(findings, hit)
+			ctx.NotRun.Report(ID, reason+command[0])
 			continue
 		}
 		usable = append(usable, command)
 	}
-	return usable, findings
+	return usable
 }
 
 func withFiles(commands [][]string, jobs []job) [][]string {

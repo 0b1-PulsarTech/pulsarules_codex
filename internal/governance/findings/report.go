@@ -9,6 +9,7 @@ import (
 type Report struct {
 	Findings   []finding.Finding
 	Suppressed int
+	NotRun     []finding.Unavailable
 }
 
 func (report Report) HasErrors() bool {

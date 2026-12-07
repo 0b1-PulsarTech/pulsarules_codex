@@ -38,8 +38,9 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if analyzer.path == "" {
 		return nil
 	}
-	// A missing binary is an environment fact, not a finding.
+	// A missing binary is an environment fact, not a finding; it is reported as not run.
 	if _, err := exec.LookPath(analyzer.path); err != nil {
+		ctx.NotRun.Report(ID, "binary not found")
 		return nil
 	}
 	return analyzer.runLint(ctx.ProjectDir, extractGolangciConfigPath(ctx))

@@ -1,7 +1,6 @@
 package command
 
 import (
-	"os/exec"
 	"path"
 	"slices"
 	"strings"
@@ -67,19 +66,15 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	}
 	listed := sync.OnceValue(func() listing { return listingOf(ctx.Sources) })
-	defaults := slices.DeleteFunc(
-		builtinEntries(ctx.Config, ctx.ChangedFiles, listed),
-		func(entry pass.DelegatedCommand) bool {
-			_, err := exec.LookPath(entry.Run[0])
-			return err != nil
-		},
+	entries := slices.Concat(
+		ctx.Config.Delegated, builtinEntries(ctx.Config, ctx.ChangedFiles, listed),
 	)
-	entries := slices.Concat(ctx.Config.Delegated, defaults)
-	if len(entries) == 0 {
-		return nil
-	}
 	var findings []finding.Finding
 	for _, entry := range entries {
+		if reason, absent := analyzer.missingTool(ctx.ProjectDir, entry); absent {
+			ctx.NotRun.Report(entry.ID, reason)
+			continue
+		}
 		findings = append(findings, analyzer.runEntry(ctx.ProjectDir, listed(), entry)...)
 	}
 	return findings
@@ -88,7 +83,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 func builtinEntries(
 	cfg *pass.AnalysisConfig, changed []pass.FileChange, listed func() listing,
 ) []pass.DelegatedCommand {
-	// Like golangci-lint for Go: on by default, silent when the tool is absent.
+	// Like golangci-lint for Go: on by default, reported as not run when the tool is absent.
 	if cfg == nil {
 		return nil
 	}

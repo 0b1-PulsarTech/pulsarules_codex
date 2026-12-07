@@ -28,16 +28,20 @@ func TestAnalyze(t *testing.T) {
 	broken := pass.DelegatedCommand{ID: "second", Format: "nope", Run: []string{"x"}}
 
 	testCases := []struct {
-		name   string
-		config *pass.AnalysisConfig
-		want   []string
+		name    string
+		config  *pass.AnalysisConfig
+		want    []string
+		wantRun []finding.Unavailable
 	}{
-		{"nil config", nil, nil},
-		{"nothing configured", &pass.AnalysisConfig{}, nil},
+		{"nil config", nil, nil, nil},
+		{"nothing configured", &pass.AnalysisConfig{}, nil, nil},
 		{
 			"each command is reported on its own",
 			&pass.AnalysisConfig{Delegated: []pass.DelegatedCommand{missing, broken}},
-			[]string{"first/unavailable", "second/config"},
+			[]string{"second/config"},
+			[]finding.Unavailable{{
+				Analyzer: "first", Reason: "binary not found: no-such-tool-xyz",
+			}},
 		},
 	}
 	for _, testCase := range testCases {
@@ -46,6 +50,9 @@ func TestAnalyze(t *testing.T) {
 
 			ctx := &pass.Context{ProjectDir: root, Config: testCase.config}
 			findings := NewAnalyzer(nil).Analyze(ctx)
+			if got := ctx.NotRun.Items(); !slices.Equal(got, testCase.wantRun) {
+				t.Errorf("NotRun = %v, want %v", got, testCase.wantRun)
+			}
 			if len(findings) != len(testCase.want) {
 				t.Fatalf("findings = %+v, want ids %v", findings, testCase.want)
 			}
@@ -112,7 +119,7 @@ func TestAnalyzeListsOnlyWhenACommandIsConfigured(t *testing.T) {
 	t.Parallel()
 
 	delegated := pass.DelegatedCommand{
-		ID: entryID, Format: "dart-analyze-json", Run: []string{"no-such-tool-xyz"},
+		ID: entryID, Format: "dart-analyze-json", Run: []string{"true"},
 	}
 	testCases := []struct {
 		name      string
