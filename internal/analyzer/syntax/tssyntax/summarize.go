@@ -99,6 +99,7 @@ func merge(target *syntax.File, part syntax.File, block int) {
 	target.Comparisons = append(target.Comparisons, part.Comparisons...)
 	target.Declarations = append(target.Declarations, part.Declarations...)
 	target.Constants = append(target.Constants, part.Constants...)
+	target.Shapes = append(target.Shapes, part.Shapes...)
 	mergeScopes(target, part)
 	mergeImports(target, part, block)
 }

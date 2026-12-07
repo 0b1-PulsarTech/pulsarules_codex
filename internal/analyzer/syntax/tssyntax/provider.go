@@ -48,7 +48,9 @@ func (provider *Provider) Summarize(
 		if err != nil {
 			return summaries, fmt.Errorf("summarize typescript sources: %w", err)
 		}
-		applyPrefer(summary, newImportSite(source.Path, home, aliases))
+		site := newImportSite(source.Path, home, aliases)
+		applyPrefer(summary, site)
+		applyTypeRefs(summary, site)
 		summaries[source.Path] = summary
 	}
 	return summaries, nil
