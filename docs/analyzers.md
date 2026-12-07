@@ -67,6 +67,7 @@ group, then their params with defaults.
 | `flag-parameter` | commit | `flag-arguments` | warning |
 | `ungrouped-interfaces` | commit | `effective-go` | warning |
 | `package-level-var` | commit | `code-smells` | warning |
+| `stray-output` | commit | `effective-go` | warning |
 | `package-file-count` | commit | `code-placement-go` | warning |
 | `time-discipline` | commit | `concurrency` | warning |
 | `context-discipline` | commit | `concurrency` | warning |
@@ -132,6 +133,8 @@ group, then their params with defaults.
 | `forbidden-token` | `allowed_names` | - | whole names that stay allowed |
 | `too-many-results` | `max_results` | 3 | results a function may return |
 | `flag-parameter` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `stray-output` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `stray-output` | `output_paths` | **/e2e/**,**/scripts/**,**/cli/**,**/cmd/** | globs of command, script and end-to-end code whose job is output |
 | `package-file-count` | `max_files` | 10 | non-test source files a package directory may hold |
 | `package-file-count` | `exempt` | - | package directory patterns left out of the count |
 | `package-file-count` | `extensions` | every Go, Dart, Python, TS, JS and Svelte extension | file extensions the analyzer reads |
@@ -238,6 +241,17 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 - `single-use-declaration`: a Go declaration referenced only inside one function; move it there.
 - `package-level-var`: a package-level Go `var`. Sentinel errors, `//go:embed` variables,
   interface assertions and constant enum groups are exempt.
+- `stray-output`: a bare `fmt.Print`, `fmt.Printf`, `fmt.Println`, `print` or `println` in Go,
+  `console.log`, `console.debug` or a `debugger` statement (a `debugger` call fact) in TS, JS and
+  Svelte, `print` in Python and `print`, `debugPrint` or `dart:developer` `debugger()` in Dart, read from `calls` facts through one per-language callee table. Entry files
+  (`File.Entry`), test and test-support files, generated files and the `output_paths` globs are
+  exempt, and so is a Python `print` with a `file=` sink; `fmt.Fprint*` to an injected writer is
+  not a listed callee. Overlap: the `no-print` clause of the style family (Go clause
+  `fmt.Println`/`log.Println`) is the policy this enforces. `forbidigo` in golangci-lint reports
+  the same Go calls when configured, so the two can report one call; `forbidden-call` is
+  config-only and not entry-aware, so list no print callee there. A Dart file with a top-level
+  `main()` is an entry. Known false positives: a `console.log` guarded by `import.meta.env.DEV`
+  or a Dart `print` behind `kDebugMode` is still reported.
 - `ungrouped-interfaces`: a Go file with two or more interfaces outside one `type ( ... )` block.
 
 ## Signatures and control flow

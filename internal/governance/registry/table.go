@@ -28,6 +28,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/packagevar"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/shadowing"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/singleuse"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/strayoutput"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow"
@@ -145,6 +146,7 @@ func styleSpecs() []entry {
 		plain(flagparam.Describe(), GateStatic, flagparam.NewAnalyzer),
 		plain(interfacegroup.Describe(), GateStatic, interfacegroup.NewAnalyzer),
 		plain(packagevar.Describe(), GateStatic, packagevar.NewAnalyzer),
+		plain(strayoutput.Describe(), GateStatic, strayoutput.NewAnalyzer),
 		plain(filecount.Describe(), GateStatic, filecount.NewAnalyzer),
 		plain(clock.Describe(), GateStatic, clock.NewAnalyzer),
 		plain(loopexit.Describe(), GateStatic, loopexit.NewAnalyzer),

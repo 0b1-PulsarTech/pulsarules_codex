@@ -283,6 +283,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | `shadowing` | NEUTRAL (RUN, Dart, TS, JS, Svelte and Python `scopes` fact; judged over names in order, closure parameters included, `ok` exempt; Go still reads `:=` from its AST) |
 | `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
 | `package-level-var` | NEUTRAL (RUN, Dart `declarations` fact; a `var` top-level is reported, `const` and `final` are not) |
+| `stray-output` | NEUTRAL (RUN, Dart `calls` fact; `print` and `debugPrint` in `lib/` are reported, `bin/` and `_test.dart` are not) |
 | `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
 | `package-file-count` | NEUTRAL (RUN, non-test, non-generated files per directory; the default extensions cover every language, `extensions` narrows) |
 | `time-discipline` | NEUTRAL (RUN, Dart `calls` and `fields`; `Future.delayed`, `sleep` and a `DateTime Function()` field in `_test.dart`, `fakeAsync` bodies and `Duration.zero` yields exempt) |
