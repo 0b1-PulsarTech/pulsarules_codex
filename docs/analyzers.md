@@ -374,7 +374,9 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
     `this` parameter is not counted; judged from the type annotation, so untyped JavaScript is not).
     Only declared functions, methods, interface methods and (Go) named func types are judged; a
     func literal, or a callback passed as an argument, takes its shape from the type it satisfies.
-    A parameter named `_` is dictated by the signature and is skipped.
+    A parameter named `_` is dictated by the signature and is skipped. In Go it overlaps the revive
+    `context-as-argument` check, which reports the same misplaced `context.Context`; keep one of the
+    two on, or accept both findings.
   - `context-discipline/fresh-root`: Go `context.Background()` or `context.TODO()` inside a function
     or literal that has, or sits inside one that has, a `context.Context` parameter. TypeScript,
     JavaScript and Svelte judge `new AbortController()` and `AbortSignal.timeout(...)` where an
@@ -842,11 +844,15 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
 - `forbidden-call`: a call whose callee equals a listed entry, in a non-generated file of any
   language with call facts (Go, Python, TypeScript, JavaScript, Svelte, Dart). An entry is a plain
   callee or a `{callee, message, allow}` map. A bare callee (`setTimeout`) matches the call with no
-  qualifier or on `window`, `globalThis` or `self`; a qualified one (`time.Sleep`) matches that
-  package or receiver; a namespace (`$effect`) also matches its members (`$effect.pre`). Test files
-  are skipped unless `allow_tests` is false. It is idle with no `calls`, and no preset lists any:
-  a bare `setTimeout` or `requestAnimationFrame` also wraps legitimate timers and debouncers, so
-  a project picks its own entries and `allow` globs.
+  qualifier, or, in TypeScript, JavaScript and Svelte only, on `window`, `globalThis` or `self`; a
+  qualified one (`time.Sleep`) matches that package or receiver; a namespace (`$effect`) also
+  matches its members (`$effect.pre`). Test files are skipped unless `allow_tests` is false. It is
+  idle with no `calls`, and no preset lists any: a bare `setTimeout` or `requestAnimationFrame`
+  also wraps legitimate timers and debouncers, so a project picks its own entries and `allow`
+  globs. Overlap in Go: an entry such as `time.Sleep` or `fmt.Println` is also reported by
+  `forbidigo` (golangci-lint) when it lists the same call, and `time.Sleep` by `time-discipline`
+  as well, so one call can be reported three times. List in `forbidden-call` only callees those two do not already cover, or
+  switch the others off for that call.
 - `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint
   and an alias are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
   with `models`, a struct named `*Request`, `*Response` or `*DTO` outside `models.go`. Test and
