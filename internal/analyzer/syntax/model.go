@@ -85,6 +85,7 @@ type File struct {
 	Constants        []Constant
 	Shapes           []Shape
 	WithoutLogic     bool
+	Entry            bool
 }
 
 type Block struct{ Line, Depth int }

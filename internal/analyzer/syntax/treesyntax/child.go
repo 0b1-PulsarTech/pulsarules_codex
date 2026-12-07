@@ -2,6 +2,7 @@ package treesyntax
 
 import (
 	"fmt"
+	"path/filepath"
 
 	"github.com/odvcencio/gotreesitter/grammars/python"
 
@@ -15,7 +16,10 @@ import (
 const frontName = "tree-sitter:python"
 
 func newSummary(path string) *syntax.File {
-	return &syntax.File{Path: path, Language: language.Python, Front: frontName}
+	return &syntax.File{
+		Path: path, Language: language.Python, Front: frontName,
+		Entry: filepath.Base(path) == "__main__.py",
+	}
 }
 
 func handleRequest(request sandbox.Request) (result *syntax.File) {
@@ -34,6 +38,7 @@ func handleRequest(request sandbox.Request) (result *syntax.File) {
 	defer tree.Release()
 	facts := pyfacts.Collect(tree.RootNode(), python.Language(), request.Source.Content)
 	facts.Path, facts.Front, facts.Caps = summary.Path, frontName, pyfacts.Caps
+	facts.Entry = summary.Entry
 	if request.Source.IsTest {
 		facts.DocSites = docs.ExemptFunctions(facts.DocSites)
 		// A test module runs top to bottom as a script, so its bindings are body locals.

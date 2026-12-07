@@ -78,6 +78,7 @@ func summarizeFile(
 		Front:         "go/ast",
 		Caps:          caps,
 		Package:       file.Name.Name,
+		Entry:         file.Name.Name == "main",
 		WithoutLogic:  len(funcs) == 0,
 		Functions:     funcs,
 		Signatures:    signatures.Collect(fset, file, funcs),
