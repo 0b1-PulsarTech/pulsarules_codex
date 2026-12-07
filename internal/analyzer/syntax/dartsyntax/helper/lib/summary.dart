@@ -23,6 +23,7 @@ import 'package:pulsarules_dart_summary/docs/signatures.dart';
 import 'package:pulsarules_dart_summary/shapes/flows.dart';
 import 'package:pulsarules_dart_summary/shapes/resolver.dart';
 import 'package:pulsarules_dart_summary/shapes/shapes.dart';
+import 'package:pulsarules_dart_summary/shapes/type_escapes.dart';
 import 'package:pulsarules_dart_summary/shapes/types.dart';
 
 enum SourceKind { library, test }
@@ -61,6 +62,7 @@ Map<String, Object> summarize(Source source) {
     'packagePath': types.resolver.packagePath,
     'shapes': typeShapesOf(unit, lines, types),
     'typeFlows': flowsOf(unit, lines, types),
+    'typeEscapes': typeEscapesOf(unit, lines),
     'functions': functions.functions
         .map(
           (frame) => {
