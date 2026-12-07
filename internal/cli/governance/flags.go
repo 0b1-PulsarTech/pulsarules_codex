@@ -47,6 +47,7 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		".golangci.yml `PATH` (overrides auto-discovery)",
 	)
 	cmd.tuning.Bind(fs)
+	cmd.bindBaseline(fs)
 	fs.BoolVar(
 		&cmd.allFiles,
 		"all-files",

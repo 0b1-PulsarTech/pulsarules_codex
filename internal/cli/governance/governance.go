@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
@@ -33,7 +34,9 @@ type Command struct {
 	changedLines     bool
 	requireTools     bool
 	maxLocations     int
+	baseline         baselineOpts
 	env              flags.Environment
+	command.Apply
 }
 
 func New(env flags.Environment) *Command {
@@ -89,6 +92,9 @@ func (cmd *Command) Run(
 	if err != nil {
 		return err
 	}
+	if err = cmd.checkBaseline(); err != nil {
+		return err
+	}
 
 	run, err := cmd.loadGovernance(openRepository, index, loadCatalog, newLayered)
 	if err != nil {
@@ -100,7 +106,15 @@ func (cmd *Command) Run(
 		return err
 	}
 	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg)
-	return cmd.finish(os.Stderr, sess.Analyze(req))
+	report := sess.Analyze(req)
+	if cmd.baseline.mode == baselineWrite {
+		return cmd.writeBaseline(os.Stderr, run.repo.Root(), report)
+	}
+	report, err = cmd.useBaseline(os.Stderr, run.repo.Root(), report)
+	if err != nil {
+		return err
+	}
+	return cmd.finish(os.Stderr, report)
 }
 
 func (cmd *Command) request(scope governance.Scope) governance.Request {
