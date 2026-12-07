@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
@@ -123,6 +124,23 @@ func formats(command []string, file string) bool {
 		}
 	}
 	return false
+}
+
+func reportMissingAuto(ctx *pass.Context, jobs []job) {
+	for _, row := range formatters() {
+		if !row.isAuto {
+			continue
+		}
+		if _, err := exec.LookPath(row.name); err == nil {
+			continue
+		}
+		if slices.ContainsFunc(
+			jobs,
+			func(work job) bool { return formats([]string{row.name}, work.path) },
+		) {
+			ctx.NotRun.Report(ID, "binary not found: "+row.name)
+		}
+	}
 }
 
 func autoCommands() [][]string {

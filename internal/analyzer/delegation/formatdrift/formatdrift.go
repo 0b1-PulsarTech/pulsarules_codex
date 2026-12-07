@@ -33,6 +33,9 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if len(cfg.problems) > 0 {
 		return analyzer.configErrors(cfg.problems)
 	}
+	if !cfg.isListed {
+		reportMissingAuto(ctx, jobs)
+	}
 	if len(cfg.commands) == 0 {
 		return nil
 	}

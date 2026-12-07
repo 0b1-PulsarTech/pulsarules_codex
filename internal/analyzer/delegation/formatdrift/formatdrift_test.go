@@ -266,3 +266,33 @@ func TestAnalyzer_TempDirFailure(t *testing.T) {
 		t.Fatalf("got %v, want one temp dir finding", got)
 	}
 }
+
+func TestAnalyzer_AutoFormatterStatus(t *testing.T) {
+	testCases := []struct {
+		name  string
+		files map[string]string
+		want  []finding.Unavailable
+	}{
+		{
+			name:  "biome config with a missing biome is reported",
+			files: map[string]string{"a.ts": "x\n", "biome.json": "{}"},
+			want:  []finding.Unavailable{{Analyzer: ID, Reason: "binary not found: biome"}},
+		},
+		{
+			name:  "no biome config means no biome to miss",
+			files: map[string]string{"a.ts": "x\n"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Setenv("PATH", t.TempDir())
+			ctx := newContext(testCase.files, pass.ParamSet{})
+			if got := NewAnalyzer().Analyze(ctx); len(got) != 0 {
+				t.Fatalf("findings = %v, want none", got)
+			}
+			if got := ctx.NotRun.Items(); !slices.Equal(got, testCase.want) {
+				t.Errorf("NotRun = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
