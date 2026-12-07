@@ -20,6 +20,16 @@ func newResult(roots map[Language][]string) Result {
 	return Result{Set: NewSet(langs...), Modules: Modules{roots: roots}}
 }
 
+func Manifests(lang Language) []string {
+	var names []string
+	for _, rule := range markerRules() {
+		if rule.lang == lang {
+			names = append(names, rule.names...)
+		}
+	}
+	return names
+}
+
 func (mods Modules) Roots(lang Language) []string {
 	return slices.Clone(mods.roots[lang])
 }

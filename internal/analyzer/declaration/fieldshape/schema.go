@@ -43,6 +43,7 @@ type settings struct {
 	skipFuncGroups   bool
 	skipBounds       bool
 	clusterFindings  bool
+	testSupport      pass.Globs
 
 	mirror mirror.Settings
 }
@@ -112,6 +113,7 @@ func schema() pass.Schema[settings] {
 			paramClusterFindings, "report shapes that repeat each other as one finding per cluster",
 			true, func(cfg *settings, value bool) { cfg.clusterFindings = value },
 		),
+		pass.TestSupport(func(cfg *settings, value pass.Globs) { cfg.testSupport = value }),
 	}
 	intent := mirror.Fields(func(cfg *settings) *mirror.Settings { return &cfg.mirror })
 	return pass.NewSchema(slices.Concat(base, intent)...).Across(invalid)

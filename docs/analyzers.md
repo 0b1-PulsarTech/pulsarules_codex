@@ -128,11 +128,13 @@ group, then their params with defaults.
 | `field-shape` | `skip_func_groups` | true | skip prefix groups whose fields are all functions |
 | `field-shape` | `skip_bound_groups` | true | skip prefix groups led by max or min, which only name limits |
 | `field-shape` | `cluster_findings` | true | report shapes that repeat each other as one finding per cluster |
+| `field-shape` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `field-shape` | `skip_converted_pairs` | true | skip pairs that some function converts one into the other |
 | `field-shape` | `skip_port_pairs` | true | skip pairs where one shape is a port type declared in its own package |
 | `field-shape` | `skip_layer_pairs` | true | skip pairs whose packages sit in different layers |
 | `field-shape` | `skip_bookkeeping_pairs` | true | skip pairs that share fewer than min_repeated non-bookkeeping fields |
 | `field-shape` | `skip_role_suffix_pairs` | true | skip pairs where one name is the other plus a role suffix |
+| `field-shape` | `skip_component_props_pairs` | true | skip pairs of Svelte component Props types |
 | `field-shape` | `bookkeeping_groups` | true | report one finding for a bookkeeping field set per module |
 | `field-shape` | `mirror_suffixes` | Row,Draft,Input,Output,Request,Response,Fact,Event,Credential,Config,Deps,Dependencies,Write,Record,DTO,Payload,Patch,Dispatch,Params,Options | name endings that mark a mirror of another shape |
 | `field-shape` | `bookkeeping_fields` | createdat,updatedat,deletedat,createdby,updatedby,deletedby | lowercase field names that record bookkeeping, not domain data |

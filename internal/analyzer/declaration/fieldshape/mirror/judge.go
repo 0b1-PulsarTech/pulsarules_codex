@@ -38,15 +38,27 @@ func NewJudge(cfg Settings, flows *Flows, minShared int) Judge {
 }
 
 func (judge Judge) Intended(left, right Side, shared map[string]bool) bool {
+	if judge.cfg.SkipComponentProps && componentProps(left, right) {
+		return true
+	}
 	subset := Subset(left, right) || Subset(right, left)
 	if subset && !isStem(left.Name, right.Name, judge.cfg.Suffixes) {
 		return false
 	}
+	return judge.byIntent(left, right, shared)
+}
+
+func (judge Judge) byIntent(left, right Side, shared map[string]bool) bool {
 	return judge.cfg.SkipRoleSuffix && judge.stemOrOneSided(left, right) ||
 		judge.cfg.SkipConverted && judge.flows.Converted(left.Ref(), right.Ref()) ||
 		judge.cfg.SkipPort && !sameDir(left, right) && judge.flows.Port(left.Ref(), right.Ref()) ||
 		judge.cfg.SkipLayer && judge.layersDiffer(left, right) ||
 		judge.cfg.SkipBookkeeping && judge.onlyBookkeeping(shared)
+}
+
+func componentProps(left, right Side) bool {
+	return left.Language == language.Svelte && right.Language == language.Svelte &&
+		(left.Name == "Props" || right.Name == "Props")
 }
 
 func (judge Judge) layersDiffer(left, right Side) bool {

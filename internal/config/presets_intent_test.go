@@ -11,7 +11,7 @@ func TestStrictFieldShape_ShowsEveryIntent(t *testing.T) {
 
 	testCases := []string{
 		mirror.ParamSkipConverted, mirror.ParamSkipPort, mirror.ParamSkipLayer,
-		mirror.ParamSkipBookkeeping, mirror.ParamSkipRoleSuffix,
+		mirror.ParamSkipBookkeeping, mirror.ParamSkipRoleSuffix, mirror.ParamSkipComponentProps,
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase, func(t *testing.T) {

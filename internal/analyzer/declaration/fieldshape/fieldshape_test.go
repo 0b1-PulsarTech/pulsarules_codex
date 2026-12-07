@@ -233,6 +233,17 @@ func TestAnalyze_Exclusions(t *testing.T) {
 		{"testdata dir", one("acme/testdata/thing.go", shapeAt("Thing", 3, closed)), nil},
 		{"fixtures dir", one("acme/fixtures/thing.go", shapeAt("Thing", 3, closed)), nil},
 		{"vendor dir", one("vendor/acme/thing.go", shapeAt("Thing", 3, closed)), nil},
+		{"test support dir", one("acme/genfixtures/thing.go", shapeAt("Thing", 3, closed)), nil},
+		{
+			"test_support replaced",
+			scenario{
+				shapes: map[string][]syntax.Shape{
+					"acme/genfixtures/thing.go": {shapeAt("Thing", 3, closed)},
+				},
+				params: pass.ParamSet{pass.ParamTestSupport: []string{"**/other/**"}},
+			},
+			[]string{"acme/genfixtures/thing.go:3:" + message},
+		},
 		{"wire shape", one("acme/wire.go", wire), nil},
 		{
 			"wire shape with wire_types",
@@ -292,8 +303,10 @@ func TestAnalyze_SkipsLanguagesOutsideDescribe(t *testing.T) {
 		count int
 	}{
 		{"go is judged", language.Go, "acme/conv.go", 1},
-		{"dart is skipped", language.Dart, "lib/conv.dart", 0},
-		{"typescript is skipped", language.TypeScript, "src/conv.ts", 0},
+		{"dart is judged", language.Dart, "lib/conv.dart", 1},
+		{"typescript is judged", language.TypeScript, "src/conv.ts", 1},
+		{"rust is skipped", language.Rust, "src/conv.rs", 0},
+		{"java is skipped", language.Java, "src/Conv.java", 0},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

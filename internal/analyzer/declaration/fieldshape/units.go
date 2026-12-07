@@ -86,7 +86,8 @@ func collect(ctx *pass.Context, cfg settings) []unit {
 		if !slices.Contains(judged, file.Language) {
 			continue
 		}
-		if skipped[file.Path] || !isCandidateFile(ctx, file.Path) {
+		if skipped[file.Path] || cfg.testSupport.Match(file.Path) ||
+			!isCandidateFile(ctx, file.Path) {
 			continue
 		}
 		for _, shape := range file.Shapes {

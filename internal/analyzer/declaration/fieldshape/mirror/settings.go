@@ -13,25 +13,28 @@ const (
 	ParamSkipLayer       = "skip_layer_pairs"
 	ParamSkipBookkeeping = "skip_bookkeeping_pairs"
 	ParamSkipRoleSuffix  = "skip_role_suffix_pairs"
-	ParamMirrorSuffixes  = "mirror_suffixes"
-	ParamBookkeeping     = "bookkeeping_fields"
-	ParamLayerRoles      = "layer_roles"
+
+	ParamSkipComponentProps = "skip_component_props_pairs"
+	ParamMirrorSuffixes     = "mirror_suffixes"
+	ParamBookkeeping        = "bookkeeping_fields"
+	ParamLayerRoles         = "layer_roles"
 
 	ParamBookkeepingGroups = "bookkeeping_groups"
 	ParamMinBookkeeping    = "min_bookkeeping_members"
 )
 
 type Settings struct {
-	SkipConverted     bool
-	SkipPort          bool
-	SkipLayer         bool
-	SkipBookkeeping   bool
-	SkipRoleSuffix    bool
-	BookkeepingGroups bool
-	Suffixes          []string
-	Bookkeeping       []string
-	LayerRoles        []string
-	MinBookkeeping    int
+	SkipConverted      bool
+	SkipPort           bool
+	SkipLayer          bool
+	SkipBookkeeping    bool
+	SkipRoleSuffix     bool
+	SkipComponentProps bool
+	BookkeepingGroups  bool
+	Suffixes           []string
+	Bookkeeping        []string
+	LayerRoles         []string
+	MinBookkeeping     int
 }
 
 type toggle struct {
@@ -69,6 +72,10 @@ func toggles() []toggle {
 		{
 			ParamSkipRoleSuffix, "skip pairs where one name is the other plus a role suffix",
 			func(cfg *Settings, value bool) { cfg.SkipRoleSuffix = value },
+		},
+		{
+			ParamSkipComponentProps, "skip pairs of Svelte component Props types",
+			func(cfg *Settings, value bool) { cfg.SkipComponentProps = value },
 		},
 		{
 			ParamBookkeepingGroups, "report one finding for a bookkeeping field set per module",
