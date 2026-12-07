@@ -22,6 +22,7 @@ type entry struct {
 
 type unit struct {
 	path    string
+	pkg     string
 	module  string
 	kind    syntax.ShapeKind
 	name    string
@@ -94,9 +95,14 @@ func collect(ctx *pass.Context, cfg settings) []unit {
 				continue
 			}
 			units = append(units, unit{
-				path: file.Path, module: modules.of(file.Path, file.Language),
-				kind: shape.Kind, name: shape.Name, line: shape.Line, entries: entriesOf(shape),
-				tagged: mostlyTagged(shape),
+				path:    file.Path,
+				pkg:     file.PackagePath,
+				module:  modules.of(file.Path, file.Language),
+				kind:    shape.Kind,
+				name:    shape.Name,
+				line:    shape.Line,
+				entries: entriesOf(shape),
+				tagged:  mostlyTagged(shape),
 			})
 		}
 	}

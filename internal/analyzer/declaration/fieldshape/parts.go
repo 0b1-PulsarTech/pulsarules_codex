@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
 )
 
 type part struct {
@@ -30,6 +32,12 @@ func (item *part) add(key, label string, member entry) {
 	item.items[key] = member.ident
 	item.fields[key] = member
 	item.labels[key] = label
+}
+
+func (item *part) side() mirror.Side {
+	return mirror.Side{
+		Path: item.owner.path, Package: item.owner.pkg, Name: item.owner.name, Items: item.items,
+	}
 }
 
 func (item *part) label() string {

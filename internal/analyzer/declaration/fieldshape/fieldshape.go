@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -31,7 +32,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			findings = append(findings, analyzer.shapeFindings(ctx, item, cfg)...)
 		}
 	}
-	findings = append(findings, analyzer.repeatedFindings(units, cfg, changed)...)
+	judge := judgeOf(ctx, units, cfg)
+	findings = append(findings, analyzer.repeatedFindings(units, cfg, judge, changed)...)
 	slices.SortFunc(findings, func(left, right finding.Finding) int {
 		return cmp.Or(
 			strings.Compare(left.File, right.File), cmp.Compare(left.Line, right.Line),
@@ -69,11 +71,20 @@ func (analyzer *Analyzer) shapeFindings(
 	return append(parallel, analyzer.ruleA(item, perPath.groupSize, groups, folded)...)
 }
 
+func judgeOf(ctx *pass.Context, units []unit, cfg settings) mirror.Judge {
+	wanted := map[syntax.TypeRef]bool{}
+	for idx := range units {
+		wanted[syntax.TypeRef{Package: units[idx].pkg, Name: units[idx].name}] = true
+	}
+	flows := mirror.NewFlows(ctx.RepoUnits(syntax.CapTypeFlows), wanted)
+	return mirror.NewJudge(cfg.mirror, flows, cfg.repeatedShared)
+}
+
 func (analyzer *Analyzer) repeatedFindings(
-	units []unit, cfg settings, changed map[string]bool,
+	units []unit, cfg settings, judge mirror.Judge, changed map[string]bool,
 ) []finding.Finding {
 	var findings []finding.Finding
-	for _, candidate := range ruleC(units, cfg) {
+	for _, candidate := range ruleC(units, cfg, judge) {
 		found, reported := candidate.orient(changed)
 		if !reported {
 			continue
@@ -110,7 +121,7 @@ func Describe() pass.Descriptor {
 		Summary:   "fields that share a prefix, repeat in parallel or repeat in another shape",
 		Severity:  "warning",
 		Schema:    schema(),
-		Needs:     syntax.CapShapes,
+		Needs:     syntax.CapShapes | syntax.CapTypeFlows,
 		Languages: []language.ID{language.Go},
 	}
 }

@@ -3,6 +3,7 @@ package fieldshape
 import (
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
@@ -26,10 +27,12 @@ func TestAnalyze_GenericNamesOnly(t *testing.T) {
 		typed("Beta", 9, "id string; name string; description string; y int"),
 	)
 	specific := pairOf(
-		typed("Alpha", 3, "id string; name string; owner string; x int"),
-		typed("Beta", 9, "id string; name string; owner string; y int"),
+		typed("Alpha", 3, "id string; name string; owner string; region string; x int"),
+		typed("Beta", 9, "id string; name string; owner string; region string; y int"),
 	)
-	off := scenario{shapes: generic.shapes, params: pass.ParamSet{paramSkipGeneric: false}}
+	off := scenario{shapes: generic.shapes, params: pass.ParamSet{
+		paramSkipGeneric: false, mirror.ParamSkipBookkeeping: false,
+	}}
 	testCases := []struct {
 		name  string
 		scene scenario
@@ -40,7 +43,7 @@ func TestAnalyze_GenericNamesOnly(t *testing.T) {
 			"acme/a.go:3:Alpha repeats the fields id, name, description of Beta (acme/a.go:9)",
 		}},
 		{"one specific name keeps the pair", specific, []string{
-			"acme/a.go:3:Alpha repeats the fields id, name, owner of Beta (acme/a.go:9)",
+			"acme/a.go:3:Alpha repeats the fields id, name, owner, region of Beta (acme/a.go:9)",
 		}},
 	}
 	for _, testCase := range testCases {

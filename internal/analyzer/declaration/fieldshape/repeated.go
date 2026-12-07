@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
@@ -23,7 +24,7 @@ type pair struct {
 	kind        kind
 }
 
-func ruleC(units []unit, cfg settings) []pair {
+func ruleC(units []unit, cfg settings, judge mirror.Judge) []pair {
 	byModule := map[string][]part{}
 	interfaces := map[string]map[string]bool{}
 	var modules []string
@@ -40,12 +41,14 @@ func ruleC(units []unit, cfg settings) []pair {
 	}
 	pairs := make([]pair, 0, len(units))
 	for _, key := range modules {
-		pairs = append(pairs, matchModule(byModule[key], cfg, interfaces[key])...)
+		pairs = append(pairs, matchModule(byModule[key], cfg, interfaces[key], judge)...)
 	}
 	return pairs
 }
 
-func matchModule(parts []part, cfg settings, interfaces map[string]bool) []pair {
+func matchModule(
+	parts []part, cfg settings, interfaces map[string]bool, judge mirror.Judge,
+) []pair {
 	const postingCap = 300
 	posting := map[string][]int{}
 	for idx, item := range parts {
@@ -70,7 +73,7 @@ func matchModule(parts []part, cfg settings, interfaces map[string]bool) []pair 
 	for ids, shared := range counts {
 		found, accepted := classify(parts[ids[0]], parts[ids[1]], shared, cfg)
 		if !accepted || references(found.left.owner, found.right.owner) ||
-			found.excluded(cfg, interfaces) {
+			found.excluded(cfg, interfaces, judge) {
 			continue
 		}
 		key := [2]*unit{found.left.owner, found.right.owner}

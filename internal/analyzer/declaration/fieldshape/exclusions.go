@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
@@ -16,7 +17,11 @@ func roleSuffixes() []string {
 	}
 }
 
-func (found pair) excluded(cfg settings, interfaces map[string]bool) bool {
+func (found pair) excluded(cfg settings, interfaces map[string]bool, judge mirror.Judge) bool {
+	if found.kind == kindWhole &&
+		judge.Intended(found.left.side(), found.right.side(), found.shared) {
+		return true
+	}
 	if cfg.skipSameName && found.left.owner.name == found.right.owner.name &&
 		path.Dir(found.left.owner.path) != path.Dir(found.right.owner.path) {
 		return true

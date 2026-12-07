@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"path"
 	"slices"
 	"strings"
 	"testing"
@@ -18,6 +19,7 @@ import (
 
 type shapeProvider struct {
 	shapes map[string][]syntax.Shape
+	flows  map[string][]syntax.TypeFlow
 	lang   language.ID
 }
 
@@ -31,8 +33,10 @@ func (provider shapeProvider) Summarize(
 	out := map[string]*syntax.File{}
 	for _, src := range corpus.Sources {
 		out[src.Path] = &syntax.File{
-			Path: src.Path, Language: cmp.Or(provider.lang, language.Go), Caps: syntax.CapShapes,
-			Shapes: provider.shapes[src.Path],
+			Path: src.Path, Language: cmp.Or(provider.lang, language.Go),
+			Caps:   syntax.CapShapes | syntax.CapTypeFlows,
+			Shapes: provider.shapes[src.Path], PackagePath: path.Dir(src.Path),
+			TypeFlows: provider.flows[src.Path],
 		}
 	}
 	return out, nil
@@ -41,6 +45,7 @@ func (provider shapeProvider) Summarize(
 type scenario struct {
 	lang    language.ID
 	shapes  map[string][]syntax.Shape
+	flows   map[string][]syntax.TypeFlow
 	files   map[string]string
 	changed []string
 	params  pass.ParamSet
@@ -98,7 +103,9 @@ func run(t *testing.T, scene scenario) []string {
 	}
 	provider := source.NewFSProvider(mapFS, "", source.SkipSet{})
 	cache := syntax.NewCache(
-		[]syntax.Provider{shapeProvider{shapes: scene.shapes, lang: scene.lang}},
+		[]syntax.Provider{
+			shapeProvider{shapes: scene.shapes, flows: scene.flows, lang: scene.lang},
+		},
 		syntax.Corpus{Sources: sources, Read: provider.Read, Module: func() string { return "" }},
 	)
 	ctx := &pass.Context{

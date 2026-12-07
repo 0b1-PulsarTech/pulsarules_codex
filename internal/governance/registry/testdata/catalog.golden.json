@@ -26,7 +26,7 @@
 {"id":"named-returns","group":"Style analyzers","scope":"commit","needs":["results"],"languages":["dart","python","typescript","javascript","svelte"]}
 {"id":"test-comment","group":"Style analyzers","scope":"commit","needs":["comments","test-funcs"],"languages":["go","python","typescript","javascript","dart"]}
 {"id":"field-chain-compare","group":"Style analyzers","scope":"commit","needs":["comparisons"],"languages":["dart","typescript","javascript","svelte","python"]}
-{"id":"field-shape","group":"Style analyzers","scope":"commit","needs":["shapes"],"languages":["go"]}
+{"id":"field-shape","group":"Style analyzers","scope":"commit","needs":["shapes","type-flows"],"languages":["go"]}
 {"id":"single-use-declaration","group":"Style analyzers","scope":"commit","needs":["declarations"],"languages":["dart","typescript","javascript","svelte","python"]}
 {"id":"doc-comment","group":"Style analyzers","scope":"commit","needs":["docs"]}
 {"id":"body-header-comment","group":"Style analyzers","scope":"commit","needs":["comments","test-funcs","first-statement","closures"],"languages":["go","dart","python","typescript","javascript","svelte"]}
