@@ -1,6 +1,6 @@
 ---
 family: concurrency
-languages: [go]
+languages: [go, typescript, python]
 ---
 
 # Concurrency family
