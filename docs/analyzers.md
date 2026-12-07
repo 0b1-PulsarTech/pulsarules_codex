@@ -780,7 +780,7 @@ strict`.
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
-| `forbidden-import` | `imports` | - | import paths and their subpaths that are forbidden; empty is off |
+| `forbidden-import` | `imports` | none | forbidden import paths and their subpaths, each a path or a {path, message, allow} map |
 | `forbidden-import` | `allow_tests` | true | let test files import them |
 | `file-role` | `roles` | - | file roles to enforce: ports, errors, models |
 | `file-role` | `min_files` | 2 | non-test Go files a package needs before roles apply |
@@ -788,7 +788,9 @@ strict`.
 <!-- END GENERATED -->
 
 - `forbidden-import`: an import whose path equals a listed entry (aliased and blank imports
-  included) in a non-generated Go file. The strict preset lists `regexp`.
+  included) in a non-generated Go file. The strict preset lists `regexp`. An entry is a plain path
+  or a `{path, message, allow}` map: `message` is the suggestion the finding shows, `allow` is a
+  list of globs for paths that may import it.
 - `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint
   and an alias are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
   with `models`, a struct named `*Request`, `*Response` or `*DTO` outside `models.go`. Test and
