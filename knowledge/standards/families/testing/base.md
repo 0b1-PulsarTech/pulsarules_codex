@@ -1,6 +1,6 @@
 ---
 family: testing
-languages: [go]
+languages: [go, typescript]
 ---
 
 # Testing family
