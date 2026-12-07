@@ -48,7 +48,8 @@ func TestDescribe_DerivesParamsFromSchema(t *testing.T) {
 	t.Parallel()
 
 	desc := Describe()
-	if got := desc.ParamNames(); !slices.Equal(got, []string{paramCalls, paramAllowTests}) {
+	want := []string{paramCalls, paramAllowTests, pass.ParamTestSupport}
+	if got := desc.ParamNames(); !slices.Equal(got, want) {
 		t.Fatalf("params = %q", got)
 	}
 	if desc.Rule != "minimalism" {

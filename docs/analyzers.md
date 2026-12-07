@@ -132,6 +132,7 @@ group, then their params with defaults.
 | `package-file-count` | `max_files` | 10 | non-test source files a package directory may hold |
 | `package-file-count` | `exempt` | - | package directory patterns left out of the count |
 | `package-file-count` | `extensions` | every Go, Dart, Python, TS, JS and Svelte extension | file extensions the analyzer reads |
+| `context-discipline` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `error-flow` | `edges` | - | files allowed to throw, each written as path plus an edge note |
 | `error-flow` | `domain_root` | DomainError | root class every domain error extends |
 | `error-flow` | `allow_tags` | // panic:,// framework:,# panic:,# framework: | comment prefixes that excuse a throw |
@@ -693,6 +694,7 @@ Analyzers in the infra group.
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
+| `http-client-timeout` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `migration-dml` | `paths` | **/migrations/**/*.sql | globs of the migration files that are judged |
 | `sql-order-tiebreak` | `paths` | **/*.sql | globs of the sqlc query files that are judged |
 | `sql-order-tiebreak` | `unique_columns` | id | column names that are unique, so an ORDER BY ending in one is stable |
@@ -842,11 +844,14 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
 | --- | --- | --- | --- |
 | `forbidden-import` | `imports` | none | forbidden import paths and their subpaths, each a path or a {path, message, allow} map |
 | `forbidden-import` | `allow_tests` | true | let test files import them |
+| `forbidden-import` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `forbidden-call` | `calls` | none | forbidden callees, each a name or a {callee, message, allow} map; empty is off |
 | `forbidden-call` | `allow_tests` | true | let test files make them |
+| `forbidden-call` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `file-role` | `roles` | - | file roles to enforce: ports, errors, models |
 | `file-role` | `min_files` | 2 | non-test Go files a package needs before roles apply |
 | `assertion-position` | `enabled` | false | turn the rule on; it is off until a project asks |
+| `assertion-position` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 <!-- END GENERATED -->
 
 - `forbidden-import`: an import whose path equals a listed entry (aliased and blank imports

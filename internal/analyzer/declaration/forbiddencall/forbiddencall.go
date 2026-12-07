@@ -35,7 +35,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	}
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-		if fc.Generated || fc.IsTest && cfg.isTestAllowed {
+		if fc.Generated || fc.WithTestSupport(cfg.testSupport).IsTest && cfg.isTestAllowed {
 			return nil
 		}
 		return analyzer.checkFile(fc, file, cfg.calls)

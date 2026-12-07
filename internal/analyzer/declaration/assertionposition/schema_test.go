@@ -36,7 +36,7 @@ func TestDescribe_DerivesParamsFromSchema(t *testing.T) {
 	t.Parallel()
 
 	desc := Describe()
-	if got := desc.ParamNames(); !slices.Equal(got, []string{paramEnabled}) {
+	if got := desc.ParamNames(); !slices.Equal(got, []string{paramEnabled, pass.ParamTestSupport}) {
 		t.Fatalf("params = %q", got)
 	}
 	if desc.Schema == nil || desc.Summary == "" || desc.Severity == "" {

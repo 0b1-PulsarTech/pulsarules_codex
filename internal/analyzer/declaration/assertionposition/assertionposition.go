@@ -24,10 +24,12 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	if cfg, _ := schema().Decode(ctx.Params(ID)); !cfg.isEnabled {
+	cfg, _ := schema().Decode(ctx.Params(ID))
+	if !cfg.isEnabled {
 		return nil
 	}
 	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
+		fc = fc.WithTestSupport(cfg.testSupport)
 		if fc.IsTest || fc.Generated {
 			return nil
 		}

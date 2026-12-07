@@ -93,6 +93,14 @@ func analyzeCases() []testCase {
 			0,
 		},
 		{
+			"test support tree allowed by default",
+			pass.FileChange{Path: "tests/seed/a.go"},
+			regexpSource,
+			regexpParams,
+			0,
+			0,
+		},
+		{
 			"test file flagged when disallowed",
 			pass.FileChange{Path: "a_test.go", IsTest: true},
 			regexpSource,

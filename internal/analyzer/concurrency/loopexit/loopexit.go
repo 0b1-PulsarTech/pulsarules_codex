@@ -135,6 +135,7 @@ func isFireAndForgetDone(goStmt *ast.GoStmt) bool {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "concurrency", Needs: dartNeeds,
+		Schema:   pass.TestSupportSchema(),
 		Summary:  "a ticker-paced loop with no ctx.Done arm, or a goroutine that only waits on it",
 		Severity: "warning",
 		Languages: []language.ID{

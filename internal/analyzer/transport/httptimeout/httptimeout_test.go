@@ -107,6 +107,10 @@ func TestAnalyzeGo(t *testing.T) {
 				"func f() { http.Get(\"u\") }\n",
 		},
 		{
+			name: "tests tree helper is excluded", path: "tests/internal/test/client.go",
+			source: "package p\n\nimport \"net/http\"\n\nvar c = http.Client{}\n",
+		},
+		{
 			name: "test file is excluded", path: "a_test.go",
 			source: "package p\n\nimport \"net/http\"\n\nvar c = http.Client{}\n",
 		},

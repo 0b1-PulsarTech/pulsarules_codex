@@ -3,7 +3,8 @@ package assertionposition
 import "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 
 type settings struct {
-	isEnabled bool
+	isEnabled   bool
+	testSupport pass.Globs
 }
 
 func schema() pass.Schema[settings] {
@@ -12,5 +13,6 @@ func schema() pass.Schema[settings] {
 			paramEnabled, "turn the rule on; it is off until a project asks", false,
 			func(cfg *settings, value bool) { cfg.isEnabled = value },
 		),
+		pass.TestSupport(func(cfg *settings, value pass.Globs) { cfg.testSupport = value }),
 	)
 }

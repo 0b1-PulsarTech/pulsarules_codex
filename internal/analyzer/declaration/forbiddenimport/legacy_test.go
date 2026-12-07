@@ -70,7 +70,10 @@ func TestOracle_LegacyMatchesIR(t *testing.T) {
 	t.Parallel()
 
 	forbidden := []string{"fmt", "strings", "go/ast", "regexp"}
-	params := pass.ParamSet{"imports": []any{"fmt", "strings", "go/ast", "regexp"}}
+	params := pass.ParamSet{
+		"imports":             []any{"fmt", "strings", "go/ast", "regexp"},
+		pass.ParamTestSupport: []any{"**/no_such_support_tree/**"},
+	}
 	total := 0
 	for path, src := range repoGoFiles(t) {
 		fset := token.NewFileSet()
