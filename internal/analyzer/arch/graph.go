@@ -51,44 +51,6 @@ func rotateToSmallest(cycle []string) []string {
 	return slices.Concat(cycle[smallest:], cycle[:smallest])
 }
 
-type layer struct {
-	name     string
-	rank     int
-	segments []string
-}
-
-func layerTable() []layer {
-	// Rank 0 is the outermost layer: a package may import only the same rank or a higher one.
-	const (
-		rankCmd = iota
-		rankTransport
-		rankInfra
-		rankDomain
-	)
-	return []layer{
-		{name: "cmd", rank: rankCmd, segments: []string{"cmd"}},
-		{
-			name:     "transport",
-			rank:     rankTransport,
-			segments: []string{"transport", "rest", "grpc", "http"},
-		},
-		{name: "infra", rank: rankInfra, segments: []string{"infra"}},
-		{name: "domain", rank: rankDomain, segments: []string{"domain"}},
-	}
-}
-
-func classifyLayer(pkgPath string) (layer, bool) {
-	table := layerTable()
-	for segment := range strings.SplitSeq(pkgPath, "/") {
-		for _, candidate := range table {
-			if slices.Contains(candidate.segments, segment) {
-				return candidate, true
-			}
-		}
-	}
-	return layer{}, false
-}
-
 type violation struct {
 	message string
 	site    importSite
