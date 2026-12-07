@@ -106,6 +106,7 @@ func isFirst(first, second *unit) bool {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:        ID,
+		Rule:      "types",
 		Summary:   "fields that share a prefix, repeat in parallel or repeat in another shape",
 		Severity:  "warning",
 		Schema:    schema(),

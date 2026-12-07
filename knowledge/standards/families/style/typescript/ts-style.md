@@ -66,6 +66,8 @@ tags:
 - naming_rule: ts-style
 - typed: a named `type` or `interface`
 - raw_map: a `Record<string, unknown>`
+- shape: `interface`
+- reuse: extend or reuse it
 - members: member
 - interfaces: interfaces
 - values: values
@@ -226,6 +228,8 @@ Forbidden: A `default` branch on a switch over a closed union.
 ### composition
 
 ### domain-scalars
+
+### field-groups
 
 ### generic-params
 

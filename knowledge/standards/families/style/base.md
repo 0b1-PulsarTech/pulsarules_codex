@@ -56,7 +56,7 @@ Use `any`, never `interface{}`.
 ### no-untyped
 
 Never write {{.untyped}}.
-A value of unknown runtime type is {{.opaque}}, narrowed once at the boundary where it enters typed code ({{.narrow}}); every line past it is fully typed.
+A value of unknown runtime type is {{.opaque}}, narrowed once at its boundary ({{.narrow}}); every line past it is fully typed.
 
 - Check: No {{.untyped}}; {{.opaque}} narrowed once at its boundary.
 
@@ -108,7 +108,6 @@ Two or more interfaces declared in one file go in a single `type ( ... )` block 
 ### no-top-level-state
 
 No mutable top-level state: a top-level declaration is {{.top_ok}}.
-{{.top_bad}} is a hidden global that every importer shares.
 State lives in {{.state_in}}; exempt: {{.exempt}}.
 
 - Forbidden: {{.top_forbid}}.
@@ -194,7 +193,6 @@ A boolean variable or field name reads as a true/false question: {{.bool_names}}
 ### unique-type-names
 
 Give an exported type a name unique to its package: a qualifier plus a role suffix (`Request`, `Response`, `Query`, `Result`, `Row`, `Item`, `Entry`) declared in 3 or more packages (`type-name-collision`) is renamed after what it carries (`ListUsersResponse`, not `ListResponse`).
-A bare role name (`Analyzer`, `Result`) is not a collision.
 
 - Forbidden: `ListResponse`-style names declared in 3 or more packages.
 - Check: No qualified-suffix type name in 3 or more packages.
@@ -262,10 +260,14 @@ Prefer composition over inheriting behavior ({{.inherit}}).
 
 ### domain-scalars
 
-Wrap a domain scalar (an identifier, a code, an email) in {{.named}}, not a bare {{.bare}}, across a boundary; money is {{.money}}.
+Wrap a domain scalar (an id, a code) in {{.named}}, not a bare {{.bare}}, across a boundary; money is {{.money}}.
 
 - Forbidden: A bare {{.bare}} for a domain scalar.
 - Check: Domain scalars are named types.
+
+### field-groups
+
+Three or more fields with one prefix, parallel `Old*`/`New*` field sets, or a field group repeated in another {{.shape}} are one named composable {{.shape}}; {{.reuse}}, never rename only to drop the prefix.
 
 ### generic-params
 

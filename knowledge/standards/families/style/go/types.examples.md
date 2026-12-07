@@ -68,3 +68,19 @@ func sameEvent(left, right Event) bool {
 	return inUTC(left) == inUTC(right)
 }
 ```
+
+{{clauses "field-groups"}}
+
+Bad:
+
+```go
+type Invoice struct{ BillName, BillCity, BillPostal string }
+```
+
+Good:
+
+```go
+type Address struct{ Name, City, Postal string }
+
+type Invoice struct{ Bill Address }
+```

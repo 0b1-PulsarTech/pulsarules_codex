@@ -86,3 +86,18 @@ export function total(count: number, items: number[]): number {
   return count;
 }
 ```
+
+{{clauses "field-groups"}}
+
+Bad:
+
+```ts
+interface Invoice { billName: string; billCity: string; billPostal: string }
+```
+
+Good:
+
+```ts
+interface Address { name: string; city: string; postal: string }
+interface Invoice { bill: Address }
+```

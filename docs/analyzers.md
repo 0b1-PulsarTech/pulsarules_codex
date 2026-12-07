@@ -56,7 +56,7 @@ group, then their params with defaults.
 | `named-returns` | commit | `named-returns` | warning |
 | `test-comment` | commit | `comments` | warning |
 | `field-chain-compare` | commit | `types` | warning |
-| `field-shape` | commit | - | warning |
+| `field-shape` | commit | `types` | warning |
 | `single-use-declaration` | commit | `minimalism` | warning |
 | `doc-comment` | commit | `effective-go` | warning |
 | `body-header-comment` | commit | `effective-go` | warning |
