@@ -69,7 +69,8 @@ func TestWriteBaseline_DryRunWritesNothing(t *testing.T) {
 	if got := baselineBytes(t, root); got != "" {
 		t.Errorf("dry run wrote %q", got)
 	}
-	if !strings.Contains(out.String(), "add 2 new") || !strings.Contains(out.String(), "--apply") {
+	if !strings.Contains(out.String(), "create with 2 entries") ||
+		!strings.Contains(out.String(), "--apply") {
 		t.Errorf("plan = %q", out.String())
 	}
 }
@@ -263,5 +264,66 @@ func TestBindBaseline_ParsesFlags(t *testing.T) {
 	want := baselineOpts{mode: "write", file: "b.json", includeNew: true}
 	if cmd.baseline != want {
 		t.Errorf("baseline = %+v, want %+v", cmd.baseline, want)
+	}
+}
+
+func TestWriteBaseline_FirstWriteRecordsEverything(t *testing.T) {
+	t.Parallel()
+
+	root := projectWithSource(t)
+	cmd := baselineCommand(t, "--baseline", "write", "--apply", "--all-files")
+	var out strings.Builder
+	report := findings.Report{Findings: []finding.Finding{hitAt(3), hitAt(4)}}
+	if err := cmd.writeBaseline(&out, root, report); err != nil {
+		t.Fatalf("writeBaseline: %v", err)
+	}
+	if !strings.Contains(out.String(), "create with 2 entries") {
+		t.Errorf("plan = %q", out.String())
+	}
+	if got := baselineBytes(t, root); !strings.Contains(got, `"count": 2`) {
+		t.Errorf("baseline = %s", got)
+	}
+}
+
+func TestWriteBaseline_RefusalWritesNothing(t *testing.T) {
+	t.Parallel()
+
+	root := projectWithSource(t)
+	seed := baselineCommand(t, "--baseline", "write", "--apply", "--all-files")
+	one := findings.Report{Findings: []finding.Finding{hitAt(3), hitAt(4)}}
+	if err := seed.writeBaseline(&strings.Builder{}, root, one); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	before := baselineBytes(t, root)
+	cmd := baselineCommand(t, "--baseline", "write", "--apply", "--all-files")
+	grown := findings.Report{Findings: []finding.Finding{hitAt(3), hitAt(1)}}
+	err := cmd.writeBaseline(&strings.Builder{}, root, grown)
+	if !errors.Is(err, command.ErrFindings) {
+		t.Errorf("err = %v, want ErrFindings", err)
+	}
+	if got := baselineBytes(t, root); got != before {
+		t.Errorf("refusal rewrote the baseline: %s", got)
+	}
+}
+
+func TestUseBaseline_ExplainsWhyAWarningFails(t *testing.T) {
+	t.Parallel()
+
+	root := projectWithSource(t)
+	seed := baselineCommand(t, "--baseline", "write", "--apply", "--all-files")
+	if err := seed.writeBaseline(&strings.Builder{}, root, findings.Report{
+		Findings: []finding.Finding{hitAt(3)},
+	}); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	var out strings.Builder
+	cmd := baselineCommand(t, "--all-files")
+	if _, err := cmd.useBaseline(&out, root, findings.Report{
+		Findings: []finding.Finding{hitAt(3), hitAt(1)},
+	}); err != nil {
+		t.Fatalf("useBaseline: %v", err)
+	}
+	if !strings.Contains(out.String(), "1 new findings (the baseline fails on any new finding)") {
+		t.Errorf("output = %q", out.String())
 	}
 }

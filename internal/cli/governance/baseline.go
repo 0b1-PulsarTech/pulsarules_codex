@@ -106,6 +106,12 @@ func (cmd *Command) useBaseline(
 	_, _ = fmt.Fprintf(
 		out, "governance: %d known findings suppressed by the baseline\n", len(verdict.Kept),
 	)
+	if len(verdict.New) > 0 {
+		_, _ = fmt.Fprintf(
+			out, "governance: %d new findings (the baseline fails on any new finding)\n",
+			len(verdict.New),
+		)
+	}
 	if cmd.complete() && len(verdict.Stale) > 0 {
 		_, _ = fmt.Fprintf(
 			out, "governance: %d stale baseline entries; --baseline write --apply drops them\n",

@@ -23,36 +23,39 @@ func (cmd *Command) writeBaseline(out io.Writer, root string, report findings.Re
 			command.ErrUsage,
 		)
 	}
-	file, _, err := cmd.loadBaseline(root)
+	file, found, err := cmd.loadBaseline(root)
 	if err != nil {
 		return err
 	}
 	verdict := baseline.Judge(file.Entries, report.Findings, baseline.NewDirSource(root))
-	next := verdict.Kept
-	if cmd.baseline.includeNew {
-		next = slices.Concat(next, verdict.Added)
-	}
-	_, _ = fmt.Fprintf(
-		out, "baseline: plan for %s: keep %d, drop %d stale, add %d new\n",
-		cmd.baseline.file, len(verdict.Kept), len(verdict.Stale), len(next)-len(verdict.Kept),
-	)
-	if cmd.applyRequested() {
-		if err = cmd.persist(out, root, next); err != nil {
-			return err
-		}
-	}
-	if !cmd.applyRequested() {
-		_, _ = fmt.Fprintln(out, "baseline: dry run, nothing written; pass --apply to write")
-	}
-	if len(verdict.New) > 0 && !cmd.baseline.includeNew {
+	if found && len(verdict.New) > 0 && !cmd.baseline.includeNew {
 		_, _ = fmt.Fprintf(
 			out,
-			"baseline: refusing to grow: %d new findings are not recorded; pass --include-new\n",
+			"baseline: refusing to grow: %d new findings are not recorded, nothing written; "+
+				"pass --include-new\n",
 			len(verdict.New),
 		)
 		return command.ErrFindings
 	}
-	return nil
+	next := slices.Concat(verdict.Kept, verdict.Added)
+	cmd.printPlan(out, found, verdict, len(next))
+	if !cmd.applyRequested() {
+		_, _ = fmt.Fprintln(out, "baseline: dry run, nothing written; pass --apply to write")
+		return nil
+	}
+	return cmd.persist(out, root, next)
+}
+
+func (cmd *Command) printPlan(out io.Writer, found bool, verdict baseline.Verdict, total int) {
+	if !found {
+		_, _ = fmt.Fprintf(out, "baseline: plan for %s: create with %d entries\n",
+			cmd.baseline.file, total)
+		return
+	}
+	_, _ = fmt.Fprintf(
+		out, "baseline: plan for %s: keep %d, drop %d stale, add %d new\n",
+		cmd.baseline.file, len(verdict.Kept), len(verdict.Stale), len(verdict.Added),
+	)
 }
 
 func (cmd *Command) persist(out io.Writer, root string, entries []baseline.Entry) error {
