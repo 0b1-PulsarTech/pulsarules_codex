@@ -67,3 +67,16 @@ func isPanicCall(expr ast.Expr) bool {
 	ident, isIdent := call.Fun.(*ast.Ident)
 	return isIdent && ident.Name == "panic"
 }
+
+func panics(fset *token.FileSet, file *ast.File) []syntax.Throw {
+	var found []syntax.Throw
+	ast.Inspect(file, func(node ast.Node) bool {
+		if call, ok := node.(*ast.CallExpr); ok && isPanicCall(call) {
+			found = append(found, syntax.Throw{
+				Line: lineOf(fset, call.Pos()), Kind: syntax.ThrowPanic, Type: "panic",
+			})
+		}
+		return true
+	})
+	return found
+}

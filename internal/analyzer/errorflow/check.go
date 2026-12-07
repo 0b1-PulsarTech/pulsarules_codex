@@ -17,6 +17,9 @@ func (analyzer *Analyzer) checkFile(
 	lines := sourceLines(ctx, path)
 	var findings []finding.Finding
 	for _, thrown := range item.file.Throws {
+		if thrown.Kind == syntax.ThrowPanic && (item.fc.IsTest || item.file.Package == "main") {
+			continue
+		}
 		findings = append(findings, analyzer.checkThrow(path, lines, thrown, cfg)...)
 	}
 	for _, caught := range item.file.Catches {
@@ -55,6 +58,11 @@ func (analyzer *Analyzer) checkThrow(
 		)}
 	case isTagged(lines, thrown.Line, cfg.allowTags):
 		return nil
+	case thrown.Kind == syntax.ThrowPanic:
+		return []finding.Finding{reporter.At(
+			path, thrown.Line, "panic outside package main",
+			"return an error, or tag the line above with the init invariant it guards",
+		)}
 	case thrown.Kind == syntax.ThrowFramework:
 		return []finding.Finding{reporter.At(
 			path, thrown.Line, "framework throw without a tag",

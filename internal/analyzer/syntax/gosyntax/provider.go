@@ -69,7 +69,7 @@ func summarizeFile(
 	const caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syntax.CapBlocks |
 		syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames | syntax.CapDocs |
 		syntax.CapImports | calls.Caps | signatures.Caps | fingerprint.Caps |
-		names.Caps | sends.Caps | syntax.CapConstants |
+		names.Caps | sends.Caps | syntax.CapConstants | syntax.CapThrows |
 		shapes.Caps
 	funcs := functions(fset, file)
 	fingerprint.Annotate(fset, file, funcs)
@@ -89,6 +89,7 @@ func summarizeFile(
 		Sends:        sends.Collect(fset, file),
 		Blocks:       blocks(fset, file),
 		Elses:        elses(fset, file),
+		Throws:       panics(fset, file),
 		Numbers:      numbers(fset, file),
 		Constants:    constants(file),
 		Shapes:       shapes.Collect(fset, file),

@@ -11,7 +11,7 @@ type options struct {
 }
 
 func defaultExtensions() []string {
-	return []string{".dart", ".ts", ".js", ".svelte", ".py"}
+	return []string{".dart", ".ts", ".js", ".svelte", ".py", ".go"}
 }
 
 func schema() pass.Schema[options] {
@@ -34,7 +34,7 @@ func schema() pass.Schema[options] {
 			func(cfg *options, value []string) { cfg.neverThrow = value },
 		),
 		pass.Extensions(
-			defaultExtensions(), ".dart,.ts,.js,.svelte,.py",
+			defaultExtensions(), ".dart,.ts,.js,.svelte,.py,.go",
 			func(cfg *options, value []string) { cfg.extensions = value },
 		),
 	)

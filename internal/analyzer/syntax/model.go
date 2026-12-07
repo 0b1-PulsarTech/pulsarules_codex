@@ -131,6 +131,7 @@ const (
 	ThrowRaise     ThrowKind = "throw"
 	ThrowRethrow   ThrowKind = "rethrow"
 	ThrowFramework ThrowKind = "framework"
+	ThrowPanic     ThrowKind = "panic"
 )
 
 type (
