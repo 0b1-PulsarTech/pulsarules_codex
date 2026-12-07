@@ -31,6 +31,7 @@ type (
 		Statements               int
 		ParamDefaults            []string
 		ParamTypes               []ParamType
+		Anonymous                bool
 	}
 
 	ParamType struct{ Name, Type string }

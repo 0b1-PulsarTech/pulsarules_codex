@@ -59,6 +59,7 @@ func (functions *functionFacts) record(node, body *ast.Node) int {
 		Complexity:     1,
 		TestContainer:  container,
 		Nested:         nested,
+		Anonymous:      who.kind == syntax.FuncClosure && !who.bound,
 		FirstStatement: functions.firstStatement(body),
 	}
 	if body.Kind == ast.KindBlock && (!nested || container) {
