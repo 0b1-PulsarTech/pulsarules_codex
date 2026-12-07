@@ -12,12 +12,6 @@ type (
 		ctx  *pass.Context
 		file *syntax.File
 	}
-
-	constantKey struct {
-		alias     string
-		millis    float64
-		hasMillis bool
-	}
 )
 
 func (gauge measure) millis(arg syntax.Arg) (float64, bool) {
@@ -31,24 +25,24 @@ func (gauge measure) millis(arg syntax.Arg) (float64, bool) {
 		if !ok {
 			return 0, false
 		}
-		if item.hasMillis {
-			return item.millis, true
+		if item.HasMillis {
+			return item.Millis, true
 		}
-		name = item.alias
+		name = item.Alias
 	}
 	return 0, false
 }
 
-func (gauge measure) constant(name string) (constantKey, bool) {
+func (gauge measure) constant(name string) (syntax.Constant, bool) {
 	if name == "" {
-		return constantKey{}, false
+		return syntax.Constant{}, false
 	}
 	if idx := slices.IndexFunc(gauge.file.Constants, func(item syntax.Constant) bool {
 		return item.Name == name
 	}); idx >= 0 {
 		return keyOf(gauge.file.Constants[idx]), true
 	}
-	shared := map[constantKey]bool{}
+	shared := map[syntax.Constant]bool{}
 	for other := range gauge.ctx.RepoUnits(syntax.CapConstants) {
 		for _, item := range other.Constants {
 			if item.Name == name && item.Exported {
@@ -59,9 +53,9 @@ func (gauge measure) constant(name string) (constantKey, bool) {
 	for key := range shared {
 		return key, len(shared) == 1
 	}
-	return constantKey{}, false
+	return syntax.Constant{}, false
 }
 
-func keyOf(item syntax.Constant) constantKey {
-	return constantKey{alias: item.Alias, millis: item.Millis, hasMillis: item.HasMillis}
+func keyOf(item syntax.Constant) syntax.Constant {
+	return syntax.Constant{Alias: item.Alias, Millis: item.Millis, HasMillis: item.HasMillis}
 }

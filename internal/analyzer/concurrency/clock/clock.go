@@ -72,9 +72,9 @@ func (analyzer *Analyzer) sleeps(
 				browser = browser || spent.browser
 			}
 		}
-		advice, hint := words.sleepAdvice, words.sleepHint
+		advice, hint := words.sleep.advice, words.sleep.hint
 		if browser {
-			advice, hint = words.browserAdvice, words.browserHint
+			advice, hint = words.browser.advice, words.browser.hint
 		}
 		sites = append(sites, waitSite{
 			path: change.Path, line: call.Line, message: message + "; " + advice,

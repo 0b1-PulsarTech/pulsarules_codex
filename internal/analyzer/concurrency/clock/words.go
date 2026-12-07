@@ -11,6 +11,8 @@ import (
 type (
 	calleeSite struct{ pkg, receiver, name string }
 
+	wording struct{ advice, hint string }
+
 	callee struct {
 		site     calleeSite
 		label    string
@@ -24,13 +26,11 @@ type (
 		control     controlSignals
 		clockFields []string
 		seamLabel   string
-		sleepAdvice string
-		sleepHint   string
+		sleep       wording
 		seamHint    string
 		// A browser suite waits on the page clock, which fake timers in the runner cannot reach.
 		browserImports []string
-		browserAdvice  string
-		browserHint    string
+		browser        wording
 		// Go also sets Receiver on a package-qualified call, so only Dart reads it.
 		byReceiver bool
 		// A zero-length wait yields to the event loop and waits on no clock.
@@ -80,9 +80,11 @@ func goWords() words {
 		control:     controlSignals{imports: []string{"testing/synctest"}},
 		clockFields: []string{"func() time.Time"},
 		seamLabel:   "now func() time.Time",
-		sleepAdvice: "pace production code on a ticker/context.Done " +
-			"and drive test timing with testing/synctest, never a real sleep",
-		sleepHint: "replace with a ticker/context wait (production) or synctest.Test (tests)",
+		sleep: wording{
+			advice: "pace production code on a ticker/context.Done " +
+				"and drive test timing with testing/synctest, never a real sleep",
+			hint: "replace with a ticker/context wait (production) or synctest.Test (tests)",
+		},
 		seamHint: "drive test timing with testing/synctest instead of seaming time " +
 			"with a func() time.Time field; richer code takes an injected Clock",
 	}
@@ -100,9 +102,11 @@ func dartWords() words {
 		}},
 		clockFields: []string{"DateTime Function()"},
 		seamLabel:   "DateTime Function()",
-		sleepAdvice: "pace production code on a Timer or stream " +
-			"and drive test timing with package:fake_async, never a real wait",
-		sleepHint: "replace with a Timer wait (production) or fakeAsync with async.elapse (tests)",
+		sleep: wording{
+			advice: "pace production code on a Timer or stream " +
+				"and drive test timing with package:fake_async, never a real wait",
+			hint: "replace with a Timer wait (production) or fakeAsync with async.elapse (tests)",
+		},
 		seamHint: "drive test timing with fakeAsync instead of seaming time " +
 			"with a DateTime Function() field",
 		byReceiver: true,
