@@ -6,6 +6,7 @@ type settings struct {
 	paths   pass.Globs
 	unique  pass.Globs
 	timeCol pass.Globs
+	batch   pass.Globs
 }
 
 func schema() pass.Schema[settings] {
@@ -27,6 +28,11 @@ func schema() pass.Schema[settings] {
 				"created", "updated", "date", "time", "timestamp", "ts",
 			},
 			func(cfg *settings, value pass.Globs) { cfg.timeCol = value },
+		),
+		pass.GlobList(
+			paramBatch, "query name globs of worker batches, which are judged by no order",
+			[]string{"Claim*", "Delete*", "Mark*", "ListDue*", "ListStale*", "ListExpired*"},
+			func(cfg *settings, value pass.Globs) { cfg.batch = value },
 		),
 	)
 }

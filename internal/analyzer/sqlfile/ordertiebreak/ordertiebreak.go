@@ -1,8 +1,6 @@
 package ordertiebreak
 
 import (
-	"strings"
-
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/sqlscan"
@@ -13,6 +11,7 @@ const (
 	paramPaths   = "paths"
 	paramUnique  = "unique_columns"
 	paramTimeCol = "time_columns"
+	paramBatch   = "batch_names"
 )
 
 type Analyzer struct {
@@ -55,7 +54,7 @@ func (analyzer *Analyzer) checkFile(path, src string, cfg settings) []finding.Fi
 }
 
 func unstableOrder(one sqlscan.Query, cfg settings) (int, bool) {
-	if one.Command != ":one" && one.Command != ":many" || isBatchName(one.Name) {
+	if one.Command != ":one" && one.Command != ":many" || cfg.batch.Match(one.Name) {
 		return 0, false
 	}
 	tokens := sqlscan.Tokenize(one.Body, one.Line+1)
@@ -81,15 +80,6 @@ func endsInTimeColumn(order sqlscan.OrderBy, cfg settings) bool {
 	}
 	last := sqlscan.KeyColumn(order.Keys[len(order.Keys)-1])
 	return last != "" && cfg.timeCol.Match(last)
-}
-
-func isBatchName(name string) bool {
-	for _, prefix := range []string{"Claim", "Delete", "Mark"} {
-		if strings.HasPrefix(name, prefix) {
-			return true
-		}
-	}
-	return false
 }
 
 func Describe() pass.Descriptor {

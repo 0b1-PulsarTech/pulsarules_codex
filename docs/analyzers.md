@@ -680,6 +680,7 @@ Analyzers in the infra group.
 | `sql-order-tiebreak` | `paths` | **/*.sql | globs of the sqlc query files that are judged |
 | `sql-order-tiebreak` | `unique_columns` | id | column names that are unique, so an ORDER BY ending in one is stable |
 | `sql-order-tiebreak` | `time_columns` | *_at,*_on,*_time,*_date,*_timestamp,created,updated,date,time,timestamp,ts | column names that are time-like and so tie often |
+| `sql-order-tiebreak` | `batch_names` | Claim*,Delete*,Mark*,ListDue*,ListStale*,ListExpired* | query name globs of worker batches, which are judged by no order |
 <!-- END GENERATED -->
 
 - `grpc-unknown-code`: a `codes.Unknown` reference whose package resolves to
@@ -699,8 +700,9 @@ Analyzers in the infra group.
 - `sql-order-tiebreak`: a sqlc `-- name: X :many` query, or a `:one` query with `LIMIT` or `OFFSET`,
   whose top-level `ORDER BY` ends in a time-like column (`time_columns`) and has no key matching
   `unique_columns` (default `id`, bare or table-qualified). Subqueries, window clauses, comments and
-  strings are skipped; only top-level keys count. Exempt: a name starting `Claim`, `Delete` or
-  `Mark`, `FOR UPDATE`/`SHARE` and `SKIP LOCKED`, and `:exec`. Heuristic: no schema is read, so a
+  strings are skipped; only top-level keys count. Exempt: a name matching `batch_names` (default
+  `Claim*`, `Delete*`, `Mark*`, `ListDue*`, `ListStale*`, `ListExpired*`), `FOR UPDATE`/`SHARE` and
+  `SKIP LOCKED`, and `:exec`. Heuristic: no schema is read, so a
   composite or `*_id` primary key must be added to `unique_columns`; an expression key is not judged.
 
 ### Repo analyzers

@@ -39,7 +39,7 @@ func TestDescribe(t *testing.T) {
 	t.Parallel()
 
 	desc := Describe()
-	want := []string{paramPaths, paramUnique, paramTimeCol}
+	want := []string{paramPaths, paramUnique, paramTimeCol, paramBatch}
 	if desc.ID != ID || desc.Rule != "database" || !slices.Equal(desc.ParamNames(), want) {
 		t.Fatalf("descriptor = %+v", desc)
 	}
