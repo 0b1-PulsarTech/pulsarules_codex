@@ -16,8 +16,8 @@ func TestSettingsMeasure(t *testing.T) {
 	}
 	got := readSettings(pass.ParamSet{}).measure(files, map[string]bool{"hooked.txt": true})
 	want := tally{
-		handLines: 3, generatedLines: 9,
-		handFiles: []string{"a.go"}, generatedFiles: []string{"x.pb.go", "hooked.txt"},
+		hand:      bucket{lines: 3, files: []string{"a.go"}},
+		generated: bucket{lines: 9, files: []string{"x.pb.go", "hooked.txt"}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("measure() = %+v, want %+v", got, want)

@@ -38,15 +38,15 @@ func embeds(patterns []string, host string, generated []string) bool {
 }
 
 func (analyzer *Analyzer) withoutEmbedHosts(each unit, got tally) []string {
-	generated := pureRenames(each.files, got.generatedFiles)
+	generated := pureRenames(each.files, got.generated.files)
 	var hosts []string
-	for _, host := range pureRenames(each.files, got.handFiles) {
+	for _, host := range pureRenames(each.files, got.hand.files) {
 		if strings.HasSuffix(host, ".go") {
 			hosts = append(hosts, host)
 		}
 	}
 	if len(generated) == 0 || len(hosts) == 0 {
-		return got.handFiles
+		return got.hand.files
 	}
 	refs := make([]vcs.BlobRef, 0, len(hosts))
 	for _, host := range hosts {
@@ -54,9 +54,9 @@ func (analyzer *Analyzer) withoutEmbedHosts(each unit, got tally) []string {
 	}
 	heads, err := analyzer.repo.BlobHeads(refs)
 	if err != nil {
-		return got.handFiles
+		return got.hand.files
 	}
-	return slices.DeleteFunc(slices.Clone(got.handFiles), func(file string) bool {
+	return slices.DeleteFunc(slices.Clone(got.hand.files), func(file string) bool {
 		head, found := heads[vcs.BlobRef{Commit: each.hash, Path: file}]
 		return found && embeds(gosrc.EmbedsIn(string(head)), file, generated)
 	})
