@@ -66,7 +66,7 @@ and the TypeScript form in [[ts-concurrency]].
    `CancelledError` and `KeyboardInterrupt` (`BaseException`) are never caught there.
 9. CPython has no `-race` equivalent, so the clause becomes a stronger test duty. The GIL does not
    make a read, an `await` and a write on shared state atomic, and a free-threaded build removes
-   even the bytecode-level guarantee. Prove ordering under [[py-testing]] clause 9 with a release
+   even the bytecode-level guarantee. Prove ordering under [[py-testing#race-barrier]] with a release
    barrier, run tests with `-X dev` and `-W error` so a never-awaited coroutine or a "Task
    exception was never retrieved" fails the suite, and treat any such warning as a bug.
 10. Work that must outlive its request is owned by a worker-level `TaskGroup` or a
