@@ -62,3 +62,34 @@ func TestTestSupport_ConfiguredListReplacesDefaults(t *testing.T) {
 		}
 	}
 }
+
+func TestContext_TestSupport(t *testing.T) {
+	t.Parallel()
+
+	configured := &AnalysisConfig{Analyzers: map[string]AnalyzerConfig{
+		"demo": {Params: map[string]any{ParamTestSupport: []any{"**/harness/**"}}},
+	}}
+	testCases := []struct {
+		name   string
+		config *AnalysisConfig
+		path   string
+		want   bool
+	}{
+		{name: "default tests tree", path: "tests/internal/test/client.go", want: true},
+		{name: "default web test tree", path: "web/test/live.mjs", want: true},
+		{name: "production", path: "internal/app/client.go", want: false},
+		{name: "configured replaces", config: configured, path: "tests/a.go", want: false},
+		{name: "configured match", config: configured, path: "pkg/harness/a.go", want: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := &Context{Config: testCase.config}
+			got := ctx.TestSupport("demo").Match(testCase.path)
+			if got != testCase.want {
+				t.Fatalf("Match(%s) = %v, want %v", testCase.path, got, testCase.want)
+			}
+		})
+	}
+}
