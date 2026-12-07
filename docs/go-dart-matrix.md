@@ -46,7 +46,7 @@ functions and fingerprints. Rule clauses are grouped per rule file, not numbered
 
 | Analyzer | Dart status |
 | --- | --- |
-| `file-size`, `text-markers`, `typographic-markers`, `top-of-file`, `big-comment`, `simplification-path`, `history-narration`, `test-comment` | NEUTRAL (READ, extension lists include `.dart`) |
+| `file-size`, `text-markers`, `typographic-markers`, `top-of-file`, `big-comment`, `simplification-path`, `history-narration`, `workaround-comment`, `test-comment` | NEUTRAL (READ, extension lists include `.dart`) |
 | `import-groups`, `single-letter-name`, `magic-number`, `control-flow`, `complexity`, `too-many-results`, `doc-comment` | NEUTRAL (RUN, each reported on the fixture) |
 | `forbidden-token`, `forbidden-import`, `cross-package-clone`, `nolint-reason` | NEUTRAL (READ, capability or `ignore:` markers) |
 | `cli-exit-code`, `grpc-unknown-code` | NEUTRAL (READ, a Dart `exit` and `StatusCode.unknown` table entry) |

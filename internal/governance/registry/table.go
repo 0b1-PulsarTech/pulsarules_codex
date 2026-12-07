@@ -12,6 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/narration"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/simplification"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/testdoc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/workaround"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/branch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/message"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/movepurity"
@@ -96,6 +97,7 @@ func contentSpecs() []entry {
 			return movepurity.NewAnalyzer(deps.Repo)
 		}),
 		plain(narration.Describe(), GateStatic, narration.NewAnalyzer),
+		plain(workaround.Describe(), GateStatic, workaround.NewAnalyzer),
 		// Full-only gate, which is where the pre-push hook runs. A branch name is not a
 		// property of a staged change, so gating a commit on it would block work that a
 		// rename before pushing fixes.
