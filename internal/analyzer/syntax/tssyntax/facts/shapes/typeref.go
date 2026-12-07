@@ -102,14 +102,14 @@ func (scope *Scope) Refs(nodes ...*ast.Node) []syntax.TypeRef {
 }
 
 func (scope *Scope) add(refs []syntax.TypeRef, name *ast.Node) []syntax.TypeRef {
-	ref, ok := scope.resolve(name)
+	ref, ok := scope.Resolve(name)
 	if !ok || slices.Contains(refs, ref) {
 		return refs
 	}
 	return append(refs, ref)
 }
 
-func (scope *Scope) resolve(name *ast.Node) (syntax.TypeRef, bool) {
+func (scope *Scope) Resolve(name *ast.Node) (syntax.TypeRef, bool) {
 	switch name.Kind {
 	case ast.KindIdentifier:
 		return scope.bare(name.Text())

@@ -14,12 +14,14 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/scopes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/shapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/signatures"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/typeflows"
 )
 
 const (
 	MaxTreeDepth = 50_000
 	FamilyCaps   = calls.Caps | signatures.Caps | fingerprint.Caps | roles.Caps |
-		declarations.Caps | comparisons.Caps | scopes.Caps | declarations.ConstantCaps | shapes.Caps
+		declarations.Caps | comparisons.Caps | scopes.Caps | declarations.ConstantCaps | shapes.Caps |
+		typeflows.Caps
 )
 
 var errTooDeep = errors.New("syntax tree is nested too deeply")
@@ -82,6 +84,7 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 		NullResults:   errs.nulls,
 		Scopes:        scopes.Collect(root, text),
 		Shapes:        shapes.Collect(root, text),
+		TypeFlows:     typeflows.Collect(root, text),
 	}
 	if len(imports.out) > 0 {
 		file.ImportGroups = importGroupNames()
