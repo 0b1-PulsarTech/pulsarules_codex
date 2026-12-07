@@ -18,6 +18,7 @@ class Frame {
     required this.paramTypes,
     required this.nested,
     required this.testContainer,
+    this.override = false,
   });
 
   final String name, kind;
@@ -25,7 +26,7 @@ class Frame {
   final List<Map<String, Object>> flags;
   final List<String> paramDefaults;
   final List<Map<String, Object>> paramTypes;
-  final bool nested, testContainer;
+  final bool nested, testContainer, override;
   int complexity = 1;
 
   bool get feedsParent => nested && !testContainer;
@@ -44,5 +45,6 @@ class Frame {
     'complexity': complexity,
     'testContainer': testContainer,
     'nested': nested,
+    'override': override,
   };
 }

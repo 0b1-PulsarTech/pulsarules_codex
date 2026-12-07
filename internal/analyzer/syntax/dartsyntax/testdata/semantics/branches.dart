@@ -50,3 +50,22 @@ void closureFlag(bool on) {
 
   inner();
 }
+
+class Base {
+  void ping(bool on) {}
+}
+
+class Child extends Base {
+  @override
+  void ping(bool on) {
+    if (on) {}
+  }
+
+  void other(bool on) {
+    if (on) {}
+  }
+}
+
+void callCondition(bool on) {
+  if (use(on)) {}
+}

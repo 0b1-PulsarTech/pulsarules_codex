@@ -1,6 +1,7 @@
 package pyfacts
 
 import (
+	"slices"
 	"strings"
 
 	ts "github.com/odvcencio/gotreesitter"
@@ -35,6 +36,7 @@ func (run *collector) record(kind string, node *ts.Node) {
 		Name: who.name, Kind: who.kind, Line: run.line(node), BodyStart: first, BodyEnd: last,
 		Complexity: 1,
 		Nested:     who.kind == syntax.FuncClosure && !who.isBound && len(run.frames) > 0,
+		Override:   kind == kindFunction && run.isOverride(node),
 	}
 	params := run.parameters(node, who)
 	run.summarize(&fn, params)
@@ -108,23 +110,31 @@ func (run *collector) inClass(node *ts.Node) bool {
 }
 
 func (run *collector) isAccessor(node *ts.Node) bool {
+	return slices.ContainsFunc(run.decorators(node), func(text string) bool {
+		return text == "property" || strings.HasSuffix(text, "cached_property") ||
+			strings.HasSuffix(text, ".setter") || strings.HasSuffix(text, ".getter") ||
+			strings.HasSuffix(text, ".deleter")
+	})
+}
+
+func (run *collector) isOverride(node *ts.Node) bool {
+	return slices.ContainsFunc(run.decorators(node), func(text string) bool {
+		return text == "override" || strings.HasSuffix(text, ".override")
+	})
+}
+
+func (run *collector) decorators(node *ts.Node) []string {
 	parent := node.Parent()
 	if parent == nil || run.kindOf(parent) != kindDecorated {
-		return false
+		return nil
 	}
+	var texts []string
 	for idx := range parent.NamedChildCount() {
-		child := parent.NamedChild(idx)
-		if run.kindOf(child) != kindDecorator {
-			continue
-		}
-		text := strings.TrimPrefix(run.text(child), "@")
-		if text == "property" || strings.HasSuffix(text, "cached_property") ||
-			strings.HasSuffix(text, ".setter") || strings.HasSuffix(text, ".getter") ||
-			strings.HasSuffix(text, ".deleter") {
-			return true
+		if child := parent.NamedChild(idx); run.kindOf(child) == kindDecorator {
+			texts = append(texts, strings.TrimPrefix(run.text(child), "@"))
 		}
 	}
-	return false
+	return texts
 }
 
 func (run *collector) kindOf(node *ts.Node) string { return node.Type(run.lang) }
