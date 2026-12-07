@@ -10,6 +10,7 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
@@ -84,6 +85,18 @@ func one(path string, shape syntax.Shape) scenario {
 func run(t *testing.T, scene scenario) []string {
 	t.Helper()
 
+	found := analyze(t, scene)
+	got := make([]string, 0, len(found))
+	for _, item := range found {
+		got = append(got, fmt.Sprintf("%s:%d:%s", item.File, item.Line, item.Message))
+	}
+	slices.Sort(got)
+	return got
+}
+
+func analyze(t *testing.T, scene scenario) []finding.Finding {
+	t.Helper()
+
 	mapFS := fstest.MapFS{}
 	sources := make([]syntax.Source, 0, len(scene.shapes))
 	var changed []pass.FileChange
@@ -117,13 +130,7 @@ func run(t *testing.T, scene scenario) []string {
 			ID: {Enabled: true, Params: scene.params},
 		}}
 	}
-	found := NewAnalyzer().Analyze(ctx)
-	got := make([]string, 0, len(found))
-	for _, item := range found {
-		got = append(got, fmt.Sprintf("%s:%d:%s", item.File, item.Line, item.Message))
-	}
-	slices.Sort(got)
-	return got
+	return NewAnalyzer().Analyze(ctx)
 }
 
 func assertFindings(t *testing.T, scene scenario, want []string) {

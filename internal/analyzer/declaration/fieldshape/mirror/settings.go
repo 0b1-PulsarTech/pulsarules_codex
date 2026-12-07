@@ -16,17 +16,22 @@ const (
 	ParamMirrorSuffixes  = "mirror_suffixes"
 	ParamBookkeeping     = "bookkeeping_fields"
 	ParamLayerRoles      = "layer_roles"
+
+	ParamBookkeepingGroups = "bookkeeping_groups"
+	ParamMinBookkeeping    = "min_bookkeeping_members"
 )
 
 type Settings struct {
-	SkipConverted   bool
-	SkipPort        bool
-	SkipLayer       bool
-	SkipBookkeeping bool
-	SkipRoleSuffix  bool
-	Suffixes        []string
-	Bookkeeping     []string
-	LayerRoles      []string
+	SkipConverted     bool
+	SkipPort          bool
+	SkipLayer         bool
+	SkipBookkeeping   bool
+	SkipRoleSuffix    bool
+	BookkeepingGroups bool
+	Suffixes          []string
+	Bookkeeping       []string
+	LayerRoles        []string
+	MinBookkeeping    int
 }
 
 type toggle struct {
@@ -65,6 +70,10 @@ func toggles() []toggle {
 			ParamSkipRoleSuffix, "skip pairs where one name is the other plus a role suffix",
 			func(cfg *Settings, value bool) { cfg.SkipRoleSuffix = value },
 		},
+		{
+			ParamBookkeepingGroups, "report one finding for a bookkeeping field set per module",
+			func(cfg *Settings, value bool) { cfg.BookkeepingGroups = value },
+		},
 	}
 }
 
@@ -102,7 +111,12 @@ func Fields[Config any](at func(*Config) *Settings) []pass.Field[Config] {
 			func(cfg *Config, value []string) { item.set(at(cfg), value) },
 		))
 	}
-	return fields
+	const defaultMinBookkeeping = 3
+	return append(fields, pass.Int(
+		ParamMinBookkeeping, "shapes of one module that must repeat a bookkeeping field set",
+		defaultMinBookkeeping,
+		func(cfg *Config, value int) { at(cfg).MinBookkeeping = value },
+	).LoosensWhenRaised())
 }
 
 func (cfg Settings) Table() layerrole.Table {

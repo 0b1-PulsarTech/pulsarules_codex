@@ -22,7 +22,7 @@ func (analyzer *Analyzer) ruleA(
 			names = append(names, member.name)
 		}
 		hits = append(hits, analyzer.reporter.At(
-			item.path, item.line,
+			item.Path, item.Line,
 			strings.Join(names, ", ")+" share the prefix "+found.display(),
 			"move them into one struct (e.g. "+found.shape()+
 				") and keep a single field of that type",

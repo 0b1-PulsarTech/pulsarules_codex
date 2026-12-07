@@ -35,16 +35,14 @@ func (item *part) add(key, label string, member entry) {
 }
 
 func (item *part) side() mirror.Side {
-	return mirror.Side{
-		Path: item.owner.path, Package: item.owner.pkg, Name: item.owner.name, Items: item.items,
-	}
+	return mirror.Side{Place: item.owner.Place, Package: item.owner.pkg, Items: item.items}
 }
 
 func (item *part) label() string {
 	if item.whole {
-		return item.owner.name
+		return item.owner.Name
 	}
-	return item.owner.name + "." + item.group.display()
+	return item.owner.Name + "." + item.group.display()
 }
 
 func partsOf(item *unit, ignored []string) []part {
@@ -70,7 +68,7 @@ func partsOf(item *unit, ignored []string) []part {
 }
 
 func references(first, second *unit) bool {
-	return mentions(first, second.name) || mentions(second, first.name)
+	return mentions(first, second.Name) || mentions(second, first.Name)
 }
 
 func mentions(item *unit, name string) bool {
@@ -83,4 +81,13 @@ func mentions(item *unit, name string) bool {
 		}
 	}
 	return false
+}
+
+func stampFields(item *unit) []mirror.Field {
+	fields := make([]mirror.Field, 0, len(item.entries))
+	for _, member := range item.entries {
+		field := mirror.Field{Flat: member.flat(), Label: member.name, Ident: member.ident}
+		fields = append(fields, field)
+	}
+	return fields
 }

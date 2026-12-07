@@ -23,6 +23,8 @@ const (
 	paramSkipProjections  = "skip_projection_pairs"
 	paramSkipFuncGroups   = "skip_func_groups"
 	paramSkipBounds       = "skip_bound_groups"
+
+	paramClusterFindings = "cluster_findings"
 )
 
 type settings struct {
@@ -40,6 +42,7 @@ type settings struct {
 	skipProjections  bool
 	skipFuncGroups   bool
 	skipBounds       bool
+	clusterFindings  bool
 
 	mirror mirror.Settings
 }
@@ -104,6 +107,10 @@ func schema() pass.Schema[settings] {
 		pass.Bool(
 			paramSkipBounds, "skip prefix groups led by max or min, which only name limits", true,
 			func(cfg *settings, value bool) { cfg.skipBounds = value },
+		),
+		pass.Bool(
+			paramClusterFindings, "report shapes that repeat each other as one finding per cluster",
+			true, func(cfg *settings, value bool) { cfg.clusterFindings = value },
 		),
 	}
 	intent := mirror.Fields(func(cfg *settings) *mirror.Settings { return &cfg.mirror })

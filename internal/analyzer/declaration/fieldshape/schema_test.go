@@ -119,14 +119,17 @@ func TestDescribe_DerivesParamsFromSchema(t *testing.T) {
 		paramSkipProjections,
 		paramSkipFuncGroups,
 		paramSkipBounds,
+		paramClusterFindings,
 		mirror.ParamSkipConverted,
 		mirror.ParamSkipPort,
 		mirror.ParamSkipLayer,
 		mirror.ParamSkipBookkeeping,
 		mirror.ParamSkipRoleSuffix,
+		mirror.ParamBookkeepingGroups,
 		mirror.ParamMirrorSuffixes,
 		mirror.ParamBookkeeping,
 		mirror.ParamLayerRoles,
+		mirror.ParamMinBookkeeping,
 	}
 	if got := desc.ParamNames(); !slices.Equal(got, wantParams) {
 		t.Fatalf("params = %q", got)

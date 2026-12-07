@@ -22,8 +22,8 @@ func (found pair) excluded(cfg settings, interfaces map[string]bool, judge mirro
 		judge.Intended(found.left.side(), found.right.side(), found.shared) {
 		return true
 	}
-	if cfg.skipSameName && found.left.owner.name == found.right.owner.name &&
-		path.Dir(found.left.owner.path) != path.Dir(found.right.owner.path) {
+	if cfg.skipSameName && found.left.owner.Name == found.right.owner.Name &&
+		path.Dir(found.left.owner.Path) != path.Dir(found.right.owner.Path) {
 		return true
 	}
 	if cfg.skipTagged && (found.left.owner.tagged || found.right.owner.tagged) {
@@ -33,7 +33,7 @@ func (found pair) excluded(cfg settings, interfaces map[string]bool, judge mirro
 		return true
 	}
 	if cfg.skipProjections &&
-		(isProjection(found.left.owner.name) || isProjection(found.right.owner.name)) {
+		(isProjection(found.left.owner.Name) || isProjection(found.right.owner.Name)) {
 		return true
 	}
 	return cfg.skipDependencies && found.onlyDependencies(interfaces)

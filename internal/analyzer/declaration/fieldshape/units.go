@@ -1,10 +1,12 @@
 package fieldshape
 
 import (
+	"cmp"
 	"path"
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/identwords"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -21,12 +23,9 @@ type entry struct {
 }
 
 type unit struct {
-	path    string
+	mirror.Place
 	pkg     string
-	module  string
 	kind    syntax.ShapeKind
-	name    string
-	line    int
 	entries []entry
 	tagged  bool
 }
@@ -94,15 +93,13 @@ func collect(ctx *pass.Context, cfg settings) []unit {
 			if shape.Wire && !cfg.wireTypes {
 				continue
 			}
+			place := mirror.Place{
+				Module: modules.of(file.Path, file.Language), Path: file.Path,
+				Name: shape.Name, Line: shape.Line, Language: file.Language,
+			}
 			units = append(units, unit{
-				path:    file.Path,
-				pkg:     file.PackagePath,
-				module:  modules.of(file.Path, file.Language),
-				kind:    shape.Kind,
-				name:    shape.Name,
-				line:    shape.Line,
-				entries: entriesOf(shape),
-				tagged:  mostlyTagged(shape),
+				Place: place, pkg: file.PackagePath, kind: shape.Kind,
+				entries: entriesOf(shape), tagged: mostlyTagged(shape),
 			})
 		}
 	}
@@ -172,4 +169,8 @@ func isCandidateFile(ctx *pass.Context, file string) bool {
 	}
 	src, ok := ctx.Sources.Read(path.Clean(file))
 	return ok && !lexer.IsGeneratedSource(src)
+}
+
+func compareUnits(first, second *unit) int {
+	return cmp.Or(strings.Compare(first.Path, second.Path), cmp.Compare(first.Line, second.Line))
 }

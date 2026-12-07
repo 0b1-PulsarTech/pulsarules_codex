@@ -29,13 +29,13 @@ func ruleC(units []unit, cfg settings, judge mirror.Judge) []pair {
 	interfaces := map[string]map[string]bool{}
 	var modules []string
 	for idx := range units {
-		key := units[idx].module
+		key := units[idx].Module
 		if byModule[key] == nil {
 			modules = append(modules, key)
 			interfaces[key] = map[string]bool{}
 		}
 		if units[idx].kind == syntax.ShapeInterface {
-			interfaces[key][units[idx].name] = true
+			interfaces[key][units[idx].Name] = true
 		}
 		byModule[key] = append(byModule[key], partsOf(&units[idx], cfg.ignorePrefixes)...)
 	}
@@ -87,13 +87,29 @@ func matchModule(
 	}
 	slices.SortFunc(pairs, func(first, second pair) int {
 		return cmp.Or(
-			strings.Compare(first.left.owner.path, second.left.owner.path),
-			cmp.Compare(first.left.owner.line, second.left.owner.line),
-			strings.Compare(first.right.owner.path, second.right.owner.path),
-			cmp.Compare(first.right.owner.line, second.right.owner.line),
+			compareUnits(first.left.owner, second.left.owner),
+			compareUnits(first.right.owner, second.right.owner),
 		)
 	})
 	return pairs
+}
+
+func (found pair) inOrder() pair {
+	if compareUnits(found.left.owner, found.right.owner) > 0 {
+		found.left, found.right = found.right, found.left
+	}
+	return found
+}
+
+func (found pair) orient(changed map[string]bool) (pair, bool) {
+	if found.kind == kindPrefixWhole {
+		return found, changed[found.left.owner.Path]
+	}
+	found = found.inOrder()
+	if !changed[found.left.owner.Path] && changed[found.right.owner.Path] {
+		found.left, found.right = found.right, found.left
+	}
+	return found, changed[found.left.owner.Path]
 }
 
 func outranks(found, previous pair) bool {
@@ -134,20 +150,19 @@ func classify(first, second part, shared int, cfg settings) (pair, bool) {
 }
 
 func (found pair) describe() (message, advice string) {
-	where := fmt.Sprintf("(%s:%d)", found.right.owner.path, found.right.owner.line)
+	where := fmt.Sprintf("(%s:%d)", found.right.owner.Path, found.right.owner.Line)
 	switch found.kind {
 	case kindPrefixPrefix:
 		return found.left.group.display() + "{" + found.labels() + "} in " +
-				found.left.owner.name + " repeats " + found.right.label() + " " + where,
+				found.left.owner.Name + " repeats " + found.right.label() + " " + where,
 			"extract one shared type and use it in both"
 	case kindPrefixWhole:
-		return found.left.group.display() + "* in " + found.left.owner.name +
-				" repeats the fields of " + found.right.owner.name + " " + where,
-			"replace the flattened fields with one field of type " + found.right.owner.name
+		return found.left.group.display() + "* in " + found.left.owner.Name +
+				" repeats the fields of " + found.right.owner.Name + " " + where,
+			"replace the flattened fields with one field of type " + found.right.owner.Name
 	case kindWhole:
-		return found.left.owner.name + " repeats the fields " + found.labels() + " of " +
-				found.right.owner.name + " " + where,
-			"extract the shared fields into one type and use it in both"
+		return found.left.owner.Name + " repeats the fields " + found.labels() + " of " +
+			found.right.owner.Name + " " + where, ""
 	}
 	return "", ""
 }

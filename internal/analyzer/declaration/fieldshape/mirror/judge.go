@@ -1,17 +1,24 @@
 package mirror
 
 import (
-	"path"
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layerrole"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
+type Place struct {
+	Module   string
+	Path     string
+	Name     string
+	Line     int
+	Language language.ID
+}
+
 type Side struct {
-	Path    string
+	Place
 	Package string
-	Name    string
 	Items   map[string]string
 }
 
@@ -31,9 +38,8 @@ func NewJudge(cfg Settings, flows *Flows, minShared int) Judge {
 }
 
 func (judge Judge) Intended(left, right Side, shared map[string]bool) bool {
-	subset := sameDir(left, right) && (covers(left, right) || covers(right, left))
-	stem := isStem(left.Name, right.Name, judge.cfg.Suffixes)
-	if subset && !stem {
+	subset := Subset(left, right) || Subset(right, left)
+	if subset && !isStem(left.Name, right.Name, judge.cfg.Suffixes) {
 		return false
 	}
 	return judge.cfg.SkipRoleSuffix && judge.stemOrOneSided(left, right) ||
@@ -41,17 +47,6 @@ func (judge Judge) Intended(left, right Side, shared map[string]bool) bool {
 		judge.cfg.SkipPort && !sameDir(left, right) && judge.flows.Port(left.Ref(), right.Ref()) ||
 		judge.cfg.SkipLayer && judge.layersDiffer(left, right) ||
 		judge.cfg.SkipBookkeeping && judge.onlyBookkeeping(shared)
-}
-
-func sameDir(left, right Side) bool { return path.Dir(left.Path) == path.Dir(right.Path) }
-
-func covers(big, small Side) bool {
-	for name, ident := range small.Items {
-		if big.Items[name] != ident {
-			return false
-		}
-	}
-	return true
 }
 
 func (judge Judge) layersDiffer(left, right Side) bool {

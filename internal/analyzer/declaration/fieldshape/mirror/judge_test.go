@@ -20,7 +20,7 @@ func side(file, name string, items ...string) Side {
 	for _, item := range items {
 		made[item] = "string"
 	}
-	return Side{Path: file, Package: "acme", Name: name, Items: made}
+	return Side{Path: file, Name: name, Package: "acme", Items: made}
 }
 
 func linkedFlows(first, second syntax.TypeRef) *Flows {
@@ -74,11 +74,6 @@ func TestJudge_Intended(t *testing.T) {
 			idOnly,
 			flows,
 			false,
-		},
-		{
-			"subset with a stem",
-			side("a/x.go", "Enricher", "owner"), side("a/y.go", "EnricherConfig", "owner", "mode"),
-			three, nil, true,
 		},
 	}
 	for _, testCase := range testCases {

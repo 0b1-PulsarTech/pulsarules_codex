@@ -127,14 +127,17 @@ group, then their params with defaults.
 | `field-shape` | `skip_projection_pairs` | true | skip pairs where a shape is named as a projection, such as Deps or Options |
 | `field-shape` | `skip_func_groups` | true | skip prefix groups whose fields are all functions |
 | `field-shape` | `skip_bound_groups` | true | skip prefix groups led by max or min, which only name limits |
+| `field-shape` | `cluster_findings` | true | report shapes that repeat each other as one finding per cluster |
 | `field-shape` | `skip_converted_pairs` | true | skip pairs that some function converts one into the other |
 | `field-shape` | `skip_port_pairs` | true | skip pairs where one shape is a port type declared in its own package |
 | `field-shape` | `skip_layer_pairs` | true | skip pairs whose packages sit in different layers |
 | `field-shape` | `skip_bookkeeping_pairs` | true | skip pairs that share fewer than min_repeated non-bookkeeping fields |
 | `field-shape` | `skip_role_suffix_pairs` | true | skip pairs where one name is the other plus a role suffix |
+| `field-shape` | `bookkeeping_groups` | true | report one finding for a bookkeeping field set per module |
 | `field-shape` | `mirror_suffixes` | Row,Draft,Input,Output,Request,Response,Fact,Event,Credential,Config,Deps,Dependencies,Write,Record,DTO,Payload,Patch,Dispatch,Params,Options | name endings that mark a mirror of another shape |
 | `field-shape` | `bookkeeping_fields` | createdat,updatedat,deletedat,createdby,updatedby,deletedby | lowercase field names that record bookkeeping, not domain data |
 | `field-shape` | `layer_roles` | - | role=seg1,seg2 entries that override the path layer table |
+| `field-shape` | `min_bookkeeping_members` | 3 | shapes of one module that must repeat a bookkeeping field set |
 | `body-header-comment` | `min_lines` | 2 | prose lines that make a comment block a body header |
 | `single-letter-name` | `exported_only` | false | judge exported names only |
 | `single-letter-name` | `allowed_names` | none | single letters that stay allowed; non-text entries are skipped |
