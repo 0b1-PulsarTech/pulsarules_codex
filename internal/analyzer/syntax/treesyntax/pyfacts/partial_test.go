@@ -68,7 +68,7 @@ func TestCollect_Partial(t *testing.T) {
 				t.Fatalf("parse: %v", err)
 			}
 			defer tree.Release()
-			file := Collect(tree.RootNode(), lang, source)
+			file := Collect(tree.RootNode(), lang, source, "acme/module.py")
 			if !slices.Equal(file.Partial, testCase.want) {
 				t.Fatalf("partial %+v, want %+v", file.Partial, testCase.want)
 			}

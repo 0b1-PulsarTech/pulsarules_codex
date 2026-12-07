@@ -36,7 +36,9 @@ func handleRequest(request sandbox.Request) (result *syntax.File) {
 		return summary
 	}
 	defer tree.Release()
-	facts := pyfacts.Collect(tree.RootNode(), python.Language(), request.Source.Content)
+	facts := pyfacts.Collect(
+		tree.RootNode(), python.Language(), request.Source.Content, request.Source.Path,
+	)
 	facts.Path, facts.Front, facts.Caps = summary.Path, frontName, pyfacts.Caps
 	facts.Entry = summary.Entry
 	if request.Source.IsTest {

@@ -20,5 +20,5 @@ func collect(t *testing.T, lines ...string) syntax.File {
 		t.Fatalf("parse: %v", err)
 	}
 	defer tree.Release()
-	return Collect(tree.RootNode(), lang, source)
+	return Collect(tree.RootNode(), lang, source, "acme/module.py")
 }
