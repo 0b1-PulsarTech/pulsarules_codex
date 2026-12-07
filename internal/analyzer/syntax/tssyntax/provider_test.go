@@ -180,6 +180,7 @@ func TestProviderKeepsBytes(t *testing.T) {
 			want := handleRequest(sandbox.Request{
 				Source: syntax.Source{Path: testCase.path, Content: []byte(testCase.text)},
 			})
+			applyTypeRefs(want, newImportSite(testCase.path, "", nil))
 			if fmt.Sprintf("%+v", got[testCase.path]) != fmt.Sprintf("%+v", want) {
 				t.Fatalf("child summary %+v, direct %+v", got[testCase.path], want)
 			}
