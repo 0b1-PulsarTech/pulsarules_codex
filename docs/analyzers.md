@@ -671,6 +671,7 @@ Analyzers in the infra group.
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `grpc-unknown-code` | commit | `grpc` | error |
+| `http-client-timeout` | commit | `http-clients` | warning |
 | `migration-dml` | commit | `database` | error |
 | `sql-order-tiebreak` | commit | `database` | warning |
 | `sql-lock-order` | commit | `database` | warning |
@@ -691,6 +692,16 @@ Analyzers in the infra group.
   call argument, a return operand, an assignment or var value, or a composite-literal value.
   Comparisons, `case` clauses, composite-literal keys, dot-import selectors on other values and
   `_test.go` files are skipped. Known gap: `codes.Code(2)` and other numeric forms are not flagged.
+- `http-client-timeout`: an HTTP client or call with no request timeout, outside tests. Go: an
+  `http.Client{...}` literal without `Timeout` (an unkeyed literal is not judged), `http.DefaultClient`
+  as a receiver or value, and `http.Get`, `Post`, `Head`, `PostForm`. Python: `requests`
+  calls without `timeout=` (a `**kwargs` is not judged), and `httpx` calls and `httpx.Client`/
+  `AsyncClient` only with `timeout=None`, since httpx has a 5s default. TypeScript, JavaScript, Svelte: `fetch` with no options
+  object or no `signal` key (an options variable or spread is not judged; this is the AbortSignal clause
+  of the concurrency rule, which had no analyzer). Dart: a prefixed `package:http` call, or a call on a
+  variable bound to `http.Client()`, whose Future is not chained `.timeout(...)`; an unprefixed
+  import or a client received as a parameter is not resolved, so it is not judged. A streaming client
+  is exempt with `pulsarules:streaming <reason>` on the line above or trailing; no reason is a finding.
 - `migration-dml`: an `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `TRUNCATE` or `COPY ... FROM` statement
   in a file matching `paths` (default `**/migrations/**/*.sql`). A `WITH` list or `EXPLAIN` in
   front, and the body of a `DO $$ ... $$` block, are looked through; `CREATE FUNCTION` and trigger

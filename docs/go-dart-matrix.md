@@ -274,6 +274,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | `forbidden-token`, `forbidden-import`, `cross-package-clone`, `nolint-reason` | NEUTRAL (READ, capability or `ignore:` markers) |
 | `forbidden-call` | NEUTRAL (RUN, a Dart fixture reports `Timer` and `Timer.periodic`) |
 | `cli-exit-code`, `grpc-unknown-code` | NEUTRAL (READ, a Dart `exit` and `StatusCode.unknown` table entry) |
+| `http-client-timeout` | NEUTRAL (RUN, Dart `calls` with the `chain` fact: a prefixed `package:http` call or one on a `http.Client()` variable with no chained `.timeout`; unprefixed imports and parameter clients are not resolved) |
 | `error-flow`, `missing-test-mirror`, `cross-package-src`, `directory-name`, `dart-syntax`, `dart-analyze` | DART |
 | `top-level-dirs` | NEUTRAL (path based) |
 | `commit-lint`, `commit-move-purity`, `commit-size`, `commit-order`, `branch-name`, `commit-author`, `root-commit`, `history-leak`, `generated-in-git`, `agent-tooling-files`, `foreign-source`, `tool-reference` | NEUTRAL (not per language; move purity has a Dart directive path and a relative-specifier path for TypeScript, JavaScript and Python) |
