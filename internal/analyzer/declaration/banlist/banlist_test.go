@@ -1,0 +1,89 @@
+package banlist
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+func names(entries []Entry) []string {
+	got := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		got = append(got, entry.Name+"|"+entry.Message)
+	}
+	return got
+}
+
+func TestDecode(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name        string
+		raw         any
+		want        []string
+		wantProblem string
+	}{
+		{"unset", nil, nil, ""},
+		{"comma text", "acme/old, acme/legacy", []string{"acme/old|", "acme/legacy|"}, ""},
+		{"plain strings", []string{"a", "b"}, []string{"a|", "b|"}, ""},
+		{"any strings", []any{"a", "b"}, []string{"a|", "b|"}, ""},
+		{
+			"mixed entries",
+			[]any{"a", map[string]any{"path": "b", "message": "use c"}},
+			[]string{"a|", "b|use c"},
+			"",
+		},
+		{
+			"typed maps",
+			[]map[string]any{{"path": "b", "message": "use c"}},
+			[]string{"b|use c"},
+			"",
+		},
+		{"missing name", []any{map[string]any{"message": "x"}}, nil, "path"},
+		{"unknown key", []any{map[string]any{"path": "a", "mesage": "x"}}, nil, "mesage"},
+		{"bad item", []any{3}, nil, "entry 0"},
+		{"not a list", 3, nil, "want a list"},
+		{"bad glob", []any{map[string]any{"path": "a", "allow": "[x"}}, nil, "allow"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, problem := Decode(testCase.raw, "path")
+			if !slices.Equal(names(got), testCase.want) && testCase.want != nil {
+				t.Fatalf("entries = %q, want %q", names(got), testCase.want)
+			}
+			if !strings.Contains(problem, testCase.wantProblem) ||
+				(testCase.wantProblem == "") != (problem == "") {
+				t.Fatalf("problem = %q, want %q", problem, testCase.wantProblem)
+			}
+		})
+	}
+}
+
+func TestEntry_Allows(t *testing.T) {
+	t.Parallel()
+
+	got, problem := Decode([]any{
+		map[string]any{"path": "a", "allow": []any{"src/lib/framework/**", "**/*.stories.ts"}},
+		"b",
+	}, "path")
+	if problem != "" || len(got) != 2 {
+		t.Fatalf("entries = %+v, problem %q", got, problem)
+	}
+	allowCases := []struct {
+		entry int
+		path  string
+		want  bool
+	}{
+		{0, "src/lib/framework/x.ts", true},
+		{0, "src/routes/x.ts", false},
+		{0, "src/a.stories.ts", true},
+		{1, "src/lib/framework/x.ts", false},
+	}
+	for _, testCase := range allowCases {
+		if has := got[testCase.entry].Allows(testCase.path); has != testCase.want {
+			t.Errorf("entry %d Allows(%q) = %v", testCase.entry, testCase.path, has)
+		}
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/banlist"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -162,7 +163,9 @@ func TestCheckFile_Languages(t *testing.T) {
 				Caps:     syntax.CapImports,
 				Imports:  []syntax.Import{{Literal: testCase.literal, Line: 2}},
 			}
-			got := NewAnalyzer().checkFile(pass.FileChange{Path: "mod"}, file, []string{"requests"})
+			got := NewAnalyzer().checkFile(
+				pass.FileChange{Path: "mod"}, file, []banlist.Entry{{Name: "requests"}},
+			)
 			if len(got) != testCase.want {
 				t.Fatalf("got %d findings, want %d: %v", len(got), testCase.want, got)
 			}

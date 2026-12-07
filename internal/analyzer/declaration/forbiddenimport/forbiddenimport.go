@@ -1,10 +1,12 @@
 package forbiddenimport
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/banlist"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -15,6 +17,8 @@ const (
 	paramImports    = "imports"
 	paramAllowTests = "allow_tests"
 	needs           = syntax.CapImports
+
+	defaultSuggestion = "drop the import; the go-strict rule names the replacement"
 )
 
 type Analyzer struct {
@@ -41,23 +45,24 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 }
 
 func (analyzer *Analyzer) checkFile(
-	fc pass.FileChange, file *syntax.File, forbidden []string,
+	fc pass.FileChange, file *syntax.File, forbidden []banlist.Entry,
 ) []finding.Finding {
 	const quotes = "\"'`"
 	var findings []finding.Finding
 	for _, spec := range file.Imports {
 		got := strings.Trim(spec.Literal, quotes)
-		covered := slices.ContainsFunc(forbidden, func(path string) bool {
-			return got == path || strings.HasPrefix(got, path+"/")
+		idx := slices.IndexFunc(forbidden, func(entry banlist.Entry) bool {
+			return !entry.Allows(fc.Path) &&
+				(got == entry.Name || strings.HasPrefix(got, entry.Name+"/"))
 		})
-		if !covered {
+		if idx < 0 {
 			continue
 		}
 		findings = append(findings, analyzer.reporter.At(
 			fc.Path,
 			spec.Line,
 			fmt.Sprintf("import %q is forbidden in this project", got),
-			"drop the import; the go-strict rule names the replacement",
+			cmp.Or(forbidden[idx].Message, defaultSuggestion),
 		))
 	}
 	return findings

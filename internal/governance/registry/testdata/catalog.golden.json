@@ -73,6 +73,7 @@
 {"id":"effect-only-assign","group":"Layout analyzers","scope":"commit"}
 {"id":"cli-exit-code","group":"CLI analyzers","scope":"commit","needs":["calls"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"forbidden-import","group":"Strict analyzers","scope":"commit","needs":["imports"]}
+{"id":"forbidden-call","group":"Strict analyzers","scope":"commit","needs":["calls"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"file-role","group":"Strict analyzers","scope":"changed","needs":["names","declarations"],"languages":["dart","typescript","javascript","python"]}
 {"id":"assertion-position","group":"Strict analyzers","scope":"commit"}
 {"id":"cross-package-clone","group":"Clones analyzers","scope":"changed"}

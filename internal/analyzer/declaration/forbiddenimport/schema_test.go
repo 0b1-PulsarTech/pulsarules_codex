@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/banlist"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
 
@@ -31,7 +32,7 @@ func TestSchema_Decode(t *testing.T) {
 			t.Parallel()
 
 			got, problems := schema().Decode(testCase.raw)
-			if !slices.Equal(got.imports, testCase.wantImports) ||
+			if !slices.Equal(importNames(got.imports), testCase.wantImports) ||
 				got.isTestAllowed != testCase.wantTests ||
 				len(problems) != testCase.wantProblems {
 				t.Fatalf("settings = %+v, problems = %q", got, problems)
@@ -51,4 +52,12 @@ func TestDescribe_DerivesParamsFromSchema(t *testing.T) {
 	if desc.Schema == nil || desc.Summary == "" || desc.Severity == "" {
 		t.Fatalf("descriptor = %+v", desc)
 	}
+}
+
+func importNames(entries []banlist.Entry) []string {
+	names := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		names = append(names, entry.Name)
+	}
+	return names
 }
