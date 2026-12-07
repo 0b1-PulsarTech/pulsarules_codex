@@ -34,6 +34,7 @@
 {"id":"forbidden-token","group":"Style analyzers","scope":"commit","needs":["names"]}
 {"id":"variadic-index","group":"Style analyzers","scope":"commit","needs":["rest","closures"],"languages":["go","python","typescript","javascript","svelte"]}
 {"id":"too-many-results","group":"Style analyzers","scope":"commit","needs":["results"],"languages":["go","python","typescript","javascript","svelte","dart"]}
+{"id":"flag-parameter","group":"Style analyzers","scope":"commit","needs":["functions","param-flags","results","calls"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"ungrouped-interfaces","group":"Style analyzers","scope":"commit"}
 {"id":"package-level-var","group":"Style analyzers","scope":"commit","needs":["comments","declarations"],"languages":["dart","typescript","javascript","svelte","python"]}
 {"id":"package-file-count","group":"Style analyzers","scope":"commit"}

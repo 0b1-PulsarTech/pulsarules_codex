@@ -146,6 +146,7 @@ func TestApplyPreset_MinimalDisablesNewAnalyzers(t *testing.T) {
 		"body-header-comment",
 		"history-narration",
 		"variadic-index",
+		"flag-parameter",
 		"too-many-results",
 		"ungrouped-interfaces",
 		"package-level-var",

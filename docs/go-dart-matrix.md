@@ -271,6 +271,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | --- | --- |
 | `file-size`, `text-markers`, `typographic-markers`, `top-of-file`, `big-comment`, `simplification-path`, `history-narration`, `workaround-comment`, `test-comment` | NEUTRAL (READ, extension lists include `.dart`) |
 | `import-groups`, `single-letter-name`, `magic-number`, `control-flow`, `complexity`, `too-many-results`, `doc-comment` | NEUTRAL (RUN, each reported on the fixture) |
+| `flag-parameter` | NEUTRAL (RUN, Dart `param-flags` with the branch fact and `@override`; Dart abstract members are not indexed as signatures, so only `@override` exempts an implementation) |
 | `forbidden-token`, `forbidden-import`, `cross-package-clone`, `nolint-reason` | NEUTRAL (READ, capability or `ignore:` markers) |
 | `forbidden-call` | NEUTRAL (RUN, a Dart fixture reports `Timer` and `Timer.periodic`) |
 | `cli-exit-code`, `grpc-unknown-code` | NEUTRAL (READ, a Dart `exit` and `StatusCode.unknown` table entry) |
