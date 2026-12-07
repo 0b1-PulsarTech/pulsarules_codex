@@ -9,20 +9,31 @@ import (
 
 type scalarSettings struct {
 	sizes [3]int
-	flags [4]bool
+	flags [7]bool
 }
 
 func (cfg settings) scalars() scalarSettings {
 	return scalarSettings{
 		sizes: [3]int{cfg.groupSize, cfg.parallelShared, cfg.repeatedShared},
-		flags: [4]bool{cfg.wireTypes, cfg.wholeStructs, cfg.skipDependencies, cfg.skipSameName},
+		flags: [7]bool{
+			cfg.wireTypes, cfg.wholeStructs, cfg.skipDependencies, cfg.skipSameName,
+			cfg.skipGeneric, cfg.skipTagged, cfg.skipProjections,
+		},
 	}
 }
 
 func defaults() settings {
 	return settings{
-		groupSize: 3, parallelShared: 2, repeatedShared: 3, wholeStructs: true,
-		skipDependencies: true, skipSameName: true, ignorePrefixes: defaultIgnoredPrefixes(),
+		groupSize:        3,
+		parallelShared:   2,
+		repeatedShared:   3,
+		wholeStructs:     true,
+		skipDependencies: true,
+		skipSameName:     true,
+		skipGeneric:      true,
+		skipTagged:       true,
+		skipProjections:  true,
+		ignorePrefixes:   defaultIgnoredPrefixes(),
 	}
 }
 
@@ -43,6 +54,7 @@ func TestSchema_Decode(t *testing.T) {
 			"configured", pass.ParamSet{
 				paramMinGroup: 4, paramMinParallel: 3, paramMinRepeated: 5, paramWireTypes: true,
 				paramWholeStructs: false, paramSkipDependencies: false, paramSkipSameName: false,
+				paramSkipGeneric: false, paramSkipTagged: false, paramSkipProjections: false,
 				paramIgnorePrefixes: []string{"old"},
 			}, settings{
 				groupSize: 4, parallelShared: 3, repeatedShared: 5, wireTypes: true,
@@ -74,6 +86,7 @@ func TestDescribe_DerivesParamsFromSchema(t *testing.T) {
 	wantParams := []string{
 		paramMinGroup, paramMinParallel, paramMinRepeated, paramIgnorePrefixes,
 		paramWireTypes, paramWholeStructs, paramSkipDependencies, paramSkipSameName,
+		paramSkipGeneric, paramSkipTagged, paramSkipProjections,
 	}
 	if got := desc.ParamNames(); !slices.Equal(got, wantParams) {
 		t.Fatalf("params = %q", got)

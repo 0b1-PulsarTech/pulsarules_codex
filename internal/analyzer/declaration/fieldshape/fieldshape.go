@@ -54,6 +54,9 @@ func changedPaths(ctx *pass.Context) map[string]bool {
 func (analyzer *Analyzer) shapeFindings(
 	ctx *pass.Context, item unit, cfg settings,
 ) []finding.Finding {
+	if cfg.skipTagged && item.tagged {
+		return nil
+	}
 	perPath, _ := schema().Decode(ctx.ParamsAt(ID, item.path))
 	groups := prefixGroups(item.entries, cfg.ignorePrefixes)
 	parallel, folded := analyzer.ruleB(item, cfg.parallelShared, groups)

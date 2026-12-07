@@ -16,6 +16,9 @@ const (
 
 	paramSkipDependencies = "skip_dependency_pairs"
 	paramSkipSameName     = "skip_same_name_pairs"
+	paramSkipGeneric      = "skip_generic_pairs"
+	paramSkipTagged       = "skip_tagged_shapes"
+	paramSkipProjections  = "skip_projection_pairs"
 )
 
 type settings struct {
@@ -28,6 +31,9 @@ type settings struct {
 
 	skipDependencies bool
 	skipSameName     bool
+	skipGeneric      bool
+	skipTagged       bool
+	skipProjections  bool
 }
 
 func defaultIgnoredPrefixes() []string { return []string{"want", "got", "expected"} }
@@ -66,6 +72,22 @@ func schema() pass.Schema[settings] {
 		pass.Bool(
 			paramSkipSameName, "skip pairs of same-named shapes in different packages", true,
 			func(cfg *settings, value bool) { cfg.skipSameName = value },
+		),
+		pass.Bool(
+			paramSkipGeneric, "skip pairs whose shared fields all have generic names", true,
+			func(cfg *settings, value bool) { cfg.skipGeneric = value },
+		),
+		pass.Bool(
+			paramSkipTagged,
+			"skip shapes whose fields are mostly struct-tagged, since a format fixes their names",
+			true,
+			func(cfg *settings, value bool) { cfg.skipTagged = value },
+		),
+		pass.Bool(
+			paramSkipProjections,
+			"skip pairs where a shape is named as a projection, such as Deps or Options",
+			true,
+			func(cfg *settings, value bool) { cfg.skipProjections = value },
 		),
 	).Across(atLeastTwo)
 }

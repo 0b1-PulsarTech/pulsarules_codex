@@ -25,6 +25,7 @@ type unit struct {
 	name    string
 	line    int
 	entries []entry
+	tagged  bool
 }
 
 type group struct {
@@ -81,6 +82,7 @@ func collect(ctx *pass.Context, cfg settings) []unit {
 			units = append(units, unit{
 				path: file.Path, module: modules.of(file.Path, file.Language),
 				kind: shape.Kind, name: shape.Name, line: shape.Line, entries: entriesOf(shape),
+				tagged: mostlyTagged(shape),
 			})
 		}
 	}
@@ -99,6 +101,21 @@ func entriesOf(shape syntax.Shape) []entry {
 		})
 	}
 	return entries
+}
+
+func mostlyTagged(shape syntax.Shape) bool {
+	const shareNumerator, shareDenominator = 2, 3
+	named, tagged := 0, 0
+	for _, field := range shape.Fields {
+		if field.Embedded {
+			continue
+		}
+		named++
+		if len(field.Tags) > 0 {
+			tagged++
+		}
+	}
+	return named > 0 && tagged*shareDenominator >= named*shareNumerator
 }
 
 func flaggedPaths(ctx *pass.Context) map[string]bool {
