@@ -129,6 +129,10 @@ func analysisFilters() []factFilter {
 			func(item Scope) int { return item.Line },
 		),
 		spanFilter(func(file *File) *[]Shape { return &file.Shapes }, Shape.Span),
+		lineFilter(
+			func(file *File) *[]TypeFlow { return &file.TypeFlows },
+			func(item TypeFlow) int { return item.Line },
+		),
 	}
 }
 

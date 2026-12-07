@@ -22,3 +22,19 @@ Refs come from: Go struct fields; TypeScript class properties, interface and typ
 constructor parameter properties; Dart field declarations and `this.x` constructor parameters; Python
 class-level annotations on dataclass, attrs, pydantic and NamedTuple classes and `self.x: T` in
 `__init__`.
+
+## Type flows
+
+`File.TypeFlows` (capability `CapTypeFlows`, label `type-flows`) lists one `TypeFlow` per function or
+port: `Inputs` (receiver and parameters), `Outputs` (results), `Builds` (types the body constructs)
+and `Port` (declared as an interface or abstract method, so it has no Builds). An analyzer indexes
+flows repo-wide: a pair of types is converted when some flow has one in Inputs and the other in
+Outputs, or mentions one and Builds the other. A flow's `Line` is its declaration line, so a
+partial-parse span covering it drops the flow.
+
+| Front end  | Inputs and Outputs                                                  | Builds                                                                                                            | Port                                       |
+|------------|---------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------|--------------------------------------------|
+| Go         | FuncDecl receiver and params; results                               | composite literal types in the body, closures included                                                            | interface methods                          |
+| TypeScript | parameter and return annotations of named function, method, arrow   | `new X(...)`; object literals checked with `satisfies X`, `as X`, a `: X` variable or the declared return type; constructors | interface method signatures                |
+| Dart       | method and function params and returns; `X.fromRow(Row r)` is Row to X | `X(...)`, `X.named(...)`, `const X(...)`                                                                      | abstract-class and interface-class methods |
+| Python     | `def` annotations; classmethod `from_row(cls, row: Row) -> "X"` is Row to X | calls `X(...)` where X resolves to a class                                                                | `Protocol` and `abc.abstractmethod` methods |

@@ -33,6 +33,7 @@ const (
 	CapScopes
 	CapConstants
 	CapShapes
+	CapTypeFlows
 )
 
 func (caps Caps) Has(needs Caps) bool { return caps&needs == needs }
@@ -50,7 +51,7 @@ func (caps Caps) Names() []string {
 		"type-derived", "first-statement", "closures", "name-roles",
 		"sends",
 		"comparisons", "declarations", "scopes", "constants",
-		"shapes",
+		"shapes", "type-flows",
 	}
 	var names []string
 	for idx, label := range labels {
