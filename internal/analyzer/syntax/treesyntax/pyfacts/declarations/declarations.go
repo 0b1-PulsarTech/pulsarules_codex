@@ -6,6 +6,7 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/declledger"
 )
 
 const Caps = syntax.CapDeclarations
@@ -19,26 +20,24 @@ const (
 )
 
 type scan struct {
-	lang    *ts.Language
-	source  []byte
-	facts   []syntax.Declaration
-	private map[string]int
-	owners  map[string]bool
-	public  map[string]bool
+	lang   *ts.Language
+	source []byte
+	ledger *declledger.Ledger
+	public map[string]bool
 }
 
 func Collect(root *ts.Node, lang *ts.Language, source []byte) []syntax.Declaration {
 	run := &scan{
-		lang: lang, source: source, private: map[string]int{}, owners: map[string]bool{},
+		lang: lang, source: source, ledger: declledger.New(),
 	}
 	assigned := run.assigned(root)
 	for _, node := range assigned {
 		run.add(node)
 	}
-	if len(run.private) > 0 {
+	if run.ledger.HasPrivate() {
 		newUses(run).walk(root)
 	}
-	return run.facts
+	return run.ledger.Facts()
 }
 
 func (run *scan) assigned(root *ts.Node) []*ts.Node {
@@ -76,7 +75,7 @@ func (run *scan) add(node *ts.Node) {
 	name := target.Text(run.source)
 	value := node.ChildByFieldName(fieldRight, run.lang)
 	if run.isFunction(value) {
-		run.owners[name] = true
+		run.ledger.AddOwner(name)
 		return
 	}
 	annotation := run.text(node.ChildByFieldName("type", run.lang))
@@ -92,10 +91,7 @@ func (run *scan) add(node *ts.Node) {
 	if fact.Init == kindCall {
 		fact.Ctor = run.callee(value)
 	}
-	if fact.Private {
-		run.private[name] = len(run.facts)
-	}
-	run.facts = append(run.facts, fact)
+	run.ledger.Add(fact)
 }
 
 func declKind(name, init string) string {

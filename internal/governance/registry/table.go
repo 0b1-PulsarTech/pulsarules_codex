@@ -23,6 +23,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/loopexit"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/subscription"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/controlflow"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/interfacegroup"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/packagevar"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/shadowing"
@@ -132,6 +133,7 @@ func styleSpecs() []entry {
 		plain(namedreturns.Describe(), GateStatic, namedreturns.NewAnalyzer),
 		plain(testdoc.Describe(), GateStatic, testdoc.NewAnalyzer),
 		plain(fieldchain.Describe(), GateStatic, fieldchain.NewAnalyzer),
+		plain(fieldshape.Describe(), GateStatic, fieldshape.NewAnalyzer),
 		plain(singleuse.Describe(), GateStatic, singleuse.NewAnalyzer),
 		plain(doc.Describe(), GateStatic, doc.NewAnalyzer),
 		plain(bodyheader.Describe(), GateStatic, bodyheader.NewAnalyzer),

@@ -1,20 +1,17 @@
 package declarations
 
 import (
-	"slices"
-
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
 )
 
 type uses struct {
-	run    *collector
-	owner  string
-	traced map[string][]string
-	each   ast.Visitor
+	run   *collector
+	owner string
+	each  ast.Visitor
 }
 
 func newUses(run *collector) *uses {
-	found := &uses{run: run, traced: map[string][]string{}}
+	found := &uses{run: run}
 	found.each = func(child *ast.Node) bool {
 		found.visit(child)
 		return false
@@ -24,9 +21,7 @@ func newUses(run *collector) *uses {
 
 func (found *uses) walk(root *ast.Node) {
 	root.ForEachChild(found.each)
-	for name, idx := range found.run.private {
-		found.run.facts[idx].Owners = found.traced[name]
-	}
+	found.run.ledger.Settle()
 }
 
 func (found *uses) visit(node *ast.Node) {
@@ -45,12 +40,7 @@ func (found *uses) visit(node *ast.Node) {
 }
 
 func (found *uses) record(name string) {
-	if _, tracked := found.run.private[name]; !tracked {
-		return
-	}
-	if !slices.Contains(found.traced[name], found.owner) {
-		found.traced[name] = append(found.traced[name], found.owner)
-	}
+	found.run.ledger.Record(name, found.owner)
 }
 
 func (found *uses) scopeOf(node *ast.Node) (string, bool) {
@@ -76,7 +66,7 @@ func (found *uses) boundName(fn *ast.Node) (string, bool) {
 		return "", false
 	}
 	name := nameOf(parent.Name())
-	return name, found.run.owners[name]
+	return name, found.run.ledger.IsOwner(name)
 }
 
 func nameOf(name *ast.Node) string {

@@ -58,7 +58,11 @@ func configured(email any) *pass.Context {
 func authored(emails ...string) []vcs.Message {
 	out := make([]vcs.Message, len(emails))
 	for idx, email := range emails {
-		out[idx] = vcs.Message{Hash: "abcdef1234", AuthorEmail: email, CommitterEmail: owner}
+		out[idx] = vcs.Message{
+			Hash:      "abcdef1234",
+			Author:    vcs.Signature{Email: email},
+			Committer: vcs.Signature{Email: owner},
+		}
 	}
 	return out
 }
@@ -87,9 +91,13 @@ func rangeCases(owner string) []authorCase {
 		},
 		{
 			"range committer differs",
-			repoStub{messages: []vcs.Message{{
-				Hash: "abcdef1234", AuthorEmail: owner, CommitterEmail: "ops@work.test",
-			}}},
+			repoStub{messages: []vcs.Message{
+				{
+					Hash:      "abcdef1234",
+					Author:    vcs.Signature{Email: owner},
+					Committer: vcs.Signature{Email: "ops@work.test"},
+				},
+			}},
 			"a..b", owner,
 			[]string{"commit abcdef1 committer email does not match the configured value"},
 			"", "work.test",

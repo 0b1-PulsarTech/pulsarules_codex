@@ -128,7 +128,11 @@ func TestBodiesEquivalent_Binding(t *testing.T) {
 		OldPaths: map[string]string{"q": "m/a"},
 		NewPaths: map[string]string{"q": "m/b"},
 		Moves: []MoveInfo{
-			{OldFull: "m/a", NewFull: "m/b", Decls: map[string]bool{"Foo": true}},
+			{
+				Old:   MoveSide{Full: "m/a"},
+				New:   MoveSide{Full: "m/b"},
+				Decls: map[string]bool{"Foo": true},
+			},
 		},
 	}
 	taken := func(name string) Binding {
@@ -151,7 +155,13 @@ func TestBodiesEquivalent_Binding(t *testing.T) {
 func TestSameComment(t *testing.T) {
 	t.Parallel()
 
-	moves := []MoveInfo{{OldPkg: "core", NewPkg: "sources", Decls: map[string]bool{"Skip": true}}}
+	moves := []MoveInfo{
+		{
+			Old:   MoveSide{Pkg: "core"},
+			New:   MoveSide{Pkg: "sources"},
+			Decls: map[string]bool{"Skip": true},
+		},
+	}
 	comment := func(lit string) goToken { return goToken{kind: token.COMMENT, lit: lit} }
 	testCases := []struct {
 		name  string
@@ -218,7 +228,13 @@ func TestSameComment(t *testing.T) {
 func TestSameComment_Example(t *testing.T) {
 	t.Parallel()
 
-	moves := []MoveInfo{{OldPkg: "core", NewPkg: "sources", Decls: map[string]bool{"Skip": true}}}
+	moves := []MoveInfo{
+		{
+			Old:   MoveSide{Pkg: "core"},
+			New:   MoveSide{Pkg: "sources"},
+			Decls: map[string]bool{"Skip": true},
+		},
+	}
 	example := func(name, last string) string {
 		return "package p\n\nfunc " + name + "() {\n\t// Output:\n\t// " + last + "\n}\n"
 	}
@@ -253,9 +269,9 @@ func TestSameComment_References(t *testing.T) {
 	t.Parallel()
 
 	declNew := map[string]bool{"New": true}
-	toXa := MoveInfo{OldPkg: "util", NewPkg: "xa", Decls: declNew}
-	toYb := MoveInfo{OldPkg: "util", NewPkg: "yb", Decls: declNew}
-	toThings := MoveInfo{OldPkg: "other", NewPkg: "things", Decls: declNew}
+	toXa := MoveInfo{Old: MoveSide{Pkg: "util"}, New: MoveSide{Pkg: "xa"}, Decls: declNew}
+	toYb := MoveInfo{Old: MoveSide{Pkg: "util"}, New: MoveSide{Pkg: "yb"}, Decls: declNew}
+	toThings := MoveInfo{Old: MoveSide{Pkg: "other"}, New: MoveSide{Pkg: "things"}, Decls: declNew}
 	both := []MoveInfo{toXa, toYb}
 	mixed := []MoveInfo{toXa, toThings}
 	testCases := []struct {

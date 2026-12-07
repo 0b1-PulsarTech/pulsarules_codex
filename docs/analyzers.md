@@ -56,6 +56,7 @@ group, then their params with defaults.
 | `named-returns` | commit | `named-returns` | warning |
 | `test-comment` | commit | `comments` | warning |
 | `field-chain-compare` | commit | `types` | warning |
+| `field-shape` | commit | - | warning |
 | `single-use-declaration` | commit | `minimalism` | warning |
 | `doc-comment` | commit | `effective-go` | warning |
 | `body-header-comment` | commit | `effective-go` | warning |
@@ -109,6 +110,19 @@ group, then their params with defaults.
 | `magic-number` | `extra_languages` | - | read by nothing; kept so an older config still loads |
 | `magic-number` | `exempt_attributes` | cx,cy,d,fill-opacity,offset,opacity,points,r,rx,ry,stop-opacity,stroke-opacity,stroke-width,transform,viewBox,x,x1,x2,y,y1,y2 | markup attributes whose numbers are never magic |
 | `field-chain-compare` | `min_fields` | 3 | fields compared one by one before the chain is flagged (per path) |
+| `field-shape` | `min_group` | 3 | fields sharing a prefix before they are reported as one group (per path) |
+| `field-shape` | `min_parallel` | 2 | typed suffixes two prefixes of one shape must share |
+| `field-shape` | `min_repeated` | 3 | field names and types two shapes must share to repeat each other |
+| `field-shape` | `ignore_prefixes` | want,got,expected | leading words that never form a group |
+| `field-shape` | `wire_types` | false | also check shapes that mirror an external wire format |
+| `field-shape` | `whole_structs` | true | also compare whole shapes with each other |
+| `field-shape` | `skip_dependency_pairs` | true | skip pairs whose shared fields are all dependencies |
+| `field-shape` | `skip_same_name_pairs` | true | skip pairs of same-named shapes in different packages |
+| `field-shape` | `skip_generic_pairs` | true | skip pairs whose shared fields all have generic names |
+| `field-shape` | `skip_tagged_shapes` | true | skip shapes whose fields are mostly struct-tagged, since a format fixes their names |
+| `field-shape` | `skip_projection_pairs` | true | skip pairs where a shape is named as a projection, such as Deps or Options |
+| `field-shape` | `skip_func_groups` | true | skip prefix groups whose fields are all functions |
+| `field-shape` | `skip_bound_groups` | true | skip prefix groups led by max or min, which only name limits |
 | `body-header-comment` | `min_lines` | 2 | prose lines that make a comment block a body header |
 | `single-letter-name` | `exported_only` | false | judge exported names only |
 | `single-letter-name` | `allowed_names` | none | single letters that stay allowed; non-text entries are skipped |

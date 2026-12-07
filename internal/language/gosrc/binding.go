@@ -23,20 +23,20 @@ func (binding Binding) allows(qualifier, name string) bool {
 		return !binding.movedAway(oldPath, name)
 	}
 	return slices.ContainsFunc(binding.Moves, func(info MoveInfo) bool {
-		return oldPath != "" && info.OldFull == oldPath && info.NewFull == newPath &&
+		return oldPath != "" && info.Old.Full == oldPath && info.New.Full == newPath &&
 			info.Decls[name]
 	})
 }
 
 func (binding Binding) movedAway(importPath, name string) bool {
 	return slices.ContainsFunc(binding.Moves, func(info MoveInfo) bool {
-		return info.OldFull == importPath && info.NewFull != importPath && info.Decls[name]
+		return info.Old.Full == importPath && info.New.Full != importPath && info.Decls[name]
 	})
 }
 
+type MoveSide struct{ Dir, Full, Pkg string }
+
 type MoveInfo struct {
-	OldDir, NewDir   string
-	OldFull, NewFull string
-	OldPkg, NewPkg   string
-	Decls            map[string]bool
+	Old, New MoveSide
+	Decls    map[string]bool
 }

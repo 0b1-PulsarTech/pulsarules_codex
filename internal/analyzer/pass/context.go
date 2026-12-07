@@ -45,6 +45,11 @@ type Module struct {
 	Err  error
 }
 
+type repoView struct {
+	units *syntax.Cache
+	once  sync.Once
+}
+
 type Context struct {
 	ProjectDir     string
 	Origin         Origin
@@ -60,8 +65,7 @@ type Context struct {
 	Sources        source.Provider
 	Skips          source.SkipSet
 
-	repoUnits      *syntax.Cache
-	repoUnitsOnce  sync.Once
+	repo           repoView
 	goPackages     *gomod.Index
 	goPackagesOnce sync.Once
 	module         Module

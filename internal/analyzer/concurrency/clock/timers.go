@@ -12,9 +12,7 @@ import (
 )
 
 type timerCall struct {
-	site        calleeSite
-	label       string
-	arg         int
+	callee
 	anyReceiver bool
 	recurring   bool
 }
@@ -38,7 +36,10 @@ func goTimers() []timerCall {
 			label:     "time.NewTicker",
 			recurring: true,
 		},
-		{site: calleeSite{pkg: "time", name: "Tick"}, label: "time.Tick", recurring: true},
+		{
+			site: calleeSite{pkg: "time", name: "Tick"}, label: "time.Tick",
+			recurring: true,
+		},
 		{site: calleeSite{pkg: "time", name: "AfterFunc"}, label: "time.AfterFunc"},
 		{site: calleeSite{pkg: "time", name: "NewTimer"}, label: "time.NewTimer"},
 	}
@@ -57,17 +58,21 @@ func dartTimers() []timerCall {
 
 func pythonTimers() []timerCall {
 	return []timerCall{
-		{site: calleeSite{pkg: "threading", name: "Timer"}, label: "threading.Timer"},
-		{site: calleeSite{name: "call_later"}, label: "call_later", anyReceiver: true},
+		{
+			site:  calleeSite{pkg: "threading", name: "Timer"},
+			label: "threading.Timer",
+		},
+		{
+			site: calleeSite{name: "call_later"}, label: "call_later",
+			anyReceiver: true,
+		},
 	}
 }
 
 func scriptTimers() []timerCall {
 	return []timerCall{
 		{
-			site:      calleeSite{name: "setInterval"},
-			label:     "setInterval",
-			arg:       1,
+			site: calleeSite{name: "setInterval"}, label: "setInterval", arg: 1,
 			recurring: true,
 		},
 		{site: calleeSite{name: "setTimeout"}, label: "setTimeout", arg: 1},

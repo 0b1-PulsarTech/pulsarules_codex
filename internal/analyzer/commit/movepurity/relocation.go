@@ -75,8 +75,8 @@ func (moves *moveContext) isWholeDirMove(edit fileEdit) bool {
 
 func (moves *moveContext) unlinkedImport(oldFile, newFile gosrc.File) string {
 	for _, moved := range moves.moveInfos() {
-		if dropsImport(oldFile, newFile, moved.OldFull) && moves.dirKeepsLoad(moved.OldDir) {
-			return moved.OldFull
+		if dropsImport(oldFile, newFile, moved.Old.Full) && moves.dirKeepsLoad(moved.Old.Dir) {
+			return moved.Old.Full
 		}
 	}
 	return ""

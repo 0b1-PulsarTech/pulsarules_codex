@@ -1,8 +1,6 @@
 package declarations
 
 import (
-	"slices"
-
 	ts "github.com/odvcencio/gotreesitter"
 )
 
@@ -10,18 +8,15 @@ type uses struct {
 	run     *scan
 	owner   string
 	globals []map[string]bool
-	traced  map[string][]string
 }
 
 func newUses(run *scan) *uses {
-	return &uses{run: run, traced: map[string][]string{}}
+	return &uses{run: run}
 }
 
 func (found *uses) walk(root *ts.Node) {
 	found.visit(root, nil)
-	for name, idx := range found.run.private {
-		found.run.facts[idx].Owners = found.traced[name]
-	}
+	found.run.ledger.Settle()
 }
 
 func (found *uses) visit(node, parent *ts.Node) {
@@ -68,12 +63,7 @@ func (found *uses) declareGlobals(node *ts.Node) {
 }
 
 func (found *uses) record(name string) {
-	if _, tracked := found.run.private[name]; !tracked {
-		return
-	}
-	if !slices.Contains(found.traced[name], found.owner) {
-		found.traced[name] = append(found.traced[name], found.owner)
-	}
+	found.run.ledger.Record(name, found.owner)
 }
 
 func (found *uses) isField(parent, node *ts.Node, field string) bool {

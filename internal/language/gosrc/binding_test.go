@@ -6,7 +6,7 @@ func TestBinding_Allows(t *testing.T) {
 	t.Parallel()
 
 	moves := []MoveInfo{{
-		OldFull: "m/a", NewFull: "m/b", Decls: map[string]bool{"Foo": true},
+		Old: MoveSide{Full: "m/a"}, New: MoveSide{Full: "m/b"}, Decls: map[string]bool{"Foo": true},
 	}}
 	testCases := []struct {
 		name string
@@ -50,7 +50,7 @@ func TestBinding_Allows(t *testing.T) {
 		}, "q", "X", true},
 		{"newly bound qualifier", Binding{
 			NewPaths: map[string]string{"q": "m/b"},
-			Moves:    []MoveInfo{{NewFull: "m/b", Decls: map[string]bool{"Foo": true}}},
+			Moves:    []MoveInfo{{New: MoveSide{Full: "m/b"}, Decls: map[string]bool{"Foo": true}}},
 		}, "q", "Foo", false},
 	}
 	for _, testCase := range testCases {
@@ -68,8 +68,16 @@ func TestBinding_MovedAway(t *testing.T) {
 	t.Parallel()
 
 	bind := Binding{Moves: []MoveInfo{
-		{OldFull: "m/a", NewFull: "m/b", Decls: map[string]bool{"Foo": true}},
-		{OldFull: "m/c", NewFull: "m/c", Decls: map[string]bool{"Bar": true}},
+		{
+			Old:   MoveSide{Full: "m/a"},
+			New:   MoveSide{Full: "m/b"},
+			Decls: map[string]bool{"Foo": true},
+		},
+		{
+			Old:   MoveSide{Full: "m/c"},
+			New:   MoveSide{Full: "m/c"},
+			Decls: map[string]bool{"Bar": true},
+		},
 	}}
 	testCases := []struct {
 		name       string

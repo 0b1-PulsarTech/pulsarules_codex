@@ -110,8 +110,8 @@ func TestMoveInfos(t *testing.T) {
 	}
 	moved := pairs[0]
 	got := movedDirs{
-		oldDir: moved.OldDir, newDir: moved.NewDir, oldPkg: moved.OldPkg, newPkg: moved.NewPkg,
-		oldFull: moved.OldFull, newFull: moved.NewFull,
+		oldDir: moved.Old.Dir, newDir: moved.New.Dir, oldPkg: moved.Old.Pkg, newPkg: moved.New.Pkg,
+		oldFull: moved.Old.Full, newFull: moved.New.Full,
 	}
 	want := movedDirs{
 		oldDir: "a", newDir: "b", oldPkg: "a", newPkg: "b",

@@ -47,13 +47,13 @@ func (ctx *Context) EachSyntaxFile(
 }
 
 func (ctx *Context) repoCache() *syntax.Cache {
-	ctx.repoUnitsOnce.Do(func() {
-		ctx.repoUnits = ctx.Syntax
+	ctx.repo.once.Do(func() {
+		ctx.repo.units = ctx.Syntax
 		if ctx.RepoSyntax != nil {
-			ctx.repoUnits = ctx.RepoSyntax()
+			ctx.repo.units = ctx.RepoSyntax()
 		}
 	})
-	return ctx.repoUnits
+	return ctx.repo.units
 }
 
 func (ctx *Context) RepoUnitsPartial() bool {

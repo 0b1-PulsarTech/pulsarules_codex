@@ -57,7 +57,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	findings = append(findings, analyzer.readHeaders(pending, cfg)...)
 	for _, each := range pending {
 		got := cfg.measure(each.files, each.flagged)
-		got.handFiles = analyzer.withoutEmbedHosts(each, got)
+		got.hand.files = analyzer.withoutEmbedHosts(each, got)
 		got = cfg.waiveDerived(each, got)
 		findings = append(findings, analyzer.judge(each, got, cfg)...)
 	}
@@ -100,25 +100,25 @@ func shortHash(hash string) string {
 
 func (analyzer *Analyzer) judge(each unit, got tally, cfg settings) []finding.Finding {
 	var findings []finding.Finding
-	if got.handLines > cfg.maxAdded {
+	if got.hand.lines > cfg.maxAdded {
 		message := fmt.Sprintf(
-			"%s: %d hand-written lines added, max %d", each.label, got.handLines, cfg.maxAdded,
+			"%s: %d hand-written lines added, max %d", each.label, got.hand.lines, cfg.maxAdded,
 		)
-		if got.generatedLines > 0 {
-			message += fmt.Sprintf(" (%d generated lines not counted)", got.generatedLines)
+		if got.generated.lines > 0 {
+			message += fmt.Sprintf(" (%d generated lines not counted)", got.generated.lines)
 		}
 		findings = append(findings, analyzer.reporter.NewWithSuggestion(
 			message, cfg.capHint(got),
 		))
 	}
-	if len(got.generatedFiles) == 0 {
+	if len(got.generated.files) == 0 {
 		return findings
 	}
-	if !cfg.isMixedOK && len(got.handFiles) > 0 {
+	if !cfg.isMixedOK && len(got.hand.files) > 0 {
 		findings = append(findings, analyzer.reporter.NewWithSuggestion(
 			fmt.Sprintf(
 				"%s mixes %d generated and %d hand-written file(s)",
-				each.label, len(got.generatedFiles), len(got.handFiles),
+				each.label, len(got.generated.files), len(got.hand.files),
 			),
 			"commit the generated code on its own",
 		))

@@ -125,13 +125,13 @@ func parseCommitLog(fields []string) []Commit {
 	return commits
 }
 
+type Signature struct{ Name, Email string }
+
 type Message struct {
-	Hash           string
-	AuthorName     string
-	AuthorEmail    string
-	CommitterName  string
-	CommitterEmail string
-	Text           string
+	Hash      string
+	Author    Signature
+	Committer Signature
+	Text      string
 }
 
 func (repo *Repository) RangeMessages(rng string) ([]Message, error) {
@@ -162,8 +162,8 @@ func parseRecord(record string) (Message, bool) {
 	var message Message
 	var text string
 	targets := []*string{
-		&message.Hash, &message.AuthorName, &message.AuthorEmail,
-		&message.CommitterName, &message.CommitterEmail, &text,
+		&message.Hash, &message.Author.Name, &message.Author.Email,
+		&message.Committer.Name, &message.Committer.Email, &text,
 	}
 	fields := strings.SplitN(record, "\x1f", len(targets))
 	if len(fields) < len(targets) {
