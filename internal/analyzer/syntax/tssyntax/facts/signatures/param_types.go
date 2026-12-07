@@ -17,9 +17,11 @@ func (read reader) paramTypes(node *ast.Node) []syntax.ParamType {
 		if name != nil && name.Kind == ast.KindIdentifier {
 			entry.Name = name.Text()
 		}
-		if typed := param.AsParameterDeclaration().Type; typed != nil {
-			entry.Type = read.textOf(typed)
+		declared := param.AsParameterDeclaration()
+		if declared.Type != nil {
+			entry.Type = read.textOf(declared.Type)
 		}
+		entry.Optional = declared.QuestionToken != nil || declared.Initializer != nil
 		found = append(found, entry)
 	}
 	return found

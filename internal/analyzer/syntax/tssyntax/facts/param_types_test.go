@@ -20,8 +20,16 @@ func TestCollect_ParamTypesAndConstructions(t *testing.T) {
 			"function run(id: string, signal?: AbortSignal, loose) {}\n",
 			[]syntax.ParamType{
 				{Name: "id", Type: "string"},
-				{Name: "signal", Type: "AbortSignal"},
+				{Name: "signal", Type: "AbortSignal", Optional: true},
 				{Name: "loose"},
+			},
+		},
+		{
+			"a default value makes it optional",
+			"function run(id: string, signal: AbortSignal | undefined = undefined) {}\n",
+			[]syntax.ParamType{
+				{Name: "id", Type: "string"},
+				{Name: "signal", Type: "AbortSignal | undefined", Optional: true},
 			},
 		},
 		{

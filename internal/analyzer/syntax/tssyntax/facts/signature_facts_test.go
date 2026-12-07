@@ -99,6 +99,21 @@ func TestCollect_BodilessSignatures(t *testing.T) {
 	}
 }
 
+func TestCollect_BodilessParamTypes(t *testing.T) {
+	t.Parallel()
+
+	file := collectOf(
+		t, "interface Api {\n  load(id: string, signal?: AbortSignal): void;\n}\n", Options{},
+	)
+	want := []syntax.ParamType{
+		{Name: "id", Type: "string"},
+		{Name: "signal", Type: "AbortSignal", Optional: true},
+	}
+	if len(file.Signatures) != 1 || !slices.Equal(file.Signatures[0].ParamTypes, want) {
+		t.Fatalf("signatures = %+v, want param types %v", file.Signatures, want)
+	}
+}
+
 func TestCollect_TestCallbacks(t *testing.T) {
 	t.Parallel()
 

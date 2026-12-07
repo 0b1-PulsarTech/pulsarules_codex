@@ -26,9 +26,10 @@ func Collect(
 	found := make([]syntax.Signature, 0, len(bodiless))
 	for _, node := range bodiless {
 		found = append(found, syntax.Signature{
-			Name:    read.nameOf(node),
-			Line:    read.lineOf(node),
-			Results: read.results(node),
+			Name:       read.nameOf(node),
+			Line:       read.lineOf(node),
+			Results:    read.results(node),
+			ParamTypes: read.paramTypes(node),
 		})
 	}
 	return found
