@@ -1,6 +1,6 @@
 ---
 family: style
-languages: [go]
+languages: [go, typescript]
 ---
 
 # Style family
