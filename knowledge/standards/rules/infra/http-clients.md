@@ -12,6 +12,7 @@ linters:
     - gosec
 analyzers:
     - golangci-lint
+    - http-client-timeout
 ---
 
 # HTTP clients
@@ -41,12 +42,14 @@ Applies to: any outbound HTTP call.
 5. Cache decisions are at the call site, not in the client: the fetcher consults a cache before
    issuing the request and writes through after. The HTTP gateway itself never caches. Two layers,
    two responsibilities.
-6. A non-default TLS backend (e.g. libcurl) is opt-in behind a `//go:build curl` tag; default builds
+6. Every client sets a timeout; only a streaming client (SSE, connect stream) is exempt, marked
+   `pulsarules:streaming <reason>`. `http-client-timeout` flags the rest.
+7. A non-default TLS backend (e.g. libcurl) is opt-in behind a `//go:build curl` tag; default builds
    are CGO-free and do not require it.
 {{end}}
 
 {{define "examples"}}
-Clauses 1 to 4 - one gateway with a per-request timeout; the client does not retry.
+Clauses 1 to 4 and 6 - one gateway with a per-request timeout; the client does not retry.
 
 Bad:
 
@@ -98,6 +101,7 @@ func (gateway Gateway) Do(ctx context.Context, request Request) (Response, error
 {{define "validation"}}
 - [ ] One HTTP gateway package; no `http.DefaultClient`/`http.Get`; no per-package clients.
 - [ ] `Client` interface with per-request timeout; `ctx` honored.
+- [ ] No client without a timeout (`http-client-timeout`).
 - [ ] Client does not retry; retries at the caller with backoff.
 - [ ] Cache at the call site, not in the gateway.
 - [ ] No TLS skip-verify; non-default TLS behind a build tag; default builds CGO-free.

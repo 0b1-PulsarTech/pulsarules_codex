@@ -31,6 +31,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/migrationdml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/ordertiebreak"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/grpccode"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/httptimeout"
 )
 
 func historySpecs() []entry {
@@ -72,6 +73,7 @@ func toolingSpecs() []entry {
 func infraSpecs() []entry {
 	return []entry{
 		plain(grpccode.Describe(), GateStatic, grpccode.NewAnalyzer),
+		plain(httptimeout.Describe(), GateStatic, httptimeout.NewAnalyzer),
 		plain(migrationdml.Describe(), GateStatic, migrationdml.NewAnalyzer),
 		plain(ordertiebreak.Describe(), GateStatic, ordertiebreak.NewAnalyzer),
 		plain(lockorder.Describe(), GateStatic, lockorder.NewAnalyzer),

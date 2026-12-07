@@ -10,6 +10,8 @@ type (
 		IsStatement   bool
 		IsDaemon      bool
 		Targets       []string
+		Keys          []string
+		Chain         []string
 		Args          []Arg
 	}
 
@@ -20,6 +22,7 @@ type (
 
 	Arg struct {
 		Text, Ident, Str string
+		Key              string
 		Idents           []string
 		Strs             []string
 		Inner            []Call

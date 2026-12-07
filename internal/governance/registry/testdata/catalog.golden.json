@@ -64,6 +64,7 @@
 {"id":"go-mod-sibling-replace","group":"Tooling analyzers","scope":"changed"}
 {"id":"formatter-drift","group":"Tooling analyzers","scope":"changed"}
 {"id":"grpc-unknown-code","group":"Infra analyzers","scope":"commit","needs":["refs"],"languages":["go","python","typescript","javascript","svelte","dart"]}
+{"id":"http-client-timeout","group":"Infra analyzers","scope":"commit","needs":["comments","calls","refs"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"migration-dml","group":"Infra analyzers","scope":"commit"}
 {"id":"sql-order-tiebreak","group":"Infra analyzers","scope":"commit"}
 {"id":"sql-lock-order","group":"Infra analyzers","scope":"commit"}

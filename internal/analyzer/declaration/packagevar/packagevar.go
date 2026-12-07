@@ -42,12 +42,12 @@ func (analyzer *Analyzer) analyzeFacts(ctx *pass.Context) []finding.Finding {
 					continue
 				}
 				marker, isMarked := findLifetimeMarker(file.Comments, spec, decl.Line)
-				if isMarked && marker.reason != "" {
+				if isMarked && marker.Reason != "" {
 					continue
 				}
 				if isMarked {
 					findings = append(findings, analyzer.reporter.At(
-						fc.Path, marker.line,
+						fc.Path, marker.Line,
 						"pulsarules:process-lifetime marker has no stated reason",
 						"add a reason after the marker, e.g. pulsarules:process-lifetime <reason>",
 					))

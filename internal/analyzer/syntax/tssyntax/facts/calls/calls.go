@@ -70,6 +70,7 @@ func (run *scan) call(node *ast.Node) syntax.Call {
 	for _, arg := range node.Arguments() {
 		built.Args = append(built.Args, run.arg(arg))
 	}
+	built.Keys = objectKeys(node.Arguments())
 	return built
 }
 

@@ -72,6 +72,7 @@ func (run *scan) call(node *ts.Node) syntax.Call {
 	}
 	if args := node.ChildByFieldName(fieldArgs, run.lang); args != nil {
 		built.Args = run.args(args)
+		built.Keys = run.keys(args)
 	}
 	return built
 }

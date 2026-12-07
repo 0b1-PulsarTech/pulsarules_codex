@@ -111,10 +111,11 @@ func blockEnd(rest string, block BlockDelim, opened int) (end, depth int) {
 const (
 	MarkerProcessLifetime = "process-lifetime"
 	MarkerReferenceSeed   = "reference-seed"
+	MarkerStreaming       = "streaming"
 )
 
 func pulsarulesMarkerNames() []string {
-	return []string{MarkerProcessLifetime, MarkerReferenceSeed}
+	return []string{MarkerProcessLifetime, MarkerReferenceSeed, MarkerStreaming}
 }
 
 func PulsarulesMarker(body string) (string, bool) {
