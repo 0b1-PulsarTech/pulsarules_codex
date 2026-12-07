@@ -137,6 +137,7 @@ group, then their params with defaults.
 | `error-flow` | `allow_tags` | // panic:,// framework:,# panic:,# framework: | comment prefixes that excuse a throw |
 | `error-flow` | `never_throw` | - | function names that may never throw |
 | `error-flow` | `extensions` | .dart,.ts,.js,.svelte,.py,.go | file extensions the analyzer reads |
+| `error-flow` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `tool-reference` | `terms` | - | tool names no file may reference; empty is off |
 | `tool-reference` | `exempt` | - | globs of files that may name the tool |
 | `directory-name` | `include` | - | globs of files whose directories are judged; empty is off |
@@ -272,9 +273,17 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 ## Errors
 
 - `error-flow`: Dart, TypeScript, Python, Svelte and Go code that throws or catches instead of
-  returning a result. Go joins `error-flow/throw` with a `panic(` call in a non-test file outside
-  `package main`, excused by the same allow tag on its line or the line above; that Go panic check
-  needs no `edges` param, while every other check stays idle until `edges` is set. Sub-ids, each
+  returning a result. A panic is one throw kind: `error-flow/throw` reports it outside an entry
+  point (the `File.Entry` fact: Go `package main`, Dart and TypeScript `bin/`, Python
+  `__main__.py`; Svelte has none) and outside a test file, excused by the same allow tag on its
+  line or the line above (`// panic: <invariant>`). The Go front end marks a panic sanctioned,
+  and it is not reported, when it re-panics a `recover()` value (or an `any` parameter, a value
+  handed in), is `panic(http.ErrAbortHandler)`, or sits in a `Must*` function. Files matching the
+  `test_support` globs (default: `**/testutil/**`, `**/*test/**`, `**/tests/**`, `**/fixtures/**`,
+  `**/genfixtures/**`, `**/dbtest/**`; a configured list replaces them) are judged like test
+  files; the mechanism is shared in `pass`, and a `*test` directory that holds production code is
+  covered too, so narrow the list there. The panic check needs no `edges` param, while every
+  other check stays idle until `edges` is set. Sub-ids, each
   configurable in `overrides`: `error-flow/throw` (a `throw`, or a SvelteKit `error()`, `redirect()` or `this.error()` call, with no allow tag on its line or the line above;
   a throw of a `domain_root` subtype or a `never_throw` type, tagged or not), `error-flow/rethrow`
   (`rethrow`, `throwWithStackTrace`), `error-flow/catch` (a `catch`, `on` clause, `.catchError(`
