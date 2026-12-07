@@ -20,6 +20,8 @@ type request struct {
 	Path    string `json:"path"`
 	Content string `json:"content"`
 	Test    bool   `json:"test"`
+	PkgName string `json:"pkgName"`
+	PkgDir  string `json:"pkgDir"`
 }
 
 func collectRequests(sources []syntax.Source) []request {

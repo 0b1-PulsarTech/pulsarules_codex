@@ -1,0 +1,26 @@
+import 'dart:async';
+import 'package:acme_core/money.dart';
+import 'package:acme_core/item.dart' as core;
+import '../util/ids.dart' show OrderId;
+import 'extra.dart' show Extra;
+import 'gone.dart' hide Money;
+
+typedef Notify = void Function(int);
+abstract interface class Repo {}
+class Base { final int n = 0; }
+mixin Audit { final String who = ''; }
+class Order extends Base with Audit {
+  final OrderId id;
+  final List<core.Item> items;
+  final Map<String, Money> prices;
+  final bool paid;
+  final Notify? notify;
+  final Repo repo;
+  final Order? parent;
+  final Future<void> Function(Money) hook;
+  final Mystery unknown;
+  static final int count = 0;
+  Order(this.id, this.items, this.prices, this.paid, this.notify, this.repo, this.parent,
+      this.hook, this.unknown);
+}
+class Box<T> { final T value; final List<T> all; }
