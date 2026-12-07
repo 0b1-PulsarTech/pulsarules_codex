@@ -11,9 +11,11 @@ import (
 )
 
 func (analyzer *Analyzer) analyzeScript(ctx *pass.Context) []finding.Finding {
+	support := ctx.TestSupport(ID)
 	return ctx.EachUnit(dartNeeds,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-			if fc.Generated || !file.Language.IsScriptFamily() {
+			if fc.Generated || !file.Language.IsScriptFamily() ||
+				fc.WithTestSupport(support).IsTest {
 				return nil
 			}
 			var findings []finding.Finding

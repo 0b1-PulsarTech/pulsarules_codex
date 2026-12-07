@@ -62,3 +62,14 @@ func DefaultGeneratedGlobs() []string {
 		"**/*.sql.go", "**/*.g.dart", "**/*.freezed.dart", "**/*.pb.dart", "**/*.generated.ts",
 	}
 }
+
+type SupportSettings struct{ globs Globs }
+
+func TestSupportSchema() Schema[SupportSettings] {
+	return NewSchema(TestSupport(func(cfg *SupportSettings, value Globs) { cfg.globs = value }))
+}
+
+func (ctx *Context) TestSupport(analyzerID string) Globs {
+	settings, _ := TestSupportSchema().Decode(ctx.Params(analyzerID))
+	return settings.globs
+}

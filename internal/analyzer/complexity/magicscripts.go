@@ -12,12 +12,13 @@ import (
 const paramExemptAttributes = "exempt_attributes"
 
 type syntaxScope struct {
-	allowed    []string
-	attributes []string
+	allowed     []string
+	attributes  []string
+	testSupport pass.Globs
 }
 
 func (scope syntaxScope) checks(fc pass.FileChange, file *syntax.File) bool {
-	if fc.IsTest || strings.HasSuffix(fc.Path, ".d.ts") {
+	if fc.WithTestSupport(scope.testSupport).IsTest || strings.HasSuffix(fc.Path, ".d.ts") {
 		return false
 	}
 	switch file.Language {

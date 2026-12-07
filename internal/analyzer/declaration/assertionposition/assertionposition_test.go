@@ -114,6 +114,11 @@ func skippedCases() []testCase {
 			header + "type T struct{}\n\nvar _ io.Reader = (*T)(nil)\n", on, 0,
 		},
 		{
+			"test support tree skipped",
+			pass.FileChange{Path: "tests/seed/a.go"},
+			header + "type T struct{}\n\nvar _ io.Reader = (*T)(nil)\n", on, 0,
+		},
+		{
 			"generated skipped",
 			pass.FileChange{Path: "a.go", Generated: true},
 			header + "type T struct{}\n\nvar _ io.Reader = (*T)(nil)\n", on, 0,

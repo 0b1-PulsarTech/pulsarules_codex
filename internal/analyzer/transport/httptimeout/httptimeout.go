@@ -31,7 +31,9 @@ type site struct {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
+	support := ctx.TestSupport(ID)
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+		fc = fc.WithTestSupport(support)
 		vocab, ok := vocabulary(file.Language)
 		if fc.IsTest || fc.Generated || !ok {
 			return nil
@@ -114,6 +116,7 @@ func labelOf(call syntax.Call) string {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "http-clients", Needs: needs,
+		Schema:   pass.TestSupportSchema(),
 		Summary:  "an HTTP client, call or default client with no request timeout",
 		Severity: "warning",
 		Languages: []language.ID{

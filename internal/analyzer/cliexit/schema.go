@@ -17,6 +17,7 @@ func schema() pass.Schema[settings] {
 			paramPaths, "globs of the files whose exit calls are judged", []string{"cmd/**"},
 			func(cfg *settings, value pass.Globs) { cfg.paths = value },
 		),
+		pass.TestSupport(func(cfg *settings, value pass.Globs) { cfg.testSupport = value }),
 	)
 }
 

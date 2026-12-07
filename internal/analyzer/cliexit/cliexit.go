@@ -32,7 +32,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	return append(findings, ctx.EachUnit(
 		syntax.CapCalls,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-			if fc.IsTest || fc.Generated || !settings.paths.Match(fc.Path) {
+			if fc.WithTestSupport(settings.testSupport).IsTest || fc.Generated ||
+				!settings.paths.Match(fc.Path) {
 				return nil
 			}
 			return analyzer.checkFile(fc, file, settings.allowed)

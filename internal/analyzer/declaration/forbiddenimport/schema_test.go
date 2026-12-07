@@ -45,7 +45,7 @@ func TestDescribe_DerivesParamsFromSchema(t *testing.T) {
 	t.Parallel()
 
 	desc := Describe()
-	want := []string{paramImports, paramAllowTests}
+	want := []string{paramImports, paramAllowTests, pass.ParamTestSupport}
 	if got := desc.ParamNames(); !slices.Equal(got, want) {
 		t.Fatalf("params = %q", got)
 	}

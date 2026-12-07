@@ -18,5 +18,6 @@ func magicSchema() pass.Schema[syntaxScope] {
 			defaultExemptAttributes(),
 			func(cfg *syntaxScope, value []string) { cfg.attributes = value },
 		),
+		pass.TestSupport(func(cfg *syntaxScope, value pass.Globs) { cfg.testSupport = value }),
 	)
 }

@@ -8,6 +8,7 @@ import (
 type settings struct {
 	calls         []banlist.Entry
 	isTestAllowed bool
+	testSupport   pass.Globs
 }
 
 func schema() pass.Schema[settings] {
@@ -22,6 +23,7 @@ func schema() pass.Schema[settings] {
 			paramAllowTests, "let test files make them", true,
 			func(cfg *settings, value bool) { cfg.isTestAllowed = value },
 		),
+		pass.TestSupport(func(cfg *settings, value pass.Globs) { cfg.testSupport = value }),
 	)
 }
 
