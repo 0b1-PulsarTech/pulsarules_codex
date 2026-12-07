@@ -864,6 +864,21 @@ skills:
       - python
     compose_rules:
       - py-concurrency
+  - id: dart-concurrency
+    name: Dart concurrency
+    description: Future, Stream and isolate ownership with cancellation discipline for Dart - no unawaited Future, a caller-owned cancel token first on every blocking function, bounded fan-out, and every Timer, StreamSubscription and Isolate ended by the object that started it. The Dart analogue of concurrency.
+    triggers:
+      - calling or starting async work, or fanning out Futures
+      - starting a Timer, a Stream listen or a StreamSubscription
+      - spawning or ending an Isolate
+      - designing a long-running worker or poller loop
+      - propagating or honoring cancellation and timeouts
+    always_load: false
+    order: 50
+    languages:
+      - dart
+    compose_rules:
+      - dart-concurrency
   - id: ts-placement
     name: TypeScript placement
     description: A TypeScript workspace's packages/<name>/src/** for internals, src/index.ts as the sole public entry named in the package.json exports map, an executable's bin/ kept separate from src/, server-only SvelteKit code under src/lib/server/, and one capability name reused across every package and transport. The TypeScript concrete instantiation of code-placement.

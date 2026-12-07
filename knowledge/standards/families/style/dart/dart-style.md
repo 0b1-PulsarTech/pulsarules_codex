@@ -167,8 +167,8 @@ N/A: Dart has no `type ( ... )` block; each `abstract interface class` is its ow
 
 ### await-owned
 
-Fact: Cancel every `Timer` and `StreamSubscription` in the owner's dispose.
-Forbidden: A `Timer` or `StreamSubscription` its owner never cancels.
+Override: Own every `Future`, `Timer` and `StreamSubscription`; see [[dart-concurrency#owner]] and [[dart-concurrency#timer-owner]].
+Why: The Dart ownership rules live in dart-concurrency, so dart-style keeps only the pointer.
 
 ### casing
 
