@@ -128,6 +128,7 @@ func captureStreams(tb testing.TB, fn func()) (stdout, stderr string) {
 	if err != nil {
 		tb.Fatalf("os.Pipe: %v", err)
 	}
+	outDone, errDone := drainPipe(outReader), drainPipe(errReader)
 	os.Stdout, os.Stderr = outWriter, errWriter
 	defer func() { os.Stdout, os.Stderr = originalOut, originalErr }()
 
@@ -138,14 +139,28 @@ func captureStreams(tb testing.TB, fn func()) (stdout, stderr string) {
 			tb.Fatalf("close pipe writer: %v", closeErr)
 		}
 	}
-	var outBuf, errBuf bytes.Buffer
-	if _, copyErr := io.Copy(&outBuf, outReader); copyErr != nil {
-		tb.Fatalf("read stdout pipe: %v", copyErr)
+	outResult, errResult := <-outDone, <-errDone
+	for _, result := range []drained{outResult, errResult} {
+		if result.err != nil {
+			tb.Fatalf("read pipe: %v", result.err)
+		}
 	}
-	if _, copyErr := io.Copy(&errBuf, errReader); copyErr != nil {
-		tb.Fatalf("read stderr pipe: %v", copyErr)
-	}
-	return outBuf.String(), errBuf.String()
+	return outResult.text, errResult.text
+}
+
+type drained struct {
+	text string
+	err  error
+}
+
+func drainPipe(reader *os.File) <-chan drained {
+	done := make(chan drained, 1)
+	go func() {
+		var buf bytes.Buffer
+		_, err := io.Copy(&buf, reader)
+		done <- drained{text: buf.String(), err: err}
+	}()
+	return done
 }
 
 //nolint:paralleltest // captureStreams swaps os.Stdout and os.Stderr.
@@ -409,5 +424,17 @@ func TestRun_GlobalRefusesBeforeAnyPrompt(t *testing.T) {
 	}
 	if stdout != "" {
 		t.Errorf("stdout = %q, want no prompt before the refusal", stdout)
+	}
+}
+
+//nolint:paralleltest // captureStreams swaps os.Stdout and os.Stderr.
+func TestCaptureStreams_OutputPastPipeBuffer(t *testing.T) {
+	payload := strings.Repeat("x", 256<<10)
+	stdout, stderr := captureStreams(t, func() {
+		fmt.Fprint(os.Stdout, payload)
+		fmt.Fprint(os.Stderr, payload)
+	})
+	if stdout != payload || stderr != payload {
+		t.Errorf("captured %d and %d bytes; want %d each", len(stdout), len(stderr), len(payload))
 	}
 }
