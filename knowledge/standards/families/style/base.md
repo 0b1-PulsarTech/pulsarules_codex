@@ -1,6 +1,6 @@
 ---
 family: style
-languages: [go, typescript, python]
+languages: [go, typescript, python, dart]
 ---
 
 # Style family

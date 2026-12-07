@@ -1,0 +1,84 @@
+{{clauses "no-untyped" "acronyms" "no-flag-param" "no-top-level-state" "await-owned" "immutable-values"}} - `Object?`, acronyms, a named enum, const state, an owned timer, a `const` value type.
+
+Bad:
+
+```dart
+import 'dart:async';
+
+var retryLimit = 3;
+
+dynamic parse(String raw) => raw;
+
+Map<String, Object?> getHttpClient(bool secure) => {'secure': secure};
+
+class Price {
+  Price(this.cents);
+  int cents;
+}
+
+class Poller {
+  Poller() {
+    Timer.periodic(const Duration(seconds: 5), (_) {});
+  }
+}
+```
+
+Good:
+
+```dart
+import 'dart:async';
+
+const retryLimit = 3;
+
+enum Transport { plain, secure }
+
+final class HTTPClientConfig {
+  const HTTPClientConfig(this.transport);
+  final Transport transport;
+}
+
+Object? parse(String raw) => raw;
+
+@immutable
+final class Price {
+  const Price(this.cents);
+  final int cents;
+}
+
+class Poller {
+  Poller() : _timer = Timer.periodic(const Duration(seconds: 5), (_) {});
+  final Timer _timer;
+  void dispose() => _timer.cancel();
+}
+```
+
+{{clauses "composition" "no-shadow-naked"}} - composition over `extends`, no shadowed name.
+
+Bad:
+
+```dart
+class Logger extends Writer {}
+
+int total(int count, List<int> items) {
+  for (final count in items) {
+    return count;
+  }
+  return count;
+}
+```
+
+Good:
+
+```dart
+class Logger {
+  Logger(this._writer);
+  final Writer _writer;
+}
+
+int total(int count, List<int> items) {
+  for (final item in items) {
+    return item;
+  }
+  return count;
+}
+```
