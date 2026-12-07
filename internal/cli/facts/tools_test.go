@@ -30,8 +30,12 @@ func TestCommand_Run_ListsTools(t *testing.T) {
 		}}, nil
 	}
 
+	root := t.TempDir()
+	for _, name := range []string{"main.go", "tool.py", "app.ts", "go.mod", "tsconfig.json", "pyproject.toml"} {
+		writeFile(t, filepath.Join(root, name), "x\n")
+	}
 	var out bytes.Buffer
-	cmd := boundCommand(t, "--project", t.TempDir())
+	cmd := boundCommand(t, "--project", root)
 	if err = cmd.Run(&out, Collaborators{LoadFile: load}); err != nil {
 		t.Fatalf("Run() = %v", err)
 	}
@@ -60,5 +64,28 @@ func TestCommand_Run_ListsToolsWithoutProjectConfig(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "tool: golangci-lint ") {
 		t.Errorf("output lacks the tools section:\n%s", out.String())
+	}
+}
+
+func TestCommand_Run_ToolsWithoutTheirLanguageAreNotApplicable(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, "lib", "main.dart"), "void main() {}\n")
+	writeFile(t, filepath.Join(root, "pubspec.yaml"), "name: acme\n")
+	var out bytes.Buffer
+	cmd := boundCommand(t, "--project", root)
+	if err := cmd.Run(&out, Collaborators{LoadFile: noFile}); err != nil {
+		t.Fatalf("Run() = %v", err)
+	}
+	for _, want := range []string{
+		"tool: golangci-lint not applicable (no go files)\n",
+		"tool: gofumpt not applicable (no go files)\n",
+		"tool: ruff not applicable (no python files)\n",
+		"tool: biome not applicable (no typescript, javascript or svelte files)\n",
+		"tool: dart missing; analyzers without it: formatter-drift\n",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("output lacks %q:\n%s", want, out.String())
+		}
 	}
 }

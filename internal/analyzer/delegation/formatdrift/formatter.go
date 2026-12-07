@@ -16,6 +16,7 @@ type formatter struct {
 	name       string
 	argv       func(maxLen int) []string
 	extensions []string
+	languages  []language.ID
 	findConfig func(files source.Provider, file string) (rel, conf string, content []byte)
 	// needsConfig skips a file no config file styles; the tool has no canonical default.
 	needsConfig bool
@@ -34,20 +35,27 @@ func goConfig(files source.Provider, file string) (rel, conf string, content []b
 
 func formatters() []formatter {
 	goFiles := language.Extensions(language.Go)
+	goOnly := []language.ID{language.Go}
 	// Every argv is built from constants and maxLen; no config string reaches it.
 	return []formatter{
-		{name: "gofumpt", argv: fixed("gofumpt", "-l"), extensions: goFiles, findConfig: goConfig},
-		{name: "gofmt", argv: fixed("gofmt", "-l"), extensions: goFiles, findConfig: goConfig},
+		{
+			name: "gofumpt", argv: fixed("gofumpt", "-l"),
+			extensions: goFiles, languages: goOnly, findConfig: goConfig,
+		},
+		{
+			name: "gofmt", argv: fixed("gofmt", "-l"),
+			extensions: goFiles, languages: goOnly, findConfig: goConfig,
+		},
 		{
 			name: "goimports", argv: fixed("goimports", "-l"),
-			extensions: goFiles, findConfig: goConfig,
+			extensions: goFiles, languages: goOnly, findConfig: goConfig,
 		},
 		{
 			name: "golines",
 			argv: func(maxLen int) []string {
 				return []string{"golines", "--dry-run", "-m", strconv.Itoa(maxLen)}
 			},
-			extensions: goFiles, findConfig: goConfig,
+			extensions: goFiles, languages: goOnly, findConfig: goConfig,
 		},
 		{
 			name: "dart",
@@ -59,14 +67,16 @@ func formatters() []formatter {
 				"--summary=none",
 			),
 			extensions: language.Extensions(language.Dart),
+			languages:  []language.ID{language.Dart},
 		},
 		{
 			name: "ruff", argv: fixed("ruff", "format", "--quiet"),
-			extensions: language.Extensions(language.Python), findConfig: findRuffConfig,
+			extensions: language.Extensions(language.Python),
+			languages:  []language.ID{language.Python}, findConfig: findRuffConfig,
 		},
 		{
 			name: "biome", argv: fixed("biome", "format", "--write"),
-			extensions: biomeExtensions(), findConfig: findBiomeConfig,
+			extensions: biomeExtensions(), languages: biomeLanguages(), findConfig: findBiomeConfig,
 			needsConfig: true, isAuto: true,
 		},
 	}
@@ -76,7 +86,7 @@ func Tools() []tools.Tool {
 	rows := formatters()
 	known := make([]tools.Tool, 0, len(rows))
 	for _, row := range rows {
-		known = append(known, tools.Tool{Name: row.name, Analyzer: ID})
+		known = append(known, tools.Tool{Name: row.name, Analyzer: ID, Languages: row.languages})
 	}
 	return known
 }
@@ -128,7 +138,7 @@ func formats(command []string, file string) bool {
 
 func reportMissingAuto(ctx *pass.Context, jobs []job) {
 	for _, row := range formatters() {
-		if !row.isAuto {
+		if !row.isAuto || !ctx.Applies(row.languages...) {
 			continue
 		}
 		if _, err := exec.LookPath(row.name); err == nil {

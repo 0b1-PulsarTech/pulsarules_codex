@@ -7,6 +7,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
@@ -36,7 +37,7 @@ func NewAnalyzer(golangciLintPath string) *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	if analyzer.path == "" {
+	if analyzer.path == "" || !ctx.Applies(Languages()...) {
 		return nil
 	}
 	// A missing binary is an environment fact, not a finding; it is reported as not run.
@@ -54,7 +55,11 @@ func extractGolangciConfigPath(ctx *pass.Context) string {
 }
 
 func Tools() []tools.Tool {
-	return []tools.Tool{{Name: ID, Analyzer: ID}}
+	return []tools.Tool{{Name: ID, Analyzer: ID, Languages: Languages()}}
+}
+
+func Languages() []language.ID {
+	return []language.ID{language.Go}
 }
 
 func Describe() pass.Descriptor {

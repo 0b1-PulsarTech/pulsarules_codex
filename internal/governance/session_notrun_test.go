@@ -30,6 +30,7 @@ func notRun(t *testing.T) []finding.Unavailable {
 
 	dir := t.TempDir()
 	writeFileAtDir(t, dir, "a.go", "package x\n")
+	writeFileAtDir(t, dir, "go.mod", "module example.test/acme\n\ngo 1.27\n")
 	sess := NewSession(&goldenRepo{root: dir}, nil, testCatalog(t), nil)
 	return sess.Analyze(Request{Scope: ScopeFull, Files: FileSetAll}).NotRun
 }

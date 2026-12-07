@@ -3,11 +3,13 @@ package pass
 import (
 	"go/ast"
 	"iter"
+	"slices"
 	"sync"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/glob"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
@@ -67,6 +69,7 @@ type Context struct {
 	Skips          source.SkipSet
 
 	NotRun         finding.NotRun
+	HasLanguage    func(language.ID) bool
 	repo           repoView
 	goPackages     *gomod.Index
 	goPackagesOnce sync.Once
@@ -160,4 +163,12 @@ type DelegatedCommand struct {
 type AnalyzerConfig struct {
 	Enabled bool
 	Params  map[string]any
+}
+
+func (ctx *Context) Applies(langs ...language.ID) bool {
+	// An unknown project (no probe) never hides a tool.
+	if ctx.HasLanguage == nil || len(langs) == 0 {
+		return true
+	}
+	return slices.ContainsFunc(langs, ctx.HasLanguage)
 }

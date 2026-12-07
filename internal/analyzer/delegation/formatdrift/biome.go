@@ -5,8 +5,12 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
+func biomeLanguages() []language.ID {
+	return []language.ID{language.TypeScript, language.JavaScript, language.Svelte}
+}
+
 func biomeExtensions() []string {
-	return language.Extensions(language.TypeScript, language.JavaScript, language.Svelte)
+	return language.Extensions(biomeLanguages()...)
 }
 
 func findBiomeConfig(files source.Provider, file string) (rel, name string, content []byte) {

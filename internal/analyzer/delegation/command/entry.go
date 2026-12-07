@@ -9,6 +9,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 type entryTarget struct {
@@ -78,7 +79,9 @@ func Tools() []tools.Tool {
 	rows := builtins()
 	known := make([]tools.Tool, 0, len(rows))
 	for _, row := range rows {
-		known = append(known, tools.Tool{Name: row.run[0], Analyzer: row.id})
+		known = append(known, tools.Tool{
+			Name: row.run[0], Analyzer: row.id, Languages: []language.ID{row.lang},
+		})
 	}
 	return known
 }
