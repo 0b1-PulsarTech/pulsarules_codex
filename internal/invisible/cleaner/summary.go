@@ -66,7 +66,7 @@ func (tally Tally) WriteLine() string {
 func (tally Tally) ReportLine() string {
 	line := fmt.Sprintf("%d marker(s) found", tally.Remaining)
 	if tally.Removable > 0 {
-		line += "; re-run with --write to remove the removable ones"
+		line += "; re-run with --apply to remove the removable ones"
 	}
 	if tally.Held > 0 {
 		line += fmt.Sprintf("; %d left %s", tally.Held, heldNote)

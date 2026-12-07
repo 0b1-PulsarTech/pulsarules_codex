@@ -251,12 +251,13 @@ binary run by hand), rather than guessing a location.
 clean sweeps the files the governance gate walks that lie inside --project (or
 the working directory) and reports every AI watermark marker it finds in .go
 and .md; outside a git repository it walks the directory without git's file
-list. It reports only, unless --write is passed: then it removes the carriers
+list. It is dry by default and reports only; --apply (--dry-run is the explicit
+default, and the two together are a usage error) removes the carriers
 no context can justify (zero-width characters, bidi controls, soft hyphens)
 and folds exotic spaces to a plain space. It never rewrites an em dash, an
 ellipsis, a curly quote, or an invisible that may be load-bearing - inside a
 string literal or a fenced block those are data, so they are reported for a
-human to judge. Files in a testdata/ directory inside the cleaned directory,
+human to judge. --write is a deprecated alias of --apply and warns on stderr. Files in a testdata/ directory inside the cleaned directory,
 and any extension other than .go and .md, are left alone.
 
 install registers the gopls, dart, agent-lsp and svelte MCP servers in Claude's local scope for

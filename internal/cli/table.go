@@ -127,7 +127,9 @@ func checkEntries() []entry {
 		{
 			name:  "clean",
 			build: cleanRunner,
-			terms: []command.Term{command.Opt("project"), command.Opt("write")},
+			terms: []command.Term{
+				command.Opt("project"), command.Opt("apply", "write"), command.Opt("dry-run"),
+			},
 		},
 		{
 			name:  "facts",
