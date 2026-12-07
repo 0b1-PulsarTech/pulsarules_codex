@@ -94,7 +94,7 @@ analyzers:
 
 Fact: Never treat `ctx.Err()` or `context.Canceled` as success or log it and continue; return it.
 Forbidden: Swallowing `context.Canceled`.
-Check: The inbound context is propagated and every `WithCancel` or `WithTimeout` is paired with `defer cancel()`.
+Check: The inbound context is propagated and every `WithCancel` or `WithTimeout` is paired with `defer cancel()`. A fresh `context.Background()` is `context-discipline/fresh-root`, ctx not first is `context-discipline/position`.
 
 ### fan-out
 

@@ -121,7 +121,7 @@ N/A: The event loop runs one callback at a time, so no `-race` detector exists; 
 
 Override: Work that must outlive its request owns its `AbortController`, held in a `Map<key, AbortController>` by the worker, never one derived from the live request signal, which aborts with the request.
 Why: A signal carries no values to keep, so one rule covers the cancel capability and its source.
-Check: Background work owns its controller and does not derive it from the request signal.
+Check: Background work owns its controller and does not derive it from the request signal. An unchained controller is `context-discipline/fresh-root`; a late AbortSignal is `context-discipline/position`.
 
 ### hand-off
 

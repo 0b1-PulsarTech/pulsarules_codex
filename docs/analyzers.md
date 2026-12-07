@@ -367,6 +367,17 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   scope; a listener on an element dies with it) whose handler is an inline function or `.bind`
   result, or has no `removeEventListener` in the file with the same target, event name and handler
   text. A `once` or `signal` option exempts it.
+  - `context-discipline/position`: a Go `context.Context` parameter that is not first (a leading
+    `*testing.T`, `*testing.B`, `*testing.F` or `testing.TB` is allowed; a method receiver is not a
+    parameter), or a TypeScript, JavaScript or Svelte `AbortSignal` parameter that is not first (a
+    `this` parameter is not counted; judged from the type annotation, so untyped JavaScript is not).
+  - `context-discipline/fresh-root`: Go `context.Background()` or `context.TODO()` inside a function
+    or literal that has, or sits inside one that has, a `context.Context` parameter. TypeScript,
+    JavaScript and Svelte judge `new AbortController()` and `AbortSignal.timeout(...)` where an
+    `AbortSignal` parameter is in scope and is neither passed to `AbortSignal.any([...])` nor given
+    an `abort` listener. `context.WithoutCancel(ctx)` is the sanctioned detach; a deliberate one is
+    excused by a `// detach: <why>` comment on the line or the line above. Python has no context
+    concept (a task is cancelled through its handle), so it is skipped by that language fact.
 - `observer-subscription`: Go only. A `Subscribe`, `Subscriber`, `NewSubscriber`, `AddObserver` or
   `AddListener` call whose result is bound to a name that the same function never releases. A
   release is a `Close`, `Unsubscribe`, `Unregister`, `Cancel`, `Stop`, `Drain` or `Dispose` on the
