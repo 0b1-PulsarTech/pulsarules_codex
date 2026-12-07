@@ -86,7 +86,7 @@ func (run *collector) summarize(fn *syntax.Function, params []param) {
 		fn.Params++
 		if item.isBool {
 			fn.Flags = append(fn.Flags, syntax.Param{
-				Name: item.name, Line: item.line, Named: item.isAfterStar,
+				Name: item.name, Line: item.line, Named: item.isAfterStar, Pos: fn.Params - 1,
 			})
 		}
 	}

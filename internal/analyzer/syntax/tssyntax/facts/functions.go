@@ -55,11 +55,12 @@ func (functions *functionFacts) record(node, body *ast.Node) int {
 		BodyStart:      functions.lineAt(body.Pos()),
 		BodyEnd:        functions.lines.Of(max(body.End()-1, body.Pos())),
 		Params:         countParams(node),
-		Flags:          functions.boolParams(node),
+		Flags:          functions.boolParams(node, body),
 		Complexity:     1,
 		TestContainer:  container,
 		Nested:         nested,
 		Anonymous:      who.kind == syntax.FuncClosure && !who.bound,
+		Override:       ast.HasSyntacticModifier(node, ast.ModifierFlagsOverride),
 		FirstStatement: functions.firstStatement(body),
 	}
 	if body.Kind == ast.KindBlock && (!nested || container) {

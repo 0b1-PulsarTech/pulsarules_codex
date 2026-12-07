@@ -18,7 +18,11 @@ func TestFunctionFlags(t *testing.T) {
 		{
 			name: "boolean annotated parameters, optional and defaulted included",
 			text: "function run(a: boolean, b?: boolean,\n  c: number, d: boolean = false) {}\n",
-			want: []syntax.Param{{Name: "a", Line: 1}, {Name: "b", Line: 1}, {Name: "d", Line: 2}},
+			want: []syntax.Param{
+				{Name: "a", Line: 1},
+				{Name: "b", Line: 1, Pos: 1},
+				{Name: "d", Line: 2, Pos: 3},
+			},
 		},
 		{
 			name: "arrow and method parameters",

@@ -34,6 +34,7 @@ type (
 		ParamDefaults            []string
 		ParamTypes               []ParamType
 		Anonymous                bool
+		Override                 bool
 	}
 
 	ParamType struct {

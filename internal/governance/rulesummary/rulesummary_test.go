@@ -193,6 +193,7 @@ func TestLookupRule(t *testing.T) {
 		{"ungrouped-interfaces", "effective-go"},
 		{"single-letter-name", "naming"},
 		{"variadic-index", "flag-arguments"},
+		{"flag-parameter", "flag-arguments"},
 		{"package-level-var", "code-smells"},
 		{"package-file-count", "code-placement-go"},
 		{"golangci-lint/gocyclo", "code-smells"},

@@ -64,6 +64,7 @@ group, then their params with defaults.
 | `forbidden-token` | commit | `naming` | warning |
 | `variadic-index` | commit | `flag-arguments` | warning |
 | `too-many-results` | commit | `effective-go` | warning |
+| `flag-parameter` | commit | `flag-arguments` | warning |
 | `ungrouped-interfaces` | commit | `effective-go` | warning |
 | `package-level-var` | commit | `code-smells` | warning |
 | `package-file-count` | commit | `code-placement-go` | warning |
@@ -130,6 +131,7 @@ group, then their params with defaults.
 | `forbidden-token` | `tokens` | - | words no name or path segment may contain; empty is off |
 | `forbidden-token` | `allowed_names` | - | whole names that stay allowed |
 | `too-many-results` | `max_results` | 3 | results a function may return |
+| `flag-parameter` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `package-file-count` | `max_files` | 10 | non-test source files a package directory may hold |
 | `package-file-count` | `exempt` | - | package directory patterns left out of the count |
 | `package-file-count` | `extensions` | every Go, Dart, Python, TS, JS and Svelte extension | file extensions the analyzer reads |
@@ -267,6 +269,14 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 - `named-returns`: a Go function returning more than one unnamed result of the same type.
 - `too-many-results`: a Go function returning more than `max_results` (default 3) values.
 - `variadic-index`: positional indexing of a variadic parameter, such as `opts[0]`.
+- `flag-parameter`: a positional bool parameter read directly in the condition of an `if`, a
+  ternary, a `switch` or a `match` of the body, when at least one call site in the repository passes
+  a bool literal in that position (callee matched by language, name and arity), in Go, Python,
+  TypeScript, JavaScript, Svelte and Dart. A bool that is stored, passed on, handed to a call in the
+  condition or returned is not a mode switch and is not reported, and neither is a keyword-only or
+  named bool. Exempt: setters (an accessor or a `set` name), overrides, a method whose name and
+  arity an interface or function type of the repository declares, local and anonymous functions,
+  and test files and `test_support` paths.
 - `field-chain-compare`: a Go comparison chain over `min_fields` (default 3) or more fields of one
   value - `!=` (or `!x.Equal(y)`) joined by `||`, or `==` (or `x.Equal(y)`) joined by `&&` - where
   comparing the whole struct, or a named key struct, says it. The value under test is the left

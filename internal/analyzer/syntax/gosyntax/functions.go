@@ -37,22 +37,69 @@ func summarizeFunc(fset *token.FileSet, fn *ast.FuncDecl) syntax.Function {
 		BodyEnd:    lineOf(fset, fn.Body.Rbrace),
 		Complexity: cyclomaticComplexity(fn),
 		Params:     goast.FieldCount(fn.Type.Params),
-		Flags:      boolParams(fset, fn.Type.Params),
+		Flags:      boolParams(fset, fn.Type.Params, branchReads(fn.Body)),
 	}
 	return summary
 }
 
-func boolParams(fset *token.FileSet, params *ast.FieldList) []syntax.Param {
+func branchReads(body *ast.BlockStmt) map[string]bool {
+	read := map[string]bool{}
+	ast.Inspect(body, func(node ast.Node) bool {
+		switch typed := node.(type) {
+		case *ast.IfStmt:
+			collectIdents(typed.Cond, read)
+		case *ast.SwitchStmt:
+			collectIdents(typed.Tag, read)
+		case *ast.CaseClause:
+			for _, expr := range typed.List {
+				collectIdents(expr, read)
+			}
+		}
+		return true
+	})
+	return read
+}
+
+func collectIdents(expr ast.Expr, into map[string]bool) {
+	if expr == nil {
+		return
+	}
+	ast.Inspect(expr, func(node ast.Node) bool {
+		switch typed := node.(type) {
+		case *ast.Ident:
+			into[typed.Name] = true
+		case *ast.SelectorExpr:
+			collectIdents(typed.X, into)
+			return false
+		case *ast.CallExpr:
+			collectIdents(typed.Fun, into)
+			return false
+		}
+		return true
+	})
+}
+
+func boolParams(
+	fset *token.FileSet, params *ast.FieldList, branched map[string]bool,
+) []syntax.Param {
 	if params == nil {
 		return nil
 	}
 	var flags []syntax.Param
+	pos := 0
 	for _, field := range params.List {
-		if ident, ok := field.Type.(*ast.Ident); !ok || ident.Name != "bool" {
-			continue
+		isBool := false
+		if ident, ok := field.Type.(*ast.Ident); ok && ident.Name == "bool" {
+			isBool = true
 		}
 		for _, name := range field.Names {
-			flags = append(flags, syntax.Param{Name: name.Name, Line: lineOf(fset, name.NamePos)})
+			if isBool {
+				flags = append(flags, syntax.Param{
+					Name: name.Name, Line: lineOf(fset, name.NamePos),
+					Branch: branched[name.Name], Pos: pos,
+				})
+			}
+			pos++
 		}
 	}
 	return flags

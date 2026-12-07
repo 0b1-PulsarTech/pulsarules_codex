@@ -63,6 +63,7 @@ func minimalAnalyzers() map[string]pass.AnalyzerConfig {
 		"body-header-comment":  {Enabled: false},
 		"history-narration":    {Enabled: false},
 		"variadic-index":       {Enabled: false},
+		"flag-parameter":       {Enabled: false},
 		"too-many-results":     {Enabled: false},
 		"ungrouped-interfaces": {Enabled: false},
 		"package-level-var":    {Enabled: false},
