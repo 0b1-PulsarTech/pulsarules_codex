@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
 
@@ -71,6 +72,15 @@ func (analyzer *Analyzer) missingTool(root string, entry pass.DelegatedCommand) 
 		return "binary not found", true
 	}
 	return "binary not found: " + name, true
+}
+
+func Tools() []tools.Tool {
+	rows := builtins()
+	known := make([]tools.Tool, 0, len(rows))
+	for _, row := range rows {
+		known = append(known, tools.Tool{Name: row.run[0], Analyzer: row.id})
+	}
+	return known
 }
 
 func resolveInDir(dir, name string) string {

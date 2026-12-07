@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
@@ -68,6 +69,15 @@ func formatters() []formatter {
 			needsConfig: true, isAuto: true,
 		},
 	}
+}
+
+func Tools() []tools.Tool {
+	rows := formatters()
+	known := make([]tools.Tool, 0, len(rows))
+	for _, row := range rows {
+		known = append(known, tools.Tool{Name: row.name, Analyzer: ID})
+	}
+	return known
 }
 
 func formatterNames() []string {

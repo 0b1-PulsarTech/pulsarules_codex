@@ -4,6 +4,7 @@ import (
 	"os/exec"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
@@ -50,6 +51,10 @@ func extractGolangciConfigPath(ctx *pass.Context) string {
 	// Through ctx.Params, not ctx.Config, which dereferences a nil Config.
 	cfg, _ := schema().Decode(ctx.Params(ID))
 	return cfg.configPath
+}
+
+func Tools() []tools.Tool {
+	return []tools.Tool{{Name: ID, Analyzer: ID}}
 }
 
 func Describe() pass.Descriptor {
