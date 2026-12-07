@@ -1,6 +1,9 @@
 package language
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 func TestIDIsScriptFamily(t *testing.T) {
 	t.Parallel()
@@ -19,6 +22,25 @@ func TestIDIsScriptFamily(t *testing.T) {
 	for _, testCase := range testCases {
 		if got := testCase.id.IsScriptFamily(); got != testCase.want {
 			t.Errorf("%s: IsScriptFamily() = %v, want %v", testCase.id, got, testCase.want)
+		}
+	}
+}
+
+func TestIDGlobalObjects(t *testing.T) {
+	t.Parallel()
+	testCases := []struct {
+		id   ID
+		want []string
+	}{
+		{id: TypeScript, want: []string{"window", "globalThis", "self"}},
+		{id: Svelte, want: []string{"window", "globalThis", "self"}},
+		{id: Python, want: nil},
+		{id: Go, want: nil},
+		{id: Dart, want: nil},
+	}
+	for _, testCase := range testCases {
+		if got := testCase.id.GlobalObjects(); !slices.Equal(got, testCase.want) {
+			t.Errorf("%s: GlobalObjects() = %q, want %q", testCase.id, got, testCase.want)
 		}
 	}
 }

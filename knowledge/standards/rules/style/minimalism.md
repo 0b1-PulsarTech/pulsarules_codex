@@ -7,6 +7,7 @@ tags:
 analyzers:
     - simplification-path
     - single-use-declaration
+    - forbidden-call
 ---
 
 # Code minimalism (function scope)
@@ -48,7 +49,9 @@ See `minimalism-go` for the Go-concrete tooling (gopls, golangci-lint) that inst
 5. Add no third-party dependency when the platform standard library or an existing dep covers it; a
    new dependency is a design-patterns decision.
 6. Prefer deletion over addition, boring over clever, the newest fitting stdlib/platform feature over
-   hand-rolled. Fewest files/functions that still honour one-concept-per-file.
+   hand-rolled. Fewest files/functions that still honour one-concept-per-file. `forbidden-call`
+   lists the calls a project replaces with a named alternative, with `allow` globs for the files
+   that may still make them; no preset configures it.
 7. Document a deliberate corner with a `simplification:` marker comment naming the known ceiling +
    upgrade path. Never cut a corner silently.
 8. NEVER trim the hard guardrails: input validation at trust boundaries, error wrapping/handling (no

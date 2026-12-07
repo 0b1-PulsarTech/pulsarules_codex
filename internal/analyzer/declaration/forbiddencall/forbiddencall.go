@@ -46,9 +46,10 @@ func (analyzer *Analyzer) checkFile(
 	fc pass.FileChange, file *syntax.File, forbidden []banlist.Entry,
 ) []finding.Finding {
 	var findings []finding.Finding
+	globals := file.Language.GlobalObjects()
 	for _, call := range file.Calls {
 		idx := slices.IndexFunc(forbidden, func(entry banlist.Entry) bool {
-			return !entry.Allows(fc.Path) && isCalled(entry.Name, call)
+			return !entry.Allows(fc.Path) && isCalled(entry.Name, call, globals)
 		})
 		if idx < 0 {
 			continue
@@ -66,7 +67,7 @@ func (analyzer *Analyzer) checkFile(
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:       ID,
-		Rule:     "svelte5-reactivity",
+		Rule:     "minimalism",
 		Summary:  "a call to a callee the project forbids, with the replacement named",
 		Severity: "warning",
 		Schema:   schema(),

@@ -53,6 +53,20 @@ func TestAnalyze_ScriptAndPython(t *testing.T) {
 	}
 }
 
+func TestAnalyze_GlobalObjectsAreScriptOnly(t *testing.T) {
+	t.Parallel()
+
+	files := map[string]string{
+		"src/a.py": "def run(self):\n    self.sleep(1)\n    sleep(2)\n",
+		"src/b.ts": "self.sleep(1);\nsleep(2);\n",
+	}
+	params := pass.ParamSet{paramCalls: []any{"sleep"}}
+	want := []string{"src/a.py:3", "src/b.ts:1", "src/b.ts:2"}
+	if got := spotsOf(t, langfixture.Context(t, files), params); !slices.Equal(got, want) {
+		t.Fatalf("findings = %v, want %v", got, want)
+	}
+}
+
 func TestAnalyze_Dart(t *testing.T) {
 	t.Parallel()
 

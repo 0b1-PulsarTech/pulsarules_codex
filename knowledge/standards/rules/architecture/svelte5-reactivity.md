@@ -10,7 +10,6 @@ tags:
 analyzers:
     - each-without-key
     - effect-only-assign
-    - forbidden-call
 ---
 
 # Svelte 5 reactivity
@@ -33,8 +32,6 @@ Composes with [[atomic-design]]: the route owns the data, the components below i
    changes, use a writable `$derived` and assign to it on input; do not copy the prop in an `$effect`.
 2. Keep `$effect` for side effects on the outside world only: DOM (scroll, focus, observers),
    timers, `EventSource`, `Notification`, storage. Every effect that subscribes returns its cleanup.
-   `forbidden-call` lists the calls product code may not make and the `allow` globs of the files
-   that may; no preset configures it.
 3. Hold server-sized arrays and maps (rows, cards, messages) in `$state.raw` and replace them whole;
    use `$state` only for small UI objects that are mutated in place.
 4. Key every `{#each}` over data by the item's stable id: `{#each rows as row (row.id)}`. Never key

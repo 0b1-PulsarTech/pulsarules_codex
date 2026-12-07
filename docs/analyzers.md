@@ -820,7 +820,7 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `forbidden-import` | commit | `go-strict` | warning |
-| `forbidden-call` | commit | `svelte5-reactivity` | warning |
+| `forbidden-call` | commit | `minimalism` | warning |
 | `file-role` | changed | `go-strict` | warning |
 | `assertion-position` | commit | `go-strict` | warning |
 

@@ -18,10 +18,9 @@ func calleeOf(call syntax.Call) string {
 	return call.Name
 }
 
-func isCalled(callee string, call syntax.Call) bool {
+func isCalled(callee string, call syntax.Call, globals []string) bool {
 	qualifier := qualifierOf(call)
-	globals := []string{"", "window", "globalThis", "self"}
 	return callee == calleeOf(call) ||
 		callee == qualifier ||
-		(callee == call.Name && slices.Contains(globals, qualifier))
+		(callee == call.Name && (qualifier == "" || slices.Contains(globals, qualifier)))
 }
