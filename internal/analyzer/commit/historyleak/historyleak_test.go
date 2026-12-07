@@ -303,29 +303,29 @@ func identityCases() []analyzeCase {
 	return []analyzeCase{
 		{
 			name: "author email", private: []string{"acme"},
-			src:  named(vcs.Message{AuthorEmail: "me@acme.example"}),
+			src:  named(vcs.Message{Author: vcs.Signature{Email: "me@acme.example"}}),
 			want: []string{"commit abcdef1 author email names a private term"},
 		},
 		{
 			name: "committer email", private: []string{"acme"},
-			src:  named(vcs.Message{CommitterEmail: "ops@acme.example"}),
+			src:  named(vcs.Message{Committer: vcs.Signature{Email: "ops@acme.example"}}),
 			want: []string{"commit abcdef1 committer email names a private term"},
 		},
 		{
 			name: "author name", private: []string{"acme"},
-			src:  named(vcs.Message{AuthorName: "Ann Acme"}),
+			src:  named(vcs.Message{Author: vcs.Signature{Name: "Ann Acme"}}),
 			want: []string{"commit abcdef1 author name names a private term"},
 		},
 		{
 			name: "committer name", private: []string{"acme"},
-			src:  named(vcs.Message{CommitterName: "Acme Bot"}),
+			src:  named(vcs.Message{Committer: vcs.Signature{Name: "Acme Bot"}}),
 			want: []string{"commit abcdef1 committer name names a private term"},
 		},
 		{
 			name: "clean identity", private: []string{"acme"},
 			src: named(vcs.Message{
-				AuthorName: "Ann", AuthorEmail: "a@example.test",
-				CommitterName: "Cy", CommitterEmail: "c@example.test",
+				Author:    vcs.Signature{Name: "Ann", Email: "a@example.test"},
+				Committer: vcs.Signature{Name: "Cy", Email: "c@example.test"},
 			}),
 		},
 	}
@@ -417,8 +417,9 @@ func TestAnalyze_NoOutputEverHoldsThePrivateTerm(t *testing.T) {
 	const term = "zorblax"
 	src := sourceStub{
 		messages: append(messages("ship zorblax"), vcs.Message{
-			Hash: "abcdef1234", AuthorName: "Zorblax Ann", AuthorEmail: "a@zorblax.example",
-			CommitterName: "Zorblax Cy", CommitterEmail: "c@zorblax.example",
+			Hash:      "abcdef1234",
+			Author:    vcs.Signature{Name: "Zorblax Ann", Email: "a@zorblax.example"},
+			Committer: vcs.Signature{Name: "Zorblax Cy", Email: "c@zorblax.example"},
 		}),
 		blobs: []vcs.AddedBlob{
 			{Commit: "abcdef1234", Path: "clients/zorblax/hit.txt", OID: "o1abcdef"},

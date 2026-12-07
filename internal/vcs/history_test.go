@@ -54,7 +54,7 @@ func TestRangeMessages(t *testing.T) {
 			var texts, emails []string
 			for _, msg := range got {
 				texts = append(texts, msg.Text)
-				emails = append(emails, msg.AuthorEmail)
+				emails = append(emails, msg.Author.Email)
 			}
 			if !slices.Equal(texts, testCase.wantTexts) ||
 				!slices.Equal(emails, testCase.wantEmails) {
@@ -126,8 +126,9 @@ func TestRangeMessages_Identity(t *testing.T) {
 		t.Fatalf("RangeMessages = %+v, %v", got, err)
 	}
 	want := Message{
-		Hash: got[0].Hash, AuthorName: "Ana Author", AuthorEmail: "ana@example.test",
-		CommitterName: "Cy Committer", CommitterEmail: "cy@example.test", Text: "one",
+		Hash: got[0].Hash, Author: Signature{Name: "Ana Author", Email: "ana@example.test"},
+		Committer: Signature{Name: "Cy Committer", Email: "cy@example.test"},
+		Text:      "one",
 	}
 	if got[0] != want {
 		t.Fatalf("message = %+v, want %+v", got[0], want)

@@ -105,10 +105,10 @@ func (analyzer *Analyzer) judgeRange(want string) []finding.Finding {
 	var findings []finding.Finding
 	for _, commit := range commits {
 		lead := "commit " + commit.Hash[:min(len(commit.Hash), shortHash)]
-		if !strings.EqualFold(commit.AuthorEmail, want) {
+		if !strings.EqualFold(commit.Author.Email, want) {
 			findings = append(findings, analyzer.mismatch(lead+" author email"))
 		}
-		if !strings.EqualFold(commit.CommitterEmail, want) {
+		if !strings.EqualFold(commit.Committer.Email, want) {
 			findings = append(findings, analyzer.mismatch(lead+" committer email"))
 		}
 	}

@@ -104,10 +104,10 @@ type identityField struct{ name, value string }
 
 func identityFields(commit vcs.Message) []identityField {
 	return []identityField{
-		{"author name", commit.AuthorName},
-		{"author email", commit.AuthorEmail},
-		{"committer name", commit.CommitterName},
-		{"committer email", commit.CommitterEmail},
+		{"author name", commit.Author.Name},
+		{"author email", commit.Author.Email},
+		{"committer name", commit.Committer.Name},
+		{"committer email", commit.Committer.Email},
 	}
 }
 
