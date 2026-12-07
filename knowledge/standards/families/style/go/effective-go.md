@@ -87,7 +87,7 @@ See: [[minimalism-go]] clause 3
 
 Fact: Prefer `slices.Equal` over hand-rolled comparison.
 `cmp.Or` evaluates every argument before the call, so keep an `if` chain where a fallback is expensive or has a side effect.
-A `uuid` value is a raw scalar and crosses a boundary wrapped in a named type (see [[types]]).
+A `uuid` value is a raw scalar and crosses a boundary wrapped in a named type (see [[types#domain-scalars]]).
 Target the module's pinned Go version.
 Forbidden: Re-implementing what the stdlib already does (`slices.Equal`, `min`/`max`, `iter.Seq`).
 Check: Newest fitting stdlib used; no hand-rolled equivalents.
@@ -98,7 +98,7 @@ Check: Newest fitting stdlib used; no hand-rolled equivalents.
 
 ### no-untyped
 
-N/A: Go's `any` is a checked type, not a switch-off of the checker; `map[string]any` stays at the raw edge by [[types]].
+N/A: Go's `any` is a checked type, not a switch-off of the checker; `map[string]any` stays at the raw edge by [[types#named-structs]].
 
 ### compile-assert
 

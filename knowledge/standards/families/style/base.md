@@ -226,3 +226,192 @@ No unused imports; no wildcard import ({{.wildcard}}) in production code.
 
 - Forbidden: Aliasing {{.stdlib_unit}}.
 - Forbidden: An unused import or a wildcard import ({{.wildcard}}).
+
+## Clauses: types
+
+### named-structs
+
+Cross a boundary with {{.typed}}; {{.raw_map}} stays at the raw I/O edge, translated once.
+
+- Forbidden: {{.raw_map}} crossing a boundary.
+- Check: Boundaries carry {{.typed}}.
+
+### consumer-ports
+
+Declare an interface in the consumer {{.unit}} with the smallest {{.members}} set it needs; accept {{.interfaces}}, return concrete {{.values}}.
+
+- Check: Interfaces declared consumer-side and small.
+
+### ireturn
+
+Returning an interface from a public function requires a documented justification (the `ireturn` linter allows `error`, `empty`, `stdlib`, `generic`, `anon`).
+
+- Forbidden: Interface returns from public functions without an `ireturn` exception.
+- Check: Public functions return concretes or carry an `ireturn` exception.
+
+### closed-variants
+
+Model a closed set of variants as {{.variants}}, never {{.not_variants}}.
+
+- Forbidden: An FSM object for a closed variant set.
+- Check: A closed variant set is {{.variants_check}}.
+
+### composition
+
+Prefer composition over inheriting behavior ({{.inherit}}).
+
+### domain-scalars
+
+Wrap a domain scalar (an identifier, a code, an email) in {{.named}}, not a bare {{.bare}}, across a boundary; money is {{.money}}.
+
+- Forbidden: A bare {{.bare}} for a domain scalar.
+- Check: Domain scalars are named types.
+
+### generic-params
+
+Put the type parameter on the type, or on a package-level function, in that order; a generic method (Go 1.27) is the last resort and [[types#generic-methods]] sets its bar.
+If the parameter is fixed for a value's whole life, it belongs on the type (`Set[Item]`) and the methods stay ordinary.
+If the operation relates two independent parameters, it is a package-level generic function (`slices.Collect`-shaped) - the form the standard library uses, and the one a caller can pass around as a value.
+
+- Forbidden: A generic method where a type parameter on the type, or a package-level generic function, expresses the same operation.
+- Forbidden: A generic method whose type parameter is fixed for the value's whole life - it belongs on the type.
+- Check: Generic operations are a parameterised type or a package-level generic function by default.
+
+### generic-methods
+
+A generic method is never required.
+Go scopes visibility to the package, so a function beside the type reaches the same unexported state a method does; anything a generic method computes, a same-package generic function computes too.
+All a method buys is call-site form - `set.Map(transform)` over `Map(set, transform)` - and that is the whole of its case.
+Spend it only where the type parameter varies per call on an already-constructed value and the type is built to read fluently.
+The form is paid for dearly: an interface cannot declare a generic method, so the operation leaves the port model entirely - no consumer-side interface can declare it ([[types#consumer-ports]]), no test can fake it behind one, no decorator can wrap it, and every caller is pinned to the concrete type.
+An operation that must be reachable through a port is disqualified outright, however well it reads as a method.
+
+- Forbidden: Designing a port around an operation that needs a generic method - an interface cannot declare one.
+- Check: A generic method appears only where the type parameter varies per call, and nothing reachable through a port uses one.
+
+### whole-compare
+
+Compare a value type whole: {{.whole}}, never a field-comparison chain ({{.chain_ops}}).
+
+- Forbidden: A field-comparison chain ({{.chain_ops}}).
+- Check: Value types compared whole.
+
+### immutable-values
+
+Give an immutable value type {{.immutable}}.
+
+- Forbidden: A mutable class for a value type with no mutable field.
+- Check: Immutable value types: {{.immutable}}.
+
+## Clauses: flag-arguments
+
+### no-flag-param
+
+A {{.bool}} parameter that selects one of two behaviors becomes {{.enum_param}} or two named functions.
+
+- Forbidden: A behavior-selecting flag parameter.
+- Check: No behavior-selecting flag parameters.
+
+### no-output-arg
+
+A function returns the new value; it never takes {{.out_param}} just to write a result back.
+
+- Forbidden: An output argument.
+
+### small-arity
+
+Past 3 parameters, take {{.param_object}} so call sites read by field name, not position.
+
+### no-variadic-index
+
+Never index {{.variadic}} positionally ({{.variadic_ex}}); take {{.options}}, or range over the values.
+
+- Forbidden: Positional indexing of {{.variadic}}.
+
+### command-error-only
+
+A command function returns only {{.cmd_result}}; do not add a parameter to also smuggle a status out (see [[command-query-separation]]).
+
+## Clauses: named-returns
+
+### defer-results
+
+Name the results when a `defer` reads or writes them: the commit-on-success / rollback-on-error finisher, a `recover` that turns a panic into an error, a span that records the returned error.
+Without a name the `defer` cannot reach the value at all.
+
+- Forbidden: A `defer` that must touch the result of a function whose results are unnamed.
+- Check: Results are named wherever a `defer` reads or writes them.
+
+### same-type-results
+
+Name results that share a type ({{.named_ex}}) so the names, not the order, tell them apart.
+
+### api-result-names
+
+Name the result when the signature alone would not say what comes back at an API boundary - `(claims *Claims, err error)` over `(*Claims, error)`.
+Godoc shows the signature, not the body.
+
+- Check: API-boundary results the type does not explain are named.
+
+### redeclare
+
+Assign a result, never re-declare it: a `:=` that names a parameter, a receiver, or a named result reassigns it silently, because Go puts all of them in the function's own block.
+Declare the genuinely new variable with `var` above and assign with `=`, so the reassignment is visible: `var span trace.Span` then `ctx, span = tracer.Start(ctx, "...")`.
+
+- Forbidden: A `:=` that re-binds a parameter, a receiver, or a named result - use `var` plus `=`.
+- Check: No `:=` re-binds a parameter, a receiver, or a named result.
+
+### naked-return
+
+Return values explicitly.
+A named result documents; it does not license a naked `return` outside a short function (`nakedret`).
+
+- Forbidden: A naked `return` outside a short function (`nakedret`).
+- Check: Every `return` is explicit outside short functions.
+
+### accumulator
+
+Do not name a result merely to pre-declare a working variable for the body.
+A name assigned in ten places and returned once is an accumulator wearing a result's clothes - declare it in the body instead.
+
+- Forbidden: Results named only to pre-declare body variables, or to shorten a `return`.
+- Check: No result named only to pre-declare a body variable.
+
+## Clauses: safety
+
+### typed-nil
+
+Never return a typed nil pointer through an interface-typed return (`error` or otherwise); return the untyped `nil` literal explicitly instead of a nil `*T` variable boxed into the interface.
+
+- Forbidden: A typed nil pointer (`*T`) returned through an `error` or interface return.
+- Check: Nil interface returns use the untyped `nil` literal, not a nil `*T` variable.
+
+### loop-defer
+
+Never place a `defer` inside a `for`/`range` loop body; extract the loop body into its own function (or an immediately-invoked closure) so the deferred call fires at the end of each iteration instead of accumulating until the enclosing function returns.
+
+- Forbidden: A `defer` inside a `for`/`range` loop body.
+- Check: No `defer` in a loop body; per-iteration cleanup is its own function.
+
+### no-live-view
+
+Hand out an internal {{.collection}} as {{.view}} or a copy, never the live one.
+
+- Forbidden: {{.alias_forbid}}.
+- Check: {{.alias_check}}
+
+### retained-substring
+
+Copy a small string or byte slice out of a much larger one with `strings.Clone`/`bytes.Clone` whenever the small value outlives the large one - stored on a struct, put in a cache, appended to a long-lived slice.
+A substring shares its source's backing array, so retaining ten bytes of a ten-megabyte response body keeps all ten megabytes reachable; the symptom is unexplained heap growth far from the slicing site, never a failure where the slice was taken.
+Slicing for immediate use inside the same call needs no clone.
+
+- Forbidden: Retaining a sub-slice of a much larger buffer past its useful life without `strings.Clone`/`bytes.Clone`.
+- Check: Retained substrings and sub-slices are cloned, not aliased.
+
+### narrowing
+
+Bounds-check a narrowing integer conversion against the target range before converting.
+
+- Forbidden: An unchecked narrowing conversion.
+- Check: Narrowing conversions are bounds-checked against the target range.
