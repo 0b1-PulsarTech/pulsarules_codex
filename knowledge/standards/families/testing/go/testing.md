@@ -42,6 +42,9 @@ analyzers:
 - clock_field: `now func() time.Time` (or similar) field
 - fake_clock: `testing/synctest`: run the body in `synctest.Test(t, func(t *testing.T){ ... })`, where the fake clock advances `time.Now`, `time.Sleep` and timers with no real wait and `synctest.Wait()` blocks until goroutines settle
 - sleep: `time.Sleep`
+- grpc_inmem: `bufconn`
+- bubble_bad: `httptest.NewServer` or `NewTLSServer` inside a `synctest.Test` bubble
+- bubble_good: inside a bubble use `httptest.NewTestServer`
 - clock_short: `testing/synctest`
 - clock: a small injected `Clock` interface (`Now`/`Since`/`After`/`NewTicker`)
 - direct: `time.*`

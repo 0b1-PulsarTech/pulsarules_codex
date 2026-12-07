@@ -1,9 +1,6 @@
-{{clauses "table-driven" "every-failure" "whole-compare"}} - a table with one row per error kind, asserted whole.
+{{clauses "table-driven" "every-failure" "whole-compare"}} - one row per error kind.
 
 ```ts
-import { describe, expect, test } from "vitest";
-import { parsePrice } from "./price";
-
 describe("parsePrice", () => {
   const testCases = [
     { name: "valid", input: '{"cents":5}', want: [5, null] },
@@ -19,16 +16,13 @@ describe("parsePrice", () => {
 });
 ```
 
-{{clauses "fake-time"}} - fake timers instead of a real wait.
+{{clauses "fake-time"}} - fake timers.
 
 Bad:
 
 ```ts
 test("expires", async () => {
-  const cache = new Cache({ ttlMs: 1000 });
-  cache.put("k", "v");
   await new Promise((resolve) => setTimeout(resolve, 2000));
-  expect(cache.get("k")[0]).toBeNull();
   expect(cache.get("k")[1]).not.toBeNull();
 });
 ```
@@ -36,36 +30,74 @@ test("expires", async () => {
 Good:
 
 ```ts
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { Cache } from "./cache";
-
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 test("expires", () => {
-  const cache = new Cache({ ttlMs: 1000 });
   cache.put("k", "v");
   vi.advanceTimersByTime(2000);
   expect(cache.get("k")).toStrictEqual([null, { kind: "expired" }]);
 });
 ```
 
-{{clauses "race-barrier"}} - a release barrier so the tasks genuinely contend.
+{{clauses "race-barrier"}} - a release barrier.
 
 ```ts
-import { expect, test } from "vitest";
-import { Claims } from "./claims";
-
 test("exactly one claim wins", async () => {
-  const claims = new Claims();
   let release!: () => void;
   const start = new Promise<void>((resolve) => (release = resolve));
-  const attempts = Array.from({ length: 8 }, async () => {
-    await start;
-    return claims.take("slot");
-  });
+  const attempts = Array.from({ length: 8 }, () => start.then(() => claims.take("slot")));
   release();
-  const winners = (await Promise.all(attempts)).filter((won) => won);
-  expect(winners).toHaveLength(1);
+  expect((await Promise.all(attempts)).filter(Boolean)).toHaveLength(1);
 });
+```
+
+{{clauses "grpc-bufconn"}} - in-memory transport.
+
+Bad:
+
+```ts
+httpServer.listen(50051);
+```
+
+Good:
+
+```ts
+const client = createClient(Greeter, createRouterTransport(routes));
+```
+
+{{clauses "fixture-builders"}} - immutable builder.
+
+Bad:
+
+```ts
+const token = { id: 7, scope: "read", expiresAt: undefined };
+```
+
+Good:
+
+```ts
+class TokenBuilder {
+  private constructor(private readonly token: Token) {}
+  static token = () => new TokenBuilder({ id: 1, expiresAt: EPOCH });
+  withoutExpiration = () => new TokenBuilder({ ...this.token, expiresAt: NEVER });
+  build = () => this.token;
+}
+```
+
+{{clauses "bubble-http-server"}} - in-memory network.
+
+Bad:
+
+```ts
+const server = http.createServer(handler).listen(8080);
+```
+
+Good:
+
+```ts
+const agent = new MockAgent();
+agent.disableNetConnect();
+setGlobalDispatcher(agent);
+vi.useFakeTimers();
 ```

@@ -61,6 +61,9 @@ analyzers:
 - whole: one `expect(got, equals(want))`
 - doc: the `test()` description
 - runner: `dart test` (via the project's `task check` or `task toolchain:check` entrypoint)
+- grpc_inmem: in-memory streams
+- bubble_bad: a real socket under `fakeAsync`
+- bubble_good: run in memory under `fakeAsync`
 
 ## Applies to
 
@@ -69,9 +72,7 @@ Fact: The Dart analogue of [[testing]] and [[integration-tests]]. `-race` and `t
 ## When
 
 - Writing a unit test for a Dart function, class, or use case.
-- Adding a new `.dart` source file that has no test yet.
-- Testing a function or use case that can produce more than one failure variant.
-- Deciding what a table-driven test's loop variable and collection are named.
+- Testing a failure variant.
 
 ## Clauses
 
@@ -105,11 +106,16 @@ Forbidden: A `test()` description that is a coded id.
 
 ### grpc-bufconn
 
-N/A: `bufconn` is Go's in-memory gRPC listener; an end-to-end test here boots its server through the engine factory.
+Override: A gRPC end-to-end test serves a `ConnectionServer` over `package:http2` `viaStreams` connections joined by `StreamController`s, never a port.
+Why: Paired streams are the in-memory transport, the counterpart of `bufconn`.
+Forbidden: A gRPC test on a real port.
 
 ### fixture-builders
 
-N/A: A record or `const` value built inline needs no builder type.
+Override: Build a fixture with an immutable chainable builder: a `final` class whose `withX()` returns a new builder, `build()` returns the value, absence is a named method such as `withoutExpiration()`.
+Never a giant literal or a `null` argument.
+Why: A `const` value built inline outgrows reading.
+Forbidden: A giant literal; `null` for absence.
 
 ### race-barrier
 
@@ -117,7 +123,8 @@ N/A: A record or `const` value built inline needs no builder type.
 
 ### bubble-http-server
 
-N/A: `httptest.NewTestServer` is a Go `synctest` bubble helper; `fakeAsync` needs no in-memory network.
+Override: An HTTP round-trip test calls a `shelf` `Handler`, or a `MockClient` from `package:http/testing`, inside `fakeAsync`.
+Why: No socket opens, so the fake clock drives every timeout.
 
 ### bubble-sleep
 
