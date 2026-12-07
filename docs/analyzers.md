@@ -243,7 +243,7 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 ## Signatures and control flow
 
 - `complexity`: a Go function over `max_complexity` (default 15) cyclomatic complexity,
-  `max_func_lines` (default 80) lines or `max_params` (default 5) parameters, and flag arguments.
+  `max_func_lines` (default 80) lines or `max_params` (default 5) parameters.
   Test files get 1.5 times the line limit.
 - `magic-number`: a numeric literal that is not in `allowed_numbers`, in Go and Dart. The list
   replaces the built-in one (`0 1 -1 0.0 1.0 2 10 60 100 1000 3600 86400 255 256 1024 1025`)

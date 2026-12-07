@@ -21,7 +21,7 @@
 {"id":"python-syntax","group":"Syntax analyzers","scope":"commit"}
 {"id":"control-flow","group":"Style analyzers","scope":"commit","needs":["blocks"]}
 {"id":"shadowing","group":"Style analyzers","scope":"commit","needs":["scopes"],"languages":["dart","typescript","javascript","svelte","python"]}
-{"id":"complexity","group":"Style analyzers","scope":"commit","needs":["functions","params","param-flags"]}
+{"id":"complexity","group":"Style analyzers","scope":"commit","needs":["functions","params"]}
 {"id":"magic-number","group":"Style analyzers","scope":"commit","needs":["numbers"]}
 {"id":"named-returns","group":"Style analyzers","scope":"commit","needs":["results"],"languages":["dart","python","typescript","javascript","svelte"]}
 {"id":"test-comment","group":"Style analyzers","scope":"commit","needs":["comments","test-funcs"],"languages":["go","python","typescript","javascript","dart"]}

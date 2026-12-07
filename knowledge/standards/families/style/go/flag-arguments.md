@@ -10,7 +10,6 @@ tags:
 linters:
     - revive
 analyzers:
-    - complexity
     - flag-parameter
     - variadic-index
 ---
