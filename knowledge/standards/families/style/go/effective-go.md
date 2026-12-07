@@ -30,6 +30,7 @@ analyzers:
     - ungrouped-interfaces
     - package-level-var
     - shadowing
+    - stray-output
 ---
 
 # Effective Go subset
