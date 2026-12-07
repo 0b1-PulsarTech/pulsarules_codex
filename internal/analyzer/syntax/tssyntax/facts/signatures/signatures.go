@@ -20,6 +20,7 @@ func Collect(
 		funcs[idx].Results = read.results(node)
 		funcs[idx].Rest = read.rest(node)
 		funcs[idx].ParamDefaults = paramDefaults(node)
+		funcs[idx].ParamTypes = read.paramTypes(node)
 	}
 	bodiless := scanBodiless(root.AsNode())
 	found := make([]syntax.Signature, 0, len(bodiless))

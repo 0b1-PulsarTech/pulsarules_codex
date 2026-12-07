@@ -13,10 +13,11 @@ import (
 const Caps = syntax.CapCalls | syntax.CapRefs | syntax.CapFields
 
 type Facts struct {
-	Calls   []syntax.Call
-	Refs    []syntax.Ref
-	Fields  []syntax.Field
-	Escapes []syntax.Escape
+	Calls         []syntax.Call
+	Constructions []syntax.Call
+	Refs          []syntax.Ref
+	Fields        []syntax.Field
+	Escapes       []syntax.Escape
 }
 
 type scan struct {
@@ -45,6 +46,9 @@ func (run *scan) walk(node *ast.Node) {
 	}
 	if node.Kind == ast.KindCallExpression {
 		run.facts.Calls = append(run.facts.Calls, run.call(node))
+	}
+	if node.Kind == ast.KindNewExpression {
+		run.facts.Constructions = append(run.facts.Constructions, run.call(node))
 	}
 	run.producedRefs(node)
 	run.escapes(node)

@@ -91,6 +91,10 @@ func sourceFilters() []factFilter {
 			func(file *File) *[]Call { return &file.Calls },
 			func(item Call) Span { return Span{Line: item.Line, EndLine: item.EndLine} },
 		),
+		spanFilter(
+			func(file *File) *[]Call { return &file.Constructions },
+			func(item Call) Span { return Span{Line: item.Line, EndLine: item.EndLine} },
+		),
 		lineFilter(
 			func(file *File) *[]Ref { return &file.Refs },
 			func(item Ref) int { return item.Line },

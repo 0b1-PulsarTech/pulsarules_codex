@@ -4,8 +4,10 @@ import (
 	"go/ast"
 	"go/token"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/loopexit/ctxroots"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -13,21 +15,38 @@ const ID = "context-discipline"
 
 type Analyzer struct {
 	reporter finding.Reporter
+	roots    ctxroots.Checker
 }
 
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
 		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
+		roots:    ctxroots.New(ID),
 	}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	findings := ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
-		return checkFile(ctx.ASTCache.FileSet(), fc, file, analyzer.reporter)
+		fset := ctx.ASTCache.FileSet()
+		return append(
+			checkFile(fset, fc, file, analyzer.reporter),
+			analyzer.roots.Go(fset, fc.Path, file)...,
+		)
 	})
 	findings = append(findings, analyzer.analyzeDart(ctx)...)
 	findings = append(findings, analyzer.analyzeScript(ctx)...)
+	findings = append(findings, analyzer.analyzeContextScript(ctx)...)
 	return append(findings, analyzer.analyzePython(ctx)...)
+}
+
+func (analyzer *Analyzer) analyzeContextScript(ctx *pass.Context) []finding.Finding {
+	return ctx.EachUnit(ctxroots.Needs,
+		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+			if fc.Generated || !file.Language.IsScriptFamily() {
+				return nil
+			}
+			return analyzer.roots.Script(fc.Path, file)
+		})
 }
 
 type fileCheck struct {
