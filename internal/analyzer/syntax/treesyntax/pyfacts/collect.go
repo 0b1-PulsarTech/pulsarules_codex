@@ -11,7 +11,9 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/modules"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/scopes"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/shapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/signatures"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/typeflows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -19,17 +21,18 @@ const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syn
 	syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
 	syntax.CapThrows | syntax.CapNameRoles | syntax.CapTypeDerived | docs.Caps | modules.Caps |
 	calls.Caps | signatures.Caps | fingerprint.Caps | declarations.Caps | comparisons.Caps |
-	scopes.Caps | declarations.ConstantCaps
+	scopes.Caps | declarations.ConstantCaps | shapes.Caps | typeflows.Caps
 
 type collector struct {
 	lang   *ts.Language
 	source []byte
+	path   string
 	out    syntax.File
 	frames []int
 }
 
-func Collect(root *ts.Node, lang *ts.Language, source []byte) syntax.File {
-	run := &collector{lang: lang, source: source}
+func Collect(root *ts.Node, lang *ts.Language, source []byte, path string) syntax.File {
+	run := &collector{lang: lang, source: source, path: path}
 	run.out.Language = language.Python
 	run.visit(root)
 	run.attachFamilies(root)
@@ -37,6 +40,10 @@ func Collect(root *ts.Node, lang *ts.Language, source []byte) syntax.File {
 }
 
 func (run *collector) attachFamilies(root *ts.Node) {
+	qual := shapes.NewQualifier(root, run.lang, run.source, run.path)
+	run.out.PackagePath = qual.PackagePath()
+	run.out.Shapes = shapes.Collect(root, qual)
+	run.out.TypeFlows = typeflows.Collect(root, qual)
 	fingerprint.Annotate(root, run.lang, run.source, run.out.Functions)
 	called := calls.Collect(root, run.lang, run.source)
 	run.out.Calls, run.out.Refs, run.out.Fields = called.Calls, called.Refs, called.Fields
