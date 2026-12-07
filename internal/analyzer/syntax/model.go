@@ -82,6 +82,7 @@ type File struct {
 	Declarations     []Declaration
 	Scopes           []Scope
 	Constants        []Constant
+	Shapes           []Shape
 	WithoutLogic     bool
 }
 
