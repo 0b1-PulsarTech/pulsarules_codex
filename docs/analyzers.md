@@ -56,6 +56,7 @@ group, then their params with defaults.
 | `named-returns` | commit | `named-returns` | warning |
 | `test-comment` | commit | `comments` | warning |
 | `field-chain-compare` | commit | `types` | warning |
+| `field-shape` | commit | - | warning |
 | `single-use-declaration` | commit | `minimalism` | warning |
 | `doc-comment` | commit | `effective-go` | warning |
 | `body-header-comment` | commit | `effective-go` | warning |
@@ -109,6 +110,10 @@ group, then their params with defaults.
 | `magic-number` | `extra_languages` | - | read by nothing; kept so an older config still loads |
 | `magic-number` | `exempt_attributes` | cx,cy,d,fill-opacity,offset,opacity,points,r,rx,ry,stop-opacity,stroke-opacity,stroke-width,transform,viewBox,x,x1,x2,y,y1,y2 | markup attributes whose numbers are never magic |
 | `field-chain-compare` | `min_fields` | 3 | fields compared one by one before the chain is flagged (per path) |
+| `field-shape` | `min_group` | 3 | fields sharing a prefix before they are reported as one group (per path) |
+| `field-shape` | `min_parallel` | 2 | typed suffixes two prefixes of one shape must share |
+| `field-shape` | `ignore_prefixes` | want,got,expected | leading words that never form a group |
+| `field-shape` | `wire_types` | false | also check shapes that mirror an external wire format |
 | `body-header-comment` | `min_lines` | 2 | prose lines that make a comment block a body header |
 | `single-letter-name` | `exported_only` | false | judge exported names only |
 | `single-letter-name` | `allowed_names` | none | single letters that stay allowed; non-text entries are skipped |

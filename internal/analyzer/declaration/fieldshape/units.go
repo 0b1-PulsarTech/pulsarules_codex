@@ -1,0 +1,121 @@
+package fieldshape
+
+import (
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/identwords"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
+)
+
+type entry struct {
+	name   string
+	typ    string
+	words  []string
+	isBool bool
+}
+
+type unit struct {
+	path    string
+	name    string
+	line    int
+	entries []entry
+}
+
+type group struct {
+	prefix  string
+	members []entry
+}
+
+func (member entry) suffix() string {
+	return strings.ToLower(strings.Join(member.words[1:], ""))
+}
+
+func prefixGroups(entries []entry, ignored []string) []group {
+	var groups []group
+	index := map[string]int{}
+	for _, member := range entries {
+		if len(member.words) < 2 {
+			continue
+		}
+		prefix := strings.ToLower(member.words[0])
+		if slices.Contains(ignored, prefix) {
+			continue
+		}
+		at, seen := index[prefix]
+		if !seen {
+			at = len(groups)
+			index[prefix] = at
+			groups = append(groups, group{prefix: prefix})
+		}
+		groups[at].members = append(groups[at].members, member)
+	}
+	return groups
+}
+
+func (items group) allBool() bool {
+	return !slices.ContainsFunc(items.members, func(member entry) bool { return !member.isBool })
+}
+
+func collect(ctx *pass.Context, cfg settings) []unit {
+	skipped := flaggedPaths(ctx)
+	var units []unit
+	for file := range ctx.RepoUnits(syntax.CapShapes) {
+		if skipped[file.Path] || !isCandidateFile(ctx, file.Path) {
+			continue
+		}
+		for _, shape := range file.Shapes {
+			if shape.Wire && !cfg.wireTypes {
+				continue
+			}
+			units = append(units, unit{
+				path: file.Path, name: shape.Name, line: shape.Line, entries: entriesOf(shape),
+			})
+		}
+	}
+	return units
+}
+
+func entriesOf(shape syntax.Shape) []entry {
+	entries := make([]entry, 0, len(shape.Fields))
+	for _, field := range shape.Fields {
+		if field.Embedded {
+			continue
+		}
+		entries = append(entries, entry{
+			name: field.Name, typ: field.Type, words: identwords.Split(field.Name),
+			isBool: field.Bool,
+		})
+	}
+	return entries
+}
+
+func flaggedPaths(ctx *pass.Context) map[string]bool {
+	flagged := map[string]bool{}
+	for _, change := range ctx.ChangedFiles {
+		if change.IsTest || change.Generated || change.GeneratedHeader {
+			flagged[change.Path] = true
+		}
+	}
+	return flagged
+}
+
+func isCandidateFile(ctx *pass.Context, file string) bool {
+	segments := strings.Split(file, "/")
+	for _, skipped := range []string{"vendor", "testdata", "fixtures", "fixture"} {
+		if slices.Contains(segments, skipped) {
+			return false
+		}
+	}
+	if ctx.TestClassifier.IsTest(file) {
+		return false
+	}
+	if ctx.Sources == nil {
+		return true
+	}
+	src, ok := ctx.Sources.Read(path.Clean(file))
+	return ok && !lexer.IsGeneratedSource(src)
+}
