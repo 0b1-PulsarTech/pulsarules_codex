@@ -30,5 +30,8 @@ type (
 		Fingerprint              string
 		Statements               int
 		ParamDefaults            []string
+		ParamTypes               []ParamType
 	}
+
+	ParamType struct{ Name, Type string }
 )
