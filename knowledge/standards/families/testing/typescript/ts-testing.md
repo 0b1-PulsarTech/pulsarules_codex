@@ -56,6 +56,9 @@ analyzers:
 - whole: one `expect(got).toStrictEqual(want)`
 - doc: the title
 - runner: `vitest run`
+- grpc_inmem: `createRouterTransport`
+- bubble_bad: a real socket opened under fake timers
+- bubble_good: run on `MockAgent` under fake timers
 
 ## Applies to
 
@@ -64,10 +67,7 @@ Fact: The TypeScript analogue of [[testing]]. `-race` and `testing/synctest` hav
 ## When
 
 - Writing a unit test for a TypeScript or JavaScript function, class or module.
-- Adding a source file that has no test beside it.
-- Testing a function that can fail with more than one error kind.
-- Testing expiry, backoff, debounce, a timer or a retry.
-- Writing a repository or end-to-end test.
+- Testing an error kind or a timer.
 
 ## Clauses
 
@@ -109,11 +109,16 @@ N/A: `vi.setSystemTime(at)` pins the `Date` global, so no clock object is inject
 
 ### grpc-bufconn
 
-N/A: `bufconn` is Go's in-memory gRPC listener; an end-to-end test here boots its server through the engine factory.
+Override: A gRPC end-to-end test calls the router through `createRouterTransport` from `@connectrpc/connect`, never a port.
+Why: In-memory transport, the counterpart of `bufconn`.
+Forbidden: A gRPC test on a real port.
 
 ### fixture-builders
 
-N/A: A `readonly` fixture object spread into a new one (`{ ...base, id: 7 }`) is built inline, so no builder type exists.
+Override: Build a fixture with an immutable chainable builder: `withX()` returns a new builder, `build()` returns the value, absence is a named method such as `withoutExpiration()`.
+Never a giant literal or an `undefined` argument.
+Why: Spreading `readonly` fields is inline construction.
+Forbidden: A giant fixture literal; `undefined` for absence.
 
 ### race-barrier
 
@@ -121,7 +126,8 @@ N/A: A `readonly` fixture object spread into a new one (`{ ...base, id: 7 }`) is
 
 ### bubble-http-server
 
-N/A: `httptest.NewTestServer` is a Go `synctest` bubble helper; fake timers need no in-memory network.
+Override: An HTTP round-trip test uses `undici`'s `MockAgent` with `disableNetConnect()` under `vi.useFakeTimers()`.
+Why: No socket opens, so the fake clock drives every timeout.
 
 ### bubble-sleep
 

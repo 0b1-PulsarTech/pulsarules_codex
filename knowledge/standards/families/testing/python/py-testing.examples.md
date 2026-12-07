@@ -1,10 +1,6 @@
-{{clauses "table-driven" "every-failure" "whole-compare"}} - a table with one row per error kind, asserted whole.
+{{clauses "table-driven" "every-failure" "whole-compare"}} - one row per error kind.
 
 ```python
-import pytest
-
-from acme.price import InvalidJSON, InvalidShape, parse_price
-
 test_cases = (
     pytest.param('{"cents": 5}', (5, None), id="valid"),
     pytest.param("{", (None, InvalidJSON()), id="bad json"),
@@ -13,60 +9,90 @@ test_cases = (
 
 
 @pytest.mark.parametrize(("raw", "want"), test_cases)
-def test_parse_price(raw: str, want: tuple) -> None:
+def test_parse_price(raw, want):
     assert parse_price(raw) == want
 ```
 
-{{clauses "fake-time"}} - a frozen clock instead of a real wait.
+{{clauses "fake-time"}} - frozen clock.
 
 Bad:
 
 ```python
-import time
-
-
-def test_expires() -> None:
-    cache = Cache(ttl_seconds=1)
-    cache.put("k", "v")
+def test_expires():
     time.sleep(2)
-    assert cache.get("k")[0] is None
     assert cache.get("k")[1] is not None
 ```
 
 Good:
 
 ```python
-import time_machine
-
-from acme.cache import Cache, Expired
-
-
-def test_expires() -> None:
+def test_expires():
     with time_machine.travel(0, tick=False) as traveller:
-        cache = Cache(ttl_seconds=1)
         cache.put("k", "v")
         traveller.shift(2)
         assert cache.get("k") == (None, Expired())
 ```
 
-{{clauses "race-barrier"}} - a release barrier so the tasks genuinely contend.
+{{clauses "race-barrier"}} - a release barrier.
 
 ```python
-import asyncio
-
-from acme.claims import Claims
-
-
-async def test_exactly_one_claim_wins() -> None:
-    claims = Claims()
+async def test_one_claim_wins():
     start = asyncio.Event()
-
-    async def attempt() -> bool:
-        await start.wait()
-        return claims.take("slot")
-
-    tasks = [asyncio.create_task(attempt()) for _ in range(8)]
+    tasks = [asyncio.create_task(claim(start)) for _ in range(8)]
     start.set()
-    results = await asyncio.gather(*tasks)
-    assert results.count(True) == 1
+    assert (await asyncio.gather(*tasks)).count(True) == 1
+```
+
+{{clauses "grpc-bufconn"}} - in-memory server.
+
+Bad:
+
+```python
+server.add_insecure_port("[::]:50051")
+```
+
+Good:
+
+```python
+server = grpc_testing.server_from_dictionary(
+    {service_descriptor: GreeterServicer()}, grpc_testing.strict_real_time()
+)
+```
+
+{{clauses "fixture-builders"}} - immutable builder.
+
+Bad:
+
+```python
+token = Token(id=7, scope="read", expires_at=None)
+```
+
+Good:
+
+```python
+@dataclasses.dataclass(frozen=True)
+class TokenBuilder:
+    token: Token = Token(id=1, expires_at=EPOCH)
+
+    def without_expiration(self):
+        return TokenBuilder(dataclasses.replace(self.token, expires_at=NEVER))
+
+    def build(self):
+        return self.token
+```
+
+{{clauses "bubble-http-server"}} - in-memory transport.
+
+Bad:
+
+```python
+uvicorn.run(app, port=8080)
+```
+
+Good:
+
+```python
+with time_machine.travel(0, tick=False):
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app)) as client:
+        await client.get("http://app.test/token")
 ```

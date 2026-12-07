@@ -57,6 +57,9 @@ analyzers:
 - whole: one `assert got == want`
 - doc: the parametrize id
 - runner: `pytest`
+- grpc_inmem: `grpc_testing`
+- bubble_bad: a real socket opened under a frozen clock
+- bubble_good: run on an `httpx` in-memory transport under a frozen clock
 
 ## Applies to
 
@@ -65,10 +68,7 @@ Fact: The Python analogue of [[testing]]. `-race` and `testing/synctest` have no
 ## When
 
 - Writing a unit test for a Python function, class or module.
-- Adding a source file that has no test beside it.
-- Testing a function that can fail with more than one error kind.
-- Testing expiry, backoff, debounce, a timer or a retry.
-- Writing a repository or end-to-end test.
+- Testing an error kind or a timer.
 
 ## Clauses
 
@@ -107,11 +107,16 @@ N/A: `time-machine` freezes `datetime.now()`, so no clock object is injected.
 
 ### grpc-bufconn
 
-N/A: `bufconn` is Go's in-memory gRPC listener; an end-to-end test here boots its server through the engine fixture.
+Override: A gRPC end-to-end test uses `grpc_testing.server_from_dictionary` (`grpcio-testing`), never a port.
+Why: In-memory server, the counterpart of `bufconn`.
+Forbidden: A gRPC test on a real port.
 
 ### fixture-builders
 
-N/A: A frozen `dataclass` copied with `dataclasses.replace` is built inline, so no builder type exists.
+Override: Build a fixture with an immutable chainable builder: a frozen `dataclass` whose `with_x()` returns a new builder via `dataclasses.replace`, `build()` returns the value, absence is a named method such as `without_expiration()`.
+Never a giant literal or a `None` argument.
+Why: `replace` alone is inline construction.
+Forbidden: A giant literal; `None` for absence.
 
 ### race-barrier
 
@@ -119,7 +124,8 @@ N/A: A frozen `dataclass` copied with `dataclasses.replace` is built inline, so 
 
 ### bubble-http-server
 
-N/A: `httptest.NewTestServer` is a Go `synctest` bubble helper; a frozen clock needs no in-memory network.
+Override: An HTTP round-trip test uses `httpx.ASGITransport` or `httpx.MockTransport` under a frozen clock.
+Why: No socket opens, so the clock drives every timeout.
 
 ### bubble-sleep
 

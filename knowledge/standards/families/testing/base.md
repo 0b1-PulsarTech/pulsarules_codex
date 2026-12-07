@@ -97,7 +97,7 @@ End-to-end tests boot the real server through one engine factory that returns on
 
 A gRPC end-to-end test boots the gRPC server on a `bufconn` listener alongside HTTP; share auth via a shared runner context.
 
-- Check: gRPC end-to-end tests run on `bufconn`.
+- Check: gRPC end-to-end tests run on {{.grpc_inmem}}.
 
 ### fixture-builders
 
@@ -126,8 +126,8 @@ An HTTP round-trip test inside a `synctest.Test` bubble builds its server with `
 `NewTestServer` serves over an in-memory network the bubble can see; the older constructors bind a real loopback socket the bubble does not count as durably blocked, so the fake clock never advances and the test deadlocks.
 Use it for handler-level round-trips; keep the booted-server harness of [[testing#e2e-engine]] where real wiring is under test.
 
-- Forbidden: `httptest.NewServer` or `NewTLSServer` inside a `synctest.Test` bubble.
-- Check: HTTP round-trips inside a bubble use `httptest.NewTestServer`.
+- Forbidden: {{.bubble_bad}}.
+- Check: HTTP round-trips {{.bubble_good}}.
 
 ### bubble-sleep
 
