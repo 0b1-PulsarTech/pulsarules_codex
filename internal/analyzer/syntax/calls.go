@@ -81,6 +81,20 @@ type (
 	}
 )
 
+type TypeEscapeKind string
+
+const (
+	EscapeUntyped TypeEscapeKind = "untyped"
+	EscapeCast    TypeEscapeKind = "cast"
+)
+
+type TypeEscape struct {
+	Line    int
+	Kind    TypeEscapeKind
+	Text    string
+	Operand string
+}
+
 type SelectGuard string
 
 const (

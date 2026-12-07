@@ -15,7 +15,7 @@ func TestSummarizeFile_Caps(t *testing.T) {
 		syntax.CapResults | syntax.CapTestFuncs | syntax.CapClosures | syntax.CapFirstStatement |
 		syntax.CapRest | syntax.CapNameRoles | syntax.CapTypeDerived |
 		syntax.CapFingerprint | syntax.CapSends | syntax.CapConstants |
-		syntax.CapShapes | syntax.CapTypeFlows
+		syntax.CapShapes | syntax.CapTypeFlows | syntax.CapTypeEscapes
 	testCases := []struct {
 		name string
 		body string
