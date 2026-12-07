@@ -27,8 +27,11 @@ func (checker Checker) Script(path string, file *syntax.File) []finding.Finding 
 func signalPositions(path string, file *syntax.File, reporter finding.Reporter) []finding.Finding {
 	var found []finding.Finding
 	for _, fn := range file.Functions {
+		if fn.Anonymous {
+			continue
+		}
 		for index, param := range fn.ParamTypes {
-			if index == 0 || !isSignalType(param.Type) {
+			if index == 0 || param.Name == "_" || !isSignalType(param.Type) {
 				continue
 			}
 			found = append(found, reporter.At(

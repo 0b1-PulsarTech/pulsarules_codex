@@ -371,6 +371,9 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
     `*testing.T`, `*testing.B`, `*testing.F` or `testing.TB` is allowed; a method receiver is not a
     parameter), or a TypeScript, JavaScript or Svelte `AbortSignal` parameter that is not first (a
     `this` parameter is not counted; judged from the type annotation, so untyped JavaScript is not).
+    Only declared functions, methods, interface methods and (Go) named func types are judged; a
+    func literal, or a callback passed as an argument, takes its shape from the type it satisfies.
+    A parameter named `_` is dictated by the signature and is skipped.
   - `context-discipline/fresh-root`: Go `context.Background()` or `context.TODO()` inside a function
     or literal that has, or sits inside one that has, a `context.Context` parameter. TypeScript,
     JavaScript and Svelte judge `new AbortController()` and `AbortSignal.timeout(...)` where an

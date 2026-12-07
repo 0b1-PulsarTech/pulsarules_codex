@@ -18,6 +18,14 @@ type scriptRootCase struct {
 func scriptPositionCases() []scriptRootCase {
 	return []scriptRootCase{
 		{
+			name: "callbacks and blank parameters are dictated by their type",
+			files: map[string]string{
+				"src/cb.ts": "run((id: string, signal: AbortSignal) => id);\n" +
+					"run(function (id: string, signal: AbortSignal) {});\n" +
+					"export function blank(id: string, _: AbortSignal) {}\n",
+			},
+		},
+		{
 			name: "signal after another parameter is flagged in every function form",
 			files: map[string]string{
 				"src/load.ts": "export function load(id: string, signal: AbortSignal) {}\n" +

@@ -56,9 +56,12 @@ func (roots *contextRoots) visit(root ast.Node) {
 			}
 			return false
 		case *ast.FuncLit:
-			roots.checkPosition(typed.Type)
 			roots.enter(typed.Type, typed.Body, roots.depth)
 			return false
+		case *ast.TypeSpec:
+			if signature, ok := typed.Type.(*ast.FuncType); ok {
+				roots.checkPosition(signature)
+			}
 		case *ast.InterfaceType:
 			roots.checkInterface(typed)
 		case *ast.CallExpr:
@@ -92,7 +95,8 @@ func (roots *contextRoots) checkPosition(signature *ast.FuncType) {
 	index := 0
 	for _, field := range signature.Params.List {
 		count := max(len(field.Names), 1)
-		if isContextType(field.Type) && index > 0 && !onlyTestingBefore(signature, index) {
+		if isContextType(field.Type) && index > 0 && !isBlank(field) &&
+			!onlyTestingBefore(signature, index) {
 			roots.found = append(roots.found, roots.position.At(
 				roots.path, roots.fset.Position(field.Pos()).Line,
 				"context.Context is parameter "+strconv.Itoa(index+1)+", not the first",

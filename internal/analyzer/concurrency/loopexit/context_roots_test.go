@@ -63,11 +63,30 @@ func goPositionCases() []rootCase {
 			want: []string{"context-discipline/position:3"},
 		},
 		{
-			name: "func literal and interface method are judged too",
+			name: "interface method and named func type are judged",
+			source: "package foo\nimport \"context\"\n" +
+				"type Loader interface { Load(n int, ctx context.Context) }\n" +
+				"type Handler func(n int, ctx context.Context)\n",
+			want: []string{"context-discipline/position:3", "context-discipline/position:4"},
+		},
+		{
+			name: "func literal shape is dictated by its callback type",
 			source: "package foo\nimport \"context\"\n" +
 				"var run = func(n int, ctx context.Context) {}\n" +
-				"type Loader interface { Load(n int, ctx context.Context) }\n",
-			want: []string{"context-discipline/position:3", "context-discipline/position:4"},
+				"func use() { apply(func(fix int, ctx context.Context) {}) }\n" +
+				"func apply(func(int, context.Context)) {}\n",
+		},
+		{
+			name: "blank ctx parameter is dictated by the signature",
+			source: "package foo\nimport \"context\"\n" +
+				"func serve(id string, _ context.Context) {}\n",
+		},
+		{
+			name: "testing B and TB before ctx are allowed",
+			source: "package foo\nimport (\"context\"; \"testing\")\n" +
+				"func bench(b *testing.B, ctx context.Context) {}\n" +
+				"func both(tb testing.TB, ctx context.Context) {}\n" +
+				"func fuzz(f *testing.F, ctx context.Context) {}\n",
 		},
 		{
 			name: "method receiver is not a parameter",

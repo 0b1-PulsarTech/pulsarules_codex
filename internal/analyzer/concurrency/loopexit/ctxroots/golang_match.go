@@ -5,6 +5,10 @@ import (
 	"strings"
 )
 
+func isBlank(field *ast.Field) bool {
+	return len(field.Names) > 0 && field.Names[0].Name == "_"
+}
+
 func isDetachComment(text string) bool {
 	body := strings.TrimLeft(text, "/# \t")
 	return strings.HasPrefix(body, "detach:")
