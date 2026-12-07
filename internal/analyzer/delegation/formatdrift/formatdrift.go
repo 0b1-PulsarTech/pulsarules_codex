@@ -97,6 +97,9 @@ func runAll(jobs []job, commands [][]string, cfg settings) []finding.Finding {
 func available(ctx *pass.Context, commands [][]string) [][]string {
 	var usable [][]string
 	for _, command := range commands {
+		if !appliesTo(ctx, command[0]) {
+			continue
+		}
 		if _, err := exec.LookPath(command[0]); err != nil {
 			reason := "binary not found: "
 			if errors.Is(err, exec.ErrDot) {

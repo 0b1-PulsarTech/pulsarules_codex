@@ -67,7 +67,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	}
 	listed := sync.OnceValue(func() listing { return listingOf(ctx.Sources) })
 	entries := slices.Concat(
-		ctx.Config.Delegated, builtinEntries(ctx.Config, ctx.ChangedFiles, listed),
+		ctx.Config.Delegated, builtinEntries(ctx.Config, ctx.ChangedFiles, listed, ctx.Applies),
 	)
 	var findings []finding.Finding
 	for _, entry := range entries {
@@ -82,6 +82,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 
 func builtinEntries(
 	cfg *pass.AnalysisConfig, changed []pass.FileChange, listed func() listing,
+	applies func(...language.ID) bool,
 ) []pass.DelegatedCommand {
 	// Like golangci-lint for Go: on by default, reported as not run when the tool is absent.
 	if cfg == nil {
@@ -89,6 +90,9 @@ func builtinEntries(
 	}
 	var all []pass.DelegatedCommand
 	for _, row := range builtins() {
+		if applies != nil && !applies(row.lang) {
+			continue
+		}
 		all = append(all, row.entries(cfg, changed, listed)...)
 	}
 	return all

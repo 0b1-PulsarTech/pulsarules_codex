@@ -139,6 +139,7 @@ func runTsgoEntries(t *testing.T, testCases []tsgoEntriesCase) {
 				testCase.config,
 				testCase.changed,
 				func() listing { return listed },
+				nil,
 			)
 			if !slices.EqualFunc(got, testCase.want, sameEntry) {
 				t.Fatalf("got %+v, want %+v", got, testCase.want)

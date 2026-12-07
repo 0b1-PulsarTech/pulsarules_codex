@@ -1,6 +1,8 @@
 package governance
 
 import (
+	"sync"
+
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/dartsyntax"
@@ -10,6 +12,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/discovery"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
@@ -50,4 +54,21 @@ type Repository interface {
 	StagedRenames(minScore int) ([]vcs.Rename, error)
 	RecentSubjects(limit int) ([]string, error)
 	HeadAuthorEpoch() (int64, bool, error)
+}
+
+func (sess *Session) languageProbe(root string) func(language.ID) bool {
+	found := sync.OnceValue(func() detect.Set {
+		// The same detection facts uses, so a nested go.mod or pubspec counts.
+		res, err := detect.Detect(root, detect.Options{
+			Lister:    sess.repo,
+			MaxDepth:  detect.DefaultMaxDepth,
+			ListSkips: sess.gitSkips,
+			WalkSkips: sess.skips,
+		})
+		if err != nil {
+			return detect.NewSet(detect.All()...)
+		}
+		return res.Set
+	})
+	return func(id language.ID) bool { return found().Has(id) }
 }

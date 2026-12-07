@@ -102,6 +102,7 @@ func (sess *Session) load(req Request) *pass.Context {
 		return ctx
 	}
 	ctx.ProjectDir = sess.repo.Root()
+	ctx.HasLanguage = sess.languageProbe(ctx.ProjectDir)
 	ctx.StagedRenames = sess.stagedRenames()
 	sess.discover(ctx, req)
 

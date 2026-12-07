@@ -42,7 +42,7 @@ func TestBuiltinEntries(t *testing.T) {
 			t.Parallel()
 
 			var got []string
-			for _, entry := range builtinEntries(testCase.config, testCase.changed, noFiles) {
+			for _, entry := range builtinEntries(testCase.config, testCase.changed, noFiles, nil) {
 				got = append(got, entry.ID)
 			}
 			if !slices.Equal(got, testCase.want) {

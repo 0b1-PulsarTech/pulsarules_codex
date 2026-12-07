@@ -4,6 +4,8 @@ import (
 	"errors"
 	"slices"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 func TestProbe(t *testing.T) {
@@ -35,7 +37,7 @@ func TestProbe(t *testing.T) {
 		found      bool
 	}
 	rowOf := func(status Status) row { return row{status.Name, status.Path, status.Found} }
-	got := Probe(known, look)
+	got := Probe(known, look, nil)
 	if len(got) != len(want) {
 		t.Fatalf("Probe() = %+v, want %+v", got, want)
 	}
@@ -44,5 +46,32 @@ func TestProbe(t *testing.T) {
 			!slices.Equal(status.Analyzers, want[idx].Analyzers) {
 			t.Errorf("Probe()[%d] = %+v, want %+v", idx, status, want[idx])
 		}
+	}
+}
+
+func TestProbe_Languages(t *testing.T) {
+	t.Parallel()
+
+	looked := []string{}
+	look := func(name string) (string, error) {
+		looked = append(looked, name)
+		return "", errors.New("not found")
+	}
+	hasDart := func(id language.ID) bool { return id == language.Dart }
+	known := []Tool{
+		{Name: "golangci-lint", Analyzer: "golangci-lint", Languages: []language.ID{language.Go}},
+		{Name: "dart", Analyzer: "dart-syntax", Languages: []language.ID{language.Dart}},
+		{Name: "make", Analyzer: "custom"},
+	}
+	got := Probe(known, look, hasDart)
+	if !got[0].NotApplicable || got[1].NotApplicable || got[2].NotApplicable {
+		t.Errorf("NotApplicable = %v %v %v, want true false false",
+			got[0].NotApplicable, got[1].NotApplicable, got[2].NotApplicable)
+	}
+	if !slices.Equal(looked, []string{"dart", "make"}) {
+		t.Errorf("looked up %v, want [dart make]", looked)
+	}
+	if !slices.Equal(got[0].Languages, []language.ID{language.Go}) {
+		t.Errorf("Languages = %v, want [go]", got[0].Languages)
 	}
 }
