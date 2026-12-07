@@ -99,7 +99,7 @@ group, then their params with defaults.
 | `commit-move-purity` | `min_similarity` | 90 | git similarity percent below which a rename is not a pure move |
 | `history-narration` | `extensions` | every source extension | file extensions the analyzer reads |
 | `workaround-comment` | `extensions` | every source extension | file extensions the analyzer reads |
-| `workaround-comment` | `phrases` | for now,temporary,workaround,hack,quick fix,do not remove,don't touch,IMPORTANT:,too risky,fine for now,until we | words and phrases that mark a workaround comment; an all-caps entry matches that case only |
+| `workaround-comment` | `phrases` | for now,temporary,workaround,hack,quick fix,do not remove,don't touch,IMPORTANT:,too risky,fine for now | words and phrases that mark a workaround comment; an all-caps entry matches that case only |
 | `branch-name` | `extra_types` | - | branch types allowed besides the commit and gitflow types |
 | `golangci-lint` | `config_path` | - | golangci-lint config file; empty lets the tool find its own |
 | `control-flow` | `forbid_else` | false | flag every else, not only the one after a returning branch |
@@ -193,9 +193,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   needed") instead of stating what holds. `extensions`: every source extension.
 - `workaround-comment`: a comment that justifies a workaround ("for now", "temporary",
   "workaround", "hack", "quick fix", "do not remove", "don't touch", `IMPORTANT:`, "too risky",
-  "fine for now", "until we") instead of fixing the cause. Whole words only, so "hackathon" and
+  "fine for now") instead of fixing the cause. Whole words only, so "hackathon" and
   an identifier such as `isHack` are not hits, and code spans are skipped. "temporary" counts
-  only at a clause end or before fix, solution, hack and the like, not as in "temporary file". A block carrying a
+  only at a clause end or before fix, solution, hack and the like (read across the comment
+  run), not as in "temporary file". A block carrying a
   tracker id (`PROJ-12`, `#12`), a `simplification:` marker, a copyright or license line, or a
   directive is exempt, as is a generated file. An all-caps `phrases` entry matches that case only.
   `extensions`: every source extension. `phrases`: the list above; setting it replaces the list.
@@ -373,7 +374,9 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
     `this` parameter is not counted; judged from the type annotation, so untyped JavaScript is not).
     Only declared functions, methods, interface methods and (Go) named func types are judged; a
     func literal, or a callback passed as an argument, takes its shape from the type it satisfies.
-    A parameter named `_` is dictated by the signature and is skipped.
+    A parameter named `_` is dictated by the signature and is skipped. In Go it overlaps the revive
+    `context-as-argument` check, which reports the same misplaced `context.Context`; keep one of the
+    two on, or accept both findings.
   - `context-discipline/fresh-root`: Go `context.Background()` or `context.TODO()` inside a function
     or literal that has, or sits inside one that has, a `context.Context` parameter. TypeScript,
     JavaScript and Svelte judge `new AbortController()` and `AbortSignal.timeout(...)` where an
@@ -819,7 +822,7 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `forbidden-import` | commit | `go-strict` | warning |
-| `forbidden-call` | commit | `svelte5-reactivity` | warning |
+| `forbidden-call` | commit | `minimalism` | warning |
 | `file-role` | changed | `go-strict` | warning |
 | `assertion-position` | commit | `go-strict` | warning |
 
@@ -841,11 +844,15 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
 - `forbidden-call`: a call whose callee equals a listed entry, in a non-generated file of any
   language with call facts (Go, Python, TypeScript, JavaScript, Svelte, Dart). An entry is a plain
   callee or a `{callee, message, allow}` map. A bare callee (`setTimeout`) matches the call with no
-  qualifier or on `window`, `globalThis` or `self`; a qualified one (`time.Sleep`) matches that
-  package or receiver; a namespace (`$effect`) also matches its members (`$effect.pre`). Test files
-  are skipped unless `allow_tests` is false. It is idle with no `calls`, and no preset lists any:
-  a bare `setTimeout` or `requestAnimationFrame` also wraps legitimate timers and debouncers, so
-  a project picks its own entries and `allow` globs.
+  qualifier, or, in TypeScript, JavaScript and Svelte only, on `window`, `globalThis` or `self`; a
+  qualified one (`time.Sleep`) matches that package or receiver; a namespace (`$effect`) also
+  matches its members (`$effect.pre`). Test files are skipped unless `allow_tests` is false. It is
+  idle with no `calls`, and no preset lists any: a bare `setTimeout` or `requestAnimationFrame`
+  also wraps legitimate timers and debouncers, so a project picks its own entries and `allow`
+  globs. Overlap in Go: an entry such as `time.Sleep` or `fmt.Println` is also reported by
+  `forbidigo` (golangci-lint) when it lists the same call, and `time.Sleep` by `time-discipline`
+  as well, so one call can be reported three times. List in `forbidden-call` only callees those two do not already cover, or
+  switch the others off for that call.
 - `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint
   and an alias are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
   with `models`, a struct named `*Request`, `*Response` or `*DTO` outside `models.go`. Test and

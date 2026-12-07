@@ -79,6 +79,36 @@ func TestReport_TextCompact(t *testing.T) {
 	}
 }
 
+func TestReport_TextCompactPerEntryHints(t *testing.T) {
+	t.Parallel()
+
+	hits := []finding.Finding{
+		{
+			AnalyzerID: "forbidden-call", Severity: finding.SeverityWarning,
+			File: "a.go", Line: 1, Message: "call to fmt.Println", Suggestion: "use the logger",
+		},
+		{
+			AnalyzerID: "forbidden-call", Severity: finding.SeverityWarning,
+			File: "b.go", Line: 2, Message: "call to time.Sleep", Suggestion: "use synctest",
+		},
+		{
+			AnalyzerID: "forbidden-call", Severity: finding.SeverityWarning,
+			File: "c.go", Line: 3, Message: "call to os.Exit", Suggestion: "return an error",
+		},
+	}
+	want := "[WARNING] forbidden-call: 3 finding(s)\n" +
+		"  a.go:1 call to fmt.Println\n" +
+		"    hint: use the logger\n" +
+		"  b.go:2 call to time.Sleep\n" +
+		"    hint: use synctest\n" +
+		"  c.go:3 call to os.Exit\n" +
+		"    hint: return an error\n"
+	got := Report{Findings: hits}.Text(Compact(5), "")
+	if got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
 func TestReport_TextHookCompact(t *testing.T) {
 	t.Parallel()
 

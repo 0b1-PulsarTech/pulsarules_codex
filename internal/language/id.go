@@ -35,3 +35,10 @@ const (
 func (id ID) IsScriptFamily() bool {
 	return id == TypeScript || id == JavaScript || id == Svelte
 }
+
+func (id ID) GlobalObjects() []string {
+	if id.IsScriptFamily() {
+		return []string{"window", "globalThis", "self"}
+	}
+	return nil
+}

@@ -66,20 +66,30 @@ func writeGroups(out *strings.Builder, hits []finding.Finding, form Layout) {
 			rule := printable.Line(knowledge.FirstSentence(summary))
 			out.WriteString(form.arrow + "rule: " + rule + "\n")
 		}
-		if first.Suggestion != "" {
+		if sharesSuggestion(grp.hits) && first.Suggestion != "" {
 			out.WriteString(form.arrow + "hint: " + printable.Line(first.Suggestion) + "\n")
 		}
 		writeLocations(out, grp.hits, form)
 	}
 }
 
+func sharesSuggestion(hits []finding.Finding) bool {
+	return !slices.ContainsFunc(hits, func(hit finding.Finding) bool {
+		return hit.Suggestion != hits[0].Suggestion
+	})
+}
+
 func writeLocations(out *strings.Builder, hits []finding.Finding, form Layout) {
+	hasOwnHints := !sharesSuggestion(hits)
 	for _, hit := range hits[:min(len(hits), form.perGroup)] {
 		out.WriteString(form.arrow)
 		if loc := location(hit); loc != "" {
 			out.WriteString(loc + " ")
 		}
 		out.WriteString(printable.Line(hit.Message) + "\n")
+		if hasOwnHints && hit.Suggestion != "" {
+			out.WriteString(form.arrow + "  hint: " + printable.Line(hit.Suggestion) + "\n")
+		}
 	}
 	if rest := len(hits) - form.perGroup; rest > 0 {
 		_, _ = fmt.Fprintf(out, "%s... and %d more\n", form.arrow, rest)

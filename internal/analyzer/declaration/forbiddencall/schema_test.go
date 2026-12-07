@@ -51,6 +51,9 @@ func TestDescribe_DerivesParamsFromSchema(t *testing.T) {
 	if got := desc.ParamNames(); !slices.Equal(got, []string{paramCalls, paramAllowTests}) {
 		t.Fatalf("params = %q", got)
 	}
+	if desc.Rule != "minimalism" {
+		t.Fatalf("rule = %q, want minimalism", desc.Rule)
+	}
 	if desc.Schema == nil || desc.Summary == "" || desc.Severity == "" || desc.Needs == 0 {
 		t.Fatalf("descriptor = %+v", desc)
 	}

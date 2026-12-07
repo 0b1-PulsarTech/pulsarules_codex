@@ -63,17 +63,23 @@ func withoutCodeSpans(text string) string {
 	return kept.String()
 }
 
-func withoutModifierUses(text string) string {
+func withoutModifierUses(text, nextLine string) string {
 	fields := strings.Fields(text)
+	ahead := append(slices.Clone(fields), strings.Fields(nextLine)...)
 	kept := make([]string, 0, len(fields))
 	for idx, field := range fields {
-		if strings.EqualFold(field, "temporary") && idx+1 < len(fields) &&
-			!isStopgapNoun(fields[idx+1]) {
+		if isModifier(field, ahead[idx+1:]) {
 			continue
 		}
 		kept = append(kept, field)
 	}
 	return strings.Join(kept, " ")
+}
+
+func isModifier(field string, following []string) bool {
+	word := strings.Trim(field, "(\"',)")
+	return strings.EqualFold(word, "temporary") && len(following) > 0 &&
+		!isStopgapNoun(following[0])
 }
 
 func isStopgapNoun(word string) bool {

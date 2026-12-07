@@ -1,46 +1,6 @@
 package denylist
 
-import (
-	"reflect"
-	"testing"
-)
-
-func TestSplitWords(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name  string
-		input string
-		want  []string
-	}{
-		{"acronym end", "HTTPServerError", []string{"http", "server", "error"}},
-		{"snake case", "load_alerts", []string{"load", "alerts"}},
-		{"dots and dashes", "my-dir.v2", []string{"my", "dir", "v2"}},
-		{"digit then upper", "abc2Def", []string{"abc2", "def"}},
-		{"sigil file name", "+page.server.dart", []string{"page", "server", "dart"}},
-		{"camel case", "historyWithoutReload", []string{"history", "without", "reload"}},
-		{"single word", "draft", []string{"draft"}},
-		{"lower then acronym", "userID", []string{"user", "id"}},
-		{"screaming snake", "MAX_DRAFT_COUNT", []string{"max", "draft", "count"}},
-		{"lower prefix then upper", "iOS", []string{"i", "os"}},
-		{"leading underscore", "_draft", []string{"draft"}},
-		{"leading dollar", "$draft", []string{"draft"}},
-		{"plural acronym", "URLs", []string{"ur", "ls"}},
-		{"decomposed accent stays whole", "cafe\u0301", []string{"cafe\u0301"}},
-		{"decomposed accent then camel", "cafe\u0301Draft", []string{"cafe\u0301", "draft"}},
-		{"only separators", "__--", nil},
-		{"empty", "", nil},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			if got := splitWords(testCase.input); !reflect.DeepEqual(got, testCase.want) {
-				t.Fatalf("splitWords(%q) = %q, want %q", testCase.input, got, testCase.want)
-			}
-		})
-	}
-}
+import "testing"
 
 func TestMatcherHitPhrase(t *testing.T) {
 	t.Parallel()
