@@ -41,3 +41,12 @@ type (
 		Optional   bool
 	}
 )
+
+type TypeFlow struct {
+	Func    string
+	Line    int
+	Port    bool
+	Inputs  []TypeRef
+	Outputs []TypeRef
+	Builds  []TypeRef
+}

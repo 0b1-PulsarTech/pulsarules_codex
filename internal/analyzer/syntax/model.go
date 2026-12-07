@@ -84,6 +84,8 @@ type File struct {
 	Scopes           []Scope
 	Constants        []Constant
 	Shapes           []Shape
+	PackagePath      string
+	TypeFlows        []TypeFlow
 	WithoutLogic     bool
 	Entry            bool
 }
