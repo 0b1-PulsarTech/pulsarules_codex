@@ -13,7 +13,7 @@ type settings struct {
 func defaultPhrases() []string {
 	return []string{
 		"for now", "temporary", "workaround", "hack", "quick fix", "do not remove",
-		"don't touch", "IMPORTANT:", "too risky", "fine for now", "until we",
+		"don't touch", "IMPORTANT:", "too risky", "fine for now",
 	}
 }
 

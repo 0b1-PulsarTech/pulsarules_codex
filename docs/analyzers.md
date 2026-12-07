@@ -99,7 +99,7 @@ group, then their params with defaults.
 | `commit-move-purity` | `min_similarity` | 90 | git similarity percent below which a rename is not a pure move |
 | `history-narration` | `extensions` | every source extension | file extensions the analyzer reads |
 | `workaround-comment` | `extensions` | every source extension | file extensions the analyzer reads |
-| `workaround-comment` | `phrases` | for now,temporary,workaround,hack,quick fix,do not remove,don't touch,IMPORTANT:,too risky,fine for now,until we | words and phrases that mark a workaround comment; an all-caps entry matches that case only |
+| `workaround-comment` | `phrases` | for now,temporary,workaround,hack,quick fix,do not remove,don't touch,IMPORTANT:,too risky,fine for now | words and phrases that mark a workaround comment; an all-caps entry matches that case only |
 | `branch-name` | `extra_types` | - | branch types allowed besides the commit and gitflow types |
 | `golangci-lint` | `config_path` | - | golangci-lint config file; empty lets the tool find its own |
 | `control-flow` | `forbid_else` | false | flag every else, not only the one after a returning branch |
@@ -193,9 +193,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   needed") instead of stating what holds. `extensions`: every source extension.
 - `workaround-comment`: a comment that justifies a workaround ("for now", "temporary",
   "workaround", "hack", "quick fix", "do not remove", "don't touch", `IMPORTANT:`, "too risky",
-  "fine for now", "until we") instead of fixing the cause. Whole words only, so "hackathon" and
+  "fine for now") instead of fixing the cause. Whole words only, so "hackathon" and
   an identifier such as `isHack` are not hits, and code spans are skipped. "temporary" counts
-  only at a clause end or before fix, solution, hack and the like, not as in "temporary file". A block carrying a
+  only at a clause end or before fix, solution, hack and the like (read across the comment
+  run), not as in "temporary file". A block carrying a
   tracker id (`PROJ-12`, `#12`), a `simplification:` marker, a copyright or license line, or a
   directive is exempt, as is a generated file. An all-caps `phrases` entry matches that case only.
   `extensions`: every source extension. `phrases`: the list above; setting it replaces the list.

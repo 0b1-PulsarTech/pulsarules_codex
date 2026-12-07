@@ -42,7 +42,7 @@ func TestScanFile_Languages(t *testing.T) {
 			1,
 		},
 		{"dart", ".dart", "// fine for now\nvar x = 1;\n", 1},
-		{"python", ".py", "x = 1  # until we migrate\n", 1},
+		{"python", ".py", "x = 1  # for now a list\n", 1},
 		{"python own line", ".py", "# don't touch this\nx = 1\n", 1},
 		{"plain comment", ".go", "package p\n\n// clean code\nvar x = 1\n", 0},
 	}
@@ -79,8 +79,8 @@ func TestScanFile_Exemptions(t *testing.T) {
 		},
 		{"python simplification", ".py", "# simplification: for now a list\n", 0},
 		{"nolint directive", ".go", "package p\n\nvar x = 1 //nolint:gosec // temporary\n", 0},
-		{"dash is not a tracker", ".go", "package p\n\n// temporary: x-1 stopgap\n", 1},
-		{"lowercase id is not a tracker", ".go", "package p\n\n// temporary, prul-106\n", 1},
+		{"dash is not a tracker", ".go", "package p\n\n// hack, see x-1\n", 1},
+		{"lowercase id is not a tracker", ".go", "package p\n\n// workaround, prul-106\n", 1},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -119,6 +119,29 @@ func TestScanFile_FalsePositiveGuards(t *testing.T) {
 		{"temporary fix", ".go", "package p\n\n// a temporary fix for the loader\n", 1},
 		{"temporary solution", ".py", "# temporary solution\n", 1},
 		{"one finding per hit line", ".go", "package p\n\n// hack\n// temporary\n", 2},
+		{"until we loop", ".go", "package p\n\n// read until we see EOF\n", 0},
+		{"until we protocol", ".go", "package p\n\n// wait until we have a reply\n", 0},
+		{"temporary adjective list", ".go", "package p\n\n// a temporary, in-memory buffer\n", 0},
+		{"temporary adjective capital", ".go", "package p\n\n// Temporary, pooled buffers\n", 0},
+		{"temporary clause end", ".go", "package p\n\n// it is temporary: remove it later\n", 1},
+		{
+			"temporary adjective across lines",
+			".go",
+			"package p\n\n// the temporary\n// buffer is pooled\n",
+			0,
+		},
+		{
+			"temporary fix across lines",
+			".go",
+			"package p\n\n// a temporary\n// fix for the loader\n",
+			1,
+		},
+		{
+			"tracker after the phrase run",
+			".go",
+			"package p\n\n// for now\n// we skip it\n// see ACME-7\n",
+			0,
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

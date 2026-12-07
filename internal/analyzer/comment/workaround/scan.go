@@ -28,8 +28,10 @@ func scanFile(
 		if len(lines) == 0 || exemptRun(lines) {
 			continue
 		}
-		for _, line := range lines {
-			phrase, found := matcher.find(withoutModifierUses(withoutCodeSpans(line.text)))
+		for idx, line := range lines {
+			phrase, found := matcher.find(
+				withoutModifierUses(withoutCodeSpans(line.text), nextBody(lines, idx)),
+			)
 			if !found {
 				continue
 			}
@@ -42,6 +44,13 @@ func scanFile(
 		}
 	}
 	return findings
+}
+
+func nextBody(lines []bodyLine, idx int) string {
+	if idx+1 >= len(lines) {
+		return ""
+	}
+	return withoutCodeSpans(lines[idx+1].text)
 }
 
 func bodies(run []lexcomments.Line, spec lexer.CommentSyntax) []bodyLine {
