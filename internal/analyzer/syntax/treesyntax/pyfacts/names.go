@@ -7,6 +7,7 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/shapes"
 )
 
 func (run *collector) appendName(name string, kind syntax.NameKind, line int) *syntax.Name {
@@ -103,22 +104,5 @@ func (run *collector) addLoopVariable(node *ts.Node) {
 }
 
 func (run *collector) isInterface(class *ts.Node) bool {
-	bases := run.field(class, "superclasses")
-	if bases == nil {
-		return false
-	}
-	for idx := range bases.NamedChildCount() {
-		base, want := bases.NamedChild(idx), []string{"Protocol", "ABC"}
-		if run.kindOf(base) == "keyword_argument" {
-			base, want = run.field(base, "value"), []string{"ABCMeta"}
-		}
-		name, _, _ := strings.Cut(run.text(base), "[")
-		if _, last, found := strings.CutLast(name, "."); found {
-			name = last
-		}
-		if slices.Contains(want, name) {
-			return true
-		}
-	}
-	return false
+	return shapes.IsInterface(run.lang, run.source, class)
 }
