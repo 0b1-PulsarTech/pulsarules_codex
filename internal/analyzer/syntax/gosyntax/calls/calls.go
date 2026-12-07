@@ -15,6 +15,8 @@ type Facts struct {
 	Escapes []syntax.Escape
 	Refs    []syntax.Ref
 	Fields  []syntax.Field
+
+	Constructions []syntax.Call
 }
 
 type scan struct {
@@ -45,6 +47,8 @@ func (run *scan) visit(node ast.Node) bool {
 		}
 	case *ast.StructType:
 		run.fields(typed)
+	case *ast.CompositeLit:
+		run.literal(typed)
 	}
 	for _, expr := range producedValues(node) {
 		run.ref(expr)

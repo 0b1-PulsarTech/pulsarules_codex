@@ -10,7 +10,7 @@ import (
 func producedValues(node ast.Node) []ast.Expr {
 	switch typed := node.(type) {
 	case *ast.CallExpr:
-		return typed.Args
+		return append(methodReceiver(typed), typed.Args...)
 	case *ast.ReturnStmt:
 		return typed.Results
 	case *ast.AssignStmt:
@@ -25,6 +25,17 @@ func producedValues(node ast.Node) []ast.Expr {
 		return []ast.Expr{typed.Value}
 	}
 	return nil
+}
+
+func methodReceiver(call *ast.CallExpr) []ast.Expr {
+	method, isMethod := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+	if !isMethod {
+		return nil
+	}
+	if _, isValue := ast.Unparen(method.X).(*ast.SelectorExpr); !isValue {
+		return nil
+	}
+	return []ast.Expr{method.X}
 }
 
 func (run *scan) ref(expr ast.Expr) {

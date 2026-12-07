@@ -22,10 +22,12 @@ func (run *scan) args(list *ts.Node) []syntax.Arg {
 
 func (run *scan) arg(node *ts.Node) syntax.Arg {
 	const kindKeyword = "keyword_argument"
+	var key string
 	if node.Type(run.lang) == kindKeyword {
+		key = run.text(node.ChildByFieldName("name", run.lang))
 		node = node.ChildByFieldName("value", run.lang)
 	}
-	built := syntax.Arg{Text: run.text(node), Idents: run.names(node)}
+	built := syntax.Arg{Text: run.text(node), Key: key, Idents: run.names(node)}
 	if node.Type(run.lang) == kindIdent {
 		built.Ident = built.Text
 	}

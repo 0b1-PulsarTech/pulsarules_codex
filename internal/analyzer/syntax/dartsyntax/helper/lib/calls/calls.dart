@@ -63,7 +63,26 @@ class _CallCollector extends RecursiveAstVisitor<void> {
     call['args'] = [
       for (final arg in node.argumentList.arguments) _arg(unnamed(arg)),
     ];
+    final keys = [
+      for (final arg in node.argumentList.arguments)
+        if (arg is NamedArgument) arg.name.lexeme,
+    ];
+    if (keys.isNotEmpty) call['keys'] = keys;
+    final chain = _chainOf(node);
+    if (chain.isNotEmpty) call['chain'] = chain;
     return call;
+  }
+
+  List<String> _chainOf(MethodInvocation node) {
+    final chain = <String>[];
+    var current = node;
+    while (true) {
+      final parent = current.parent;
+      if (parent is! MethodInvocation || parent.target != current) break;
+      chain.add(parent.methodName.name);
+      current = parent;
+    }
+    return chain;
   }
 
   Map<String, Object> _arg(Expression expr) {
