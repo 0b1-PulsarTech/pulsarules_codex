@@ -222,7 +222,7 @@ func TestHint_UnlexedFilesNameNoLanguageSyntax(t *testing.T) {
 		strip = "remove it by hand" + tail
 		ascii = "replace it with the ASCII form by hand"
 		taken = ascii + tail
-		clean = "run `pulsarules_cli clean --write`, which removes this class"
+		clean = "run `pulsarules_cli clean --apply`, which removes this class"
 	)
 	testCases := []hintCase{
 		outside("rust nbsp", "a.rs", "let a = \"x\u00A0y\";\n", strip+"U+00A0 instead"),

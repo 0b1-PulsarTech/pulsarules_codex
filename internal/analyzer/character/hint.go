@@ -52,7 +52,7 @@ func carrierAdvice(
 	case code.Possible(found.Offset):
 		return hint{codeNote, unscanned}
 	case cleaner.Handles(ext) && !literals.Incomplete():
-		return hint{"run `pulsarules_cli clean --write`, which removes this class", plain}
+		return hint{"run `pulsarules_cli clean --apply`, which removes this class", plain}
 	case unread(found, ext, literals):
 		return hint{"remove it by hand" + unreadNote(literals, found), unscanned}
 	}

@@ -306,7 +306,7 @@ func typographic(name, rel, body, hint string) hintCase {
 
 func carrierHintCases() []hintCase {
 	const (
-		cleanHint = "run `pulsarules_cli clean --write`, which removes this class"
+		cleanHint = "run `pulsarules_cli clean --apply`, which removes this class"
 		byHand    = "remove it by hand"
 		judgeHint = "it may be load-bearing here; judge it, then remove it by hand"
 		codeHint  = "it may be literal data in code here; judge it, then remove it by hand"

@@ -12,21 +12,28 @@ import (
 
 type Command struct {
 	command.Project
-	write bool
+	command.Apply
 }
 
 func (cmd *Command) Bind(fs *flag.FlagSet) {
 	cmd.BindProject(fs, "project `DIR` to clean")
-	fs.BoolVar(&cmd.write, "write", false, "rewrite files instead of only reporting")
+	cmd.BindApply(fs)
+	cmd.BindLegacyAlias(fs, "write")
 }
 
 func (cmd *Command) Run(
 	openRepository func() (*vcs.Repository, error),
 	loadFile func(root string) (*projectfile.File, error),
 ) error {
-	// Only --write mutates; the dangerous path is the one a caller has to ask for.
+	isApply, err := cmd.Enabled()
+	if err != nil {
+		return err
+	}
+	if notice := cmd.LegacyNotice(); notice != "" {
+		_, _ = fmt.Fprintln(os.Stderr, "clean: "+notice)
+	}
 	how := inspecting()
-	if cmd.write {
+	if isApply {
 		how = rewriting()
 	}
 	repo, err := command.OptionalRepository(openRepository)

@@ -31,7 +31,7 @@ type TextAnalyzer struct {
 
 func NewTextAnalyzer() *TextAnalyzer {
 	return &TextAnalyzer{schema: schema(), reporters: textReporters{
-		// Classes `clean --write` removes outright: no neighbouring context can justify
+		// Classes `clean --apply` removes outright: no neighbouring context can justify
 		// them, and the bidi controls among them are the Trojan Source vector
 		// (CVE-2021-42574), so they block.
 		carrier: finding.NewReporter(TextID, finding.SeverityError, finding.CatSyntax),

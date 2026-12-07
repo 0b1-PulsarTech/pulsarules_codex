@@ -78,7 +78,7 @@ func TestTally_ReportLine(t *testing.T) {
 
 	const tail = "in files clean cannot read: fix their syntax first"
 	const held = "left where clean does not edit (string literals or possible code)"
-	const rerun = "; re-run with --write to remove the removable ones"
+	const rerun = "; re-run with --apply to remove the removable ones"
 	testCases := []lineCase{
 		{"report", Tally{Remaining: 2, Removable: 2}, "2 marker(s) found" + rerun},
 		{"nothing removable", Tally{Remaining: 2}, "2 marker(s) found"},

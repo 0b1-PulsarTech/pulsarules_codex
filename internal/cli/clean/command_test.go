@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
@@ -46,7 +47,6 @@ func TestCommand_Bind(t *testing.T) {
 		name        string
 		args        []string
 		wantProject string
-		wantWrite   bool
 	}{
 		{name: "defaults", wantProject: "."},
 		{name: "project", args: []string{"--project", "p"}, wantProject: "p"},
@@ -55,7 +55,9 @@ func TestCommand_Bind(t *testing.T) {
 			args:        []string{"--project", ""},
 			wantProject: ".",
 		},
-		{name: "write", args: []string{"--write"}, wantProject: ".", wantWrite: true},
+		{name: "apply", args: []string{"--apply"}, wantProject: "."},
+		{name: "dry run", args: []string{"--dry-run"}, wantProject: "."},
+		{name: "deprecated write", args: []string{"--write"}, wantProject: "."},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -67,24 +69,43 @@ func TestCommand_Bind(t *testing.T) {
 			if err := fs.Parse(testCase.args); err != nil {
 				t.Fatalf("Parse: %v", err)
 			}
-			if cmd.ProjectDir() != testCase.wantProject || cmd.write != testCase.wantWrite {
-				t.Errorf("ProjectDir() = %q write %v, want %q and %v",
-					cmd.ProjectDir(), cmd.write, testCase.wantProject, testCase.wantWrite)
+			if cmd.ProjectDir() != testCase.wantProject {
+				t.Errorf("ProjectDir() = %q, want %q", cmd.ProjectDir(), testCase.wantProject)
 			}
 		})
 	}
 }
 
-//nolint:paralleltest // The command prints to os.Stdout, which the capture swaps.
-func TestCommand_Run_OnlyWriteRewrites(t *testing.T) {
+//nolint:paralleltest // The command prints to os.Stdout and os.Stderr, which the capture swaps.
+func TestCommand_Run_OnlyApplyRewrites(t *testing.T) {
 	testCases := []struct {
 		name        string
-		write       bool
+		args        []string
 		wantVerb    string
 		wantRewrite bool
+		wantNotice  bool
+		wantUsage   bool
 	}{
-		{name: "without write only inspects", wantVerb: "found"},
-		{name: "with write rewrites", write: true, wantVerb: "left", wantRewrite: true},
+		{name: "default is dry", wantVerb: "found"},
+		{name: "dry run is explicit", args: []string{"--dry-run"}, wantVerb: "found"},
+		{
+			name: "apply rewrites", args: []string{"--apply"},
+			wantVerb: "left", wantRewrite: true,
+		},
+		{
+			name: "write is a deprecated alias", args: []string{"--write"},
+			wantVerb: "left", wantRewrite: true, wantNotice: true,
+		},
+		{
+			name:      "apply with dry run is a usage error",
+			args:      []string{"--apply", "--dry-run"},
+			wantUsage: true,
+		},
+		{
+			name:      "write with dry run is a usage error",
+			args:      []string{"--write", "--dry-run"},
+			wantUsage: true,
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -96,16 +117,18 @@ func TestCommand_Run_OnlyWriteRewrites(t *testing.T) {
 			}
 			open := func() (*vcs.Repository, error) { return nil, vcs.ErrNoRepository }
 
-			out := captureStdout(t, func() {
-				args := []string{"--project", dir}
-				if testCase.write {
-					args = append(args, "--write")
-				}
-				if err := boundCommand(t, args...).Run(open, noConfig); err != nil {
-					t.Errorf("Run() = %v, want nil", err)
-				}
+			var runErr error
+			var out string
+			errText := captureStderr(t, func() {
+				out = captureStdout(t, func() {
+					args := append([]string{"--project", dir}, testCase.args...)
+					runErr = boundCommand(t, args...).Run(open, noConfig)
+				})
 			})
 
+			if usage := errors.Is(runErr, command.ErrUsage); usage != testCase.wantUsage {
+				t.Fatalf("Run() = %v, usage error %v, want %v", runErr, usage, testCase.wantUsage)
+			}
 			body, err := os.ReadFile(path)
 			if err != nil {
 				t.Fatalf("read back: %v", err)
@@ -115,6 +138,14 @@ func TestCommand_Run_OnlyWriteRewrites(t *testing.T) {
 			}
 			if !strings.Contains(out, testCase.wantVerb) {
 				t.Errorf("output = %q, want it to say %q", out, testCase.wantVerb)
+			}
+			if notice := strings.Contains(errText, "deprecated"); notice != testCase.wantNotice {
+				t.Errorf(
+					"stderr = %q, deprecation notice %v, want %v",
+					errText,
+					notice,
+					testCase.wantNotice,
+				)
 			}
 		})
 	}
@@ -135,13 +166,25 @@ func boundCommand(t *testing.T, args ...string) *Command {
 func captureStdout(t *testing.T, body func()) string {
 	t.Helper()
 
+	return captureFile(t, &os.Stdout, body)
+}
+
+func captureStderr(t *testing.T, body func()) string {
+	t.Helper()
+
+	return captureFile(t, &os.Stderr, body)
+}
+
+func captureFile(t *testing.T, target **os.File, body func()) string {
+	t.Helper()
+
 	file, err := os.CreateTemp(t.TempDir(), "capture")
 	if err != nil {
 		t.Fatalf("create capture: %v", err)
 	}
-	saved := os.Stdout
-	os.Stdout = file
-	defer func() { os.Stdout = saved }()
+	saved := *target
+	*target = file
+	defer func() { *target = saved }()
 	body()
 	if _, err = file.Seek(0, 0); err != nil {
 		t.Fatalf("rewind capture: %v", err)

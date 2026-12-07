@@ -36,7 +36,7 @@ Applies to: every governed source extension (e.g. `.go`, `.dart`, `.ts`, `.tsx`,
    by hand (`typographic-markers`). In markdown the fence is machine-readable, so a fenced block or
    an inline code span is skipped outright - the character there is content being shown, not prose
    style. Invisible carriers - zero-width characters, bidi controls, soft hyphens, exotic spaces -
-   are removed by `pulsarules_cli clean --write` from `.go` and `.md` files, and only the ones no
+   are removed by `pulsarules_cli clean --apply` from `.go` and `.md` files, and only the ones no
    neighbouring context can justify (`text-markers`); one inside a Go string literal or a markdown
    fenced block is reported and left for you to judge. A marker that a test needs as data is
    written as the language's escape (Go `\u2014`), never as the character, so the fixture never

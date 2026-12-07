@@ -66,7 +66,7 @@ func TestSweep_ReportOnlyWritesNothing(t *testing.T) {
 	if string(after) != string(before) {
 		t.Errorf("report-only rewrote the file")
 	}
-	if !strings.Contains(out.String(), "re-run with --write") {
+	if !strings.Contains(out.String(), "re-run with --apply") {
 		t.Errorf("output = %q, want it to name the flag", out.String())
 	}
 }
