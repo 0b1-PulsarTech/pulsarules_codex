@@ -1,6 +1,6 @@
 ---
 family: placement
-languages: [go, typescript, python]
+languages: [go, typescript, python, dart]
 ---
 
 # Placement family
