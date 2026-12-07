@@ -6,6 +6,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/panics"
 )
 
 func elses(fset *token.FileSet, file *ast.File) []syntax.Else {
@@ -45,7 +46,7 @@ func stmtExit(fset *token.FileSet, stmt ast.Stmt) (syntax.Exit, bool) {
 	case *ast.ReturnStmt:
 		exit.Kind, exit.Token = syntax.ExitReturn, "return"
 	case *ast.ExprStmt:
-		if !isPanicCall(typed.X) {
+		if !panics.IsCall(typed.X) {
 			return syntax.Exit{}, false
 		}
 		exit.Kind, exit.Token = syntax.ExitPanic, "panic"
@@ -57,26 +58,4 @@ func stmtExit(fset *token.FileSet, stmt ast.Stmt) (syntax.Exit, bool) {
 		return syntax.Exit{}, false
 	}
 	return exit, true
-}
-
-func isPanicCall(expr ast.Expr) bool {
-	call, ok := expr.(*ast.CallExpr)
-	if !ok {
-		return false
-	}
-	ident, isIdent := call.Fun.(*ast.Ident)
-	return isIdent && ident.Name == "panic"
-}
-
-func panics(fset *token.FileSet, file *ast.File) []syntax.Throw {
-	var found []syntax.Throw
-	ast.Inspect(file, func(node ast.Node) bool {
-		if call, ok := node.(*ast.CallExpr); ok && isPanicCall(call) {
-			found = append(found, syntax.Throw{
-				Line: lineOf(fset, call.Pos()), Kind: syntax.ThrowPanic, Type: "panic",
-			})
-		}
-		return true
-	})
-	return found
 }

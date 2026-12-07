@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/calls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/names"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/panics"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/sends"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/shapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/signatures"
@@ -91,7 +92,7 @@ func summarizeFile(
 		Sends:         sends.Collect(fset, file),
 		Blocks:        blocks(fset, file),
 		Elses:         elses(fset, file),
-		Throws:        panics(fset, file),
+		Throws:        panics.Collect(fset, file),
 		Numbers:       numbers(fset, file),
 		Constants:     constants(file),
 		Shapes:        shapes.Collect(fset, file),
