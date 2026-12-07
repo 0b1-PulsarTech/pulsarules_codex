@@ -20,7 +20,7 @@ func schema() pass.Schema[settings] {
 		pass.Count(
 			paramMinPackages, "packages a copied func must span; 0 is off", defaultPackages,
 			func(cfg *settings, value int) { cfg.minPackages = value },
-		).LoosensWhenRaised(),
+		).LoosensWhenRaised().ZeroDisables(),
 		pass.Int(
 			paramMinStatement, "statements a func needs to count as a copy", defaultStatements,
 			func(cfg *settings, value int) { cfg.minStatements = value },

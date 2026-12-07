@@ -87,10 +87,15 @@ func TestPulsarulesWeakened_Params(t *testing.T) {
 
 func runParamCases(t *testing.T, testCases []paramCase) {
 	t.Helper()
+	runParamCasesWith(t, paramJudge{}, testCases)
+}
+
+func runParamCasesWith(t *testing.T, judge paramJudge, testCases []paramCase) {
+	t.Helper()
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			weak, narrow, err := pulsarulesWeakened(testCase.base, testCase.staged)
+			weak, narrow, err := judge.weakened(testCase.base, testCase.staged)
 			if err != nil {
 				t.Fatalf("err = %v", err)
 			}

@@ -11,7 +11,8 @@ func crossSchema() Schema[crossSettings] {
 	return NewSchema(
 		Int("soft", "soft limit", 10, func(cfg *crossSettings, value int) { cfg.soft = value }).
 			PerPath().LoosensWhenRaised(),
-		Count("hard", "hard limit", 0, func(cfg *crossSettings, value int) { cfg.hard = value }),
+		Count("hard", "hard limit", 0, func(cfg *crossSettings, value int) { cfg.hard = value }).
+			ZeroDisables(),
 	).Across(func(cfg crossSettings) string {
 		if cfg.hard > 0 && cfg.hard <= cfg.soft {
 			return "hard: must be above soft"
@@ -71,7 +72,7 @@ func TestSchema_Specs(t *testing.T) {
 			Name: "soft", Kind: KindInt, Default: "10", Doc: "soft limit",
 			PerPath: true, Loosens: LoosensUp,
 		},
-		{Name: "hard", Kind: KindCount, Default: "0", Doc: "hard limit"},
+		{Name: "hard", Kind: KindCount, Default: "0", Doc: "hard limit", ZeroDisables: true},
 	}
 	if got := crossSchema().Specs(); !slices.Equal(got, want) {
 		t.Fatalf("specs = %+v, want %+v", got, want)

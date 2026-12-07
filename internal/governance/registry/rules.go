@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/lintconfig"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
@@ -13,6 +14,13 @@ func ConfigRules() projectfile.Rules {
 		ReservedIDs:      append(specIDs(), config.AnalyzerID),
 		Params:           paramSchemas(),
 		DelegatedFormats: command.Formats(),
+	}
+}
+
+func schemaLookup(schemas map[string]pass.ParamSchema) lintconfig.SchemaLookup {
+	return func(analyzerID string) (pass.ParamSchema, bool) {
+		schema, found := schemas[analyzerID]
+		return schema, found
 	}
 }
 
