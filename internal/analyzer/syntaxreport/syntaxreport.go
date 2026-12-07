@@ -68,6 +68,9 @@ func (analyzer *Analyzer) unavailable(ctx *pass.Context) []finding.Finding {
 		if entry.Language != analyzer.language {
 			continue
 		}
+		if entry.Tool != "" {
+			ctx.NotRun.Report(idFor(analyzer.language), "binary not found: "+entry.Tool)
+		}
 		message := fmt.Sprintf(
 			"%d %s files not analysed: %s", entry.Files, entry.Language, tidy(entry.Reason))
 		findings = append(findings, reporter.NewWithSuggestion(

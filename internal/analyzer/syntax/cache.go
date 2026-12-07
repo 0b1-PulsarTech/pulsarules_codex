@@ -2,8 +2,10 @@ package syntax
 
 import (
 	"context"
+	"errors"
 	"iter"
 	"maps"
+	"os/exec"
 	"slices"
 	"sync"
 
@@ -19,6 +21,8 @@ type Unavailable struct {
 	Language language.ID
 	Files    int
 	Reason   string
+	// Tool names the binary the provider could not find; empty when the cause is another one.
+	Tool string
 }
 
 type Cache struct {
@@ -95,9 +99,13 @@ func (cache *Cache) addComments(sources []Source) {
 
 func (cache *Cache) summarize(ctx context.Context, provider Provider, corpus Corpus) {
 	summaries, err := provider.Summarize(ctx, corpus)
-	reason := notSummarised
+	reason, tool := notSummarised, ""
 	if err != nil {
 		reason = err.Error()
+		if execErr, found := errors.AsType[*exec.Error](err); found &&
+			errors.Is(execErr, exec.ErrNotFound) {
+			tool = execErr.Name
+		}
 	}
 	var missing []string
 	for _, source := range corpus.Sources {
@@ -114,18 +122,17 @@ func (cache *Cache) summarize(ctx context.Context, provider Provider, corpus Cor
 		file.Path = source.Path
 		cache.files[source.Path] = &file
 	}
-	cache.recordMissing(missing, reason)
+	cache.recordMissing(missing, Unavailable{Reason: reason, Tool: tool})
 }
 
-func (cache *Cache) recordMissing(missing []string, reason string) {
+func (cache *Cache) recordMissing(missing []string, cause Unavailable) {
 	counts := map[language.ID]int{}
 	for _, path := range missing {
 		counts[language.ForExtension(language.Extension(path)).ID]++
 	}
 	for _, id := range slices.Sorted(maps.Keys(counts)) {
-		cache.unavailable = append(cache.unavailable, Unavailable{
-			Language: id, Files: counts[id], Reason: reason,
-		})
+		cause.Language, cause.Files = id, counts[id]
+		cache.unavailable = append(cache.unavailable, cause)
 	}
 }
 
