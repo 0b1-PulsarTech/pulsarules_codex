@@ -1,11 +1,8 @@
 package markdown
 
 type fence struct {
-	char   byte
-	run    int
-	depth  int
-	indent int
-	start  int
+	lineShape
+	start int
 }
 
 type readingScan struct {
@@ -23,8 +20,7 @@ func (scan *readingScan) line(text string, offset int) {
 		scan.inFence(shape, end)
 	case scan.opens(shape):
 		scan.open = fence{
-			char: shape.char, run: shape.run, depth: shape.depth,
-			indent: shape.indent, start: offset,
+			lineShape: shape, start: offset,
 		}
 	case scan.how.indented && scan.codeMayStart && shape.indented:
 		scan.regions = append(scan.regions, Region{Start: offset, End: end})
