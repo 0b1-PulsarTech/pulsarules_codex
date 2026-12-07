@@ -84,6 +84,7 @@ type File struct {
 	Scopes           []Scope
 	Constants        []Constant
 	Shapes           []Shape
+	PackagePath      string
 	WithoutLogic     bool
 	Entry            bool
 }

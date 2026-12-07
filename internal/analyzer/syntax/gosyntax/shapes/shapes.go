@@ -23,7 +23,8 @@ func isWireKey(key string) bool {
 	return false
 }
 
-func Collect(fset *token.FileSet, file *ast.File) []syntax.Shape {
+func Collect(fset *token.FileSet, file *ast.File, pkgPath string) []syntax.Shape {
+	root := builder{fset: fset, qual: NewQualifier(file, pkgPath)}
 	var found []syntax.Shape
 	ast.Inspect(file, func(node ast.Node) bool {
 		spec, ok := node.(*ast.TypeSpec)
@@ -31,14 +32,21 @@ func Collect(fset *token.FileSet, file *ast.File) []syntax.Shape {
 			return true
 		}
 		if body, isStruct := spec.Type.(*ast.StructType); isStruct && body.Fields != nil {
-			found = append(found, build(fset, spec, body))
+			scoped := builder{fset: fset, qual: root.qual.Scoped(spec.TypeParams)}
+			found = append(found, scoped.build(spec, body))
 		}
 		return true
 	})
 	return found
 }
 
-func build(fset *token.FileSet, spec *ast.TypeSpec, body *ast.StructType) syntax.Shape {
+type builder struct {
+	fset *token.FileSet
+	qual *Qualifier
+}
+
+func (src builder) build(spec *ast.TypeSpec, body *ast.StructType) syntax.Shape {
+	fset := src.fset
 	shape := syntax.Shape{
 		Name:    spec.Name.Name,
 		Line:    fset.Position(spec.Pos()).Line,
@@ -47,7 +55,7 @@ func build(fset *token.FileSet, spec *ast.TypeSpec, body *ast.StructType) syntax
 	}
 	named, wired := 0, 0
 	for _, field := range body.Fields.List {
-		fields := fieldsOf(fset, field)
+		fields := src.fieldsOf(field)
 		shape.Fields = append(shape.Fields, fields...)
 		if field.Names == nil {
 			continue
@@ -62,10 +70,11 @@ func build(fset *token.FileSet, spec *ast.TypeSpec, body *ast.StructType) syntax
 	return shape
 }
 
-func fieldsOf(fset *token.FileSet, field *ast.Field) []syntax.ShapeField {
+func (src builder) fieldsOf(field *ast.Field) []syntax.ShapeField {
 	typ := types.ExprString(field.Type)
 	base := syntax.ShapeField{
-		Type: typ, Line: fset.Position(field.Pos()).Line, Tags: tagKeys(field.Tag),
+		Type: typ, Line: src.fset.Position(field.Pos()).Line, Tags: tagKeys(field.Tag),
+		Kind: src.qual.Kind(field.Type), Refs: src.qual.Refs(field.Type),
 	}
 	if field.Names == nil {
 		base.Name, base.Embedded = embeddedName(field.Type), true

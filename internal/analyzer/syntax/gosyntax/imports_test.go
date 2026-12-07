@@ -52,3 +52,35 @@ func TestImports(t *testing.T) {
 		})
 	}
 }
+
+func TestSummarizeFile_PackagePath(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		path   string
+		module string
+		want   string
+	}{
+		{
+			name:   "nested directory",
+			path:   "svc/orders/a.go",
+			module: "example.test/acme",
+			want:   "example.test/acme/svc/orders",
+		},
+		{name: "module root", path: "a.go", module: "example.test/acme", want: "example.test/acme"},
+		{name: "no module", path: "svc/a.go", module: "", want: "svc"},
+		{name: "no module at root", path: "a.go", module: "", want: ""},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			source := syntax.Source{Path: testCase.path}
+			got := summarizeSource(t, "package a\n", source, testCase.module)
+			if got.PackagePath != testCase.want {
+				t.Fatalf("PackagePath = %q, want %q", got.PackagePath, testCase.want)
+			}
+		})
+	}
+}

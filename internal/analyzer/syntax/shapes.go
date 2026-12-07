@@ -9,6 +9,22 @@ const (
 	ShapeRecord    ShapeKind = "record"
 )
 
+type TypeKind string
+
+const (
+	KindBasic      TypeKind = "basic"
+	KindNamed      TypeKind = "named"
+	KindFunc       TypeKind = "func"
+	KindInterface  TypeKind = "interface"
+	KindCollection TypeKind = "collection"
+	KindOther      TypeKind = "other"
+)
+
+type TypeRef struct {
+	Package string
+	Name    string
+}
+
 type Shape struct {
 	Name    string
 	Line    int
@@ -25,6 +41,8 @@ type ShapeField struct {
 	Bool     bool
 	Embedded bool
 	Tags     []string
+	Kind     TypeKind
+	Refs     []TypeRef
 }
 
 func (shape Shape) Span() Span {

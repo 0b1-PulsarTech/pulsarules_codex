@@ -72,6 +72,7 @@ func summarizeFile(
 		syntax.CapImports | calls.Caps | signatures.Caps | fingerprint.Caps |
 		names.Caps | sends.Caps | syntax.CapConstants | syntax.CapThrows |
 		shapes.Caps
+	pkgPath := packagePath(modulePath, source.Path)
 	funcs := functions(fset, file)
 	fingerprint.Annotate(fset, file, funcs)
 	called := calls.Collect(fset, file)
@@ -79,6 +80,7 @@ func summarizeFile(
 		Front:         "go/ast",
 		Caps:          caps,
 		Package:       file.Name.Name,
+		PackagePath:   pkgPath,
 		Entry:         file.Name.Name == "main",
 		WithoutLogic:  len(funcs) == 0,
 		Functions:     funcs,
@@ -95,7 +97,7 @@ func summarizeFile(
 		Throws:        panics.Collect(fset, file),
 		Numbers:       numbers(fset, file),
 		Constants:     constants(file),
-		Shapes:        shapes.Collect(fset, file),
+		Shapes:        shapes.Collect(fset, file, pkgPath),
 		Names:         names.Collect(fset, file),
 		DocSites:      docSites(fset, source, file),
 	}

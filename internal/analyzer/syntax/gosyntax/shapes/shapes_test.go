@@ -16,7 +16,7 @@ func collect(t *testing.T, body string) []syntax.Shape {
 	if err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	return Collect(cache.FileSet(), file)
+	return Collect(cache.FileSet(), file, localPkg)
 }
 
 type shapeCase struct {

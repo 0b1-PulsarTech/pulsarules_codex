@@ -3,6 +3,7 @@ package gosyntax
 import (
 	"go/ast"
 	"go/token"
+	"path"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -28,6 +29,14 @@ func imports(fset *token.FileSet, file *ast.File, modulePath string) ([]syntax.I
 		return found, nil
 	}
 	return found, []string{"stdlib", "external", modulePath}
+}
+
+func packagePath(modulePath, sourcePath string) string {
+	dir := path.Dir(sourcePath)
+	if dir == "." {
+		return modulePath
+	}
+	return strings.TrimPrefix(path.Join(modulePath, dir), "/")
 }
 
 func classify(literal, modulePath string) int {
