@@ -153,7 +153,7 @@ func sameReference(left, right string, moves []MoveInfo) bool {
 	leftQual, leftName, _ := strings.Cut(left, ".")
 	rightQual, rightName, _ := strings.Cut(right, ".")
 	return leftName == rightName && slices.ContainsFunc(moves, func(info MoveInfo) bool {
-		return info.OldPkg == leftQual && info.NewPkg == rightQual && info.Decls[leftName]
+		return info.Old.Pkg == leftQual && info.New.Pkg == rightQual && info.Decls[leftName]
 	})
 }
 

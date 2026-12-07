@@ -101,11 +101,11 @@ func (moves *moveContext) importedName(spec gosrc.ImportSpec, at nameSide) (stri
 
 func (moves *moveContext) movedPackage(importPath string, at nameSide) string {
 	for _, info := range moves.moveInfos() {
-		if at.snap.side == vcs.Staged && info.NewFull == importPath {
-			return info.NewPkg
+		if at.snap.side == vcs.Staged && info.New.Full == importPath {
+			return info.New.Pkg
 		}
-		if at.snap.side == vcs.Head && info.OldFull == importPath {
-			return info.OldPkg
+		if at.snap.side == vcs.Head && info.Old.Full == importPath {
+			return info.Old.Pkg
 		}
 	}
 	return ""

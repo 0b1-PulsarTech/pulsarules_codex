@@ -13,7 +13,8 @@ func TestMovedPackage_BySide(t *testing.T) {
 
 	repo := newFakeRepo(map[string]string{}, map[string]string{})
 	moves := &moveContext{infos: []gosrc.MoveInfo{{
-		OldFull: "example.com/m/a", NewFull: "example.com/m/b", OldPkg: "alpha", NewPkg: "beta",
+		Old: gosrc.MoveSide{Full: "example.com/m/a", Pkg: "alpha"},
+		New: gosrc.MoveSide{Full: "example.com/m/b", Pkg: "beta"},
 	}}}
 	testCases := []struct {
 		name       string

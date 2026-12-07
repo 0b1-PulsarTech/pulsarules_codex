@@ -112,15 +112,16 @@ func (moves *moveContext) moveInfos() []gosrc.MoveInfo {
 		if !ok {
 			oldPkg, _ := moves.head.clause(rename.OldPath)
 			newPkg, _ := moves.staged.clause(rename.NewPath)
+			oldFull := moves.head.module(dirs.oldDir).ImportPath(dirs.oldDir)
+			newFull := moves.staged.module(dirs.newDir).ImportPath(dirs.newDir)
 			moved = &gosrc.MoveInfo{
-				OldDir: dirs.oldDir, NewDir: dirs.newDir, Decls: map[string]bool{},
-				OldFull: moves.head.module(dirs.oldDir).ImportPath(dirs.oldDir),
-				NewFull: moves.staged.module(dirs.newDir).ImportPath(dirs.newDir),
-				OldPkg:  oldPkg, NewPkg: newPkg,
+				Old:   gosrc.MoveSide{Dir: dirs.oldDir, Full: oldFull, Pkg: oldPkg},
+				New:   gosrc.MoveSide{Dir: dirs.newDir, Full: newFull, Pkg: newPkg},
+				Decls: map[string]bool{},
 			}
 			byDirs[dirs] = moved
 		}
-		moves.head.addDecls(rename.OldPath, moved.OldPkg, moved.Decls)
+		moves.head.addDecls(rename.OldPath, moved.Old.Pkg, moved.Decls)
 	}
 	for _, moved := range byDirs {
 		moves.infos = append(moves.infos, *moved)

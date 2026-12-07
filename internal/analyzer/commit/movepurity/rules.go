@@ -38,15 +38,15 @@ func (moves *moveContext) dependantRules(
 ) []gosrc.QualRule {
 	var rules []gosrc.QualRule
 	for _, moved := range moves.moveInfos() {
-		scope.DropOK = append(scope.DropOK, nonEmpty(moved.OldFull)...)
-		scope.AddOK = append(scope.AddOK, nonEmpty(moved.NewFull)...)
-		oldName := gosrc.LocalName(oldFile.Imports, moved.OldFull, moved.OldPkg)
-		newName := gosrc.LocalName(newFile.Imports, moved.NewFull, moved.NewPkg)
+		scope.DropOK = append(scope.DropOK, nonEmpty(moved.Old.Full)...)
+		scope.AddOK = append(scope.AddOK, nonEmpty(moved.New.Full)...)
+		oldName := gosrc.LocalName(oldFile.Imports, moved.Old.Full, moved.Old.Pkg)
+		newName := gosrc.LocalName(newFile.Imports, moved.New.Full, moved.New.Pkg)
 		declared := func(ident string) bool { return moved.Decls[ident] }
-		if dir == moved.OldDir && oldFile.Pkg == moved.OldPkg && newName != "" {
+		if dir == moved.Old.Dir && oldFile.Pkg == moved.Old.Pkg && newName != "" {
 			rules = append(rules, gosrc.QualRule{NewQual: newName, Declared: declared})
 		}
-		if dir == moved.NewDir && oldFile.Pkg == moved.NewPkg && oldName != "" {
+		if dir == moved.New.Dir && oldFile.Pkg == moved.New.Pkg && oldName != "" {
 			rules = append(rules, gosrc.QualRule{OldQual: oldName, Declared: declared})
 		}
 		if oldName != "" && newName != "" {
