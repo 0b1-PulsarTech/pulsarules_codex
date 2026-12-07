@@ -669,10 +669,14 @@ Analyzers in the infra group.
 | --- | --- | --- | --- |
 | `grpc-unknown-code` | commit | `grpc` | error |
 | `migration-dml` | commit | `database` | error |
+| `sql-order-tiebreak` | commit | `database` | warning |
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
 | `migration-dml` | `paths` | **/migrations/**/*.sql | globs of the migration files that are judged |
+| `sql-order-tiebreak` | `paths` | **/*.sql | globs of the sqlc query files that are judged |
+| `sql-order-tiebreak` | `unique_columns` | id | column names that are unique, so an ORDER BY ending in one is stable |
+| `sql-order-tiebreak` | `time_columns` | *_at,*_on,*_time,*_date,*_timestamp,created,updated,date,time,timestamp,ts | column names that are time-like and so tie often |
 <!-- END GENERATED -->
 
 - `grpc-unknown-code`: a `codes.Unknown` reference whose package resolves to
@@ -689,7 +693,12 @@ Analyzers in the infra group.
   in the file, above a later one only that statement; a marker with no reason is flagged and allows
   nothing. Known gaps: `COPY ... FROM STDIN` data lines and `DELIMITER` trigger bodies are scanned
   as SQL, and nested block comments are not nested.
-
+- `sql-order-tiebreak`: a sqlc `-- name: X :many` query, or a `:one` query with `LIMIT` or `OFFSET`,
+  whose top-level `ORDER BY` ends in a time-like column (`time_columns`) and has no key matching
+  `unique_columns` (default `id`, bare or table-qualified). Subqueries, window clauses, comments and
+  strings are skipped; only top-level keys count. Exempt: a name starting `Claim`, `Delete` or
+  `Mark`, `FOR UPDATE`/`SHARE` and `SKIP LOCKED`, and `:exec`. Heuristic: no schema is read, so a
+  composite or `*_id` primary key must be added to `unique_columns`; an expression key is not judged.
 
 ### Repo analyzers
 
