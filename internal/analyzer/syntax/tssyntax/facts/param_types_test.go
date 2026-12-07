@@ -53,7 +53,11 @@ func TestCollect_ParamTypesAndConstructions(t *testing.T) {
 func TestCollect_Constructions(t *testing.T) {
 	t.Parallel()
 
-	file := collectOf(t, "const ctrl = new AbortController();\nrun(new Map());\nfoo();\n", Options{})
+	file := collectOf(
+		t,
+		"const ctrl = new AbortController();\nrun(new Map());\nfoo();\n",
+		Options{},
+	)
 	if len(file.Constructions) != 2 || file.Constructions[0].Name != "AbortController" ||
 		file.Constructions[0].Assign != "ctrl" || file.Constructions[1].Name != "Map" {
 		t.Fatalf("Constructions = %+v", file.Constructions)
