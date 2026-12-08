@@ -247,6 +247,15 @@ and user skill directories, and the skip directories. Every consumer of those
 facts reads the same resolver, so this is the way to see what a hook or install
 will see.
 
+corrections mines the Claude Code transcripts of the project (read only, from
+~/.claude/projects, no network, nothing written) for corrections the user repeats:
+messages with a negation or imperative cue in English or Portuguese. It clusters
+them by shared content words (--threshold is the Jaccard similarity) and prints, per
+cluster of at least --min-count, the count, sessions, dates and a suggestion: the
+analyzer or rule id the messages name, else "new clause candidate". --since limits
+it to messages from a date on. The output contains user text, as a 120 character
+excerpt with emails, tokens and home paths redacted; --no-excerpts omits it.
+
 evals grades a produced artifact (code or transcript) against the scenario
 suite's machine assertions and prints a pass/fail tally per scenario, plus any
 assertion that needs a human judge. Use --artifact PATH to point at the file
