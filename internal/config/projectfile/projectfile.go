@@ -60,6 +60,7 @@ type AnalyzerEntry struct {
 	Enabled  *bool          `yaml:"enabled"`
 	Severity string         `yaml:"severity"`
 	Params   map[string]any `yaml:"params"`
+	Reason   string         `yaml:"reason"`
 }
 
 type OverrideEntry struct {

@@ -64,6 +64,7 @@
 {"id":"generated-in-git","group":"History analyzers","scope":"commit"}
 {"id":"go-mod-version","group":"Tooling analyzers","scope":"commit"}
 {"id":"nolint-reason","group":"Tooling analyzers","scope":"commit","needs":["comments"]}
+{"id":"suppression-expiry","group":"Tooling analyzers","scope":"commit","needs":["comments"],"languages":["go","typescript","javascript","svelte","python","dart"]}
 {"id":"lint-config-change","group":"Tooling analyzers","scope":"commit"}
 {"id":"build-tag-coverage","group":"Tooling analyzers","scope":"commit"}
 {"id":"go-mod-sibling-replace","group":"Tooling analyzers","scope":"changed"}
@@ -76,6 +77,7 @@
 {"id":"sql-lock-order","group":"Infra analyzers","scope":"commit"}
 {"id":"agent-tooling-files","group":"Repo analyzers","scope":"commit"}
 {"id":"foreign-source","group":"Repo analyzers","scope":"commit"}
+{"id":"override-reason","group":"Repo analyzers","scope":"commit"}
 {"id":"top-level-dirs","group":"Layout analyzers","scope":"commit"}
 {"id":"raw-ui-element","group":"Layout analyzers","scope":"commit"}
 {"id":"each-without-key","group":"Layout analyzers","scope":"commit"}

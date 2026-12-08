@@ -2,6 +2,7 @@ package registry
 
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/cliexit"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/expiry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/nolint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitauthor"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitorder"
@@ -27,6 +28,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/repo/agentfiles"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/repo/foreignsource"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/repo/overridereason"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/lockorder"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/migrationdml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/ordertiebreak"
@@ -62,6 +64,7 @@ func toolingSpecs() []entry {
 	return []entry{
 		plain(version.Describe(), GateStatic, version.NewAnalyzer),
 		plain(nolint.Describe(), GateStatic, nolint.NewAnalyzer),
+		plain(expiry.Describe(), GateStatic, expiry.NewAnalyzer),
 		viaDeps(lintconfig.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
 			return lintconfig.NewAnalyzer(deps.Repo).WithSchemas(schemaLookup(paramSchemas()))
 		}),
@@ -89,6 +92,9 @@ func repoSpecs() []entry {
 		}),
 		viaDeps(foreignsource.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
 			return foreignsource.NewAnalyzer(deps.Repo)
+		}),
+		viaDeps(overridereason.Describe(), GateStatic, func(Deps) pass.Analyzer {
+			return overridereason.NewAnalyzer(defaultSeverity)
 		}),
 	}
 }

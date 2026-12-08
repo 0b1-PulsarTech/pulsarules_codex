@@ -274,6 +274,8 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | `import-groups`, `single-letter-name`, `magic-number`, `control-flow`, `complexity`, `too-many-results`, `doc-comment` | NEUTRAL (RUN, each reported on the fixture) |
 | `flag-parameter` | NEUTRAL (RUN, Dart `param-flags` with the branch fact and `@override`; Dart abstract members are not indexed as signatures, so only `@override` exempts an implementation) |
 | `forbidden-token`, `forbidden-import`, `cross-package-clone`, `nolint-reason` | NEUTRAL (READ, capability or `ignore:` markers) |
+| `suppression-expiry` | NEUTRAL (RUN, a per-language marker table over the comment facts: Go, TS/JS/Svelte, Python, Dart) |
+| `suppression-expiry` | NEUTRAL (RUN, a per-language marker table over the comment facts: Go, TS/JS/Svelte, Python, Dart) |
 | `forbidden-call` | NEUTRAL (RUN, a Dart fixture reports `Timer` and `Timer.periodic`) |
 | `cli-exit-code`, `grpc-unknown-code` | NEUTRAL (READ, a Dart `exit` and `StatusCode.unknown` table entry) |
 | `url-path-escape` | NEUTRAL (RUN for Go, TS, Python and Dart, `calls` arguments through one dialect table: Dart `Uri.parse('$base/x/$id')` and `Uri(path:)`; Python f-strings; the Python front end has no parameter types) |
@@ -299,6 +301,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | `git-init-without-branch` | NEUTRAL (RUN, Dart `calls` with the string items of a list literal argument; `_test.dart` only) |
 | `empty-wrap` | NEUTRAL (RUN, Dart `calls`; a capitalised constructor with a blank message and the cause as its only content; Go reads a `fmt.Errorf` format that is just the wrap verb) |
 | `variadic-index`, `ungrouped-interfaces` | N/A (Dart has no variadics and no interface grouping) |
+| `override-reason` | NEUTRAL (RUN, reads `.pulsarules.yaml` overrides, not source) |
 | `pprof-labels`, `go-mod-*`, `build-tag-coverage`, `golangci-lint`, `lint-config-change`, `assertion-position` | N/A (Go toolchain, Go module files and `var _ I` assertions; `dart-analyze` is the lint delegate) |
 | `file-role` | NEUTRAL (RUN, the `models` role: types named `*Request`, `*Response` or `*DTO` outside `models.dart`; `ports`: an `abstract interface class` outside `ports.dart`; `errors`: an `Err...` top-level built by an `...Error` or `...Exception` outside `errors.dart`) |
 | `migration-dml`, `sql-order-tiebreak`, `sql-lock-order`, `raw-ui-element`, `each-without-key`, `effect-only-assign` | N/A (SQL and Svelte files) |

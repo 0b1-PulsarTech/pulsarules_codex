@@ -44,6 +44,12 @@ func TestReport_Summary(t *testing.T) {
 			report: Report{Findings: severities(0, 1, 0), Suppressed: 353},
 			want:   "0 error(s), 1 warning(s), 0 info(s), 353 suppressed in generated files",
 		},
+		{
+			name:   "waived count follows the suppressed one",
+			report: Report{Suppressed: 2, Waived: 4},
+			want:   "no findings, 2 suppressed in generated files, 4 waived",
+		},
+		{name: "waived alone", report: Report{Waived: 1}, want: "no findings, 1 waived"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

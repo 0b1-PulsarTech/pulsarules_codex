@@ -15,6 +15,7 @@ analyzers:
     - go-mod-version
     - go-mod-sibling-replace
     - nolint-reason
+    - suppression-expiry
     - build-tag-coverage
     - git-init-without-branch
 linters:

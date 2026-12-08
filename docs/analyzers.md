@@ -697,6 +697,7 @@ Analyzers in the tooling group.
 | --- | --- | --- | --- |
 | `go-mod-version` | commit | `build` | warning |
 | `nolint-reason` | commit | `build` | warning |
+| `suppression-expiry` | commit | `build` | warning |
 | `lint-config-change` | commit | `lint-config-change` | warning |
 | `build-tag-coverage` | commit | `build` | error |
 | `go-mod-sibling-replace` | changed | `build` | error |
@@ -704,6 +705,7 @@ Analyzers in the tooling group.
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
+| `suppression-expiry` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `build-tag-coverage` | `tags` | - | build tags the gate compiles; empty is off |
 | `build-tag-coverage` | `exempt` | tools | directories whose build tags are not compared |
 | `go-mod-sibling-replace` | `ignore` | - | module paths that may import a sibling without a replace |
@@ -723,6 +725,17 @@ Analyzers in the tooling group.
   `@ts-ignore: why` and `@ts-expect-error: why`, and for Dart `// ignore: rule` and
   Svelte `<!-- svelte-ignore rule -->` a plain comment on the line above (neither tool documents
   an inline reason).
+- `suppression-expiry`: a suppression comment (Go `//nolint`; `eslint-disable*`, `biome-ignore`,
+  `@ts-ignore`, `@ts-expect-error`, `svelte-ignore`; Python `# noqa`, `# type: ignore`; Dart
+  `// ignore:`, `// ignore_for_file:`; any `pulsarules:` marker) that carries `until: YYYY-MM-DD`.
+  A date before today (UTC, the clock is `pass.Context.Now`) is a warning, as is a value that is not
+  a real date. A marker with no `until:` is not judged. The summary prints `N waived` for the
+  markers whose date has not passed; the engine does not judge reasons, so this counts markers seen
+  with a live date, and `nolint-reason` still owns the reason. Test files are exempt.
+- `override-reason`: an `overrides` entry with `files` that sets `enabled: false` or a severity
+  below the analyzer's own, and has no `reason:`. A finding, never a load error, so an existing
+  config keeps loading. Open overrides (preset and personal switches) are not judged. Raised
+  thresholds are not judged: the engine has no per-param direction.
 - `lint-config-change`: a staged `.golangci.yml` or `.golangci.yaml` that adds an entry to
   `linters.disable`, `linters.exclusions.rules`, `paths` or `presets`, or to `issues.exclude`,
   `exclude-rules`, `exclude-dirs` or `exclude-files`; that removes an entry from `linters.enable` or
@@ -852,6 +865,7 @@ Analyzers in the repo group.
 | --- | --- | --- | --- |
 | `agent-tooling-files` | commit | `agent-tooling-files` | error |
 | `foreign-source` | commit | `foreign-source` | error |
+| `override-reason` | commit | `lint-config-change` | warning |
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |

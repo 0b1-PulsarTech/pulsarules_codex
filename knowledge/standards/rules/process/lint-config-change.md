@@ -7,6 +7,7 @@ tags:
     - lint
 analyzers:
     - lint-config-change
+    - override-reason
 ---
 
 # Lint configuration changes

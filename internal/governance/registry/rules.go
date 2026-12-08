@@ -3,6 +3,7 @@ package registry
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/lintconfig"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
@@ -22,6 +23,15 @@ func schemaLookup(schemas map[string]pass.ParamSchema) lintconfig.SchemaLookup {
 		schema, found := schemas[analyzerID]
 		return schema, found
 	}
+}
+
+func defaultSeverity(analyzerID string) (finding.Severity, bool) {
+	for _, spec := range specs() {
+		if spec.ID == analyzerID {
+			return finding.ParseSeverity(spec.Severity)
+		}
+	}
+	return finding.SeverityInfo, false
 }
 
 func paramSchemas() map[string]pass.ParamSchema {
