@@ -82,11 +82,12 @@ func (sess *Session) Analyze(req Request) findings.Report {
 	reported := onlyChanged(pipe.run(ctx, slices.Clone(sess.seed)), req.Lines)
 
 	notRun := ctx.NotRun.Items()
+	waived := ctx.Waived.Count()
 	if sess.cfgAnalysis.IncludeGenerated {
-		return findings.Report{Findings: reported, NotRun: notRun}
+		return findings.Report{Findings: reported, NotRun: notRun, Waived: waived}
 	}
 	kept, suppressed := detector.Split(reported)
-	return findings.Report{Findings: kept, Suppressed: suppressed, NotRun: notRun}
+	return findings.Report{Findings: kept, Suppressed: suppressed, NotRun: notRun, Waived: waived}
 }
 
 func (sess *Session) load(req Request) *pass.Context {
@@ -97,6 +98,7 @@ func (sess *Session) load(req Request) *pass.Context {
 		GitHistory:     sess.gitHistory(req.CommitMsg),
 		Skips:          sess.skips,
 		TestClassifier: sess.classifier,
+		Now:            time.Now(),
 	}
 	if sess.repo == nil {
 		return ctx

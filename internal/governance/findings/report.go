@@ -9,6 +9,7 @@ import (
 type Report struct {
 	Findings   []finding.Finding
 	Suppressed int
+	Waived     int
 	NotRun     []finding.Unavailable
 	FailOnAny  bool
 }
@@ -41,10 +42,14 @@ func (report Report) Suppression() string {
 }
 
 func (report Report) suppressedTail() string {
+	tail := ""
 	if note := report.Suppression(); note != "" {
-		return ", " + note
+		tail = ", " + note
 	}
-	return ""
+	if report.Waived > 0 {
+		tail += fmt.Sprintf(", %d waived", report.Waived)
+	}
+	return tail
 }
 
 func (report Report) tally() (errors, warnings, infos int) {

@@ -5,6 +5,7 @@ import (
 	"iter"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -69,6 +70,8 @@ type Context struct {
 	Skips          source.SkipSet
 
 	NotRun         finding.NotRun
+	Waived         finding.Waived
+	Now            time.Time
 	HasLanguage    func(language.ID) bool
 	repo           repoView
 	goPackages     *gomod.Index
