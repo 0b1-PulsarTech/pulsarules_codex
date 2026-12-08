@@ -5,6 +5,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/quietstop"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steerrows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/tracker"
@@ -151,7 +152,9 @@ func (disp *Dispatcher) turnRows() []hookRow {
 	const stopTimeoutSeconds = 90
 	// The host default is 600s and it discards output past the timeout; the Stop
 	// deadline must stay under this by the margin the host/claude test pins.
-	notHeld := func(in hookPayload) bool { return !in.StopHookActive }
+	notHeld := func(in hookPayload) bool {
+		return !in.StopHookActive && !quietstop.Yields(in.TranscriptPath, in.LastAssistantMessage)
+	}
 	return []hookRow{
 		{
 			ID:     "user-prompt",

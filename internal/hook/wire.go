@@ -23,7 +23,9 @@ type hookPayload struct {
 	Prompt         string `json:"prompt"`
 	PerCall        bool   `json:"per_call"`
 	TranscriptPath string `json:"transcript_path"`
-	ToolInput      struct {
+	// Hosts that put the final reply in the Stop input send it here.
+	LastAssistantMessage string `json:"last_assistant_message"`
+	ToolInput            struct {
 		FilePath   string `json:"file_path"`
 		File       string `json:"file"`
 		Pattern    string `json:"pattern"`
