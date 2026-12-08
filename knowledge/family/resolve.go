@@ -15,6 +15,16 @@ func (resolved Resolved) isNumbered() bool {
 	return resolved.Lang.Kind != KindNA && resolved.Lang.Kind != KindSee
 }
 
+func NumberedIDs(resolved []Resolved) []string {
+	var ids []string
+	for _, item := range resolved {
+		if item.isNumbered() {
+			ids = append(ids, item.ID)
+		}
+	}
+	return ids
+}
+
 func (concept Concept) Sentence() string {
 	parts := make([]string, 0, len(concept.Text))
 	for _, line := range concept.Text {

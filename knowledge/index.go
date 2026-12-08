@@ -22,6 +22,7 @@ type Index struct {
 	Families  []family.Family
 
 	origins    map[string][]family.Origin
+	anchors    map[string][]string
 	rules      catalog.Catalog[Rule]
 	patterns   catalog.Catalog[Pattern]
 	workflows  catalog.Catalog[Workflow]
@@ -99,6 +100,8 @@ func (idx *Index) publish() {
 
 func (idx *Index) Body(kind Kind, id string) string { return idx.bodies[kind.key(id)] }
 
+func (idx *Index) Anchors(ruleID string) []string { return idx.anchors[KindRule.key(ruleID)] }
+
 func (idx *Index) BodyOffset(kind Kind, id string) int { return idx.offsets[kind.key(id)] }
 
 func (idx *Index) Summary(kind Kind, id string) string { return idx.summaries[kind.key(id)] }
@@ -126,6 +129,7 @@ func (idx *Index) addMember(name string, member family.Member) error {
 	idx.bodies[key], idx.offsets[key] = member.Rendered.Body, 0
 	idx.summaries[key] = firstBlockquote(member.Rendered.Body)
 	idx.origins[key] = member.Rendered.Origins
+	idx.anchors[key] = family.NumberedIDs(member.Resolved)
 	return nil
 }
 

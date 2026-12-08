@@ -23,6 +23,7 @@ func newIndex() *Index {
 		summaries: map[string]string{},
 		offsets:   map[string]int{},
 		origins:   map[string][]family.Origin{},
+		anchors:   map[string][]string{},
 	}
 }
 
@@ -111,6 +112,7 @@ func (idx *Index) Merge(overlay *Index) error {
 	maps.Copy(idx.bodies, overlay.bodies)
 	maps.Copy(idx.summaries, overlay.summaries)
 	maps.Copy(idx.offsets, overlay.offsets)
+	maps.Copy(idx.anchors, overlay.anchors)
 	idx.Router.Dispatch = append(idx.Router.Dispatch, overlay.Router.Dispatch...)
 	idx.publish()
 	return nil
