@@ -106,7 +106,7 @@ const tail = "}\n\nfunc gitIn(_ ...string) int { return 0 }\n"
 func countFindings(t *testing.T, path, source string) int {
 	t.Helper()
 
-	corpus := oracletest.NewCorpus(t, map[string]string{path: source})
+	corpus := oracletest.NewSyntheticCorpus(t, map[string]string{path: source})
 	var got int
 	for _, found := range NewAnalyzer().Analyze(corpus.Context()) {
 		if found.File == path {
