@@ -32,6 +32,7 @@ analyzers:
     - shadowing
     - stray-output
     - map-order-leak
+    - type-escape
 ---
 
 # Effective Go subset

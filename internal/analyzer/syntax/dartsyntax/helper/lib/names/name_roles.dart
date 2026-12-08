@@ -45,8 +45,10 @@ bool ownsParameters(AstNode? owner) {
 String? typeNameOf(TypeAnnotation? type) =>
     type is NamedType ? type.name.lexeme : null;
 
-List<String?> declaredTypes(VariableDeclaration node) {
-  final list = node.parent as VariableDeclarationList;
+List<String?> declaredTypes(
+  VariableDeclaration node,
+  VariableDeclarationList list,
+) {
   final init = node.initializer;
   String? built;
   if (init is InstanceCreationExpression) {

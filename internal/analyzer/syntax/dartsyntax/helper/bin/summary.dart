@@ -41,11 +41,12 @@ typedef _Request = ({String path, String content, bool test, PackageInfo info});
 
 List<_Request> _decode(String input) {
   try {
-    final requests = jsonDecode(input) as List<Object?>;
+    final requests = (jsonDecode(input) as List<Object?>)
+        .cast<Map<String, Object?>>();
     return [
       for (final request in requests)
         (
-          path: (request as Map<String, Object?>)['path'] as String,
+          path: request['path'] as String,
           content: request['content'] as String,
           test: request['test'] == true,
           info: (
