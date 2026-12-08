@@ -26,6 +26,19 @@ type Corpus struct {
 func NewCorpus(t *testing.T, synthetic map[string]string) Corpus {
 	t.Helper()
 
+	contents, paths := syntheticFiles(synthetic)
+	return build(t, contents, append(paths, repoGoFiles(t)...))
+}
+
+func NewSyntheticCorpus(t *testing.T, synthetic map[string]string) Corpus {
+	t.Helper()
+
+	// A repo-wide corpus costs hundreds of MB per call and exhausts a memory-capped scope.
+	contents, paths := syntheticFiles(synthetic)
+	return build(t, contents, paths)
+}
+
+func syntheticFiles(synthetic map[string]string) (map[string][]byte, []string) {
 	contents := map[string][]byte{}
 	paths := make([]string, 0, len(synthetic))
 	for path, content := range synthetic {
@@ -33,7 +46,12 @@ func NewCorpus(t *testing.T, synthetic map[string]string) Corpus {
 		paths = append(paths, path)
 	}
 	slices.Sort(paths)
-	paths = append(paths, repoGoFiles(t)...)
+	return contents, paths
+}
+
+func build(t *testing.T, contents map[string][]byte, paths []string) Corpus {
+	t.Helper()
+
 	cache := astcache.New()
 	sources := make([]syntax.Source, 0, len(paths))
 	for _, path := range paths {
