@@ -43,6 +43,9 @@ func TestCollectConstructions(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			got := collect(t, testCase.body).Constructions
+			for idx := range got {
+				got[idx].Args = nil
+			}
 			if !reflect.DeepEqual(got, testCase.want) {
 				t.Fatalf("constructions = %+v, want %+v", got, testCase.want)
 			}

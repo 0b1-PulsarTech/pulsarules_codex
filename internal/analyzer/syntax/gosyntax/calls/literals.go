@@ -8,7 +8,7 @@ import (
 
 func (run *scan) literal(lit *ast.CompositeLit) {
 	built := syntax.Call{Line: run.line(lit.Pos()), EndLine: run.line(lit.End())}
-	switch typed := ast.Unparen(lit.Type).(type) {
+	switch typed := literalType(lit.Type).(type) {
 	case *ast.Ident:
 		built.Name = typed.Name
 	case *ast.SelectorExpr:
@@ -20,6 +20,7 @@ func (run *scan) literal(lit *ast.CompositeLit) {
 	}
 	for _, element := range lit.Elts {
 		built.Keys = append(built.Keys, literalKey(element))
+		built.Args = append(built.Args, run.literalArg(element))
 	}
 	run.facts.Constructions = append(run.facts.Constructions, built)
 }
