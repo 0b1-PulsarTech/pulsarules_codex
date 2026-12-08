@@ -13,6 +13,7 @@ linters:
 analyzers:
     - golangci-lint
     - http-client-timeout
+    - url-path-escape
 ---
 
 # HTTP clients
@@ -44,7 +45,10 @@ Applies to: any outbound HTTP call.
    two responsibilities.
 6. Every client sets a timeout; only a streaming client (SSE, connect stream) is exempt, marked
    `pulsarules:streaming <reason>`. `http-client-timeout` flags the rest.
-7. A non-default TLS backend (e.g. libcurl) is opt-in behind a `//go:build curl` tag; default builds
+7. A path segment built from data goes through the URL builder's escaping (`url.PathEscape`,
+   `url.JoinPath`, `encodeURIComponent`, `quote`, `Uri.encodeComponent`); `url-path-escape` flags an
+   identifier or field spliced into a path unescaped.
+8. A non-default TLS backend (e.g. libcurl) is opt-in behind a `//go:build curl` tag; default builds
    are CGO-free and do not require it.
 {{end}}
 
@@ -86,6 +90,27 @@ func (gateway Gateway) Do(ctx context.Context, request Request) (Response, error
 	return gateway.send(httpReq)
 }
 ```
+
+Clause 7 - an id with a slash must not reach another route.
+
+Bad:
+
+```go
+func sessionURL(sessionID string) url.URL {
+	return url.URL{Scheme: "https", Host: "api.example.test", Path: "/v1/sessions/" + sessionID}
+}
+```
+
+Good:
+
+```go
+func sessionURL(sessionID string) url.URL {
+	return url.URL{
+		Scheme: "https", Host: "api.example.test",
+		Path: "/v1/sessions/" + url.PathEscape(sessionID),
+	}
+}
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -102,6 +127,7 @@ func (gateway Gateway) Do(ctx context.Context, request Request) (Response, error
 - [ ] One HTTP gateway package; no `http.DefaultClient`/`http.Get`; no per-package clients.
 - [ ] `Client` interface with per-request timeout; `ctx` honored.
 - [ ] No client without a timeout (`http-client-timeout`).
+- [ ] No id or other value spliced into a URL path unescaped (`url-path-escape`).
 - [ ] Client does not retry; retries at the caller with backoff.
 - [ ] Cache at the call site, not in the gateway.
 - [ ] No TLS skip-verify; non-default TLS behind a build tag; default builds CGO-free.
