@@ -1,10 +1,12 @@
 package fieldshape
 
 import (
+	"cmp"
 	"path"
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/identwords"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -14,16 +16,16 @@ import (
 type entry struct {
 	name   string
 	typ    string
+	ident  string
+	kind   syntax.TypeKind
 	words  []string
 	isBool bool
 }
 
 type unit struct {
-	path    string
-	module  string
+	mirror.Place
+	pkg     string
 	kind    syntax.ShapeKind
-	name    string
-	line    int
 	entries []entry
 	tagged  bool
 }
@@ -67,7 +69,7 @@ func (items group) isBound() bool { return items.prefix == "max" || items.prefix
 
 func (items group) allFunc() bool {
 	return !slices.ContainsFunc(items.members, func(member entry) bool {
-		return !strings.HasPrefix(member.typ, "func(")
+		return member.kind != syntax.KindFunc
 	})
 }
 
@@ -84,17 +86,21 @@ func collect(ctx *pass.Context, cfg settings) []unit {
 		if !slices.Contains(judged, file.Language) {
 			continue
 		}
-		if skipped[file.Path] || !isCandidateFile(ctx, file.Path) {
+		if skipped[file.Path] || cfg.testSupport.Match(file.Path) ||
+			!isCandidateFile(ctx, file.Path) {
 			continue
 		}
 		for _, shape := range file.Shapes {
 			if shape.Wire && !cfg.wireTypes {
 				continue
 			}
+			place := mirror.Place{
+				Module: modules.of(file.Path, file.Language), Path: file.Path,
+				Name: shape.Name, Line: shape.Line, Language: file.Language,
+			}
 			units = append(units, unit{
-				path: file.Path, module: modules.of(file.Path, file.Language),
-				kind: shape.Kind, name: shape.Name, line: shape.Line, entries: entriesOf(shape),
-				tagged: mostlyTagged(shape),
+				Place: place, pkg: file.PackagePath, kind: shape.Kind,
+				entries: entriesOf(shape), tagged: mostlyTagged(shape),
 			})
 		}
 	}
@@ -108,11 +114,20 @@ func entriesOf(shape syntax.Shape) []entry {
 			continue
 		}
 		entries = append(entries, entry{
-			name: field.Name, typ: field.Type, words: identwords.Split(field.Name),
-			isBool: field.Bool,
+			name: field.Name, typ: field.Type, ident: identityOf(field), kind: field.Kind,
+			words: identwords.Split(field.Name), isBool: field.Bool,
 		})
 	}
 	return entries
+}
+
+func identityOf(field syntax.ShapeField) string {
+	var ident strings.Builder
+	ident.WriteString(field.Type)
+	for _, ref := range field.Refs {
+		ident.WriteString("\x00" + ref.Package + "\x01" + ref.Name)
+	}
+	return ident.String()
 }
 
 func mostlyTagged(shape syntax.Shape) bool {
@@ -155,4 +170,8 @@ func isCandidateFile(ctx *pass.Context, file string) bool {
 	}
 	src, ok := ctx.Sources.Read(path.Clean(file))
 	return ok && !lexer.IsGeneratedSource(src)
+}
+
+func compareUnits(first, second *unit) int {
+	return cmp.Or(strings.Compare(first.Path, second.Path), cmp.Compare(first.Line, second.Line))
 }

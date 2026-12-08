@@ -4,10 +4,13 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"path"
 	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
@@ -17,6 +20,7 @@ import (
 
 type shapeProvider struct {
 	shapes map[string][]syntax.Shape
+	flows  map[string][]syntax.TypeFlow
 	lang   language.ID
 }
 
@@ -30,8 +34,10 @@ func (provider shapeProvider) Summarize(
 	out := map[string]*syntax.File{}
 	for _, src := range corpus.Sources {
 		out[src.Path] = &syntax.File{
-			Path: src.Path, Language: cmp.Or(provider.lang, language.Go), Caps: syntax.CapShapes,
-			Shapes: provider.shapes[src.Path],
+			Path: src.Path, Language: cmp.Or(provider.lang, language.Go),
+			Caps:   syntax.CapShapes | syntax.CapTypeFlows,
+			Shapes: provider.shapes[src.Path], PackagePath: path.Dir(src.Path),
+			TypeFlows: provider.flows[src.Path],
 		}
 	}
 	return out, nil
@@ -40,13 +46,18 @@ func (provider shapeProvider) Summarize(
 type scenario struct {
 	lang    language.ID
 	shapes  map[string][]syntax.Shape
+	flows   map[string][]syntax.TypeFlow
 	files   map[string]string
 	changed []string
 	params  pass.ParamSet
 }
 
 func field(name, typ string) syntax.ShapeField {
-	return syntax.ShapeField{Name: name, Type: typ, Line: 1, Bool: typ == "bool"}
+	kind := syntax.TypeKind("")
+	if strings.HasPrefix(typ, "func(") {
+		kind = syntax.KindFunc
+	}
+	return syntax.ShapeField{Name: name, Type: typ, Line: 1, Bool: typ == "bool", Kind: kind}
 }
 
 func fields(names ...string) []syntax.ShapeField {
@@ -74,6 +85,18 @@ func one(path string, shape syntax.Shape) scenario {
 func run(t *testing.T, scene scenario) []string {
 	t.Helper()
 
+	found := analyze(t, scene)
+	got := make([]string, 0, len(found))
+	for _, item := range found {
+		got = append(got, fmt.Sprintf("%s:%d:%s", item.File, item.Line, item.Message))
+	}
+	slices.Sort(got)
+	return got
+}
+
+func analyze(t *testing.T, scene scenario) []finding.Finding {
+	t.Helper()
+
 	mapFS := fstest.MapFS{}
 	sources := make([]syntax.Source, 0, len(scene.shapes))
 	var changed []pass.FileChange
@@ -93,7 +116,9 @@ func run(t *testing.T, scene scenario) []string {
 	}
 	provider := source.NewFSProvider(mapFS, "", source.SkipSet{})
 	cache := syntax.NewCache(
-		[]syntax.Provider{shapeProvider{shapes: scene.shapes, lang: scene.lang}},
+		[]syntax.Provider{
+			shapeProvider{shapes: scene.shapes, flows: scene.flows, lang: scene.lang},
+		},
 		syntax.Corpus{Sources: sources, Read: provider.Read, Module: func() string { return "" }},
 	)
 	ctx := &pass.Context{
@@ -105,13 +130,7 @@ func run(t *testing.T, scene scenario) []string {
 			ID: {Enabled: true, Params: scene.params},
 		}}
 	}
-	found := NewAnalyzer().Analyze(ctx)
-	got := make([]string, 0, len(found))
-	for _, item := range found {
-		got = append(got, fmt.Sprintf("%s:%d:%s", item.File, item.Line, item.Message))
-	}
-	slices.Sort(got)
-	return got
+	return NewAnalyzer().Analyze(ctx)
 }
 
 func assertFindings(t *testing.T, scene scenario, want []string) {
@@ -214,6 +233,17 @@ func TestAnalyze_Exclusions(t *testing.T) {
 		{"testdata dir", one("acme/testdata/thing.go", shapeAt("Thing", 3, closed)), nil},
 		{"fixtures dir", one("acme/fixtures/thing.go", shapeAt("Thing", 3, closed)), nil},
 		{"vendor dir", one("vendor/acme/thing.go", shapeAt("Thing", 3, closed)), nil},
+		{"test support dir", one("acme/genfixtures/thing.go", shapeAt("Thing", 3, closed)), nil},
+		{
+			"test_support replaced",
+			scenario{
+				shapes: map[string][]syntax.Shape{
+					"acme/genfixtures/thing.go": {shapeAt("Thing", 3, closed)},
+				},
+				params: pass.ParamSet{pass.ParamTestSupport: []string{"**/other/**"}},
+			},
+			[]string{"acme/genfixtures/thing.go:3:" + message},
+		},
 		{"wire shape", one("acme/wire.go", wire), nil},
 		{
 			"wire shape with wire_types",
@@ -273,8 +303,10 @@ func TestAnalyze_SkipsLanguagesOutsideDescribe(t *testing.T) {
 		count int
 	}{
 		{"go is judged", language.Go, "acme/conv.go", 1},
-		{"dart is skipped", language.Dart, "lib/conv.dart", 0},
-		{"typescript is skipped", language.TypeScript, "src/conv.ts", 0},
+		{"dart is judged", language.Dart, "lib/conv.dart", 1},
+		{"typescript is judged", language.TypeScript, "src/conv.ts", 1},
+		{"rust is skipped", language.Rust, "src/conv.rs", 0},
+		{"java is skipped", language.Java, "src/Conv.java", 0},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

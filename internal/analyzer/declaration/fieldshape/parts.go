@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"unicode"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
 )
 
 type part struct {
@@ -12,31 +14,42 @@ type part struct {
 	whole  bool
 	names  []string
 	items  map[string]string
+	fields map[string]entry
 	labels map[string]string
 }
 
 func newPart(owner *unit) part {
-	return part{owner: owner, items: map[string]string{}, labels: map[string]string{}}
+	return part{
+		owner:  owner,
+		items:  map[string]string{},
+		fields: map[string]entry{},
+		labels: map[string]string{},
+	}
 }
 
-func (item *part) add(key, label, typ string) {
+func (item *part) add(key, label string, member entry) {
 	item.names = append(item.names, key)
-	item.items[key] = typ
+	item.items[key] = member.ident
+	item.fields[key] = member
 	item.labels[key] = label
+}
+
+func (item *part) side() mirror.Side {
+	return mirror.Side{Place: item.owner.Place, Package: item.owner.pkg, Items: item.items}
 }
 
 func (item *part) label() string {
 	if item.whole {
-		return item.owner.name
+		return item.owner.Name
 	}
-	return item.owner.name + "." + item.group.display()
+	return item.owner.Name + "." + item.group.display()
 }
 
 func partsOf(item *unit, ignored []string) []part {
 	whole := newPart(item)
 	whole.whole = true
 	for _, member := range item.entries {
-		whole.add(member.flat(), member.name, member.typ)
+		whole.add(member.flat(), member.name, member)
 	}
 	parts := []part{whole}
 	for _, found := range prefixGroups(item.entries, ignored) {
@@ -47,7 +60,7 @@ func partsOf(item *unit, ignored []string) []part {
 		grouped.group = found
 		labels := found.remainders()
 		for pos, member := range found.members {
-			grouped.add(member.suffix(), labels[pos], member.typ)
+			grouped.add(member.suffix(), labels[pos], member)
 		}
 		parts = append(parts, grouped)
 	}
@@ -55,7 +68,7 @@ func partsOf(item *unit, ignored []string) []part {
 }
 
 func references(first, second *unit) bool {
-	return mentions(first, second.name) || mentions(second, first.name)
+	return mentions(first, second.Name) || mentions(second, first.Name)
 }
 
 func mentions(item *unit, name string) bool {
@@ -68,4 +81,13 @@ func mentions(item *unit, name string) bool {
 		}
 	}
 	return false
+}
+
+func stampFields(item *unit) []mirror.Field {
+	fields := make([]mirror.Field, 0, len(item.entries))
+	for _, member := range item.entries {
+		field := mirror.Field{Flat: member.flat(), Label: member.name, Ident: member.ident}
+		fields = append(fields, field)
+	}
+	return fields
 }

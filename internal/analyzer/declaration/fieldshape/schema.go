@@ -1,8 +1,10 @@
 package fieldshape
 
 import (
+	"slices"
 	"strconv"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
 
@@ -21,6 +23,8 @@ const (
 	paramSkipProjections  = "skip_projection_pairs"
 	paramSkipFuncGroups   = "skip_func_groups"
 	paramSkipBounds       = "skip_bound_groups"
+
+	paramClusterFindings = "cluster_findings"
 )
 
 type settings struct {
@@ -38,13 +42,17 @@ type settings struct {
 	skipProjections  bool
 	skipFuncGroups   bool
 	skipBounds       bool
+	clusterFindings  bool
+	testSupport      pass.Globs
+
+	mirror mirror.Settings
 }
 
 func defaultIgnoredPrefixes() []string { return []string{"want", "got", "expected"} }
 
 func schema() pass.Schema[settings] {
 	const defaultMinGroup, defaultMinParallel, defaultMinRepeated = 3, 2, 3
-	return pass.NewSchema(
+	base := []pass.Field[settings]{
 		pass.Int(
 			paramMinGroup, "fields sharing a prefix before they are reported as one group",
 			defaultMinGroup, func(cfg *settings, value int) { cfg.groupSize = value },
@@ -101,10 +109,17 @@ func schema() pass.Schema[settings] {
 			paramSkipBounds, "skip prefix groups led by max or min, which only name limits", true,
 			func(cfg *settings, value bool) { cfg.skipBounds = value },
 		),
-	).Across(atLeastTwo)
+		pass.Bool(
+			paramClusterFindings, "report shapes that repeat each other as one finding per cluster",
+			true, func(cfg *settings, value bool) { cfg.clusterFindings = value },
+		),
+		pass.TestSupport(func(cfg *settings, value pass.Globs) { cfg.testSupport = value }),
+	}
+	intent := mirror.Fields(func(cfg *settings) *mirror.Settings { return &cfg.mirror })
+	return pass.NewSchema(slices.Concat(base, intent)...).Across(invalid)
 }
 
-func atLeastTwo(cfg settings) string {
+func invalid(cfg settings) string {
 	const smallest = 2
 	for name, value := range map[string]int{
 		paramMinGroup: cfg.groupSize, paramMinParallel: cfg.parallelShared,
@@ -114,5 +129,5 @@ func atLeastTwo(cfg settings) string {
 			return name + ": want " + strconv.Itoa(smallest) + " or more"
 		}
 	}
-	return ""
+	return cfg.mirror.Problem()
 }

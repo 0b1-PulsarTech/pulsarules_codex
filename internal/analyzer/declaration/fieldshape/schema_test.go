@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
 
@@ -118,6 +119,19 @@ func TestDescribe_DerivesParamsFromSchema(t *testing.T) {
 		paramSkipProjections,
 		paramSkipFuncGroups,
 		paramSkipBounds,
+		paramClusterFindings,
+		pass.ParamTestSupport,
+		mirror.ParamSkipConverted,
+		mirror.ParamSkipPort,
+		mirror.ParamSkipLayer,
+		mirror.ParamSkipBookkeeping,
+		mirror.ParamSkipRoleSuffix,
+		mirror.ParamSkipComponentProps,
+		mirror.ParamBookkeepingGroups,
+		mirror.ParamMirrorSuffixes,
+		mirror.ParamBookkeeping,
+		mirror.ParamLayerRoles,
+		mirror.ParamMinBookkeeping,
 	}
 	if got := desc.ParamNames(); !slices.Equal(got, wantParams) {
 		t.Fatalf("params = %q", got)

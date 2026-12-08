@@ -119,7 +119,7 @@ func (analyzer *Analyzer) parallelHit(
 	}
 	list := strings.Join(fields, ", ")
 	return analyzer.reporter.At(
-		item.path, item.line, joinAnd(prefixes)+" repeat the fields "+list,
+		item.Path, item.Line, joinAnd(prefixes)+" repeat the fields "+list,
 		"declare one type with "+list+" and use it once per prefix: "+
 			strings.Join(prefixes, ", ")+" <Type>",
 	)

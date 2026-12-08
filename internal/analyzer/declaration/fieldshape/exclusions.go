@@ -4,6 +4,9 @@ import (
 	"path"
 	"slices"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
 func roleSuffixes() []string {
@@ -14,9 +17,13 @@ func roleSuffixes() []string {
 	}
 }
 
-func (found pair) excluded(cfg settings, interfaces map[string]bool) bool {
-	if cfg.skipSameName && found.left.owner.name == found.right.owner.name &&
-		path.Dir(found.left.owner.path) != path.Dir(found.right.owner.path) {
+func (found pair) excluded(cfg settings, interfaces map[string]bool, judge mirror.Judge) bool {
+	if found.kind == kindWhole &&
+		judge.Intended(found.left.side(), found.right.side(), found.shared) {
+		return true
+	}
+	if cfg.skipSameName && found.left.owner.Name == found.right.owner.Name &&
+		path.Dir(found.left.owner.Path) != path.Dir(found.right.owner.Path) {
 		return true
 	}
 	if cfg.skipTagged && (found.left.owner.tagged || found.right.owner.tagged) {
@@ -26,7 +33,7 @@ func (found pair) excluded(cfg settings, interfaces map[string]bool) bool {
 		return true
 	}
 	if cfg.skipProjections &&
-		(isProjection(found.left.owner.name) || isProjection(found.right.owner.name)) {
+		(isProjection(found.left.owner.Name) || isProjection(found.right.owner.Name)) {
 		return true
 	}
 	return cfg.skipDependencies && found.onlyDependencies(interfaces)
@@ -67,19 +74,18 @@ func (found pair) onlyGeneric() bool {
 
 func (found pair) onlyDependencies(interfaces map[string]bool) bool {
 	for name := range found.shared {
-		if !isDependencyType(found.left.items[name], interfaces) {
+		if !isDependencyType(found.left.fields[name], interfaces) {
 			return false
 		}
 	}
 	return true
 }
 
-func isDependencyType(typ string, interfaces map[string]bool) bool {
-	if strings.HasPrefix(typ, "func(") || strings.HasPrefix(typ, "interface{") ||
-		strings.HasPrefix(typ, "interface {") {
+func isDependencyType(member entry, interfaces map[string]bool) bool {
+	if member.kind == syntax.KindFunc || member.kind == syntax.KindInterface {
 		return true
 	}
-	name := strings.TrimLeft(typ, "*[]")
+	name := strings.TrimLeft(member.typ, "*[]")
 	name = name[strings.LastIndex(name, ".")+1:]
 	if bracket := strings.Index(name, "["); bracket > 0 {
 		name = name[:bracket]

@@ -113,3 +113,27 @@ func TestModules_Nearest(t *testing.T) {
 		})
 	}
 }
+
+func TestManifests(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		lang language.ID
+		want []string
+	}{
+		{language.Go, []string{"go.mod", "go.work"}},
+		{language.Dart, []string{"pubspec.yaml"}},
+		{language.Python, []string{"pyproject.toml"}},
+		{language.Svelte, []string{"svelte.config.js", "svelte.config.ts", "package.json"}},
+		{language.Proto, nil},
+	}
+	for _, testCase := range testCases {
+		t.Run(string(testCase.lang), func(t *testing.T) {
+			t.Parallel()
+
+			if got := Manifests(testCase.lang); !slices.Equal(got, testCase.want) {
+				t.Fatalf("Manifests(%s) = %v, want %v", testCase.lang, got, testCase.want)
+			}
+		})
+	}
+}
