@@ -69,3 +69,26 @@ func TestApplyProfiles_PartialFailureKeepsViewsConsistent(t *testing.T) {
 		}
 	}
 }
+
+func TestApplyProfiles_StrictKeepsEveryBaseGoStyleRule(t *testing.T) {
+	t.Parallel()
+
+	base, _, err := Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	strict, _, err := Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if err = strict.ApplyProfiles([]string{"strict"}); err != nil {
+		t.Fatalf("ApplyProfiles: %v", err)
+	}
+	baseSkill, _ := base.Skill("go-style")
+	strictSkill, _ := strict.Skill("go-style")
+	for _, rule := range baseSkill.ComposeRules {
+		if !slices.Contains(strictSkill.ComposeRules, rule) {
+			t.Errorf("strict go-style drops base rule %q", rule)
+		}
+	}
+}

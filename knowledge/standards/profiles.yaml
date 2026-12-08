@@ -38,7 +38,7 @@ profiles:
     description: Strict Go profile - go-strict clauses (never else, never regexp, role files, assertions first) win over the matching effective-go clauses.
     overrides:
       go-style:
-        compose_rules: [ effective-go, go-strict, naming, imports, types, flag-arguments, named-returns, safety, minimalism-go, comments, source-files ]
+        compose_rules: [ effective-go, go-strict, naming, imports, types, flag-arguments, named-returns, safety, minimalism-go, comments, source-files, formatter-drift ]
   - id: errors-named
     axis: errors
     description: Named result form - a project with errors result_form named returns the named value/error record in Dart, TypeScript and Python instead of the positional default.
