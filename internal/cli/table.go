@@ -40,6 +40,7 @@ func renderEntries() []entry {
 			terms: []command.Term{
 				command.Opt("root"),
 				command.Opt("format"),
+				command.Opt("unenforced"),
 				command.Lit(list.Synopsis()),
 			},
 		},

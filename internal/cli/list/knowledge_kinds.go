@@ -1,6 +1,7 @@
 package list
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -12,6 +13,12 @@ import (
 )
 
 func writeRules(writer io.Writer, req request) error {
+	if req.unenforced {
+		return writeUnenforced(writer, req)
+	}
+	if req.format == formatJSON {
+		return errors.New("list rules: --format json needs --unenforced")
+	}
 	_, _ = fmt.Fprintln(writer, "ID\tNAME\tDEPS")
 	for _, rule := range req.idx.Rules {
 		writeRow(writer, rule.ID, rule.Name, joinOrDash(rule.Dependencies))

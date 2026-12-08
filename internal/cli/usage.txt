@@ -78,6 +78,8 @@ silently ignores it. `list analyzers` shows every analyzer, `list analyzers ID`
 one analyzer with its params and the value each preset sets, and `--format json`
 prints the same data as JSON; `list presets` and `list formats` name the config
 presets and the delegated command output formats. --format may follow the kind.
+`list rules --unenforced` prints rule#clause and the clause title for every
+clause no analyzer checks, then a count; --format json prints the same data.
 
 --config names the project config file that turns analyzers on or off, sets
 their params and severity, scopes both to path globs and declares delegated
