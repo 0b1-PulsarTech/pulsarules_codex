@@ -26,6 +26,7 @@ type Command struct {
 	config           string
 	scope            string
 	rng              string
+	format           string
 	golangciConfig   string
 	tuning           flags.Tuning
 	allFiles         bool
@@ -95,6 +96,9 @@ func (cmd *Command) Run(
 	if err = cmd.checkBaseline(); err != nil {
 		return err
 	}
+	if err = cmd.checkFormat(); err != nil {
+		return err
+	}
 
 	run, err := cmd.loadGovernance(openRepository, index, loadCatalog, newLayered)
 	if err != nil {
@@ -113,6 +117,9 @@ func (cmd *Command) Run(
 	report, err = cmd.useBaseline(os.Stderr, run.repo.Root(), report)
 	if err != nil {
 		return err
+	}
+	if cmd.format == formatSARIF {
+		return cmd.finishSARIF(os.Stdout, os.Stderr, report)
 	}
 	return cmd.finish(os.Stderr, report)
 }

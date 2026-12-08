@@ -40,6 +40,7 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 			"limits file findings to the files A..B changed, even with --all-files "+
 			"(files are read from the worktree, not from B) (default: staged change)",
 	)
+	cmd.bindFormat(fs)
 	fs.StringVar(
 		&cmd.golangciConfig,
 		"golangci-config",

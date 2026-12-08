@@ -1,0 +1,68 @@
+name: pulsarules governance
+description: Install pulsarules and run its governance gate, optionally uploading SARIF to code scanning.
+
+inputs:
+  version:
+    description: Module version to install (a tag, a commit or latest).
+    default: latest
+  preset:
+    description: Analyzer preset (recommended, strict or minimal); empty keeps the project config.
+    default: ""
+  args:
+    description: Extra arguments for the governance command, split on spaces.
+    default: ""
+  sarif:
+    description: Write pulsarules.sarif and upload it to code scanning (needs security-events write).
+    default: "false"
+  go-version:
+    description: Go version handed to actions/setup-go; pulsarules needs the version in its go.mod.
+    default: stable
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Go
+      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      with:
+        go-version: ${{ inputs.go-version }}
+        cache: false
+    - name: Install pulsarules
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        CGO_ENABLED: "0"
+      run: |
+        go install -tags grammar_subset,grammar_subset_python,gotreesitter_no_copyleft \
+          "github.com/0b1-PulsarTech/pulsarules_codex/cmd/pulsarules_cli@${VERSION}"
+        echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+    - name: Run governance
+      id: gate
+      shell: bash
+      env:
+        PRESET: ${{ inputs.preset }}
+        EXTRA_ARGS: ${{ inputs.args }}
+        WANT_SARIF: ${{ inputs.sarif }}
+      run: |
+        args=(governance --project "$GITHUB_WORKSPACE" --all-files)
+        if [ -n "$PRESET" ]; then args+=(--preset "$PRESET"); fi
+        read -r -a extra <<< "$EXTRA_ARGS"
+        args+=("${extra[@]}")
+        status=0
+        if [ "$WANT_SARIF" = "true" ]; then
+          pulsarules_cli "${args[@]}" --format sarif > pulsarules.sarif || status=$?
+        else
+          pulsarules_cli "${args[@]}" || status=$?
+        fi
+        echo "status=$status" >> "$GITHUB_OUTPUT"
+    - name: Upload SARIF
+      if: ${{ always() && inputs.sarif == 'true' && hashFiles('pulsarules.sarif') != '' }}
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      with:
+        sarif_file: pulsarules.sarif
+        category: pulsarules
+    - name: Fail on findings
+      if: ${{ steps.gate.outputs.status != '0' }}
+      shell: bash
+      env:
+        STATUS: ${{ steps.gate.outputs.status }}
+      run: exit "$STATUS"

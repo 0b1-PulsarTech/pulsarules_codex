@@ -218,6 +218,10 @@ locations and "... and N more". --full lists every finding with its rule.
 --changed-lines keeps only findings on lines changed against HEAD; findings
 without a line, or in files the diff does not name, stay.
 
+--format sarif writes the findings as SARIF 2.1.0 to stdout, one result per
+finding with the path relative to the project, for code-scanning upload; the
+summary moves to stderr and the exit code is unchanged.
+
 A delegated tool that is not installed (golangci-lint, ruff, tsgo, a configured
 checker, a formatter) never reads as a clean run: the report ends with "N
 analyzers did not run: ..." naming each one. --require-tools turns that line into

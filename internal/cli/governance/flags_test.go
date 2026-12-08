@@ -21,7 +21,7 @@ func TestCommand_Bind(t *testing.T) {
 		{
 			name: "defaults keep preset and config unset",
 			want: Command{
-				scope: "full", maxLocations: 5,
+				scope: "full", maxLocations: 5, format: "text",
 				baseline: baselineOpts{mode: "use", file: ".pulsarules-baseline.json"},
 			},
 		},
@@ -51,6 +51,8 @@ func TestCommand_Bind(t *testing.T) {
 				"--require-tools",
 				"--max-locations",
 				"3",
+				"--format",
+				"sarif",
 			},
 			want: Command{
 				project:          "p",
@@ -65,6 +67,7 @@ func TestCommand_Bind(t *testing.T) {
 				changedLines:     true,
 				requireTools:     true,
 				maxLocations:     3,
+				format:           "sarif",
 				baseline:         baselineOpts{mode: "use", file: ".pulsarules-baseline.json"},
 				tuning: flags.Tuning{
 					TypographicSeverity: "info",

@@ -122,6 +122,7 @@ func checkEntries() []entry {
 				command.Opt("changed-lines"),
 				command.Opt("require-tools"),
 				command.Opt("max-locations"),
+				command.Opt("format"),
 				command.Opt("baseline"),
 				command.Opt("baseline-file"),
 				command.Opt("include-new"),

@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "pulsarules",
+          "version": "1.2.3",
+          "rules": [
+            {
+              "id": "commit-lint",
+              "shortDescription": {
+                "text": "Subjects follow the convention."
+              }
+            },
+            {
+              "id": "doc-comment",
+              "shortDescription": {
+                "text": "doc-comment"
+              }
+            },
+            {
+              "id": "file-size",
+              "shortDescription": {
+                "text": "Keep files short."
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "commit-lint",
+          "level": "error",
+          "message": {
+            "text": "bad subject"
+          }
+        },
+        {
+          "ruleId": "file-size",
+          "level": "error",
+          "message": {
+            "text": "file-level finding"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pkg/a.go",
+                  "uriBaseId": "%SRCROOT%"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "file-size",
+          "level": "warning",
+          "message": {
+            "text": "too long here"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pkg/a.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "doc-comment",
+          "level": "note",
+          "message": {
+            "text": "doc comment on func"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pkg/a.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 7
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "file-size",
+          "level": "warning",
+          "message": {
+            "text": "file is too long Hint: split it"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pkg/b.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 40
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

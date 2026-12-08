@@ -19,10 +19,10 @@ func IsVersion(command string) bool {
 }
 
 func PrintVersion() {
-	_, _ = fmt.Fprintf(os.Stdout, "pulsarules_cli %s\n", current())
+	_, _ = fmt.Fprintf(os.Stdout, "pulsarules_cli %s\n", Current())
 }
 
-func current() string {
+func Current() string {
 	build, _ := debug.ReadBuildInfo()
 	return formatVersion(build)
 }
