@@ -1,10 +1,9 @@
-package loopexit
+package lifetimes
 
 import (
 	"go/ast"
 	"go/token"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
 )
 
@@ -85,41 +84,4 @@ func isNestedLoopOrFunc(node ast.Node) bool {
 	default:
 		return false
 	}
-}
-
-func checkTickerLoop(
-	check fileCheck, shape loopShape, scope channelScope, label string,
-) []finding.Finding {
-	if containsDoneReceive(shape.body, scope.doneIdents) || loopCanTerminate(shape.body, label) {
-		return nil
-	}
-
-	forLine := check.fset.Position(shape.forPos).Line
-	reason, hasMarker := findProcessLifetimeMarker(
-		check.fset,
-		check.comments,
-		forLine,
-		check.codeLines,
-	)
-	if hasMarker && reason != "" {
-		return nil
-	}
-	if hasMarker {
-		return []finding.Finding{check.reporter.At(
-			check.fc.Path,
-			forLine,
-			"pulsarules:process-lifetime marker has no stated reason; explain "+
-				"why this loop is deliberately process-scoped",
-			"add a reason after the marker, e.g. //pulsarules:process-lifetime <reason>",
-		)}
-	}
-	return []finding.Finding{check.reporter.At(
-		check.fc.Path,
-		forLine,
-		"ticker-paced loop has no <-ctx.Done() arm and no "+
-			"//pulsarules:process-lifetime marker; this leaks the goroutine on "+
-			"shutdown per concurrency.md #5",
-		"add a case <-ctx.Done(): return arm, or mark the loop "+
-			"//pulsarules:process-lifetime <reason> if it truly lives for the process",
-	)}
 }

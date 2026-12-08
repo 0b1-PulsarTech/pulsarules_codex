@@ -1,15 +1,12 @@
 package loopexit
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 )
 
 func TestAnalyze(t *testing.T) {
@@ -163,22 +160,5 @@ func checkFileCleanCases() []checkFileTestCase {
 func analyzeSource(t *testing.T, source string) []finding.Finding {
 	t.Helper()
 
-	dir := t.TempDir()
-	path := filepath.Join(dir, "foo.go")
-	if err := os.WriteFile(path, []byte(source), disk.ModeFile); err != nil {
-		t.Fatal(err)
-	}
-	src, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	cache := astcache.New()
-	file, err := cache.Parse(path, src)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	fc := pass.FileChange{Path: "foo.go", Extension: ".go"}
-	return checkFile(cache.FileSet(), fc, file, NewAnalyzer().reporter)
+	return NewAnalyzer().Analyze(goRootContext(t, "foo.go", source))
 }

@@ -1,4 +1,4 @@
-package loopexit
+package lifetimes
 
 import "go/ast"
 

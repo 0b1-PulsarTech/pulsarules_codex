@@ -58,10 +58,10 @@ func TestCaps_Missing(t *testing.T) {
 func TestCaps_NamesCoverEveryBit(t *testing.T) {
 	t.Parallel()
 
-	every := CapTypeEscapes<<1 - 1
-	const wantLabels = 33
-	if got := every.Names(); len(got) != wantLabels || got[len(got)-1] != "type-escapes" {
-		t.Fatalf("Names() = %d labels ending %q, want %d ending type-escapes",
+	every := CapLifetimes<<1 - 1
+	const wantLabels = 34
+	if got := every.Names(); len(got) != wantLabels || got[len(got)-1] != "lifetimes" {
+		t.Fatalf("Names() = %d labels ending %q, want %d ending lifetimes",
 			len(got), got[len(got)-1], wantLabels)
 	}
 }

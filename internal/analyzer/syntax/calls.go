@@ -146,3 +146,16 @@ type (
 		Appends       []LoopAppend
 	}
 )
+
+type LifetimeKind string
+
+const (
+	LifetimeTickerLoop    LifetimeKind = "ticker-loop"
+	LifetimeDoneGoroutine LifetimeKind = "done-goroutine"
+)
+
+type Lifetime struct {
+	Line    int
+	Kind    LifetimeKind
+	Bounded bool
+}
