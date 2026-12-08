@@ -32,7 +32,8 @@ func loadKinds(standards fs.FS, idx *Index, presence kindPresence) error {
 		}},
 		{KindPattern, func(fsys fs.FS) error {
 			return readKind(fsys, KindPattern, kindSink[Pattern]{
-				byID: &idx.patterns, optional: optional, store: idx, idOf: patternID,
+				byID: &idx.patterns, optional: optional, withPath: patternWithPath,
+				store: idx, idOf: patternID,
 			})
 		}},
 		{KindWorkflow, func(fsys fs.FS) error {
@@ -60,11 +61,6 @@ func ruleID(rule Rule) string             { return rule.ID }
 func patternID(pattern Pattern) string    { return pattern.ID }
 func workflowID(workflow Workflow) string { return workflow.ID }
 func subagentID(agent Subagent) string    { return agent.ID }
-
-func subagentWithPath(agent Subagent, path string) Subagent {
-	agent.Path = path
-	return agent
-}
 
 type kindSink[Item any] struct {
 	byID     *catalog.Catalog[Item]

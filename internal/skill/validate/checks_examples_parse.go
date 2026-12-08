@@ -32,10 +32,10 @@ func exampleParses(idx *knowledge.Index) []string {
 func unparsedFences(kind, id, body string, offset int) []string {
 	var problems []string
 	for _, fence := range goFences(body) {
-		if err := parseGoExample(fence.text); err != nil {
+		if err := parseGoExample(fence.Text); err != nil {
 			problems = append(problems, fmt.Sprintf(
 				"%s %q: go example at line %d does not parse: %v",
-				kind, id, fence.line+offset, err,
+				kind, id, fence.Line+offset, err,
 			))
 		}
 	}

@@ -97,8 +97,8 @@ func TestExamplesTypeCheck(t *testing.T) {
 	}
 	check := func(kind knowledge.Kind, id string) {
 		for _, fence := range goFences(idx.Body(kind, id)) {
-			if err := typeCheckExample(fence.text); err != nil {
-				t.Errorf("%s %s go example at line %d: %v", kind, id, fence.line, err)
+			if err := typeCheckExample(fence.Text); err != nil {
+				t.Errorf("%s %s go example at line %d: %v", kind, id, fence.Line, err)
 			}
 		}
 	}

@@ -85,11 +85,11 @@ func TestGoFences(t *testing.T) {
 	body := "a\n```go\nx := 1\n```\n```text\nnope\n```\n~~~go\ny := 2\n~~~\n<!--\n```go\nz\n```\n-->\n"
 	fences := goFences(body)
 	escaped := goFences("```go\nv := []T{{\"{{\"}}A: 1}}\n```")
-	if len(escaped) != 1 || escaped[0].text != "v := []T{{A: 1}}" {
+	if len(escaped) != 1 || escaped[0].Text != "v := []T{{A: 1}}" {
 		t.Errorf("escaped delimiters = %+v", escaped)
 	}
-	if len(fences) != 2 || fences[0].text != "x := 1" || fences[1].text != "y := 2" ||
-		fences[0].line != 2 {
+	if len(fences) != 2 || fences[0].Text != "x := 1" || fences[1].Text != "y := 2" ||
+		fences[0].Line != 2 {
 		t.Errorf("goFences = %+v, want the two live go fences", fences)
 	}
 }
@@ -98,8 +98,8 @@ func TestExampleFences_Lines(t *testing.T) {
 	t.Parallel()
 
 	body := "{{/*\nnote\n*/}}\n```dart\nvar x = 1;\n```\n"
-	fences := exampleFences(body)
-	if len(fences) != 1 || fences[0].lang != "dart" || fences[0].line != 4 {
-		t.Errorf("exampleFences = %+v, want one dart fence at line 4", fences)
+	fences := Fences(body)
+	if len(fences) != 1 || fences[0].Lang != "dart" || fences[0].Line != 4 {
+		t.Errorf("Fences =%+v, want one dart fence at line 4", fences)
 	}
 }

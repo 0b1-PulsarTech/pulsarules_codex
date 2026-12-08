@@ -40,6 +40,11 @@ func ruleWithPath(rule Rule, path string) Rule {
 	return rule
 }
 
+func patternWithPath(pattern Pattern, path string) Pattern {
+	pattern.Path = path
+	return pattern
+}
+
 type Pattern struct {
 	ID           string   `yaml:"id"`
 	Name         string   `yaml:"name"`
@@ -48,6 +53,7 @@ type Pattern struct {
 	Dependencies []string `yaml:"dependencies,omitempty"`
 	Composes     []string `yaml:"composes,omitempty"`
 	References   []string `yaml:"references,omitempty"`
+	Path         string   `yaml:"-"`
 }
 
 type Reference struct {

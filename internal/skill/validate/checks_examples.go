@@ -99,36 +99,40 @@ func (state *fenceState) consume(line string) bool {
 	return false
 }
 
-type codeFence struct {
-	lang string
-	text string
-	line int
+type Fence struct {
+	Lang  string
+	Attrs []string
+	Label string
+	Text  string
+	Line  int
 }
 
-func exampleFences(body string) []codeFence {
+func Fences(body string) []Fence {
 	// Comments are blanked, not cut, so line numbers stay those of the body.
 	body = blankBetween(body, "{{/*", "*/}}")
 	body = blankBetween(body, "<!--", "-->")
 	// Escaped delimiters render as literal braces; read what the reader sees.
 	body = strings.NewReplacer(`{{"{{"}}`, "{{", `{{"}}"}}`, "}}").Replace(body)
 	var (
-		fences []codeFence
+		fences []Fence
 		open   fenceState
-		lang   string
+		head   Fence
 		text   []string
-		start  int
+		prose  string
 	)
 	for number, line := range strings.Split(body, "\n") {
 		if !open.active {
 			open = openFence(line)
-			lang, text, start = fenceLang(line), nil, number+1
+			head, text = Fence{Label: prose, Line: number + 1}, nil
+			head.Lang, head.Attrs = fenceHead(line)
+			if !open.active && strings.TrimSpace(line) != "" {
+				prose = strings.TrimSpace(line)
+			}
 			continue
 		}
 		if open.consume(line) {
-			fences = append(
-				fences,
-				codeFence{lang: lang, text: strings.Join(text, "\n"), line: start},
-			)
+			head.Text = strings.Join(text, "\n")
+			fences, prose = append(fences, head), ""
 			continue
 		}
 		if open.active {
@@ -138,9 +142,9 @@ func exampleFences(body string) []codeFence {
 	return fences
 }
 
-func goFences(body string) []codeFence {
-	return slices.DeleteFunc(exampleFences(body), func(fence codeFence) bool {
-		return fence.lang != "go"
+func goFences(body string) []Fence {
+	return slices.DeleteFunc(Fences(body), func(fence Fence) bool {
+		return fence.Lang != "go"
 	})
 }
 
@@ -161,8 +165,10 @@ func blankBetween(text, start, end string) string {
 	}
 }
 
-func fenceLang(line string) string {
-	tag := strings.ToLower(strings.Trim(strings.TrimSpace(line), "`~"))
-	tag, _, _ = strings.Cut(tag, " ")
-	return tag
+func fenceHead(line string) (string, []string) {
+	words := strings.Fields(strings.ToLower(strings.Trim(strings.TrimSpace(line), "`~")))
+	if len(words) == 0 {
+		return "", nil
+	}
+	return words[0], words[1:]
 }
