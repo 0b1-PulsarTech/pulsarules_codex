@@ -79,6 +79,7 @@ group, then their params with defaults.
 | `secret-log` | commit | `security` | warning |
 | `git-init-without-branch` | commit | `build` | warning |
 | `error-flow` | commit | `dart-errors` | warning |
+| `empty-wrap` | commit | `errors` | warning |
 | `tool-reference` | commit | `source-files` | warning |
 | `directory-name` | commit | `dart-style` | warning |
 | `cross-package-src` | commit | `dart-placement` | warning |
@@ -166,6 +167,7 @@ group, then their params with defaults.
 | `error-flow` | `never_throw` | - | function names that may never throw |
 | `error-flow` | `extensions` | .dart,.ts,.js,.svelte,.py,.go | file extensions the analyzer reads |
 | `error-flow` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `empty-wrap` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `tool-reference` | `terms` | - | tool names no file may reference; empty is off |
 | `tool-reference` | `exempt` | - | globs of files that may name the tool |
 | `directory-name` | `include` | - | globs of files whose directories are judged; empty is off |

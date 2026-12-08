@@ -49,6 +49,7 @@
 {"id":"secret-log","group":"Style analyzers","scope":"commit","needs":["calls","refs"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"git-init-without-branch","group":"Style analyzers","scope":"commit","needs":["calls"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"error-flow","group":"Style analyzers","scope":"commit","needs":["throws"],"languages":["dart","typescript","javascript","svelte","python","go"]}
+{"id":"empty-wrap","group":"Style analyzers","scope":"commit","needs":["throws","calls"],"languages":["go","typescript","javascript","svelte","python","dart"]}
 {"id":"tool-reference","group":"Style analyzers","scope":"commit"}
 {"id":"directory-name","group":"Style analyzers","scope":"commit"}
 {"id":"cross-package-src","group":"Style analyzers","scope":"commit","needs":["imports"],"languages":["python","typescript","javascript","svelte","dart"]}

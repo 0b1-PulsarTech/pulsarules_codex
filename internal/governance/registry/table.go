@@ -34,6 +34,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow/emptywrap"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/crosssrc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/filecount"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/filesize"
@@ -160,6 +161,7 @@ func styleSpecs() []entry {
 		plain(secretlog.Describe(), GateStatic, secretlog.NewAnalyzer),
 		plain(gitinitbranch.Describe(), GateStatic, gitinitbranch.NewAnalyzer),
 		plain(errorflow.Describe(), GateStatic, errorflow.NewAnalyzer),
+		plain(emptywrap.Describe(), GateStatic, emptywrap.NewAnalyzer),
 		plain(toolref.Describe(), GateStatic, toolref.NewAnalyzer),
 		plain(dirname.Describe(), GateStatic, dirname.NewAnalyzer),
 		plain(crosssrc.Describe(), GateStatic, crosssrc.NewAnalyzer),

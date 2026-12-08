@@ -31,3 +31,31 @@ func Get(id string) (Thing, error) {
 	return thing, nil
 }
 ```
+
+{{clauses "wrap-adds-context"}} - a wrap that says what failed, a constructor returned directly instead of a bare `%w`.
+
+Bad:
+
+```go
+func Save(thing Thing) error {
+	if err := store.Put(thing); err != nil {
+		return fmt.Errorf("%w", err)
+	}
+	return nil
+}
+```
+
+Good:
+
+```go
+func Save(thing Thing) error {
+	if err := store.Put(thing); err != nil {
+		return fmt.Errorf("save thing: %w", err)
+	}
+	return nil
+}
+
+func Find(id string) (Thing, error) {
+	return Thing{}, apperr.NotFound("thing", id)
+}
+```

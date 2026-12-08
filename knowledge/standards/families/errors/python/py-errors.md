@@ -96,6 +96,10 @@ Fact: The unreachable arm of an exhaustive `match` (`assert_never`) may also rai
 
 Fact: A converted exception is kept as `cause`, never dropped.
 
+### wrap-adds-context
+
+Fact: `empty-wrap` reports `XError('', cause=err)`, `XError(cause=err)` and a `raise XError() from err` with no message.
+
 ### match-by-kind
 
 ### closed-error-type

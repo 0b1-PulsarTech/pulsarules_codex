@@ -24,7 +24,9 @@ func TestCollect_Throws(t *testing.T) {
 		{
 			name:  "raise a dotted error with a cause",
 			lines: []string{"def run(err):", "    raise errors.Custom() from err"},
-			want:  []syntax.Throw{{Line: 2, Kind: syntax.ThrowRaise, Type: "errors.Custom"}},
+			want: []syntax.Throw{
+				{Line: 2, Kind: syntax.ThrowRaise, Type: "errors.Custom", Chained: true},
+			},
 		},
 		{
 			name:  "raise a name",

@@ -49,6 +49,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | errors | catch-at-boundary | N/A | slot | Fact | slot |
 | errors | raise-only-boot | Fact | Fact | Fact | Fact |
 | errors | wrap-with-cause | Fact | Fact | Fact | slot |
+| errors | wrap-adds-context | Fact | Fact | Fact | Fact |
 | errors | match-by-kind | slot | slot | slot | slot |
 | errors | closed-error-type | Override | slot | slot | slot |
 | errors | status-at-transport | Fact | slot | slot | slot |
@@ -227,10 +228,10 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | concurrency | typescript | 17 | 1 | 1 | 0 |
 | concurrency | python | 18 | 1 | 0 | 0 |
 | concurrency | dart | 16 | 2 | 1 | 0 |
-| errors | go | 12 | 4 | 0 | 0 |
-| errors | typescript | 15 | 0 | 0 | 1 |
-| errors | python | 15 | 0 | 0 | 1 |
-| errors | dart | 15 | 0 | 0 | 1 |
+| errors | go | 13 | 4 | 0 | 0 |
+| errors | typescript | 16 | 0 | 0 | 1 |
+| errors | python | 16 | 0 | 0 | 1 |
+| errors | dart | 16 | 0 | 0 | 1 |
 | placement | go | 9 | 0 | 2 | 0 |
 | placement | typescript | 11 | 0 | 0 | 0 |
 | placement | python | 11 | 0 | 0 | 0 |
@@ -296,6 +297,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | `arch-boundary`, `import-cycle` | NEUTRAL (RUN, Dart imports resolved through pubspec roots into one directory graph) |
 | `formatter-drift` | NEUTRAL (READ, `settings.go` maps the `dart` name to `dart format --output=none --show=changed`; `.dart` files are judged) |
 | `git-init-without-branch` | NEUTRAL (RUN, Dart `calls` with the string items of a list literal argument; `_test.dart` only) |
+| `empty-wrap` | NEUTRAL (RUN, Dart `calls`; a capitalised constructor with a blank message and the cause as its only content; Go reads a `fmt.Errorf` format that is just the wrap verb) |
 | `variadic-index`, `ungrouped-interfaces` | N/A (Dart has no variadics and no interface grouping) |
 | `pprof-labels`, `go-mod-*`, `build-tag-coverage`, `golangci-lint`, `lint-config-change`, `assertion-position` | N/A (Go toolchain, Go module files and `var _ I` assertions; `dart-analyze` is the lint delegate) |
 | `file-role` | NEUTRAL (RUN, the `models` role: types named `*Request`, `*Response` or `*DTO` outside `models.dart`; `ports`: an `abstract interface class` outside `ports.dart`; `errors`: an `Err...` top-level built by an `...Error` or `...Exception` outside `errors.dart`) |
