@@ -9,6 +9,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/singleuse"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
@@ -19,19 +21,37 @@ func buildCtx(t *testing.T, files, unchanged map[string]string) *pass.Context {
 	cache := astcache.New()
 	changed := make([]pass.FileChange, 0, len(files))
 	mapFS := make(fstest.MapFS, len(files)+len(unchanged))
+	sources := make([]syntax.Source, 0, len(files)+len(unchanged))
 	for path, src := range unchanged {
 		mapFS[path] = &fstest.MapFile{Data: []byte(src)}
+		sources = append(sources, syntax.Source{Path: path, Content: []byte(src)})
+		_, _ = cache.Parse(path, []byte(src))
 	}
 	for path, src := range files {
 		mapFS[path] = &fstest.MapFile{Data: []byte(src)}
 		if _, err := cache.Parse(path, []byte(src)); err != nil {
 			t.Fatalf("parse %s: %v", path, err)
 		}
+		sources = append(sources, syntax.Source{Path: path, Content: []byte(src)})
 		changed = append(changed, pass.FileChange{Path: path, Extension: ".go"})
 	}
 	return &pass.Context{
-		ASTCache:     cache,
-		Sources:      source.NewFSProvider(mapFS, "", source.SkipSet{}),
+		ASTCache: cache,
+		Sources:  source.NewFSProvider(mapFS, "", source.SkipSet{}),
+		Syntax: syntax.NewCache(
+			[]syntax.Provider{gosyntax.New(cache)},
+			syntax.Corpus{
+				Sources: sources,
+				Read: func(path string) ([]byte, bool) {
+					file, ok := mapFS[path]
+					if !ok {
+						return nil, false
+					}
+					return file.Data, true
+				},
+				Module: func() string { return "example.com/app" },
+			},
+		),
 		ChangedFiles: changed,
 	}
 }

@@ -1,4 +1,4 @@
-package packagevar
+package pkgvars
 
 import "go/ast"
 

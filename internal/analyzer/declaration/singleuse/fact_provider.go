@@ -4,6 +4,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const needs = syntax.CapDeclarations
@@ -15,6 +16,9 @@ var _ declarationSource = factProvider{}
 func (factProvider) Declarations(ctx *pass.Context) []declaration {
 	var out []declaration
 	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+		if file.Language == language.Go {
+			return nil
+		}
 		for _, decl := range file.Declarations {
 			out = append(out, declaration{
 				Name:     decl.Name,

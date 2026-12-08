@@ -38,6 +38,8 @@ type Corpus struct {
 	Sources []Source
 	Read    func(string) ([]byte, bool)
 	Module  func() string
+	// Neighbours lists the source files of one directory, changed or not.
+	Neighbours func(dir string) []string
 }
 
 func NewCache(providers []Provider, corpus Corpus) *Cache {

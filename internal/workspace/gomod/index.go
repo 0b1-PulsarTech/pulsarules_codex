@@ -55,6 +55,8 @@ func NewIndex(tree Tree) *Index {
 
 func (index *Index) FileSet() *token.FileSet { return index.fset }
 
+func (index *Index) Paths(dir string) []string { return slices.Clone(index.paths[dir]) }
+
 func (index *Index) Files(dir string) []File {
 	// Parsed on the first request: a caller never pays for a directory it does not ask about.
 	index.mutex.Lock()
