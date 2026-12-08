@@ -1,6 +1,7 @@
 package command
 
 import (
+	"fmt"
 	"maps"
 	"slices"
 	"strconv"
@@ -94,4 +95,33 @@ func noCodegen(found []diagnostic, _ scope) ([]diagnostic, string) { return foun
 
 func Formats() []string {
 	return slices.Sorted(maps.Keys(formats()))
+}
+
+type Diagnostic struct {
+	Code    string
+	File    string
+	Line    int
+	Message string
+}
+
+func DecodeOutput(format string, output []byte) ([]Diagnostic, error) {
+	known, found := formats()[format]
+	if !found {
+		return nil, fmt.Errorf("unknown output format %q", format)
+	}
+	decoded, err := known.decode(output)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Diagnostic, 0, len(decoded))
+	for _, item := range decoded {
+		out = append(out, Diagnostic{
+			Code: item.code, File: item.file, Line: item.line, Message: item.message,
+		})
+	}
+	return out, nil
+}
+
+func ReportingExits(format string) []int {
+	return formats()[format].reportingExits
 }

@@ -20,6 +20,10 @@ __all__ = ["Invoice", "InvoiceRepository"]
 ```python
 # packages/web/src/web/checkout/checkout_page.py
 from billing import Invoice
+
+
+def title(invoice: Invoice) -> str:
+    return invoice.number
 ```
 
 {{clauses "executable-entry"}} - an executable wires the library; the library starts nothing at import time.

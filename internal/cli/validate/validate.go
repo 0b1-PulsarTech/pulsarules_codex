@@ -14,6 +14,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/agentcheck"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/examplecompile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/skillcheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/overlay"
@@ -52,6 +53,7 @@ func (cmd *Command) Run(
 		evals.ValidateCheck,
 		agentcheck.RenderCheck(rnd),
 		skillcheck.Generated(assets),
+		examplecompile.Check(examplecompile.Options{NotRun: printNotRun}),
 	)
 	if !result.OK() {
 		printProblems(os.Stderr, result.Errors)
@@ -64,6 +66,10 @@ func (cmd *Command) Run(
 func summaryLine(idx *knowledge.Index) string {
 	return fmt.Sprintf("ok: %d rules, %d patterns, %d workflows, %d skills, %d subagents",
 		len(idx.Rules), len(idx.Patterns), len(idx.Workflows), len(idx.Skills), len(idx.Subagents))
+}
+
+func printNotRun(line string) {
+	_, _ = fmt.Fprintln(os.Stderr, printable.Line(line))
 }
 
 func printProblems(out io.Writer, problems []string) {

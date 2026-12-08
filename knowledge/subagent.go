@@ -87,3 +87,8 @@ func fitsAny(own, languages []string) bool {
 	return len(own) == 0 || len(languages) == 0 ||
 		slices.ContainsFunc(own, func(name string) bool { return slices.Contains(languages, name) })
 }
+
+func subagentWithPath(agent Subagent, path string) Subagent {
+	agent.Path = path
+	return agent
+}

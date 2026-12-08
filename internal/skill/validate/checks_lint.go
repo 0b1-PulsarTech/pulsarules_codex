@@ -41,8 +41,8 @@ func codeShapedRuleExamples(idx *knowledge.Index) []string {
 			continue
 		}
 		section := exampleSection(idx.Body(knowledge.KindRule, rule.ID))
-		if slices.ContainsFunc(exampleFences(section), func(fence codeFence) bool {
-			return slices.Contains(langs, fence.lang) && hasCode(fence.text)
+		if slices.ContainsFunc(Fences(section), func(fence Fence) bool {
+			return slices.Contains(langs, fence.Lang) && hasCode(fence.Text)
 		}) {
 			continue
 		}
