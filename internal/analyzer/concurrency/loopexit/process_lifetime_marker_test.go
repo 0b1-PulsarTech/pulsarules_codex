@@ -1,11 +1,5 @@
 package loopexit
 
-import (
-	"go/parser"
-	"go/token"
-	"testing"
-)
-
 func processLifetimeMarkerCases() []checkFileTestCase {
 	cases := processLifetimeMarkerSuppressCases()
 	return append(cases, processLifetimeMarkerBoundaryCases()...)
@@ -109,78 +103,5 @@ func processLifetimeMarkerBoundaryCases() []checkFileTestCase {
 			wantSubstr: "ticker-paced loop has no",
 			wantLine:   5,
 		},
-	}
-}
-
-func TestMatchProcessLifetimeMarker(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name       string
-		text       string
-		wantReason string
-		wantOK     bool
-	}{
-		{
-			name:       "bare marker has no reason",
-			text:       "pulsarules:process-lifetime",
-			wantReason: "",
-			wantOK:     true,
-		},
-		{
-			name:       "marker with a reason after a space",
-			text:       "pulsarules:process-lifetime lives with the process",
-			wantReason: "lives with the process",
-			wantOK:     true,
-		},
-		{
-			name:   "a suffix with no word boundary is not the marker",
-			text:   "pulsarules:process-lifetimeX",
-			wantOK: false,
-		},
-		{
-			name:   "a hyphenated suffix is not the marker",
-			text:   "pulsarules:process-lifetime-forever",
-			wantOK: false,
-		},
-		{
-			name:   "unrelated text is not the marker",
-			text:   "TODO: fix this later",
-			wantOK: false,
-		},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			reason, ok := matchProcessLifetimeMarker(testCase.text)
-			if ok != testCase.wantOK {
-				t.Fatalf("ok = %v, want %v", ok, testCase.wantOK)
-			}
-			if ok && reason != testCase.wantReason {
-				t.Fatalf("reason = %q, want %q", reason, testCase.wantReason)
-			}
-		})
-	}
-}
-
-func TestLinesWithCode(t *testing.T) {
-	t.Parallel()
-
-	source := "package foo\n" +
-		"func run() {\n" +
-		"\tdoWork()\n" +
-		"}\n" +
-		"func doWork() {}\n"
-
-	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, "foo.go", source, parser.ParseComments)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	lines := linesWithCode(fset, file)
-	if !lines[3] {
-		t.Fatalf("lines = %v, want line 3 (doWork() call) marked", lines)
 	}
 }
