@@ -103,3 +103,17 @@ func TestLinks(t *testing.T) {
 		t.Fatalf("Resolve() = %+v", got)
 	}
 }
+
+func TestReadPairs_UnknownKeysInOrder(t *testing.T) {
+	t.Parallel()
+
+	entry := map[string]any{"source": "a", "generated": "c"}
+	for _, extra := range []string{"zeta", "alpha", "mid", "beta", "omega", "gamma"} {
+		entry[extra] = 1
+	}
+	_, problems := ReadPairs(pass.ParamSet{"d": []any{entry}}, "d")
+	want := `invalid d entry 0: unknown key "alpha"; invalid d entry 0: unknown key "beta"`
+	if got := strings.Join(problems, "; "); !strings.Contains(got, want) {
+		t.Fatalf("problems = %q, want sorted unknown keys starting %q", got, want)
+	}
+}
