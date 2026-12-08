@@ -11,6 +11,12 @@ analyzers:
     - commit-size
     - commit-order
     - branch-name
+enforced_by:
+    "8": [commit-move-purity]
+    "15": [commit-size]
+    "16": [commit-size]
+    "17": [commit-order]
+    "18": [commit-lint]
 ---
 
 # Commits

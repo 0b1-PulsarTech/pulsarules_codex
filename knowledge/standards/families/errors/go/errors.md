@@ -17,6 +17,8 @@ linters:
 analyzers:
     - empty-wrap
     - golangci-lint
+enforced_by:
+    "wrap-adds-context": [empty-wrap]
 ---
 
 # Errors

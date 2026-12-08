@@ -10,6 +10,8 @@ analyzers:
     - time-discipline
     - missing-test-mirror
     - field-chain-compare
+enforced_by:
+    "colocated": [missing-test-mirror]
 ---
 
 # Testing

@@ -68,6 +68,95 @@ func TestRuleAnalyzersCheck_EmbeddedKnowledge(t *testing.T) {
 	}
 }
 
+func TestRuleAnalyzersCheck_EnforcedBy(t *testing.T) {
+	t.Parallel()
+
+	known := specIDs()[0]
+	testCases := []struct {
+		name       string
+		enforcedBy map[string][]string
+		want       []string
+	}{
+		{name: "a known anchor and analyzer pass", enforcedBy: map[string][]string{"1": {known}}},
+		{
+			name:       "an unknown anchor fails",
+			enforcedBy: map[string][]string{"99": {known}},
+			want:       []string{`rule "comments" enforced_by names unknown clause "99"`},
+		},
+		{
+			name:       "an unknown analyzer fails",
+			enforcedBy: map[string][]string{"1": {"ghost-analyzer"}},
+			want: []string{
+				`rule "comments" enforced_by "1" names unknown analyzer "ghost-analyzer"`,
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			idx, _, err := knowledge.Load("")
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			for pos := range idx.Rules {
+				if idx.Rules[pos].ID == "comments" {
+					idx.Rules[pos].EnforcedBy = testCase.enforcedBy
+				}
+			}
+			got := RuleAnalyzersCheck(idx)
+			if !slices.Equal(got, testCase.want) {
+				t.Errorf("problems = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestRuleAnalyzersCheck_Judgment(t *testing.T) {
+	t.Parallel()
+
+	known := specIDs()[0]
+	testCases := []struct {
+		name       string
+		judgment   []string
+		enforcedBy map[string][]string
+		want       []string
+	}{
+		{name: "a known anchor passes", judgment: []string{"1"}},
+		{
+			name:     "an unknown anchor fails",
+			judgment: []string{"99"},
+			want:     []string{`rule "comments" judgment names unknown clause "99"`},
+		},
+		{
+			name:       "mapped and judgment fails",
+			judgment:   []string{"1"},
+			enforcedBy: map[string][]string{"1": {known}},
+			want:       []string{`rule "comments" clause "1" is both enforced_by and judgment`},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			idx, _, err := knowledge.Load("")
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			for pos := range idx.Rules {
+				if idx.Rules[pos].ID == "comments" {
+					idx.Rules[pos].Judgment = testCase.judgment
+					idx.Rules[pos].EnforcedBy = testCase.enforcedBy
+				}
+			}
+			got := RuleAnalyzersCheck(idx)
+			if !slices.Equal(got, testCase.want) {
+				t.Errorf("problems = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
 func TestDescriptorRule_ListsTheAnalyzer(t *testing.T) {
 	t.Parallel()
 

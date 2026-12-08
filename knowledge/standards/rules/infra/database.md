@@ -22,6 +22,10 @@ analyzers:
     - migration-dml
     - sql-order-tiebreak
     - sql-lock-order
+enforced_by:
+    "12": [migration-dml]
+    "13": [sql-order-tiebreak]
+    "14": [sql-lock-order]
 ---
 
 # Database

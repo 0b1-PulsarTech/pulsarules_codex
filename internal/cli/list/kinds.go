@@ -30,6 +30,8 @@ type request struct {
 	kind     string
 	operands []string
 	format   string
+
+	unenforced bool
 }
 
 type kind struct {
@@ -43,7 +45,7 @@ func kinds() []kind {
 	textOnly := []string{formatText}
 	return []kind{
 		{"skills", "", textOnly, writeSkills},
-		{"rules", "", textOnly, writeRules},
+		{"rules", "", []string{formatText, formatJSON}, writeRules},
 		{"patterns", "", textOnly, writePatterns},
 		{"workflows", "", textOnly, writeWorkflows},
 		{"subagents", "", textOnly, writeSubagents},
@@ -83,6 +85,9 @@ func writeList(out io.Writer, req request) error {
 		return fmt.Errorf("unknown list kind %q (%s)", req.kind, kindNames())
 	}
 	chosen := kinds()[idx]
+	if req.unenforced && chosen.name != "rules" {
+		return fmt.Errorf("list %s: --unenforced applies to rules only", chosen.name)
+	}
 	if !slices.Contains(chosen.formats, req.format) {
 		return fmt.Errorf(
 			"list %s: --format %q unsupported (want %s)",

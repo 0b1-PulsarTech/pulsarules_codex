@@ -19,6 +19,9 @@ analyzers:
     - golangci-lint
     - package-level-var
     - cross-package-clone
+enforced_by:
+    "4": [package-level-var]
+    "6": [cross-package-clone]
 ---
 
 # Code smells and their remedies

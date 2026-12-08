@@ -18,6 +18,12 @@ analyzers:
     - suppression-expiry
     - build-tag-coverage
     - git-init-without-branch
+enforced_by:
+    "6": [go-mod-sibling-replace]
+    "9": [nolint-reason]
+    "10": [go-mod-version]
+    "11": [build-tag-coverage]
+    "12": [git-init-without-branch]
 linters:
     - golangci-lint
     - govulncheck

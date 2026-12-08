@@ -3,17 +3,19 @@ package knowledge
 import "slices"
 
 type Rule struct {
-	ID                  string   `yaml:"id"`
-	Name                string   `yaml:"name"`
-	Description         string   `yaml:"description"`
-	Tags                []string `yaml:"tags,omitempty"`
-	Dependencies        []string `yaml:"dependencies,omitempty"`
-	Linters             []string `yaml:"linters,omitempty"`
-	Analyzers           []string `yaml:"analyzers,omitempty"`
-	References          []string `yaml:"references,omitempty"`
-	GoCounterpart       string   `yaml:"go_counterpart,omitempty"`
-	GoCounterpartReason string   `yaml:"go_counterpart_reason,omitempty"`
-	Path                string   `yaml:"-"`
+	ID                  string              `yaml:"id"`
+	Name                string              `yaml:"name"`
+	Description         string              `yaml:"description"`
+	Tags                []string            `yaml:"tags,omitempty"`
+	Dependencies        []string            `yaml:"dependencies,omitempty"`
+	Linters             []string            `yaml:"linters,omitempty"`
+	Analyzers           []string            `yaml:"analyzers,omitempty"`
+	EnforcedBy          map[string][]string `yaml:"enforced_by,omitempty"`
+	Judgment            []string            `yaml:"judgment,omitempty"`
+	References          []string            `yaml:"references,omitempty"`
+	GoCounterpart       string              `yaml:"go_counterpart,omitempty"`
+	GoCounterpartReason string              `yaml:"go_counterpart_reason,omitempty"`
+	Path                string              `yaml:"-"`
 }
 
 func (rule Rule) FitsLanguages(known map[string]bool, languages []string) bool {

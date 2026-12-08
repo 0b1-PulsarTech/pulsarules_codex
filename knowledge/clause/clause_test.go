@@ -1,0 +1,148 @@
+package clause
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+)
+
+func TestGaps_JudgmentIsExcludedAndCounted(t *testing.T) {
+	t.Parallel()
+
+	idx, _, err := knowledge.Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	before := Gaps(idx)
+	for pos := range idx.Rules {
+		if idx.Rules[pos].ID == "comments" {
+			idx.Rules[pos].Judgment = []string{"1", "2"}
+		}
+	}
+	after := Gaps(idx)
+	if after.Judgment != 2 {
+		t.Errorf("judgment = %d, want 2", after.Judgment)
+	}
+	if got, want := len(after.Clauses), len(before.Clauses)-2; got != want {
+		t.Errorf("unenforced = %d, want %d", got, want)
+	}
+	for _, gap := range after.Clauses {
+		if gap.Rule == "comments" && (gap.Anchor == "1" || gap.Anchor == "2") {
+			t.Errorf("judgment clause listed: %+v", gap)
+		}
+	}
+}
+
+func TestTitles(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		body string
+		want []string
+	}{
+		{name: "no must section", body: "# Rule\n\n1. Not a clause.\n"},
+		{
+			name: "numbered items with a wrapped continuation",
+			body: "{{define \"must\"}}\n1. First clause. More words.\n" +
+				"2. Second clause,\n   wrapped over two lines.\n{{end}}\n3. After the end.\n",
+			want: []string{"First clause.", "Second clause, wrapped over two lines."},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := titles(testCase.body); !slices.Equal(got, testCase.want) {
+				t.Errorf("titles = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestEnforces(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		rule    knowledge.Rule
+		clauses int
+		want    bool
+	}{
+		{
+			name:    "mapped",
+			rule:    knowledge.Rule{EnforcedBy: map[string][]string{"a": {"x"}}},
+			clauses: 2,
+			want:    true,
+		},
+		{name: "unmapped", rule: knowledge.Rule{Analyzers: []string{"x", "y"}}, clauses: 2},
+		{
+			name:    "sole clause, sole analyzer",
+			rule:    knowledge.Rule{Analyzers: []string{"x"}},
+			clauses: 1,
+			want:    true,
+		},
+		{
+			name:    "sole clause, two analyzers",
+			rule:    knowledge.Rule{Analyzers: []string{"x", "y"}},
+			clauses: 1,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := enforces(testCase.rule, "a", testCase.clauses); got != testCase.want {
+				t.Errorf("enforces = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestOf_EmbeddedKnowledge(t *testing.T) {
+	t.Parallel()
+
+	idx, _, err := knowledge.Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	testCases := []struct {
+		name   string
+		rule   string
+		number int
+		anchor string
+	}{
+		{
+			name:   "a family rule anchors by concept id",
+			rule:   "types",
+			number: 6,
+			anchor: "domain-scalars",
+		},
+		{name: "a hand-written rule anchors by number", rule: "comments", number: 2, anchor: "2"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := Of(idx, testCase.rule)
+			if len(got) < testCase.number {
+				t.Fatalf(
+					"%s has %d clauses, want at least %d",
+					testCase.rule,
+					len(got),
+					testCase.number,
+				)
+			}
+			if clause := got[testCase.number-1]; clause.Anchor != testCase.anchor ||
+				clause.Title == "" {
+				t.Errorf(
+					"clause %d = %+v, want anchor %q and a title",
+					testCase.number,
+					clause,
+					testCase.anchor,
+				)
+			}
+		})
+	}
+}

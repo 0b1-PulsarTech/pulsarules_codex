@@ -8,6 +8,9 @@ analyzers:
     - simplification-path
     - single-use-declaration
     - forbidden-call
+enforced_by:
+    "6": [forbidden-call]
+    "12": [single-use-declaration]
 ---
 
 # Code minimalism (function scope)
