@@ -121,6 +121,9 @@ func (sess *Session) load(req Request) *pass.Context {
 				Sources: changedSources(analyzable),
 				Read:    ctx.Sources.Read,
 				Module:  func() string { return ctx.GoModule().Path },
+				Neighbours: func(dir string) []string {
+					return ctx.GoPackages().Paths(dir)
+				},
 			},
 		)
 	}

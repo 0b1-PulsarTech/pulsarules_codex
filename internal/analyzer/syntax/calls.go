@@ -60,6 +60,7 @@ type (
 		Line                   int
 		Private                bool
 		Owners                 []string
+		Exempt, Assertion      string
 	}
 
 	Constant struct {
