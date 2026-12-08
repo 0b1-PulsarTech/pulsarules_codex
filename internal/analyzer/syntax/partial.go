@@ -132,6 +132,10 @@ func analysisFilters() []factFilter {
 			func(file *File) *[]TypeEscape { return &file.TypeEscapes },
 			func(item TypeEscape) int { return item.Line },
 		),
+		lineFilter(
+			func(file *File) *[]Lifetime { return &file.Lifetimes },
+			func(item Lifetime) int { return item.Line },
+		),
 		spanFilter(func(file *File) *[]Shape { return &file.Shapes }, Shape.Span),
 		spanFilter(
 			func(file *File) *[]UnorderedLoop { return &file.UnorderedLoops },

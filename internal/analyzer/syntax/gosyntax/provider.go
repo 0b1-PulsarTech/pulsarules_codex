@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/calls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/fingerprint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/lifetimes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/maploops"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/names"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/panics"
@@ -78,7 +79,7 @@ func summarizeFile(
 		syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames | syntax.CapDocs |
 		syntax.CapImports | calls.Caps | signatures.Caps | fingerprint.Caps |
 		names.Caps | sends.Caps | syntax.CapConstants | syntax.CapThrows |
-		shapes.Caps | typeflows.Caps | typeescapes.Caps
+		shapes.Caps | typeflows.Caps | typeescapes.Caps | lifetimes.Caps
 	pkgPath := packagePath(modulePath, source.Path)
 	funcs := functions(fset, file)
 	fingerprint.Annotate(fset, file, funcs)
@@ -107,6 +108,7 @@ func summarizeFile(
 		Shapes:        shapes.Collect(fset, file, pkgPath),
 		TypeFlows:     typeflows.Collect(fset, file, shapes.NewQualifier(file, pkgPath)),
 		TypeEscapes:   typeescapes.Collect(fset, file),
+		Lifetimes:     lifetimes.Collect(fset, file),
 		Names:         names.Collect(fset, file),
 		DocSites:      docSites(fset, source, file),
 	}

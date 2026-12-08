@@ -88,6 +88,7 @@ type File struct {
 	TypeFlows        []TypeFlow
 	UnorderedLoops   []UnorderedLoop
 	TypeEscapes      []TypeEscape
+	Lifetimes        []Lifetime
 	WithoutLogic     bool
 	Entry            bool
 }
