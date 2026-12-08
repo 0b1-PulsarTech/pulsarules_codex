@@ -742,6 +742,7 @@ Analyzers in the infra group.
 | --- | --- | --- | --- |
 | `grpc-unknown-code` | commit | `grpc` | error |
 | `http-client-timeout` | commit | `http-clients` | warning |
+| `url-path-escape` | commit | `http-clients` | warning |
 | `migration-dml` | commit | `database` | error |
 | `sql-order-tiebreak` | commit | `database` | warning |
 | `sql-lock-order` | commit | `database` | warning |
@@ -749,6 +750,7 @@ Analyzers in the infra group.
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
 | `http-client-timeout` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `url-path-escape` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `migration-dml` | `paths` | **/migrations/**/*.sql | globs of the migration files that are judged |
 | `sql-order-tiebreak` | `paths` | **/*.sql | globs of the sqlc query files that are judged |
 | `sql-order-tiebreak` | `unique_columns` | id | column names that are unique, so an ORDER BY ending in one is stable |
@@ -773,6 +775,20 @@ Analyzers in the infra group.
   variable bound to `http.Client()`, whose Future is not chained `.timeout(...)`; an unprefixed
   import or a client received as a parameter is not resolved, so it is not judged. A streaming client
   is exempt with `pulsarules:streaming <reason>` on the line above or trailing; no reason is a finding.
+- `url-path-escape`: an identifier or field spliced into the path of a URL with no escape. Read from
+  the `calls` fact: the string argument of a URL sink is split into literal and value parts (Go
+  concatenation and `fmt.Sprintf` verbs, TS template literals, Python f-strings, Dart `$id`
+  interpolation) by one dialect table, then one zone walk (scheme and host, then path, then query)
+  decides. Sinks: Go `http.NewRequest*`, `http.Get/Head/Post/PostForm`, `url.Parse` and any struct
+  literal with a `Path` key; TS `fetch` and `new URL`; Python `requests` and `httpx` verbs; Dart
+  `Uri.parse`, `Uri.https/http` and `Uri(path:)`. Exempt: a value left of the first path slash (a
+  base URL or host), a bare value that is the whole path, anything after `?` or `#` (the query
+  is a different check), a call result such as `url.PathEscape(x)`, `encodeURIComponent(x)`,
+  `quote(x)` or `Uri.encodeComponent(x)`, numeric printf verbs, a numeric literal, a parameter or
+  field typed int, float, bool, number or UUID, and a non-web scheme such as `postgres`. Known
+  gaps: a path built into a variable and passed on later is not followed; Go string constants
+  are not in the IR so a constant segment is judged like a value; the Python front end has no
+  parameter types, so an `int` parameter is still reported. Test and test-support files are exempt.
 - `migration-dml`: an `INSERT`, `UPDATE`, `DELETE`, `MERGE`, `TRUNCATE` or `COPY ... FROM` statement
   in a file matching `paths` (default `**/migrations/**/*.sql`). A `WITH` list or `EXPLAIN` in
   front, and the body of a `DO $$ ... $$` block, are looked through; `CREATE FUNCTION` and trigger

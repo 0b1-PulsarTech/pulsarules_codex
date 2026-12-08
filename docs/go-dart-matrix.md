@@ -275,6 +275,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | `forbidden-token`, `forbidden-import`, `cross-package-clone`, `nolint-reason` | NEUTRAL (READ, capability or `ignore:` markers) |
 | `forbidden-call` | NEUTRAL (RUN, a Dart fixture reports `Timer` and `Timer.periodic`) |
 | `cli-exit-code`, `grpc-unknown-code` | NEUTRAL (READ, a Dart `exit` and `StatusCode.unknown` table entry) |
+| `url-path-escape` | NEUTRAL (RUN for Go, TS, Python and Dart, `calls` arguments through one dialect table: Dart `Uri.parse('$base/x/$id')` and `Uri(path:)`; Python f-strings; the Python front end has no parameter types) |
 | `http-client-timeout` | NEUTRAL (RUN, Dart `calls` with the `chain` fact: a prefixed `package:http` call or one on a `http.Client()` variable with no chained `.timeout`; unprefixed imports and parameter clients are not resolved) |
 | `error-flow`, `missing-test-mirror`, `cross-package-src`, `directory-name`, `dart-syntax`, `dart-analyze` | DART |
 | `top-level-dirs` | NEUTRAL (path based) |
