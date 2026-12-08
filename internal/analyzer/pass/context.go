@@ -156,6 +156,7 @@ type OverrideConfig struct {
 	Enabled  *bool
 	Severity string
 	Params   map[string]any
+	Reason   string
 }
 
 type DelegatedCommand struct {

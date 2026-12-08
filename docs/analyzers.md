@@ -732,6 +732,10 @@ Analyzers in the tooling group.
   a real date. A marker with no `until:` is not judged. The summary prints `N waived` for the
   markers whose date has not passed; the engine does not judge reasons, so this counts markers seen
   with a live date, and `nolint-reason` still owns the reason. Test files are exempt.
+- `override-reason`: an `overrides` entry with `files` that sets `enabled: false` or a severity
+  below the analyzer's own, and has no `reason:`. A finding, never a load error, so an existing
+  config keeps loading. Open overrides (preset and personal switches) are not judged. Raised
+  thresholds are not judged: the engine has no per-param direction.
 - `lint-config-change`: a staged `.golangci.yml` or `.golangci.yaml` that adds an entry to
   `linters.disable`, `linters.exclusions.rules`, `paths` or `presets`, or to `issues.exclude`,
   `exclude-rules`, `exclude-dirs` or `exclude-files`; that removes an entry from `linters.enable` or
@@ -861,6 +865,7 @@ Analyzers in the repo group.
 | --- | --- | --- | --- |
 | `agent-tooling-files` | commit | `agent-tooling-files` | error |
 | `foreign-source` | commit | `foreign-source` | error |
+| `override-reason` | commit | `lint-config-change` | warning |
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |

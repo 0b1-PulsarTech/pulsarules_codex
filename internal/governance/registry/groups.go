@@ -28,6 +28,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/repo/agentfiles"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/repo/foreignsource"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/repo/overridereason"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/lockorder"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/migrationdml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/ordertiebreak"
@@ -91,6 +92,9 @@ func repoSpecs() []entry {
 		}),
 		viaDeps(foreignsource.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
 			return foreignsource.NewAnalyzer(deps.Repo)
+		}),
+		viaDeps(overridereason.Describe(), GateStatic, func(Deps) pass.Analyzer {
+			return overridereason.NewAnalyzer(defaultSeverity)
 		}),
 	}
 }
