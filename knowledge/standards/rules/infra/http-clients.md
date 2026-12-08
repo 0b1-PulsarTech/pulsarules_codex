@@ -14,6 +14,9 @@ analyzers:
     - golangci-lint
     - http-client-timeout
     - url-path-escape
+enforced_by:
+    "6": [http-client-timeout]
+    "7": [url-path-escape]
 ---
 
 # HTTP clients

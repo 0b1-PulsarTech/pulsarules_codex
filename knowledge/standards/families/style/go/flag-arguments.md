@@ -12,6 +12,8 @@ linters:
 analyzers:
     - flag-parameter
     - variadic-index
+enforced_by:
+    "no-variadic-index": [variadic-index]
 ---
 
 # Function arguments - no flags, no output args, small arity

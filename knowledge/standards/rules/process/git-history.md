@@ -7,6 +7,8 @@ tags:
     - history
 analyzers:
     - commit-move-purity
+enforced_by:
+    "5": [commit-move-purity]
 ---
 
 # Git history

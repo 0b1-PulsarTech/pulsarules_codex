@@ -9,6 +9,8 @@ tags:
     - errors
 analyzers:
     - error-flow
+enforced_by:
+    "caller-checks": [error-flow]
 ---
 
 # Errors - Dart result record

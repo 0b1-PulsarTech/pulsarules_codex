@@ -11,6 +11,12 @@ analyzers:
     - history-narration
     - workaround-comment
     - test-comment
+enforced_by:
+    "3": [big-comment]
+    "5": [top-of-file]
+    "7": [history-narration]
+    "9": [test-comment]
+    "10": [workaround-comment]
 ---
 
 # Comments

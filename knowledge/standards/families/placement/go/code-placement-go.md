@@ -13,6 +13,8 @@ analyzers:
     - import-cycle
     - package-file-count
     - top-level-dirs
+enforced_by:
+    "file-cap": [package-file-count]
 ---
 
 # Code placement - single Go module

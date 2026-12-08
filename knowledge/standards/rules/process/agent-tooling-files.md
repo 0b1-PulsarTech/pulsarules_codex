@@ -7,6 +7,8 @@ tags:
     - agents
 analyzers:
     - agent-tooling-files
+enforced_by:
+    "3": [agent-tooling-files]
 ---
 
 # Agent tooling files

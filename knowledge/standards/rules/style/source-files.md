@@ -10,6 +10,9 @@ analyzers:
     - text-markers
     - typographic-markers
     - tool-reference
+enforced_by:
+    "1": [file-size]
+    "2": [text-markers, typographic-markers]
 ---
 
 # Source files

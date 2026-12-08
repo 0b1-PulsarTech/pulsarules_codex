@@ -13,6 +13,8 @@ linters:
     - depguard
 analyzers:
     - grpc-unknown-code
+enforced_by:
+    "12": [grpc-unknown-code]
 ---
 
 # gRPC

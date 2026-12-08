@@ -15,6 +15,9 @@ analyzers:
     - single-letter-name
     - forbidden-token
     - type-name-collision
+enforced_by:
+    "no-single-letter": [single-letter-name]
+    "unique-type-names": [type-name-collision]
 ---
 
 # Naming

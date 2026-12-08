@@ -10,6 +10,10 @@ analyzers:
     - forbidden-import
     - file-role
     - assertion-position
+enforced_by:
+    "2": [forbidden-import]
+    "3": [file-role]
+    "5": [assertion-position]
 ---
 
 # Go strict profile

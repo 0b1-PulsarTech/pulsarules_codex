@@ -12,6 +12,8 @@ analyzers:
     - arch-boundary
     - import-cycle
     - package-file-count
+enforced_by:
+    "7": [package-file-count]
 ---
 
 # Code placement - monorepo layout

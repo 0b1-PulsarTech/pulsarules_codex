@@ -9,6 +9,8 @@ dependencies:
     - security
 analyzers:
     - cli-exit-code
+enforced_by:
+    "4": [cli-exit-code]
 ---
 
 # CLI commands

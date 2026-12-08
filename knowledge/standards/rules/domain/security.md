@@ -14,6 +14,8 @@ analyzers:
     - golangci-lint
     - pprof-labels
     - secret-log
+enforced_by:
+    "10": [secret-log]
 ---
 
 # Security

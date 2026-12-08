@@ -7,6 +7,8 @@ tags:
     - security
 analyzers:
     - history-leak
+enforced_by:
+    "2": [history-leak]
 ---
 
 # History leak

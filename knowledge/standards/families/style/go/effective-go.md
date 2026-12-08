@@ -33,6 +33,11 @@ analyzers:
     - stray-output
     - map-order-leak
     - type-escape
+enforced_by:
+    "comment-checks": [body-header-comment, doc-comment]
+    "few-results": [too-many-results]
+    "grouped-interfaces": [ungrouped-interfaces]
+    "no-top-level-state": [package-level-var]
 ---
 
 # Effective Go subset
