@@ -1,6 +1,7 @@
 package subagent
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 
@@ -16,11 +17,12 @@ type claudeFront struct {
 	Skills          []string `yaml:"skills,omitempty"`
 }
 
-func renderClaude(agent knowledge.Subagent, body string) (File, error) {
+func renderClaude(agent knowledge.Subagent, body string, models TierModels) (File, error) {
 	model, err := claudeModel(agent.Tier)
 	if err != nil {
 		return File{}, fmt.Errorf("subagent %q: %w", agent.ID, err)
 	}
+	model = cmp.Or(models[agent.Tier], model)
 	effort, err := claudeEffort(agent.Tier)
 	if err != nil {
 		return File{}, fmt.Errorf("subagent %q: %w", agent.ID, err)

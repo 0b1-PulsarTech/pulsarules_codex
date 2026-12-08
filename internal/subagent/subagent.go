@@ -26,14 +26,22 @@ type File struct {
 	Body []byte
 }
 
-type renderFunc func(agent knowledge.Subagent, body string) (File, error)
+type renderFunc func(agent knowledge.Subagent, body string, models TierModels) (File, error)
+
+func withoutModels(
+	render func(agent knowledge.Subagent, body string) (File, error),
+) renderFunc {
+	return func(agent knowledge.Subagent, body string, _ TierModels) (File, error) {
+		return render(agent, body)
+	}
+}
 
 func renderers() map[Host]renderFunc {
 	return map[Host]renderFunc{
 		HostClaude:   renderClaude,
-		HostCodex:    renderCodex,
-		HostOpencode: renderOpencode,
-		HostCursor:   renderCursor,
+		HostCodex:    withoutModels(renderCodex),
+		HostOpencode: withoutModels(renderOpencode),
+		HostCursor:   withoutModels(renderCursor),
 
 		HostAntigravity: renderAntigravity,
 	}
@@ -44,6 +52,10 @@ func Hosts() []Host {
 }
 
 func Render(host Host, agent knowledge.Subagent, body string) (File, error) {
+	return RenderWith(host, agent, body, nil)
+}
+
+func RenderWith(host Host, agent knowledge.Subagent, body string, models Models) (File, error) {
 	render, ok := renderers()[host]
 	if !ok {
 		return File{}, fmt.Errorf("%w: %q", ErrUnknownHost, host)
@@ -57,7 +69,7 @@ func Render(host Host, agent knowledge.Subagent, body string) (File, error) {
 	if err := checkText(agent, body); err != nil {
 		return File{}, err
 	}
-	return render(agent, loadLine(host, agent)+body)
+	return render(agent, loadLine(host, agent)+body, models[host])
 }
 
 func checkText(agent knowledge.Subagent, body string) error {

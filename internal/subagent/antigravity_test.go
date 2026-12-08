@@ -59,7 +59,7 @@ func TestRenderAntigravity_Fields(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			agent := fixtureAgents()[testCase.index].agent
-			file, err := renderAntigravity(agent, "body")
+			file, err := renderAntigravity(agent, "body", nil)
 			if err != nil {
 				t.Fatalf("renderAntigravity: %v", err)
 			}

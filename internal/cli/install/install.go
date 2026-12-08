@@ -108,6 +108,7 @@ func newTargetContext(
 	}
 	printSkippedSubagents(os.Stdout, skipped)
 	shared.Subagents = subagents
+	shared.Models = subagentModels(cfg, facts, cmd.env.UserConfigDir, os.Stderr)
 	shared.RouterFilter = routerFilter
 	shared.NoMCP = cmd.noMCP
 	shared.Ignore = excludeInstalled(cmd, cfg).ignore

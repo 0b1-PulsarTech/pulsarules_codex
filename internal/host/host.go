@@ -13,6 +13,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -29,6 +30,7 @@ type Context struct {
 	CodexDir      string
 	IDs           []string
 	Subagents     []string
+	Models        subagent.Models
 	RouterFilter  []string
 	NoMCP         bool
 	Ignore        gitignore.Mode

@@ -1,6 +1,7 @@
 package subagent
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 
@@ -43,11 +44,12 @@ func antigravityDenials(agent knowledge.Subagent) string {
 	return text
 }
 
-func renderAntigravity(agent knowledge.Subagent, body string) (File, error) {
+func renderAntigravity(agent knowledge.Subagent, body string, models TierModels) (File, error) {
 	model, err := antigravityModel(agent.Tier)
 	if err != nil {
 		return File{}, fmt.Errorf("subagent %q: %w", agent.ID, err)
 	}
+	model = cmp.Or(models[agent.Tier], model)
 	front := antigravityFront{
 		Name: agent.ID, Description: agent.Description, Skills: antigravitySkills(agent),
 		Subagent: true, Model: model,
