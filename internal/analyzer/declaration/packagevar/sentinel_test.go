@@ -129,8 +129,108 @@ func constructorCases() []levelVarCase {
 	}
 }
 
+const importedPre = "package p\n\nimport \"example.com/app/internal/fault\"\n\n"
+
+const importedFaultSrc = "package fault\n\ntype Error struct{ Key string }\n\n" +
+	"func Transient(key, message string) *Error { return &Error{Key: key} }\n\n" +
+	"func Broken(key, message string) *Error { return &Error{Key: key} }\n\n" +
+	"func Stalled(key, message string) *Error { return &Error{Key: key} }\n\n" +
+	"func Plain(key string) error { return nil }\n\nfunc Count(key string) int { return 0 }\n"
+
+func importedExemptCases() []levelVarCase {
+	extra := map[string]string{"internal/fault/fault.go": importedFaultSrc}
+	exempt := func(name, decl string) levelVarCase {
+		return levelVarCase{
+			name:  name,
+			files: map[string]string{"a.go": importedPre + decl + "\n"},
+			extra: extra,
+		}
+	}
+	return []levelVarCase{
+		exempt("single imported pointer-to-Error constructor exempt",
+			"var ErrInput = fault.Stalled(\"input\", \"ignored\")"),
+		exempt("imported error constructor exempt", "var ErrPlain = fault.Plain(\"k\")"),
+		exempt("lower case err name exempt", "var errOpen = fault.Transient(\"open\", \"no\")"),
+		exempt("mixed group of imported constructors exempt", "var (\n"+
+			"\tErrOpen = fault.Transient(\"open\", \"no\")\n"+
+			"\tErrHeight = fault.Broken(\"height\", \"none\")\n)"),
+		{
+			name: "aliased import exempt",
+			files: map[string]string{
+				"a.go": "package p\n\nimport f \"example.com/app/internal/fault\"\n\n" +
+					"var ErrOpen = f.Transient(\"open\", \"no\")\n",
+			},
+			extra: extra,
+		},
+		{
+			name: "package name differing from its directory exempt",
+			files: map[string]string{
+				"a.go": "package p\n\nimport \"example.com/app/internal/faults\"\n\n" +
+					"var ErrOpen = fault.Transient(\"open\", \"no\")\n",
+			},
+			extra: map[string]string{"internal/faults/fault.go": importedFaultSrc},
+		},
+		{
+			name: "module nested below the repository root exempt",
+			files: map[string]string{
+				"apps/drv/errors.go": "package p\n\nimport \"example.com/drv/internal/fault\"\n\n" +
+					"var ErrOpen = fault.Transient(\"open\", \"no\")\n",
+			},
+			extra: map[string]string{
+				"apps/drv/go.mod":                  "module example.com/drv\n",
+				"apps/drv/internal/fault/fault.go": importedFaultSrc,
+			},
+		},
+	}
+}
+
+func importedFlaggedCases() []levelVarCase {
+	extra := map[string]string{"internal/fault/fault.go": importedFaultSrc}
+	flagged := func(name, decl, sym string) levelVarCase {
+		return levelVarCase{
+			name:  name,
+			files: map[string]string{"a.go": importedPre + decl + "\n"},
+			extra: extra,
+			want:  []string{"a.go:5:package-level var " + sym},
+		}
+	}
+	return []levelVarCase{
+		flagged("non error name flagged", "var cache = fault.Transient(\"a\", \"b\")", "cache"),
+		flagged("computed argument flagged",
+			"var ErrOpen = fault.Transient(\"a\", load())", "ErrOpen"),
+		flagged("imported function returning a non error flagged",
+			"var ErrCount = fault.Count(\"a\")", "ErrCount"),
+		flagged(
+			"unknown imported function flagged",
+			"var ErrGone = fault.Missing(\"a\")",
+			"ErrGone",
+		),
+		{
+			name: "import outside the module flagged",
+			files: map[string]string{"a.go": "package p\n\nimport \"other.test/fault\"\n\n" +
+				"var ErrOpen = fault.Transient(\"a\", \"b\")\n"},
+			extra: map[string]string{"fault/fault.go": importedFaultSrc},
+			want:  []string{"a.go:5:package-level var ErrOpen"},
+		},
+		{
+			name: "constructor declared in a test file flagged",
+			files: map[string]string{
+				"a.go": importedPre + "var ErrOpen = fault.Transient(\"a\", \"b\")\n",
+			},
+			extra: map[string]string{
+				"internal/fault/fault_test.go": "package fault\n\n" +
+					"func Transient(key, message string) error { return nil }\n",
+			},
+			want: []string{"a.go:5:package-level var ErrOpen"},
+		},
+	}
+}
+
 func TestAnalyzeSentinels(t *testing.T) {
 	t.Parallel()
 
-	runCases(t, slices.Concat(typedErrorCases(), errCompositeCases(), constructorCases()))
+	runCases(t, slices.Concat(
+		typedErrorCases(), errCompositeCases(), constructorCases(),
+		importedExemptCases(), importedFlaggedCases(),
+	))
 }

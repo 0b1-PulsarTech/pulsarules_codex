@@ -8,8 +8,17 @@ import (
 )
 
 func (scan fileScan) sentinelCall(call *ast.CallExpr, name string) bool {
-	return (scan.isStdSentinel(call) || isErrName(name) && scan.isErrConstructor(call)) &&
-		scan.simpleArgs(call.Args)
+	isCtor := isErrName(name) && (scan.isErrConstructor(call) || scan.isImportedErrCall(call))
+	return (scan.isStdSentinel(call) || isCtor) && scan.simpleArgs(call.Args)
+}
+
+func (scan fileScan) isImportedErrCall(call *ast.CallExpr) bool {
+	fun, isSel := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+	if !isSel {
+		return false
+	}
+	pkg, isIdent := fun.X.(*ast.Ident)
+	return isIdent && scan.imported[pkg.Name][fun.Sel.Name]
 }
 
 func (scan fileScan) nestedSentinel(call *ast.CallExpr) bool {

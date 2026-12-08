@@ -3,6 +3,8 @@ package pkgvars
 import (
 	"go/ast"
 	"go/token"
+	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -16,6 +18,7 @@ type Package struct {
 	errFuncs map[string]bool
 	consts   map[string]bool
 	assigned map[string]bool
+	imported map[string]map[string]bool
 }
 
 func NewPackage(files []File) Package {
@@ -71,4 +74,65 @@ func (pkg Package) collectMain(file *ast.File) {
 			collectAssigned(fn.Body, pkg.assigned)
 		}
 	}
+}
+
+type importedPackage struct {
+	name     string
+	errFuncs map[string]bool
+}
+
+type importIndex map[string]importedPackage
+
+func newImportIndex(files map[packageKey][]File, wanted map[string]bool) importIndex {
+	keys := make([]packageKey, 0, len(files))
+	for key := range files {
+		if wanted[key.dir] && !strings.HasSuffix(key.name, "_test") {
+			keys = append(keys, key)
+		}
+	}
+	slices.SortFunc(keys, func(left, right packageKey) int {
+		return strings.Compare(left.name, right.name)
+	})
+	index := make(importIndex, len(wanted))
+	for _, key := range keys {
+		if _, taken := index[key.dir]; !taken {
+			index[key.dir] = importedPackage{name: key.name, errFuncs: exportedErrFuncs(files[key])}
+		}
+	}
+	return index
+}
+
+func exportedErrFuncs(files []File) map[string]bool {
+	funcs := make(map[string]bool)
+	for _, file := range files {
+		if IsTestFile(file.Path) {
+			continue
+		}
+		for _, decl := range file.AST.Decls {
+			if fn, isFunc := decl.(*ast.FuncDecl); isFunc && isErrReturning(fn) {
+				funcs[fn.Name.Name] = true
+			}
+		}
+	}
+	return funcs
+}
+
+func (index importIndex) errFuncsByName(ref moduleRef, file *ast.File) map[string]map[string]bool {
+	out := make(map[string]map[string]bool)
+	for _, spec := range file.Imports {
+		importPath, err := strconv.Unquote(spec.Path.Value)
+		dir, inModule := ref.dirOf(importPath)
+		target, found := index[dir]
+		if err != nil || !inModule || !found {
+			continue
+		}
+		name := target.name
+		if spec.Name != nil {
+			name = spec.Name.Name
+		}
+		if name != "_" && name != "." {
+			out[name] = target.errFuncs
+		}
+	}
+	return out
 }
