@@ -90,6 +90,10 @@ Fact: The compiler checks a `switch` over a `sealed` hierarchy, so it needs no t
 
 ### wrap-with-cause
 
+### wrap-adds-context
+
+Fact: `empty-wrap` reports `XError(cause: error)` and `XError('', cause: error)`: a blank message with the cause as the only content.
+
 ### match-by-kind
 
 ### closed-error-type

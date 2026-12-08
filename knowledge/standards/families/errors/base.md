@@ -62,6 +62,14 @@ Lead with a verb ({{.verbs}}), not "error while".
 - Forbidden: A wrap that drops the cause.
 - Check: Boundary errors are wrapped {{.wrapped_with}} and verb-prefixed.
 
+### wrap-adds-context
+
+A wrap carries a message of its own that says what the caller was doing; a wrap with no message adds nothing.
+When a linter demands a wrap only to accept the call, add the domain error constructors to the linter's ignore list and return the constructor's error directly.
+
+- Forbidden: A wrap with no message of its own.
+- Check: Every wrap states the action that failed.
+
 ### match-by-kind
 
 Match an error by kind ({{.match}}), never by its message text.

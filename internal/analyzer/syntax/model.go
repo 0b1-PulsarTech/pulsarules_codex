@@ -146,6 +146,7 @@ type (
 		Kind       ThrowKind
 		Type       string
 		Sanctioned bool
+		Chained    bool
 	}
 
 	Catch struct {

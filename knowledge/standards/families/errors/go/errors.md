@@ -15,6 +15,7 @@ linters:
     - forbidigo
     - exhaustive
 analyzers:
+    - empty-wrap
     - golangci-lint
 ---
 
@@ -98,6 +99,11 @@ Check: `recover()` stays at those two sites.
 Fact: A custom error type that wraps another MUST implement `Unwrap() error`.
 
 Check: Wrapping error types implement `Unwrap()`.
+
+### wrap-adds-context
+
+Fact: `fmt.Errorf("%w", err)` exists only to quiet `wrapcheck`; list the domain error constructors (`apperr.New*`) in its `ignore-sigs` or `ignore-package-globs`, then return the constructor's error directly.
+The `empty-wrap` analyzer reports a format that is only the wrap verb.
 
 ### match-by-kind
 

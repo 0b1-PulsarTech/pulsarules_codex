@@ -15,6 +15,7 @@ func (run *collector) addThrow(node *ts.Node) {
 			thrown = run.field(thrown, fieldFunction)
 		}
 		throw.Kind, throw.Type = syntax.ThrowRaise, run.text(thrown)
+		throw.Chained = run.field(node, "cause") != nil
 	}
 	run.out.Throws = append(run.out.Throws, throw)
 }

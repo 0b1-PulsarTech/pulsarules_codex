@@ -92,6 +92,10 @@ Fact: The unreachable arm of an exhaustive `switch` (type `never`) may also thro
 
 Fact: A caught exception is kept as `cause`, never dropped.
 
+### wrap-adds-context
+
+Fact: `empty-wrap` reports `new XError('', { cause })` and `new XError({ cause })`: a blank message with the cause as the only content.
+
 ### match-by-kind
 
 ### closed-error-type
