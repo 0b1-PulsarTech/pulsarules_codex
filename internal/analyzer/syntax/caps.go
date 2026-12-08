@@ -1,6 +1,6 @@
 package syntax
 
-type Caps uint32
+type Caps uint64
 
 const (
 	CapFunctions Caps = 1 << iota
@@ -34,6 +34,7 @@ const (
 	CapConstants
 	CapShapes
 	CapTypeFlows
+	CapUnorderedLoops
 )
 
 func (caps Caps) Has(needs Caps) bool { return caps&needs == needs }
@@ -51,7 +52,7 @@ func (caps Caps) Names() []string {
 		"type-derived", "first-statement", "closures", "name-roles",
 		"sends",
 		"comparisons", "declarations", "scopes", "constants",
-		"shapes", "type-flows",
+		"shapes", "type-flows", "unordered-loops",
 	}
 	var names []string
 	for idx, label := range labels {
