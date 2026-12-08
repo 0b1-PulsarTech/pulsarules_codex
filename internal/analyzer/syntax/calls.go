@@ -96,3 +96,39 @@ type Send struct {
 	LoopRanged  string
 	LoopBinding []string
 }
+type Container string
+
+const (
+	ContainerMap     Container = "map"
+	ContainerSet     Container = "set"
+	ContainerHashMap Container = "hash-map"
+	ContainerHashSet Container = "hash-set"
+)
+
+type LeakKind string
+
+const (
+	LeakNone   LeakKind = ""
+	LeakReturn LeakKind = "return"
+	LeakWrite  LeakKind = "write"
+	LeakJoin   LeakKind = "join"
+)
+
+type (
+	LoopAppend struct {
+		Target     string
+		Line       int
+		Sorted     bool
+		Leak       LeakKind
+		LeakLine   int
+		LeakDetail string
+	}
+
+	UnorderedLoop struct {
+		Line, EndLine int
+		Func          string
+		Ranged        string
+		Container     Container
+		Appends       []LoopAppend
+	}
+)

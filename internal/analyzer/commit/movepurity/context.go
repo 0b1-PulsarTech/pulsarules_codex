@@ -126,6 +126,7 @@ func (moves *moveContext) moveInfos() []gosrc.MoveInfo {
 	for _, moved := range byDirs {
 		moves.infos = append(moves.infos, *moved)
 	}
+	slices.SortFunc(moves.infos, compareMoves)
 	return moves.infos
 }
 

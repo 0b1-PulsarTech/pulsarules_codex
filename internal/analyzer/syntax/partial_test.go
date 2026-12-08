@@ -156,6 +156,12 @@ func factCases() []factCase {
 		factKind("type flows", func(file *File) *[]TypeFlow { return &file.TypeFlows },
 			func(at int) TypeFlow { return TypeFlow{Line: at} },
 			func(item TypeFlow) int { return item.Line }),
+		factKind(
+			"unordered loops",
+			func(file *File) *[]UnorderedLoop { return &file.UnorderedLoops },
+			func(at int) UnorderedLoop { return UnorderedLoop{Line: at, EndLine: at} },
+			func(item UnorderedLoop) int { return item.Line },
+		),
 		factKind("shapes", func(file *File) *[]Shape { return &file.Shapes },
 			func(at int) Shape { return Shape{Line: at, EndLine: at} },
 			func(item Shape) int { return item.Line }),

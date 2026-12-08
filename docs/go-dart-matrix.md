@@ -284,6 +284,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
 | `package-level-var` | NEUTRAL (RUN, Dart `declarations` fact; a `var` top-level is reported, `const` and `final` are not) |
 | `stray-output` | NEUTRAL (RUN, Dart `calls` fact; `print` and `debugPrint` in `lib/` are reported, `bin/` and `_test.dart` are not) |
+| `map-order-leak` | NEUTRAL (RUN for Go, `unordered-loops` fact; Python `set` and Dart `HashMap`/`HashSet` are in the table, their front ends do not emit the fact yet; JS/TS, Python `dict` and Dart default maps are N/A, insertion-ordered) |
 | `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
 | `package-file-count` | NEUTRAL (RUN, non-test, non-generated files per directory; the default extensions cover every language, `extensions` narrows) |
 | `time-discipline` | NEUTRAL (RUN, Dart `calls` and `fields`; `Future.delayed`, `sleep` and a `DateTime Function()` field in `_test.dart`, `fakeAsync` bodies and `Duration.zero` yields exempt) |

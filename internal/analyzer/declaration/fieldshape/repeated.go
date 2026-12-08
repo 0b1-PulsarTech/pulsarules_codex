@@ -1,7 +1,9 @@
 package fieldshape
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -80,6 +82,14 @@ func matchModule(parts []part, cfg settings, interfaces map[string]bool) []pair 
 	for _, found := range best {
 		pairs = append(pairs, found)
 	}
+	slices.SortFunc(pairs, func(first, second pair) int {
+		return cmp.Or(
+			strings.Compare(first.left.owner.path, second.left.owner.path),
+			cmp.Compare(first.left.owner.line, second.left.owner.line),
+			strings.Compare(first.right.owner.path, second.right.owner.path),
+			cmp.Compare(first.right.owner.line, second.right.owner.line),
+		)
+	})
 	return pairs
 }
 

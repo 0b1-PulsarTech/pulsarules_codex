@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"path"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/calls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/fingerprint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/maploops"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/names"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/panics"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/sends"
@@ -35,11 +37,14 @@ func (provider *Provider) Summarize(
 	// An unreadable go.mod empties the import data; arch-boundary reports it off commit scope.
 	modulePath := corpus.Module()
 	summaries := make(map[string]*syntax.File, len(corpus.Sources))
+	indexes := provider.packageIndexes(corpus)
 	for _, source := range corpus.Sources {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return summaries, fmt.Errorf("summarize go sources: %w", ctxErr)
 		}
-		summaries[source.Path] = provider.summarizeSource(source, modulePath)
+		summary := provider.summarizeSource(source, modulePath)
+		provider.withLoops(summary, source, indexes)
+		summaries[source.Path] = summary
 	}
 	return summaries, nil
 }
@@ -105,4 +110,31 @@ func summarizeFile(
 	}
 	summary.Imports, summary.ImportGroups = imports(fset, file, modulePath)
 	return summary
+}
+
+func (provider *Provider) packageIndexes(corpus syntax.Corpus) map[string]*maploops.Index {
+	byDir := make(map[string][]*ast.File)
+	for _, source := range corpus.Sources {
+		if file := provider.cache.Get(source.Path); file != nil {
+			dir := path.Dir(source.Path)
+			byDir[dir] = append(byDir[dir], file)
+		}
+	}
+	indexes := make(map[string]*maploops.Index, len(byDir))
+	for dir, files := range byDir {
+		indexes[dir] = maploops.NewIndex(files)
+	}
+	return indexes
+}
+
+func (provider *Provider) withLoops(
+	summary *syntax.File, source syntax.Source, indexes map[string]*maploops.Index,
+) {
+	file := provider.cache.Get(source.Path)
+	index := indexes[path.Dir(source.Path)]
+	if file == nil || index == nil {
+		return
+	}
+	summary.Caps |= maploops.Caps
+	summary.UnorderedLoops = maploops.Collect(provider.cache.FileSet(), file, index)
 }

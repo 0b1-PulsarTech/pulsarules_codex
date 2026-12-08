@@ -2,6 +2,7 @@ package derived
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -86,11 +87,14 @@ func readPair(entry map[string]any) (Pair, []string) {
 	if len(generated) == 0 {
 		problems = append(problems, "generated must list at least one glob")
 	}
+	var unknown []string
 	for key := range entry {
 		if key != keySource && key != keyGenerated {
-			problems = append(problems, fmt.Sprintf("unknown key %q", key))
+			unknown = append(unknown, fmt.Sprintf("unknown key %q", key))
 		}
 	}
+	slices.Sort(unknown)
+	problems = append(problems, unknown...)
 	problems = append(problems, tooBroad(keySource, entry[keySource])...)
 	problems = append(problems, tooBroad(keyGenerated, entry[keyGenerated])...)
 	return Pair{Source: source, Generated: generated}, problems

@@ -1,11 +1,20 @@
 package movepurity
 
 import (
+	"cmp"
 	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/gosrc"
 )
+
+func compareMoves(first, second gosrc.MoveInfo) int {
+	return cmp.Or(
+		strings.Compare(first.Old.Dir, second.Old.Dir),
+		strings.Compare(first.New.Dir, second.New.Dir),
+	)
+}
 
 func (moves *moveContext) renameRules(
 	oldFile, newFile gosrc.File, scope *gosrc.ImportScope, dirs dirPair,
