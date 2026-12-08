@@ -92,7 +92,8 @@ uvicorn.run(app, port=8080)
 Good:
 
 ```python
-with time_machine.travel(0, tick=False):
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app)) as client:
-        await client.get("http://app.test/token")
+async def test_token():
+    with time_machine.travel(0, tick=False):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app)) as client:
+            await client.get("http://app.test/token")
 ```
