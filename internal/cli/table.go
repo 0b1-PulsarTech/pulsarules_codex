@@ -144,6 +144,14 @@ func checkEntries() []entry {
 			terms: []command.Term{command.Opt("project")},
 		},
 		{
+			name:  "corrections",
+			build: correctionsRunner,
+			terms: []command.Term{
+				command.Opt("project"), command.Opt("since"), command.Opt("format"),
+				command.Opt("min-count"), command.Opt("threshold"), command.Opt("no-excerpts"),
+			},
+		},
+		{
 			name:  "evals",
 			build: evalsRunner,
 			terms: []command.Term{command.Req("artifact"), command.Opt("scenario")},

@@ -12,6 +12,7 @@ Usage:
   pulsarules_cli governance [--project DIR] [--root DIR] [--preset recommended|strict|minimal] [--scope full|commit|changed|history] [--range RANGE] [--config PATH] [--golangci-config PATH] [--all-files] [--include-generated] [--full] [--changed-lines] [--require-tools] [--max-locations N] [--format text|sarif] [--baseline use|write|ignore] [--baseline-file FILE] [--include-new] [--apply] [--dry-run] [--typographic-severity error|warning|info] [--branch-extra-types a,b]
   pulsarules_cli clean [--project DIR] [--apply | --write] [--dry-run]
   pulsarules_cli facts [--project DIR]
+  pulsarules_cli corrections [--project DIR] [--since DATE] [--format text|json] [--min-count N] [--threshold F] [--no-excerpts]
   pulsarules_cli evals --artifact FILE [--scenario ID]
   pulsarules_cli hook <mode>
   pulsarules_cli version

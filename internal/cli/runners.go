@@ -9,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/clean"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/commitlint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/corrections"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/evals"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/facts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
@@ -115,6 +116,16 @@ func factsRunner(env flags.Environment) runner {
 			return svc.Loader().Load(root, "", "")
 		}
 		return cmd.Run(os.Stdout, facts.Collaborators{LoadFile: load, Env: env})
+	}}
+}
+
+func correctionsRunner(env flags.Environment) runner {
+	cmd := &corrections.Command{}
+	return runner{command: cmd, run: func(_ bootstrap.Services, _ []string) error {
+		return cmd.Run(os.Stdout, corrections.Collaborators{
+			Home: env.Home, ConfigDir: env.ConfigDir,
+			Known: corrections.KnownFrom(registry.Catalog()),
+		})
 	}}
 }
 

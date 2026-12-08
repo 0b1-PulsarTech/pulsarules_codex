@@ -261,6 +261,7 @@ summary to stderr, and the exit codes do not change.
 | `prune-user-mcp [--apply]` | show, then with `--apply` remove, IDE-bound user-scope MCP servers |
 | `clean [--project DIR] [--apply] [--dry-run]` | report AI watermark characters; `--apply` removes some |
 | `facts [--project DIR]` | print the resolved languages, module roots, MCP servers, skills and skip dirs; read-only |
+| `corrections [--project DIR] [--since DATE] [--format text\|json] [--min-count N] [--threshold F] [--no-excerpts]` | mine the project's Claude Code transcripts for repeated corrections and suggest a rule or analyzer per cluster; read-only, the output contains user text unless `--no-excerpts` |
 | `evals --artifact FILE [--scenario ID]` | grade an artifact against the skill scenarios |
 | `hook <mode>` | the entry point the installed hook scripts call |
 | `version` | print the version |
