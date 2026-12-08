@@ -68,6 +68,7 @@ group, then their params with defaults.
 | `ungrouped-interfaces` | commit | `effective-go` | warning |
 | `package-level-var` | commit | `code-smells` | warning |
 | `stray-output` | commit | `effective-go` | warning |
+| `map-order-leak` | commit | `effective-go` | warning |
 | `package-file-count` | commit | `code-placement-go` | warning |
 | `time-discipline` | commit | `concurrency` | warning |
 | `context-discipline` | commit | `concurrency` | warning |
@@ -135,6 +136,7 @@ group, then their params with defaults.
 | `flag-parameter` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `stray-output` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `stray-output` | `output_paths` | **/e2e/**,**/scripts/**,**/cli/**,**/cmd/** | globs of command, script and end-to-end code whose job is output |
+| `map-order-leak` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `package-file-count` | `max_files` | 10 | non-test source files a package directory may hold |
 | `package-file-count` | `exempt` | - | package directory patterns left out of the count |
 | `package-file-count` | `extensions` | every Go, Dart, Python, TS, JS and Svelte extension | file extensions the analyzer reads |
@@ -252,6 +254,19 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   config-only and not entry-aware, so list no print callee there. A Dart file with a top-level
   `main()` is an entry. Known false positives: a `console.log` guarded by `import.meta.env.DEV`
   or a Dart `print` behind `kDebugMode` is still reported.
+- `map-order-leak`: a loop over an unordered map or set that appends to a slice declared outside
+  the loop, when that slice is returned, written (`Write*`, `Encode`, `Marshal*`, `Fprint*`),
+  or joined (`Join`, `Sprint*`) with no sort call between the loop and the leak. Read from the
+  `unordered-loops` fact through one language table: Go `map` and `maps.Keys/Values/All` apply;
+  Python `set`, Dart `HashMap` and `HashSet` apply; JS/TS `Map`, `Set` and object keys, Python
+  `dict` and Dart `LinkedHashMap` and `LinkedHashSet` iterate in insertion order and are N/A by
+  language fact. Sums, counts, min/max, building another map, a slice that never leaves, a loop
+  that stops after its first append and a sort on any helper whose name contains `sort` are
+  exempt. The Go front end resolves the ranged type from the package's own declarations; an
+  unresolved type is skipped. Only the Go front end emits the fact today: the Python and Dart
+  front ends need set and `HashMap` typing in their tree-sitter facts, a follow-up. Test and
+  test-support files are exempt. Known miss: a slice handed to a callback or stored in a field
+  and written elsewhere.
 - `ungrouped-interfaces`: a Go file with two or more interfaces outside one `type ( ... )` block.
 
 ## Signatures and control flow

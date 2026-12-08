@@ -31,6 +31,7 @@ analyzers:
     - package-level-var
     - shadowing
     - stray-output
+    - map-order-leak
 ---
 
 # Effective Go subset
