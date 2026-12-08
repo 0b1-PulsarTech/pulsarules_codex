@@ -20,9 +20,10 @@ List<Map<String, Object>> importsOf(CompilationUnit unit, Lines lines) => [
 
 List<Map<String, Object>> exportsOf(CompilationUnit unit, Lines lines) => [
   for (final directive in unit.directives)
-    if (directive is ExportDirective || directive is PartDirective)
+    if (directive is UriBasedDirective &&
+        (directive is ExportDirective || directive is PartDirective))
       {
-        'literal': (directive as UriBasedDirective).uri.toSource(),
+        'literal': directive.uri.toSource(),
         'line': lines.of(directive.firstTokenAfterCommentAndMetadata),
       },
 ];

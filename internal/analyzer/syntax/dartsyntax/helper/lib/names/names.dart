@@ -98,10 +98,14 @@ class NameCollector extends RecursiveAstVisitor<void>
 
   @override
   void visitVariableDeclaration(VariableDeclaration node) {
-    final list = node.parent as VariableDeclarationList;
+    final list = node.parent;
+    if (list is! VariableDeclarationList) {
+      super.visitVariableDeclaration(node);
+      return;
+    }
     final owner = list.parent;
     final constant = list.isConst ? 'constant' : 'variable';
-    final derived = declaredTypes(node);
+    final derived = declaredTypes(node, list);
     if (owner is FieldDeclaration) {
       _member(node.name, list.isConst ? 'constant' : 'field', derived);
     } else if (owner is TopLevelVariableDeclaration) {

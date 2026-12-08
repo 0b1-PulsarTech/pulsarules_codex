@@ -101,6 +101,7 @@ func merge(target *syntax.File, part syntax.File, block int) {
 	target.Constants = append(target.Constants, part.Constants...)
 	target.Shapes = append(target.Shapes, part.Shapes...)
 	target.TypeFlows = append(target.TypeFlows, part.TypeFlows...)
+	target.TypeEscapes = append(target.TypeEscapes, part.TypeEscapes...)
 	mergeScopes(target, part)
 	mergeImports(target, part, block)
 }

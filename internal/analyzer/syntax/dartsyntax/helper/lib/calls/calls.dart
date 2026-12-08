@@ -150,10 +150,9 @@ String? _assignTarget(MethodInvocation node) {
   if (parent is VariableDeclaration && parent.initializer == node) {
     return parent.name.lexeme;
   }
-  if (parent is AssignmentExpression &&
-      parent.rightHandSide == node &&
-      parent.leftHandSide is SimpleIdentifier) {
-    return (parent.leftHandSide as SimpleIdentifier).name;
+  if (parent is AssignmentExpression && parent.rightHandSide == node) {
+    final target = parent.leftHandSide;
+    if (target is SimpleIdentifier) return target.name;
   }
   return null;
 }

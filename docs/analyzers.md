@@ -69,6 +69,7 @@ group, then their params with defaults.
 | `package-level-var` | commit | `code-smells` | warning |
 | `stray-output` | commit | `effective-go` | warning |
 | `map-order-leak` | commit | `effective-go` | warning |
+| `type-escape` | commit | `effective-go` | warning |
 | `package-file-count` | commit | `code-placement-go` | warning |
 | `time-discipline` | commit | `concurrency` | warning |
 | `context-discipline` | commit | `concurrency` | warning |
@@ -150,6 +151,10 @@ group, then their params with defaults.
 | `stray-output` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `stray-output` | `output_paths` | **/e2e/**,**/scripts/**,**/cli/**,**/cmd/** | globs of command, script and end-to-end code whose job is output |
 | `map-order-leak` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `type-escape` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `type-escape` | `boundary_paths` | **/transport/**,**/infra/**,**/interop/**,**/adapter/**,**/adapters/**,**/http/**,**/rest/**,**/server/**,**/wire/**,**/client/**,**/*_wire.*,**/*.server.*,**/+server.*,**/grpcport/**,**/httpport/**,**/restport/** | globs of transport and adapter code where a raw value is narrowed once |
+| `type-escape` | `fixture_paths` | **/seed/**,**/dbseed/**,**/devseed/** | globs of seed and fixture builders that hand rows to a bulk insert |
+| `type-escape` | `checks` | cast | checks to run: cast (as, cast) and opt-in untyped (any, Any, dynamic) |
 | `package-file-count` | `max_files` | 10 | non-test source files a package directory may hold |
 | `package-file-count` | `exempt` | - | package directory patterns left out of the count |
 | `package-file-count` | `extensions` | every Go, Dart, Python, TS, JS and Svelte extension | file extensions the analyzer reads |
@@ -280,6 +285,31 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   front ends need set and `HashMap` typing in their tree-sitter facts, a follow-up. Test and
   test-support files are exempt. Known miss: a slice handed to a callback or stored in a field
   and written elsewhere.
+- `type-escape`: the `no-untyped` clause of the style family, read from `typeescapes` facts.
+  `checks` defaults to `cast`; `untyped` is opt-in. `untyped` flags TS `any`, Python `Any`, Dart
+  `dynamic` and Go `any`/`interface{}` in a parameter, result or field. Not flagged: a generic
+  constraint or type argument, a body-local `any`, a variadic `...any` forwarded to a variadic
+  callee, a pass-through `any` parameter only handed to calls, and methods of a type asserted to an
+  interface (`var _ I = (*T)(nil)`). `cast` flags TS `as` and `<T>x`, Python `cast(T, x)` and Dart
+  `as`. Boundary narrowing is exempt: `as const`, `as unknown`, `satisfies`; an operand that is a
+  decode or DOM read (`JSON.parse(`, `.json()`, `.target`, `jsonDecode(`, `window`, `navigator`);
+  a record key read (`row['k']`); a cast inside a function whose parameter is `unknown` (TS) or
+  `Object?`, `dynamic` or `Map<String, Object?>` (Dart; Python has no param types yet); and the
+  `boundary_paths` (transport, infra, interop, adapter, client, wire, `+server` and `*port` code:
+  `internal/transport`, `internal/infra`, `cmd/<app>/interop`, `apps/<app>/grpcport` and
+  `packages/<pkg>/lib/src/client` in the measured repos), `fixture_paths` (seed builders), test
+  and test-support files and generated files. Go casts are not emitted: `forcetypeassert` already
+  reports an unchecked `x.(T)`. No other analyzer flags `any` or `map[string]any`. The
+  exhaustive-switch check is N/A: the IR has no fact saying a discriminant is a union, and Go
+  `exhaustive` and the Dart and Python compilers cover closed variants. Trade-off: the neutral
+  analyzer could own every language and drop `forcetypeassert`, but it sees no types, so the
+  linter stays. Measured on five real repos: `untyped` 170 findings before, 56 after the
+  exemptions; 25 random samples, 11 true positives (44%), so it stays OFF (remaining false
+  positives: `any` handed to `json` encode and decode, wire DTO fields, `database/sql` methods).
+  `cast` 128 findings before, 105 after; 30 random samples, 25 true positives (83%), so it is ON
+  as a warning. Remaining cast false positives: Dart `Match as RegExpMatch` downcasts, SvelteKit
+  form helpers and a protocol parser. A cast of a SvelteKit `result.data` is reported as a true
+  positive: it narrows network data in many components. Python found no non-generated findings.
 - `ungrouped-interfaces`: a Go file with two or more interfaces outside one `type ( ... )` block.
 
 ## Signatures and control flow

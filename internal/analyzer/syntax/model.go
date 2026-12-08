@@ -87,6 +87,7 @@ type File struct {
 	PackagePath      string
 	TypeFlows        []TypeFlow
 	UnorderedLoops   []UnorderedLoop
+	TypeEscapes      []TypeEscape
 	WithoutLogic     bool
 	Entry            bool
 }
