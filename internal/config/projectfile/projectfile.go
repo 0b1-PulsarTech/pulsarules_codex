@@ -6,6 +6,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/subagentcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 )
 
@@ -44,6 +45,7 @@ type File struct {
 	ExcludeLanguages []string                 `yaml:"exclude_languages"`
 	LanguageDepth    *int                     `yaml:"language_depth"`
 	Hooks            hookcfg.Entry            `yaml:"hooks"`
+	Subagents        subagentcfg.Entry        `yaml:"subagents"`
 }
 
 type PolicyEntry struct {
@@ -104,4 +106,5 @@ func (file *File) OverlayFacts(base, private *File) {
 		file.LanguageDepth = base.LanguageDepth
 	}
 	file.Hooks = base.Hooks.Overlaid(private.Hooks)
+	file.Subagents = base.Subagents.Overlaid(private.Subagents)
 }

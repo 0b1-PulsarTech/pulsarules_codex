@@ -283,6 +283,9 @@ delegated:                  # see Delegated commands
 languages: [go, dart]       # replaces language detection; names as in `--languages`
 exclude_languages: [javascript]  # removed from whichever list won
 language_depth: 3           # 1..5, how deep a marker file may sit
+subagents:
+  models:                   # model id per host and tier (fast | standard | deep)
+    claude: {fast: sonnet}  # hosts: claude, antigravity; unset tiers keep the built-in model
 hooks:
   pre-search:               # the search-steering hook
     mode: deny              # deny | nudge | off; default: go deny, dart nudge
@@ -318,6 +321,12 @@ hooks:
   With no `layout`, nothing is
   flagged. `install` reads it too: when `--layout` is not given it applies the install profile
   of the same name, plus the `strict` profile when `preset: strict`, if those profiles exist.
+- `subagents.models` replaces the model a subagent tier renders as, per host. Only `claude`
+  (built in: fast `haiku`, standard `sonnet`, deep `opus`) and `antigravity` (`flash`, `pro`,
+  `pro`) write a `model:` key; codex, opencode and cursor do not, so they are not accepted keys.
+  An unset tier keeps the built-in model, ids are trimmed and may be any non-empty string, and an
+  unknown host or tier, or an empty id, is an error. A higher layer wins tier by tier (private,
+  then project, then the user config, then the built-in). A global install reads the user config.
 - `policy` records how a repository departs from the commit and release defaults. Only
   `generated_code` changes an analyzer today: `own-commit` keeps flagging a commit that mixes
   generated and hand-written code (`commit-size`, `allow_mixed_generated` false), `ci` expects CI to

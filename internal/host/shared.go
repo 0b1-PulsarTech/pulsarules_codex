@@ -162,6 +162,7 @@ func installSubagents(ctx Context, host subagent.Host, dir string, report *Repor
 		Global: ctx.Global, UserClaudeDir: ctx.UserClaudeDir, Ignore: ctx.Ignore,
 		Languages: ctx.Languages.Strings(), Installed: skillInstalled(ctx, filepath.Dir(dir)),
 		Withheld: mcp.WithheldIDs(ctx.Index, ctx.Languages, wiredLanguages(ctx)),
+		Models:   ctx.Models,
 	}
 	// The user's own directory is not an override of itself.
 	if sameDir(ctx.UserClaudeDir, filepath.Dir(dir)) {

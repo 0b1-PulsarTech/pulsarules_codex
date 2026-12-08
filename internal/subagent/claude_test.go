@@ -42,7 +42,7 @@ func TestRenderClaude_DescriptionSurvivesYAML(t *testing.T) {
 			t.Parallel()
 			agent := fixtureAgents()[1].agent
 			agent.Description = testCase.description
-			file, err := renderClaude(agent, "body")
+			file, err := renderClaude(agent, "body", nil)
 			if err != nil {
 				t.Fatalf("renderClaude: %v", err)
 			}
@@ -61,7 +61,7 @@ func TestRenderClaude_Fields(t *testing.T) {
 	t.Parallel()
 
 	reviewer := fixtureAgents()[0].agent
-	file, err := renderClaude(reviewer, "body text")
+	file, err := renderClaude(reviewer, "body text", nil)
 	if err != nil {
 		t.Fatalf("renderClaude: %v", err)
 	}
@@ -77,7 +77,7 @@ func TestRenderClaude_Fields(t *testing.T) {
 	if !strings.Contains(string(file.Body), want) {
 		t.Errorf("marker, read-only sentence and body are not in order:\n%s", file.Body)
 	}
-	writer, err := renderClaude(fixtureAgents()[1].agent, "b")
+	writer, err := renderClaude(fixtureAgents()[1].agent, "b", nil)
 	if err != nil {
 		t.Fatalf("renderClaude writer: %v", err)
 	}
@@ -101,7 +101,7 @@ func TestRenderClaude_EffortByTier(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			file, err := renderClaude(fixtureAgents()[testCase.index].agent, "body")
+			file, err := renderClaude(fixtureAgents()[testCase.index].agent, "body", nil)
 			if err != nil {
 				t.Fatalf("renderClaude: %v", err)
 			}

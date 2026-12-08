@@ -24,4 +24,6 @@ type Request struct {
 	Languages []string
 	Installed func(id string) bool
 	Withheld  []string
+	// Models override a host's built-in tier models; hosts with no entry keep the defaults.
+	Models subagent.Models
 }
