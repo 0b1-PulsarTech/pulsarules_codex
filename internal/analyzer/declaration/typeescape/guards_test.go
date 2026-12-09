@@ -1,7 +1,10 @@
 package typeescape
 
 import (
+	"slices"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/dartfixture"
 )
 
 func TestAnalyze_GuardedCasts(t *testing.T) {
@@ -27,4 +30,18 @@ func TestAnalyze_GuardedCasts(t *testing.T) {
 			files: map[string]string{"src/a.svelte": svelte},
 		},
 	})
+}
+
+func TestAnalyze_DartGuardedCasts(t *testing.T) {
+	t.Parallel()
+
+	const source = "String early(Object raw) {\n  if (raw is! String) return '';\n" +
+		"  return raw as String;\n}\n" +
+		"String mapped(String text) {\n" +
+		"  return text.replaceAllMapped(RegExp('a'), (match) => (match as RegExpMatch).group(0)!);\n}\n"
+	ctx := dartfixture.Context(t, map[string]string{"lib/src/a.dart": source})
+	want := []string{"lib/src/a.dart:6 unchecked-cast"}
+	if got := run(ctx, nil); !slices.Equal(got, want) {
+		t.Fatalf("findings = %v, want %v", got, want)
+	}
 }
