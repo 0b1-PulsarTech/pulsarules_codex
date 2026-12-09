@@ -15,6 +15,7 @@ type collector struct {
 	names    []syntax.Name
 	testPkgs map[string]bool
 	judged   map[*ast.FuncType]bool
+	topTypes map[*ast.TypeSpec]bool
 }
 
 func Collect(fset *token.FileSet, file *ast.File) []syntax.Name {
@@ -23,6 +24,7 @@ func Collect(fset *token.FileSet, file *ast.File) []syntax.Name {
 		seen:     map[token.Pos]bool{},
 		testPkgs: testingNames(file),
 		judged:   map[*ast.FuncType]bool{},
+		topTypes: topLevelTypes(file),
 	}
 	scan.add(file.Name, syntax.NamePackage)
 	ast.Inspect(file, scan.visit)

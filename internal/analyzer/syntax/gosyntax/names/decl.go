@@ -20,7 +20,7 @@ func (scan *collector) declSite(node ast.Node) {
 		scan.addFields(decl.Params, syntax.NameParameter, level)
 		scan.addFields(decl.Results, syntax.NameResult, level)
 	case *ast.TypeSpec:
-		scan.addRole(decl.Name, syntax.NameType, roleJudged)
+		scan.typeSpec(decl)
 		scan.addFields(decl.TypeParams, syntax.NameTypeParam, roleNone)
 	case *ast.GenDecl:
 		scan.genDecl(decl)
