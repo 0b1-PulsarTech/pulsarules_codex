@@ -107,3 +107,28 @@ func TestCaps_Names(t *testing.T) {
 		})
 	}
 }
+
+func TestCaps_SurvivesParseError(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		caps Caps
+		want bool
+	}{
+		{name: "none", caps: 0, want: false},
+		{name: "comments", caps: CapComments, want: true},
+		{name: "header", caps: CapHeader, want: true},
+		{name: "header and imports", caps: CapHeader | CapImports, want: false},
+		{name: "names", caps: CapNames, want: false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := testCase.caps.SurvivesParseError(); got != testCase.want {
+				t.Fatalf("SurvivesParseError() = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}

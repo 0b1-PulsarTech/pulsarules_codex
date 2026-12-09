@@ -13,61 +13,69 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-const scriptCaps = syntax.CapNames | syntax.CapDeclarations
+const unitCaps = syntax.CapNames | syntax.CapDeclarations
 
-func scriptLanguages() []language.ID {
+func unitLanguages() []language.ID {
 	return []language.ID{
-		language.Dart, language.TypeScript, language.JavaScript, language.Python,
+		language.Go, language.Dart, language.TypeScript, language.JavaScript, language.Python,
 	}
 }
 
-func (analyzer *Analyzer) checkScripts(
+func (analyzer *Analyzer) checkUnits(
 	ctx *pass.Context, active map[string]bool, minFiles int,
 ) []finding.Finding {
 	if !active[roleModels] && !active[rolePorts] && !active[roleErrors] {
 		return nil
 	}
-	counts := make(map[language.ID]map[string]int, len(scriptLanguages()))
-	for _, lang := range scriptLanguages() {
+	counts := make(map[language.ID]map[string]int, len(unitLanguages()))
+	for _, lang := range unitLanguages() {
 		counts[lang] = sourceCounts(ctx, lang)
 	}
+	var constraints map[siteKey]map[string]bool
+	if active[rolePorts] {
+		constraints = packageConstraints(ctx)
+	}
 	return ctx.EachUnit(
-		scriptCaps,
+		unitCaps,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 			lang := language.ForExtension(fc.Extension).ID
 			dir := path.Dir(filepath.ToSlash(fc.Path))
 			extension := path.Ext(fc.Path)
 			home := strings.TrimSuffix(path.Base(fc.Path), extension)
-			if !slices.Contains(scriptLanguages(), lang) || fc.IsTest || fc.Generated ||
+			if !slices.Contains(unitLanguages(), lang) || fc.IsTest || fc.Generated ||
 				counts[lang][dir] < minFiles {
 				return nil
 			}
-			return analyzer.scriptHits(fc, file, scriptSite{active, home, extension})
+			site := unitSite{
+				active: active, home: home, extension: extension,
+				constraints: constraints[siteKey{dir, lang}],
+			}
+			return analyzer.unitHits(fc, file, site)
 		},
 	)
 }
 
-type scriptSite struct {
+type unitSite struct {
 	active          map[string]bool
+	constraints     map[string]bool
 	home, extension string
 }
 
-func (analyzer *Analyzer) scriptHits(
-	fc pass.FileChange, file *syntax.File, site scriptSite,
+func (analyzer *Analyzer) unitHits(
+	fc pass.FileChange, file *syntax.File, site unitSite,
 ) []finding.Finding {
+	structs := structNames(file)
 	var findings []finding.Finding
 	for _, name := range file.Names {
-		if name.Kind != syntax.NameType {
+		if name.Kind != syntax.NameType || name.Local {
 			continue
 		}
-		if site.active[roleModels] && site.home != roleModels && hasModelSuffix(name.Name) {
-			findings = append(findings, analyzer.reporter.At(
-				fc.Path, name.Line,
-				fmt.Sprintf("type %s is declared outside models%s", name.Name, site.extension),
-				"move the request, response or DTO type to models"+site.extension,
-			))
+		if site.active[roleModels] && site.home != roleModels && hasModelSuffix(name.Name) &&
+			!name.Alias {
+			findings = append(findings, analyzer.modelHit(fc, name, structs[name.Name], site))
 		}
-		if site.active[rolePorts] && site.home != rolePorts && name.Interface {
+		if site.active[rolePorts] && site.home != rolePorts && name.Interface && !name.Alias &&
+			!site.constraints[name.Name] {
 			findings = append(findings, analyzer.reporter.At(
 				fc.Path, name.Line,
 				fmt.Sprintf("interface %s is declared outside ports%s", name.Name, site.extension),
@@ -76,4 +84,31 @@ func (analyzer *Analyzer) scriptHits(
 		}
 	}
 	return append(findings, analyzer.sentinelHits(fc, file, site)...)
+}
+
+func (analyzer *Analyzer) modelHit(
+	fc pass.FileChange, name syntax.Name, isStruct bool, site unitSite,
+) finding.Finding {
+	noun := "type"
+	if isStruct {
+		noun = "struct"
+	}
+	return analyzer.reporter.At(
+		fc.Path, name.Line,
+		fmt.Sprintf("%s %s is declared outside models%s", noun, name.Name, site.extension),
+		fmt.Sprintf("move the request, response or DTO %s to models%s", noun, site.extension),
+	)
+}
+
+func structNames(file *syntax.File) map[string]bool {
+	structs := make(map[string]bool, len(file.Shapes))
+	for _, shape := range file.Shapes {
+		structs[shape.Name] = shape.Kind == syntax.ShapeStruct
+	}
+	return structs
+}
+
+func hasModelSuffix(name string) bool {
+	return strings.HasSuffix(name, "Request") || strings.HasSuffix(name, "Response") ||
+		strings.HasSuffix(name, "DTO")
 }

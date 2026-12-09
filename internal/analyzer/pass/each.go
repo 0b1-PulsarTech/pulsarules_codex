@@ -63,7 +63,7 @@ func (ctx *Context) RepoUnitsPartial() bool {
 func (ctx *Context) RepoUnits(needs syntax.Caps) iter.Seq[*syntax.File] {
 	return func(yield func(*syntax.File) bool) {
 		for file := range ctx.repoCache().Files() {
-			if !file.Caps.Has(needs) || (file.ParseError != "" && !needs.LexerOnly()) {
+			if !file.Caps.Has(needs) || (file.ParseError != "" && !needs.SurvivesParseError()) {
 				continue
 			}
 			if !yield(file) {
@@ -83,7 +83,8 @@ func (ctx *Context) EachUnit(
 			continue
 		}
 		file, ok := ctx.Syntax.Get(fc.Path)
-		if !ok || !file.Caps.Has(needs) || (file.ParseError != "" && !needs.LexerOnly()) {
+		if !ok || !file.Caps.Has(needs) ||
+			(file.ParseError != "" && !needs.SurvivesParseError()) {
 			continue
 		}
 		kept, _ := file.Trimmed()

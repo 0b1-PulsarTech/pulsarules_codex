@@ -1,12 +1,6 @@
 package filecount
 
-import (
-	"go/parser"
-	"go/token"
-	"testing"
-
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
-)
+import "testing"
 
 func TestInspectSource(t *testing.T) {
 	t.Parallel()
@@ -21,15 +15,14 @@ func TestInspectSource(t *testing.T) {
 		{"ent schema", entSchema, srcInfo{pkg: "s", ent: true}},
 		{"syntax error in a body keeps the package", "package s\nfunc (\n", srcInfo{pkg: "s"}},
 		{"no package clause", "import \"x\"\n", srcInfo{}},
+		{"embedded pointer is not a schema", "package s\n\nimport \"entgo.io/ent\"\n\n" +
+			"type T struct{ *ent.Schema }\n", srcInfo{pkg: "s"}},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			parsed, _ := parser.ParseFile(
-				token.NewFileSet(), "s.go", testCase.src, parser.ParseComments,
-			)
-			got := inspectSource(gomod.File{Path: "s.go", Syntax: parsed})
+			got := inspectSource(goUnit(t, testCase.src))
 			if got != testCase.want {
 				t.Fatalf("inspectSource = %+v, want %+v", got, testCase.want)
 			}
@@ -40,7 +33,7 @@ func TestInspectSource(t *testing.T) {
 func TestInspectSourceNoSyntax(t *testing.T) {
 	t.Parallel()
 
-	if got := inspectSource(gomod.File{Path: "s.go"}); got != (srcInfo{}) {
+	if got := inspectSource(nil); got != (srcInfo{}) {
 		t.Fatalf("inspectSource = %+v, want zero", got)
 	}
 }

@@ -25,6 +25,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/typeflows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/valuedecls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
 )
 
 type Provider struct {
@@ -50,6 +51,9 @@ func (provider *Provider) Summarize(
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return summaries, fmt.Errorf("summarize go sources: %w", ctxErr)
 		}
+		if len(source.Content) == 0 && corpus.Read != nil {
+			source.Content, _ = corpus.Read(source.Path)
+		}
 		summary := provider.summarizeSource(source, modulePath)
 		provider.withLoops(summary, source, indexes)
 		packages.Fill(
@@ -67,7 +71,7 @@ func (provider *Provider) summarizeSource(
 ) *syntax.File {
 	file := provider.cache.Get(source.Path)
 	if file == nil {
-		return &syntax.File{ParseError: provider.parseError(source.Path)}
+		return headerSummary(source, modulePath, provider.parseError(source.Path))
 	}
 	return summarizeFile(provider.cache.FileSet(), source, file, modulePath)
 }
@@ -90,7 +94,7 @@ func summarizeFile(
 		syntax.CapImports | calls.Caps | signatures.Caps | fingerprint.Caps |
 		names.Caps | sends.Caps | syntax.CapConstants | syntax.CapThrows |
 		shapes.Caps | typeflows.Caps | typeescapes.Caps | lifetimes.Caps |
-		scopes.Caps | comparisons.Caps
+		scopes.Caps | comparisons.Caps | syntax.CapHeader
 	pkgPath := packagePath(modulePath, source.Path)
 	funcs := functions(fset, file)
 	fingerprint.Annotate(fset, file, funcs)
@@ -124,6 +128,7 @@ func summarizeFile(
 		Comparisons:   comparisons.Collect(fset, file),
 		Names:         names.Collect(fset, file),
 		DocSites:      docSites(fset, source, file),
+		BuildIgnored:  gomod.IsBuildIgnored(file),
 	}
 	summary.Imports, summary.ImportGroups = imports(fset, file, modulePath)
 	return summary

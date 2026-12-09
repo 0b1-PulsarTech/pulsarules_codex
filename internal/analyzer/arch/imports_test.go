@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
@@ -145,10 +144,7 @@ func TestDiscoverPackages(t *testing.T) {
 				writeFile(t, projectDir, name, content)
 			}
 
-			provider := source.NewProvider(projectDir, source.NewSkipSet(nil))
-			pkgs := map[string][]string(
-				loadImportGraph(gomod.NewIndex(provider), module).deps,
-			)
+			pkgs := map[string][]string(goGraph(t, projectDir, module).deps)
 
 			if !reflect.DeepEqual(pkgs, testCase.want) {
 				t.Fatalf("got %v, want %v", pkgs, testCase.want)
@@ -167,7 +163,7 @@ func TestLoadImportGraph_Sites(t *testing.T) {
 	writeFile(t, projectDir, "a/a3.go", "package a\n\nimport \"example.com/mod/b\"\n")
 	writeFile(t, projectDir, "b/b.go", "package b\n")
 
-	graph := loadImportGraph(gomod.NewIndex(newSources(projectDir)), "example.com/mod")
+	graph := goGraph(t, projectDir, "example.com/mod")
 
 	got := graph.sites[edge{from: "example.com/mod/a", to: "example.com/mod/b"}]
 	want := importSite{file: "a/a2.go", line: 5}
@@ -392,7 +388,7 @@ func TestLoadImportGraph(t *testing.T) {
 	writeFile(t, projectDir, "foo.go", "package foo\n")
 	writeFile(t, projectDir, "bar/baz.go", "package bar\nimport \"example.com/mod/foo\"\n")
 
-	got := loadImportGraph(gomod.NewIndex(newSources(projectDir)), "example.com/mod").deps
+	got := goGraph(t, projectDir, "example.com/mod").deps
 	want := depGraph{"example.com/mod": nil, "example.com/mod/bar": {"example.com/mod/foo"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, want %v", got, want)

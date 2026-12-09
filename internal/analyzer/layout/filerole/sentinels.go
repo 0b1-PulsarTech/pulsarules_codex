@@ -10,7 +10,7 @@ import (
 )
 
 func (analyzer *Analyzer) sentinelHits(
-	fc pass.FileChange, file *syntax.File, site scriptSite,
+	fc pass.FileChange, file *syntax.File, site unitSite,
 ) []finding.Finding {
 	if !site.active[roleErrors] || site.home == roleErrors {
 		return nil
@@ -30,5 +30,6 @@ func (analyzer *Analyzer) sentinelHits(
 }
 
 func isErrorCtor(ctor string) bool {
-	return strings.HasSuffix(ctor, "Error") || strings.HasSuffix(ctor, "Exception")
+	return ctor == "errors.New" || strings.HasSuffix(ctor, "Error") ||
+		strings.HasSuffix(ctor, "Exception")
 }

@@ -37,11 +37,16 @@ const (
 	CapUnorderedLoops
 	CapTypeEscapes
 	CapLifetimes
+	CapHeader
 )
 
 func (caps Caps) Has(needs Caps) bool { return caps&needs == needs }
 
 func (caps Caps) LexerOnly() bool { return caps != 0 && caps&^CapComments == 0 }
+
+func (caps Caps) SurvivesParseError() bool {
+	return caps.LexerOnly() || (caps != 0 && caps&^(CapHeader|CapComments) == 0)
+}
 
 func (caps Caps) Missing(needs Caps) Caps { return needs &^ caps }
 
@@ -55,7 +60,7 @@ func (caps Caps) Names() []string {
 		"sends",
 		"comparisons", "declarations", "scopes", "constants",
 		"shapes", "type-flows", "unordered-loops", "type-escapes",
-		"lifetimes",
+		"lifetimes", "header",
 	}
 	var names []string
 	for idx, label := range labels {

@@ -1,13 +1,13 @@
 package arch
 
 import (
-	"errors"
-	"go/ast"
-	"go/scanner"
-	"go/token"
+	"path"
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
 )
 
@@ -35,65 +35,37 @@ func newImportGraph() importGraph {
 	}
 }
 
-func loadImportGraph(index *gomod.Index, modulePath string) importGraph {
-	graph := newImportGraph()
-	fset := index.FileSet()
-	for _, dir := range index.Dirs() {
-		pkg := packageImport(modulePath, dir)
-		for _, file := range index.Files(dir) {
-			if strings.HasSuffix(file.Path, "_test.go") {
-				continue
-			}
-			if _, seen := graph.deps[pkg]; !seen {
-				graph.deps[pkg] = nil
-			}
-			if brokenImportBlock(fset, file) {
-				continue
-			}
-			specs, _, _ := importHeader(file.Syntax)
-			for _, spec := range specs {
-				dep := strings.Trim(spec.Path.Value, `"`)
-				if !isLocal(modulePath, dep) || slices.Contains(graph.deps[pkg], dep) {
-					continue
-				}
-				graph.deps[pkg] = append(graph.deps[pkg], dep)
-				line := fset.Position(spec.Path.Pos()).Line
-				graph.sites[edge{from: pkg, to: dep}] = importSite{file: file.Path, line: line}
-			}
+func goFiles(ctx *pass.Context) []*syntax.File {
+	var files []*syntax.File
+	for file := range ctx.RepoUnits(syntax.CapHeader) {
+		dir, name := path.Split(file.Path)
+		if file.Language == language.Go && !strings.HasSuffix(name, "_test.go") &&
+			!file.BuildIgnored && !gomod.IsHiddenName(name) &&
+			gomod.IsPackageDir(path.Clean(dir)) {
+			files = append(files, file)
 		}
 	}
-	return graph
-}
-
-func brokenImportBlock(fset *token.FileSet, file gomod.File) bool {
-	var errs scanner.ErrorList
-	if !errors.As(file.Err, &errs) {
-		return false
-	}
-	// Like go list: only an error before the end of the import block drops the imports.
-	// An error at the end of a file with no body decl is still inside the import block.
-	_, end, endOfFile := importHeader(file.Syntax)
-	limit := fset.PositionFor(end, false).Offset
-	return slices.ContainsFunc(errs, func(found *scanner.Error) bool {
-		return found.Pos.Offset < limit || (endOfFile && found.Pos.Offset == limit)
+	slices.SortFunc(files, func(left, right *syntax.File) int {
+		return strings.Compare(left.Path, right.Path)
 	})
+	return files
 }
 
-func importHeader(syntax *ast.File) (specs []*ast.ImportSpec, end token.Pos, endOfFile bool) {
-	end, endOfFile = syntax.FileEnd, true
-	for _, decl := range syntax.Decls {
-		// Like go/build's header reader: an import after another declaration is not one.
-		gen, isGen := decl.(*ast.GenDecl)
-		if !isGen || gen.Tok != token.IMPORT {
-			return specs, decl.Pos(), false
+func addGoEdges(ctx *pass.Context, graph *importGraph, modulePath string) {
+	for _, file := range goFiles(ctx) {
+		pkg := packageImport(modulePath, path.Dir(file.Path))
+		if _, seen := graph.deps[pkg]; !seen {
+			graph.deps[pkg] = nil
 		}
-		for _, spec := range gen.Specs {
-			if imported, isImport := spec.(*ast.ImportSpec); isImport {
-				specs = append(specs, imported)
+		for _, imported := range file.Imports {
+			dep := strings.Trim(imported.Literal, `"`)
+			if !isLocal(modulePath, dep) || slices.Contains(graph.deps[pkg], dep) {
+				continue
 			}
+			graph.deps[pkg] = append(graph.deps[pkg], dep)
+			graph.sites[edge{from: pkg, to: dep}] = importSite{file: file.Path, line: imported.Line}
 		}
 	}
-	return specs, end, endOfFile
 }
 
 func packageImport(modulePath, dir string) string {

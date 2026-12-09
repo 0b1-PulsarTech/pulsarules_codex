@@ -91,6 +91,7 @@ type File struct {
 	Lifetimes        []Lifetime
 	WithoutLogic     bool
 	Entry            bool
+	BuildIgnored     bool
 }
 
 type Block struct{ Line, Depth int }
@@ -102,17 +103,14 @@ type Else struct {
 }
 
 type Number struct {
-	Value string
-	Attr  string
-	Func  string
-	Line  int
+	Value, Attr, Func string
+	Line              int
 }
 
 type Import struct {
-	Literal, Prefer string
-	Line, Group     int
-	Upward, Foreign bool
-	TypeOnly        bool
+	Literal, Prefer           string
+	Line, Group               int
+	Upward, Foreign, TypeOnly bool
 }
 
 type Name struct {
@@ -123,6 +121,8 @@ type Name struct {
 	TypeDerived             bool
 	Judged, Sibling         bool
 	Interface, Alias, Local bool
+	Constraint              bool
+	Embeds                  string
 }
 
 type DocSite struct {

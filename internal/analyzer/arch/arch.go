@@ -38,13 +38,14 @@ func loadGraph(
 ) (graph importGraph, modulePath string, findings []finding.Finding) {
 	modulePath, findings = resolveModuleOrFindings(reporter, ctx.GoModule())
 	graph = newImportGraph()
+	if ctx.Syntax == nil && ctx.RepoSyntax == nil {
+		return graph, modulePath, findings
+	}
 	if modulePath != "" {
-		graph = loadImportGraph(ctx.GoPackages(), modulePath)
+		addGoEdges(ctx, &graph, modulePath)
 	}
-	if ctx.Syntax != nil || ctx.RepoSyntax != nil {
-		addDartEdges(ctx, &graph)
-		addScriptEdges(ctx, &graph)
-	}
+	addDartEdges(ctx, &graph)
+	addScriptEdges(ctx, &graph)
 	return graph, modulePath, findings
 }
 

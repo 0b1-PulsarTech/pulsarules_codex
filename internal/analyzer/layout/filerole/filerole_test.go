@@ -8,6 +8,8 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
@@ -28,16 +30,26 @@ func analyze(
 
 	mapFS := make(fstest.MapFS, len(files))
 	cache := astcache.New()
+	sources := make([]syntax.Source, 0, len(files))
 	for path, src := range files {
 		mapFS[path] = &fstest.MapFile{Data: []byte(src)}
-		if _, err := cache.Parse(path, []byte(src)); err != nil {
-			t.Fatal(err)
-		}
+		_, _ = cache.Parse(path, []byte(src))
+		sources = append(sources, syntax.Source{Path: path, Content: []byte(src)})
 	}
+	units := syntax.NewCache(
+		[]syntax.Provider{gosyntax.New(cache)},
+		syntax.Corpus{
+			Sources: sources, Module: func() string { return "" },
+			Read: func(path string) ([]byte, bool) {
+				src, ok := files[path]
+				return []byte(src), ok
+			},
+		},
+	)
 	classifier := testfile.Defaults()
 	return NewAnalyzer().Analyze(&pass.Context{
-		ASTCache: cache,
-		Sources:  source.NewFSProvider(mapFS, "", source.SkipSet{}),
+		Syntax:  units,
+		Sources: source.NewFSProvider(mapFS, "", source.SkipSet{}),
 		ChangedFiles: []pass.FileChange{{
 			Path: changed, Extension: ".go", IsTest: classifier.IsTest(changed),
 		}},

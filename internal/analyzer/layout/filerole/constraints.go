@@ -1,52 +1,46 @@
 package filerole
 
 import (
-	"go/ast"
-	"go/parser"
-	"go/token"
-	"go/types"
 	"path"
-	"path/filepath"
-	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-func packageConstraints(ctx *pass.Context, dir string, current *ast.File) map[string]bool {
-	files := []*ast.File{current}
-	fset := token.NewFileSet()
-	ctx.Sources.Walk(func(file string, ext string) bool {
-		file = filepath.ToSlash(file)
-		if ext != ".go" || path.Dir(file) != dir || ctx.TestClassifier.IsTest(file) {
-			return true
-		}
-		if src, ok := ctx.Sources.Read(file); ok {
-			if parsed, err := parser.ParseFile(
-				fset,
-				file,
-				src,
-				parser.SkipObjectResolution,
-			); err == nil {
-				files = append(files, parsed)
-			}
-		}
-		return true
-	})
-	return constraintFixpoint(files)
+type siteKey struct {
+	dir  string
+	lang language.ID
 }
 
-func constraintFixpoint(files []*ast.File) map[string]bool {
-	interfaces := make([]*ast.TypeSpec, 0, len(files))
-	for _, file := range files {
-		interfaces = append(interfaces, interfaceSpecs(file)...)
+func packageConstraints(ctx *pass.Context) map[siteKey]map[string]bool {
+	byDir := make(map[siteKey][]syntax.Name)
+	for file := range ctx.RepoUnits(syntax.CapNames) {
+		if ctx.TestClassifier.IsTest(file.Path) {
+			continue
+		}
+		key := siteKey{path.Dir(file.Path), file.Language}
+		for _, name := range file.Names {
+			if name.Kind == syntax.NameType && name.Interface && !name.Local {
+				byDir[key] = append(byDir[key], name)
+			}
+		}
 	}
+	known := make(map[siteKey]map[string]bool, len(byDir))
+	for key, interfaces := range byDir {
+		known[key] = constraintFixpoint(interfaces)
+	}
+	return known
+}
+
+func constraintFixpoint(interfaces []syntax.Name) map[string]bool {
 	known := make(map[string]bool)
 	for changed := true; changed; {
 		changed = false
-		for _, spec := range interfaces {
-			iface, isIface := spec.Type.(*ast.InterfaceType)
-			if isIface && !known[spec.Name.Name] && isConstraint(iface, known) {
-				known[spec.Name.Name] = true
+		for _, iface := range interfaces {
+			if !known[iface.Name] && (iface.Constraint || embedsKnown(iface.Embeds, known)) {
+				known[iface.Name] = true
 				changed = true
 			}
 		}
@@ -54,51 +48,11 @@ func constraintFixpoint(files []*ast.File) map[string]bool {
 	return known
 }
 
-func interfaceSpecs(file *ast.File) []*ast.TypeSpec {
-	var specs []*ast.TypeSpec
-	for _, decl := range file.Decls {
-		gen, ok := decl.(*ast.GenDecl)
-		if !ok || gen.Tok != token.TYPE {
-			continue
-		}
-		for _, spec := range gen.Specs {
-			typed, isType := spec.(*ast.TypeSpec)
-			if !isType {
-				continue
-			}
-			if _, isIface := typed.Type.(*ast.InterfaceType); isIface {
-				specs = append(specs, typed)
-			}
-		}
-	}
-	return specs
-}
-
-func isConstraint(iface *ast.InterfaceType, known map[string]bool) bool {
-	for _, field := range iface.Methods.List {
-		if len(field.Names) == 0 && isTypeElement(field.Type, known) {
+func embedsKnown(embeds string, known map[string]bool) bool {
+	for embedded := range strings.SplitSeq(embeds, ",") {
+		if known[embedded] {
 			return true
 		}
-	}
-	return false
-}
-
-func isTypeElement(expr ast.Expr, known map[string]bool) bool {
-	switch typed := expr.(type) {
-	case *ast.BinaryExpr, *ast.UnaryExpr, *ast.ArrayType, *ast.MapType, *ast.ChanType,
-		*ast.FuncType, *ast.StructType:
-		return true
-	case *ast.Ident:
-		if typed.Name == "comparable" || known[typed.Name] {
-			return true
-		}
-		builtin, isType := types.Universe.Lookup(typed.Name).(*types.TypeName)
-		return isType && !types.IsInterface(builtin.Type())
-	case *ast.SelectorExpr:
-		return slices.Contains(
-			[]string{"Ordered", "Integer", "Signed", "Unsigned", "Float", "Complex"},
-			typed.Sel.Name,
-		)
 	}
 	return false
 }

@@ -1,10 +1,6 @@
 package filecount
 
-import (
-	"go/parser"
-	"go/token"
-	"testing"
-)
+import "testing"
 
 type inspectEntTestCase struct {
 	name string
@@ -72,16 +68,7 @@ func TestInspectEnt(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			file, err := parser.ParseFile(
-				token.NewFileSet(),
-				"s.go",
-				testCase.src,
-				parser.ParseComments,
-			)
-			if err != nil {
-				t.Fatalf("parse: %v", err)
-			}
-			if got := inspectEnt(file); got != testCase.want {
+			if got := inspectEnt(goUnit(t, testCase.src)); got != testCase.want {
 				t.Fatalf("inspectEnt = %v, want %v", got, testCase.want)
 			}
 		})
