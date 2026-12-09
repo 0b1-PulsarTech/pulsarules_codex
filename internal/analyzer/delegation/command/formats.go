@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command/lintformat"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command/svelteout"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 )
@@ -41,13 +42,13 @@ func formats() map[string]format {
 	)
 	return map[string]format{
 		"dart-analyze-json": {
-			decode:         decodeDartAnalyze,
+			decode:         adapt(lintformat.DecodeDartAnalyze),
 			reportingExits: []int{dartExitInfos, dartExitWarnings, dartExitErrors},
 			precheck:       dartPrecheck,
 			codegen:        dartCodegen,
 		},
 		"ruff-check-json": {
-			decode:         decodeRuffJSON,
+			decode:         adapt(lintformat.DecodeRuff),
 			reportingExits: []int{ruffExitViolations},
 			precheck:       noPrecheck,
 			codegen:        noCodegen,
@@ -59,7 +60,7 @@ func formats() map[string]format {
 			codegen:        noCodegen,
 		},
 		"tsc-text": {
-			decode:         decodeTSCText,
+			decode:         adapt(lintformat.DecodeTSCText),
 			reportingExits: []int{tscExitSkipped, tscExitEmitted},
 			precheck:       noPrecheck,
 			codegen:        noCodegen,
@@ -87,6 +88,25 @@ func decodeSvelteCheck(output []byte) ([]diagnostic, error) {
 		})
 	}
 	return found, nil
+}
+
+func adapt(
+	decode func([]byte) ([]lintformat.Diagnostic, error),
+) func([]byte) ([]diagnostic, error) {
+	return func(output []byte) ([]diagnostic, error) {
+		items, err := decode(output)
+		if err != nil {
+			return nil, err
+		}
+		found := make([]diagnostic, 0, len(items))
+		for _, item := range items {
+			found = append(found, diagnostic{
+				code: item.Code, severity: item.Severity, file: item.File, line: item.Line,
+				message: item.Message, suggestion: item.Suggestion,
+			})
+		}
+		return found, nil
+	}
 }
 
 func noPrecheck(string, string, listing) string { return "" }

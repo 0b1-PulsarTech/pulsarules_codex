@@ -1,4 +1,4 @@
-package command
+package lintformat
 
 import (
 	"os"
@@ -11,13 +11,13 @@ import (
 type decodeCase struct {
 	name    string
 	input   string
-	want    []diagnostic
+	want    []Diagnostic
 	wantErr string
 }
 
 func decodeCases(t *testing.T) []decodeCase {
 	t.Helper()
-	recorded, err := os.ReadFile("testdata/dart_analyze.json")
+	recorded, err := os.ReadFile("../testdata/dart_analyze.json")
 	if err != nil {
 		t.Fatalf("read fixture: %v", err)
 	}
@@ -30,9 +30,9 @@ func decodeCases(t *testing.T) []decodeCase {
 		{
 			name:  "unknown severity surfaces as a warning",
 			input: `{"version":1,"diagnostics":[{"code":"c","severity":"FATAL"}]}`,
-			want:  []diagnostic{{code: "c", severity: finding.SeverityWarning}},
+			want:  []Diagnostic{{Code: "c", Severity: finding.SeverityWarning}},
 		},
-		{name: "no diagnostics", input: `{"version":1,"diagnostics":[]}`, want: []diagnostic{}},
+		{name: "no diagnostics", input: `{"version":1,"diagnostics":[]}`, want: []Diagnostic{}},
 		{name: "not json", input: "Analyzing...", wantErr: "decode dart analyze json"},
 		{name: "empty output", input: "", wantErr: "decode dart analyze json"},
 		{
@@ -51,7 +51,7 @@ func TestDecodeDartAnalyze(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := decodeDartAnalyze([]byte(testCase.input))
+			got, err := DecodeDartAnalyze([]byte(testCase.input))
 			if testCase.wantErr != "" {
 				if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
 					t.Fatalf("err = %v, want containing %q", err, testCase.wantErr)
@@ -59,7 +59,7 @@ func TestDecodeDartAnalyze(t *testing.T) {
 				return
 			}
 			if err != nil {
-				t.Fatalf("decodeDartAnalyze: %v", err)
+				t.Fatalf("DecodeDartAnalyze: %v", err)
 			}
 			if len(got) != len(testCase.want) {
 				t.Fatalf("got %d diagnostics, want %d", len(got), len(testCase.want))
@@ -73,32 +73,32 @@ func TestDecodeDartAnalyze(t *testing.T) {
 	}
 }
 
-func recordedDiagnostics() []diagnostic {
-	return []diagnostic{
+func recordedDiagnostics() []Diagnostic {
+	return []Diagnostic{
 		{
-			code:     "inference_failure_on_untyped_parameter",
-			severity: finding.SeverityWarning,
-			file:     "{{ROOT}}/packages/nucleon/test/l10n/messages_for_test.dart",
-			line:     21,
-			message: "The type of 'message' can't be inferred; " +
+			Code:     "inference_failure_on_untyped_parameter",
+			Severity: finding.SeverityWarning,
+			File:     "{{ROOT}}/packages/nucleon/test/l10n/messages_for_test.dart",
+			Line:     21,
+			Message: "The type of 'message' can't be inferred; " +
 				"a type must be explicitly provided.",
-			suggestion: "Try specifying the type of the parameter.",
+			Suggestion: "Try specifying the type of the parameter.",
 		},
 		{
-			code:       "prefer_interpolation_to_compose_strings",
-			severity:   finding.SeverityInfo,
-			file:       "{{ROOT}}/packages/nucleon/test/settings/ai_config_scope_test.dart",
-			line:       46,
-			message:    "Use interpolation to compose strings and values.",
-			suggestion: "Try using string interpolation to build the composite string.",
+			Code:       "prefer_interpolation_to_compose_strings",
+			Severity:   finding.SeverityInfo,
+			File:       "{{ROOT}}/packages/nucleon/test/settings/ai_config_scope_test.dart",
+			Line:       46,
+			Message:    "Use interpolation to compose strings and values.",
+			Suggestion: "Try using string interpolation to build the composite string.",
 		},
 		{
-			code:     "uri_has_not_been_generated",
-			severity: finding.SeverityError,
-			file:     "{{ROOT}}/packages/nucleon/lib/nucleon.dart",
-			line:     117,
-			message:  "Target of URI hasn't been generated: 'src/l10n/catalog.g.dart'.",
-			suggestion: "Try running the generator that will generate " +
+			Code:     "uri_has_not_been_generated",
+			Severity: finding.SeverityError,
+			File:     "{{ROOT}}/packages/nucleon/lib/nucleon.dart",
+			Line:     117,
+			Message:  "Target of URI hasn't been generated: 'src/l10n/catalog.g.dart'.",
+			Suggestion: "Try running the generator that will generate " +
 				"the file referenced by the URI.",
 		},
 	}
