@@ -59,6 +59,8 @@ analyzers:
 - grpc_inmem: `createRouterTransport`
 - bubble_bad: a real socket opened under fake timers
 - bubble_good: run on `MockAgent` under fake timers
+- volatile: `id` and `updatedAt`
+- post_avoid: `toMatchObject` or an `expect.any` placeholder
 
 ## Applies to
 
@@ -106,6 +108,10 @@ N/A: `vi.setSystemTime(at)` pins the `Date` global, so no clock object is inject
 ### real-db
 
 ### e2e-engine
+
+### e2e-post-state
+
+### e2e-case
 
 ### grpc-bufconn
 

@@ -89,6 +89,11 @@ Applies to: persistence. Canonical reference stack: `entgo.io/ent`, `atlasgo.io`
     `sql-order-tiebreak` analyzer flags it; claim, delete and `SKIP LOCKED` batches are exempt.
 14. A sqlc query that locks several rows MUST `ORDER BY id` before `FOR UPDATE` or use `SKIP LOCKED`;
     `sql-lock-order` flags it.
+15. A stored-shape change is absorbed in one boundary decoder: an `UnmarshalJSON` (or
+    `UnmarshalBSON`) on the boundary type decodes through a local defined type (`type plain T`, so
+    the call does not recurse) and upgrades the legacy shape to the current one. Callers never
+    branch on the legacy shape. A TypeScript parse function, a Python `from_json` classmethod and a
+    Dart `fromJson` factory are the same one boundary.
 {{end}}
 
 {{define "examples"}}
@@ -153,6 +158,109 @@ SELECT * FROM contact WHERE id = ANY($1::uuid[]) FOR UPDATE;
 -- name: LockContacts :many
 SELECT * FROM contact WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE;
 ```
+
+Clause 15 - the legacy `"tags": "a,b"` string is read once, in the decoder.
+
+Bad:
+
+```go
+type Settings struct {
+	Name string          `json:"name"`
+	Tags json.RawMessage `json:"tags"`
+}
+
+func (settings Settings) TagList() []string {
+	var list []string
+	if err := json.Unmarshal(settings.Tags, &list); err != nil {
+		return strings.Split(string(settings.Tags), ",")
+	}
+	return list
+}
+```
+
+Good:
+
+```go
+type Settings struct {
+	Name string   `json:"name"`
+	Tags []string `json:"tags"`
+}
+
+func (settings *Settings) UnmarshalJSON(data []byte) error {
+	type plain Settings
+	stored := struct {
+		plain
+		Tags json.RawMessage `json:"tags"`
+	}{}
+	if err := json.Unmarshal(data, &stored); err != nil {
+		return fmt.Errorf("decode settings: %w", err)
+	}
+	tags, err := decodeTags(stored.Tags)
+	if err != nil {
+		return err
+	}
+	*settings = Settings(stored.plain)
+	settings.Tags = tags
+	return nil
+}
+
+func decodeTags(raw json.RawMessage) ([]string, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	var list []string
+	listErr := json.Unmarshal(raw, &list)
+	if listErr == nil {
+		return list, nil
+	}
+	var legacy string
+	if err := json.Unmarshal(raw, &legacy); err != nil {
+		return nil, fmt.Errorf("decode tags: %w", errors.Join(listErr, err))
+	}
+	return strings.Split(legacy, ","), nil
+}
+```
+
+```ts
+export function parseSettings(raw: { name: string; tags: string | string[] }): Settings {
+  const tags = typeof raw.tags === "string" ? raw.tags.split(",") : raw.tags;
+  return { name: raw.name, tags };
+}
+```
+
+```python
+class RawSettings(TypedDict):
+    name: str
+    tags: str | list[str]
+
+
+@dataclasses.dataclass(frozen=True)
+class Settings:
+    name: str
+    tags: tuple[str, ...]
+
+    @classmethod
+    def from_json(cls, raw: RawSettings) -> "Settings":
+        tags = raw["tags"]
+        return cls(raw["name"], tuple(tags.split(",")) if isinstance(tags, str) else tuple(tags))
+```
+
+```dart
+final class Settings {
+  const Settings(this.name, this.tags);
+
+  factory Settings.fromJson(Map<String, Object?> json) {
+    final tags = json['tags'];
+    return Settings(
+      json['name']! as String,
+      tags is String ? tags.split(',') : (tags! as List<Object?>).cast<String>(),
+    );
+  }
+
+  final String name;
+  final List<String> tags;
+}
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -170,6 +278,7 @@ SELECT * FROM contact WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE;
 - A package-level or process-global cache for request-scoped data.
 - A `.Nillable()` field or `sql.Null*` value escaping the repository into a use case or entity.
 - A paged or list `ORDER BY` that ends in a time column with no unique tiebreak.
+- A caller that branches on a legacy stored shape instead of the boundary decoder absorbing it.
 {{end}}
 
 {{define "validation"}}
@@ -183,4 +292,6 @@ SELECT * FROM contact WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE;
   tag.
 - [ ] List-serving repository methods batch into one `IN (...)` query; no per-entity-call loop (N+1).
 - [ ] Any request-scoped cache stays request-scoped; no package-level cache.
+- [ ] A stored-shape change is absorbed in one boundary `UnmarshalJSON`/`fromJson`; no caller branches
+  on the legacy shape.
 {{end}}

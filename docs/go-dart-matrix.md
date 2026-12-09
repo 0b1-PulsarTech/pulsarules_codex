@@ -91,6 +91,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | style | no-top-level-state | Override | slot | slot | slot |
 | style | no-print | slot | slot | Fact | slot |
 | style | await-owned | N/A | Fact | Override | Override |
+| style | deterministic-output | Fact | N/A | slot | slot |
 | style | casing | slot | slot | slot | slot |
 | style | package-names | slot | slot | slot | slot |
 | style | acronyms | slot | slot | slot | slot |
@@ -155,6 +156,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | style | no-top-level-state | Override | slot | slot | slot |
 | style | no-print | slot | slot | Fact | slot |
 | style | await-owned | N/A | Fact | Override | Override |
+| style | deterministic-output | Fact | N/A | slot | slot |
 | style | casing | slot | slot | slot | slot |
 | style | package-names | slot | slot | slot | slot |
 | style | acronyms | slot | slot | slot | slot |
@@ -211,8 +213,10 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | testing | no-sleep-wait | slot | slot | slot | slot |
 | testing | real-db | slot | slot | slot | slot |
 | testing | e2e-engine | slot | slot | slot | slot |
+| testing | e2e-post-state | Fact | slot | slot | slot |
+| testing | e2e-case | slot | slot | slot | slot |
 | testing | grpc-bufconn | slot | Override | Override | Override |
-| testing | fixture-builders | slot | Override | Override | Override |
+| testing | fixture-builders | Fact | Override | Override | Override |
 | testing | race-barrier | Fact | slot | slot | slot |
 | testing | shutdown-proof | Fact | slot | slot | slot |
 | testing | bubble-http-server | slot | Override | Override | Override |
@@ -236,14 +240,14 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | placement | typescript | 11 | 0 | 0 | 0 |
 | placement | python | 11 | 0 | 0 | 0 |
 | placement | dart | 11 | 0 | 0 | 0 |
-| style | go | 116 | 8 | 4 | 0 |
-| style | typescript | 84 | 6 | 0 | 38 |
-| style | python | 86 | 4 | 0 | 38 |
-| style | dart | 84 | 6 | 0 | 38 |
-| testing | go | 21 | 2 | 0 | 0 |
-| testing | typescript | 20 | 2 | 0 | 1 |
-| testing | python | 20 | 2 | 0 | 1 |
-| testing | dart | 22 | 0 | 0 | 1 |
+| style | go | 118 | 8 | 4 | 0 |
+| style | typescript | 84 | 8 | 0 | 38 |
+| style | python | 88 | 4 | 0 | 38 |
+| style | dart | 86 | 6 | 0 | 38 |
+| testing | go | 23 | 2 | 0 | 0 |
+| testing | typescript | 22 | 2 | 0 | 1 |
+| testing | python | 22 | 2 | 0 | 1 |
+| testing | dart | 24 | 0 | 0 | 1 |
 <!-- END GENERATED: family matrix -->
 
 ## Rules

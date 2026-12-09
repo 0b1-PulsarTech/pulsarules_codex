@@ -11,8 +11,10 @@ references:
     - effective-dart
 analyzers:
     - directory-name
+    - map-order-leak
 enforced_by:
     "colocated-tests": [missing-test-mirror]
+    "deterministic-output": [map-order-leak]
     "early-return": [control-flow, complexity]
     "field-groups": [field-shape]
     "file-size": [file-size]
@@ -109,6 +111,9 @@ enforced_by:
 - view: `List.unmodifiable(items)`
 - alias_forbid: A live internal list handed out
 - alias_check: Internal lists are handed out as `List.unmodifiable(items)` or a copy.
+- unordered: a `HashSet` or `HashMap` (a literal `{}` Set or Map keeps insertion order)
+- order_fix: sort the collected keys or values before they leave (`items.toList()..sort()`)
+- leak: A `HashSet` or `HashMap` iteration turned into a list, a hash input or a written file unsorted
 
 ## Applies to
 
@@ -183,6 +188,8 @@ N/A: Dart has no `type ( ... )` block; each `abstract interface class` is its ow
 
 Override: Own every `Future`, `Timer` and `StreamSubscription`; see [[dart-concurrency#owner]] and [[dart-concurrency#timer-owner]].
 Why: The Dart ownership rules live in dart-concurrency, so dart-style keeps only the pointer.
+
+### deterministic-output
 
 ### casing
 

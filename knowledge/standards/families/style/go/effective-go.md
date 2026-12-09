@@ -36,6 +36,7 @@ analyzers:
 enforced_by:
     "any-spelling": [golangci-lint]
     "comment-checks": [body-header-comment, doc-comment]
+    "deterministic-output": [map-order-leak]
     "early-return": [control-flow, complexity]
     "few-results": [too-many-results]
     "format": [formatter-drift]
@@ -64,6 +65,9 @@ enforced_by:
 - result_struct: a named result of an anonymous struct, or a named struct type when reused
 - top_forbid: A package-level var outside the exempt set
 - print: `fmt.Println`/`log.Println`
+- unordered: a map or a set
+- order_fix: sort the collected keys or values before they reach a result, a writer or a hash (`slices.Sorted(maps.Keys(index))`)
+- leak: A slice built by ranging a map and returned, written or hashed unsorted
 
 ## Applies to
 
@@ -164,3 +168,7 @@ Why: Go states the closed exempt set of its `package-level-var` analyzer, not th
 ### await-owned
 
 N/A: A goroutine is owned by its spawner under [[concurrency]]: a `go` statement carries a `ctx.Done()` exit and an `errgroup` or `WaitGroup` owner.
+
+### deterministic-output
+
+Fact: `map-order-leak` flags values appended from a range over a map that reach a result or writer with no sort.

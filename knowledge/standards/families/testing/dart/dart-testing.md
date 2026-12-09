@@ -64,6 +64,8 @@ analyzers:
 - grpc_inmem: in-memory streams
 - bubble_bad: a real socket under `fakeAsync`
 - bubble_good: run in memory under `fakeAsync`
+- volatile: `id` and `updatedAt`
+- post_avoid: an `isA<T>().having(...)` chain
 
 ## Applies to
 
@@ -103,6 +105,10 @@ Forbidden: A `test()` description that is a coded id.
 ### real-db
 
 ### e2e-engine
+
+### e2e-post-state
+
+### e2e-case
 
 ### grpc-bufconn
 
