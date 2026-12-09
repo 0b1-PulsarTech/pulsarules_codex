@@ -1,5 +1,9 @@
 skills:
   - id: app-bootstrap
+    load_before:
+      paths:
+        - "**/bootstrap/**"
+        - "cmd/**/main.go"
     name: App bootstrap
     description: Bootstrapping and wiring an app - thin main(), zero init() side effects, typed Config, constructor-based DI (singletons vs factories), the per-request principal from JWT, the new-app skeleton.
     triggers:
@@ -36,6 +40,13 @@ skills:
     compose_patterns:
       - permission-schema
   - id: build
+    load_before:
+      paths:
+        - "**/Containerfile*"
+        - "**/*.containerfile"
+        - "**/Dockerfile*"
+        - "**/Taskfile.y*ml"
+        - "**/.golangci.y*ml"
     name: Build & tooling
     description: CGO-free default build; Taskfile entrypoints; reproducible codegen (sqlc/Atlas/mockgen/seed); container images pinned by digest; no go run for daemons; no curl|sh build-time downloads.
     triggers:
@@ -67,6 +78,9 @@ skills:
     compose_patterns:
       - cli-kit
   - id: code-minimalism
+    digest:
+      - minimalism#4
+      - minimalism#11
     name: Code minimalism
     description: Function-scope minimalism - the necessity -> stdlib -> platform -> existing-dep -> one-line -> implement decision ladder. Never architecture; never trims mandated patterns or guardrails.
     triggers:
@@ -107,6 +121,9 @@ skills:
     compose_rules:
       - dependency-rule
   - id: commits
+    load_before:
+      commands:
+        - git commit
     name: Commits
     description: Emoji-prefixed Conventional Commits; one logical change per commit; no tool-attribution trailers; each commit builds and passes the quick check standalone (the full suite runs on the release candidate). Loaded last by the router before committing.
     triggers:
@@ -143,6 +160,12 @@ skills:
       - observer-subscription
       - dispatch-pool
   - id: database-persistence
+    load_before:
+      paths:
+        - "**/migrations/**"
+        - "**/schema/**"
+        - "**/ent/schema/**"
+        - "**/queries/**/*.sql"
     name: Database persistence
     description: The persistence chain - ent schema, Atlas migrations, sqlc queries, repositories that convert rows to domain DTOs via goverter (no generated types escape), errors mapped by a DB error wrapper.
     triggers:
@@ -177,6 +200,13 @@ skills:
     compose_patterns:
       - design-patterns
   - id: errors-logging
+    digest:
+      - errors#result-form
+      - errors#wrap-with-cause
+      - errors#wrap-adds-context
+      - errors#match-by-kind
+      - errors#message-shape
+      - errors#log-once
     name: Errors & logging
     description: Error wrapping (%w, sentinels, domain-error contract) and structured slog logging (typed attrs, no PII). Use when returning/wrapping an error or adding any log statement.
     triggers:
@@ -248,6 +278,23 @@ skills:
     compose_rules:
       - code-placement-go-service
   - id: go-style
+    digest:
+      - effective-go#early-return
+      - effective-go#comment-checks
+      - effective-go#any-spelling
+      - effective-go#no-shadow-naked
+      - effective-go#no-print
+      - naming#casing
+      - naming#acronyms
+      - naming#no-stutter
+      - naming#no-single-letter
+      - naming#bool-questions
+      - imports#three-blocks
+      - types#named-structs
+      - types#consumer-ports
+      - types#whole-compare
+      - flag-arguments#no-flag-param
+      - comments#4
     name: Go style
     description: Baseline Go style - formatting, identifier/package/file naming, three-group imports, named structs over map[string]any, consumer-declared small interfaces. Use when writing or editing any Go file.
     triggers:
@@ -277,6 +324,12 @@ skills:
     compose_patterns:
       - iterator-seq
   - id: git-history
+    load_before:
+      commands:
+        - git rebase
+        - git reset
+        - git filter-branch
+        - git cherry-pick
     name: Git history
     description: Surgical git history rewriting - rebuild a squash into clean one-logical-change commits, fold every fix-up into its file's creation commit, keep moves pure, verify the final-tree invariant, never force-push a shared branch without consent.
     triggers:
@@ -317,6 +370,18 @@ skills:
     compose_rules:
       - http-clients
   - id: integration-tests
+    digest:
+      - testing#colocated
+      - testing#table-driven:2
+      - testing#group-names
+      - testing#every-failure
+      - testing#parallel
+      - testing#fake-time
+      - testing#whole-compare
+      - testing#no-test-comments
+    load_before:
+      paths:
+        - "**/*_test.go"
     name: Integration tests
     description: Colocated same-package tests, one _test.go per source file, table-driven with slice testCases / row testCase (never tt) covering success and every failure path; deterministic time via testing/synctest (never a now func() clock-injection field, never time.Sleep); repo tests against a real DB behind //go:build integration (never a SQL mock); E2E boots the real server via an engine factory + TestMain; gRPC on bufconn; mockgen mocks.
     triggers:
@@ -667,6 +732,21 @@ skills:
     compose_rules:
       - skill-authoring
   - id: dart-style
+    digest:
+      - dart-style#early-return
+      - dart-style#no-untyped
+      - dart-style#casing
+      - dart-style#acronyms
+      - dart-style#no-single-letter
+      - dart-style#bool-questions
+      - dart-style#three-blocks
+      - dart-style#named-structs
+      - dart-style#closed-variants
+      - dart-style#immutable-values
+      - dart-style#no-flag-param
+      - dart-style#whole-compare
+      - dart-style#no-print
+      - comments#4
     name: Dart style
     description: Dart naming, three-group imports (dart:/package:/relative), const constructors on immutable value types, sealed hierarchies for closed variant sets, and no dynamic - Object? with one cast at the boundary instead. The Dart analogue of go-style.
     triggers:
@@ -686,6 +766,18 @@ skills:
       - comments
       - source-files
   - id: dart-testing
+    digest:
+      - dart-testing#colocated
+      - dart-testing#table-driven:2
+      - dart-testing#group-names
+      - dart-testing#every-failure
+      - dart-testing#fake-time
+      - dart-testing#whole-compare
+      - dart-testing#no-test-comments
+      - dart-testing#no-ui-framework
+    load_before:
+      paths:
+        - "**/*_test.dart"
     name: Dart testing
     description: One _test.dart per source file, colocated by mirroring the lib/src path; table-driven cases named testCases/testCase (never tt); package:test, never package:flutter_test; cover the success path and every failure variant a unit can produce.
     triggers:
@@ -699,6 +791,12 @@ skills:
     compose_rules:
       - dart-testing
   - id: dart-errors
+    digest:
+      - dart-errors#result-form
+      - dart-errors#raise-only-boot
+      - dart-errors#wrap-with-cause
+      - dart-errors#match-by-kind
+      - dart-errors#message-shape
     name: Dart errors
     description: A Dart function that can fail returns a result record, positional with the error last (T?, DomainError?), named ({T? value, DomainError? error}) only past 3 results, never throws to signal it - Dart has no throws clause, so a thrown error is invisible at the call site and the compiler. Throwing stays at boot and at a framework-mandated throw. The Dart delivery counterpart to errors-logging's (T, error); the error type stays dart-style's sealed DomainError.
     triggers:
@@ -713,6 +811,12 @@ skills:
     compose_rules:
       - dart-errors
   - id: ts-errors
+    digest:
+      - ts-errors#result-form
+      - ts-errors#catch-at-boundary
+      - ts-errors#raise-only-boot
+      - ts-errors#match-by-kind
+      - ts-errors#message-shape
     name: TypeScript errors
     description: A TypeScript or JavaScript function that can fail returns a result, a tuple with the error last, an object { value, error } only past 3 results, and never throws or rejects to signal a recoverable failure; an API that throws is caught and converted at its boundary. throw stays at boot and at a framework-mandated boundary such as SvelteKit's error() and redirect(). The TypeScript and JavaScript delivery counterpart to errors-logging's (T, error); the error type is a closed set of domain errors.
     triggers:
@@ -746,6 +850,20 @@ skills:
       - code-placement
       - dart-placement
   - id: ts-style
+    digest:
+      - ts-style#early-return
+      - ts-style#no-untyped
+      - ts-style#casing
+      - ts-style#acronyms
+      - ts-style#no-single-letter
+      - ts-style#bool-questions
+      - ts-style#three-blocks
+      - ts-style#named-structs
+      - ts-style#closed-variants
+      - ts-style#no-flag-param
+      - ts-style#whole-compare
+      - ts-style#no-top-level-state
+      - comments#4
     name: TypeScript style
     description: TypeScript, JavaScript and Svelte naming with Go's acronym casing, three-group imports, no any (unknown with one narrowing at the boundary), closed unions with exhaustive switches, typed boundary values, no flag or output arguments, whole-value comparison, and no mutable top-level state. The TypeScript analogue of go-style.
     triggers:
@@ -768,6 +886,20 @@ skills:
       - comments
       - source-files
   - id: py-style
+    digest:
+      - py-style#early-return
+      - py-style#no-untyped
+      - py-style#casing
+      - py-style#acronyms
+      - py-style#no-single-letter
+      - py-style#bool-questions
+      - py-style#three-blocks
+      - py-style#named-structs
+      - py-style#closed-variants
+      - py-style#no-flag-param
+      - py-style#whole-compare
+      - py-style#no-top-level-state
+      - comments#4
     name: Python style
     description: Python naming with acronyms in capitals and no stutter, three-group imports, no Any (object with one narrowing at the boundary), closed unions with exhaustive match, typed boundary values, no flag, output or mutable-default arguments, whole-value comparison, and no mutable module-level state. The Python analogue of go-style.
     triggers:
@@ -788,6 +920,18 @@ skills:
       - comments
       - source-files
   - id: ts-testing
+    digest:
+      - ts-testing#colocated
+      - ts-testing#table-driven:2
+      - ts-testing#group-names
+      - ts-testing#every-failure
+      - ts-testing#fake-time
+      - ts-testing#whole-compare
+      - ts-testing#no-test-comments
+    load_before:
+      paths:
+        - "**/*.test.ts"
+        - "**/*.test.js"
     name: TypeScript testing
     description: One foo.test.ts beside each foo.ts; table-driven cases named testCases/testCase (never tt); every failure kind covered and asserted whole; fake timers (the page clock in a browser suite) instead of a real wait; real-database repository tests; shutdown proven to release every timer and listener.
     triggers:
@@ -804,6 +948,17 @@ skills:
     compose_rules:
       - ts-testing
   - id: py-testing
+    digest:
+      - py-testing#colocated
+      - py-testing#table-driven:2
+      - py-testing#group-names
+      - py-testing#every-failure
+      - py-testing#fake-time
+      - py-testing#whole-compare
+      - py-testing#no-test-comments
+    load_before:
+      paths:
+        - "**/*_test.py"
     name: Python testing
     description: One foo_test.py beside each foo.py; table-driven parametrize cases named test_cases/test_case (never tt); every failure kind covered and asserted whole; a frozen clock instead of a real wait; real-database repository tests; shutdown proven to release every task.
     triggers:
@@ -818,6 +973,12 @@ skills:
     compose_rules:
       - py-testing
   - id: py-errors
+    digest:
+      - py-errors#result-form
+      - py-errors#catch-at-boundary
+      - py-errors#raise-only-boot
+      - py-errors#match-by-kind
+      - py-errors#message-shape
     name: Python errors
     description: A Python function that can fail returns a result, a tuple with the error last, a frozen dataclass only past 3 results, and never raises to signal a recoverable failure; an API that raises is caught and converted at its boundary. raise stays at boot and at a framework-mandated boundary. The Python delivery counterpart to errors-logging's (T, error); the error type is a closed set of domain errors.
     triggers:
@@ -914,6 +1075,9 @@ skills:
       - code-placement
       - py-placement
   - id: atomic-design
+    load_before:
+      paths:
+        - "**/presentation/**/*.svelte"
     name: Atomic design for Svelte
     description: Every .svelte component under web/src/lib/presentation/ belongs to exactly one level (atoms, molecules, organisms, templates); the route is the only level that reads data from load() and navigates; templates hold no state; files stay under ~180 lines.
     triggers:
