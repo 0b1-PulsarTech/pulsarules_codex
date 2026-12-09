@@ -70,6 +70,6 @@ func Describe() pass.Descriptor {
 		Severity:  "warning",
 		Schema:    schema(),
 		Needs:     needs,
-		Languages: []language.ID{language.Go},
+		Languages: []language.ID{language.Go, language.Python, language.Dart},
 	}
 }

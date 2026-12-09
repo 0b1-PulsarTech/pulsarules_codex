@@ -3,6 +3,7 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 
 import 'package:pulsarules_dart_summary/calls/calls.dart';
 import 'package:pulsarules_dart_summary/calls/comparisons.dart';
+import 'package:pulsarules_dart_summary/loops/unordered_loops.dart';
 import 'package:pulsarules_dart_summary/names/constants.dart';
 import 'package:pulsarules_dart_summary/names/declarations.dart';
 import 'package:pulsarules_dart_summary/docs/docs.dart';
@@ -63,6 +64,7 @@ Map<String, Object> summarize(Source source) {
     'shapes': typeShapesOf(unit, lines, types),
     'typeFlows': flowsOf(unit, lines, types),
     'typeEscapes': typeEscapesOf(unit, lines),
+    'unorderedLoops': unorderedLoopsOf(unit, lines),
     'functions': functions.functions
         .map(
           (frame) => {
