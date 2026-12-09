@@ -283,8 +283,11 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   language fact. Sums, counts, min/max, building another map, a slice that never leaves, a loop
   that stops after its first append and a sort on any helper whose name contains `sort` are
   exempt. The Go front end resolves the ranged type from the package's own declarations; an
-  unresolved type is skipped. Only the Go front end emits the fact today: the Python and Dart
-  front ends need set and `HashMap` typing in their tree-sitter facts, a follow-up. Test and
+  unresolved type is skipped. The Python front end reads a set literal, `set()`, `frozenset()`,
+  set algebra, a name bound to one of those and a `set[...]`/`frozenset[...]` annotation, and
+  takes `.sort()` and `sorted()` as sorts. The Dart front end reads a `HashMap` or `HashSet`
+  construction, a name bound to one, a `HashMap`/`HashSet` annotation and the `keys`, `values`
+  and `entries` of a `HashMap`, and takes `.sort()` and `..sort()` as sorts. Test and
   test-support files are exempt. Known miss: a slice handed to a callback or stored in a field
   and written elsewhere.
 - `type-escape`: the `no-untyped` clause of the style family, read from `typeescapes` facts.

@@ -38,7 +38,7 @@
 {"id":"ungrouped-interfaces","group":"Style analyzers","scope":"commit"}
 {"id":"package-level-var","group":"Style analyzers","scope":"commit","needs":["comments","declarations"],"languages":["go","dart","typescript","javascript","svelte","python"]}
 {"id":"stray-output","group":"Style analyzers","scope":"commit","needs":["calls"],"languages":["go","python","typescript","javascript","svelte","dart"]}
-{"id":"map-order-leak","group":"Style analyzers","scope":"commit","needs":["unordered-loops"],"languages":["go"]}
+{"id":"map-order-leak","group":"Style analyzers","scope":"commit","needs":["unordered-loops"],"languages":["go","python","dart"]}
 {"id":"type-escape","group":"Style analyzers","scope":"commit","needs":["type-escapes"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"package-file-count","group":"Style analyzers","scope":"commit","needs":["header"],"languages":["go"]}
 {"id":"time-discipline","group":"Style analyzers","scope":"commit","needs":["functions","imports","calls","fields"],"languages":["go","python","typescript","javascript","svelte","dart"]}

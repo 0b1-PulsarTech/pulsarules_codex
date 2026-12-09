@@ -288,7 +288,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | `single-use-declaration` | NEUTRAL (RUN, Dart `declarations` fact with the owners of each private top-level variable) |
 | `package-level-var` | NEUTRAL (RUN, Dart `declarations` fact; a `var` top-level is reported, `const` and `final` are not) |
 | `stray-output` | NEUTRAL (RUN, Dart `calls` fact; `print` and `debugPrint` in `lib/` are reported, `bin/` and `_test.dart` are not) |
-| `map-order-leak` | NEUTRAL (RUN for Go, `unordered-loops` fact; Python `set` and Dart `HashMap`/`HashSet` are in the table, their front ends do not emit the fact yet; JS/TS, Python `dict` and Dart default maps are N/A, insertion-ordered) |
+| `map-order-leak` | NEUTRAL (RUN for Go, Python `set` and Dart `HashMap`/`HashSet` on the `unordered-loops` fact; JS/TS, Python `dict` and Dart default maps are N/A, insertion-ordered) |
 | `type-escape` | NEUTRAL (RUN, Dart `typeEscapes` fact; `as` outside boundary paths and decode sites is reported by default, `dynamic` is opt-in; the exhaustive-switch check is N/A without type facts) |
 | `field-chain-compare` | NEUTRAL (RUN, Dart `comparisons` fact; chains inside `operator ==` are not reported) |
 | `package-file-count` | NEUTRAL (RUN, non-test, non-generated files per directory; the default extensions cover every language, `extensions` narrows) |
