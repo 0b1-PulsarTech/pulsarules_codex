@@ -1,0 +1,59 @@
+package names
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+)
+
+type typeSite struct {
+	Name         string
+	Alias, Local bool
+}
+
+func TestCollect_TypeDecls(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		body string
+		want []typeSite
+	}{
+		{
+			name: "package level definition",
+			body: "package pkg\n\ntype Reply struct{}\n",
+			want: []typeSite{{Name: "Reply"}},
+		},
+		{
+			name: "alias",
+			body: "package pkg\n\ntype Reply = other.Reply\n",
+			want: []typeSite{{Name: "Reply", Alias: true}},
+		},
+		{
+			name: "grouped declaration",
+			body: "package pkg\n\ntype (\n\tOne struct{}\n\tTwo = other.Two\n)\n",
+			want: []typeSite{{Name: "One"}, {Name: "Two", Alias: true}},
+		},
+		{
+			name: "declared inside a function",
+			body: "package pkg\n\nfunc run() {\n\ttype Reply struct{}\n}\n",
+			want: []typeSite{{Name: "Reply", Local: true}},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var got []typeSite
+			for _, name := range collectNames(t, testCase.body) {
+				if name.Kind == syntax.NameType {
+					got = append(got, typeSite{name.Name, name.Alias, name.Local})
+				}
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("types = %+v, want %+v", got, testCase.want)
+			}
+		})
+	}
+}

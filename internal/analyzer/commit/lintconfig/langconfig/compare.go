@@ -10,7 +10,7 @@ func Comparator(base string) func(before, after string) ([]string, []string, err
 	case base == "analysis_options.yaml":
 		return dartWeakened
 	case base == "ruff.toml", base == ".ruff.toml", base == "pyproject.toml":
-		return func(before, after string) ([]string, []string, error) {
+		return func(before, after string) (weakened, relaxed []string, err error) {
 			return ruffWeakened(base, before, after)
 		}
 	case strings.HasPrefix(base, "tsconfig") && strings.HasSuffix(base, ".json"):

@@ -116,13 +116,13 @@ type Import struct {
 }
 
 type Name struct {
-	Name             string
-	Kind             NameKind
-	Line             int
-	Exported, Exempt bool
-	TypeDerived      bool
-	Judged, Sibling  bool
-	Interface        bool
+	Name                    string
+	Kind                    NameKind
+	Line                    int
+	Exported, Exempt        bool
+	TypeDerived             bool
+	Judged, Sibling         bool
+	Interface, Alias, Local bool
 }
 
 type DocSite struct {

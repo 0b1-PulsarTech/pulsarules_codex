@@ -14,7 +14,7 @@ import (
 func (analyzer *Analyzer) analyzeUnits(ctx *pass.Context) []finding.Finding {
 	return ctx.EachUnit(syntax.CapResults,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-			if fc.Generated || file.Language == language.Go {
+			if fc.Generated {
 				return nil
 			}
 			var findings []finding.Finding
@@ -27,11 +27,12 @@ func (analyzer *Analyzer) analyzeUnits(ctx *pass.Context) []finding.Finding {
 					fc.Path,
 					site.Line,
 					fmt.Sprintf(
-						"%s returns a %s with more than one unnamed %s, "+
+						"%s returns %smore than one unnamed %s, "+
 							"so only the order tells them apart",
-						site.Name, tupleNoun(file.Language), dup,
+						site.Name, container(file.Language), dup,
 					),
-					"name the fields so the signature says which is which",
+					"name the "+resultNoun(file.Language)+
+						" so the signature says which is which",
 				))
 			}
 			return findings
@@ -51,11 +52,21 @@ func resultSites(file *syntax.File) []syntax.Signature {
 	})
 }
 
-func tupleNoun(lang language.ID) string {
-	if lang == language.Dart {
-		return "record"
+func container(lang language.ID) string {
+	switch lang {
+	case language.Go:
+		return ""
+	case language.Dart:
+		return "a record with "
 	}
-	return "tuple"
+	return "a tuple with "
+}
+
+func resultNoun(lang language.ID) string {
+	if lang == language.Go {
+		return "results"
+	}
+	return "fields"
 }
 
 func duplicateRecordType(results []syntax.Result) (string, bool) {
