@@ -8,6 +8,9 @@ import (
 )
 
 func (judge rule) isNarrowing(file *syntax.File, escape syntax.TypeEscape) bool {
+	if escape.Guard != syntax.GuardNone {
+		return true
+	}
 	operand := strings.TrimSpace(escape.Operand)
 	if slices.Contains(judge.globals, operand) {
 		return true

@@ -15,10 +15,15 @@ type scan struct {
 	lines tsparse.Lines
 	found []syntax.TypeEscape
 	each  ast.Visitor
+
+	members map[*ast.Node]bool
+	guards  []exitGuard
 }
 
 func Collect(root *ast.SourceFile, text string) []syntax.TypeEscape {
-	run := &scan{text: text, lines: tsparse.NewLines(text)}
+	run := &scan{
+		text: text, lines: tsparse.NewLines(text), members: map[*ast.Node]bool{},
+	}
 	run.each = func(child *ast.Node) bool {
 		run.walk(child)
 		return false
@@ -32,6 +37,8 @@ func (run *scan) walk(node *ast.Node) {
 	if node.Flags&ast.NodeFlagsReparsed != 0 {
 		return
 	}
+	depth := len(run.guards)
+	run.enter(node)
 	switch node.Kind {
 	case ast.KindAnyKeyword:
 		run.add(node, syntax.EscapeUntyped, "any", "")
@@ -41,6 +48,7 @@ func (run *scan) walk(node *ast.Node) {
 		run.cast(node, node.AsTypeAssertion().Type, node.AsTypeAssertion().Expression)
 	}
 	node.ForEachChild(run.each)
+	run.guards = run.guards[:depth]
 }
 
 func (run *scan) cast(node, target, operand *ast.Node) {
@@ -48,6 +56,7 @@ func (run *scan) cast(node, target, operand *ast.Node) {
 		return
 	}
 	run.add(node, syntax.EscapeCast, run.slice(target), run.slice(operand))
+	run.found[len(run.found)-1].Guard = run.guardOf(node, run.slice(operand))
 }
 
 func (run *scan) add(node *ast.Node, kind syntax.TypeEscapeKind, text, operand string) {
