@@ -91,7 +91,7 @@ func newTargetContext(
 	if err != nil {
 		return host.Context{}, err
 	}
-	choice.Languages = languages
+	choice.Languages, choice.NeutralOnly = languages, isNeutralOnly(cfg, facts)
 	ids, pulled := choice.Resolve(shared.Index)
 	printDependencyPulls(os.Stdout, pulled)
 	shared.MCPSettings, shared.GoModules = mcpConfig(cfg, facts)
@@ -130,6 +130,7 @@ type installConfig struct {
 	userClaudeDir string
 	codexDir      string
 	global        bool
+	isAll         bool
 	settingsFile  string
 	gitHooks      []string
 	ignore        gitignore.Mode
@@ -170,6 +171,7 @@ func resolveInstallConfig(cmd *Command) (installConfig, error) {
 		userClaudeDir: userClaudeDir,
 		codexDir:      codexDir,
 		global:        cmd.global,
+		isAll:         cmd.all,
 		settingsFile:  hooksScope.File(),
 		gitHooks:      gitHooks,
 		ignore:        ignore,
