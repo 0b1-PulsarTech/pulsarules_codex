@@ -35,6 +35,8 @@ func Validate(idx *knowledge.Index, extra ...Check) Result {
 		familycheck.Families,
 		agentcheck.Subagents,
 		skillcheck.Roles,
+		skillcheck.LoadBefore,
+		skillcheck.Digests,
 	}
 	var result Result
 	for _, step := range pipeline {
