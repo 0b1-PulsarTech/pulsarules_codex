@@ -39,7 +39,9 @@ func (analyzer *Analyzer) uncovered(ctx *pass.Context) []finding.Finding {
 		idFor(analyzer.language)+"/uncovered", finding.SeverityInfo, finding.CatSyntax)
 	var findings []finding.Finding
 	for _, need := range analyzer.needs {
-		scoped := len(need.Languages) == 0 || slices.Contains(need.Languages, analyzer.language)
+		// SQL is a query language with statement facts only; an analyzer reaches it by naming it.
+		unscoped := len(need.Languages) == 0 && analyzer.language != language.SQL
+		scoped := unscoped || slices.Contains(need.Languages, analyzer.language)
 		if !scoped || !ctx.Config.Enabled(need.ID) {
 			continue
 		}

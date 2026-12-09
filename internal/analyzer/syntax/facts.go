@@ -22,7 +22,17 @@ const (
 	CommentBlock CommentKind = "block"
 )
 
+type StatementKind string
+
+const StmtCreateTable StatementKind = "CREATE TABLE"
+
 type (
+	Statement struct {
+		Kind         StatementKind
+		Table, Query string
+		Line         int
+	}
+
 	Exit struct {
 		Line  int
 		Kind  ExitKind

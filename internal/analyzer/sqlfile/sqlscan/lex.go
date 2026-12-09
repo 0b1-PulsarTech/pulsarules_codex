@@ -3,10 +3,11 @@ package sqlscan
 import "strings"
 
 type Token struct {
-	Text  string
-	Line  int
-	Depth int
-	Word  bool
+	Text   string
+	Line   int
+	Depth  int
+	Word   bool
+	Quoted bool
 }
 
 func (tok Token) Is(keyword string) bool {
@@ -77,7 +78,7 @@ func (state *lexer) skipQuoted(quote byte) {
 func (state *lexer) quotedIdent() {
 	end := QuotedEnd(state.src, state.pos, '"')
 	name := strings.Trim(state.src[state.pos:end], `"`)
-	state.add(Token{Text: name, Word: true})
+	state.add(Token{Text: name, Word: true, Quoted: true})
 	state.pos = end
 }
 

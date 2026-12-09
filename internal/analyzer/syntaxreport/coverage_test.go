@@ -18,7 +18,7 @@ type fixtureFront struct {
 }
 
 func (fixtureFront) Languages() []language.ID {
-	return []language.ID{language.Go, language.TypeScript, language.Python}
+	return []language.ID{language.Go, language.TypeScript, language.Python, language.SQL}
 }
 
 func (front fixtureFront) Summarize(
@@ -261,6 +261,38 @@ func TestLanguages_IncludesPython(t *testing.T) {
 	}}
 	if !slices.Equal(got, want) {
 		t.Fatalf("Analyze() = %+v, want %+v", got, want)
+	}
+}
+
+func TestAnalyzer_Uncovered_SQL(t *testing.T) {
+	t.Parallel()
+
+	everywhere := Need{ID: "everywhere", Caps: syntax.CapImports}
+	sqlOnly := Need{ID: "sql-only", Caps: syntax.CapImports, Languages: []language.ID{language.SQL}}
+	testCases := []struct {
+		name  string
+		needs []Need
+		want  []row
+	}{
+		{name: "unscoped analyzer does not reach sql", needs: []Need{everywhere}},
+		{
+			name: "analyzer naming sql is reported", needs: []Need{everywhere, sqlOnly},
+			want: []row{{
+				ID: "sql-syntax/uncovered", Severity: finding.SeverityInfo,
+				Message: "sql-only is not covered for 1 sql files: fixture-front lacks imports",
+			}},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := coverageContext(fixtureFront{}, []string{"schema/a.sql"})
+			got := summarise(NewAnalyzer(language.SQL, testCase.needs).Analyze(ctx))
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("Analyze() = %+v, want %+v", got, testCase.want)
+			}
+		})
 	}
 }
 

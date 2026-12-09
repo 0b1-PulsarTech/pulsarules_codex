@@ -87,7 +87,7 @@ func TestFallbacksAreNeutral(t *testing.T) {
 func TestLanguageTags(t *testing.T) {
 	t.Parallel()
 
-	want := []string{"dart", "go", "javascript", "python", "svelte", "typescript"}
+	want := []string{"dart", "go", "javascript", "python", "sql", "svelte", "typescript"}
 	if got := sortedKeys(languageTags()); !slices.Equal(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}

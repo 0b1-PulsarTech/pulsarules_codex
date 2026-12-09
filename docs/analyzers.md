@@ -49,6 +49,7 @@ group, then their params with defaults.
 | `javascript-syntax` | commit | - | warning, info |
 | `svelte-syntax` | commit | - | warning, info |
 | `python-syntax` | commit | - | warning, info |
+| `sql-syntax` | commit | - | warning, info |
 | `control-flow` | commit | `code-smells` | warning |
 | `shadowing` | commit | `effective-go` | warning |
 | `complexity` | commit | `code-smells` | warning |
@@ -574,9 +575,11 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 
 ## Syntax
 
-`go-syntax`, `dart-syntax`, `typescript-syntax`, `javascript-syntax`, `svelte-syntax` and
-`python-syntax` report `<lang>-syntax/unparsed` (warning) for a file that does not parse or exceeds
-a parser limit, and `<lang>-syntax/unavailable` (info) once when the language's parser cannot run.
+`go-syntax`, `dart-syntax`, `typescript-syntax`, `javascript-syntax`, `svelte-syntax`,
+`python-syntax` and `sql-syntax` report `<lang>-syntax/unparsed` (warning) for a file that does not
+parse or exceeds a parser limit, and `<lang>-syntax/unavailable` (info) once when the language's
+parser cannot run. The SQL front end reads statements only (kind, target table, sqlc query name,
+line), so `sql-syntax/uncovered` judges only the analyzers that name SQL among their languages.
 
 ### History analyzers
 

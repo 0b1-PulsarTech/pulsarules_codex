@@ -89,6 +89,7 @@ type File struct {
 	UnorderedLoops   []UnorderedLoop
 	TypeEscapes      []TypeEscape
 	Lifetimes        []Lifetime
+	Statements       []Statement
 	WithoutLogic     bool
 	Entry            bool
 	BuildIgnored     bool
@@ -118,10 +119,9 @@ type Name struct {
 	Kind                    NameKind
 	Line                    int
 	Exported, Exempt        bool
-	TypeDerived             bool
+	TypeDerived, Constraint bool
 	Judged, Sibling         bool
 	Interface, Alias, Local bool
-	Constraint              bool
 	Embeds                  string
 }
 
