@@ -14,6 +14,7 @@ func (entry Entry) Check(root *strictyaml.Field, problems *strictyaml.Problems) 
 	entry.Steering.check(hooks.Key("steering"), problems)
 	entry.TrackerSync.check(hooks.Key("tracker-sync"), problems)
 	entry.SkillRank.check(hooks.Key("skill-rank"), problems)
+	entry.SkillGate.check(hooks.Key("skill-gate"), problems)
 	checkChoice(problems, hooks.Key("subagent-stop").Key("mode"), "mode",
 		entry.SubagentStop.Mode, SubagentStopModes())
 	checkChoice(problems, hooks.Key("post-edit-analysis").Key("mode"), "mode",

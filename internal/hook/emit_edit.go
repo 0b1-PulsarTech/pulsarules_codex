@@ -4,11 +4,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/throwsite"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/skillgate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectroot"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
 )
 
@@ -18,21 +18,54 @@ func (disp *Dispatcher) preEditRows() []hookRow {
 	routed := func(in hookPayload) bool {
 		return in.patchOp.PreEdit() && disp.router.Routes(in.ToolInput.FilePath)
 	}
-	return []hookRow{
-		{
-			ID: "router-reminder", Event: event, Mode: mode, Tools: tools, Match: routed,
-			Requires:  trigger.Requires{SessionLacks: "router-loaded"},
-			Frequency: trigger.OncePerTurn, Produce: disp.asset("hooks/router-reminder.txt"),
-		},
-		{
-			// Gate per file path, not per session: the failure this hook guards against
-			// recurs at each routed file's first write, so muting after file 1 would leave
-			// files 2..N unguarded. A re-edit of the same file stays silent.
-			ID: "pre-edit", Event: event, Mode: mode, Tools: tools, Match: routed,
-			Group: "pre-edit-file", Frequency: trigger.OncePerFile,
-			Key:     func(in hookPayload) string { return in.ToolInput.FilePath },
-			Produce: disp.asset("hooks/pre-edit.txt"),
-		},
+	return disp.digestSpec().PreEditRows(hookRow{
+		// Gate per file path, not per session: the failure this hook guards against
+		// recurs at each routed file's first write, so muting after file 1 would leave
+		// files 2..N unguarded. A re-edit of the same file stays silent.
+		ID: "pre-edit", Event: event, Mode: mode, Tools: tools, Match: routed,
+		Group: "pre-edit-file", Frequency: trigger.OncePerFile,
+		Key:     func(in hookPayload) string { return in.ToolInput.FilePath },
+		Produce: disp.asset("hooks/pre-edit.txt"),
+	})
+}
+
+func (disp *Dispatcher) skillGate() skillgate.Gate {
+	home, _ := os.UserHomeDir()
+	gate := skillgate.Gate{
+		Index: disp.index, Installed: func(string) bool { return false },
+		Store:  skillgate.Store{Dir: os.TempDir()},
+		Agents: skillgate.Agents{ProjectDir: disp.projectDir, Home: home},
+	}
+	// Events() builds the rows from an empty Dispatcher, which has no facts.
+	if disp.facts != nil {
+		gate.Installed, gate.Config = disp.facts.SkillInstalled, disp.facts.Hooks().SkillGate
+	}
+	return gate
+}
+
+func (disp *Dispatcher) gateRows() []hookRow {
+	return skillgate.Rows(skillgate.Spec[hookPayload]{
+		Gate: disp.skillGate(), Call: disp.gateCall, Off: disp.gateOff(),
+	})
+}
+
+func (disp *Dispatcher) gateOff() bool {
+	// Only Claude Code has a Skill tool whose call can release a deny.
+	return disp.dialect != "" && disp.dialect != dialect.Claude
+}
+
+func (disp *Dispatcher) gateCall(in hookPayload) skillgate.Call {
+	input := in.ToolInput
+	edits := make([]skillgate.Edit, 0, 1+len(input.Edits))
+	edits = append(edits, skillgate.Edit{Old: input.OldString, New: input.NewString})
+	for _, edit := range input.Edits {
+		edits = append(edits, skillgate.Edit{Old: edit.OldString, New: edit.NewString})
+	}
+	return skillgate.Call{
+		Session: newSessionTracker(in.SessionID).SessionID(), AgentID: in.AgentID,
+		AgentType: in.AgentType, Tool: in.ToolName, ProjectDir: disp.projectDir, CWD: in.CWD,
+		FilePath: input.FilePath, Command: input.Command, Content: input.Content,
+		Skill: input.Skill, Edits: edits, PerCall: in.PerCall,
 	}
 }
 
@@ -129,39 +162,4 @@ func isGoFile(filePath string) bool {
 
 func renderPostEditChecklist(assets templates.Set, doc postEditChecklist) (string, error) {
 	return assets.Render("hooks/post-edit-checklist.txt.tmpl", doc)
-}
-
-func (disp *Dispatcher) throwEmission(in hookPayload) (trigger.Emission, error) {
-	filePath := in.ToolInput.FilePath
-	ext := filepath.Ext(filePath)
-	resolved, err := projectroot.ResolveInside(disp.projectDir, filePath)
-	if err != nil {
-		disp.debugThrowSkip(filePath, err.Error())
-		return trigger.Emission{}, nil
-	}
-	if reason := projectroot.StatGate(resolved); reason != "" {
-		disp.debugThrowSkip(filePath, reason)
-		return trigger.Emission{}, nil
-	}
-	src, err := os.ReadFile(resolved) //nolint:gosec // resolved by ResolveInside.
-	if err != nil {
-		disp.debugThrowSkip(filePath, err.Error())
-		return trigger.Emission{}, nil
-	}
-	hits := disp.throws.Scan(ext, string(src))
-	if len(hits) == 0 {
-		return trigger.Emission{}, nil
-	}
-	// A skill that is not installed here must not be named, as in the checklist.
-	skill := disp.throws.SkillFor(ext)
-	if !disp.facts.SkillInstalled(skill) {
-		skill = ""
-	}
-	return trigger.Emission{
-		Text: throwsite.Notice(printable.Path(filepath.Base(filePath)), hits, skill),
-	}, nil
-}
-
-func (disp *Dispatcher) debugThrowSkip(filePath, reason string) {
-	disp.logger.Debug("throw scan skipped", "path", filePath, "reason", reason)
 }

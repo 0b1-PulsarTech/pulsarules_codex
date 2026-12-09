@@ -13,6 +13,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/marker"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/skillgate"
 )
 
 const (
@@ -61,6 +62,12 @@ func isPlainToken(sessionID string) bool {
 func (tracker *sessionTracker) SessionID() string { return tracker.sessionID }
 
 func (tracker *sessionTracker) Cleanup() {
+	tracker.Compact()
+	tracker.removeMarkers(skillgate.StatePrefix)
+}
+
+func (tracker *sessionTracker) Compact() {
+	// The skill gate state outlives a compaction: its skills were loaded in this session.
 	tracker.removeMarkers("skill-route-", "skill-hook-", sessionMarkerPrefix, turnMarkerPrefix,
 		windowMarkerPrefix, marker.RemindPrefix, marker.CallsPrefix, marker.FollowedPrefix,
 		marker.InputPrefix, marker.DeniedPrefix)
@@ -79,12 +86,11 @@ func (tracker *sessionTracker) removeMarkers(prefixes ...string) {
 		if !strings.HasSuffix(name, markerSeparator+tracker.sessionID) {
 			continue
 		}
-		if !slices.ContainsFunc(prefixes, func(prefix string) bool {
+		if slices.ContainsFunc(prefixes, func(prefix string) bool {
 			return strings.HasPrefix(name, prefix)
 		}) {
-			continue
+			_ = os.Remove(filepath.Join(os.TempDir(), name))
 		}
-		_ = os.Remove(filepath.Join(os.TempDir(), name))
 	}
 }
 
@@ -120,13 +126,8 @@ func (tracker *sessionTracker) OncePerSession(event string) bool {
 }
 
 func (tracker *sessionTracker) OncePerWindow(key string, span time.Duration) bool {
-	return marker.Claim(
-		tracker.markerPath(
-			windowMarkerPrefix+key,
-		),
-		tracker.markerPath(windowMarkerPrefix+key+"-lock"),
-		span,
-	)
+	lock := tracker.markerPath(windowMarkerPrefix + key + "-lock")
+	return marker.Claim(tracker.markerPath(windowMarkerPrefix+key), lock, span)
 }
 
 func (tracker *sessionTracker) WindowClaimed(key string, span time.Duration) bool {

@@ -45,9 +45,9 @@ func Events() []Event {
 
 func (disp *Dispatcher) rows() []hookRow {
 	return slices.Concat(
-		disp.sessionRows(), disp.preEditRows(), disp.searchRows(), disp.postEditRows(),
-		disp.toolMarkRows(), disp.turnRows(), disp.promptRows(), disp.trackerRows(),
-		disp.reviewRows(),
+		disp.sessionRows(), disp.digestRows(), disp.preEditRows(), disp.searchRows(),
+		disp.postEditRows(), disp.gateRows(), disp.toolMarkRows(), disp.turnRows(),
+		disp.promptRows(), disp.trackerRows(), disp.reviewRows(),
 	)
 }
 
@@ -93,7 +93,7 @@ func (disp *Dispatcher) sessionRows() []hookRow {
 			Frequency: trigger.OncePerSession, Action: trigger.Warn, Produce: noProjectDirNotice,
 		},
 		{
-			ID: "session-compact", Event: start, Mode: group, Action: trigger.Cleanup,
+			ID: "session-compact", Event: start, Mode: group, Action: trigger.Compact,
 			Match: func(in hookPayload) bool { return in.Source == "compact" },
 		},
 		{
@@ -130,15 +130,6 @@ func (disp *Dispatcher) sessionRows() []hookRow {
 func (disp *Dispatcher) toolMarkRows() []hookRow {
 	const post = "PostToolUse"
 	return []hookRow{
-		{
-			ID:     "post-skill",
-			Event:  post,
-			Mode:   "post-skill",
-			Tools:  trigger.Tools{Claude: "Skill"},
-			Action: trigger.Mark,
-			Mark:   trigger.Marker{Session: true, Name: "router-loaded"},
-			Match:  func(in hookPayload) bool { return isRouterSkill(in.ToolInput.Skill) },
-		},
 		{
 			ID: ModePostTracker, Event: post, Mode: ModePostTracker, Tracker: true,
 			Tools:  trigger.Tools{Claude: trackername.Matcher(trackerServer(disp.trackerServer))},

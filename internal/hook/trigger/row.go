@@ -31,6 +31,7 @@ const (
 	ResetTurn
 	Warn
 	Count
+	Compact
 )
 
 type Marker struct {
@@ -132,6 +133,7 @@ type (
 		MarkSession(name string)
 		MarkTurn(name string)
 		Cleanup()
+		Compact()
 		ResetTurn()
 	}
 

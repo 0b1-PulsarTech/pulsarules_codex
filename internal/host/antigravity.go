@@ -14,6 +14,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/digest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 )
 
@@ -89,7 +90,12 @@ func writeAntigravityRule(ctx Context, scope antigravity.Scope, report *Report) 
 	if err != nil {
 		return fmt.Errorf("routing contract: %w", err)
 	}
-	outcome, ledger, err := antigravity.WriteRule(scope, antigravity.PointerBody(contractText))
+	digestText, err := digest.ForSkills(ctx.Index, digestSelection(ctx), digest.FileBudget)
+	if err != nil {
+		return fmt.Errorf("rules digest: %w", err)
+	}
+	body := antigravity.PointerBody(contractText, digestText)
+	outcome, ledger, err := antigravity.WriteRule(scope, body)
 	report.Merge(ledger.Report())
 	if err != nil {
 		return fmt.Errorf("write antigravity rule: %w", err)
@@ -165,4 +171,8 @@ func removeEmptyAntigravityDirs(scope antigravity.Scope) error {
 		}
 	}
 	return nil
+}
+
+func digestSelection(ctx Context) digest.Selection {
+	return digest.Selection{IDs: ctx.IDs, First: ctx.Languages.Strings()}
 }

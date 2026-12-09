@@ -27,6 +27,15 @@ the only file a given host agent reads at all. It is rendered from the exact sam
 agent sees at runtime:
 
 > {{.Contract}}
+{{- if .Digest}}
+
+## Rules digest
+
+The Must clauses of the installed baseline skills, one line each, so a host that reads only this
+file still has them. Load the named skill for the full text and its examples.
+
+{{.Digest}}
+{{- end}}
 
 ## Available skills
 {{- range .Skills}}

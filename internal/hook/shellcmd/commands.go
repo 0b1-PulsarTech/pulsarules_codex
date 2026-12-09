@@ -7,19 +7,24 @@ import (
 
 type Command struct {
 	Words []string
+	// Redirects holds the unquoted redirect operators, kept out of Words with their targets.
+	Redirects []Redirect
 	// Piped marks a command that reads the output of the one before it.
 	Piped bool
 }
 
 type scanner struct {
-	commands []Command
-	words    []string
-	word     strings.Builder
-	started  bool
-	quote    rune
-	piped    bool
-	pending  []heredoc
-	doubt    bool
+	commands  []Command
+	words     []string
+	redirects []Redirect
+	word      strings.Builder
+	started   bool
+	quoted    bool
+	quote     rune
+	piped     bool
+	pending   []heredoc
+	doubt     bool
+	operator  string
 }
 
 // simplification: understands quotes, backslash escapes, heredoc bodies and the separators only;
@@ -45,7 +50,7 @@ func (scan *scanner) feed(runes []rune, idx int) int {
 	char := runes[idx]
 	switch char {
 	case '\'', '"':
-		scan.quote, scan.started = char, true
+		scan.quote, scan.started, scan.quoted = char, true, true
 	case '\\':
 		return scan.escape(runes, idx)
 	case '<':
@@ -63,14 +68,14 @@ func (scan *scanner) escape(runes []rune, idx int) int {
 	}
 	if runes[idx+1] != '\n' {
 		scan.add(runes[idx+1])
+		scan.quoted = true
 	}
 	return 1
 }
 
 func (scan *scanner) angle(runes []rune, idx int) int {
 	if !startsHeredoc(runes, idx) {
-		scan.add('<')
-		return 0
+		return scan.redirect(runes, idx, "")
 	}
 	scan.add('<')
 	scan.add('<')
@@ -109,6 +114,11 @@ func (scan *scanner) separator(runes []rune, idx int) int {
 	case char == '|':
 		scan.endCommand()
 		scan.piped = true
+	case char == '>':
+		return scan.redirect(runes, idx, "")
+	case char == '&' && idx+1 < len(runes) && runes[idx+1] == '>':
+		scan.endWord()
+		return 1 + scan.redirect(runes, idx+1, "&")
 	case unicode.IsSpace(char):
 		scan.endWord()
 	default:
@@ -140,18 +150,26 @@ func (scan *scanner) add(char rune) {
 }
 
 func (scan *scanner) endWord() {
-	if scan.started {
+	switch {
+	case !scan.started:
+	case scan.operator != "":
+		target := Redirect{Op: scan.operator, Target: scan.word.String()}
+		scan.redirects = append(scan.redirects, target)
+		scan.operator = ""
+	default:
 		scan.words = append(scan.words, scan.word.String())
 	}
 	scan.word.Reset()
-	scan.started = false
+	scan.started, scan.quoted = false, false
 }
 
 func (scan *scanner) endCommand() {
 	scan.endWord()
-	scan.quote = 0
-	if len(scan.words) > 0 {
-		scan.commands = append(scan.commands, Command{Words: scan.words, Piped: scan.piped})
-		scan.words, scan.piped = nil, false
+	scan.quote, scan.operator = 0, ""
+	if len(scan.words) > 0 || len(scan.redirects) > 0 {
+		scan.commands = append(scan.commands, Command{
+			Words: scan.words, Redirects: scan.redirects, Piped: scan.piped,
+		})
+		scan.words, scan.redirects, scan.piped = nil, nil, false
 	}
 }

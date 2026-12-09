@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"fmt"
 	"log/slog"
-	"path/filepath"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
@@ -107,24 +106,6 @@ func (disp *Dispatcher) reviewRows() []hookRow {
 			Produce: disp.fileAnalysisEmission,
 		},
 	}
-}
-
-func (disp *Dispatcher) fileAnalysisEmission(in hookPayload) (trigger.Emission, error) {
-	const budget = time.Second
-	if !disp.facts.Hooks().PostEdit.Enabled() || disp.reviews.File == nil {
-		return trigger.Emission{}, nil
-	}
-	file := in.ToolInput.FilePath
-	if !filepath.IsAbs(file) {
-		file = filepath.Join(cmp.Or(in.CWD, disp.projectDir), file)
-	}
-	found, finished := review.Within(budget, func() review.Findings {
-		return disp.reviews.File(disp.projectDir, file)
-	})
-	if !finished {
-		return trigger.Emission{}, nil
-	}
-	return trigger.Emission{Text: found.Text}, nil
 }
 
 func (disp *Dispatcher) subagentStopEmission(in hookPayload) (trigger.Emission, error) {

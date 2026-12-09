@@ -227,6 +227,7 @@ func TestEngine_MarkerActions(t *testing.T) {
 		wantSess  []string
 		wantClean int
 		wantReset int
+		wantPact  int
 	}{
 		{
 			name: "a mark row writes the session marker",
@@ -252,6 +253,11 @@ func TestEngine_MarkerActions(t *testing.T) {
 			rows:      []Row[fakePayload]{{ID: "a", Mode: "m", Action: ResetTurn}},
 			wantReset: 1,
 		},
+		{
+			name:     "a compact row compacts the markers",
+			rows:     []Row[fakePayload]{{ID: "a", Mode: "m", Action: Compact}},
+			wantPact: 1,
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -262,9 +268,13 @@ func TestEngine_MarkerActions(t *testing.T) {
 			if err := engine.Run("m", []fakePayload{{}}); err != nil {
 				t.Fatalf("Run: %v", err)
 			}
-			if markers.cleanups != testCase.wantClean || markers.resets != testCase.wantReset {
-				t.Errorf("cleanups/resets = %d/%d, want %d/%d",
-					markers.cleanups, markers.resets, testCase.wantClean, testCase.wantReset)
+			got := [3]int{markers.cleanups, markers.resets, markers.compacts}
+			if want := [3]int{
+				testCase.wantClean,
+				testCase.wantReset,
+				testCase.wantPact,
+			}; got != want {
+				t.Errorf("cleanups/resets/compacts = %v, want %v", got, want)
 			}
 			for _, name := range testCase.wantTurn {
 				if !markers.turn[name] {

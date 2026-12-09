@@ -146,3 +146,31 @@ func TestOf_EmbeddedKnowledge(t *testing.T) {
 		})
 	}
 }
+
+func TestOf_KeepsTheWholeClauseText(t *testing.T) {
+	t.Parallel()
+
+	idx, _, err := knowledge.Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	clauses := Of(idx, "testing")
+	found := slices.IndexFunc(
+		clauses,
+		func(item Clause) bool { return item.Anchor == "table-driven" },
+	)
+	if found < 0 {
+		t.Fatal("testing has no table-driven clause")
+	}
+	want := Clause{
+		Anchor: "table-driven", Number: found + 1, Title: "Table-driven by default.",
+		Text: clauses[found].Title + " The collection is `testCases` and the row variable is " +
+			"`testCase`, NEVER `tt` or `tests`; the fields are `name`, the input, `want` and " +
+			"`wantErr`. A row's `name` is the `t.Run` name, so a failing row is identifiable by " +
+			"name alone. Name locals descriptively, never `i`, `n` or `e`. Helpers call " +
+			"`t.Helper()` first and accept `testing.TB`.",
+	}
+	if got := clauses[found]; got != want {
+		t.Fatalf("Of(testing) clause = %+v, want %+v", got, want)
+	}
+}

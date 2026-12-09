@@ -27,6 +27,7 @@ type fakeMarkers struct {
 	stamped  map[string]int
 	denied   map[string]int
 	cleanups int
+	compacts int
 	resets   int
 }
 
@@ -98,6 +99,8 @@ func (marks *fakeMarkers) MarkSession(name string) { marks.session[name] = true 
 func (marks *fakeMarkers) MarkTurn(name string) { marks.turn[name] = true }
 
 func (marks *fakeMarkers) Cleanup() { marks.cleanups++ }
+
+func (marks *fakeMarkers) Compact() { marks.compacts++ }
 
 func (marks *fakeMarkers) ResetTurn() { marks.resets++ }
 

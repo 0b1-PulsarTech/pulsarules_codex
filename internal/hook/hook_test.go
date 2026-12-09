@@ -27,7 +27,6 @@ func hookTemplates() fstest.MapFS {
 		"hooks/contract.txt":        {Data: []byte("contract text\n")},
 		"hooks/contract-tail.txt":   {Data: []byte("commit tail text\n")},
 		"hooks/pre-edit.txt":        {Data: []byte("pre-edit reminder text\n")},
-		"hooks/router-reminder.txt": {Data: []byte("router reminder text\n")},
 		"hooks/tracker-start.txt":   {Data: []byte("tracker start text\n")},
 		"hooks/tracker-stop.txt":    {Data: []byte("tracker stop text\n")},
 		"hooks/post-edit.txt":       {Data: []byte("post-edit generic reminder\n")},
