@@ -6,6 +6,8 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/digestrows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -84,16 +86,33 @@ func isTestFile(filePath string) bool {
 	return false
 }
 
-func fileLanguages(ext string) []string {
-	id := language.ForExtension(ext).ID
-	withBaseline := []language.ID{
+func baselineLanguages() []language.ID {
+	return []language.ID{
 		language.Go, language.Dart, language.Svelte,
 		language.TypeScript, language.JavaScript, language.Python,
 	}
-	if slices.Contains(withBaseline, id) {
+}
+
+func fileLanguages(ext string) []string {
+	id := language.ForExtension(ext).ID
+	if slices.Contains(baselineLanguages(), id) {
 		return []string{string(id)}
 	}
 	return nil
+}
+
+func (disp *Dispatcher) digestRows() []hookRow {
+	return digestrows.Rows(disp.digestSpec())
+}
+
+func (disp *Dispatcher) digestSpec() digestrows.Spec[hookPayload] {
+	skip := disp.dialect == dialect.Codex || disp.dialect == dialect.Antigravity
+	return digestrows.Spec[hookPayload]{
+		Index: disp.index, Facts: disp.facts, Languages: baselineLanguages(), Skip: skip,
+		// Opencode reads AGENTS.md too and shares this dialect; its per-call input tells it apart.
+		Match: func(in hookPayload) bool { return !in.PerCall },
+		File:  func(in hookPayload) string { return in.ToolInput.FilePath },
+	}
 }
 
 func (router *fileRouter) dispatchSkills(keyword string) []string {

@@ -18,22 +18,15 @@ func (disp *Dispatcher) preEditRows() []hookRow {
 	routed := func(in hookPayload) bool {
 		return in.patchOp.PreEdit() && disp.router.Routes(in.ToolInput.FilePath)
 	}
-	return []hookRow{
-		{
-			ID: "router-reminder", Event: event, Mode: mode, Tools: tools, Match: routed,
-			Requires:  trigger.Requires{SessionLacks: "router-loaded"},
-			Frequency: trigger.OncePerTurn, Produce: disp.asset("hooks/router-reminder.txt"),
-		},
-		{
-			// Gate per file path, not per session: the failure this hook guards against
-			// recurs at each routed file's first write, so muting after file 1 would leave
-			// files 2..N unguarded. A re-edit of the same file stays silent.
-			ID: "pre-edit", Event: event, Mode: mode, Tools: tools, Match: routed,
-			Group: "pre-edit-file", Frequency: trigger.OncePerFile,
-			Key:     func(in hookPayload) string { return in.ToolInput.FilePath },
-			Produce: disp.asset("hooks/pre-edit.txt"),
-		},
-	}
+	return disp.digestSpec().PreEditRows(hookRow{
+		// Gate per file path, not per session: the failure this hook guards against
+		// recurs at each routed file's first write, so muting after file 1 would leave
+		// files 2..N unguarded. A re-edit of the same file stays silent.
+		ID: "pre-edit", Event: event, Mode: mode, Tools: tools, Match: routed,
+		Group: "pre-edit-file", Frequency: trigger.OncePerFile,
+		Key:     func(in hookPayload) string { return in.ToolInput.FilePath },
+		Produce: disp.asset("hooks/pre-edit.txt"),
+	})
 }
 
 const codexEditTools = "^(apply_patch|Edit|Write|MultiEdit)$"

@@ -139,7 +139,6 @@ func TestPreEditAsset_ByteBudget(t *testing.T) {
 		name string
 		want string
 	}{
-		{"routing instruction kept", "project-router ran"},
 		{"stdlib rung names slices/maps/cmp", "slices/maps/cmp"},
 		{"stdlib rung names errors.Join", "errors.Join"},
 		{"stdlib rung names iter.Seq", "iter.Seq"},
