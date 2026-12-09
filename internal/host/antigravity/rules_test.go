@@ -12,7 +12,7 @@ import (
 func TestPointerBody(t *testing.T) {
 	t.Parallel()
 
-	body := PointerBody("route every change")
+	body := PointerBody("route every change", "")
 	for _, want := range []string{
 		"---\ntrigger: always_on\n", "description: ", "---\n<!-- " + ownedfile.Marker,
 		"route every change",
@@ -21,11 +21,23 @@ func TestPointerBody(t *testing.T) {
 			t.Errorf("PointerBody missing %q, got:\n%s", want, body)
 		}
 	}
-	if strings.Contains(body, "Go/SQL") {
-		t.Errorf("PointerBody names one language, got:\n%s", body)
+	if strings.Contains(body, "Go/SQL") || strings.Contains(body, "## Rules digest") {
+		t.Errorf("PointerBody names one language or an empty digest, got:\n%s", body)
 	}
 	if !strings.HasPrefix(body, "---\n") {
 		t.Errorf("rule must open with frontmatter, got:\n%s", body)
+	}
+}
+
+func TestPointerBody_CarriesTheDigest(t *testing.T) {
+	t.Parallel()
+
+	body := PointerBody(
+		"route every change",
+		"Rules digest for go code\ngo-style:\n- Early return.\n",
+	)
+	if !strings.Contains(body, "## Rules digest\n\nRules digest for go code\ngo-style:\n") {
+		t.Fatalf("PointerBody does not carry the digest, got:\n%s", body)
 	}
 }
 
@@ -67,7 +79,7 @@ func TestWriteAndRemoveRule(t *testing.T) {
 			if testCase.seed != "" {
 				seedFile(t, scope.Rule(), testCase.seed)
 			}
-			if _, _, err := WriteRule(scope, PointerBody("contract")); err != nil {
+			if _, _, err := WriteRule(scope, PointerBody("contract", "")); err != nil {
 				t.Fatalf("WriteRule: %v", err)
 			}
 			got, err := os.ReadFile(scope.Rule()) //nolint:gosec // temp dir.

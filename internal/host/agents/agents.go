@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/digest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -25,13 +26,14 @@ type agentsDoc struct {
 	ProjectName        string
 	ProjectDescription string
 	Contract           string
+	Digest             string
 	Skills             []skillRef
 }
 
 const FileName = "AGENTS.md"
 
 func Write(
-	templates fs.FS, projectDir string, idx *knowledge.Index, ids []string,
+	templates fs.FS, projectDir string, idx *knowledge.Index, sel digest.Selection,
 ) (ownedfile.Outcome, ownedfile.Ledger, error) {
 	tmpl, err := template.ParseFS(templates, "docs/AGENTS.md.tmpl")
 	if err != nil {
@@ -41,13 +43,18 @@ func Write(
 	if err != nil {
 		return ownedfile.Kept, ownedfile.Ledger{}, fmt.Errorf("routing contract: %w", err)
 	}
+	digestText, err := digest.ForSkills(idx, sel, digest.FileBudget)
+	if err != nil {
+		return ownedfile.Kept, ownedfile.Ledger{}, fmt.Errorf("rules digest: %w", err)
+	}
 	const defaultProjectDescription = "A Go service following the pulsarules_codex " +
 		"engineering standards."
 	doc := agentsDoc{
 		ProjectName:        filepath.Base(projectDir),
 		ProjectDescription: defaultProjectDescription,
 		Contract:           contractText,
-		Skills:             skillRefs(idx, ids),
+		Digest:             digestText,
+		Skills:             skillRefs(idx, sel.IDs),
 	}
 	var buf bytes.Buffer
 	if err = tmpl.Execute(&buf, doc); err != nil {

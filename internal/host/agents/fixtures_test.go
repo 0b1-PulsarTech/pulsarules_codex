@@ -1,6 +1,12 @@
 package agents
 
-import "testing/fstest"
+import (
+	"testing/fstest"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/digest"
+)
+
+func goStyle() digest.Selection { return digest.Selection{IDs: []string{"go-style"}} }
 
 func fakeTemplates() fstest.MapFS {
 	return fstest.MapFS{
@@ -14,6 +20,9 @@ func fakeTemplates() fstest.MapFS {
 
 {{.Contract}}
 
+## Rules digest
+
+{{.Digest}}
 ## Available skills
 {{- range .Skills}}
 - ` + "`{{.ID}}`" + ` - {{.Description}}

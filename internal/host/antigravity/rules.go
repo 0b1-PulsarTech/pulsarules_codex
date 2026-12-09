@@ -8,17 +8,21 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 )
 
-func PointerBody(contractText string) string {
+func PointerBody(contractText, digestText string) string {
 	const description = "Mandatory pulsarules_codex engineering contract - read before " +
 		"any source, SQL or config change"
 	// A modular rule with no frontmatter, or an unknown trigger, is silently discarded.
-	return fmt.Sprintf(
+	body := fmt.Sprintf(
 		"---\ntrigger: always_on\ndescription: %s\n---\n<!-- %s -->\n\n"+
 			"# pulsarules_codex engineering contract\n\n%s\n\n"+
 			"Skills in the skills directory next to this rules directory carry the full rules; "+
 			"load the ones the task matches.\n",
 		description, ownedfile.Marker, contractText,
 	)
+	if digestText == "" {
+		return body
+	}
+	return body + "\n## Rules digest\n\n" + digestText
 }
 
 func WriteRule(scope Scope, body string) (ownedfile.Outcome, ownedfile.Ledger, error) {

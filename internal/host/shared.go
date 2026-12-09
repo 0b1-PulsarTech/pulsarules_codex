@@ -43,7 +43,7 @@ func writeAgents(ctx Context, report *Report) error {
 }
 
 func writeAgentsIn(ctx Context, dir string, report *Report) error {
-	outcome, ledger, err := agents.Write(ctx.Templates, dir, ctx.Index, ctx.IDs)
+	outcome, ledger, err := agents.Write(ctx.Templates, dir, ctx.Index, digestSelection(ctx))
 	report.Merge(ledger.Report())
 	if err != nil {
 		return fmt.Errorf("write agents: %w", err)

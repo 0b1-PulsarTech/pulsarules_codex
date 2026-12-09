@@ -9,6 +9,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/digest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -20,7 +21,7 @@ func TestWrite_RendersOnlySelectedSkills(t *testing.T) {
 		t.Fatalf("load embedded knowledge: %v", err)
 	}
 	projectDir := t.TempDir()
-	wrote, _, err := Write(fakeTemplates(), projectDir, idx, []string{"go-style"})
+	wrote, _, err := Write(fakeTemplates(), projectDir, idx, goStyle())
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -91,7 +92,7 @@ func TestWrite_OwnershipDiscipline(t *testing.T) {
 				}
 			}
 
-			wrote, _, writeErr := Write(fakeTemplates(), projectDir, idx, []string{"go-style"})
+			wrote, _, writeErr := Write(fakeTemplates(), projectDir, idx, goStyle())
 			if writeErr != nil {
 				t.Fatalf("Write: %v", writeErr)
 			}
@@ -175,7 +176,7 @@ func TestWrite_Errors(t *testing.T) {
 				testCase.templates,
 				projectDir,
 				idx,
-				[]string{"go-style"},
+				goStyle(),
 			); writeErr == nil {
 				t.Error("expected an error, got nil")
 			}
@@ -200,7 +201,7 @@ func TestWrite_MkdirErrorWording(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chmod(parent, 0o700) })
 
 	projectDir := filepath.Join(parent, "project")
-	_, _, err = Write(fakeTemplates(), projectDir, idx, []string{"go-style"})
+	_, _, err = Write(fakeTemplates(), projectDir, idx, goStyle())
 	want := "mkdir " + `"` + projectDir + `": mkdir ` + projectDir + ": permission denied"
 	if err == nil || err.Error() != want {
 		t.Fatalf("Write err = %v, want %q", err, want)
@@ -220,7 +221,7 @@ func TestWrite_MatchesSessionStart(t *testing.T) {
 	}
 
 	projectDir := t.TempDir()
-	wrote, _, err := Write(templates, projectDir, idx, []string{"go-style"})
+	wrote, _, err := Write(templates, projectDir, idx, goStyle())
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -239,5 +240,64 @@ func TestWrite_MatchesSessionStart(t *testing.T) {
 			want,
 			raw,
 		)
+	}
+}
+
+func TestWrite_RendersTheDigestOfInstalledSkills(t *testing.T) {
+	t.Parallel()
+
+	idx, _, err := knowledge.Load("")
+	if err != nil {
+		t.Fatalf("load embedded knowledge: %v", err)
+	}
+	testCases := []struct {
+		name     string
+		ids      []string
+		first    []string
+		want     []string
+		wantMiss []string
+	}{
+		{
+			name:  "the project's languages lead",
+			ids:   []string{"go-style", "py-style"},
+			first: []string{"python"},
+			want:  []string{"## Rules digest\n\nRules digest for python code"},
+		},
+		{
+			name:     "a go install carries the go digest",
+			ids:      []string{"go-style", "integration-tests"},
+			want:     []string{"Rules digest for go code", "[effective-go#early-return]"},
+			wantMiss: []string{"Rules digest for dart", "errors-logging:"},
+		},
+		{
+			name:     "no digest skill installed",
+			ids:      []string{"commits"},
+			wantMiss: []string{"Rules digest for"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			projectDir := t.TempDir()
+			if _, _, err := Write(fakeTemplates(), projectDir, idx, digest.Selection{
+				IDs: testCase.ids, First: testCase.first,
+			}); err != nil {
+				t.Fatalf("Write: %v", err)
+			}
+			raw, err := os.ReadFile(filepath.Join(projectDir, FileName)) //nolint:gosec // temp dir.
+			if err != nil {
+				t.Fatalf("read AGENTS.md: %v", err)
+			}
+			for _, want := range testCase.want {
+				if !strings.Contains(string(raw), want) {
+					t.Errorf("AGENTS.md missing %q:\n%s", want, raw)
+				}
+			}
+			for _, miss := range testCase.wantMiss {
+				if strings.Contains(string(raw), miss) {
+					t.Errorf("AGENTS.md holds %q:\n%s", miss, raw)
+				}
+			}
+		})
 	}
 }
