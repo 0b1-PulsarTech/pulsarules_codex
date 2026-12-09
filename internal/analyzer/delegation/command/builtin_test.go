@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -35,6 +36,19 @@ func TestBuiltins_Rows(t *testing.T) {
 			"tsgo", language.TypeScript, "tsc-text",
 			[]string{"tsgo", "--noEmit", "--pretty", "false"},
 			scopeDir, true,
+		},
+		{
+			"biome-lint", language.TypeScript, "biome-json",
+			[]string{
+				"biome", "lint", "--reporter=json", "--skip=correctness/noUnusedVariables",
+				"--skip=correctness/noUnusedImports", ".",
+			},
+			scopeDir, false,
+		},
+		{
+			"sqruff", language.SQL, "sqruff-json",
+			[]string{"sqruff", "lint", "--format=json", "."},
+			scopeDir, false,
 		},
 	}
 	rows := builtins()
@@ -70,4 +84,32 @@ func TestDefaultIDs_FollowRows(t *testing.T) {
 	if got := DefaultIDs(); !slices.Equal(got, want) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
+}
+
+func TestBiomeEntries_NestedConfigs(t *testing.T) {
+	t.Parallel()
+
+	biomeEntry := func(dir string) pass.DelegatedCommand {
+		return builtins()[2].command(dir)
+	}
+	typescript := []pass.FileChange{{Path: "src/a.ts", Extension: ".ts"}}
+	testCases := []tsgoEntriesCase{
+		{
+			name:  "a nested config extending the root runs once at the root",
+			files: []string{"biome.json", "pkg/a/biome.json"}, changed: typescript,
+			config: &pass.AnalysisConfig{}, want: []pass.DelegatedCommand{biomeEntry("")},
+		},
+		{
+			name:  "separate roots each run",
+			files: []string{"web/biome.json", "svc/biome.json"}, changed: typescript,
+			config: &pass.AnalysisConfig{},
+			want:   []pass.DelegatedCommand{biomeEntry("svc"), biomeEntry("web")},
+		},
+		{
+			name:  "a config two levels below an outer config is skipped",
+			files: []string{"web/biome.json", "web/pkg/deep/biome.json"}, changed: typescript,
+			config: &pass.AnalysisConfig{}, want: []pass.DelegatedCommand{biomeEntry("web")},
+		},
+	}
+	runTsgoEntries(t, testCases)
 }

@@ -1,0 +1,58 @@
+{
+  "summary": {
+    "errors": 1,
+    "warnings": 1,
+    "infos": 1
+  },
+  "command": "lint",
+  "diagnostics": [
+    {
+      "severity": "warning",
+      "message": "This import is unused.",
+      "category": "lint/correctness/noUnusedImports",
+      "location": {
+        "path": "src/AcmePill.svelte",
+        "start": {
+          "line": 2,
+          "column": 9
+        },
+        "end": {
+          "line": 2,
+          "column": 19
+        }
+      }
+    },
+    {
+      "severity": "error",
+      "message": "The assignment should not be in an expression.",
+      "category": "lint/suspicious/noAssignInExpressions",
+      "location": {
+        "path": "src/acme_stream_lifecycle.ts",
+        "start": {
+          "line": 17,
+          "column": 70
+        },
+        "end": {
+          "line": 17,
+          "column": 91
+        }
+      }
+    },
+    {
+      "severity": "info",
+      "message": "The computed expression can be simplified without the use of a string literal.",
+      "category": "lint/complexity/useLiteralKeys",
+      "location": {
+        "path": "src/acme_stream_thread.ts",
+        "start": {
+          "line": 50,
+          "column": 54
+        },
+        "end": {
+          "line": 50,
+          "column": 60
+        }
+      }
+    }
+  ]
+}

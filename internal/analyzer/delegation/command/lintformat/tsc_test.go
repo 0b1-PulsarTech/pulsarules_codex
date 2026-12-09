@@ -1,4 +1,4 @@
-package command
+package lintformat
 
 import (
 	"os"
@@ -12,52 +12,52 @@ import (
 
 func tsgoCases() []struct {
 	name, fixture string
-	want          []diagnostic
+	want          []Diagnostic
 } {
 	return []struct {
 		name, fixture string
-		want          []diagnostic
+		want          []Diagnostic
 	}{
 		{
 			name:    "recorded semantic errors",
-			fixture: "testdata/tsgo_semantic.txt",
-			want: []diagnostic{
+			fixture: "../testdata/tsgo_semantic.txt",
+			want: []Diagnostic{
 				{
-					code: "ts6133", severity: finding.SeverityError, file: "src/a.ts", line: 1,
-					message: "'nope' is declared but its value is never read.",
+					Code: "ts6133", Severity: finding.SeverityError, File: "src/a.ts", Line: 1,
+					Message: "'nope' is declared but its value is never read.",
 				},
 				{
-					code:     "ts2307",
-					severity: finding.SeverityError,
-					file:     "src/a.ts",
-					line:     1,
-					message:  "Cannot find module './missing' or its corresponding type declarations.",
+					Code:     "ts2307",
+					Severity: finding.SeverityError,
+					File:     "src/a.ts",
+					Line:     1,
+					Message:  "Cannot find module './missing' or its corresponding type declarations.",
 				},
 				{
-					code: "ts2322", severity: finding.SeverityError, file: "src/a.ts", line: 2,
-					message: "Type 'string' is not assignable to type 'number'.",
+					Code: "ts2322", Severity: finding.SeverityError, File: "src/a.ts", Line: 2,
+					Message: "Type 'string' is not assignable to type 'number'.",
 				},
 				{
-					code: "ts6133", severity: finding.SeverityError, file: "src/a.ts", line: 3,
-					message: "'unused' is declared but its value is never read.",
+					Code: "ts6133", Severity: finding.SeverityError, File: "src/a.ts", Line: 3,
+					Message: "'unused' is declared but its value is never read.",
 				},
 				{
-					code: "ts7006", severity: finding.SeverityError, file: "src/a.ts", line: 4,
-					message: "Parameter 'item' implicitly has an 'any' type.",
+					Code: "ts7006", Severity: finding.SeverityError, File: "src/a.ts", Line: 4,
+					Message: "Parameter 'item' implicitly has an 'any' type.",
 				},
 				{
-					code: "ts2322", severity: finding.SeverityError, file: "src/b.ts", line: 2,
-					message: "Type 'number' is not assignable to type 'string'.",
+					Code: "ts2322", Severity: finding.SeverityError, File: "src/b.ts", Line: 2,
+					Message: "Type 'number' is not assignable to type 'string'.",
 				},
 			},
 		},
 		{
 			name:    "recorded syntax error",
-			fixture: "testdata/tsgo_syntax.txt",
-			want: []diagnostic{
+			fixture: "../testdata/tsgo_syntax.txt",
+			want: []Diagnostic{
 				{
-					code: "ts1109", severity: finding.SeverityError, file: "src/a.ts", line: 7,
-					message: "Expression expected.",
+					Code: "ts1109", Severity: finding.SeverityError, File: "src/a.ts", Line: 7,
+					Message: "Expression expected.",
 				},
 			},
 		},
@@ -75,7 +75,7 @@ func TestDecodeTSCText_RecordedTsgo(t *testing.T) {
 			if err != nil {
 				t.Fatalf("read fixture: %v", err)
 			}
-			got, err := decodeTSCText(recorded)
+			got, err := DecodeTSCText(recorded)
 			if err != nil || !slices.Equal(got, testCase.want) {
 				t.Fatalf("got %+v, %v, want %+v", got, err, testCase.want)
 			}
@@ -113,12 +113,12 @@ func TestRealTsgo_MatchesRecording(t *testing.T) {
 	)
 	live.Dir = root
 	output, _ := live.Output()
-	recorded, err := os.ReadFile("testdata/tsgo_semantic.txt")
+	recorded, err := os.ReadFile("../testdata/tsgo_semantic.txt")
 	if err != nil {
 		t.Fatalf("read fixture: %v", err)
 	}
-	got, _ := decodeTSCText(output)
-	want, _ := decodeTSCText(recorded)
+	got, _ := DecodeTSCText(output)
+	want, _ := DecodeTSCText(recorded)
 	if !slices.Equal(got, want) {
 		t.Fatalf("live tsgo %+v differs from the recording %+v", got, want)
 	}

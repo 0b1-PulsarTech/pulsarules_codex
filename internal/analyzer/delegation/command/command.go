@@ -21,38 +21,6 @@ const (
 	MaxOutputBytes = 32 << 20
 )
 
-type builtinScope string
-
-const (
-	scopeRoot builtinScope = "root"
-	scopeDir  builtinScope = "dir"
-)
-
-type builtin struct {
-	id         string
-	lang       language.ID
-	format     string
-	run        []string
-	scope      builtinScope
-	marker     string
-	skipSvelte bool
-}
-
-func builtins() []builtin {
-	return []builtin{
-		{
-			id: "ruff", lang: language.Python, format: "ruff-check-json",
-			run:   []string{"ruff", "check", "--output-format=json", "."},
-			scope: scopeRoot,
-		},
-		{
-			id: "tsgo", lang: language.TypeScript, format: "tsc-text",
-			run:   []string{"tsgo", "--noEmit", "--pretty", "false"},
-			scope: scopeDir, marker: "tsconfig.json", skipSvelte: true,
-		},
-	}
-}
-
 type Analyzer struct {
 	index *knowledge.Index
 }
@@ -117,6 +85,7 @@ func (row builtin) entries(
 		dir = strings.TrimSuffix(dir, "/")
 		sameDir := func(other string) bool { return path.Clean("/"+other) == path.Clean("/"+dir) }
 		if name != row.marker || row.skipSvelte && isSvelteDir(listed(), dir) ||
+			row.outermost && hasOuterMarker(listed(), dir, row.marker) ||
 			hasConfigured(cfg, row.format, sameDir) {
 			continue
 		}
@@ -147,6 +116,17 @@ func hasConfigured(cfg *pass.AnalysisConfig, format string, inDir func(string) b
 	return slices.ContainsFunc(cfg.Delegated, func(entry pass.DelegatedCommand) bool {
 		return entry.Format == format && inDir(entry.Dir)
 	})
+}
+
+func hasOuterMarker(listed listing, dir, marker string) bool {
+	// A nested biome.json extends the outer one, which already lints its whole tree.
+	for dir != "" {
+		dir = strings.TrimSuffix(path.Dir(dir), ".")
+		if _, found := listed[path.Join(dir, marker)]; found {
+			return true
+		}
+	}
+	return false
 }
 
 func isSvelteDir(listed listing, dir string) bool {

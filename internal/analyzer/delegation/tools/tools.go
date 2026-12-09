@@ -31,18 +31,40 @@ func (tool Tool) Applies(has func(language.ID) bool) bool {
 func Probe(
 	known []Tool, look func(name string) (string, error), has func(language.ID) bool,
 ) []Status {
-	var rows []Status
+	var merged []Tool
+	var analyzers [][]string
 	for _, tool := range known {
-		at := slices.IndexFunc(rows, func(row Status) bool { return row.Name == tool.Name })
+		at := slices.IndexFunc(merged, func(row Tool) bool { return row.Name == tool.Name })
 		if at < 0 {
-			rows = append(rows, probeRow(tool, look, has))
-			at = len(rows) - 1
+			merged = append(merged, Tool{Name: tool.Name, Languages: slices.Clone(tool.Languages)})
+			analyzers = append(analyzers, nil)
+			at = len(merged) - 1
+		} else {
+			merged[at].Languages = unionLanguages(merged[at].Languages, tool.Languages)
 		}
-		if !slices.Contains(rows[at].Analyzers, tool.Analyzer) {
-			rows[at].Analyzers = append(rows[at].Analyzers, tool.Analyzer)
+		if !slices.Contains(analyzers[at], tool.Analyzer) {
+			analyzers[at] = append(analyzers[at], tool.Analyzer)
 		}
 	}
+	rows := make([]Status, 0, len(merged))
+	for at, tool := range merged {
+		row := probeRow(tool, look, has)
+		row.Analyzers = analyzers[at]
+		rows = append(rows, row)
+	}
 	return rows
+}
+
+func unionLanguages(left, right []language.ID) []language.ID {
+	if len(left) == 0 || len(right) == 0 {
+		return nil
+	}
+	for _, lang := range right {
+		if !slices.Contains(left, lang) {
+			left = append(left, lang)
+		}
+	}
+	return left
 }
 
 func probeRow(
