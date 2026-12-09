@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/calls"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/comparisons"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/lifetimes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/maploops"
@@ -89,7 +90,7 @@ func summarizeFile(
 		syntax.CapImports | calls.Caps | signatures.Caps | fingerprint.Caps |
 		names.Caps | sends.Caps | syntax.CapConstants | syntax.CapThrows |
 		shapes.Caps | typeflows.Caps | typeescapes.Caps | lifetimes.Caps |
-		scopes.Caps
+		scopes.Caps | comparisons.Caps
 	pkgPath := packagePath(modulePath, source.Path)
 	funcs := functions(fset, file)
 	fingerprint.Annotate(fset, file, funcs)
@@ -120,6 +121,7 @@ func summarizeFile(
 		TypeEscapes:   typeescapes.Collect(fset, file),
 		Lifetimes:     lifetimes.Collect(fset, file),
 		Scopes:        scopes.Collect(fset, file),
+		Comparisons:   comparisons.Collect(fset, file),
 		Names:         names.Collect(fset, file),
 		DocSites:      docSites(fset, source, file),
 	}
