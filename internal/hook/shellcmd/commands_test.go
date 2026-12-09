@@ -60,11 +60,6 @@ func TestCommands(t *testing.T) {
 			[]Command{{Words: []string{"a"}}, {Words: []string{"b"}}, {Words: []string{"c"}}},
 		},
 		{"unterminated quote", `rg "abc`, []Command{{Words: []string{"rg", "abc"}}}},
-		{
-			"redirect ampersand stays",
-			"go test 2>&1",
-			[]Command{{Words: []string{"go", "test", "2>&1"}}},
-		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

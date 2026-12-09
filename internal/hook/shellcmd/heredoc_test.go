@@ -16,7 +16,10 @@ func TestCommands_Heredoc(t *testing.T) {
 		{
 			"quoted heredoc body is skipped",
 			"cat > notes.sh <<'EOF'\nrg NewServer -t go\nEOF",
-			[]Command{{Words: []string{"cat", ">", "notes.sh", "<<EOF"}}},
+			[]Command{{
+				Words:     []string{"cat", "<<EOF"},
+				Redirects: []Redirect{{Op: ">", Target: "notes.sh"}},
+			}},
 		},
 		{
 			"heredoc body with an apostrophe then a commit",
@@ -66,7 +69,10 @@ func TestCommands_Heredoc(t *testing.T) {
 		{
 			"here-string is no heredoc",
 			"cat <<< foo\nls",
-			[]Command{{Words: []string{"cat", "<<<", "foo"}}, {Words: []string{"ls"}}},
+			[]Command{
+				{Words: []string{"cat"}, Redirects: []Redirect{{Op: "<<<", Target: "foo"}}},
+				{Words: []string{"ls"}},
+			},
 		},
 	}
 	for _, testCase := range testCases {
