@@ -9,7 +9,8 @@ type settings struct {
 func schema() pass.Schema[settings] {
 	return pass.NewSchema(
 		pass.Extensions(
-			defaultExtensions(), "every extension with a comment syntax",
+			defaultExtensions(),
+			"Go, Proto, SQL, Nix, Svelte, TypeScript, Dart, JavaScript, Terraform, Dockerfile, Python and Kotlin files",
 			func(cfg *settings, value []string) { cfg.extensions = value },
 		),
 	)
