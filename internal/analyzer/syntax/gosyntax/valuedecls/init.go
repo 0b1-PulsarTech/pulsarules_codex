@@ -1,6 +1,10 @@
 package valuedecls
 
-import "go/ast"
+import (
+	"go/ast"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
+)
 
 func initKind(vs *ast.ValueSpec, idx int) string {
 	var value ast.Expr
@@ -20,4 +24,15 @@ func initKind(vs *ast.ValueSpec, idx int) string {
 	default:
 		return "literal"
 	}
+}
+
+func sentinelCtor(scan specScan, idx int) string {
+	if idx >= len(scan.spec.Values) {
+		return ""
+	}
+	call, isCall := scan.spec.Values[idx].(*ast.CallExpr)
+	if isCall && goast.PkgCall(scan.tree, call, "errors", "New") {
+		return "errors.New"
+	}
+	return ""
 }

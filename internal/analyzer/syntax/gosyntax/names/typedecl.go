@@ -14,6 +14,10 @@ func (scan *collector) typeSpec(spec *ast.TypeSpec) {
 	}
 	name.Alias = spec.Assign.IsValid()
 	name.Local = !scan.topTypes[spec]
+	if iface, isInterface := spec.Type.(*ast.InterfaceType); isInterface {
+		name.Interface = true
+		name.Constraint, name.Embeds = constraintFacts(iface)
+	}
 }
 
 func topLevelTypes(file *ast.File) map[*ast.TypeSpec]bool {

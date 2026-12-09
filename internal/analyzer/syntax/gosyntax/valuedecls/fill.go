@@ -30,7 +30,7 @@ func (index *Index) Fill(summary *syntax.File, file string, tree *ast.File) {
 		for _, spec := range gen.Specs {
 			if vs, isValue := spec.(*ast.ValueSpec); isValue {
 				summary.Declarations = index.fillSpec(summary.Declarations, byLine, specScan{
-					gen: gen, spec: vs, file: file, uses: uses,
+					gen: gen, spec: vs, file: file, uses: uses, tree: tree,
 				})
 			}
 		}
@@ -50,6 +50,7 @@ type specScan struct {
 	spec *ast.ValueSpec
 	file string
 	uses *dirUses
+	tree *ast.File
 }
 
 func (index *Index) fillSpec(
@@ -71,6 +72,7 @@ func (index *Index) fillSpec(
 		}
 		if scan.gen.Tok == token.VAR {
 			fact.Kind = "var"
+			fact.Ctor = sentinelCtor(scan, nameIndex)
 		}
 		if fact.Private {
 			fact.Owners = scan.uses.ownersOf(name.Name, scan.file, line)
@@ -81,6 +83,7 @@ func (index *Index) fillSpec(
 			continue
 		}
 		decls[pos].Type, decls[pos].Init, decls[pos].Owners = fact.Type, fact.Init, fact.Owners
+		decls[pos].Ctor = fact.Ctor
 	}
 	return decls
 }

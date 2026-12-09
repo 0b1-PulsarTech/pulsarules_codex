@@ -2,7 +2,6 @@ package filerole
 
 import (
 	"fmt"
-	"go/ast"
 	"path"
 	"path/filepath"
 
@@ -45,21 +44,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return findings
 	}
 	minFiles := cfg.minFiles
-	findings = append(findings, analyzer.checkScripts(ctx, active, minFiles)...)
-	counts := sourceCounts(ctx, language.Go)
-	return append(findings, ctx.EachGoFile(
-		func(fc pass.FileChange, file *ast.File) []finding.Finding {
-			dir := path.Dir(filepath.ToSlash(fc.Path))
-			if fc.IsTest || fc.Generated || counts[dir] < minFiles {
-				return nil
-			}
-			check := fileCheck{
-				fset: ctx.ASTCache.FileSet(), fc: fc, active: active,
-				known: packageConstraints(ctx, dir, file),
-			}
-			return analyzer.checkFile(check, file)
-		},
-	)...)
+	return append(findings, analyzer.checkUnits(ctx, active, minFiles)...)
 }
 
 func sourceCounts(ctx *pass.Context, lang language.ID) map[string]int {
@@ -81,7 +66,7 @@ func Describe() pass.Descriptor {
 		Summary:   "a non-test declaration outside the file its role names",
 		Severity:  "warning",
 		Schema:    schema(),
-		Needs:     scriptCaps,
-		Languages: scriptLanguages(),
+		Needs:     unitCaps,
+		Languages: unitLanguages(),
 	}
 }

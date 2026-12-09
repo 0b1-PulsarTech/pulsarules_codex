@@ -103,10 +103,8 @@ type Else struct {
 }
 
 type Number struct {
-	Value string
-	Attr  string
-	Func  string
-	Line  int
+	Value, Attr, Func string
+	Line              int
 }
 
 type Import struct {
@@ -123,6 +121,8 @@ type Name struct {
 	TypeDerived             bool
 	Judged, Sibling         bool
 	Interface, Alias, Local bool
+	Constraint              bool
+	Embeds                  string
 }
 
 type DocSite struct {
