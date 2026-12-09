@@ -37,10 +37,38 @@ func formats() map[string]format {
 	const (
 		ruffExitViolations = 1
 		svelteExitErrors   = 1
+		biomeExitErrors    = 1
+		shellcheckExitHits = 1
+		sqruffExitHits     = 1
+		actionlintExitHits = 1
 		tscExitSkipped     = 1
 		tscExitEmitted     = 2
 	)
 	return map[string]format{
+		"actionlint-json": {
+			decode:         adapt(lintformat.DecodeActionlint),
+			reportingExits: []int{actionlintExitHits},
+			precheck:       noPrecheck,
+			codegen:        noCodegen,
+		},
+		"biome-json": {
+			decode:         adapt(lintformat.DecodeBiome),
+			reportingExits: []int{biomeExitErrors},
+			precheck:       noPrecheck,
+			codegen:        noCodegen,
+		},
+		"shellcheck-json1": {
+			decode:         adapt(lintformat.DecodeShellcheck),
+			reportingExits: []int{shellcheckExitHits},
+			precheck:       noPrecheck,
+			codegen:        noCodegen,
+		},
+		"sqruff-json": {
+			decode:         adapt(lintformat.DecodeSqruff),
+			reportingExits: []int{sqruffExitHits},
+			precheck:       noPrecheck,
+			codegen:        noCodegen,
+		},
 		"dart-analyze-json": {
 			decode:         adapt(lintformat.DecodeDartAnalyze),
 			reportingExits: []int{dartExitInfos, dartExitWarnings, dartExitErrors},

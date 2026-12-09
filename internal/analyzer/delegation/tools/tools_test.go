@@ -75,3 +75,21 @@ func TestProbe_Languages(t *testing.T) {
 		t.Errorf("Languages = %v, want [go]", got[0].Languages)
 	}
 }
+
+func TestProbe_UnionsLanguagesPerName(t *testing.T) {
+	t.Parallel()
+
+	look := func(string) (string, error) { return "/opt/acme/bin/biome", nil }
+	known := []Tool{
+		{Name: "biome", Analyzer: "biome-lint", Languages: []language.ID{language.TypeScript}},
+		{
+			Name: "biome", Analyzer: "formatter-drift",
+			Languages: []language.ID{language.TypeScript, language.JavaScript, language.Svelte},
+		},
+	}
+	has := func(lang language.ID) bool { return lang == language.JavaScript }
+	got := Probe(known, look, has)
+	if len(got) != 1 || got[0].NotApplicable || !got[0].Found {
+		t.Fatalf("Probe() = %+v, want one applicable, found biome row", got)
+	}
+}

@@ -85,6 +85,7 @@ func (row builtin) entries(
 		dir = strings.TrimSuffix(dir, "/")
 		sameDir := func(other string) bool { return path.Clean("/"+other) == path.Clean("/"+dir) }
 		if name != row.marker || row.skipSvelte && isSvelteDir(listed(), dir) ||
+			row.outermost && hasOuterMarker(listed(), dir, row.marker) ||
 			hasConfigured(cfg, row.format, sameDir) {
 			continue
 		}
@@ -115,6 +116,17 @@ func hasConfigured(cfg *pass.AnalysisConfig, format string, inDir func(string) b
 	return slices.ContainsFunc(cfg.Delegated, func(entry pass.DelegatedCommand) bool {
 		return entry.Format == format && inDir(entry.Dir)
 	})
+}
+
+func hasOuterMarker(listed listing, dir, marker string) bool {
+	// A nested biome.json extends the outer one, which already lints its whole tree.
+	for dir != "" {
+		dir = strings.TrimSuffix(path.Dir(dir), ".")
+		if _, found := listed[path.Join(dir, marker)]; found {
+			return true
+		}
+	}
+	return false
 }
 
 func isSvelteDir(listed listing, dir string) bool {

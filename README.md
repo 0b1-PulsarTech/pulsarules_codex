@@ -443,7 +443,9 @@ info: without `dart` on PATH, only the Dart syntax checks are skipped.
 A project can hand a check to its own tool and get the output back as findings. The formats are
 `dart-analyze-json`, `ruff-check-json` (`ruff check --output-format=json`), `tsc-text`
 (`tsc --noEmit --pretty false`, or the same flags on `tsgo`) and `svelte-check-machine-verbose`
-(`svelte-check --output machine-verbose`); `dart-analyze-json` looks like:
+(`svelte-check --output machine-verbose`), `biome-json` (`biome lint --reporter=json`),
+`shellcheck-json1` (`shellcheck -f json1 <files>`), `sqruff-json` (`sqruff lint --format=json`) and
+`actionlint-json` (`actionlint -format '{{json .}}'`); `dart-analyze-json` looks like:
 
 ```yaml
 delegated:
@@ -464,6 +466,13 @@ delegated:
   directory holding a `tsconfig.json`, as findings `tsgo/<code>`. A `tsc-text` entry on that
   directory replaces it, a `svelte.config.*` beside it leaves it to svelte-check (tsgo cannot read
   `.svelte`), and `analyzers.tsgo.enabled: false` turns it off.
+- A change to a `.ts`, `.tsx`, `.mts` or `.cts` file (not `.js` or `.svelte`) with `biome` on PATH
+  runs `biome lint` by default in every directory holding a `biome.json` that has no `biome.json`
+  in an ancestor directory (a nested config extending the root is covered by the root run), as
+  findings `biome-lint/<rule>`. `noUnusedVariables` and `noUnusedImports` are skipped, since they misfire on Svelte template references. A SQL change with `sqruff` on PATH
+  runs it in every directory holding a `.sqruff`, as `sqruff/<rule>`. `shellcheck` and `actionlint`
+  have no built-in row (shellcheck needs file arguments, actionlint reads `.github/workflows`), so
+  give them a `delegated:` entry with the matching format.
 - Each run has a 5 minute timeout and a 32 MiB cap per output stream.
 - Findings are `<id>/<code>` with the tool's severity, plus `<id>/unavailable` (the tool is
   missing, or `dart pub get` has not run), `<id>/config`, `<id>/timeout`, `<id>/failed` and
