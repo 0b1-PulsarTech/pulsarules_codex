@@ -97,3 +97,54 @@ async def test_token():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app)) as client:
             await client.get("http://app.test/token")
 ```
+
+{{clauses "e2e-post-state"}} - one typed matcher zeroes the volatile fields, then compares the whole value.
+
+Bad:
+
+```python
+assert stored == mock.ANY
+assert stored.status == "closed" and stored.owner == "acme"
+```
+
+Good:
+
+```python
+def match_ticket(got: Ticket, want: Ticket) -> None:
+    def zero(ticket: Ticket) -> Ticket:
+        return dataclasses.replace(ticket, id=0, updated_at=EPOCH)
+
+    assert zero(got) == zero(want)
+```
+
+{{clauses "e2e-case"}} - a case is a value of seed, runner and matchers.
+
+Bad:
+
+```python
+def test_close_ticket(engine):
+    engine.db.insert(Ticket(id=1, status="open"))
+    engine.client.post("/tickets/1/close")
+    match_ticket(engine.db.ticket(1), CLOSED_TICKET)
+```
+
+Good:
+
+```python
+@dataclasses.dataclass(frozen=True)
+class E2ECase:
+    name: str
+    seed: Callable[[Engine], None]
+    run: Callable[[Engine], None]
+    matchers: tuple[Callable[[Engine], None], ...]
+
+
+@pytest.mark.parametrize("test_case", [
+    E2ECase("open ticket", seed_open_ticket, post_close, (ticket_closed,)),
+], ids=lambda test_case: test_case.name)
+def test_close_ticket(engine: Engine, test_case: E2ECase) -> None:
+    test_case.seed(engine)
+    test_case.run(engine)
+    for match in test_case.matchers:
+        match(engine)
+```

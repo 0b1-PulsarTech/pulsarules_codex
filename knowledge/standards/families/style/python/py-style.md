@@ -7,7 +7,10 @@ description: Python naming with Go's acronym casing and no stutter, three-group 
 tags:
     - python
     - style
+analyzers:
+    - map-order-leak
 enforced_by:
+    "deterministic-output": [map-order-leak]
     "early-return": [control-flow, complexity]
     "few-results": [too-many-results]
     "field-groups": [field-shape]
@@ -112,6 +115,9 @@ enforced_by:
 - view: a `tuple`
 - alias_forbid: A live internal list handed out; a mutable default argument
 - alias_check: Internal lists are handed out as a `tuple` or a copy, and no default argument is mutable.
+- unordered: a `set` or `frozenset` (a `set` of strings varies per process under hash randomization; a `dict` keeps insertion order)
+- order_fix: pass the collection through `sorted(...)` before it leaves
+- leak: A `set` or `frozenset` turned into a list, a hash input or a written file unsorted
 
 ## Applies to
 
@@ -191,6 +197,8 @@ Forbidden: A bare `except:`.
 Override: Await every coroutine; keep every `asyncio.create_task` result and await it, or run it in an `asyncio.TaskGroup`.
 Why: An asyncio task is owned by holding its reference, not by a marker call.
 Forbidden: A dropped `create_task` result.
+
+### deterministic-output
 
 ### casing
 

@@ -60,6 +60,8 @@ analyzers:
 - grpc_inmem: `grpc_testing`
 - bubble_bad: a real socket opened under a frozen clock
 - bubble_good: run on an `httpx` in-memory transport under a frozen clock
+- volatile: `id` and `updated_at`
+- post_avoid: a `mock.ANY` placeholder
 
 ## Applies to
 
@@ -104,6 +106,10 @@ N/A: `time-machine` freezes `datetime.now()`, so no clock object is injected.
 ### real-db
 
 ### e2e-engine
+
+### e2e-post-state
+
+### e2e-case
 
 ### grpc-bufconn
 

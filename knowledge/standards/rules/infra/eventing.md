@@ -60,6 +60,10 @@ Applies to: any side effect that leaves a use-case boundary.
    delivery here. A bare `ch <- evt` inside a loop over subscribers is blocking even on a buffered
    channel (the buffer fills); only a select with a `default` case or a cancel arm is allowed.
 9. Data erasure/DSAR runs as relay jobs, not inline; erasure records a `data.erased` event.
+10. Declare each event topic once, in a topics package, as a typed value that pairs its name with
+    its payload type; publishers and subscribers take the topic value, so the payload type is
+    checked at compile time and a bare name string never reaches `Publish` or `Subscribe`. A
+    TypeScript, Python or Dart topic is the same pairing: a generic `Topic<Payload>` value.
 {{end}}
 
 {{define "examples"}}
@@ -113,6 +117,76 @@ func (usecase Create) Execute(ctx context.Context, input Input) (err error) {
 	return nil
 }
 ```
+
+Clause 10 - the topic carries its payload type, so a mismatched payload does not compile.
+
+Bad:
+
+```go
+func publishCreated(ctx context.Context, bus Bus, thing Thing) error {
+	return bus.Publish(ctx, "thing.created", thing)
+}
+```
+
+Good:
+
+```go
+type Topic[Payload any] struct{ name string }
+
+func NewTopic[Payload any](name string) Topic[Payload] { return Topic[Payload]{name: name} }
+
+func ThingCreated() Topic[Thing] { return NewTopic[Thing]("thing.created") }
+
+func ThingDeleted() Topic[ThingID] { return NewTopic[ThingID]("thing.deleted") }
+
+func Publish[Payload any](
+	ctx context.Context,
+	bus Bus,
+	topic Topic[Payload],
+	payload Payload,
+) error {
+	return bus.Send(ctx, topic.name, payload)
+}
+```
+
+```ts
+export type Topic<Payload> = Readonly<{ name: string; payload?: Payload }>;
+
+export const thingCreated = (): Topic<Thing> => ({ name: "thing.created" });
+
+export function publish<Payload>(bus: Bus, topic: Topic<Payload>, payload: Payload): void {
+  bus.send(topic.name, payload);
+}
+```
+
+```python
+Payload = TypeVar("Payload")
+
+
+@dataclasses.dataclass(frozen=True)
+class Topic(Generic[Payload]):
+    name: str
+
+
+def thing_created() -> Topic[Thing]:
+    return Topic[Thing]("thing.created")
+
+
+def publish(bus: Bus, topic: Topic[Payload], payload: Payload) -> None:
+    bus.send(topic.name, payload)
+```
+
+```dart
+final class Topic<Payload> {
+  const Topic(this.name);
+  final String name;
+}
+
+const thingCreated = Topic<Thing>('thing.created');
+
+void publish<Payload>(Bus bus, Topic<Payload> topic, Payload payload) =>
+    bus.send(topic.name, payload);
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -128,6 +202,7 @@ func (usecase Create) Execute(ctx context.Context, input Input) (err error) {
 - A subscriber held only by `weak.Pointer` when it has an end-of-life signal (a ctx, a stream, a
   `Close`); a weak ref cannot close its channel and clears only at GC.
 - An `Emit` that blocks on a slow subscriber, or a channel closed outside the hub's lock.
+- A bare topic-name string passed to `Publish` or `Subscribe`, or a topic declared more than once.
 {{end}}
 
 {{define "validation"}}
@@ -140,4 +215,5 @@ func (usecase Create) Execute(ctx context.Context, input Input) (err error) {
 - [ ] Every sink is idempotent, enrich/notify-only, returns error for retry.
 - [ ] Worker supervised; `recover()` only at the supervisor; one owner per goroutine.
 - [ ] Durable vs ephemeral tier chosen correctly; ephemeral subscriptions close on ctx via an idempotent Close.
+- [ ] Each topic is declared once as a typed value pairing name and payload; no bare name string.
 {{end}}

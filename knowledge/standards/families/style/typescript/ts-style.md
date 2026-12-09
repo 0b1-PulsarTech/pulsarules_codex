@@ -186,6 +186,10 @@ N/A: TypeScript has no `type ( ... )` block; each `interface` is a module-level 
 
 Fact: See [[ts-concurrency]] for owners, cleanup and cancellation.
 
+### deterministic-output
+
+N/A: A `Map`, a `Set` and an object's string keys iterate in insertion order, so no TypeScript collection leaks an unspecified order.
+
 ### casing
 
 ### package-names

@@ -97,3 +97,17 @@ Good:
 typedef Address = ({String name, String city, String postal});
 typedef Invoice = ({Address bill});
 ```
+
+{{clauses "deterministic-output"}} - a result built from a set is sorted before it leaves.
+
+Bad:
+
+```dart
+List<String> tags(HashSet<String> items) => items.toList();
+```
+
+Good:
+
+```dart
+List<String> tags(HashSet<String> items) => items.toList()..sort();
+```

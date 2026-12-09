@@ -130,3 +130,19 @@ class Address:
 class Invoice:
     bill: Address
 ```
+
+{{clauses "deterministic-output"}} - a result built from a set is sorted before it leaves.
+
+Bad:
+
+```python
+def tags(items: set[str]) -> list[str]:
+    return list(items)
+```
+
+Good:
+
+```python
+def tags(items: set[str]) -> list[str]:
+    return sorted(items)
+```

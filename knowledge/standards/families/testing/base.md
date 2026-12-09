@@ -93,6 +93,22 @@ Repository tests are real-database round-trips from a test factory, {{.db_gate}}
 End-to-end tests boot the real server through one engine factory that returns only when ready.
 {{.e2e_each}}
 
+### e2e-post-state
+
+Assert the persisted post-state of an end-to-end test with one typed matcher per entity.
+The matcher zeroes the volatile fields ({{.volatile}}) on a copy of both values, then compares the whole value, never field by field and never {{.post_avoid}}.
+
+- Forbidden: A field-by-field post-state assertion, or {{.post_avoid}}.
+- Check: Each entity has one typed matcher that zeroes its volatile fields and compares the whole value.
+
+### e2e-case
+
+Declare an end-to-end case as a value of three parts: the seed, the runner that drives the request, and the post-state matchers.
+Each part is reusable across cases, so a new case composes existing parts instead of adding a new test body.
+
+- Forbidden: A case written as one body that seeds, calls and asserts inline.
+- Check: A case is a declarative value of seed, runner and matchers.
+
 ### grpc-bufconn
 
 A gRPC end-to-end test boots the gRPC server on a `bufconn` listener alongside HTTP; share auth via a shared runner context.
@@ -102,8 +118,10 @@ A gRPC end-to-end test boots the gRPC server on a `bufconn` listener alongside H
 ### fixture-builders
 
 Use immutable, chainable fixture builders and composed fixture sets.
+A builder states absence with a named method, never with a zero argument, and a chain of `with` calls ends in the call that builds the value.
 
-- Check: Fixtures come from immutable builders.
+- Forbidden: A zero, empty or null argument standing in for an absent value.
+- Check: Fixtures come from immutable builders; absence is a named method.
 
 ### race-barrier
 

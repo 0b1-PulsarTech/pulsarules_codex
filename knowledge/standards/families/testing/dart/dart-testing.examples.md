@@ -105,3 +105,59 @@ fakeAsync((async) {
   async.elapse(const Duration(seconds: 1));
 });
 ```
+
+{{clauses "e2e-post-state"}} - one typed matcher zeroes the volatile fields, then compares the whole value.
+
+Bad:
+
+```dart
+expect(stored, isA<Ticket>().having((ticket) => ticket.status, 'status', 'closed'));
+```
+
+Good:
+
+```dart
+void matchTicket(Ticket got, Ticket want) {
+  Ticket zero(Ticket ticket) => ticket.copyWith(id: 0, updatedAt: epoch);
+  expect(zero(got), zero(want));
+}
+```
+
+{{clauses "e2e-case"}} - a case is a value of seed, runner and matchers.
+
+Bad:
+
+```dart
+test('close ticket', () async {
+  await db.insert(Ticket(id: 1, status: 'open'));
+  await client.post('/tickets/1/close');
+  matchTicket(await db.ticket(1), closedTicket);
+});
+```
+
+Good:
+
+```dart
+typedef Step = Future<void> Function(Engine engine);
+
+final class E2ECase {
+  const E2ECase(this.name, {required this.seed, required this.run, required this.matchers});
+  final String name;
+  final Step seed;
+  final Step run;
+  final List<Step> matchers;
+}
+
+void defineCases(List<E2ECase> testCases) {
+  for (final testCase in testCases) {
+    test(testCase.name, () async {
+      final engine = await newEngine();
+      await testCase.seed(engine);
+      await testCase.run(engine);
+      for (final match in testCase.matchers) {
+        await match(engine);
+      }
+    });
+  }
+}
+```

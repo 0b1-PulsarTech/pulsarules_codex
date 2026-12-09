@@ -65,6 +65,8 @@ enforced_by:
 - whole: one `got != want`, printed with `%+v`
 - doc: the test name
 - runner: `go test ./...` (with `-tags=integration` for repository and end-to-end tests)
+- volatile: `ID` and `UpdatedAt`
+- post_avoid: `cmp.Diff` or `reflect.DeepEqual`
 
 ## Applies to
 
@@ -124,9 +126,17 @@ Check: Each test has its own DB and `t.Cleanup` stops its goroutines.
 
 Check: End-to-end tests use the engine factory and `TestMain`.
 
+### e2e-post-state
+
+Fact: The matcher compares with `got != want` as in [[types#whole-compare]], so a reflection diff is never needed.
+
+### e2e-case
+
 ### grpc-bufconn
 
 ### fixture-builders
+
+Fact: A builder's `With*` methods return a new builder and the chain ends in `Build()`; absence is `WithoutExpiration()`, never a zero `time.Time` or nil argument.
 
 ### race-barrier
 

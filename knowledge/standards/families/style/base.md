@@ -126,6 +126,13 @@ Await every {{.awaitable}}, or mark the deliberate fire-and-forget with {{.detac
 - Forbidden: An un-awaited {{.awaitable}}.
 - Check: Every {{.awaitable}} is awaited or detached with a reason.
 
+### deterministic-output
+
+No output, hash or persisted file depends on the iteration order of {{.unordered}}: {{.order_fix}}.
+
+- Forbidden: {{.leak}}.
+- Check: Values collected from {{.unordered}} are sorted before they leave.
+
 ## Clauses: naming
 
 ### casing

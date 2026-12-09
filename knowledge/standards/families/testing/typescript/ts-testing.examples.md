@@ -101,3 +101,52 @@ agent.disableNetConnect();
 setGlobalDispatcher(agent);
 vi.useFakeTimers();
 ```
+
+{{clauses "e2e-post-state"}} - one typed matcher zeroes the volatile fields, then compares the whole value.
+
+Bad:
+
+```ts
+expect(stored).toMatchObject({ status: "closed", owner: "acme" });
+```
+
+Good:
+
+```ts
+export function matchTicket(got: Ticket, want: Ticket): void {
+  const zero = (ticket: Ticket): Ticket => ({ ...ticket, id: 0, updatedAt: EPOCH });
+  expect(zero(got)).toStrictEqual(zero(want));
+}
+```
+
+{{clauses "e2e-case"}} - a case is a value of seed, runner and matchers.
+
+Bad:
+
+```ts
+test("close ticket", async () => {
+  await db.insert({ id: 1, status: "open" });
+  await client.post("/tickets/1/close");
+  matchTicket(await db.ticket(1), closedTicket);
+});
+```
+
+Good:
+
+```ts
+type Step = (engine: Engine) => Promise<void>;
+type E2ECase = { name: string; seed: Step; run: Step; matchers: Step[] };
+
+const testCases: E2ECase[] = [
+  { name: "open ticket", seed: seedOpenTicket, run: postClose, matchers: [ticketClosed] },
+];
+
+for (const testCase of testCases) {
+  test(testCase.name, async () => {
+    const engine = await newEngine();
+    await testCase.seed(engine);
+    await testCase.run(engine);
+    for (const match of testCase.matchers) await match(engine);
+  });
+}
+```
