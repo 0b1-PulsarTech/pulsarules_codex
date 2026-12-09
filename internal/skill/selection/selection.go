@@ -32,7 +32,7 @@ func (sel Choice) Resolve(idx *knowledge.Index) (ids []string, pulled []Dependen
 	}
 
 	if sel.All {
-		markAll(idx, want)
+		sel.markAll(idx, want)
 	} else {
 		pulled = markSelected(byID, want, sel.IDs)
 	}
@@ -45,9 +45,11 @@ func (sel Choice) languageEligible(idx *knowledge.Index, skill knowledge.Skill) 
 	return sel.Languages.Empty() || idx.Fits(skill.ID, sel.Languages.Strings()...)
 }
 
-func markAll(idx *knowledge.Index, want map[string]bool) {
+func (sel Choice) markAll(idx *knowledge.Index, want map[string]bool) {
 	for _, skill := range idx.Skills {
-		want[skill.ID] = true
+		if sel.languageEligible(idx, skill) {
+			want[skill.ID] = true
+		}
 	}
 }
 

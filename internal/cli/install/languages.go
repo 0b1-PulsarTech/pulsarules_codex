@@ -16,16 +16,22 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
-func resolveLanguages(cfg installConfig, facts installFacts) (detect.Set, error) {
+func resolveLanguages(
+	cfg installConfig,
+	facts installFacts,
+) (set detect.Set, isChosen bool, err error) {
 	if cfg.global {
-		return globalLanguages(facts.override)
+		// A global install shares ~/.claude/skills with other projects, so it never prunes.
+		set, err = globalLanguages(facts.override)
+		return set, false, err
 	}
-	languages, err := facts.res.Languages()
+	var languages projectfacts.Languages
+	languages, err = facts.res.Languages()
 	if err != nil {
-		return detect.Set{}, fmt.Errorf("resolve project languages: %w", err)
+		return detect.Set{}, false, fmt.Errorf("resolve project languages: %w", err)
 	}
 	if err = migrateLegacyLanguages(cfg.absBase, languages, os.Stdout, os.Stderr); err != nil {
-		return detect.Set{}, err
+		return detect.Set{}, false, err
 	}
 	if languages.Set.Empty() {
 		// An empty set installs every skill, not none.
@@ -33,7 +39,7 @@ func resolveLanguages(cfg installConfig, facts installFacts) (detect.Set, error)
 			"warning: no project language detected in %q; installing every skill "+
 				"regardless of language. Pass --languages to say which apply.\n", cfg.absBase)
 	}
-	return languages.Set, nil
+	return languages.Set, languages.Origin != projectfacts.OriginDetected, nil
 }
 
 func globalLanguages(override []string) (detect.Set, error) {

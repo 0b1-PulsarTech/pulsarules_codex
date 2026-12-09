@@ -36,7 +36,7 @@ func TestResolveLanguages_Global(t *testing.T) {
 			home := t.TempDir()
 			cfg := installConfig{absBase: home, global: true}
 			cmd := &Command{languages: testCase.override}
-			set, err := resolveLanguages(cfg, loadFacts(cmd, cfg, io.Discard))
+			set, _, err := resolveLanguages(cfg, loadFacts(cmd, cfg, io.Discard))
 			if testCase.wantErr {
 				if err == nil {
 					t.Fatal("expected an error")
@@ -259,7 +259,7 @@ func TestResolveLanguages_Project(t *testing.T) {
 			var set detect.Set
 			var err error
 			_, stderr := captureStreams(t, func() {
-				set, err = resolveLanguages(cfg, loadFacts(cmd, cfg, io.Discard))
+				set, _, err = resolveLanguages(cfg, loadFacts(cmd, cfg, io.Discard))
 			})
 			if err != nil || !slices.Equal(set.Strings(), testCase.want) {
 				t.Fatalf("languages = %v, %v, want %v", set.Strings(), err, testCase.want)
@@ -435,7 +435,7 @@ func TestResolveLanguages_LegacyHintComparesAgainstAPlainInstall(t *testing.T) {
 			cmd := &Command{languages: testCase.override}
 			var err error
 			stdout, _ := captureStreams(t, func() {
-				_, err = resolveLanguages(cfg, loadFacts(cmd, cfg, io.Discard))
+				_, _, err = resolveLanguages(cfg, loadFacts(cmd, cfg, io.Discard))
 			})
 			if err != nil {
 				t.Fatalf("resolveLanguages: %v", err)

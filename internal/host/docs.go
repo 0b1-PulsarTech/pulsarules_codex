@@ -65,7 +65,8 @@ func pruneVendored(ctx Context, dest string, report *Report) error {
 	withheld := mcp.WithheldIDs(ctx.Index, ctx.Languages, wiredLanguages(ctx))
 	result, err := docs.RemoveWhere(dest, skillKind().docName, func(id string) bool {
 		isVendored := strings.HasPrefix(id, mcp.VendoredPrefix) && !slices.Contains(keep, id)
-		return isVendored || slices.Contains(withheld, id)
+		isPruned := ctx.PruneLanguages && ctx.languages().Deselected(id)
+		return isVendored || slices.Contains(withheld, id) || isPruned
 	})
 	if err != nil {
 		return fmt.Errorf("prune agent-lsp skills in %q: %w", dest, err)
@@ -74,6 +75,10 @@ func pruneVendored(ctx Context, dest string, report *Report) error {
 		report.Note("pruned: %s", filepath.Join(dest, id))
 	}
 	report.Merge(result.Report())
+	if !ctx.PruneLanguages {
+		kept := docs.OwnedWhere(dest, skillKind().docName, ctx.languages().Deselected)
+		ctx.noteKept(kept, report)
+	}
 	return nil
 }
 

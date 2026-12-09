@@ -131,7 +131,11 @@ with --no-subagents). A file of the same name the install did not write is
 kept with a warning, as is an agent another file already defines by name.
 
 Choosing which skills to install requires exactly one of --all, --skills, or
---router-only. With none given on an interactive terminal, install prompts with
+--router-only. --all installs every skill that fits the project languages, not
+every skill in the catalogue; skills of other languages are left out. A reinstall
+prunes the installed skills of a language that no longer fits only when the
+languages come from --languages or languages: in .pulsarules.yaml; when they are
+only detected (language_depth bounds the scan), it keeps them and lists them. With none given on an interactive terminal, install prompts with
 a numbered list of every skill (id, one-line description, mandatory skills
 shown pre-selected and locked); accepts "1,4,7-9" ranges, "a" for all, or Enter
 for the mandatory-only baseline. With none given and no terminal (e.g. CI), it

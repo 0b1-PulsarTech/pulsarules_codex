@@ -177,3 +177,53 @@ func TestChoiceResolve_LanguageAware(t *testing.T) {
 		})
 	}
 }
+
+func TestChoiceResolve_AllFollowsLanguages(t *testing.T) {
+	t.Parallel()
+
+	idx, err := knowledge.NewIndex([]knowledge.Skill{
+		{ID: "project-router", Order: 0, AlwaysLoad: true},
+		{ID: "go-style", Order: 10, AlwaysLoad: true, Languages: []string{"go"}},
+		{ID: "dart-testing", Order: 11, Languages: []string{"dart"}},
+		{ID: "web-style", Order: 13, Languages: []string{"go", "typescript"}},
+		{ID: "refactoring", Order: 40},
+	})
+	if err != nil {
+		t.Fatalf("NewIndex: %v", err)
+	}
+	testCases := []struct {
+		name      string
+		languages detect.Set
+		wantIDs   []string
+	}{
+		{
+			name:      "go project drops the dart skill and keeps neutral ones",
+			languages: detect.NewSet(language.Go),
+			wantIDs:   []string{"project-router", "go-style", "web-style", "refactoring"},
+		},
+		{
+			name:      "every language keeps every skill, as a global install does",
+			languages: detect.NewSet(detect.All()...),
+			wantIDs: []string{
+				"project-router", "go-style", "dart-testing", "web-style", "refactoring",
+			},
+		},
+		{
+			name:      "unknown languages keep every skill",
+			languages: detect.Set{},
+			wantIDs: []string{
+				"project-router", "go-style", "dart-testing", "web-style", "refactoring",
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			gotIDs, _ := Choice{All: true, Languages: testCase.languages}.Resolve(idx)
+			if !slices.Equal(gotIDs, testCase.wantIDs) {
+				t.Errorf("ids = %v, want %v", gotIDs, testCase.wantIDs)
+			}
+		})
+	}
+}

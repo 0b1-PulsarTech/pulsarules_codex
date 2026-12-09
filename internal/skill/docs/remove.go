@@ -54,6 +54,21 @@ func RemoveWhere(dest, docName string, drop func(id string) bool) (RemoveResult,
 	return result, nil
 }
 
+func OwnedWhere(dest, docName string, match func(id string) bool) []string {
+	entries, err := os.ReadDir(dest)
+	if err != nil {
+		return nil
+	}
+	var ids []string
+	for _, entry := range entries {
+		id := entry.Name()
+		if entry.IsDir() && match(id) && isOwnedDoc(filepath.Join(dest, id), docName) {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
 func removeOwnedDoc(dir, docName string) (ownedfile.Ledger, error) {
 	docPath := filepath.Join(dir, docName)
 	if _, _, err := ownedfile.RemoveOwned(docPath); err != nil {

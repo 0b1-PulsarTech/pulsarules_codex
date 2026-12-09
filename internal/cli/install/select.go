@@ -33,7 +33,7 @@ func resolveSelection(
 	default:
 		return selection.Choice{}, fmt.Errorf(
 			"no --all/--skills/--router-only given and stdin is not a terminal: " +
-				"pass --all to install every skill, or --skills a,b,c to choose",
+				"pass --all to install every skill of the project languages, or --skills a,b,c to choose",
 		)
 	}
 }
@@ -147,7 +147,7 @@ func (cmd *Command) routerSkills(
 	idx *knowledge.Index, choice selection.Choice, ids []string, settings mcpserver.Settings,
 ) []string {
 	base := ids
-	if choice.All || choice.RouterOnly {
+	if choice.RouterOnly {
 		base = nil
 		for _, skill := range idx.Skills {
 			base = append(base, skill.ID)
