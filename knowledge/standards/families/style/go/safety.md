@@ -12,6 +12,8 @@ linters:
     - modernize
 analyzers:
     - golangci-lint
+enforced_by:
+    "narrowing": [golangci-lint]
 ---
 
 # Safety - nil interfaces, loop defers, slice aliasing, retained substrings, integer truncation

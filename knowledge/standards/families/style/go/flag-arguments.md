@@ -13,6 +13,7 @@ analyzers:
     - flag-parameter
     - variadic-index
 enforced_by:
+    "no-flag-param": [flag-parameter]
     "no-variadic-index": [variadic-index]
 ---
 

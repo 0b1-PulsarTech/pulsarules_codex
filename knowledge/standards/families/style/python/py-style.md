@@ -7,6 +7,21 @@ description: Python naming with Go's acronym casing and no stutter, three-group 
 tags:
     - python
     - style
+enforced_by:
+    "early-return": [control-flow, complexity]
+    "few-results": [too-many-results]
+    "field-groups": [field-shape]
+    "file-size": [file-size]
+    "format": [formatter-drift]
+    "no-flag-param": [flag-parameter]
+    "no-print": [stray-output]
+    "no-shadow-naked": [shadowing]
+    "no-single-letter": [single-letter-name]
+    "no-top-level-state": [package-level-var]
+    "no-variadic-index": [variadic-index]
+    "same-type-results": [named-returns]
+    "three-blocks": [import-groups]
+    "whole-compare": [field-chain-compare]
 ---
 
 # Python style
