@@ -1,10 +1,13 @@
 package singleuse
 
 import (
+	gopath "path"
 	"testing"
 	"testing/fstest"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
@@ -19,6 +22,7 @@ func buildCtx(t *testing.T, files map[string]string, changed []string) *pass.Con
 
 	cache := astcache.New()
 	changedFiles := make([]pass.FileChange, 0, len(changed))
+	sources := make([]syntax.Source, 0, len(changed))
 	for _, path := range changed {
 		src, ok := files[path]
 		if !ok {
@@ -28,13 +32,39 @@ func buildCtx(t *testing.T, files map[string]string, changed []string) *pass.Con
 			t.Fatalf("parse %s: %v", path, err)
 		}
 		changedFiles = append(changedFiles, pass.FileChange{Path: path, Extension: ".go"})
+		sources = append(sources, syntax.Source{Path: path, Content: []byte(src)})
 	}
 
 	return &pass.Context{
-		ASTCache:     cache,
-		Sources:      source.NewFSProvider(mapFS, "", source.SkipSet{}),
+		ASTCache: cache,
+		Sources:  source.NewFSProvider(mapFS, "", source.SkipSet{}),
+		Syntax: syntax.NewCache(
+			[]syntax.Provider{gosyntax.New(cache)},
+			syntax.Corpus{
+				Sources: sources,
+				Read: func(path string) ([]byte, bool) {
+					file, ok := mapFS[path]
+					if !ok {
+						return nil, false
+					}
+					return file.Data, true
+				},
+				Module:     func() string { return "example.com/app" },
+				Neighbours: func(dir string) []string { return siblings(files, dir) },
+			},
+		),
 		ChangedFiles: changedFiles,
 	}
+}
+
+func siblings(files map[string]string, dir string) []string {
+	var paths []string
+	for path := range files {
+		if gopath.Dir(path) == dir {
+			paths = append(paths, path)
+		}
+	}
+	return paths
 }
 
 type singleUseCase struct {

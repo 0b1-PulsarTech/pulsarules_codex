@@ -21,6 +21,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/signatures"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/typeescapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/typeflows"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/valuedecls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -42,6 +43,7 @@ func (provider *Provider) Summarize(
 	summaries := make(map[string]*syntax.File, len(corpus.Sources))
 	indexes := provider.packageIndexes(corpus)
 	packages := pkgvars.BuildPackages(corpus, provider.cache.Get)
+	values := valuedecls.NewIndex(corpus, provider.cache.Get, provider.cache.FileSet())
 	for _, source := range corpus.Sources {
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return summaries, fmt.Errorf("summarize go sources: %w", ctxErr)
@@ -51,6 +53,7 @@ func (provider *Provider) Summarize(
 		packages.Fill(
 			summary, provider.cache.FileSet(), source.Path, provider.cache.Get(source.Path),
 		)
+		values.Fill(summary, source.Path, provider.cache.Get(source.Path))
 		summaries[source.Path] = summary
 	}
 	return summaries, nil
