@@ -7,21 +7,33 @@ import (
 	"text/template"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render/checkedby"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
 type Renderer struct {
 	base   *template.Template
 	parser *bodyParser
+	lookup checkedby.AnalyzerLanguages
 }
 
-func NewRenderer(templates fs.FS) (*Renderer, error) {
+type Option func(*Renderer)
+
+func WithAnalyzerLanguages(lookup checkedby.AnalyzerLanguages) Option {
+	return func(renderer *Renderer) { renderer.lookup = lookup }
+}
+
+func NewRenderer(templates fs.FS, opts ...Option) (*Renderer, error) {
 	parser := newBodyParser()
 	base, err := buildNamespace(templates, parser.funcs)
 	if err != nil {
 		return nil, err
 	}
-	return &Renderer{base: base, parser: parser}, nil
+	renderer := &Renderer{base: base, parser: parser}
+	for _, opt := range opts {
+		opt(renderer)
+	}
+	return renderer, nil
 }
 
 func (renderer *Renderer) renderBody(idx *knowledge.Index, skill knowledge.Skill) (string, error) {
@@ -48,7 +60,7 @@ func (renderer *Renderer) renderSkill(
 		Sidecar:       sidecar,
 		Linters:       composedLinters(idx, skill),
 	}
-	sources, err := skillSources(renderer.parser, idx, skill)
+	sources, err := skillSources(renderer.parser, idx, skill, renderer.lookup)
 	if err != nil {
 		return "", err
 	}

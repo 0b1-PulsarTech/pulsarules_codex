@@ -90,6 +90,31 @@ func TestRuleAnalyzersCheck_EnforcedBy(t *testing.T) {
 				`rule "comments" enforced_by "1" names unknown analyzer "ghost-analyzer"`,
 			},
 		},
+		{
+			name:       "a golangci-lint linter the rule lists passes",
+			enforcedBy: map[string][]string{"1": {"golangci-lint:nakedret"}},
+		},
+		{
+			name:       "a golangci-lint entry without a linter fails",
+			enforcedBy: map[string][]string{"1": {"golangci-lint"}},
+			want: []string{
+				`rule "comments" enforced_by "1" must name a linter as "golangci-lint:<linter>"`,
+			},
+		},
+		{
+			name:       "a linter the rule does not list fails",
+			enforcedBy: map[string][]string{"1": {"golangci-lint:ghost"}},
+			want: []string{
+				`rule "comments" enforced_by "1" names linter "ghost" the rule does not list`,
+			},
+		},
+		{
+			name:       "a linter on another analyzer fails",
+			enforcedBy: map[string][]string{"1": {known + ":nakedret"}},
+			want: []string{
+				`rule "comments" enforced_by "1" gives a linter to "` + known + `", not golangci-lint`,
+			},
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -102,6 +127,7 @@ func TestRuleAnalyzersCheck_EnforcedBy(t *testing.T) {
 			for pos := range idx.Rules {
 				if idx.Rules[pos].ID == "comments" {
 					idx.Rules[pos].EnforcedBy = testCase.enforcedBy
+					idx.Rules[pos].Linters = []string{"nakedret"}
 				}
 			}
 			got := RuleAnalyzersCheck(idx)

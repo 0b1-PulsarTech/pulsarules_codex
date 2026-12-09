@@ -17,7 +17,7 @@ analyzers:
     - field-shape
 enforced_by:
     "field-groups": [field-shape]
-    "ireturn": [golangci-lint]
+    "ireturn": ["golangci-lint:ireturn"]
     "whole-compare": [field-chain-compare]
 ---
 

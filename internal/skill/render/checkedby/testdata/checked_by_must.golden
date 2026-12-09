@@ -1,0 +1,9 @@
+1. First clause stays whole.
+   Checked by: map-order-leak.
+2. Second clause wraps
+   onto a continuation line.
+   Checked by: map-order-leak, any-language.
+3. Third clause is mapped to a linter and an analyzer.
+   Checked by: nakedret, map-order-leak.
+4. Fourth clause is only checked for another language.
+5. Fifth clause is judgment.

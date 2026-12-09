@@ -11,7 +11,7 @@
 {"id":"history-narration","group":"Content analyzers","scope":"commit","needs":["comments"]}
 {"id":"workaround-comment","group":"Content analyzers","scope":"commit","needs":["comments"]}
 {"id":"branch-name","group":"Content analyzers","scope":"full"}
-{"id":"golangci-lint","group":"Content analyzers","scope":"full"}
+{"id":"golangci-lint","group":"Content analyzers","scope":"full","languages":["go"]}
 {"id":"delegated-command","group":"Content analyzers","scope":"full","internal":true}
 {"id":"go-syntax","group":"Syntax analyzers","scope":"commit"}
 {"id":"dart-syntax","group":"Syntax analyzers","scope":"commit"}
