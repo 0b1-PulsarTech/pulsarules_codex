@@ -22,10 +22,12 @@ analyzers:
     - migration-dml
     - sql-order-tiebreak
     - sql-lock-order
+    - table-per-file
 enforced_by:
     "12": [migration-dml]
     "13": [sql-order-tiebreak]
     "14": [sql-lock-order]
+    "16": [table-per-file]
 ---
 
 # Database
@@ -94,6 +96,9 @@ Applies to: persistence. Canonical reference stack: `entgo.io/ent`, `atlasgo.io`
     the call does not recurse) and upgrades the legacy shape to the current one. Callers never
     branch on the legacy shape. A TypeScript parse function, a Python `from_json` classmethod and a
     Dart `fromJson` factory are the same one boundary.
+16. A schema SQL file MUST create one table, named for it, with its indexes and constraints beside
+    it. `table-per-file` flags a file under a schema directory, or a `schema.sql`, that creates two
+    or more tables; a migration may create several and is not judged.
 {{end}}
 
 {{define "examples"}}
@@ -261,6 +266,20 @@ final class Settings {
   final List<String> tags;
 }
 ```
+
+Clause 16 - one table per schema file, so a table's definition has one place to live.
+
+```sql
+-- bad: schema/crm.sql holds two tables
+CREATE TABLE lead (id uuid PRIMARY KEY);
+CREATE TABLE deal (id uuid PRIMARY KEY, lead_id uuid NOT NULL REFERENCES lead (id));
+```
+
+```sql
+-- good: schema/deal.sql holds deal and its index; lead lives in schema/lead.sql
+CREATE TABLE deal (id uuid PRIMARY KEY, lead_id uuid NOT NULL REFERENCES lead (id));
+CREATE INDEX deal_lead_id_idx ON deal (lead_id);
+```
 {{end}}
 
 {{define "forbidden"}}
@@ -279,6 +298,7 @@ final class Settings {
 - A `.Nillable()` field or `sql.Null*` value escaping the repository into a use case or entity.
 - A paged or list `ORDER BY` that ends in a time column with no unique tiebreak.
 - A caller that branches on a legacy stored shape instead of the boundary decoder absorbing it.
+- A schema SQL file that creates more than one table.
 {{end}}
 
 {{define "validation"}}

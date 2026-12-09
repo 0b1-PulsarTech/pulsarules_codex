@@ -267,7 +267,7 @@ func TestLanguages(t *testing.T) {
 
 	want := []language.ID{
 		language.Go, language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
-		language.Python,
+		language.Python, language.SQL,
 	}
 	if got := Languages(); !slices.Equal(got, want) {
 		t.Fatalf("Languages() = %v, want %v", got, want)

@@ -19,6 +19,7 @@
 {"id":"javascript-syntax","group":"Syntax analyzers","scope":"commit"}
 {"id":"svelte-syntax","group":"Syntax analyzers","scope":"commit"}
 {"id":"python-syntax","group":"Syntax analyzers","scope":"commit"}
+{"id":"sql-syntax","group":"Syntax analyzers","scope":"commit"}
 {"id":"control-flow","group":"Style analyzers","scope":"commit","needs":["blocks"]}
 {"id":"shadowing","group":"Style analyzers","scope":"commit","needs":["scopes"],"languages":["go","dart","typescript","javascript","svelte","python"]}
 {"id":"complexity","group":"Style analyzers","scope":"commit","needs":["functions","params"]}
@@ -75,6 +76,7 @@
 {"id":"migration-dml","group":"Infra analyzers","scope":"commit"}
 {"id":"sql-order-tiebreak","group":"Infra analyzers","scope":"commit"}
 {"id":"sql-lock-order","group":"Infra analyzers","scope":"commit"}
+{"id":"table-per-file","group":"Infra analyzers","scope":"commit","needs":["statements"],"languages":["sql"]}
 {"id":"agent-tooling-files","group":"Repo analyzers","scope":"commit"}
 {"id":"foreign-source","group":"Repo analyzers","scope":"commit"}
 {"id":"override-reason","group":"Repo analyzers","scope":"commit"}

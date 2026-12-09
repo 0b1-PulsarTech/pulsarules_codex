@@ -20,7 +20,7 @@ type Analyzer struct {
 func Languages() []language.ID {
 	return []language.ID{
 		language.Go, language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
-		language.Python,
+		language.Python, language.SQL,
 	}
 }
 

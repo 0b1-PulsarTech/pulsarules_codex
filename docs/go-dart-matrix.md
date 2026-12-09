@@ -308,7 +308,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | `override-reason` | NEUTRAL (RUN, reads `.pulsarules.yaml` overrides, not source) |
 | `pprof-labels`, `go-mod-*`, `build-tag-coverage`, `golangci-lint`, `lint-config-change`, `assertion-position` | N/A (Go toolchain, Go module files and `var _ I` assertions; `dart-analyze` is the lint delegate) |
 | `file-role` | NEUTRAL (RUN, the `models` role: types named `*Request`, `*Response` or `*DTO` outside `models.dart`; `ports`: an `abstract interface class` outside `ports.dart`; `errors`: an `Err...` top-level built by an `...Error` or `...Exception` outside `errors.dart`) |
-| `migration-dml`, `sql-order-tiebreak`, `sql-lock-order`, `raw-ui-element`, `each-without-key`, `effect-only-assign` | N/A (SQL and Svelte files) |
+| `migration-dml`, `sql-order-tiebreak`, `sql-lock-order`, `table-per-file`, `raw-ui-element`, `each-without-key`, `effect-only-assign` | N/A (SQL and Svelte files) |
 
 ## Analyzer gaps
 
