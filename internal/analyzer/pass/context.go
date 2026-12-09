@@ -18,13 +18,9 @@ import (
 )
 
 type FileChange struct {
-	Path            string
-	Extension       string
-	IsTest          bool
-	Generated       bool
-	GeneratedHeader bool
-	Staged          bool
-	Deleted         bool
+	Path                                                string
+	Extension                                           string
+	IsTest, Generated, GeneratedHeader, Staged, Deleted bool
 }
 
 type Rename struct {
@@ -162,6 +158,8 @@ type OverrideConfig struct {
 type DelegatedCommand struct {
 	ID, Dir, Format, Rule string
 	Run                   []string
+	Exits                 []int
+	MinSeverity           string
 	Trust                 CommandTrust
 	TrustFault            string
 }

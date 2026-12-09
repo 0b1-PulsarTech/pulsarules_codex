@@ -149,3 +149,17 @@ func stampTool(tool string, found []finding.Finding) []finding.Finding {
 	}
 	return found
 }
+
+func atLeast(found []diagnostic, floor finding.Severity) (kept []diagnostic, hidden int) {
+	if floor == finding.SeverityInfo {
+		return found, 0
+	}
+	for _, item := range found {
+		if item.severity < floor {
+			hidden++
+			continue
+		}
+		kept = append(kept, item)
+	}
+	return kept, hidden
+}

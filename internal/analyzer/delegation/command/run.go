@@ -45,7 +45,7 @@ func (analyzer *Analyzer) runEntry(
 		// room for a far larger project or a slow CI disk without hanging a hook forever.
 		Timeout: commandTimeout,
 	})
-	inv := invocation{rep: rep, kind: target.kind, name: name}
+	inv := invocation{rep: rep, policy: target.policy, name: name}
 	failure, reported := classify(inv, err, result)
 	if failure != nil {
 		return []finding.Finding{*failure}
@@ -54,9 +54,15 @@ func (analyzer *Analyzer) runEntry(
 	return decodeFindings(inv, where, result, reported)
 }
 
+type policy struct {
+	kind  format
+	exits []int
+	floor finding.Severity
+}
+
 type invocation struct {
-	rep  reports
-	kind format
+	rep reports
+	policy
 	name string
 }
 
@@ -97,7 +103,7 @@ func Execute(cmd process.Command) (process.Result, error) {
 }
 
 func classify(inv invocation, err error, result process.Result) (*finding.Finding, int) {
-	outcome, code := Classify(err, inv.kind.reportingExits)
+	outcome, code := Classify(err, inv.exits)
 	var failure finding.Finding
 	switch outcome {
 	case Completed, Reported:
@@ -156,11 +162,13 @@ func decodeFindings(
 	if err != nil {
 		return []finding.Finding{inv.rep.failed("undecodable output: "+err.Error(), result.Stderr)}
 	}
+	found, hidden := atLeast(found, inv.floor)
 	found, notice := inv.kind.codegen(found, where)
 	sorted := where.sortOut(inv.rep, found)
 	if notice != "" {
 		sorted.findings = append(sorted.findings, inv.rep.notice(notice))
-	} else if reported != 0 && len(sorted.findings) == 0 && sorted.excluded == 0 {
+	} else if reported != 0 && len(sorted.findings) == 0 && sorted.excluded == 0 &&
+		hidden == 0 {
 		reason := fmt.Sprintf("exit %d but no diagnostics inside the project", reported)
 		return []finding.Finding{inv.rep.failed(reason, result.Stderr)}
 	}

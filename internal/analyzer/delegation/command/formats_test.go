@@ -11,7 +11,8 @@ func TestFormats(t *testing.T) {
 	if got := Formats(); !slices.Equal(
 		got, []string{
 			"actionlint-json", "biome-json", "dart-analyze-json", "ruff-check-json",
-			"shellcheck-json1", "sqruff-json", "svelte-check-machine-verbose", "tsc-text",
+			"sarif-2.1.0", "shellcheck-json1", "sqruff-json", "svelte-check-machine-verbose",
+			"tsc-text",
 		},
 	) {
 		t.Fatalf("Formats() = %v", got)

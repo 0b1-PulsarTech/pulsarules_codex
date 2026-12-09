@@ -34,6 +34,7 @@ func (file *File) Apply(govCfg *config.GovernanceConfig) {
 		// The conversion copies reference fields shallowly: clone any new one below.
 		command := pass.DelegatedCommand(entry)
 		command.Run = slices.Clone(entry.Run)
+		command.Exits = slices.Clone(entry.Exits)
 		govCfg.Delegated = append(govCfg.Delegated, command)
 	}
 }
