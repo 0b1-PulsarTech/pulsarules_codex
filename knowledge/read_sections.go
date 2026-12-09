@@ -33,6 +33,10 @@ func readRouter(standards fs.FS, idx *Index) error {
 	return nil
 }
 
+type referencesFile struct {
+	References []Reference `yaml:"references"`
+}
+
 func readReferences(standards fs.FS, idx *Index) error {
 	loaded, err := readOptionalYAML[referencesFile](standards, "references.yaml")
 	if err != nil {

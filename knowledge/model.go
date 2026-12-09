@@ -63,10 +63,6 @@ type Reference struct {
 	Note  string `yaml:"note,omitempty"`
 }
 
-type referencesFile struct {
-	References []Reference `yaml:"references"`
-}
-
 type Workflow struct {
 	ID               string   `yaml:"id"`
 	Name             string   `yaml:"name"`
