@@ -4,17 +4,8 @@ import (
 	"fmt"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
-
-const needs = syntax.CapScopes
-
-func (analyzer *Analyzer) analyzeScopes(ctx *pass.Context) []finding.Finding {
-	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-		return analyzer.judgeScopes(fc.Path, file.Scopes)
-	})
-}
 
 func (analyzer *Analyzer) judgeScopes(path string, scopes []syntax.Scope) []finding.Finding {
 	byID := make(map[int]syntax.Scope, len(scopes))
@@ -24,19 +15,31 @@ func (analyzer *Analyzer) judgeScopes(path string, scopes []syntax.Scope) []find
 	var findings []finding.Finding
 	for _, scope := range scopes {
 		for _, name := range scope.Names {
-			// The same "ok" exemption the Go walker makes for a comma-ok idiom.
-			if name.Name == "ok" || !declaredOuter(byID, scope.Parent, name) {
+			kind, isShadow := hiddenKind(byID, scope.Parent, name)
+			if !isShadow {
 				continue
 			}
 			findings = append(findings, analyzer.reporters.shadow.At(
 				path,
 				name.Line,
-				fmt.Sprintf("%q shadows an outer %s", name.Name, originVariable),
+				fmt.Sprintf("%q shadows an outer %s", name.Name, kind),
 				fmt.Sprintf("rename the inner %q to avoid shadowing", name.Name),
 			))
 		}
+		findings = append(findings, analyzer.judgeReuse(path, scope)...)
 	}
 	return findings
+}
+
+func hiddenKind(byID map[int]syntax.Scope, parent int, name syntax.ScopeName) (string, bool) {
+	// A comma-ok idiom rebinds ok on purpose.
+	if name.Name == "ok" || name.Signature {
+		return "", false
+	}
+	if name.Builtin {
+		return "builtin", true
+	}
+	return "variable", declaredOuter(byID, parent, name)
 }
 
 func declaredOuter(byID map[int]syntax.Scope, parent int, inner syntax.ScopeName) bool {
@@ -46,7 +49,7 @@ func declaredOuter(byID map[int]syntax.Scope, parent int, inner syntax.ScopeName
 			return false
 		}
 		for _, declared := range outer.Names {
-			// A name is visible only after its declaration, as in the Go walker.
+			// A name is visible only after its declaration.
 			if declared.Name == inner.Name && declared.Seq < inner.Seq {
 				return true
 			}
@@ -54,4 +57,25 @@ func declaredOuter(byID map[int]syntax.Scope, parent int, inner syntax.ScopeName
 		parent = outer.Parent
 	}
 	return false
+}
+
+func (analyzer *Analyzer) judgeReuse(path string, scope syntax.Scope) []finding.Finding {
+	findings := make([]finding.Finding, 0, len(scope.Reused))
+	for _, name := range scope.Reused {
+		hit := analyzer.reporters.reuse.At(
+			path,
+			name.Line,
+			fmt.Sprintf("%q is reassigned by := in the block that declares it", name.Name),
+			fmt.Sprintf(
+				"declare the new variables with var above and assign with =, "+
+					"so reusing %q reads as the reassignment it is",
+				name.Name,
+			),
+		)
+		// The fix a reuse finding asks for, a var declaration above the call, is the
+		// named-returns rule's territory.
+		hit.RuleID = "named-returns"
+		findings = append(findings, hit)
+	}
+	return findings
 }

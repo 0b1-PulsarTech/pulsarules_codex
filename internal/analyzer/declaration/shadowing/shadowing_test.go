@@ -2,14 +2,11 @@ package shadowing
 
 import (
 	"go/types"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
 func TestAnalyze(t *testing.T) {
@@ -29,7 +26,7 @@ func TestAnalyze(t *testing.T) {
 		{
 			name: "non-go file skipped",
 			ctx: &pass.Context{
-				ASTCache:     astcache.New(),
+				Syntax:       syntax.NewCache(nil, syntax.Corpus{}),
 				ChangedFiles: []pass.FileChange{{Path: "foo.md", Extension: ".md"}},
 			},
 		},
@@ -211,6 +208,15 @@ func checkFileCasesExtra() []checkFileTestCase {
 			expect: 1,
 		},
 		{
+			name: "a parameter named like its function is not a shadow",
+			source: "package foo\n" +
+				"type T struct{}\n" +
+				"func (T) month(month int) int {\n" +
+				"	return month\n" +
+				"}\n",
+			expect: 0,
+		},
+		{
 			name: "underscore not flagged",
 			source: "package foo\n" +
 				"func f() {\n" +
@@ -286,23 +292,7 @@ func TestCheckFileUniverse(t *testing.T) {
 func analyzeMessage(t *testing.T, analyzer *Analyzer, source string) string {
 	t.Helper()
 
-	dir := t.TempDir()
-	path := filepath.Join(dir, "foo.go")
-	if err := os.WriteFile(path, []byte(source), disk.ModeFile); err != nil {
-		t.Fatal(err)
-	}
-
-	cache := astcache.New()
-	file, err := cache.Parse(path, []byte(source))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	fc := pass.FileChange{Path: "foo.go", Extension: ".go"}
-	got := analyzer.checkFile(
-		cache.FileSet(), fc, file,
-		analyzer.reporters,
-	)
+	got := analyzer.Analyze(goContext(t, source))
 	if len(got) != 1 {
 		t.Fatalf("got %d findings, want 1: %v", len(got), got)
 	}
@@ -324,28 +314,7 @@ func runCheckFile(t *testing.T, analyzer *Analyzer, testCase checkFileTestCase) 
 func countByRule(t *testing.T, analyzer *Analyzer, source string) (shadows, reuses int) {
 	t.Helper()
 
-	dir := t.TempDir()
-	path := filepath.Join(dir, "foo.go")
-	if err := os.WriteFile(path, []byte(source), disk.ModeFile); err != nil {
-		t.Fatal(err)
-	}
-	src, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	cache := astcache.New()
-	file, err := cache.Parse(path, src)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	fc := pass.FileChange{Path: "foo.go", Extension: ".go"}
-	findings := analyzer.checkFile(
-		cache.FileSet(), fc, file,
-		analyzer.reporters,
-	)
-	for _, hit := range findings {
+	for _, hit := range analyzer.Analyze(goContext(t, source)) {
 		if hit.Severity != finding.SeverityWarning {
 			t.Fatalf("%s severity = %v, want warning", hit.AnalyzerID, hit.Severity)
 		}

@@ -32,7 +32,11 @@ func (builder *Builder) Leave() {
 }
 
 func (builder *Builder) Declare(name string, line int) {
-	if strings.Trim(name, "_") == "" || len(builder.frames) == 0 {
+	builder.declare(syntax.ScopeName{Name: name, Line: line})
+}
+
+func (builder *Builder) declare(name syntax.ScopeName) {
+	if strings.Trim(name.Name, "_") == "" || len(builder.frames) == 0 {
 		return
 	}
 	top := len(builder.frames) - 1
@@ -43,12 +47,14 @@ func (builder *Builder) Declare(name string, line int) {
 		builder.emit(top)
 	}
 	scope := &builder.scopes[builder.frames[top].id-1]
-	isHeld := func(held syntax.ScopeName) bool { return held.Name == name }
-	if slices.ContainsFunc(scope.Names, isHeld) {
+	isHeld := func(held syntax.ScopeName) bool { return held.Name == name.Name }
+	if at := slices.IndexFunc(scope.Names, isHeld); at >= 0 {
+		recordReuse(scope, scope.Names[at], name.Line)
 		return
 	}
 	builder.seq++
-	scope.Names = append(scope.Names, syntax.ScopeName{Name: name, Line: line, Seq: builder.seq})
+	name.Seq = builder.seq
+	scope.Names = append(scope.Names, name)
 }
 
 func (builder *Builder) emit(top int) {
