@@ -34,7 +34,7 @@ analyzers:
     - map-order-leak
     - type-escape
 enforced_by:
-    "any-spelling": [golangci-lint]
+    "any-spelling": ["golangci-lint:modernize"]
     "comment-checks": [body-header-comment, doc-comment]
     "deterministic-output": [map-order-leak]
     "early-return": [control-flow, complexity]

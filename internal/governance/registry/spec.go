@@ -3,6 +3,7 @@ package registry
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
@@ -121,4 +122,13 @@ func grouped(name string, table []entry) []entry {
 func hide(spec entry) entry {
 	spec.internal = true
 	return spec
+}
+
+func AnalyzerLanguages(id string) (languages []language.ID, known bool) {
+	for _, spec := range specs() {
+		if spec.ID == id {
+			return spec.Languages, true
+		}
+	}
+	return nil, false
 }

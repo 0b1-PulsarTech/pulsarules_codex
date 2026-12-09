@@ -13,7 +13,7 @@ linters:
 analyzers:
     - golangci-lint
 enforced_by:
-    "narrowing": [golangci-lint]
+    "narrowing": ["golangci-lint:gosec"]
 ---
 
 # Safety - nil interfaces, loop defers, slice aliasing, retained substrings, integer truncation

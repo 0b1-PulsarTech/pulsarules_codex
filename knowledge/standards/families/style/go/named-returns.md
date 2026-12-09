@@ -16,7 +16,7 @@ analyzers:
     - named-returns
     - shadowing
 enforced_by:
-    "naked-return": [golangci-lint]
+    "naked-return": ["golangci-lint:nakedret"]
     "redeclare": [shadowing]
     "same-type-results": [named-returns]
 ---

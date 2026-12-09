@@ -64,10 +64,11 @@ func Languages() []language.ID {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:       ID,
-		Rule:     "code-smells",
-		Summary:  "a finding reported by golangci-lint",
-		Severity: "error",
-		Schema:   schema(),
+		ID:        ID,
+		Rule:      "code-smells",
+		Languages: Languages(),
+		Summary:   "a finding reported by golangci-lint",
+		Severity:  "error",
+		Schema:    schema(),
 	}
 }

@@ -363,7 +363,7 @@ func compositionCases(t *testing.T, idx *knowledge.Index) []compositionCase {
 
 	testCases := make([]compositionCase, 0, len(idx.Skills))
 	for _, skill := range idx.Skills {
-		sources, mergeErr := skillSources(newBodyParser(), idx, skill)
+		sources, mergeErr := skillSources(newBodyParser(), idx, skill, nil)
 		if mergeErr != nil {
 			t.Fatalf("mergeSources %q: %v", skill.ID, mergeErr)
 		}

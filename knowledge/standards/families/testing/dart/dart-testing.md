@@ -11,6 +11,8 @@ references:
     - dart-test-package
 analyzers:
     - missing-test-mirror
+enforced_by:
+    "colocated": [missing-test-mirror]
 ---
 
 # Dart testing

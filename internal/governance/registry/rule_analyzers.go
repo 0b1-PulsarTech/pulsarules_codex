@@ -5,7 +5,9 @@ import (
 	"maps"
 	"slices"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/checker"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/clause"
 )
 
@@ -62,12 +64,30 @@ func enforcedByProblems(idx *knowledge.Index, rule knowledge.Rule, known map[str
 			))
 		}
 		for _, ref := range rule.EnforcedBy[anchor] {
-			if !known[ref] {
-				problems = append(problems, fmt.Sprintf(
-					"rule %q enforced_by %q names unknown analyzer %q", rule.ID, anchor, ref,
-				))
-			}
+			problems = append(problems, checkerRefProblems(rule, anchor, ref, known)...)
 		}
 	}
 	return problems
+}
+
+func checkerRefProblems(
+	rule knowledge.Rule, anchor, ref string, known map[string]bool,
+) []string {
+	analyzer, linter := checker.Split(ref)
+	prefix := fmt.Sprintf("rule %q enforced_by %q", rule.ID, anchor)
+	switch {
+	case !known[analyzer]:
+		return []string{fmt.Sprintf("%s names unknown analyzer %q", prefix, ref)}
+	case analyzer != golangcilint.ID && linter != "":
+		return []string{
+			fmt.Sprintf("%s gives a linter to %q, not %s", prefix, analyzer, golangcilint.ID),
+		}
+	case analyzer == golangcilint.ID && linter == "":
+		return []string{
+			fmt.Sprintf("%s must name a linter as %q", prefix, golangcilint.ID+":<linter>"),
+		}
+	case linter != "" && !slices.Contains(rule.Linters, linter):
+		return []string{fmt.Sprintf("%s names linter %q the rule does not list", prefix, linter)}
+	}
+	return nil
 }

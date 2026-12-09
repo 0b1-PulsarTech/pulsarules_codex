@@ -3,6 +3,7 @@ package render
 import (
 	"fmt"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render/checkedby"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -46,14 +47,19 @@ type composition struct {
 	owner    string
 	rules    []string
 	patterns []string
+	checked  checkedby.Scope
 }
 
 func skillSources(
-	parser *bodyParser, idx *knowledge.Index, skill knowledge.Skill,
+	parser *bodyParser,
+	idx *knowledge.Index,
+	skill knowledge.Skill,
+	lookup checkedby.AnalyzerLanguages,
 ) ([]source, error) {
 	return mergeSources(parser, idx, composition{
 		owner: fmt.Sprintf("skill %q", skill.ID),
 		rules: skill.ComposeRules, patterns: skill.ComposePatterns,
+		checked: checkedby.Scope{Languages: skill.Languages, Lookup: lookup},
 	})
 }
 
@@ -71,6 +77,11 @@ func mergeSources(
 		sections, err := parser.sections(idx.Body(entry.Kind, entry.ID))
 		if err != nil {
 			return nil, fmt.Errorf("%s %q: %w", entry.Kind, entry.ID, err)
+		}
+		if rule, found := idx.Rule(entry.ID); found && entry.Kind == knowledge.KindRule {
+			sections["must"] = checkedby.Annotate(
+				sections["must"], rule, idx.Anchors(entry.ID), from.checked,
+			)
 		}
 		sources = append(sources, source{name: entry.Name, sections: sections})
 	}
