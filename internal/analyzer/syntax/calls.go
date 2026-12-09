@@ -97,6 +97,7 @@ type TypeEscape struct {
 	Kind    TypeEscapeKind
 	Text    string
 	Operand string
+	Guard   CastGuard
 }
 
 type SelectGuard string
@@ -163,3 +164,12 @@ type Lifetime struct {
 	Kind    LifetimeKind
 	Bounded bool
 }
+
+type CastGuard string
+
+const (
+	GuardNone       CastGuard = ""
+	GuardMembership CastGuard = "membership"
+	GuardEarlyExit  CastGuard = "early-exit"
+	GuardEnclosing  CastGuard = "enclosing"
+)

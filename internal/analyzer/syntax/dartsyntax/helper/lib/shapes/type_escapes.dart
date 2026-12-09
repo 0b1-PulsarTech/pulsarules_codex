@@ -2,6 +2,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
 import 'package:pulsarules_dart_summary/core/lines.dart';
+import 'package:pulsarules_dart_summary/shapes/cast_guards.dart';
 
 List<Map<String, Object>> typeEscapesOf(CompilationUnit unit, Lines lines) {
   final collector = _TypeEscapeCollector(lines);
@@ -34,6 +35,7 @@ class _TypeEscapeCollector extends RecursiveAstVisitor<void> {
       'kind': 'cast',
       'text': node.type.toSource(),
       'operand': node.expression.toSource(),
+      'guard': castGuardOf(node),
     });
     super.visitAsExpression(node);
   }
