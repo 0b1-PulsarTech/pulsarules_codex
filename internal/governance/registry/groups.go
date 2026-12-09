@@ -32,6 +32,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/lockorder"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/migrationdml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/ordertiebreak"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/sqlfile/tablefile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/grpccode"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/httptimeout"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/transport/urlescape"
@@ -82,6 +83,7 @@ func infraSpecs() []entry {
 		plain(migrationdml.Describe(), GateStatic, migrationdml.NewAnalyzer),
 		plain(ordertiebreak.Describe(), GateStatic, ordertiebreak.NewAnalyzer),
 		plain(lockorder.Describe(), GateStatic, lockorder.NewAnalyzer),
+		plain(tablefile.Describe(), GateStatic, tablefile.NewAnalyzer),
 	}
 }
 

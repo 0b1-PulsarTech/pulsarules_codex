@@ -797,6 +797,7 @@ Analyzers in the infra group.
 | `migration-dml` | commit | `database` | error |
 | `sql-order-tiebreak` | commit | `database` | warning |
 | `sql-lock-order` | commit | `database` | warning |
+| `table-per-file` | commit | `database` | warning |
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
@@ -809,6 +810,8 @@ Analyzers in the infra group.
 | `sql-order-tiebreak` | `batch_names` | Claim*,Delete*,Mark*,ListDue*,ListStale*,ListExpired* | query name globs of worker batches, which are judged by no order |
 | `sql-lock-order` | `paths` | **/*.sql | globs of the sqlc query files that are judged |
 | `sql-lock-order` | `unique_columns` | id | column names that are unique, so a lock keyed or ordered by one is safe |
+| `table-per-file` | `paths` | **/schema/**/*.sql,**/schemas/**/*.sql,**/schema.sql | globs of the schema files that must create one table each |
+| `table-per-file` | `exclude` | **/migrations/** | globs left out of paths; a migration may create several tables |
 <!-- END GENERATED -->
 
 - `grpc-unknown-code`: a `codes.Unknown` reference whose package resolves to
@@ -861,6 +864,11 @@ Analyzers in the infra group.
   `ORDER BY`. Exempt: a `WHERE` that equates a unique column to one parameter or scalar subquery
   with no `OR` (one row), `LIMIT 1`, and a `:one` query. Comments and strings are skipped. Heuristic: a join is judged by the lock's own
   select, so `FOR UPDATE OF` a table is not narrowed, and no schema is read.
+- `table-per-file`: a SQL file matching `paths` (default `**/schema/**/*.sql`, `**/schemas/**/*.sql`,
+  `**/schema.sql`) and not `exclude` (default `**/migrations/**`) that creates two or more distinct
+  tables, reported once at the second `CREATE TABLE`. Names compare case-insensitively, so one table
+  created twice counts once. It reads the SQL front end's statement facts; `CREATE TABLE` inside a
+  `DO` block or function body is not seen, and a partition (`PARTITION OF`) counts as a table.
 
 ### Repo analyzers
 
