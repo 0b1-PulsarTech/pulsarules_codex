@@ -15,7 +15,7 @@ type Analyzer struct {
 
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
-		providers: []declarationSource{goProvider{}, factProvider{}},
+		providers: []declarationSource{factProvider{}},
 		reporter:  finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
 	}
 }
@@ -41,7 +41,7 @@ func Describe() pass.Descriptor {
 		Summary:  "a declaration referenced only inside one function",
 		Severity: "warning",
 		Languages: []language.ID{
-			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
+			language.Go, language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Python,
 		},
 	}
