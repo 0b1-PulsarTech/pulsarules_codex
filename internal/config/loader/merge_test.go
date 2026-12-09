@@ -90,12 +90,16 @@ func mergeListCases() []mergeCase {
 				"  - {id: two, run: [b], format: dart-analyze-json}"),
 			private: doc("delegated:", "  - {id: three, run: [d], format: dart-analyze-json}",
 				"  - {id: one, run: [c], format: dart-analyze-json}"),
-			want: projectfile.File{Delegated: []projectfile.DelegatedEntry{
-				{ID: "one", Run: []string{"c"}, Format: "dart-analyze-json"},
-				{ID: "two", Run: []string{"b"}, Format: "dart-analyze-json"},
-				{ID: "three", Run: []string{"d"}, Format: "dart-analyze-json"},
-			}},
+			want: projectfile.File{Delegated: pendingEntries()},
 		},
+	}
+}
+
+func pendingEntries() []projectfile.DelegatedEntry {
+	return []projectfile.DelegatedEntry{
+		{ID: "one", Run: []string{"c"}, Format: "dart-analyze-json", Trust: pass.TrustPending},
+		{ID: "two", Run: []string{"b"}, Format: "dart-analyze-json", Trust: pass.TrustPending},
+		{ID: "three", Run: []string{"d"}, Format: "dart-analyze-json", Trust: pass.TrustPending},
 	}
 }
 
@@ -120,11 +124,7 @@ func mergeEntryCases() []mergeCase {
 				"  - {id: two, run: [b], format: dart-analyze-json}"),
 			private: doc("delegated:", "  - {id: three, run: [d], format: dart-analyze-json}",
 				"  - {id: one, run: [c], format: dart-analyze-json}"),
-			want: projectfile.File{Delegated: []projectfile.DelegatedEntry{
-				{ID: "one", Run: []string{"c"}, Format: "dart-analyze-json"},
-				{ID: "two", Run: []string{"b"}, Format: "dart-analyze-json"},
-				{ID: "three", Run: []string{"d"}, Format: "dart-analyze-json"},
-			}},
+			want: projectfile.File{Delegated: pendingEntries()},
 		},
 	}
 }

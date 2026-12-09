@@ -23,6 +23,9 @@ func New(rules projectfile.Rules, userConfigDir string) *Layered {
 
 func (layered *Layered) Load(root, explicit, presetFlag string) (*projectfile.File, error) {
 	file, err := layered.load(root, explicit, presetFlag)
+	if err == nil {
+		layered.settle(root, file)
+	}
 	return file, capReport(err, file)
 }
 

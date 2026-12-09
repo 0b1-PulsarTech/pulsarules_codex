@@ -17,6 +17,8 @@ func TestBuiltinEntries(t *testing.T) {
 	t.Parallel()
 
 	own := pass.DelegatedCommand{ID: "py", Format: "ruff-check-json", Run: []string{"ruff"}}
+	pending := own
+	pending.Trust = pass.TrustPending
 	off := map[string]pass.AnalyzerConfig{"ruff": {Enabled: false}}
 	python := []pass.FileChange{{Path: "app/a.py", Extension: ".py"}}
 	removed := []pass.FileChange{{Path: "app/a.py", Extension: ".py", Deleted: true}}
@@ -34,6 +36,11 @@ func TestBuiltinEntries(t *testing.T) {
 		{
 			"own ruff entry wins",
 			&pass.AnalysisConfig{Delegated: []pass.DelegatedCommand{own}}, python, nil,
+		},
+		{
+			"a pending own entry leaves the builtin running",
+			&pass.AnalysisConfig{Delegated: []pass.DelegatedCommand{pending}}, python,
+			[]string{"ruff"},
 		},
 		{"switched off", &pass.AnalysisConfig{Analyzers: off}, python, nil},
 	}

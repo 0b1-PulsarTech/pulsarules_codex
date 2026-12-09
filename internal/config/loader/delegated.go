@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/trust"
 )
 
 func privateRules(rules projectfile.Rules, base *projectfile.File) projectfile.Rules {
@@ -60,4 +61,40 @@ func (layered *Layered) loadUser(root string, rules projectfile.Rules) (*project
 
 func UserFile(userConfigDir string) string {
 	return filepath.Join(userConfigDir, userDirName, privateFileName)
+}
+
+func (layered *Layered) trustStore() trust.Store {
+	if layered.userConfigDir == "" {
+		return trust.NewStore("")
+	}
+	return trust.NewStore(filepath.Join(layered.userConfigDir, userDirName))
+}
+
+func (layered *Layered) settle(root string, file *projectfile.File) {
+	if file == nil {
+		return
+	}
+	plan := trust.PlanFor(layered.trustStore(), root, file.Pending())
+	switch {
+	case plan.IsTrusted():
+		file.GrantPending()
+	case plan.StoreErr != nil:
+		file.MarkTrustFault(plan.StoreFault())
+	}
+}
+
+func (layered *Layered) TrustPlan(root, explicit string) (trust.Plan, error) {
+	file, err := layered.load(root, explicit, "")
+	if err != nil {
+		return trust.Plan{}, capReport(err, file)
+	}
+	var pending []projectfile.DelegatedEntry
+	if file != nil {
+		pending = file.Pending()
+	}
+	return trust.PlanFor(layered.trustStore(), root, pending), nil
+}
+
+func (layered *Layered) Grant(plan trust.Plan) error {
+	return plan.Apply(layered.trustStore())
 }

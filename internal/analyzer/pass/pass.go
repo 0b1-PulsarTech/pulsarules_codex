@@ -49,3 +49,15 @@ func specNames(specs []ParamSpec, keep func(ParamSpec) bool) []string {
 	}
 	return names
 }
+
+type CommandTrust string
+
+const (
+	TrustImplicit CommandTrust = ""
+	TrustPending  CommandTrust = "pending"
+	TrustGranted  CommandTrust = "granted"
+)
+
+func (trust CommandTrust) IsRunnable() bool {
+	return trust != TrustPending
+}
