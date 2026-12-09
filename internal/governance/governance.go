@@ -34,6 +34,7 @@ type Session struct {
 	classifier  testfile.Classifier
 	seed        []finding.Finding
 	repoBudget  time.Duration
+	installed   func(id string) bool
 }
 
 func NewSession(

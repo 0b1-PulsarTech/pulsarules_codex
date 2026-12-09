@@ -46,12 +46,17 @@ type sarifMessage struct {
 }
 
 type sarifResult struct {
-	RuleID    string          `json:"ruleId"`
-	Level     string          `json:"level"`
-	Message   sarifMessage    `json:"message"`
-	Locations []sarifLocation `json:"locations,omitempty"`
+	RuleID     string           `json:"ruleId"`
+	Level      string           `json:"level"`
+	Message    sarifMessage     `json:"message"`
+	Locations  []sarifLocation  `json:"locations,omitempty"`
+	Properties *sarifProperties `json:"properties,omitempty"`
 
 	PartialFingerprints map[string]string `json:"partialFingerprints"`
+}
+
+type sarifProperties struct {
+	Skills string `json:"skills"`
 }
 
 type sarifLocation struct {
@@ -106,6 +111,9 @@ func sarifResultOf(hit finding.Finding) sarifResult {
 		RuleID:  sarifRuleID(hit),
 		Level:   sarifLevel(hit.Severity),
 		Message: sarifMessage{Text: text},
+	}
+	if hit.Skills != "" {
+		result.Properties = &sarifProperties{Skills: hit.Skills}
 	}
 	if hit.File == "" {
 		return result

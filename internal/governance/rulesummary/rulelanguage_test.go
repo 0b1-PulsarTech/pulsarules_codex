@@ -264,7 +264,7 @@ func TestAttachKeepsPresetRule(t *testing.T) {
 			findings := []finding.Finding{{
 				AnalyzerID: testCase.analyzerID, File: testCase.file, RuleID: testCase.presetRule,
 			}}
-			Attach(idx, testRules())(findings)
+			Attach(idx, testRules(), allInstalled)(findings)
 			if findings[0].RuleID != testCase.wantRule {
 				t.Fatalf("RuleID %q, want %q", findings[0].RuleID, testCase.wantRule)
 			}

@@ -10,6 +10,7 @@ type Finding struct {
 	Suggestion  string
 	RuleID      string
 	RuleSummary string
+	Skills      string
 	Symbol      string
 	Tool        string
 }

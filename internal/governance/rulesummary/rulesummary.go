@@ -1,14 +1,16 @@
 package rulesummary
 
 import (
+	"path/filepath"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
 func Attach(
-	index *knowledge.Index, defaults map[string]string,
+	index *knowledge.Index, defaults map[string]string, installed func(id string) bool,
 ) func([]finding.Finding) []finding.Finding {
 	return func(findings []finding.Finding) []finding.Finding {
 		// A nil index is accepted and leaves the findings untouched.
@@ -26,6 +28,10 @@ func Attach(
 			}
 			if hit.RuleID != "" {
 				hit.RuleSummary = index.Summary(knowledge.KindRule, hit.RuleID)
+				hit.Skills = strings.Join(
+					index.SkillsForRule(hit.RuleID, languageOf(hit.File), installed),
+					", ",
+				)
 			}
 		}
 		return findings
@@ -41,4 +47,8 @@ func lookupRule(rules map[string]string, analyzerID string) string {
 		return rules[base]
 	}
 	return ""
+}
+
+func languageOf(file string) string {
+	return string(language.ForExtension(filepath.Ext(file)).ID)
 }
