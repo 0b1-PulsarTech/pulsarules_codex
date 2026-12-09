@@ -14,6 +14,7 @@ func positionless(issue lintIssue) finding.Finding {
 	}
 	return finding.Finding{
 		AnalyzerID: fmt.Sprintf("golangci-lint/%s", issue.FromLinter),
+		Tool:       "golangci-lint",
 		Severity:   severity,
 		Category:   finding.CatSyntax,
 		Message:    "no position (package load failure?): " + namedPackage(issue.Text),

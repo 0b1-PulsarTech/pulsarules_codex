@@ -121,6 +121,7 @@ func (analyzer *Analyzer) issueFindings(
 		}
 		findings = append(findings, finding.Finding{
 			AnalyzerID: fmt.Sprintf("golangci-lint/%s", issue.FromLinter),
+			Tool:       "golangci-lint",
 			Severity:   severity,
 			Category:   finding.CatSyntax,
 			File:       name,

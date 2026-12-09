@@ -29,12 +29,18 @@
           ]
         }
       },
+      "automationDetails": {
+        "id": "pulsarules/"
+      },
       "results": [
         {
           "ruleId": "commit-lint",
           "level": "error",
           "message": {
             "text": "bad subject"
+          },
+          "partialFingerprints": {
+            "primaryLocationLineHash": "71142e15909fb796:1"
           }
         },
         {
@@ -52,7 +58,10 @@
                 }
               }
             }
-          ]
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "9403f46b38d6a7a5:1"
+          }
         },
         {
           "ruleId": "file-size",
@@ -72,7 +81,10 @@
                 }
               }
             }
-          ]
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "257e2ad85e99e892:1"
+          }
         },
         {
           "ruleId": "doc-comment",
@@ -92,7 +104,10 @@
                 }
               }
             }
-          ]
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "e5183b0a9b836a6e:1"
+          }
         },
         {
           "ruleId": "file-size",
@@ -112,7 +127,119 @@
                 }
               }
             }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "775c893b56929c66:1"
+          }
+        }
+      ]
+    },
+    {
+      "tool": {
+        "driver": {
+          "name": "golangci-lint",
+          "rules": [
+            {
+              "id": "errcheck",
+              "shortDescription": {
+                "text": "errcheck"
+              }
+            }
           ]
+        }
+      },
+      "automationDetails": {
+        "id": "pulsarules/golangci-lint/"
+      },
+      "results": [
+        {
+          "ruleId": "errcheck",
+          "level": "warning",
+          "message": {
+            "text": "Error return value is not checked"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pkg/a.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 9
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "2d5835939707734d:1"
+          }
+        },
+        {
+          "ruleId": "errcheck",
+          "level": "warning",
+          "message": {
+            "text": "Error return value is not checked"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "pkg/a.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 20
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "2d5835939707734d:2"
+          }
+        }
+      ]
+    },
+    {
+      "tool": {
+        "driver": {
+          "name": "shellcheck",
+          "rules": [
+            {
+              "id": "sc2086",
+              "shortDescription": {
+                "text": "Quote variables."
+              }
+            }
+          ]
+        }
+      },
+      "automationDetails": {
+        "id": "pulsarules/shellcheck/"
+      },
+      "results": [
+        {
+          "ruleId": "sc2086",
+          "level": "warning",
+          "message": {
+            "text": "Double quote to prevent globbing"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "run.sh",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "primaryLocationLineHash": "894de45a35e3d863:1"
+          }
         }
       ]
     }

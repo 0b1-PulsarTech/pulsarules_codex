@@ -1,7 +1,10 @@
 package findings
 
 import (
+	"encoding/json"
 	"os"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -30,6 +33,21 @@ func sarifFixture() Report {
 		{
 			AnalyzerID: "file-size", Severity: finding.SeverityWarning, File: "pkg/a.go",
 			Line: 3, Message: "too long here", RuleSummary: "Keep files short.",
+		},
+		{
+			AnalyzerID: "golangci-lint/errcheck", Tool: "golangci-lint",
+			Severity: finding.SeverityWarning, File: "pkg/a.go", Line: 9,
+			Message: "Error return value is not checked",
+		},
+		{
+			AnalyzerID: "golangci-lint/errcheck", Tool: "golangci-lint",
+			Severity: finding.SeverityWarning, File: "pkg/a.go", Line: 20,
+			Message: "Error return value is not checked",
+		},
+		{
+			AnalyzerID: "shellcheck/sc2086", Tool: "shellcheck",
+			Severity: finding.SeverityWarning, File: "run.sh", Line: 4,
+			Message: "Double quote to prevent globbing", RuleSummary: "Quote variables.",
 		},
 	}}
 }
@@ -89,4 +107,79 @@ func TestReport_SARIF_IsDeterministic(t *testing.T) {
 	if string(first) != string(second) {
 		t.Errorf("order of findings changed the output:\n%s\n%s", first, second)
 	}
+}
+
+func TestReport_SARIF_RunsRulesAndCategories(t *testing.T) {
+	t.Parallel()
+
+	got, err := sarifFixture().SARIF("1.2.3")
+	if err != nil {
+		t.Fatalf("SARIF: %v", err)
+	}
+	var doc sarifLog
+	if err = json.Unmarshal(got, &doc); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	type runShape struct {
+		Driver   string
+		Category string
+		Rules    []string
+	}
+	shapes := make([]runShape, 0, len(doc.Runs))
+	for _, run := range doc.Runs {
+		shape := runShape{Driver: run.Tool.Driver.Name, Category: run.AutomationDetails.ID}
+		for _, rule := range run.Tool.Driver.Rules {
+			shape.Rules = append(shape.Rules, rule.ID)
+		}
+		shapes = append(shapes, shape)
+	}
+	want := []runShape{
+		{"pulsarules", "pulsarules/", []string{"commit-lint", "doc-comment", "file-size"}},
+		{"golangci-lint", "pulsarules/golangci-lint/", []string{"errcheck"}},
+		{"shellcheck", "pulsarules/shellcheck/", []string{"sc2086"}},
+	}
+	if !reflect.DeepEqual(shapes, want) {
+		t.Errorf("runs = %+v, want %+v", shapes, want)
+	}
+}
+
+func TestReport_SARIF_FingerprintsSurviveLineShifts(t *testing.T) {
+	t.Parallel()
+
+	shifted := sarifFixture()
+	for index := range shifted.Findings {
+		if shifted.Findings[index].Line > 0 {
+			shifted.Findings[index].Line += 100
+		}
+	}
+	first := fingerprints(t, sarifFixture())
+	second := fingerprints(t, shifted)
+	if !slices.Equal(first, second) {
+		t.Errorf("line shift changed fingerprints:\n%v\n%v", first, second)
+	}
+	if len(first) == 0 || slices.Contains(first, "") {
+		t.Fatalf("results without a fingerprint: %v", first)
+	}
+	if first[len(first)-1] == first[len(first)-2] {
+		t.Errorf("identical results share a fingerprint: %v", first)
+	}
+}
+
+func fingerprints(t *testing.T, report Report) []string {
+	t.Helper()
+	got, err := report.SARIF("1.2.3")
+	if err != nil {
+		t.Fatalf("SARIF: %v", err)
+	}
+	var doc sarifLog
+	if err = json.Unmarshal(got, &doc); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	var out []string
+	for _, run := range doc.Runs {
+		for _, result := range run.Results {
+			out = append(out, result.PartialFingerprints["primaryLocationLineHash"])
+		}
+	}
+	return out
 }
