@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
 )
 
@@ -381,5 +382,64 @@ func TestParseUnknownHook(t *testing.T) {
 	_, err := Parse(Name, content, testRules())
 	if err == nil || !strings.Contains(err.Error(), "hooks.post-edit: unknown key") {
 		t.Fatalf("Parse() error = %v, want an unknown key on hooks.post-edit", err)
+	}
+}
+
+func trustRules() Rules {
+	return Rules{DelegatedFormats: []string{"dart-analyze-json"}}
+}
+
+func trustsOf(file *File) []pass.CommandTrust {
+	trusts := make([]pass.CommandTrust, 0, len(file.Delegated))
+	for _, entry := range file.Delegated {
+		trusts = append(trusts, entry.Trust)
+	}
+	return trusts
+}
+
+func TestParse_MarksEveryCommandPending(t *testing.T) {
+	t.Parallel()
+
+	content := "version: 1\ndelegated:\n" +
+		"  - {id: one, format: dart-analyze-json, run: [a]}\n" +
+		"  - {id: two, format: dart-analyze-json, run: [b]}\n"
+	file, err := Parse(Name, []byte(content), trustRules())
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	want := []pass.CommandTrust{pass.TrustPending, pass.TrustPending}
+	if got := trustsOf(file); !slices.Equal(got, want) {
+		t.Fatalf("trusts = %v, want %v", got, want)
+	}
+}
+
+func TestParse_IgnoresATrustKey(t *testing.T) {
+	t.Parallel()
+
+	content := "version: 1\ndelegated:\n" +
+		"  - {id: one, format: dart-analyze-json, run: [a], trust: granted}\n"
+	if _, err := Parse(Name, []byte(content), trustRules()); err == nil {
+		t.Fatal("parse accepted a trust key from the file")
+	}
+}
+
+func TestFile_PendingAndGrant(t *testing.T) {
+	t.Parallel()
+
+	file := &File{Delegated: []DelegatedEntry{
+		{ID: "local", Trust: pass.TrustImplicit},
+		{ID: "held", Trust: pass.TrustPending},
+	}}
+	if got := file.Pending(); len(got) != 1 || got[0].ID != "held" {
+		t.Fatalf("pending = %+v, want only held", got)
+	}
+	file.GrantPending()
+	want := []pass.CommandTrust{pass.TrustImplicit, pass.TrustGranted}
+	if got := trustsOf(file); !slices.Equal(got, want) {
+		t.Fatalf("after grant = %v, want %v", got, want)
+	}
+	file.MarkTrust(pass.TrustPending)
+	if got := file.Pending(); len(got) != 2 {
+		t.Fatalf("after mark = %+v, want both pending", got)
 	}
 }

@@ -162,6 +162,8 @@ type OverrideConfig struct {
 type DelegatedCommand struct {
 	ID, Dir, Format, Rule string
 	Run                   []string
+	Trust                 CommandTrust
+	TrustFault            string
 }
 
 type AnalyzerConfig struct {

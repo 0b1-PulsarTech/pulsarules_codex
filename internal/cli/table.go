@@ -139,6 +139,14 @@ func checkEntries() []entry {
 			},
 		},
 		{
+			name:  "trust",
+			build: trustRunner,
+			terms: []command.Term{
+				command.Opt("project"), command.Opt("config"), command.Opt("apply"),
+				command.Opt("dry-run"),
+			},
+		},
+		{
 			name:  "facts",
 			build: factsRunner,
 			terms: []command.Term{command.Opt("project")},

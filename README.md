@@ -239,6 +239,7 @@ steps:
 | `args` | empty | extra `governance` arguments, split on spaces (for example `--range main..HEAD`) |
 | `sarif` | `false` | write `pulsarules.sarif` and upload it with `github/codeql-action/upload-sarif` |
 | `go-version` | `stable` | handed to `actions/setup-go` |
+| `trust-project-commands` | `false` | run `pulsarules_cli trust --apply` first, so the project's delegated commands run; never for fork pull requests (see Trusting project commands) |
 
 With `sarif: "true"` the run uses `governance --format sarif`, so findings appear as code-scanning
 annotations on the pull request. The upload happens even when the gate fails, and the step then
@@ -459,8 +460,7 @@ delegated:
 - A project with Python files and `ruff` on PATH gets `ruff check` by default, as findings
   `ruff/<code>`, with no entry. Its own `ruff-check-json` entry replaces it, and `analyzers.ruff.enabled: false`
   turns it off. The `strict` preset also adds `ruff` to the formatter-drift formatters.
-- `run` is executed without a shell, so a committed `.pulsarules.yaml` deserves the same review
-  as a committed Taskfile.
+- `run` is executed without a shell, and only once you grant it (see Trusting project commands).
 - Delegated commands run only at full scope: a plain `governance` run and the `pre-push` hook.
 - A change to a `.ts` or `.tsx` file with `tsgo` on PATH runs `tsgo` by default in every
   directory holding a `tsconfig.json`, as findings `tsgo/<code>`. A `tsc-text` entry on that
@@ -478,6 +478,33 @@ delegated:
   missing, or `dart pub get` has not run), `<id>/config`, `<id>/timeout`, `<id>/failed` and
   `<id>/dropped` (diagnostics on paths outside the project). Tune them under `analyzers.<id>` or,
   for one code or path, in `overrides` with a sub-id such as `dart-analyze/unused_import`.
+
+### Trusting project commands
+
+A cloned repository never runs a command you have not read. The commands of the versioned
+`.pulsarules.yaml`, and of a `--config` file inside the work tree, are skipped with one
+`delegated-command/untrusted` warning until you grant them:
+
+```sh
+pulsarules_cli trust                   # dry: prints each command's exact argv
+pulsarules_cli trust --apply           # records a sha256 of that command set
+pulsarules_cli trust --config ci/governance.yaml --apply   # the file governance --config reads
+```
+
+- The grant lives in `<user config dir>/pulsarules/trusted-commands.json`, keyed by the git common
+  dir, so every worktree of a repository shares it. Adding, removing or changing a command voids
+  it. A record `--apply` cannot read is kept as `trusted-commands.json.bak`.
+- The sha256 also covers every argument that names a regular file inside the work tree: editing
+  `lint.sh` in `run: [sh, ./lint.sh]` voids the grant. What an interpreter, `make` or `go run`
+  loads from there is not pinned, so review those files as well.
+- Commands from the user config, the private `.git/pulsarules.yaml`, a `--config` file outside the
+  work tree, and the built-in `ruff` and `tsgo` need no grant.
+- Known limit: `.git/pulsarules.yaml` is trusted as yours, so a repository unpacked from a
+  downloaded archive that ships a `.git` dir brings its own trusted commands, like `.git/hooks`.
+- The GitHub Action skips project commands unless you set `trust-project-commands: true`, which
+  runs `pulsarules_cli trust --apply` first. A pull request from a fork can then run any command
+  it writes into `.pulsarules.yaml` with the job's token and secrets, so enable it only for
+  workflows that never run fork pull requests.
 
 ## Credits and licences
 

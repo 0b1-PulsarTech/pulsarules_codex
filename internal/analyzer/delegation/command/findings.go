@@ -1,11 +1,14 @@
 package command
 
 import (
+	"cmp"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"unicode"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 )
 
@@ -101,6 +104,32 @@ func shown(char rune) rune {
 		return ' '
 	}
 	return char
+}
+
+func gate(entries []pass.DelegatedCommand) ([]pass.DelegatedCommand, []finding.Finding) {
+	runnable := make([]pass.DelegatedCommand, 0, len(entries))
+	var fault string
+	for _, entry := range entries {
+		if entry.Trust.IsRunnable() {
+			runnable = append(runnable, entry)
+			continue
+		}
+		fault = cmp.Or(fault, entry.TrustFault)
+	}
+	held := len(entries) - len(runnable)
+	if held == 0 {
+		return runnable, nil
+	}
+	message := strconv.Itoa(held) + " delegated command(s) from the project file are not trusted" +
+		" (new or changed) and did not run; review them with `pulsarules_cli trust`," +
+		" then grant them with `pulsarules_cli trust --apply`"
+	if fault != "" {
+		message = strconv.Itoa(held) + " delegated command(s) from the project file did not run: " +
+			fault + "; fix it, then check them with `pulsarules_cli trust`" +
+			" and grant them with `pulsarules_cli trust --apply`"
+	}
+	rep := reports{id: ID}
+	return runnable, []finding.Finding{rep.plain("untrusted", finding.SeverityWarning, message)}
 }
 
 func relativeTo(root, base, file string) (string, bool) {

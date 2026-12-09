@@ -76,6 +76,9 @@ type DelegatedEntry struct {
 	Format string   `yaml:"format"`
 	Rule   string   `yaml:"rule"`
 	Run    []string `yaml:"run"`
+	// Never read from a file; the loader lifts it for a layer the user owns.
+	Trust      pass.CommandTrust `yaml:"-"`
+	TrustFault string            `yaml:"-"`
 }
 
 func Parse(path string, content []byte, rules Rules) (*File, error) {
@@ -85,6 +88,8 @@ func Parse(path string, content []byte, rules Rules) (*File, error) {
 	}
 	if doc.Value != nil {
 		doc.Value.Path = path
+		// Fail closed: every parsed command waits for a layer or a trust record to vouch for it.
+		doc.Value.MarkTrust(pass.TrustPending)
 		doc.Value.check(rules, doc.Root, doc.Problems)
 	}
 	if err = doc.Problems.Err(); err != nil {
@@ -107,4 +112,36 @@ func (file *File) OverlayFacts(base, private *File) {
 	}
 	file.Hooks = base.Hooks.Overlaid(private.Hooks)
 	file.Subagents = base.Subagents.Overlaid(private.Subagents)
+}
+
+func (file *File) MarkTrust(trust pass.CommandTrust) {
+	for idx := range file.Delegated {
+		file.Delegated[idx].Trust = trust
+	}
+}
+
+func (file *File) Pending() []DelegatedEntry {
+	var pending []DelegatedEntry
+	for _, entry := range file.Delegated {
+		if !entry.Trust.IsRunnable() {
+			pending = append(pending, entry)
+		}
+	}
+	return pending
+}
+
+func (file *File) MarkTrustFault(fault string) {
+	for idx, entry := range file.Delegated {
+		if !entry.Trust.IsRunnable() {
+			file.Delegated[idx].TrustFault = fault
+		}
+	}
+}
+
+func (file *File) GrantPending() {
+	for idx, entry := range file.Delegated {
+		if !entry.Trust.IsRunnable() {
+			file.Delegated[idx].Trust = pass.TrustGranted
+		}
+	}
 }

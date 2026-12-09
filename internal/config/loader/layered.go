@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
@@ -14,7 +15,10 @@ const (
 	userDirName     = "pulsarules"
 )
 
-const userLayer = 0
+const (
+	userLayer    = 0
+	trackedLayer = userLayer + 1
+)
 
 type commonDirResolver func(dir string) (string, error)
 
@@ -60,6 +64,10 @@ func (layered *Layered) loadLayers(
 			continue
 		}
 		rules = privateRules(rules, file)
+		// The user and private files never travel with a clone, so their commands need no grant.
+		if at != trackedLayer {
+			file.MarkTrust(pass.TrustImplicit)
+		}
 		if at == userLayer {
 			user = file
 			continue
@@ -73,7 +81,6 @@ func (layered *Layered) loadLayers(
 }
 
 func layerFault(layer int, file *projectfile.File) error {
-	const trackedLayer = userLayer + 1
 	switch layer {
 	case userLayer:
 		return userFault(file)

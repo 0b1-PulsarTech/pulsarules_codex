@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
@@ -31,8 +32,12 @@ func readFault(err error) error {
 
 func loadExplicit(root, explicit string, rules projectfile.Rules) (*projectfile.File, error) {
 	file, err := loadFile(explicit, explicit, rules)
-	if err != nil || !inWorkTree(root, explicit) {
-		return file, err
+	if err != nil {
+		return nil, err
+	}
+	if !inWorkTree(root, explicit) {
+		file.MarkTrust(pass.TrustImplicit)
+		return file, nil
 	}
 	// A file inside the work tree can be committed, so it is held to the tracked-file rules.
 	if err = trackedFault(file); err != nil {

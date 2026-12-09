@@ -34,10 +34,10 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	}
 	listed := sync.OnceValue(func() listing { return listingOf(ctx.Sources) })
+	runnable, findings := gate(ctx.Config.Delegated)
 	entries := slices.Concat(
-		ctx.Config.Delegated, builtinEntries(ctx.Config, ctx.ChangedFiles, listed, ctx.Applies),
+		runnable, builtinEntries(ctx.Config, ctx.ChangedFiles, listed, ctx.Applies),
 	)
-	var findings []finding.Finding
 	for _, entry := range entries {
 		if reason, absent := analyzer.missingTool(ctx.ProjectDir, entry); absent {
 			ctx.NotRun.Report(entry.ID, reason)
@@ -114,7 +114,8 @@ func hasChanged(changed []pass.FileChange, extensions ...string) bool {
 
 func hasConfigured(cfg *pass.AnalysisConfig, format string, inDir func(string) bool) bool {
 	return slices.ContainsFunc(cfg.Delegated, func(entry pass.DelegatedCommand) bool {
-		return entry.Format == format && inDir(entry.Dir)
+		// A held entry does not run, so it must not switch the built-in off either.
+		return entry.Format == format && entry.Trust.IsRunnable() && inDir(entry.Dir)
 	})
 }
 
