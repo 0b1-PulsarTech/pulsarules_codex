@@ -7,6 +7,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/langprune"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
@@ -39,13 +40,25 @@ type Context struct {
 	NoHooks       bool
 	SettingsFile  string
 	Languages     detect.Set
-	MCPSettings   mcpserver.Settings
-	GoModules     []string
+	// PruneLanguages is set when the language set was chosen (config or flag), not merely detected.
+	PruneLanguages bool
+	MCPSettings    mcpserver.Settings
+	GoModules      []string
 	// Claude is nil when the claude command is missing; the project .mcp.json is used then.
 	Claude     claudelocal.Claude
 	ClaudeJSON string
 	// FactInputs rebuild the MCP facts after this install has wired its own servers.
 	FactInputs projectfacts.Inputs
+}
+
+func (ctx Context) languages() langprune.Selection {
+	return langprune.Selection{Index: ctx.Index, Languages: ctx.Languages, IDs: ctx.IDs}
+}
+
+func (ctx Context) noteKept(kept []string, report *Report) {
+	if hint := ctx.languages().KeptHint(kept); hint != "" && !ctx.Global {
+		report.Warn("%s", hint)
+	}
 }
 
 func (ctx Context) MCPRequest() mcp.Request {

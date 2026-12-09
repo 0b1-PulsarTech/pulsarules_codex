@@ -60,7 +60,7 @@ func (cmd *Command) bindSelection(fs *flag.FlagSet) {
 		&cmd.project, "project", "",
 		"install into the project at `PATH` (.claude/skills, .agents/skills, ...)",
 	)
-	fs.BoolVar(&cmd.all, "all", false, "install every skill")
+	fs.BoolVar(&cmd.all, "all", false, "install every skill that fits the project languages")
 	fs.Var(
 		flags.NewCommaList(&cmd.skills),
 		"skills",

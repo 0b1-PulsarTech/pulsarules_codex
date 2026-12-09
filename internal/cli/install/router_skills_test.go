@@ -26,7 +26,11 @@ func onlyOnPath(tb testing.TB, names ...string) {
 //nolint:paralleltest // onlyOnPath needs t.Setenv, which bars t.Parallel.
 func TestRouterSkills(t *testing.T) {
 	idx := &knowledge.Index{
-		Skills: []knowledge.Skill{{ID: "project-router"}, {ID: "go-style"}},
+		Skills: []knowledge.Skill{
+			{ID: "project-router"},
+			{ID: "go-style"},
+			{ID: "dart-style", Languages: []string{"dart"}},
+		},
 		Generated: []knowledge.Skill{
 			{ID: "gopls-navigation", Languages: []string{"go"}, Binary: "gopls"},
 			{ID: "dart-navigation", Languages: []string{"dart"}, Binary: "dart"},
@@ -62,6 +66,7 @@ func TestRouterSkills(t *testing.T) {
 			want: []string{
 				"project-router",
 				"go-style",
+				"dart-style",
 				"gopls-navigation",
 				"dart-navigation",
 			},

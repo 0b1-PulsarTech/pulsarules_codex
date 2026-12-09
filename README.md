@@ -40,14 +40,17 @@ pulsarules_cli install --project . --skills go-style,errors-logging,commits
 - `--project PATH` writes into the project, under `PATH/.claude/` for the default target;
   `--global` writes for the user, under `~/.claude/` (or `$CLAUDE_CONFIG_DIR`). Give one of them,
   not both. A global install needs no project and no `.claude` directory to exist.
-- Pick the skills with `--all`, `--skills a,b,c` or `--router-only`. With none of them on a
+- Pick the skills with `--all` (every skill that fits the project languages), `--skills a,b,c` or
+  `--router-only`. With none of them on a
   terminal, `install` shows a numbered list; without a terminal it fails. `project-router` and the
   `always_load` skills are always installed, and a skill pulls in the skills it composes.
 - `--target claude|codex|antigravity|opencode|agents|cursor` is repeatable (default `claude`). The
   table below lists what each writes. `opencode`, `agents` and `cursor` are project only and refuse
   `--global`.
 - `--languages go,dart` overrides the detected languages for that run only and is never written; to
-  keep a choice, set `languages:` in `.pulsarules.yaml`. A legacy `.pulsarules-languages.json` is
+  keep a choice, set `languages:` in `.pulsarules.yaml`. A reinstall prunes the skills of a language
+  that no longer fits only when the set comes from `--languages` or `languages:`; a merely detected
+  set (bounded by `language_depth`) keeps them and prints a hint. A global install never prunes. A legacy `.pulsarules-languages.json` is
   deleted by `install` and `uninstall`; when its non-empty list differs from what a plain install
   would detect, and `.pulsarules.yaml` sets no `languages:`, `install` prints
   `add to .pulsarules.yaml: languages: [...]` and edits no yaml. A global install belongs to no

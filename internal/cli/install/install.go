@@ -82,7 +82,7 @@ func newTargetContext(
 	if err := applySelectedLayout(cmd, facts.file, shared.Index, console); err != nil {
 		return host.Context{}, fmt.Errorf("apply layout: %w", err)
 	}
-	languages, err := resolveLanguages(cfg, facts)
+	languages, isChosen, err := resolveLanguages(cfg, facts)
 	if err != nil {
 		return host.Context{}, err
 	}
@@ -120,6 +120,7 @@ func newTargetContext(
 	shared.NoHooks = cmd.noHooks
 	shared.SettingsFile = cfg.settingsFile
 	shared.Languages = languages
+	shared.PruneLanguages = isChosen
 	return shared, nil
 }
 

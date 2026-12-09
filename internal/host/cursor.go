@@ -82,6 +82,23 @@ func writeCursorRules(ctx Context, report *Report) error {
 			return err
 		}
 	}
+	return pruneCursorRules(ctx, report)
+}
+
+func pruneCursorRules(ctx Context, report *Report) error {
+	deselected := ctx.languages().Deselected
+	if !ctx.PruneLanguages {
+		ctx.noteKept(cursor.OwnedRules(ctx.Base, deselected), report)
+		return nil
+	}
+	removed, ledger, err := cursor.RemoveRulesWhere(ctx.Base, deselected)
+	report.Merge(ledger.Report())
+	if err != nil {
+		return fmt.Errorf("prune cursor rules: %w", err)
+	}
+	for _, id := range removed {
+		report.Note("pruned: %s", filepath.Join(ctx.Base, cursor.RulesDir, id+".mdc"))
+	}
 	return nil
 }
 
