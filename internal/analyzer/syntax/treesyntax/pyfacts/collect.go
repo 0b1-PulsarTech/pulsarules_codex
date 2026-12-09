@@ -15,6 +15,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/signatures"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/typeescapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/typeflows"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/unorderedloops"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -22,7 +23,8 @@ const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syn
 	syntax.CapElseAfterExit | syntax.CapElseBodyExit | syntax.CapNumbers | syntax.CapNames |
 	syntax.CapThrows | syntax.CapNameRoles | syntax.CapTypeDerived | docs.Caps | modules.Caps |
 	calls.Caps | signatures.Caps | fingerprint.Caps | declarations.Caps | comparisons.Caps |
-	scopes.Caps | declarations.ConstantCaps | shapes.Caps | typeflows.Caps | typeescapes.Caps
+	scopes.Caps | declarations.ConstantCaps | shapes.Caps | typeflows.Caps | typeescapes.Caps |
+	unorderedloops.Caps
 
 type collector struct {
 	lang   *ts.Language
@@ -58,6 +60,7 @@ func (run *collector) attachFamilies(root *ts.Node) {
 	run.out.Comparisons = comparisons.Collect(root, run.lang, run.source)
 	run.out.Scopes = scopes.Collect(root, run.lang, run.source)
 	run.out.TypeEscapes = typeescapes.Collect(root, run.lang, run.source)
+	run.out.UnorderedLoops = unorderedloops.Collect(root, run.lang, run.source)
 }
 
 func (run *collector) visit(node *ts.Node) {
