@@ -34,9 +34,14 @@ analyzers:
     - map-order-leak
     - type-escape
 enforced_by:
+    "any-spelling": [golangci-lint]
     "comment-checks": [body-header-comment, doc-comment]
+    "early-return": [control-flow, complexity]
     "few-results": [too-many-results]
+    "format": [formatter-drift]
     "grouped-interfaces": [ungrouped-interfaces]
+    "no-print": [stray-output]
+    "no-shadow-naked": [shadowing]
     "no-top-level-state": [package-level-var]
 ---
 

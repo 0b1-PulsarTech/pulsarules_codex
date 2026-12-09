@@ -15,6 +15,10 @@ analyzers:
     - golangci-lint
     - field-chain-compare
     - field-shape
+enforced_by:
+    "field-groups": [field-shape]
+    "ireturn": [golangci-lint]
+    "whole-compare": [field-chain-compare]
 ---
 
 # Types & interfaces

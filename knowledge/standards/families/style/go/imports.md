@@ -14,6 +14,8 @@ linters:
     - depguard
 analyzers:
     - import-groups
+enforced_by:
+    "three-blocks": [import-groups, formatter-drift]
 ---
 
 # Imports

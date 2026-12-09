@@ -11,6 +11,20 @@ references:
     - effective-dart
 analyzers:
     - directory-name
+enforced_by:
+    "colocated-tests": [missing-test-mirror]
+    "early-return": [control-flow, complexity]
+    "field-groups": [field-shape]
+    "file-size": [file-size]
+    "format": [formatter-drift]
+    "no-flag-param": [flag-parameter]
+    "no-print": [stray-output]
+    "no-shadow-naked": [shadowing]
+    "no-single-letter": [single-letter-name]
+    "no-top-level-state": [package-level-var]
+    "same-type-results": [named-returns]
+    "three-blocks": [import-groups]
+    "whole-compare": [field-chain-compare]
 ---
 
 # Dart style

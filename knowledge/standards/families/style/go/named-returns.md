@@ -15,6 +15,10 @@ linters:
 analyzers:
     - named-returns
     - shadowing
+enforced_by:
+    "naked-return": [golangci-lint]
+    "redeclare": [shadowing]
+    "same-type-results": [named-returns]
 ---
 
 # Named results - when to name them, and how to assign them
