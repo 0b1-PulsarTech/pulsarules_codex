@@ -13,7 +13,8 @@ import (
 
 func scriptLanguages() []language.ID {
 	return []language.ID{
-		language.Python, language.TypeScript, language.JavaScript, language.Svelte, language.Dart,
+		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
+		language.Dart,
 	}
 }
 

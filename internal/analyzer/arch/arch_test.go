@@ -1,15 +1,22 @@
 package arch
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 func newContext(projectDir string) *pass.Context {
-	return &pass.Context{ProjectDir: projectDir, Sources: newSources(projectDir)}
+	mod, _ := os.ReadFile(filepath.Join(projectDir, "go.mod"))
+	return &pass.Context{
+		ProjectDir: projectDir, Sources: newSources(projectDir),
+		Syntax: goSyntax(projectDir, gomod.ModulePath(mod)),
+	}
 }
 
 func newBoundaryAndCycleFixture(t *testing.T) string {
@@ -228,7 +235,7 @@ func (counter *readCounter) Read(path string) ([]byte, bool) {
 	return counter.Provider.Read(path)
 }
 
-func TestAnalyzers_ShareOneParse(t *testing.T) {
+func TestAnalyzers_ReadNoGoSource(t *testing.T) {
 	t.Parallel()
 
 	projectDir := newBoundaryAndCycleFixture(t)
@@ -236,15 +243,15 @@ func TestAnalyzers_ShareOneParse(t *testing.T) {
 	counter := &readCounter{Provider: ctx.Sources, reads: make(map[string]int)}
 	ctx.Sources = counter
 
-	NewPackageBoundaryAnalyzer().Analyze(ctx)
-	NewImportCycleAnalyzer().Analyze(ctx)
-
-	if len(counter.reads) == 0 {
-		t.Fatal("no source was read")
+	if got := NewPackageBoundaryAnalyzer().Analyze(ctx); len(got) == 0 {
+		t.Fatal("no boundary finding from the shared syntax cache")
+	}
+	if got := NewImportCycleAnalyzer().Analyze(ctx); len(got) == 0 {
+		t.Fatal("no cycle finding from the shared syntax cache")
 	}
 	for file, reads := range counter.reads {
-		if reads != 1 {
-			t.Errorf("%s read %d times across both arch analyzers, want 1", file, reads)
+		if filepath.Ext(file) == ".go" {
+			t.Errorf("%s read %d times, want Go decided from the IR alone", file, reads)
 		}
 	}
 }

@@ -54,8 +54,8 @@
 {"id":"directory-name","group":"Style analyzers","scope":"commit"}
 {"id":"cross-package-src","group":"Style analyzers","scope":"commit","needs":["imports"],"languages":["python","typescript","javascript","svelte","dart"]}
 {"id":"missing-test-mirror","group":"Style analyzers","scope":"commit","needs":["functions"],"languages":["dart"]}
-{"id":"arch-boundary","group":"Architecture analyzers","scope":"changed","needs":["imports"],"languages":["python","typescript","javascript","svelte","dart"]}
-{"id":"import-cycle","group":"Architecture analyzers","scope":"changed","needs":["imports"],"languages":["python","typescript","javascript","svelte","dart"]}
+{"id":"arch-boundary","group":"Architecture analyzers","scope":"changed","needs":["imports"],"languages":["go","python","typescript","javascript","svelte","dart"]}
+{"id":"import-cycle","group":"Architecture analyzers","scope":"changed","needs":["imports"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"commit-size","group":"History analyzers","scope":"commit"}
 {"id":"commit-author","group":"History analyzers","scope":"commit"}
 {"id":"commit-order","group":"History analyzers","scope":"history"}
