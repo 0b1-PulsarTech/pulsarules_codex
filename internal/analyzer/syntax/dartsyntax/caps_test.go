@@ -17,7 +17,8 @@ func TestStamp(t *testing.T) {
 		syntax.CapDocs | syntax.CapImports | syntax.CapThrows | syntax.CapComparisons |
 		syntax.CapDeclarations | syntax.CapNameRoles | syntax.CapTypeDerived | syntax.CapFields |
 		syntax.CapScopes | syntax.CapConstants | syntax.CapShapes | syntax.CapTypeFlows |
-		syntax.CapTypeEscapes | calls.Caps | signatures.Caps | fingerprint.Caps
+		syntax.CapTypeEscapes | syntax.CapUnorderedLoops | calls.Caps | signatures.Caps |
+		fingerprint.Caps
 	files := map[string]*syntax.File{"lib/a.dart": {}, "lib/b.dart": {}}
 	stamp(files)
 	for path, file := range files {
