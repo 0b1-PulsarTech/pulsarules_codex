@@ -65,7 +65,8 @@ Applies to: spotting and clearing structural debt. This rule is the trigger list
    commit (see [[refactoring]]).
 4. No package-level `var`, mutable or not (`package-level-var`). Exempt: sentinel errors
    (`errors.New` and `fmt.Errorf` values, typed `Err*` sentinels (a composite literal of an
-   `*Err`/`*Error` type, or an `Err`-named constructor call), re-exported `pkg.Err*` sentinels
+   `*Err`/`*Error` type, an `Err`-named constructor call, or a call with simple arguments to an exported
+   function of another package of the same module that returns `error` or an `*Err`/`*Error` type), re-exported `pkg.Err*` sentinels
    `var ErrX = pkg.ErrY`), `//go:embed` variables, compile-time assertions `var _ I = T{}`, test
    variables assigned in `TestMain`, and an enum group (a parenthesised `var ( ... )` of two or more
    constant-argument calls to one callee, plus the one-name definition var that is their receiver; a

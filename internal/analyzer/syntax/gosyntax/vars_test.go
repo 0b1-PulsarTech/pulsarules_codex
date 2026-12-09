@@ -66,6 +66,19 @@ func varCases() []varCase {
 			want:       []varFact{{"_", 3, "assertion"}},
 		},
 		{
+			name: "constructor imported from an unlisted package of the module",
+			files: map[string]string{
+				"pkg/a.go": "package p\n\nimport \"example.com/app/internal/fault\"\n\n" +
+					"var ErrX = fault.Transient(\"x\", \"y\")\n\nvar cache = fault.Transient(\"c\", \"d\")\n",
+			},
+			neighbours: map[string]string{
+				"internal/fault/fault.go": "package fault\n\ntype Error struct{}\n\n" +
+					"func Transient(key, message string) *Error { return nil }\n",
+			},
+			path: "pkg/a.go",
+			want: []varFact{{"ErrX", 5, "sentinel"}, {"cache", 7, ""}},
+		},
+		{
 			name:  "build-ignored neighbour declares nothing",
 			files: map[string]string{"pkg/a.go": "package p\n\nvar _ = handler(nil)\n"},
 			neighbours: map[string]string{

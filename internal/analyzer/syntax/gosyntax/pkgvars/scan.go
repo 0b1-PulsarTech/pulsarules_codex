@@ -25,6 +25,7 @@ type fileScan struct {
 	imports  map[string]bool
 	types    map[string]bool
 	errFuncs map[string]bool
+	imported map[string]map[string]bool
 	embeds   []*ast.CommentGroup
 	enums    map[string]bool
 }
@@ -39,6 +40,7 @@ func Collect(
 		imports:  imports,
 		types:    pkg.types,
 		errFuncs: pkg.errFuncs,
+		imported: pkg.imported,
 		embeds:   embedGroups(file),
 		enums:    enumNames(file, imports, pkg.consts),
 	}
