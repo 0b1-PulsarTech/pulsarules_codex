@@ -20,6 +20,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/list"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/packaging"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/pruneusermcp"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/trust"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/uninstall"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/validate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
@@ -106,6 +107,16 @@ func cleanRunner(flags.Environment) runner {
 			return svc.Loader().Load(root, "", "")
 		}
 		return cmd.Run(svc.OpenRepository, load)
+	}}
+}
+
+func trustRunner(flags.Environment) runner {
+	cmd := &trust.Command{}
+	return runner{command: cmd, run: func(svc bootstrap.Services, args []string) error {
+		if len(args) > 0 {
+			return fmt.Errorf("%w: trust takes no arguments", command.ErrUsage)
+		}
+		return cmd.Run(os.Stdout, svc.OpenRepository, svc.Loader)
 	}}
 }
 

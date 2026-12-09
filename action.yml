@@ -14,6 +14,12 @@ inputs:
   sarif:
     description: Write pulsarules.sarif and upload it to code scanning (needs security-events write).
     default: "false"
+  trust-project-commands:
+    description: >-
+      Run pulsarules_cli trust --apply before governance, so the delegated commands of the checked-out
+      .pulsarules.yaml run; without it they are skipped with a warning. A pull request from a fork
+      can then run any command it writes into that file, so never enable it for fork pull requests.
+    default: "false"
   go-version:
     description: Go version handed to actions/setup-go; pulsarules needs the version in its go.mod.
     default: stable
@@ -35,6 +41,10 @@ runs:
         go install -tags grammar_subset,grammar_subset_python,gotreesitter_no_copyleft \
           "github.com/0b1-PulsarTech/pulsarules_codex/cmd/pulsarules_cli@${VERSION}"
         echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+    - name: Trust project commands
+      if: ${{ inputs.trust-project-commands == 'true' }}
+      shell: bash
+      run: pulsarules_cli trust --project "$GITHUB_WORKSPACE" --apply
     - name: Run governance
       id: gate
       shell: bash

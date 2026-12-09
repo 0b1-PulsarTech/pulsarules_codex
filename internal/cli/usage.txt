@@ -292,6 +292,24 @@ string literal or a fenced block those are data, so they are reported for a
 human to judge. --write is a deprecated alias of --apply and warns on stderr. Files in a testdata/ directory inside the cleaned directory,
 and any extension other than .go and .md, are left alone.
 
+trust grants the delegated commands (delegated[].run) that the versioned
+.pulsarules.yaml of --project (or the working directory) declares, or the
+--config file, read exactly as governance --config reads it. Until they
+are granted, governance and the hooks skip them and report one
+delegated-command/untrusted warning, so a cloned repository never runs a command
+you have not read. Commands from the user config and the private
+.git/pulsarules.yaml, and the built-in ruff and tsgo, never need a grant. It is
+dry by default: it prints status=, candidates= and applied= and one line per
+command with its exact argv, and writes nothing. --apply records a sha256 of
+that exact command set for this repository (its git common dir, so every
+worktree shares it) in <user config dir>/pulsarules/trusted-commands.json;
+adding, removing or changing any command makes the set untrusted again. The
+sha256 also covers the content of every argument that names a regular file
+inside the work tree, so editing ./lint.sh in run: [sh, ./lint.sh] voids the
+grant; what an interpreter, make or go run loads from there is not pinned. A
+record --apply cannot read is kept as trusted-commands.json.bak.
+--dry-run is the default; passing both flags exits 2, as does a stray argument.
+
 install registers the gopls, dart, agent-lsp and svelte MCP servers in Claude's local scope for
 the project (claude mcp add-json --scope local, kept in ~/.claude.json and out of git), never
 replacing a server of yours: a project .mcp.json entry or a local entry of the same name wins and
