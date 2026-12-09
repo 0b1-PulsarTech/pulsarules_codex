@@ -1,8 +1,11 @@
 package hook
 
 import (
+	"os"
 	"path/filepath"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/skillgate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
@@ -24,6 +27,46 @@ func (disp *Dispatcher) preEditRows() []hookRow {
 		Key:     func(in hookPayload) string { return in.ToolInput.FilePath },
 		Produce: disp.asset("hooks/pre-edit.txt"),
 	})
+}
+
+func (disp *Dispatcher) skillGate() skillgate.Gate {
+	home, _ := os.UserHomeDir()
+	gate := skillgate.Gate{
+		Index: disp.index, Installed: func(string) bool { return false },
+		Store:  skillgate.Store{Dir: os.TempDir()},
+		Agents: skillgate.Agents{ProjectDir: disp.projectDir, Home: home},
+	}
+	// Events() builds the rows from an empty Dispatcher, which has no facts.
+	if disp.facts != nil {
+		gate.Installed, gate.Config = disp.facts.SkillInstalled, disp.facts.Hooks().SkillGate
+	}
+	return gate
+}
+
+func (disp *Dispatcher) gateRows() []hookRow {
+	return skillgate.Rows(skillgate.Spec[hookPayload]{
+		Gate: disp.skillGate(), Call: disp.gateCall, Off: disp.gateOff(),
+	})
+}
+
+func (disp *Dispatcher) gateOff() bool {
+	// Only Claude Code has a Skill tool whose call can release a deny.
+	return disp.dialect != "" && disp.dialect != dialect.Claude
+}
+
+func (disp *Dispatcher) gateCall(in hookPayload) skillgate.Call {
+	input := in.ToolInput
+	edits := make([]skillgate.Edit, 0, 1+len(input.Edits))
+	edits = append(edits, skillgate.Edit{Old: input.OldString, New: input.NewString})
+	for _, edit := range input.Edits {
+		edits = append(edits, skillgate.Edit{Old: edit.OldString, New: edit.NewString})
+	}
+	return skillgate.Call{
+		Session: newSessionTracker(in.SessionID).SessionID(), AgentID: in.AgentID,
+		AgentType: in.AgentType, Tool: in.ToolName, ProjectDir: disp.projectDir, CWD: in.CWD,
+		FilePath: input.FilePath, Command: input.Command, Content: input.Content,
+		Skill: input.Skill, Edits: edits, PerCall: in.PerCall,
+	}
 }
 
 const codexEditTools = "^(apply_patch|Edit|Write|MultiEdit)$"

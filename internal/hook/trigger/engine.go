@@ -52,13 +52,9 @@ func (eng *Engine[Input]) fire(row Row[Input], in Input, claims map[string]bool)
 		if eng.admit(cl, row, in, "", claims) {
 			eng.mark(row.Mark)
 		}
-	case Cleanup:
+	case Cleanup, Compact, ResetTurn:
 		if eng.admit(cl, row, in, "", claims) {
-			eng.Markers.Cleanup()
-		}
-	case ResetTurn:
-		if eng.admit(cl, row, in, "", claims) {
-			eng.Markers.ResetTurn()
+			eng.clear(row.Action)
 		}
 	case Count:
 		eng.Markers.BumpCalls(AgentKey(in.Agent()))
@@ -66,6 +62,17 @@ func (eng *Engine[Input]) fire(row Row[Input], in Input, claims map[string]bool)
 		return eng.emit(cl, row, in, claims, setting)
 	}
 	return nil
+}
+
+func (eng *Engine[Input]) clear(action Action) {
+	switch action {
+	case Cleanup:
+		eng.Markers.Cleanup()
+	case Compact:
+		eng.Markers.Compact()
+	case ResetTurn:
+		eng.Markers.ResetTurn()
+	}
 }
 
 func (eng *Engine[Input]) admit(

@@ -149,11 +149,6 @@ func hasWord(text, word string) bool {
 	return false
 }
 
-func isRouterSkill(name string) bool {
-	const routerSkill = "project-router"
-	return name == routerSkill || strings.HasSuffix(name, ":"+routerSkill)
-}
-
 func (disp *Dispatcher) relevantSkills(filePath string) []string {
 	if ids, done := disp.skillMemo[filePath]; done {
 		return ids

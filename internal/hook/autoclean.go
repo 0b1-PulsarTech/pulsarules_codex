@@ -64,6 +64,12 @@ func (disp *Dispatcher) fileAnalysisEmission(in hookPayload) (trigger.Emission, 
 	found, finished := review.Within(budget, func() review.Findings {
 		return disp.reviews.File(disp.projectDir, file)
 	})
+	// An unfinished run reports no findings, but its edit still counts toward the threshold.
+	if !disp.gateOff() {
+		if err := disp.skillGate().Observe(disp.gateCall(in), found); err != nil {
+			disp.logger.Debug("skill gate state not saved", "error", err.Error())
+		}
+	}
 	if !finished {
 		return trigger.Emission{}, nil
 	}

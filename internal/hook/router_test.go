@@ -221,39 +221,6 @@ func sameSet(got, want []string) bool {
 	return slices.Equal(gotSorted, wantSorted)
 }
 
-func TestEmitPostSkill(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name  string
-		skill string
-		want  bool
-	}{
-		{"bare router skill", "project-router", true},
-		{"plugin-qualified router skill", "acme:project-router", true},
-		{"another skill", "go-style", false},
-		{"no skill name", "", false},
-		{"name that merely ends like the router", "my-project-router", false},
-		{"name that merely starts like the router", "project-router-extra", false},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			id := uniqueSessionID(t)
-			disp, _ := dispatchCapture(Deps{})
-			_ = disp.Dispatch("post-skill", fmt.Appendf(
-				nil,
-				`{"session_id":%q,"tool_name":"Skill","tool_input":{"skill":%q}}`,
-				id,
-				testCase.skill,
-			))
-			if got := newSessionTracker(id).SessionHas("router-loaded"); got != testCase.want {
-				t.Errorf("router-loaded = %v, want %v", got, testCase.want)
-			}
-		})
-	}
-}
-
 func TestDispatchPreEdit_CarriesNoRouterReminder(t *testing.T) {
 	t.Parallel()
 
