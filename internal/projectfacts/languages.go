@@ -23,6 +23,8 @@ type Languages struct {
 	Detected detect.Set
 	// Plain is what a run with no language flag finds in the tree, after exclude_languages.
 	Plain detect.Set
+	// NeutralOnly: detection found tracked files but none in a language a skill targets.
+	NeutralOnly bool
 }
 
 func (langs Languages) Has(id language.ID) bool { return langs.Set.Has(id) }
@@ -89,6 +91,7 @@ func (res *Resolver) buildLanguages() (Languages, error) {
 	}
 	return Languages{
 		Set: set, Modules: found.Modules, Origin: origin, Detected: found.Set, Plain: plain,
+		NeutralOnly: origin == OriginDetected && found.OnlyUntargeted,
 	}, nil
 }
 

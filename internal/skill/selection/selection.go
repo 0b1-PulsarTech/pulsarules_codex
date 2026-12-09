@@ -6,10 +6,11 @@ import (
 )
 
 type Choice struct {
-	All        bool
-	RouterOnly bool
-	IDs        []string
-	Languages  detect.Set
+	All         bool
+	RouterOnly  bool
+	IDs         []string
+	Languages   detect.Set
+	NeutralOnly bool
 }
 
 type DependencyPull struct {
@@ -41,6 +42,9 @@ func (sel Choice) Resolve(idx *knowledge.Index) (ids []string, pulled []Dependen
 }
 
 func (sel Choice) languageEligible(idx *knowledge.Index, skill knowledge.Skill) bool {
+	if sel.NeutralOnly {
+		return len(skill.Languages) == 0
+	}
 	// Empty means unknown: a repo without markers never drops its tagged baseline.
 	return sel.Languages.Empty() || idx.Fits(skill.ID, sel.Languages.Strings()...)
 }

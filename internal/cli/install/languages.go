@@ -33,13 +33,27 @@ func resolveLanguages(
 	if err = migrateLegacyLanguages(cfg.absBase, languages, os.Stdout, os.Stderr); err != nil {
 		return detect.Set{}, false, err
 	}
-	if languages.Set.Empty() {
+	switch {
+	case languages.NeutralOnly && cfg.isAll:
+		_, _ = fmt.Fprintf(os.Stderr,
+			"note: %q finds no language a skill targets; installing the language-neutral "+
+				"skills only. Pass --languages to add language skills.\n", cfg.absBase)
+	case languages.NeutralOnly:
+	case languages.Set.Empty():
 		// An empty set installs every skill, not none.
 		_, _ = fmt.Fprintf(os.Stderr,
 			"warning: no project language detected in %q; installing every skill "+
 				"regardless of language. Pass --languages to say which apply.\n", cfg.absBase)
 	}
 	return languages.Set, languages.Origin != projectfacts.OriginDetected, nil
+}
+
+func isNeutralOnly(cfg installConfig, facts installFacts) bool {
+	if cfg.global {
+		return false
+	}
+	languages, err := facts.res.Languages()
+	return err == nil && languages.NeutralOnly
 }
 
 func globalLanguages(override []string) (detect.Set, error) {
