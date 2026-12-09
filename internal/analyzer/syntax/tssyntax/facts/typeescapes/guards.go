@@ -1,7 +1,7 @@
 package typeescapes
 
 import (
-	"slices"
+	"math"
 	"strings"
 
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
@@ -10,17 +10,20 @@ import (
 )
 
 type exitGuard struct {
-	subject string
-	from    int
+	subject    string
+	from, till int
+	kind       syntax.CastGuard
 }
 
-var membershipCalls = []string{"includes", "has", "contains", "indexOf"}
-
 func (run *scan) enter(node *ast.Node) {
+	run.track(node)
 	if node.Kind == ast.KindCallExpression && run.isMembershipCall(node) {
 		for _, arg := range node.AsCallExpression().Arguments.Nodes {
 			run.members[ast.SkipParentheses(arg)] = true
 		}
+	}
+	if node.Kind == ast.KindIfStatement {
+		run.enclosing(node.AsIfStatement())
 	}
 	if !ast.IsFunctionLike(node) {
 		return
@@ -38,7 +41,9 @@ func (run *scan) enter(node *ast.Node) {
 			continue
 		}
 		for _, subject := range run.negated(branch.Expression) {
-			run.guards = append(run.guards, exitGuard{subject: subject, from: stmt.End()})
+			run.guards = append(run.guards, exitGuard{
+				subject: subject, from: stmt.End(), till: math.MaxInt, kind: syntax.GuardEarlyExit,
+			})
 		}
 	}
 }
@@ -48,19 +53,46 @@ func (run *scan) guardOf(node *ast.Node, operand string) syntax.CastGuard {
 		return syntax.GuardMembership
 	}
 	operand = strings.TrimSpace(operand)
-	isProved := slices.ContainsFunc(run.guards, func(guard exitGuard) bool {
-		return guard.subject == operand && node.Pos() >= guard.from
-	})
-	if isProved {
-		return syntax.GuardEarlyExit
+	for _, guard := range run.guards {
+		inside := node.Pos() >= guard.from && node.End() <= guard.till
+		if guard.subject == operand && inside && run.holds(guard, node) {
+			return guard.kind
+		}
 	}
 	return syntax.GuardNone
 }
 
+func (run *scan) enclosing(branch *ast.IfStatement) {
+	then := branch.ThenStatement
+	for _, subject := range run.positive(ast.SkipParentheses(branch.Expression)) {
+		run.guards = append(run.guards, exitGuard{
+			subject: subject, from: then.Pos(), till: then.End(), kind: syntax.GuardEnclosing,
+		})
+	}
+}
+
+func calleeName(call *ast.Node) string {
+	callee := ast.SkipParentheses(call.AsCallExpression().Expression)
+	if callee.Kind != ast.KindPropertyAccessExpression {
+		return ""
+	}
+	return callee.AsPropertyAccessExpression().Name().Text()
+}
+
 func (run *scan) isMembershipCall(node *ast.Node) bool {
-	callee := ast.SkipParentheses(node.AsCallExpression().Expression)
-	return callee.Kind == ast.KindPropertyAccessExpression &&
-		slices.Contains(membershipCalls, callee.AsPropertyAccessExpression().Name().Text())
+	switch calleeName(node) {
+	case "includes", "has", "contains", "indexOf":
+		return true
+	}
+	return false
+}
+
+func (run *scan) isBooleanLookup(node *ast.Node) bool {
+	switch calleeName(node) {
+	case "includes", "has", "contains":
+		return true
+	}
+	return false
 }
 
 func (run *scan) negated(cond *ast.Node) []string {
@@ -73,6 +105,9 @@ func (run *scan) negated(cond *ast.Node) []string {
 			return append(run.negated(binary.Left), run.negated(binary.Right)...)
 		case ast.KindExclamationEqualsEqualsToken, ast.KindExclamationEqualsToken:
 			return run.typeofSubject(binary.Left, binary.Right)
+		}
+		if subject, found, ok := run.indexLookup(binary); ok && !found {
+			return []string{subject}
 		}
 	case ast.KindPrefixUnaryExpression:
 		unary := cond.AsPrefixUnaryExpression()
@@ -87,26 +122,40 @@ func (run *scan) positive(cond *ast.Node) []string {
 	switch cond.Kind {
 	case ast.KindCallExpression:
 		args := cond.AsCallExpression().Arguments.Nodes
-		if run.isMembershipCall(cond) && len(args) == 1 {
+		if run.isBooleanLookup(cond) && len(args) == 1 {
 			return []string{run.slice(args[0])}
 		}
 	case ast.KindBinaryExpression:
 		binary := cond.AsBinaryExpression()
 		switch binary.OperatorToken.Kind {
+		case ast.KindAmpersandAmpersandToken:
+			return append(
+				run.positive(ast.SkipParentheses(binary.Left)),
+				run.positive(ast.SkipParentheses(binary.Right))...,
+			)
 		case ast.KindInstanceOfKeyword:
 			return []string{run.slice(binary.Left)}
 		case ast.KindEqualsEqualsEqualsToken, ast.KindEqualsEqualsToken:
 			return run.typeofSubject(binary.Left, binary.Right)
+		}
+		if subject, found, ok := run.indexLookup(binary); ok && found {
+			return []string{subject}
 		}
 	}
 	return nil
 }
 
 func (run *scan) typeofSubject(left, right *ast.Node) []string {
-	for _, side := range []*ast.Node{ast.SkipParentheses(left), ast.SkipParentheses(right)} {
-		if side.Kind == ast.KindTypeOfExpression {
-			return []string{run.slice(side.AsTypeOfExpression().Expression)}
+	left, right = ast.SkipParentheses(left), ast.SkipParentheses(right)
+	for _, pair := range [][2]*ast.Node{{left, right}, {right, left}} {
+		if pair[0].Kind != ast.KindTypeOfExpression {
+			continue
 		}
+		switch strings.Trim(run.slice(pair[1]), `"'`) {
+		case "object", "function":
+			return nil
+		}
+		return []string{run.slice(pair[0].AsTypeOfExpression().Expression)}
 	}
 	return nil
 }

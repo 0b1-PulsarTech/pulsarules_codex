@@ -171,4 +171,5 @@ const (
 	GuardNone       CastGuard = ""
 	GuardMembership CastGuard = "membership"
 	GuardEarlyExit  CastGuard = "early-exit"
+	GuardEnclosing  CastGuard = "enclosing"
 )

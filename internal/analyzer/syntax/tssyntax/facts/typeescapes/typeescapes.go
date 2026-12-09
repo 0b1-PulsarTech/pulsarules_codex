@@ -18,6 +18,8 @@ type scan struct {
 
 	members map[*ast.Node]bool
 	guards  []exitGuard
+	frames  []scopeFrame
+	assigns []assignment
 }
 
 func Collect(root *ast.SourceFile, text string) []syntax.TypeEscape {
@@ -37,7 +39,7 @@ func (run *scan) walk(node *ast.Node) {
 	if node.Flags&ast.NodeFlagsReparsed != 0 {
 		return
 	}
-	depth := len(run.guards)
+	depth, scopes := len(run.guards), len(run.frames)
 	run.enter(node)
 	switch node.Kind {
 	case ast.KindAnyKeyword:
@@ -48,7 +50,7 @@ func (run *scan) walk(node *ast.Node) {
 		run.cast(node, node.AsTypeAssertion().Type, node.AsTypeAssertion().Expression)
 	}
 	node.ForEachChild(run.each)
-	run.guards = run.guards[:depth]
+	run.guards, run.frames = run.guards[:depth], run.frames[:scopes]
 }
 
 func (run *scan) cast(node, target, operand *ast.Node) {
