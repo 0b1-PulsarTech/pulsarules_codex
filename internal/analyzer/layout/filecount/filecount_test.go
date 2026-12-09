@@ -54,6 +54,7 @@ func buildCtx(
 		Sources:        source.NewFSProvider(mapFS, "", source.SkipSet{}),
 		ChangedFiles:   changedFiles,
 		TestClassifier: classifier,
+		Syntax:         goSyntax(files),
 	}
 	if params != nil {
 		ctx.Config = &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{

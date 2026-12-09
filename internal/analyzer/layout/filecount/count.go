@@ -20,7 +20,7 @@ func countByDir(
 	wanted map[string]bool,
 ) map[string]dirCount {
 	byDir := make(map[string][]srcInfo)
-	index := ctx.GoPackages()
+	units := headerUnits(ctx, wanted)
 	ctx.Sources.Walk(func(file string, ext string) bool {
 		file = filepath.ToSlash(file)
 		dir := path.Dir(file)
@@ -32,12 +32,11 @@ func countByDir(
 		if !ok || lexer.IsGeneratedSource(src) {
 			return true
 		}
-		parsed, indexed := index.File(file)
-		// The index drops build-ignored .go files, which Go never compiles.
-		if ext == ".go" && !indexed {
+		unit := units[file]
+		if ext == ".go" && (unit == nil || unit.BuildIgnored) {
 			return true
 		}
-		byDir[dir] = append(byDir[dir], inspectSource(parsed))
+		byDir[dir] = append(byDir[dir], inspectSource(unit))
 		return true
 	})
 	counts := make(map[string]dirCount, len(byDir))

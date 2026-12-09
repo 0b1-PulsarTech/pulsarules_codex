@@ -90,5 +90,8 @@ func Describe() pass.Descriptor {
 		Summary:  "a package directory with more than max_files non-test source files",
 		Severity: "warning",
 		Schema:   schema(),
+		Needs:    unitNeeds,
+		// Package-name voting and build-ignore detection exist only in the Go facts.
+		Languages: []language.ID{language.Go},
 	}
 }

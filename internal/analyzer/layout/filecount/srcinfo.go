@@ -1,18 +1,15 @@
 package filecount
 
-import "github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
+import "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 
 type srcInfo struct {
 	pkg string
 	ent bool
 }
 
-func inspectSource(file gomod.File) srcInfo {
-	if file.Syntax == nil {
+func inspectSource(file *syntax.File) srcInfo {
+	if file == nil {
 		return srcInfo{}
 	}
-	return srcInfo{
-		pkg: file.Syntax.Name.Name,
-		ent: inspectEnt(file.Syntax),
-	}
+	return srcInfo{pkg: file.Package, ent: file.Caps.Has(syntax.CapShapes) && inspectEnt(file)}
 }
