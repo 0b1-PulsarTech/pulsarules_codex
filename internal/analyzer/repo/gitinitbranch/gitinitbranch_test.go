@@ -3,7 +3,7 @@ package gitinitbranch
 import (
 	"testing"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/oracletest"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/corpustest"
 )
 
 func TestAnalyze(t *testing.T) {
@@ -106,7 +106,7 @@ const tail = "}\n\nfunc gitIn(_ ...string) int { return 0 }\n"
 func countFindings(t *testing.T, path, source string) int {
 	t.Helper()
 
-	corpus := oracletest.NewSyntheticCorpus(t, map[string]string{path: source})
+	corpus := corpustest.NewSyntheticCorpus(t, map[string]string{path: source})
 	var got int
 	for _, found := range NewAnalyzer().Analyze(corpus.Context()) {
 		if found.File == path {
