@@ -94,7 +94,7 @@ group, then their params with defaults.
 | `file-size` | `extensions` | every source extension | file extensions the analyzer reads |
 | `text-markers` | `extensions` | every source extension and .md | file extensions the analyzer reads |
 | `typographic-markers` | `extensions` | every source extension and .md | file extensions the analyzer reads |
-| `top-of-file` | `extensions` | every extension with a comment syntax | file extensions the analyzer reads |
+| `top-of-file` | `extensions` | Go, Proto, SQL, Nix, Svelte, TypeScript, Dart, JavaScript, Terraform, Dockerfile, Python and Kotlin files | file extensions the analyzer reads |
 | `big-comment` | `max_lines` | 3 | lines a comment block may hold |
 | `big-comment` | `extensions` | every source extension | file extensions the analyzer reads |
 | `simplification-path` | `extensions` | every source extension | file extensions the analyzer reads |
