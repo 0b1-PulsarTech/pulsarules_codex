@@ -1,4 +1,4 @@
-package oracletest
+package corpustest
 
 import (
 	"slices"
