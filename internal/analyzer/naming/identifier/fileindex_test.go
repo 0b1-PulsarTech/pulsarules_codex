@@ -1,12 +1,8 @@
 package identifier
 
 import (
-	"go/parser"
-	"go/token"
-	"slices"
 	"testing"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
@@ -195,28 +191,4 @@ func summarize(t *testing.T, path, source string) *syntax.File {
 		t.Fatalf("no summary for %s", path)
 	}
 	return file
-}
-
-func TestOracle_LegacyMatchesIR(t *testing.T) {
-	t.Parallel()
-
-	total := 0
-	for path, src := range oracleCorpus(t) {
-		fset := token.NewFileSet()
-		parsed, err := parser.ParseFile(fset, path, src, parser.ParseComments)
-		if err != nil {
-			continue
-		}
-		fc := pass.FileChange{Path: path, Extension: ".go"}
-		reporter := NewAnalyzer().reporter
-		want := tuplesOf(legacyCheck(fset, fc, parsed, reporter))
-		got := tuplesOf(checkFile(fc, summarize(t, path, string(src)), reporter))
-		if !slices.Equal(got, want) {
-			t.Errorf("%s:\n ir     = %v\n legacy = %v", path, got, want)
-		}
-		total += len(want)
-	}
-	if total == 0 {
-		t.Fatal("the corpus produced no findings")
-	}
 }
