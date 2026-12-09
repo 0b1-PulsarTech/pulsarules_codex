@@ -81,7 +81,7 @@ func textsOf(lines []lexcomments.Line) []string {
 func markerSyntax(spec lexer.CommentSyntax) lexer.CommentSyntax {
 	switch {
 	case len(spec.Line) > 0:
-		return lexer.CommentSyntax{Line: spec.Line[:1]}
+		return lexer.CommentSyntax{Line: slices.Clone(spec.Line)}
 	case len(spec.Blocks) > 0:
 		return lexer.CommentSyntax{Line: []string{spec.Blocks[0].Open}}
 	}
