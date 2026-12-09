@@ -109,7 +109,8 @@ func (cmd *Command) Run(
 	if err != nil {
 		return err
 	}
-	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg)
+	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg).
+		WithInstalledSkills(cmd.installedSkills(run.repo.Root()))
 	report := sess.Analyze(req)
 	if cmd.baseline.mode == baselineWrite {
 		return cmd.writeBaseline(os.Stderr, run.repo.Root(), report)

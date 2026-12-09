@@ -92,3 +92,33 @@ func subagentWithPath(agent Subagent, path string) Subagent {
 	agent.Path = path
 	return agent
 }
+
+func buildRuleSkills(skills []Skill) map[string][]Skill {
+	ordered := slices.Clone(skills)
+	slices.SortStableFunc(ordered, func(left, right Skill) int {
+		return cmp.Compare(left.Order, right.Order)
+	})
+	index := map[string][]Skill{}
+	for _, skill := range ordered {
+		for _, ruleID := range skill.ComposeRules {
+			index[ruleID] = append(index[ruleID], skill)
+		}
+	}
+	return index
+}
+
+func (idx *Index) SkillsForRule(ruleID, lang string, installed func(id string) bool) []string {
+	var ids []string
+	if installed == nil {
+		return ids
+	}
+	for _, skill := range idx.ruleSkills[ruleID] {
+		if !installed(skill.ID) {
+			continue
+		}
+		if len(skill.Languages) == 0 || (lang != "" && slices.Contains(skill.Languages, lang)) {
+			ids = append(ids, skill.ID)
+		}
+	}
+	return ids
+}

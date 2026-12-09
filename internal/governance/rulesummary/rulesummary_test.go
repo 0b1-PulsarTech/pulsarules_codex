@@ -36,7 +36,7 @@ func TestAttach_Summaries(t *testing.T) {
 		},
 	}
 
-	Attach(idx, testRules())(findings)
+	Attach(idx, testRules(), allInstalled)(findings)
 
 	check := func(t *testing.T, findingIdx int, wantRuleID string, wantSummary bool) {
 		t.Helper()
@@ -71,7 +71,7 @@ func TestAttach_NilIndex(t *testing.T) {
 		{AnalyzerID: "file-size", Severity: finding.SeverityWarning, Message: "file too long"},
 	}
 
-	Attach(nil, testRules())(findings)
+	Attach(nil, testRules(), allInstalled)(findings)
 
 	if findings[0].RuleSummary != "" {
 		t.Fatalf("expected empty RuleSummary with nil index, got %q", findings[0].RuleSummary)
@@ -95,7 +95,7 @@ func TestAttach_PreexistingRuleID(t *testing.T) {
 		},
 	}
 
-	Attach(idx, testRules())(findings)
+	Attach(idx, testRules(), allInstalled)(findings)
 
 	if findings[0].RuleID != "imports" {
 		t.Fatalf("RuleID should remain pre-set: got %q", findings[0].RuleID)
@@ -122,7 +122,7 @@ func TestAttach_AlreadyHasSummary(t *testing.T) {
 		},
 	}
 
-	Attach(idx, testRules())(findings)
+	Attach(idx, testRules(), allInstalled)(findings)
 
 	if findings[0].RuleSummary != "custom summary" {
 		t.Fatalf("existing RuleSummary should not be overwritten: got %q", findings[0].RuleSummary)
@@ -157,7 +157,7 @@ func TestAttach(t *testing.T) {
 			t.Parallel()
 			findings := []finding.Finding{{AnalyzerID: "naming", Message: "bad name"}}
 
-			got := Attach(testCase.index, testCase.defaults)(findings)
+			got := Attach(testCase.index, testCase.defaults, allInstalled)(findings)
 
 			if len(got) != 1 || got[0].RuleID != testCase.wantRule {
 				t.Fatalf("findings = %+v, want RuleID %q", got, testCase.wantRule)

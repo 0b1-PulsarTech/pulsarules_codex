@@ -14,8 +14,9 @@ import (
 )
 
 type governor struct {
-	index  *knowledge.Index
-	loader func() *loader.Layered
+	index     *knowledge.Index
+	loader    func() *loader.Layered
+	installed func(id string) bool
 }
 
 func (gov governor) check(
@@ -64,7 +65,8 @@ func (gov governor) analyze(
 	// The empty commit message is deliberate: only the git commit-msg hook validates one.
 	cfg, configFindings := gov.loader().ForRoot(repo.Root())
 	req.Origin = governance.OriginHook
-	result := governance.NewSession(repo, gov.index, catalog, cfg).Analyze(req)
+	result := governance.NewSession(repo, gov.index, catalog, cfg).
+		WithInstalledSkills(gov.installed).Analyze(req)
 	result.Findings = slices.Concat(configFindings, result.Findings)
 	return result
 }

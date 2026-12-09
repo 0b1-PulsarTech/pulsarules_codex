@@ -52,7 +52,7 @@ func (pipe *pipeline) overridden(id string, findings []finding.Finding) []findin
 func (sess *Session) transforms() []transform {
 	return []transform{
 		packagevar.DropSingleUseDuplicates,
-		rulesummary.Attach(sess.index, registry.Rules()),
+		rulesummary.Attach(sess.index, registry.Rules(), sess.installed),
 		orderFindings,
 	}
 }

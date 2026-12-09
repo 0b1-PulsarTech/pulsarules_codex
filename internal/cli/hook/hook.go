@@ -95,6 +95,9 @@ func newHookDispatcher(
 	newLayered func() *loader.Layered,
 ) *hook.Dispatcher {
 	gov := governor{index: deps.Index, loader: newLayered}
+	if deps.Resolver != nil {
+		gov.installed = func(id string) bool { return deps.Resolver().Skills().Installed(id) }
+	}
 	deps.Governance = gov.check(catalog)
 	deps.Reviews = review.Set{
 		Subagent: gov.subagentReview(catalog), File: gov.fileReview(catalog),

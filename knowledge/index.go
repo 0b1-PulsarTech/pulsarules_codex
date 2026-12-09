@@ -33,6 +33,7 @@ type Index struct {
 	bodies     map[string]string
 	summaries  map[string]string
 	offsets    map[string]int
+	ruleSkills map[string][]Skill
 }
 
 func NewIndex(skills []Skill) (*Index, error) {
@@ -96,6 +97,7 @@ func (idx *Index) publish() {
 	idx.Skills = slices.Collect(idx.skills.All())
 	idx.Subagents = slices.Collect(idx.subagents.All())
 	idx.Profiles = slices.Collect(idx.profiles.All())
+	idx.ruleSkills = buildRuleSkills(idx.Skills)
 }
 
 func (idx *Index) Body(kind Kind, id string) string { return idx.bodies[kind.key(id)] }

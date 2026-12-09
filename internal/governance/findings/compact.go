@@ -66,6 +66,7 @@ func writeGroups(out *strings.Builder, hits []finding.Finding, form Layout) {
 			rule := printable.Line(knowledge.FirstSentence(summary))
 			out.WriteString(form.arrow + "rule: " + rule + "\n")
 		}
+		writeSkillLine(out, groupSkills(grp.hits), form)
 		if sharesSuggestion(grp.hits) && first.Suggestion != "" {
 			out.WriteString(form.arrow + "hint: " + printable.Line(first.Suggestion) + "\n")
 		}

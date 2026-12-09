@@ -73,6 +73,7 @@ func writeFinding(out *strings.Builder, hit finding.Finding, form Layout) {
 			out.WriteString(form.arrow + "rule: " + rule + "\n")
 		}
 	}
+	writeSkillLine(out, hit.Skills, form)
 }
 
 func location(hit finding.Finding) string {
