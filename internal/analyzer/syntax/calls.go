@@ -74,11 +74,14 @@ type (
 	Scope struct {
 		ID, Parent, Line int
 		Names            []ScopeName
+		Reused           []ScopeName
 	}
 
 	ScopeName struct {
 		Name      string
 		Line, Seq int
+		Signature bool
+		Builtin   bool
 	}
 )
 
