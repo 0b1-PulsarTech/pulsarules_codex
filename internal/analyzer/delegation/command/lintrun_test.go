@@ -5,6 +5,7 @@ package command
 import (
 	"fmt"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -111,4 +112,67 @@ func TestRunEntry_SvelteCheckFormat(t *testing.T) {
 			wantSev: finding.SeverityWarning,
 		},
 	})
+}
+
+func TestRunEntrySARIFEntryConfig(t *testing.T) {
+	t.Parallel()
+
+	sarifTwoLevels := `{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"t"}},"results":[` +
+		`{"ruleId":"A","level":"error","message":{"text":"a"},` +
+		`"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go"},"region":{"startLine":1}}}]},` +
+		`{"ruleId":"B","level":"note","message":{"text":"b"},` +
+		`"locations":[{"physicalLocation":{"artifactLocation":{"uri":"a.go"},"region":{"startLine":2}}}]}]}]}`
+
+	testCases := []struct {
+		name    string
+		exit    int
+		exits   []int
+		floor   string
+		wantIDs []string
+	}{
+		{name: "default exit 1 reports", exit: 1, wantIDs: []string{"sarif/a", "sarif/b"}},
+		{
+			name:    "entry exits accept 3",
+			exit:    3,
+			exits:   []int{3},
+			wantIDs: []string{"sarif/a", "sarif/b"},
+		},
+		{name: "unlisted exit fails", exit: 3, wantIDs: []string{"sarif/failed"}},
+		{name: "floor drops notes", exit: 1, floor: "warning", wantIDs: []string{"sarif/a"}},
+		{name: "floor error keeps one", exit: 1, floor: "error", wantIDs: []string{"sarif/a"}},
+		{
+			name:    "unknown floor is a config error",
+			exit:    1,
+			floor:   "loud",
+			wantIDs: []string{"sarif/config"},
+		},
+	}
+	index := newIndex(t)
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := t.TempDir()
+			script := "printf '%s' '" + sarifTwoLevels + "'\nexit " + strconv.Itoa(
+				testCase.exit,
+			) + "\n"
+			entry := pass.DelegatedCommand{
+				ID: "sarif", Format: "sarif-2.1.0", Run: writeScript(t, script),
+				Exits: testCase.exits, MinSeverity: testCase.floor,
+			}
+			got := NewAnalyzer(index).runEntry(root, nil, entry)
+			var ids []string
+			for _, item := range got {
+				ids = append(ids, item.AnalyzerID)
+			}
+			if len(ids) != len(testCase.wantIDs) {
+				t.Fatalf("ids = %v, want %v", ids, testCase.wantIDs)
+			}
+			for idx := range ids {
+				if ids[idx] != testCase.wantIDs[idx] {
+					t.Fatalf("ids = %v, want %v", ids, testCase.wantIDs)
+				}
+			}
+		})
+	}
 }

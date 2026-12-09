@@ -448,8 +448,8 @@ A project can hand a check to its own tool and get the output back as findings. 
 `dart-analyze-json`, `ruff-check-json` (`ruff check --output-format=json`), `tsc-text`
 (`tsc --noEmit --pretty false`, or the same flags on `tsgo`) and `svelte-check-machine-verbose`
 (`svelte-check --output machine-verbose`), `biome-json` (`biome lint --reporter=json`),
-`shellcheck-json1` (`shellcheck -f json1 <files>`), `sqruff-json` (`sqruff lint --format=json`) and
-`actionlint-json` (`actionlint -format '{{json .}}'`); `dart-analyze-json` looks like:
+`shellcheck-json1` (`shellcheck -f json1 <files>`), `sqruff-json` (`sqruff lint --format=json`),
+`actionlint-json` (`actionlint -format '{{json .}}'`) and `sarif-2.1.0` (any SARIF 2.1.0 output); `dart-analyze-json` looks like:
 
 ```yaml
 delegated:
@@ -476,6 +476,27 @@ delegated:
   runs it in every directory holding a `.sqruff`, as `sqruff/<rule>`. `shellcheck` and `actionlint`
   have no built-in row (shellcheck needs file arguments, actionlint reads `.github/workflows`), so
   give them a `delegated:` entry with the matching format.
+- `sarif-2.1.0` reads any tool that prints SARIF 2.1.0 (for example `bandit -f sarif`,
+  `hadolint -f sarif`, `trivy ... --format sarif`, `semgrep --sarif`). Each `runs[].results[]` entry
+  becomes `<id>/<rule>` (the rule id lowercased, other characters turned into `_`; the tool name is
+  a prefix only when one output holds several tools). `level` maps `error` to error, `warning` (or
+  no level, then the rule's default) to warning, and `note` or `none` to info. The first
+  `physicalLocation` gives the path (relative, or `file://` made relative to the project) and
+  `startLine`; the column is not kept. Results with `suppressions` or a `baselineState` of
+  `unchanged` are skipped. Go linters that golangci-lint already runs (gosec, staticcheck, revive
+  and the like) belong in golangci-lint, not in `sarif-2.1.0`, or each finding is reported twice.
+- Two optional entry keys tune any format: `exits` lists the exit codes that mean "findings were
+  found" (default: the format's own, `[1]` for `sarif-2.1.0`; any other non-zero exit is a
+  `<id>/failed` finding), and `min_severity` (`info`, `warning` or `error`) drops findings below it.
+
+  ```yaml
+  delegated:
+    - id: bandit
+      format: sarif-2.1.0
+      run: [bandit, -r, ., -f, sarif, -q]
+      exits: [1]
+      min_severity: warning
+  ```
 - Each run has a 5 minute timeout and a 32 MiB cap per output stream.
 - Findings are `<id>/<code>` with the tool's severity, plus `<id>/unavailable` (the tool is
   missing, or `dart pub get` has not run), `<id>/config`, `<id>/timeout`, `<id>/failed` and

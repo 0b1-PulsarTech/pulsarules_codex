@@ -13,12 +13,9 @@ import (
 )
 
 type diagnostic struct {
-	code       string
-	severity   finding.Severity
-	file       string
-	line       int
-	message    string
-	suggestion string
+	code, file, message, suggestion string
+	severity                        finding.Severity
+	line                            int
 }
 
 type format struct {
@@ -38,6 +35,7 @@ func formats() map[string]format {
 		ruffExitViolations = 1
 		svelteExitErrors   = 1
 		biomeExitErrors    = 1
+		sarifExitFindings  = 1
 		shellcheckExitHits = 1
 		sqruffExitHits     = 1
 		actionlintExitHits = 1
@@ -84,6 +82,12 @@ func formats() map[string]format {
 		"svelte-check-machine-verbose": {
 			decode:         decodeSvelteCheck,
 			reportingExits: []int{svelteExitErrors},
+			precheck:       noPrecheck,
+			codegen:        noCodegen,
+		},
+		"sarif-2.1.0": {
+			decode:         adapt(lintformat.DecodeSARIF),
+			reportingExits: []int{sarifExitFindings},
 			precheck:       noPrecheck,
 			codegen:        noCodegen,
 		},

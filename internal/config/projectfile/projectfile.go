@@ -71,11 +71,13 @@ type OverrideEntry struct {
 }
 
 type DelegatedEntry struct {
-	ID     string   `yaml:"id"`
-	Dir    string   `yaml:"dir"`
-	Format string   `yaml:"format"`
-	Rule   string   `yaml:"rule"`
-	Run    []string `yaml:"run"`
+	ID          string   `yaml:"id"`
+	Dir         string   `yaml:"dir"`
+	Format      string   `yaml:"format"`
+	Rule        string   `yaml:"rule"`
+	Run         []string `yaml:"run"`
+	Exits       []int    `yaml:"exits"`
+	MinSeverity string   `yaml:"min_severity"`
 	// Never read from a file; the loader lifts it for a layer the user owns.
 	Trust      pass.CommandTrust `yaml:"-"`
 	TrustFault string            `yaml:"-"`

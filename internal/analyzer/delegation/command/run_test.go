@@ -328,13 +328,19 @@ func TestClassify(t *testing.T) {
 	t.Parallel()
 
 	kind := formats()["dart-analyze-json"]
+	exits := kind.reportingExits
 	for _, testCase := range classifyCases() {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
 			got, exit := classify(
-				invocation{rep: reports{id: entryID}, kind: kind, name: "sh"},
-				testCase.err, process.Result{},
+				invocation{
+					rep:  reports{id: entryID},
+					kind: kind, exits: exits,
+					name: "sh",
+				},
+				testCase.err,
+				process.Result{},
 			)
 			if exit != testCase.wantExit {
 				t.Errorf("exit = %d, want %d", exit, testCase.wantExit)

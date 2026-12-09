@@ -390,3 +390,26 @@ func TestValidateAnyAnalyzer(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateDelegatedTuning(t *testing.T) {
+	t.Parallel()
+
+	rules := Rules{DelegatedFormats: []string{"sarif-2.1.0"}}
+	base := "version: 1\ndelegated:\n  - id: scan\n    format: sarif-2.1.0\n    run: [scan]\n"
+	for name, tail := range map[string]string{
+		"exit zero":      "    exits: [0]\n",
+		"exit too large": "    exits: [256]\n",
+		"unknown floor":  "    min_severity: loud\n",
+	} {
+		if _, err := Parse("p.yaml", []byte(base+tail), rules); err == nil {
+			t.Errorf("%s: want an error", name)
+		}
+	}
+	if _, err := Parse(
+		"p.yaml",
+		[]byte(base+"    exits: [1, 3]\n    min_severity: warning\n"),
+		rules,
+	); err != nil {
+		t.Errorf("valid tuning: %v", err)
+	}
+}

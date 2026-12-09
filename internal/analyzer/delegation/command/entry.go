@@ -8,13 +8,14 @@ import (
 	"path/filepath"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 type entryTarget struct {
-	kind format
-	dir  string
+	policy
+	dir string
 }
 
 func (analyzer *Analyzer) checkEntry(
@@ -34,7 +35,15 @@ func (analyzer *Analyzer) checkEntry(
 	if entry.Rule != "" && analyzer.index != nil && !analyzer.index.RuleExists(entry.Rule) {
 		return entryTarget{}, fmt.Errorf("rule %q is not in the knowledge index", entry.Rule)
 	}
-	return entryTarget{kind: kind, dir: dir}, nil
+	if err = finding.ValidateSeverityName(entry.MinSeverity); err != nil {
+		return entryTarget{}, fmt.Errorf("min_severity: %w", err)
+	}
+	floor, _ := finding.ParseSeverity(entry.MinSeverity)
+	exits := kind.reportingExits
+	if len(entry.Exits) > 0 {
+		exits = entry.Exits
+	}
+	return entryTarget{kind: kind, exits: exits, floor: floor, dir: dir}, nil
 }
 
 func resolveDir(root, name string) (string, error) {

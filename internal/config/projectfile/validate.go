@@ -113,6 +113,7 @@ func (val *validator) checkDelegated(entries []DelegatedEntry) {
 			val.fail(field.Key("dir"), "%q must be a relative path inside the project",
 				strictyaml.ClipValue(entry.Dir))
 		}
+		val.checkDelegatedTuning(field, entry)
 		if !slices.Contains(val.rules.DelegatedFormats, entry.Format) {
 			val.fail(field.Key("format"), "unknown format %q (want %s)",
 				strictyaml.ClipValue(entry.Format), strings.Join(val.rules.DelegatedFormats, "|"))
@@ -144,4 +145,21 @@ func delegatedIDs(entries []DelegatedEntry) map[string]bool {
 		ids[entry.ID] = entry.ID != ""
 	}
 	return ids
+}
+
+func (val *validator) checkDelegatedTuning(field *strictyaml.Field, entry DelegatedEntry) {
+	const maxExitCode = 255
+
+	for idx, code := range entry.Exits {
+		if code < 1 || code > maxExitCode {
+			val.fail(field.Key("exits").Item(idx), "%d must be an exit code from 1 to %d",
+				code, maxExitCode)
+		}
+	}
+	if entry.MinSeverity == "" {
+		return
+	}
+	if err := finding.ValidateSeverityName(entry.MinSeverity); err != nil {
+		val.fail(field.Key("min_severity"), "%v", err)
+	}
 }
