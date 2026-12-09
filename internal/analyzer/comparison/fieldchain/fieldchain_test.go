@@ -1,14 +1,13 @@
 package fieldchain
 
 import (
-	"go/ast"
-	"go/token"
-	"go/types"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
 
@@ -225,17 +224,7 @@ func TestAnalyze(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			cache := astcache.New()
-			if _, err := cache.Parse(testCase.fc.Path, []byte(source)); err != nil {
-				t.Fatal(err)
-			}
-			got := NewAnalyzer().Analyze(&pass.Context{
-				ASTCache:     cache,
-				ChangedFiles: []pass.FileChange{testCase.fc},
-				Config: &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
-					ID: {Enabled: true, Params: testCase.params},
-				}},
-			})
+			got := NewAnalyzer().Analyze(goContext(t, source, testCase.fc, testCase.params))
 			if len(got) != testCase.want {
 				t.Fatalf("got %d findings, want %d: %v", len(got), testCase.want, got)
 			}
@@ -246,26 +235,33 @@ func TestAnalyze(t *testing.T) {
 func checkSource(t *testing.T, src string, minFields int) []finding.Finding {
 	t.Helper()
 
-	cache := astcache.New()
-	file, err := cache.Parse("p.go", []byte(src))
-	if err != nil {
-		t.Fatal(err)
-	}
-	typeCheck(t, cache.FileSet(), file)
-	scan := fileScan{
-		fset:      cache.FileSet(),
-		fc:        pass.FileChange{Path: "p.go", Extension: ".go"},
-		reporter:  finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
-		minFields: minFields,
-	}
-	return scan.check(file)
+	fc := pass.FileChange{Path: "p.go", Extension: ".go"}
+	params := pass.ParamSet{paramMinFields: minFields}
+	return NewAnalyzer().Analyze(goContext(t, src, fc, params))
 }
 
-func typeCheck(t *testing.T, fset *token.FileSet, file *ast.File) {
+func goContext(
+	t *testing.T, source string, fc pass.FileChange, params pass.ParamSet,
+) *pass.Context {
 	t.Helper()
 
-	config := types.Config{}
-	if _, err := config.Check("p", fset, []*ast.File{file}, nil); err != nil {
-		t.Fatalf("test input does not compile: %v", err)
+	cache := astcache.New()
+	if _, err := cache.Parse(fc.Path, []byte(source)); err != nil {
+		t.Fatal(err)
+	}
+	units := syntax.NewCache(
+		[]syntax.Provider{gosyntax.New(cache)},
+		syntax.Corpus{
+			Sources: []syntax.Source{{Path: fc.Path}},
+			Read:    func(string) ([]byte, bool) { return []byte(source), true },
+			Module:  func() string { return "" },
+		},
+	)
+	return &pass.Context{
+		Syntax:       units,
+		ChangedFiles: []pass.FileChange{fc},
+		Config: &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
+			ID: {Enabled: true, Params: params},
+		}},
 	}
 }
