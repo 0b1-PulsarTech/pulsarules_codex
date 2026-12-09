@@ -1,14 +1,10 @@
 package namedreturns
 
 import (
-	"os"
-	"path/filepath"
 	"testing"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 )
 
 func TestAnalyze(t *testing.T) {
@@ -104,6 +100,17 @@ func checkFileDuplicateCases() []checkFileTestCase {
 				"func f() (int, int) { return 0, 0 }\n" +
 				"func g() (string, string) { return \"\", \"\" }\n",
 			expect: 2,
+		},
+		{
+			name: "function literal with duplicate unnamed results",
+			source: "package foo\n" +
+				"var run = func() (int, int) { return 0, 0 }\n",
+			expect: 1,
+		},
+		{
+			name:   "function type with duplicate unnamed results",
+			source: "package foo\ntype Bounds func() (int, int)\n",
+			expect: 1,
 		},
 		{
 			name: "interface method with duplicate unnamed results",
@@ -204,27 +211,4 @@ func TestDuplicateResultTypeMessage(t *testing.T) {
 	if got[0].Message != want {
 		t.Fatalf("message = %q, want %q", got[0].Message, want)
 	}
-}
-
-func analyzeSource(t *testing.T, source string) []finding.Finding {
-	t.Helper()
-
-	dir := t.TempDir()
-	path := filepath.Join(dir, "foo.go")
-	if err := os.WriteFile(path, []byte(source), disk.ModeFile); err != nil {
-		t.Fatal(err)
-	}
-	src, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	cache := astcache.New()
-	file, err := cache.Parse(path, src)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	fc := pass.FileChange{Path: "foo.go", Extension: ".go"}
-	return checkFile(cache.FileSet(), fc, file, NewAnalyzer().reporter)
 }

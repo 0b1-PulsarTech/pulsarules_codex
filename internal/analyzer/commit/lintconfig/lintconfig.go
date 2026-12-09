@@ -93,8 +93,8 @@ type compareFunc func(before, after string) (weakened, narrow []string, err erro
 func (analyzer *Analyzer) comparator(base string) compareFunc {
 	switch strings.ToLower(base) {
 	case ".golangci.yml", ".golangci.yaml":
-		return func(before, after string) ([]string, []string, error) {
-			weakened, err := golangciWeakened(before, after)
+		return func(before, after string) (weakened, relaxed []string, err error) {
+			weakened, err = golangciWeakened(before, after)
 			return weakened, nil, err
 		}
 	case ".pulsarules.yaml":

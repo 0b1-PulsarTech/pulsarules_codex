@@ -144,7 +144,7 @@ func TestInstall_IgnoreIn_Placement(t *testing.T) {
 		want  string
 	}{
 		{
-			"subdirectory", func(tb testing.TB, repo string) (string, string) {
+			"subdirectory", func(tb testing.TB, repo string) (dir, exclude string) {
 				tb.Helper()
 				sub := filepath.Join(repo, "svc")
 				seedTree(tb, sub, map[string]string{"keep": ""})
@@ -152,7 +152,7 @@ func TestInstall_IgnoreIn_Placement(t *testing.T) {
 			}, "/svc/.mcp.json",
 		},
 		{
-			"linked worktree", func(tb testing.TB, repo string) (string, string) {
+			"linked worktree", func(tb testing.TB, repo string) (dir, exclude string) {
 				tb.Helper()
 				vcstest.Git(tb, repo, "commit", "-q", "--allow-empty", "-m", "seed")
 				linked := filepath.Join(filepath.Dir(repo), "linked")
