@@ -3,9 +3,6 @@ package typecollision
 import (
 	"cmp"
 	"fmt"
-	"go/ast"
-	"go/token"
-	"path"
 	"slices"
 	"strings"
 
@@ -50,10 +47,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if minPackages == 0 {
 		return nil
 	}
-	sites := collect(ctx, suffixes, allowed)
-	for name, found := range collectFacts(ctx, suffixes, allowed) {
-		sites[name] = append(sites[name], found...)
-	}
+	sites := collectFacts(ctx, suffixes, allowed)
 	var findings []finding.Finding
 	for name, found := range sites {
 		if len(distinctDirs(found)) < minPackages {
@@ -89,56 +83,9 @@ func distinctDirs(found []site) []string {
 }
 
 func isQualified(name string, suffixes []string) bool {
-	if !ast.IsExported(name) {
-		return false
-	}
 	return slices.ContainsFunc(suffixes, func(suffix string) bool {
 		return strings.HasSuffix(name, suffix) && len(name) > len(suffix)
 	})
-}
-
-func collect(ctx *pass.Context, suffixes, allowed []string) map[string][]site {
-	sites := map[string][]site{}
-	if ctx.ProjectDir == "" || ctx.Sources == nil {
-		return sites
-	}
-	index := ctx.GoPackages()
-	for _, dir := range index.Dirs() {
-		for _, file := range index.Files(dir) {
-			if file.Syntax == nil || ctx.TestClassifier.IsTest(file.Path) ||
-				slices.Contains(strings.Split(file.Path, "/"), "vendor") ||
-				isGenerated(ctx, file.Path) {
-				continue
-			}
-			for _, typed := range typeSpecs(file.Syntax) {
-				name := typed.Name.Name
-				if !isQualified(name, suffixes) || slices.Contains(allowed, name) {
-					continue
-				}
-				sites[name] = append(sites[name], site{
-					file: file.Path, dir: path.Dir(file.Path),
-					line: index.FileSet().Position(typed.Pos()).Line,
-				})
-			}
-		}
-	}
-	return sites
-}
-
-func typeSpecs(file *ast.File) []*ast.TypeSpec {
-	var specs []*ast.TypeSpec
-	for _, decl := range file.Decls {
-		gen, ok := decl.(*ast.GenDecl)
-		if !ok || gen.Tok != token.TYPE {
-			continue
-		}
-		for _, spec := range gen.Specs {
-			if typed, isType := spec.(*ast.TypeSpec); isType && !typed.Assign.IsValid() {
-				specs = append(specs, typed)
-			}
-		}
-	}
-	return specs
 }
 
 func isGenerated(ctx *pass.Context, file string) bool {

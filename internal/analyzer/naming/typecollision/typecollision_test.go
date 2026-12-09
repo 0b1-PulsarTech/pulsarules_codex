@@ -5,11 +5,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
-	"testing/fstest"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
 func typeFile(pkg string, names ...string) string {
@@ -23,15 +20,7 @@ func typeFile(pkg string, names ...string) string {
 func runCollision(t *testing.T, files map[string]string, params pass.ParamSet) []string {
 	t.Helper()
 
-	mapFS := make(fstest.MapFS, len(files))
-	for path, src := range files {
-		mapFS[path] = &fstest.MapFile{Data: []byte(src)}
-	}
-	ctx := &pass.Context{
-		ProjectDir:     "proj",
-		Sources:        source.NewFSProvider(mapFS, "", source.SkipSet{}),
-		TestClassifier: testfile.Defaults(),
-	}
+	ctx := goContext(t, files)
 	if params != nil {
 		ctx.Config = &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
 			ID: {Enabled: true, Params: params},
@@ -225,6 +214,14 @@ func TestAnalyze_Skips(t *testing.T) {
 			},
 		},
 		{
+			name: "types declared inside a function are not package declarations",
+			files: map[string]string{
+				"aa/aa.go": "package aa\n\nfunc run() {\n\ttype FooResponse struct{}\n}\n",
+				"bb/bb.go": "package bb\n\nfunc run() {\n\ttype FooResponse struct{}\n}\n",
+				"cc/cc.go": "package cc\n\nfunc run() {\n\ttype FooResponse struct{}\n}\n",
+			},
+		},
+		{
 			name: "same package twice counts once",
 			files: map[string]string{
 				"aa/aa.go": typeFile("aa", "FooResponse"),
@@ -255,16 +252,7 @@ func TestAnalyze_NoSources(t *testing.T) {
 func TestAnalyze_Suggestion(t *testing.T) {
 	t.Parallel()
 
-	files := declare("FooResponse", "aa", "bb", "cc")
-	mapFS := make(fstest.MapFS, len(files))
-	for path, src := range files {
-		mapFS[path] = &fstest.MapFile{Data: []byte(src)}
-	}
-	ctx := &pass.Context{
-		ProjectDir:     "proj",
-		Sources:        source.NewFSProvider(mapFS, "", source.SkipSet{}),
-		TestClassifier: testfile.Defaults(),
-	}
+	ctx := goContext(t, declare("FooResponse", "aa", "bb", "cc"))
 	found := NewAnalyzer().Analyze(ctx)
 	if len(found) != 3 {
 		t.Fatalf("got %d findings, want 3", len(found))
