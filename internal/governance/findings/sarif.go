@@ -17,8 +17,13 @@ type sarifLog struct {
 }
 
 type sarifRun struct {
-	Tool    sarifTool     `json:"tool"`
-	Results []sarifResult `json:"results"`
+	Tool              sarifTool       `json:"tool"`
+	AutomationDetails sarifAutomation `json:"automationDetails"`
+	Results           []sarifResult   `json:"results"`
+}
+
+type sarifAutomation struct {
+	ID string `json:"id"`
 }
 
 type sarifTool struct {
@@ -27,7 +32,7 @@ type sarifTool struct {
 
 type sarifDriver struct {
 	Name    string      `json:"name"`
-	Version string      `json:"version"`
+	Version string      `json:"version,omitempty"`
 	Rules   []sarifRule `json:"rules"`
 }
 
@@ -45,6 +50,8 @@ type sarifResult struct {
 	Level     string          `json:"level"`
 	Message   sarifMessage    `json:"message"`
 	Locations []sarifLocation `json:"locations,omitempty"`
+
+	PartialFingerprints map[string]string `json:"partialFingerprints"`
 }
 
 type sarifLocation struct {
@@ -69,47 +76,15 @@ func (report Report) SARIF(toolVersion string) ([]byte, error) {
 	hits := slices.Clone(report.Findings)
 	slices.SortFunc(hits, compareFindings)
 
-	results := make([]sarifResult, 0, len(hits))
-	for _, hit := range hits {
-		results = append(results, sarifResultOf(hit))
-	}
-
 	out, err := json.MarshalIndent(sarifLog{
 		Schema:  "https://json.schemastore.org/sarif-2.1.0.json",
 		Version: "2.1.0",
-		Runs: []sarifRun{
-			{
-				Tool: sarifTool{
-					Driver: sarifDriver{
-						Name: "pulsarules", Version: toolVersion, Rules: sarifRules(hits),
-					},
-				},
-				Results: results,
-			},
-		},
+		Runs:    sarifRuns(hits, toolVersion),
 	}, "", "  ")
 	if err != nil {
 		return nil, fmt.Errorf("encode sarif: %w", err)
 	}
 	return append(out, '\n'), nil
-}
-
-func sarifRules(hits []finding.Finding) []sarifRule {
-	described := make(map[string]string)
-	for _, hit := range hits {
-		if described[hit.AnalyzerID] == "" {
-			described[hit.AnalyzerID] = cmp.Or(hit.RuleSummary, hit.AnalyzerID)
-		}
-	}
-	rules := make([]sarifRule, 0, len(described))
-	for id, summary := range described {
-		rules = append(rules, sarifRule{ID: id, ShortDescription: sarifMessage{Text: summary}})
-	}
-	slices.SortFunc(
-		rules,
-		func(left, right sarifRule) int { return cmp.Compare(left.ID, right.ID) },
-	)
-	return rules
 }
 
 func compareFindings(left, right finding.Finding) int {
@@ -128,7 +103,7 @@ func sarifResultOf(hit finding.Finding) sarifResult {
 		text += " Hint: " + hit.Suggestion
 	}
 	result := sarifResult{
-		RuleID:  hit.AnalyzerID,
+		RuleID:  sarifRuleID(hit),
 		Level:   sarifLevel(hit.Severity),
 		Message: sarifMessage{Text: text},
 	}

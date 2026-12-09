@@ -75,7 +75,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			ctx.NotRun.Report(entry.ID, reason)
 			continue
 		}
-		findings = append(findings, analyzer.runEntry(ctx.ProjectDir, listed(), entry)...)
+		ran := analyzer.runEntry(ctx.ProjectDir, listed(), entry)
+		findings = append(findings, stampTool(entry.ID, ran)...)
 	}
 	return findings
 }

@@ -11,6 +11,7 @@ type Finding struct {
 	RuleID      string
 	RuleSummary string
 	Symbol      string
+	Tool        string
 }
 
 type Reporter struct {

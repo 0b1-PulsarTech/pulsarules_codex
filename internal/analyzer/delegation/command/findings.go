@@ -113,3 +113,10 @@ func relativeTo(root, base, file string) (string, bool) {
 	}
 	return filepath.ToSlash(rel), true
 }
+
+func stampTool(tool string, found []finding.Finding) []finding.Finding {
+	for index := range found {
+		found[index].Tool = tool
+	}
+	return found
+}
