@@ -1,6 +1,10 @@
 package knowledge
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/loadbefore"
+)
 
 type Rule struct {
 	ID                  string              `yaml:"id"`
@@ -74,21 +78,23 @@ type Workflow struct {
 }
 
 type Skill struct {
-	ID               string   `yaml:"id"`
-	Name             string   `yaml:"name"`
-	Description      string   `yaml:"description"`
-	Triggers         []string `yaml:"triggers,omitempty"`
-	AlwaysLoad       bool     `yaml:"always_load"`
-	Order            int      `yaml:"order"`
-	Languages        []string `yaml:"languages,omitempty"`
-	Role             string   `yaml:"role,omitempty"`
-	Binary           string   `yaml:"binary,omitempty"`
-	ReferenceArgs    []string `yaml:"reference_args,omitempty"`
-	ComposeRules     []string `yaml:"compose_rules,omitempty"`
-	ComposePatterns  []string `yaml:"compose_patterns,omitempty"`
-	ComposeWorkflows []string `yaml:"compose_workflows,omitempty"`
-	ComposeSkills    []string `yaml:"compose_skills,omitempty"`
-	NoMerge          bool     `yaml:"no_merge,omitempty"`
+	ID               string          `yaml:"id"`
+	Name             string          `yaml:"name"`
+	Description      string          `yaml:"description"`
+	Triggers         []string        `yaml:"triggers,omitempty"`
+	AlwaysLoad       bool            `yaml:"always_load"`
+	Order            int             `yaml:"order"`
+	Languages        []string        `yaml:"languages,omitempty"`
+	Role             string          `yaml:"role,omitempty"`
+	Binary           string          `yaml:"binary,omitempty"`
+	ReferenceArgs    []string        `yaml:"reference_args,omitempty"`
+	ComposeRules     []string        `yaml:"compose_rules,omitempty"`
+	ComposePatterns  []string        `yaml:"compose_patterns,omitempty"`
+	ComposeWorkflows []string        `yaml:"compose_workflows,omitempty"`
+	ComposeSkills    []string        `yaml:"compose_skills,omitempty"`
+	NoMerge          bool            `yaml:"no_merge,omitempty"`
+	LoadBefore       loadbefore.Spec `yaml:"load_before,omitempty"`
+	Digest           []string        `yaml:"digest,omitempty"`
 }
 
 func (skill Skill) Merged() bool { return !skill.NoMerge }

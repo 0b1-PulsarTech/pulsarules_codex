@@ -12,6 +12,7 @@ type Clause struct {
 	Anchor string
 	Number int
 	Title  string
+	Text   string
 }
 
 type Unenforced struct {
@@ -22,14 +23,16 @@ type Unenforced struct {
 
 func Of(idx *knowledge.Index, ruleID string) []Clause {
 	anchors := idx.Anchors(ruleID)
-	items := titles(idx.Body(knowledge.KindRule, ruleID))
+	items := texts(idx.Body(knowledge.KindRule, ruleID))
 	clauses := make([]Clause, 0, len(items))
-	for pos, title := range items {
+	for pos, text := range items {
 		anchor := strconv.Itoa(pos + 1)
 		if pos < len(anchors) {
 			anchor = anchors[pos]
 		}
-		clauses = append(clauses, Clause{Anchor: anchor, Number: pos + 1, Title: title})
+		clauses = append(clauses, Clause{
+			Anchor: anchor, Number: pos + 1, Title: knowledge.FirstSentence(text), Text: text,
+		})
 	}
 	return clauses
 }
@@ -63,6 +66,14 @@ func enforces(rule knowledge.Rule, anchor string, clauses int) bool {
 }
 
 func titles(body string) []string {
+	items := texts(body)
+	for pos, item := range items {
+		items[pos] = knowledge.FirstSentence(item)
+	}
+	return items
+}
+
+func texts(body string) []string {
 	_, rest, found := strings.Cut(body, `{{define "must"}}`)
 	if !found {
 		return nil
@@ -76,9 +87,6 @@ func titles(body string) []string {
 		} else if len(items) > 0 && strings.HasPrefix(line, "   ") {
 			items[len(items)-1] += " " + strings.TrimSpace(line)
 		}
-	}
-	for pos, item := range items {
-		items[pos] = knowledge.FirstSentence(item)
 	}
 	return items
 }
