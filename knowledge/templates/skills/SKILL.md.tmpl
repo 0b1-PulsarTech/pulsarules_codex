@@ -1,12 +1,17 @@
 {{template "mdFrontmatter" .}}
 # {{.Name}}
 
-{{template "installedComment"}}
+{{template "installedLine"}}
+{{- if not .HasWhen}}
+
 {{.Description}}
+{{- end}}
+{{- if .Triggers}}
 
 ## Activation conditions
 {{- range .Triggers}}
 - {{.}}
+{{- end}}
 {{- end}}
 {{- if .Sidecar}}
 

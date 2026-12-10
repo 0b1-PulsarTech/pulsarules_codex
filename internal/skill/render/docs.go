@@ -16,6 +16,7 @@ type referenceDoc struct {
 type skillDoc struct {
 	ID, Name, Description  string
 	Triggers               []string
+	HasWhen                bool
 	Sidecar                string
 	Merged                 []mergedSection
 	Sources                []sourceDoc

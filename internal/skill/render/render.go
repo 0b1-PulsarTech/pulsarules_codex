@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io/fs"
+	"slices"
 	"text/template"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
@@ -63,6 +64,9 @@ func (renderer *Renderer) renderSkill(
 	sources, err := skillSources(renderer.parser, idx, skill, renderer.lookup)
 	if err != nil {
 		return "", err
+	}
+	if doc.HasWhen = hasWhen(sources); doc.HasWhen {
+		doc.Triggers = nil
 	}
 	if skill.Merged() {
 		doc.Merged = mergeSections(sources)
@@ -143,4 +147,8 @@ func composedLinters(idx *knowledge.Index, skill knowledge.Skill) []string {
 	}
 	// Two composed rules commonly name the same linter.
 	return ordered.Dedupe(linters)
+}
+
+func hasWhen(sources []source) bool {
+	return slices.ContainsFunc(sources, func(src source) bool { return src.sections["when"] != "" })
 }

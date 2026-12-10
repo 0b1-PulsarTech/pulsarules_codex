@@ -1,6 +1,7 @@
 package render
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render/checkedby"
@@ -103,10 +104,11 @@ type source struct {
 
 func mergeSections(sources []source) []mergedSection {
 	var merged []mergedSection
+	seen := map[string]bool{}
 	for _, canonical := range canonicalSections() {
 		var items []contribution
 		for _, src := range sources {
-			if body := src.sections[canonical.Key]; body != "" {
+			if body := dropRepeats(src.sections[canonical.Key], seen); body != "" {
 				items = append(items, contribution{Name: src.name, Body: body})
 			}
 		}
@@ -122,4 +124,21 @@ func entryBody(idx *knowledge.Index, entry member, names []string) (string, []st
 		return idx.Body(entry.Kind, entry.ID), idx.Anchors(entry.ID), nil
 	}
 	return idx.ClauseSubset(entry.ID, names)
+}
+
+var ErrUnknownComposition = errors.New("unknown composition")
+
+func HasNormativeSection(idx *knowledge.Index, skill knowledge.Skill) (bool, error) {
+	sources, err := skillSources(newBodyParser(), idx, skill, nil)
+	if err != nil {
+		return false, fmt.Errorf("skill %q: %w", skill.ID, err)
+	}
+	for _, key := range normativeSectionKeys() {
+		for _, src := range sources {
+			if src.sections[key] != "" {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
 }

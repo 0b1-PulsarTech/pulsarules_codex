@@ -33,7 +33,7 @@ Applies to: any code touching secrets, input, SQL, auth, or containers.
 - Validating user/network input at a boundary.
 - Constructing or executing SQL.
 - Working with JWT/identity verification.
-- Editing a Dockerfile/Containerfile or pinning dependencies.
+- Editing a Containerfile/Dockerfile or pinning dependencies.
 {{end}}
 
 {{define "must"}}

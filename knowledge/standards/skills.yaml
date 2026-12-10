@@ -554,7 +554,7 @@ skills:
       - validating user/network input at a boundary
       - constructing or executing SQL
       - working with JWT/identity verification
-      - editing a Dockerfile/Containerfile or pinning dependencies
+      - editing a Containerfile/Dockerfile or pinning dependencies
     always_load: false
     order: 51
     compose_rules:

@@ -1,11 +1,15 @@
 {{template "mdcFrontmatter" .Description}}
 # {{.Name}}
+{{- if not .HasWhen}}
 
 {{.Description}}
+{{- end}}
+{{- if .Triggers}}
 
 ## Activation conditions
 {{- range .Triggers}}
 - {{.}}
+{{- end}}
 {{- end}}
 {{- if .Sidecar}}
 
