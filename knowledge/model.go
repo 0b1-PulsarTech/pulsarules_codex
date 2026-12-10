@@ -78,23 +78,24 @@ type Workflow struct {
 }
 
 type Skill struct {
-	ID               string          `yaml:"id"`
-	Name             string          `yaml:"name"`
-	Description      string          `yaml:"description"`
-	Triggers         []string        `yaml:"triggers,omitempty"`
-	AlwaysLoad       bool            `yaml:"always_load"`
-	Order            int             `yaml:"order"`
-	Languages        []string        `yaml:"languages,omitempty"`
-	Role             string          `yaml:"role,omitempty"`
-	Binary           string          `yaml:"binary,omitempty"`
-	ReferenceArgs    []string        `yaml:"reference_args,omitempty"`
-	ComposeRules     []string        `yaml:"compose_rules,omitempty"`
-	ComposePatterns  []string        `yaml:"compose_patterns,omitempty"`
-	ComposeWorkflows []string        `yaml:"compose_workflows,omitempty"`
-	ComposeSkills    []string        `yaml:"compose_skills,omitempty"`
-	NoMerge          bool            `yaml:"no_merge,omitempty"`
-	LoadBefore       loadbefore.Spec `yaml:"load_before,omitempty"`
-	Digest           []string        `yaml:"digest,omitempty"`
+	ID               string              `yaml:"id"`
+	Name             string              `yaml:"name"`
+	Description      string              `yaml:"description"`
+	Triggers         []string            `yaml:"triggers,omitempty"`
+	AlwaysLoad       bool                `yaml:"always_load"`
+	Order            int                 `yaml:"order"`
+	Languages        []string            `yaml:"languages,omitempty"`
+	Role             string              `yaml:"role,omitempty"`
+	Binary           string              `yaml:"binary,omitempty"`
+	ReferenceArgs    []string            `yaml:"reference_args,omitempty"`
+	ComposeRules     []string            `yaml:"compose_rules,omitempty"`
+	ComposeClauses   map[string][]string `yaml:"-"`
+	ComposePatterns  []string            `yaml:"compose_patterns,omitempty"`
+	ComposeWorkflows []string            `yaml:"compose_workflows,omitempty"`
+	ComposeSkills    []string            `yaml:"compose_skills,omitempty"`
+	NoMerge          bool                `yaml:"no_merge,omitempty"`
+	LoadBefore       loadbefore.Spec     `yaml:"load_before,omitempty"`
+	Digest           []string            `yaml:"digest,omitempty"`
 }
 
 func (skill Skill) Merged() bool { return !skill.NoMerge }
@@ -102,20 +103,6 @@ func (skill Skill) Merged() bool { return !skill.NoMerge }
 type skillsFile struct {
 	Skills    []Skill `yaml:"skills"`
 	Generated []Skill `yaml:"generated_skills,omitempty"`
-}
-
-type SkillOverride struct {
-	ComposeRules    []string `yaml:"compose_rules,omitempty"`
-	ComposePatterns []string `yaml:"compose_patterns,omitempty"`
-}
-
-func (override SkillOverride) Apply(skill *Skill) {
-	if override.ComposeRules != nil {
-		skill.ComposeRules = override.ComposeRules
-	}
-	if override.ComposePatterns != nil {
-		skill.ComposePatterns = override.ComposePatterns
-	}
 }
 
 type Profile struct {

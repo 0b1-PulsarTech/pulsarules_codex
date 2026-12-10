@@ -13,6 +13,12 @@ func Families(idx *knowledge.Index) []string {
 	var problems []string
 	concepts := map[string][]string{}
 	for _, fam := range idx.Families {
+		for _, line := range fam.Base.FenceLines() {
+			problems = append(problems, fmt.Sprintf(
+				"%s:%d: a family base holds no code fence; move it to a language examples file",
+				fam.Base.Path, line,
+			))
+		}
 		for _, member := range fam.Members {
 			problems = append(problems, memberProblems(idx, member)...)
 			for _, item := range member.Resolved {

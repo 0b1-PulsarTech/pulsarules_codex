@@ -80,6 +80,13 @@ func TestFamilyChecks(t *testing.T) {
 			goFile + ":38: N/A fact for \"catch-at-boundary\" names no construct in a code span",
 		},
 		{
+			"code fence in a base",
+			map[string][2]string{
+				baseFile: {"Past 3 results, name them.", "Past 3 results:\n```go\nx := 1\n```"},
+			},
+			baseFile + ":20: a family base holds no code fence",
+		},
+		{
 			"broken anchor",
 			map[string][2]string{baseFile: {"[[demo-go#result-form]]", "[[demo-go#nope]]"}},
 			baseFile + ":12: anchor [[demo-go#nope]] names no concept of rule \"demo-go\"",

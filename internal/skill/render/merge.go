@@ -46,6 +46,7 @@ type mergedSection struct {
 type composition struct {
 	owner    string
 	rules    []string
+	clauses  map[string][]string
 	patterns []string
 	checked  checkedby.Scope
 }
@@ -58,8 +59,9 @@ func skillSources(
 ) ([]source, error) {
 	return mergeSources(parser, idx, composition{
 		owner: fmt.Sprintf("skill %q", skill.ID),
-		rules: skill.ComposeRules, patterns: skill.ComposePatterns,
-		checked: checkedby.Scope{Languages: skill.Languages, Lookup: lookup},
+		rules: skill.ComposeRules, clauses: skill.ComposeClauses,
+		patterns: skill.ComposePatterns,
+		checked:  checkedby.Scope{Languages: skill.Languages, Lookup: lookup},
 	})
 }
 
@@ -74,14 +76,16 @@ func mergeSources(
 				ErrUnknownComposition, from.owner, entry.Label, entry.ID,
 			)
 		}
-		sections, err := parser.sections(idx.Body(entry.Kind, entry.ID))
+		body, anchors, err := entryBody(idx, entry, from.clauses[entry.ID])
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", from.owner, err)
+		}
+		sections, err := parser.sections(body)
 		if err != nil {
 			return nil, fmt.Errorf("%s %q: %w", entry.Kind, entry.ID, err)
 		}
 		if rule, found := idx.Rule(entry.ID); found && entry.Kind == knowledge.KindRule {
-			sections["must"] = checkedby.Annotate(
-				sections["must"], rule, idx.Anchors(entry.ID), from.checked,
-			)
+			sections["must"] = checkedby.Annotate(sections["must"], rule, anchors, from.checked)
 		}
 		sources = append(sources, source{name: entry.Name, sections: sections})
 	}
@@ -111,4 +115,11 @@ func mergeSections(sources []source) []mergedSection {
 		}
 	}
 	return merged
+}
+
+func entryBody(idx *knowledge.Index, entry member, names []string) (string, []string, error) {
+	if len(names) == 0 {
+		return idx.Body(entry.Kind, entry.ID), idx.Anchors(entry.ID), nil
+	}
+	return idx.ClauseSubset(entry.ID, names)
 }

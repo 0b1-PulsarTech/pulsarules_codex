@@ -167,6 +167,9 @@ func readSkills(standards fs.FS, idx *Index) error {
 		return fmt.Errorf("parse skills.yaml: %w", err)
 	}
 	for _, skill := range loaded.Skills {
+		if err = skill.splitClauseRefs(); err != nil {
+			return err
+		}
 		if !idx.skills.Add(skill.ID, skill) {
 			return fmt.Errorf("duplicate skill id %q", skill.ID)
 		}

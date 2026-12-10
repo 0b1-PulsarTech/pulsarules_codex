@@ -1,6 +1,7 @@
 package family
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -189,5 +190,63 @@ func TestBuild_Origins(t *testing.T) {
 	}
 	if len(rendered.Origins) != len(lines) {
 		t.Errorf("origins = %d, lines = %d", len(rendered.Origins), len(lines))
+	}
+}
+
+func TestSubset(t *testing.T) {
+	t.Parallel()
+
+	fam, err := buildOne(t, testLangHead+"### first\n\n### second\n\n### third\n", nil)
+	if err != nil {
+		t.Fatalf("build: %v", err)
+	}
+	member := fam.Members[0]
+	testCases := []struct {
+		name      string
+		names     []string
+		wantIDs   []string
+		wantIn    []string
+		wantNotIn []string
+		wantErr   bool
+	}{
+		{
+			name: "keeps base order and renumbers", names: []string{"third", "first"},
+			wantIDs:   []string{"first", "third"},
+			wantIn:    []string{"1. Return a pair.", "2. Third text.", "Raising."},
+			wantNotIn: []string{"Second text."},
+		},
+		{
+			name: "drops the forbidden line of a skipped clause", names: []string{"second"},
+			wantIDs: []string{"second"}, wantIn: []string{"1. Second text."},
+			wantNotIn: []string{"Raising.", "Returns a pair."},
+		},
+		{name: "unknown clause", names: []string{"nope"}, wantErr: true},
+		{name: "no clause", names: nil, wantErr: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, ids, subErr := Subset(fam.Base, member, testCase.names)
+			if (subErr != nil) != testCase.wantErr {
+				t.Fatalf("Subset error = %v, wantErr %v", subErr, testCase.wantErr)
+			}
+			if testCase.wantErr {
+				return
+			}
+			if !slices.Equal(ids, testCase.wantIDs) {
+				t.Errorf("ids = %v, want %v", ids, testCase.wantIDs)
+			}
+			for _, want := range testCase.wantIn {
+				if !strings.Contains(got.Body, want) {
+					t.Errorf("body lacks %q:\n%s", want, got.Body)
+				}
+			}
+			for _, bad := range testCase.wantNotIn {
+				if strings.Contains(got.Body, bad) {
+					t.Errorf("body holds %q:\n%s", bad, got.Body)
+				}
+			}
+		})
 	}
 }

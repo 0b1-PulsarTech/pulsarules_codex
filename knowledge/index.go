@@ -21,19 +21,20 @@ type Index struct {
 	Router    RouterSpec
 	Families  []family.Family
 
-	origins    map[string][]family.Origin
-	anchors    map[string][]string
-	rules      catalog.Catalog[Rule]
-	patterns   catalog.Catalog[Pattern]
-	workflows  catalog.Catalog[Workflow]
-	skills     catalog.Catalog[Skill]
-	subagents  catalog.Catalog[Subagent]
-	profiles   catalog.Catalog[Profile]
-	references catalog.Catalog[Reference]
-	bodies     map[string]string
-	summaries  map[string]string
-	offsets    map[string]int
-	ruleSkills map[string][]Skill
+	origins     map[string][]family.Origin
+	anchors     map[string][]string
+	familyRules map[string]familyRule
+	rules       catalog.Catalog[Rule]
+	patterns    catalog.Catalog[Pattern]
+	workflows   catalog.Catalog[Workflow]
+	skills      catalog.Catalog[Skill]
+	subagents   catalog.Catalog[Subagent]
+	profiles    catalog.Catalog[Profile]
+	references  catalog.Catalog[Reference]
+	bodies      map[string]string
+	summaries   map[string]string
+	offsets     map[string]int
+	ruleSkills  map[string][]Skill
 }
 
 func NewIndex(skills []Skill) (*Index, error) {

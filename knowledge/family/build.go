@@ -20,6 +20,7 @@ type Member struct {
 	Meta     []byte
 	Doc      Lang
 	Resolved []Resolved
+	Examples *Document
 	Rendered Rendered
 }
 
@@ -70,6 +71,7 @@ func buildMember(base Base, file LangFile) (Member, error) {
 		Meta:     file.Doc.Meta,
 		Doc:      file.Doc,
 		Resolved: resolved,
+		Examples: file.Examples,
 		Rendered: rendered,
 	}, nil
 }

@@ -138,3 +138,32 @@ func trimBlank(lines []sourceLine) []sourceLine {
 	}
 	return lines
 }
+
+func (base Base) FenceLines() []int {
+	var found []int
+	scan := func(lines []sourceLine) {
+		inFence := false
+		for _, line := range lines {
+			if !strings.Contains(line.text, "```") {
+				continue
+			}
+			if !inFence {
+				found = append(found, line.line)
+			}
+			inFence = !inFence
+		}
+	}
+	scan(base.Applies)
+	concepts := slices.Clone(base.Clauses)
+	for _, list := range base.Variant {
+		concepts = append(concepts, list...)
+	}
+	for _, concept := range concepts {
+		scan(concept.Text)
+		for _, list := range slices.Concat(concept.Forbidden, concept.Check) {
+			scan(list)
+		}
+	}
+	slices.Sort(found)
+	return slices.Compact(found)
+}
