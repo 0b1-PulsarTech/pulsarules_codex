@@ -128,6 +128,20 @@ installed is never demanded. `hooks.skill-gate.mode` is `deny` (default), `warn`
 per skill as context) or `off`, and `hooks.skill-gate.skills.<id>.mode` overrides it per skill.
 Codex, Antigravity and opencode (`per_call` input) have no gate: nothing there could release it.
 
+### Failure-loop guard
+
+A `PostToolUseFailure` row (`loop-failure`, mode `loop-guard`, Claude Code only) counts identical
+failures per session and agent: the same tool, the same command or path and the same error text, with
+colour codes, spacing and digit runs normalized so a changed timing does not hide a repeat. On the 3rd
+repeat (`hooks.loop-guard.max_repeats`, default 3) it adds one short note telling the agent to stop
+retrying the call unchanged; every later repeat only appends a `loop` event to the hook event log, and
+each distinct loop gets one note, and each agent gets at most one per turn. A backstop adds one note when the running turn passes
+`hooks.loop-guard.turn_percent` (default 250) of the session's median turn length, judged on the turn
+start and end events the `user-prompt` and `stop` modes record, with at least 3 finished turns and
+never under 2 minutes; the failure row and the `user-prompt` row check it, so a successful tool call
+costs nothing. The guard never blocks. `hooks.loop-guard.mode` is `nudge` (default) or `off`, and
+`hook-events --summary` prints the notes, the silent repeats and the slow-turn notes.
+
 ### Design constraints shared by both hosts (don't regress these)
 
 - The binary always exits `0`, so it only nudges: a non-zero exit from a pre-write hook can

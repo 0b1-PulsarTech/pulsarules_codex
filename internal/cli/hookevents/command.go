@@ -69,6 +69,10 @@ func writeSummary(out io.Writer, sum eventlog.Summary) error {
 	}
 	fmt.Fprintf(&text, "deny-to-load: %d of %d denied skills (%d%%)\n",
 		sum.Converted, sum.DeniedSkills, percent)
+	if sum.LoopNotes+sum.LoopSilent+sum.TurnNotes > 0 {
+		fmt.Fprintf(&text, "loops: %d noted, %d silent, %d slow turn\n",
+			sum.LoopNotes, sum.LoopSilent, sum.TurnNotes)
+	}
 	if _, err := io.WriteString(out, text.String()); err != nil {
 		return fmt.Errorf("write hook events summary: %w", err)
 	}

@@ -1,13 +1,17 @@
 package hook
 
 import (
+	"cmp"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
 	"path/filepath"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/eventlog"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/loopguard"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
@@ -80,4 +84,52 @@ func (disp *Dispatcher) subagentSteer(hookPayload) (trigger.Emission, error) {
 func (disp *Dispatcher) sessionSteer(hookPayload) (trigger.Emission, error) {
 	text, err := disp.steer.SessionGuide()
 	return trigger.Emission{Text: text}, err
+}
+
+func (disp *Dispatcher) loopRows() []hookRow {
+	var settings hookcfg.LoopGuard
+	// Events() builds rows on a zero Dispatcher, which has no facts to read.
+	if disp.facts != nil {
+		settings = disp.facts.Hooks().LoopGuard
+	}
+	return loopguard.Rows(loopguard.Spec[hookPayload]{
+		Settings: settings,
+		Texts:    disp.templates,
+		Log:      eventlog.Log{Dir: disp.skillGate().Store.Dir},
+		Failure:  hookPayload.failure,
+		Session:  func(in hookPayload) string { return newSessionTracker(in.SessionID).SessionID() },
+		Claim: func(in hookPayload) bool {
+			return newSessionTracker(
+				in.SessionID,
+			).OncePerTurn("loop-note-" + trigger.AgentKey(in.Agent()))
+		},
+		Starts: func(in hookPayload) bool { return !in.PerCall },
+		Ends:   func(in hookPayload) bool { return !in.StopHookActive },
+	})
+}
+
+func (in hookPayload) failure() loopguard.Failure {
+	if in.IsInterrupt || in.Error == "" {
+		return loopguard.Failure{}
+	}
+	tool := in.ToolInput
+	return loopguard.Failure{
+		Tool: in.ToolName, Error: in.Error,
+		Input: cmp.Or(
+			tool.Command, tool.FilePath, tool.File, tool.Pattern, tool.Path, tool.Skill,
+			canonicalJSON(in.rawToolInput),
+		),
+	}
+}
+
+func canonicalJSON(raw json.RawMessage) string {
+	var value any
+	if json.Unmarshal(raw, &value) != nil {
+		return string(raw)
+	}
+	canonical, err := json.Marshal(value)
+	if err != nil {
+		return string(raw)
+	}
+	return string(canonical)
 }
