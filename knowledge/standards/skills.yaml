@@ -79,8 +79,8 @@ skills:
       - cli-kit
   - id: code-minimalism
     digest:
-      - minimalism#4
-      - minimalism#11
+      - minimalism#no-speculative-abstraction
+      - minimalism#delete-dead-code
     name: Code minimalism
     description: Function-scope minimalism - the necessity -> stdlib -> platform -> existing-dep -> one-line -> implement decision ladder. Never architecture; never trims mandated patterns or guardrails.
     triggers:
