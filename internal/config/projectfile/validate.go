@@ -36,6 +36,7 @@ func (file *File) check(rules Rules, root *strictyaml.Field, problems *strictyam
 	val.checkLanguages(file)
 	file.Hooks.Check(val.root, val.problems)
 	file.Subagents.Check(val.root, val.problems)
+	file.Gate.Check(val.root, val.problems)
 	for _, dir := range file.SkipDirs {
 		if dir == "" || strings.ContainsAny(dir, `/\`) {
 			val.fail(

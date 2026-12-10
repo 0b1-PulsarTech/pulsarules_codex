@@ -77,6 +77,9 @@ func trackedFault(file *projectfile.File) error {
 			}
 		}
 	}
+	if key := file.Gate.PolicyKey(); key != "" {
+		return refusal(file.Path, key)
+	}
 	return nil
 }
 

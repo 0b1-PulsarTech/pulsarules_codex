@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/subagentcfg"
@@ -46,6 +47,7 @@ type File struct {
 	LanguageDepth    *int                     `yaml:"language_depth"`
 	Hooks            hookcfg.Entry            `yaml:"hooks"`
 	Subagents        subagentcfg.Entry        `yaml:"subagents"`
+	Gate             gatecfg.Entry            `yaml:"gate"`
 }
 
 type PolicyEntry struct {
@@ -114,12 +116,14 @@ func (file *File) OverlayFacts(base, private *File) {
 	}
 	file.Hooks = base.Hooks.Overlaid(private.Hooks)
 	file.Subagents = base.Subagents.Overlaid(private.Subagents)
+	file.Gate = base.Gate.Overlaid(private.Gate)
 }
 
 func (file *File) MarkTrust(trust pass.CommandTrust) {
 	for idx := range file.Delegated {
 		file.Delegated[idx].Trust = trust
 	}
+	file.Gate.Steps.MarkTrust(trust)
 }
 
 func (file *File) Pending() []DelegatedEntry {
@@ -128,6 +132,12 @@ func (file *File) Pending() []DelegatedEntry {
 		if !entry.Trust.IsRunnable() {
 			pending = append(pending, entry)
 		}
+	}
+	for _, step := range file.Gate.Steps.Pending() {
+		pending = append(pending, DelegatedEntry{
+			ID: gatecfg.IDPrefix + step.ID, Dir: step.Dir, Format: step.Kind, Run: step.Run,
+			Rule: step.Fingerprint(), Trust: step.Trust, TrustFault: step.TrustFault,
+		})
 	}
 	return pending
 }
@@ -138,6 +148,7 @@ func (file *File) MarkTrustFault(fault string) {
 			file.Delegated[idx].TrustFault = fault
 		}
 	}
+	file.Gate.Steps.MarkTrustFault(fault)
 }
 
 func (file *File) GrantPending() {
@@ -146,4 +157,5 @@ func (file *File) GrantPending() {
 			file.Delegated[idx].Trust = pass.TrustGranted
 		}
 	}
+	file.Gate.Steps.GrantPending()
 }

@@ -11,6 +11,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 )
 
@@ -360,6 +361,35 @@ func TestLoadLayers_LanguageKeysByLayer(t *testing.T) {
 			}
 			if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
 				t.Fatalf("Load error = %v, want %q", err, testCase.wantErr)
+			}
+		})
+	}
+}
+
+func TestTrackedFault_RefusesGatePolicyKeys(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		gate    gatecfg.Entry
+		wantErr string
+	}{
+		{
+			"fail_on",
+			gatecfg.Entry{Governance: gatecfg.GovernanceEntry{FailOn: "none"}},
+			"gate.governance.fail_on",
+		},
+		{"leak", gatecfg.Entry{Leak: "off"}, "gate.leak"},
+		{"validate", gatecfg.Entry{Validate: "off"}, "gate.validate"},
+		{"message", gatecfg.Entry{Merge: gatecfg.MergeEntry{Message: "x"}}, "gate.merge.message"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := trackedFault(&projectfile.File{Path: "p.yaml", Gate: testCase.gate})
+			if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
+				t.Fatalf("trackedFault = %v, want %q", err, testCase.wantErr)
 			}
 		})
 	}
