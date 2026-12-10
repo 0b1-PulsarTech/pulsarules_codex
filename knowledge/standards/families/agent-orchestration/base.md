@@ -109,6 +109,11 @@ why.
 Close each finished or looping shell and agent, and list the survivors with the reason each is
 still running. Progress is files changed, not agents spawned or messages sent.
 
+### stable-tool-set
+
+Tool, MCP and skill sets change between sessions, never mid-task, because a changed tool list
+invalidates the prompt cache; an install that changes them says so.
+
 ### stop-review-loop
 
 Stop a review loop after the first round that returns no High and no Medium finding; Low findings
