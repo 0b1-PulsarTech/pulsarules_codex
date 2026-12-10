@@ -81,9 +81,18 @@ func runGit(dir string, args ...string) (string, error) {
 }
 
 func runGitWithin(timeout time.Duration, dir string, args ...string) (string, error) {
+	return RunGit(context.Background(), timeout, dir, args...)
+}
+
+func RunGit(
+	ctx context.Context,
+	timeout time.Duration,
+	dir string,
+	args ...string,
+) (string, error) {
 	full := append([]string{"-C", dir}, args...)
 	// Shell out to git: this package must match git's own status, rename and listing output.
-	result, err := process.Run(context.Background(), process.Command{
+	result, err := process.Run(ctx, process.Command{
 		Name:    "git",
 		Args:    full,
 		Timeout: timeout,
@@ -91,6 +100,10 @@ func runGitWithin(timeout time.Duration, dir string, args ...string) (string, er
 		// the language isEmptyRepoError's match was written against.
 		// A replace ref must not hide what a push would publish.
 		Env: []string{"LC_ALL=C", "GIT_NO_REPLACE_OBJECTS=1"},
+		// An inherited repository selector would point git at another repository.
+		DropEnv: []string{
+			"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
+		},
 	})
 	if err != nil {
 		return "", err

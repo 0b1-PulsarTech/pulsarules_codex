@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 )
@@ -44,6 +45,7 @@ type Command struct {
 	Dir           string
 	Timeout       time.Duration
 	Env           []string
+	DropEnv       []string
 	MaxOutput     int
 	MemoryMax     int64
 	AllowUncapped bool
@@ -137,9 +139,16 @@ func buildExec(ctx context.Context, cmd Command) (prepared, error) {
 	execCmd.WaitDelay = ioWaitGrace
 	KillGroupOnCancel(execCmd)
 	lim := newLimiter(execCmd, spec)
-	if len(cmd.Env) > 0 {
+	if len(cmd.Env) > 0 || len(cmd.DropEnv) > 0 {
 		// Extra pairs extend the inherited environment instead of replacing it.
-		execCmd.Env = append(os.Environ(), cmd.Env...)
+		execCmd.Env = append(inheritedWithout(cmd.DropEnv), cmd.Env...)
 	}
 	return prepared{exec: execCmd, lim: lim, cap: status}, nil
+}
+
+func inheritedWithout(names []string) []string {
+	return slices.DeleteFunc(os.Environ(), func(entry string) bool {
+		name, _, _ := strings.Cut(entry, "=")
+		return slices.Contains(names, name)
+	})
 }
