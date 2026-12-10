@@ -4,6 +4,7 @@ name: Plan fixer
 description: Applies only the given review findings to a plan file and keeps the rest verbatim, then re-checks disjoint ownership and the line caps, returning one change per finding id.
 tier: standard
 access: plan-file
+mcp: [gopls, dart, svelte, agent-lsp]
 preload_roles: [navigation]
 compose_rules: [subagent-contract, agent-orchestration]
 sections: [must, forbidden]

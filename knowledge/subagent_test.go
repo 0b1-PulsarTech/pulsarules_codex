@@ -215,3 +215,28 @@ func TestIndexMerge_SubagentClash(t *testing.T) {
 		})
 	}
 }
+
+func TestSubagent_AllowsMCP(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		mcp    []string
+		server string
+		want   bool
+	}{
+		{"named server", []string{"gopls", "dart"}, "dart", true},
+		{"other server", []string{"gopls"}, "dart", false},
+		{"no declaration", nil, "dart", false},
+		{"wildcard allows any", []string{MCPAll}, "dart", true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			agent := Subagent{MCP: testCase.mcp}
+			if got := agent.AllowsMCP(testCase.server); got != testCase.want {
+				t.Errorf("AllowsMCP(%q) = %v, want %v", testCase.server, got, testCase.want)
+			}
+		})
+	}
+}

@@ -4,7 +4,13 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 )
+
+func ConfiguredServers() []string {
+	return mcpserver.ManagedNames()
+}
 
 func MissingWarnings(uses []Use, configured func(name string) bool) []string {
 	firstSkill := map[string]string{}

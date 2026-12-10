@@ -260,6 +260,12 @@ and user skill directories, and the skip directories. Every consumer of those
 facts reads the same resolver, so this is the way to see what a hook or install
 will see.
 
+tools report reads the Claude Code transcripts of the project (read only, from
+~/.claude/projects) and prints, per agent type, the MCP servers it declares in
+the knowledge source against the servers and native tools it actually called, so
+a trim is backed by evidence. It marks a declared server that was never called
+and a called server that is not declared. --since DATE limits the turns.
+
 corrections mines the Claude Code transcripts of the project (read only, from
 ~/.claude/projects, no network, nothing written) for corrections the user repeats:
 messages with a negation or imperative cue in English or Portuguese. It clusters

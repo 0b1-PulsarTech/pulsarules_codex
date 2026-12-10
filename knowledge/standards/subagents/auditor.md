@@ -4,6 +4,7 @@ name: Auditor
 description: Read-only rule-compliance sweep of a tree or a policy scope against a named checklist; every finding carries the clause, file and line and a command that reproduces it, and a cleared list says what was checked and held.
 tier: deep
 access: read-only
+mcp: [gopls, dart, svelte, agent-lsp]
 deny_tools: [web]
 preload_roles: [navigation]
 load_skills: [project-router]

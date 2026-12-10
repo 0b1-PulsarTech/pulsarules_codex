@@ -49,3 +49,12 @@ func TestMissingWarnings(t *testing.T) {
 		})
 	}
 }
+
+func TestConfiguredServers(t *testing.T) {
+	t.Parallel()
+
+	want := []string{"agent-lsp", "dart", "gopls", "svelte"}
+	if got := ConfiguredServers(); !slices.Equal(got, want) {
+		t.Errorf("ConfiguredServers = %v, want %v", got, want)
+	}
+}

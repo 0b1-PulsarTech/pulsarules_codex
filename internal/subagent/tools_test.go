@@ -106,3 +106,35 @@ func TestAccessContract(t *testing.T) {
 		})
 	}
 }
+
+func TestClaudeDenied_UnusedMCP(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		unused []string
+		want   []string
+	}{
+		{"none configured", nil, []string{"Agent", "Write", "Edit", "NotebookEdit"}},
+		{
+			"unused servers",
+			[]string{"lific", "dart"},
+			[]string{"Agent", "Write", "Edit", "NotebookEdit", "mcp__lific", "mcp__dart"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			agent := knowledge.Subagent{
+				ID: "scribe", Access: knowledge.AccessReadOnly, UnusedMCP: testCase.unused,
+			}
+			got, err := claudeDenied(agent)
+			if err != nil {
+				t.Fatalf("claudeDenied: %v", err)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Errorf("denied = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}

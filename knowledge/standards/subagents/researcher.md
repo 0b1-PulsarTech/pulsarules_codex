@@ -4,6 +4,7 @@ name: Researcher
 description: Answers one question from external documentation and sources within a search budget and an allowed domain list, answer first, then each source with what it is, the technique, the fit and a confidence, with unfound items listed explicitly.
 tier: standard
 access: plan-file
+mcp: []
 preload_roles: []
 compose_rules: [subagent-contract]
 sections: [must, forbidden]

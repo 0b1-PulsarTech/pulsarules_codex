@@ -4,6 +4,7 @@ name: Re-reviewer
 description: Fresh read-only agent that takes a prior review report and the fix range, answers each prior finding CLOSED, OPEN or REGRESSED with RUN evidence, and reports new findings only inside the fix diff and its callers.
 tier: deep
 access: read-only
+mcp: [gopls, dart, svelte, agent-lsp]
 preload_roles: [navigation]
 load_skills: [project-router]
 compose_rules: [subagent-contract, review-findings]

@@ -10,6 +10,8 @@ const (
 	RoleStyle      = "style"
 )
 
+const MCPAll = "*"
+
 func ValidRole(role string) bool { return role == RoleNavigation || role == RoleStyle }
 
 type SubagentTier string
@@ -36,6 +38,8 @@ type Subagent struct {
 	Tier            SubagentTier   `yaml:"tier"`
 	Access          SubagentAccess `yaml:"access"`
 	DenyTools       []string       `yaml:"deny_tools,omitempty"`
+	MCP             []string       `yaml:"mcp"`
+	UnusedMCP       []string       `yaml:"-"`
 	PreloadSkills   []string       `yaml:"preload_skills,omitempty"`
 	PreloadRoles    []string       `yaml:"preload_roles,omitempty"`
 	LoadSkills      []string       `yaml:"load_skills,omitempty"`
@@ -55,6 +59,10 @@ func (agent Subagent) Skills() []string {
 		}
 	}
 	return union
+}
+
+func (agent Subagent) AllowsMCP(server string) bool {
+	return slices.Contains(agent.MCP, MCPAll) || slices.Contains(agent.MCP, server)
 }
 
 func (idx *Index) KnownSkill(id string) bool {

@@ -3,6 +3,10 @@
 Host-neutral subagent definitions live here, one `<id>.md` per agent. This file keeps the directory
 present and records which past owner correction each agent or clause codifies.
 
+Every agent declares `mcp:`, the managed language servers it may use (`[]` for none, `*` for all).
+The tracker server is not listed and is always allowed. On Claude the renderer denies the managed
+servers an agent does not name, and no native tool is cut.
+
 Every agent composes `subagent-contract`. A reviewer composes `review-findings` and is read-only.
 
 ## Correction coverage map

@@ -4,6 +4,7 @@ name: Implementer
 description: Implements one bounded slice in a named worktree, branch and base - routes first, searches before writing a helper, writes the test first, commits small, and returns evidence with a fold map.
 tier: standard
 access: writer
+mcp: [gopls, dart, svelte, agent-lsp]
 preload_skills: [verification-before-done]
 preload_roles: [navigation, style]
 load_skills: [project-router, verification-before-done, commits]
@@ -24,10 +25,11 @@ files and the acceptance proof; anything not named is out of scope.
    check too at 0 errors and 0 warnings and flag the omission. A gate that skipped a preset or
    lacked its baseline is not green.
 3. Prefer the language server tools for symbols and references (references before you change a
-   symbol); use text search only where they cannot see (a worktree's new code, a language with no
-   server, non-code files). Search the module and the shared
-   libraries for an existing helper before you write one, and cite the search (the query and what
-   it found) in your report.
+   symbol). In a worktree the server sees the main checkout, so run its CLI inside the worktree
+   (`gopls workspace_symbol`, `gopls references`) for new code; use text search only where no
+   server or CLI sees (a language with no server, non-code files). Search the module and the
+   shared libraries for an existing helper before you write one, and cite the search (the query
+   and what it found) in your report.
    Never propose a Node or npx step; prefer a pinned importable library over copying remote code
    or adding a `replace` directive. When a change touches more than one language, share the
    mechanism, never the vocabulary: each language follows its own toolchain, and on a conflict the
