@@ -288,7 +288,7 @@ hook-events reads the event log the hooks keep per session (edit, finding, deny 
 skill-load events, one JSON line each, in the system temp directory: never file contents
 or command text; the log is capped and rotated). Without flags it prints the events;
 --summary prints the edits and lines per language, the findings per rule, the denies,
-the skill loads and the deny-to-load conversion; --session ID limits it to one session.
+the skill loads, the deny-to-load conversion and the failure-loop notes; --session ID limits it to one session.
 The same log drives the skill gate: a rule reported twice, N edits (hooks.skill-gate.edits,
 default 8) or hooks.skill-gate.lines changed lines without the language's skill loaded
 hold the next write; when the post-edit analysis timed out, a detached governance check
@@ -303,7 +303,8 @@ suite. Exits non-zero when a graded assertion fails.
 hook dispatches a single Claude Code (or opencode) hook event by mode, reading
 the tool/session JSON payload from stdin and writing the hookSpecificOutput
 JSON to stdout. Modes: session-start, pre-edit, post-edit, pre-search,
-user-prompt, post-skill, post-tracker, stop, subagent-start, session-end.
+user-prompt, post-skill, post-tracker, loop-guard, stop, subagent-start,
+session-end.
 install wires this invocation into the target's hook script automatically; there
 is normally no reason to invoke it by hand.
 

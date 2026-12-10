@@ -52,6 +52,9 @@ type Summary struct {
 	Loads        int
 	DeniedSkills int
 	Converted    int
+	LoopNotes    int
+	LoopSilent   int
+	TurnNotes    int
 }
 
 func Summarize(logs [][]Event) Summary {
@@ -80,6 +83,8 @@ func (sum *Summary) add(events []Event) {
 				denied[event.Skill] = false
 				sum.DeniedSkills++
 			}
+		case KindLoop:
+			sum.countLoop(event)
 		case KindSkillLoad:
 			sum.Loads++
 			if converted, seen := denied[event.Skill]; seen && !converted {
@@ -87,5 +92,16 @@ func (sum *Summary) add(events []Event) {
 				sum.Converted++
 			}
 		}
+	}
+}
+
+func (sum *Summary) countLoop(event Event) {
+	switch event.Reason {
+	case LoopNote:
+		sum.LoopNotes++
+	case LoopSilent:
+		sum.LoopSilent++
+	case LoopTurn:
+		sum.TurnNotes++
 	}
 }

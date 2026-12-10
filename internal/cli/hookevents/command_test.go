@@ -27,6 +27,9 @@ func seed(t *testing.T) string {
 			{Kind: eventlog.KindFinding, Language: "go", Rule: "naming", Skill: "go-style"},
 			{Kind: eventlog.KindDeny, Language: "go", Skill: "go-style", Reason: "escalation"},
 			{Kind: eventlog.KindSkillLoad, Skill: "go-style"},
+			{Kind: eventlog.KindLoop, Key: "aa", Reason: eventlog.LoopNote, Lines: 3},
+			{Kind: eventlog.KindLoop, Key: "aa", Reason: eventlog.LoopSilent, Lines: 4},
+			{Kind: eventlog.KindLoop, Reason: eventlog.LoopTurn},
 		}},
 		{"s2", []eventlog.Event{
 			{Kind: eventlog.KindEdit, Language: "dart", Lines: 7},
@@ -68,6 +71,7 @@ func TestCommand_Run(t *testing.T) {
 			want: []string{
 				"edits dart: 1 (7 lines)", "edits go: 2 (160 lines)", "finding naming: 2",
 				"denies: 2", "skill loads: 1", "deny-to-load: 1 of 2 denied skills (50%)",
+				"loops: 1 noted, 1 silent, 1 slow turn",
 			},
 		},
 		{
@@ -78,7 +82,7 @@ func TestCommand_Run(t *testing.T) {
 				"denies: 1",
 				"deny-to-load: 0 of 1 denied skills (0%)",
 			},
-			notWant: []string{"edits go"},
+			notWant: []string{"edits go", "loops:"},
 		},
 		{
 			name: "no flag prints the events",

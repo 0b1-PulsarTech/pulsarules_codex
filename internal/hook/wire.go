@@ -23,6 +23,8 @@ type hookPayload struct {
 	Prompt         string `json:"prompt"`
 	PerCall        bool   `json:"per_call"`
 	TranscriptPath string `json:"transcript_path"`
+	Error          string `json:"error"`
+	IsInterrupt    bool   `json:"is_interrupt"`
 	// Hosts that put the final reply in the Stop input send it here.
 	LastAssistantMessage string `json:"last_assistant_message"`
 	ToolInput            struct {
@@ -47,8 +49,9 @@ type hookPayload struct {
 		} `json:"edits"`
 	} `json:"tool_input"`
 	// patchOp is how a Codex patch touches ToolInput.FilePath; the zero value means "not a patch".
-	patchOp    applypatch.Op
-	patchHunks []applypatch.Hunk
+	rawToolInput json.RawMessage
+	patchOp      applypatch.Op
+	patchHunks   []applypatch.Hunk
 }
 
 func startsNewTurn(in hookPayload) bool {
@@ -64,6 +67,11 @@ func decodeHookPayload(payload []byte) hookPayload {
 	var in hookPayload
 	// The JSON shape must match knowledge/templates/hooks/opencode-plugin.js runHook payload.
 	_ = json.Unmarshal(payload, &in)
+	var raw struct {
+		ToolInput json.RawMessage `json:"tool_input"`
+	}
+	_ = json.Unmarshal(payload, &raw)
+	in.rawToolInput = raw.ToolInput
 	return in
 }
 

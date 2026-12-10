@@ -105,3 +105,20 @@ func TestSummarize_LoadBeforeDenyDoesNotConvert(t *testing.T) {
 		t.Fatalf("Summarize() = %+v, want 1 denied skill, 0 converted", got)
 	}
 }
+
+func TestSummarize_Loops(t *testing.T) {
+	t.Parallel()
+
+	logs := [][]Event{{
+		{Kind: KindFailure, Key: "aa", Tool: "Bash"},
+		{Kind: KindLoop, Key: "aa", Reason: LoopNote, Lines: 3},
+		{Kind: KindLoop, Key: "aa", Reason: LoopSilent, Lines: 4},
+		{Kind: KindLoop, Key: "aa", Reason: LoopSilent, Lines: 5},
+		{Kind: KindLoop, Reason: LoopTurn},
+	}}
+	sum := Summarize(logs)
+	got := [3]int{sum.LoopNotes, sum.LoopSilent, sum.TurnNotes}
+	if want := [3]int{1, 2, 1}; got != want {
+		t.Fatalf("notes, silent, turn = %v, want %v", got, want)
+	}
+}

@@ -48,6 +48,7 @@ func (disp *Dispatcher) rows() []hookRow {
 		disp.sessionRows(), disp.digestRows(), disp.preEditRows(), disp.searchRows(),
 		disp.postEditRows(), disp.gateRows(), disp.toolMarkRows(), disp.turnRows(),
 		disp.promptRows(), disp.trackerRows(), disp.reviewRows(), disp.readRows(),
+		disp.loopRows(),
 	)
 }
 
