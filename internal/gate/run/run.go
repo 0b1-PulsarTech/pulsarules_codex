@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command/lintformat"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/report"
@@ -33,6 +34,8 @@ type Runner struct {
 	opts      Options
 	memoryMax int64
 	memoryCap string
+
+	historyDiags map[string][]lintformat.Diagnostic
 }
 
 func New(opts Options) *Runner {
@@ -42,7 +45,10 @@ func New(opts Options) *Runner {
 	if opts.Exec == nil {
 		opts.Exec = process.Run
 	}
-	return &Runner{opts: opts, memoryMax: parseSize(opts.Settings.MemoryMax)}
+	return &Runner{
+		opts: opts, memoryMax: parseSize(opts.Settings.MemoryMax),
+		historyDiags: map[string][]lintformat.Diagnostic{},
+	}
 }
 
 func (runner *Runner) Run(ctx context.Context, plan gate.Plan) report.Report {
@@ -67,10 +73,10 @@ func (runner *Runner) runStep(ctx context.Context, step gate.Step) report.Step {
 	start := time.Now()
 	var ran report.Step
 	if step.Source == gate.SourceBuiltin {
-		result.Status, result.Summary = report.Skip, "built-in steps are not wired yet"
-		return result
+		ran = runner.runBuiltin(ctx, step)
+	} else {
+		ran = runner.runExternal(ctx, step)
 	}
-	ran = runner.runExternal(ctx, step)
 	ran.ID, ran.Kind, ran.Source, ran.Dir = result.ID, result.Kind, result.Source, result.Dir
 	ran.Duration = time.Since(start)
 	return ran
