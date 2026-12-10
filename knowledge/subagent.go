@@ -61,6 +61,10 @@ func (agent Subagent) Skills() []string {
 	return union
 }
 
+func (agent Subagent) AllowsMCP(server string) bool {
+	return slices.Contains(agent.MCP, MCPAll) || slices.Contains(agent.MCP, server)
+}
+
 func (idx *Index) KnownSkill(id string) bool {
 	return idx.SkillExists(id) || slices.ContainsFunc(idx.Generated, func(skill Skill) bool {
 		return skill.ID == id

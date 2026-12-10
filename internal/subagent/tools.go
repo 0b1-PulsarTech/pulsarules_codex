@@ -24,6 +24,9 @@ func claudeDenied(agent knowledge.Subagent) ([]string, error) {
 		}
 		denied = append(denied, names...)
 	}
+	for _, server := range agent.UnusedMCP {
+		denied = append(denied, "mcp__"+server)
+	}
 	return ordered.Dedupe(denied), nil
 }
 
