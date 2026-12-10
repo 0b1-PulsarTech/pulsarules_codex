@@ -26,7 +26,7 @@ func TestClauseProblems(t *testing.T) {
 			want: `has no clause "nope"`,
 		},
 		{
-			name: "rule without named clauses", rule: "commits", clauses: []string{"1"},
+			name: "rule without named clauses", rule: "git-history", clauses: []string{"1"},
 			want: "rule has no named clauses",
 		},
 	}
