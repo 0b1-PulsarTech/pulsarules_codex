@@ -43,7 +43,13 @@ func (entry Entry) Check(root *strictyaml.Field, problems *strictyaml.Problems) 
 		entry.Leak,
 		[]string{"required", "optional", "off"},
 	)
-	checkChoice(problems, gate.Key("validate"), "mode", entry.Validate, []string{"auto", "off"})
+	checkChoice(
+		problems,
+		gate.Key("validate"),
+		"mode",
+		entry.Validate,
+		[]string{"auto", "on", "off"},
+	)
 	checkChoice(
 		problems,
 		gate.Key("runner"),
