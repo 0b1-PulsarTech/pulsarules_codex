@@ -309,3 +309,22 @@ and injects the names as a system message; the agent is told to read each SKILL.
 `experimental.chat.system.transform` sends it and pushes the names onto the system prompt. opencode
 and Antigravity fire these hooks on every model call, so the once-per-session markers keep repeats
 silent, and the per-call turn reset also clears the turn markers each call.
+
+## Whole-file read guard
+
+A PreToolUse row (`whole-read`, mode `pre-search`, matcher `Read|Bash`) stops an agent from pulling a
+whole source file into context. It judges how many lines a call reads against the file's real line
+count: `Read` without `offset` and `limit`, `cat` (also `cat < file`), `head -n K` or `--lines=K`,
+`tail -n K` or `-n +K`, `sed -n A,Bp` and a `sed` without `-n` or `-i` that prints everything or only
+substitutes, `nl` and `awk 1` or `awk '{print}'` count; a `cat` piped into another command (other than
+`cat` or `tee`) or redirected to a file does not, and neither does a read of 300 lines or fewer.
+The default is a deny that names the line count, a shell-quoted bounded `sed` or `Read` range and, for
+Go, the `go_file_context` and `go_search` tools of the wired gopls server with their ToolSearch line
+(the gopls CLI inside a linked worktree when it is on PATH; a submodule is not a worktree). The deny
+repeats on every call: the way through is a bounded read, or `mode: nudge|off` and `lines` in
+`hooks.whole-read` (`deny` is the default, `lines` defaults to 300). A nudge only adds the note, once
+per file and agent. Each deny or note is appended to the hook event log as a `whole-read` event with the
+tool and a short digest of the path, so compliance can be counted.
+
+Known gaps, not judged: `python` or any script that opens the file, `git show`, `grep ''`, `bat`,
+`less` and `more`.

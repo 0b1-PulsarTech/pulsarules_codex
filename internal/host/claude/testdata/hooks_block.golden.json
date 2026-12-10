@@ -49,7 +49,7 @@
         ]
       },
       {
-        "matcher": "Grep|Glob|Bash",
+        "matcher": "Grep|Glob|Bash|Read",
         "hooks": [
           {
             "type": "command",

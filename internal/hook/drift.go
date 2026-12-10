@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/eventlog"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -49,4 +50,34 @@ func (disp *Dispatcher) pruneEventLogs(hookPayload) (trigger.Emission, error) {
 	const maxAge = 7 * 24 * time.Hour
 	err := eventlog.Log{Dir: disp.skillGate().Store.Dir}.Prune(maxAge)
 	return trigger.Emission{}, err
+}
+
+func sessionContract(disp *Dispatcher) func(hookPayload) (trigger.Emission, error) {
+	return func(hookPayload) (trigger.Emission, error) {
+		text, err := contract.Session(disp.templates)
+		if err != nil {
+			return trigger.Emission{}, fmt.Errorf("session contract: %w", err)
+		}
+		return trigger.Emission{Text: text}, nil
+	}
+}
+
+func subagentContract(disp *Dispatcher) func(hookPayload) (trigger.Emission, error) {
+	return func(hookPayload) (trigger.Emission, error) {
+		text, err := contract.Subagent(disp.templates)
+		if err != nil {
+			return trigger.Emission{}, fmt.Errorf("subagent contract: %w", err)
+		}
+		return trigger.Emission{Text: text}, nil
+	}
+}
+
+func (disp *Dispatcher) subagentSteer(hookPayload) (trigger.Emission, error) {
+	text, err := disp.steer.SubagentGuide()
+	return trigger.Emission{Text: text}, err
+}
+
+func (disp *Dispatcher) sessionSteer(hookPayload) (trigger.Emission, error) {
+	text, err := disp.steer.SessionGuide()
+	return trigger.Emission{Text: text}, err
 }

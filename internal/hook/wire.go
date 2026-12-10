@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/applypatch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/readnote"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/searchintent"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 )
@@ -31,6 +31,8 @@ type hookPayload struct {
 		Pattern    string `json:"pattern"`
 		Glob       string `json:"glob"`
 		Path       string `json:"path"`
+		Offset     int    `json:"offset"`
+		Limit      int    `json:"limit"`
 		Type       string `json:"type"`
 		Command    string `json:"command"`
 		Skill      string `json:"skill"`
@@ -153,6 +155,13 @@ func (in hookPayload) editRequest() steer.EditRequest {
 	return req
 }
 
+func (in hookPayload) readRequest() readnote.Request {
+	return readnote.Request{
+		Tool: in.ToolName, Path: in.ToolInput.FilePath, Offset: in.ToolInput.Offset,
+		Limit: in.ToolInput.Limit, Command: in.ToolInput.Command, CWD: in.CWD,
+	}
+}
+
 func (in hookPayload) filePath() string { return cmp.Or(in.ToolInput.FilePath, in.ToolInput.File) }
 
 func (in hookPayload) editedPath() string {
@@ -160,21 +169,4 @@ func (in hookPayload) editedPath() string {
 		return ""
 	}
 	return in.ToolInput.FilePath
-}
-
-func (disp *Dispatcher) steering() hookcfg.Steering {
-	// Events() builds rows on a zero Dispatcher, which has no facts to read.
-	if disp.facts == nil {
-		return hookcfg.Steering{}
-	}
-	return disp.facts.Hooks().Steering
-}
-
-func (disp *Dispatcher) lspServer() string {
-	const standard = "agent-lsp"
-	if disp.facts == nil {
-		return standard
-	}
-	name, _ := disp.facts.MCPName(standard)
-	return cmp.Or(name, standard)
 }

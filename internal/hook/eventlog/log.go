@@ -28,6 +28,7 @@ const (
 	KindFinding   Kind = "finding"
 	KindDeny      Kind = "deny"
 	KindSkillLoad Kind = "skill-load"
+	KindWholeRead Kind = "whole-read"
 )
 
 type Event struct {
@@ -38,6 +39,7 @@ type Event struct {
 	Skill    string `json:"skill,omitempty"`
 	Reason   string `json:"reason,omitempty"`
 	Key      string `json:"key,omitempty"`
+	Tool     string `json:"tool,omitempty"`
 }
 
 type Log struct {

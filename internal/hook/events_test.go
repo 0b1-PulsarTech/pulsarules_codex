@@ -380,7 +380,12 @@ func TestEvents_WiringComesFromTheRows(t *testing.T) {
 		{Host: "SubagentStart", Mode: "subagent-start"},
 		{Host: "SessionEnd", Mode: "session-end"},
 		{Host: "PreToolUse", Mode: "pre-edit", Matcher: edit, CodexMatcher: codexEdit},
-		{Host: "PreToolUse", Mode: "pre-search", Matcher: "Grep|Glob|Bash", CodexMatcher: "Bash"},
+		{
+			Host:         "PreToolUse",
+			Mode:         "pre-search",
+			Matcher:      "Grep|Glob|Bash|Read",
+			CodexMatcher: "Bash",
+		},
 		{Host: "PreToolUse", Mode: "tool-calls", Matcher: ".*", CodexMatcher: ".*"},
 		{
 			Host: "PostToolUse", Mode: "refs-mark", ClaudeOnly: true,
