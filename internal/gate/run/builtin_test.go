@@ -1,0 +1,191 @@
+package run
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/report"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
+)
+
+type fakeExec struct {
+	calls  []process.Command
+	result process.Result
+	err    error
+}
+
+func (fake *fakeExec) exec(_ context.Context, cmd process.Command) (process.Result, error) {
+	fake.calls = append(fake.calls, cmd)
+	return fake.result, fake.err
+}
+
+func sarif(results ...string) string {
+	return `{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"pulsarules","rules":[]}},` +
+		`"results":[` + strings.Join(results, ",") + `]}]}`
+}
+
+func result(rule, level, text string) string {
+	return fmt.Sprintf(
+		`{"ruleId":%q,"level":%q,"message":{"text":%q}}`, rule, level, text,
+	)
+}
+
+func builtinStep(id string, kind gate.Kind, options map[string]string) gate.Step {
+	return gate.Step{
+		ID: id, Kind: kind, Source: gate.SourceBuiltin, Dir: ".", Status: gate.StatusReady,
+		Timeout: time.Minute, Options: options,
+	}
+}
+
+func runBuiltinStep(
+	t *testing.T, fake *fakeExec, settings gatecfg.Settings, step gate.Step,
+) report.Step {
+	t.Helper()
+	runner := New(Options{
+		Project: t.TempDir(), LogDir: t.TempDir(), Binary: "/bin/pulsarules",
+		Settings: settings, Exec: fake.exec,
+	})
+	return runner.Run(t.Context(), gate.Plan{step}).Steps[0]
+}
+
+func errExitOne() error {
+	return &process.Error{Name: "pulsarules", Err: errors.New("exit status 1")}
+}
+
+func TestRunner_GovernanceTallyHonorsFailOn(t *testing.T) {
+	t.Parallel()
+
+	output := sarif(
+		result("a", "note", "n"),
+		result("b", "warning", "w"),
+		result("c", "error", "e"),
+	)
+	testCases := []struct {
+		name   string
+		failOn string
+		want   string
+	}{
+		{"info counts every finding", "info", "3 findings at or above info"},
+		{"warning skips notes", "warning", "2 findings at or above warning"},
+		{"error counts errors only", "error", "1 findings at or above error"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			fake := &fakeExec{result: process.Result{Stdout: output}, err: errExitOne()}
+			step := builtinStep("governance", gate.KindGovernance, map[string]string{
+				"scope": "full", "all_files": "true",
+			})
+			got := runBuiltinStep(t, fake, gatecfg.Settings{FailOn: testCase.failOn}, step)
+			if got.Status != report.Fail || got.Summary != testCase.want {
+				t.Errorf("step = %+v, want fail %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestRunner_GovernanceCleanRunPasses(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeExec{result: process.Result{Stdout: sarif()}}
+	step := builtinStep("governance", gate.KindGovernance, map[string]string{
+		"scope": "full", "all_files": "true",
+	})
+	got := runBuiltinStep(t, fake, gatecfg.Settings{FailOn: "info", RequireTools: true}, step)
+	if got.Status != report.Pass || got.Summary != "no findings" {
+		t.Errorf("step = %+v, want pass with no findings", got)
+	}
+	want := []string{
+		"governance", "--project", fake.calls[0].Dir, "--scope", "full", "--all-files",
+		"--format", "sarif", "--require-tools",
+	}
+	if fake.calls[0].Name != "/bin/pulsarules" || !slices.Equal(fake.calls[0].Args, want) {
+		t.Errorf("command = %s %v, want args %v", fake.calls[0].Name, fake.calls[0].Args, want)
+	}
+}
+
+func TestRunner_HistoryPassesTheRange(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeExec{result: process.Result{Stdout: sarif()}}
+	step := builtinStep("history", gate.KindHistory, map[string]string{
+		"scope": "history", "range": "main..HEAD",
+	})
+	runBuiltinStep(t, fake, gatecfg.Settings{FailOn: "info"}, step)
+	args := fake.calls[0].Args
+	if !slices.Contains(args, "main..HEAD") || !slices.Contains(args, "history") {
+		t.Errorf("args = %v, want scope history and the range", args)
+	}
+}
+
+func TestRunner_MissingToolsAreUnavailableNotFailed(t *testing.T) {
+	t.Parallel()
+
+	notRun := "1 analyzer did not run: golangci-lint (not installed)"
+	testCases := []struct {
+		name   string
+		output string
+		want   report.Status
+	}{
+		{"no findings", sarif(), report.Unavailable},
+		{"findings outrank", sarif(result("a", "error", "e")), report.Fail},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			fake := &fakeExec{
+				result: process.Result{Stdout: testCase.output, Stderr: notRun}, err: errExitOne(),
+			}
+			step := builtinStep(
+				"governance",
+				gate.KindGovernance,
+				map[string]string{"scope": "full"},
+			)
+			got := runBuiltinStep(
+				t,
+				fake,
+				gatecfg.Settings{FailOn: "info", RequireTools: true},
+				step,
+			)
+			if got.Status != testCase.want {
+				t.Errorf("status = %s, want %s (%+v)", got.Status, testCase.want, got)
+			}
+		})
+	}
+}
+
+func TestRunner_UnreadableSarifFails(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeExec{result: process.Result{Stdout: "oops", Stderr: "panic: x"}, err: errExitOne()}
+	step := builtinStep("governance", gate.KindGovernance, map[string]string{"scope": "full"})
+	got := runBuiltinStep(t, fake, gatecfg.Settings{FailOn: "info"}, step)
+	if got.Status != report.Fail || !strings.Contains(got.Tail, "panic: x") {
+		t.Errorf("step = %+v, want fail with the stderr tail", got)
+	}
+}
+
+func TestRunner_ValidateFollowsTheExitCode(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeExec{result: process.Result{Stdout: "ok: 3 rules\n"}}
+	step := builtinStep("validate", gate.KindValidate, map[string]string{"overlay": "true"})
+	got := runBuiltinStep(t, fake, gatecfg.Settings{}, step)
+	if got.Status != report.Pass || got.Summary != "ok: 3 rules" ||
+		fake.calls[0].Args[0] != "validate" {
+		t.Errorf("step = %+v args %v, want pass running validate", got, fake.calls[0].Args)
+	}
+	failing := &fakeExec{result: process.Result{Stderr: "bad rule"}, err: errExitOne()}
+	if got = runBuiltinStep(t, failing, gatecfg.Settings{}, step); got.Status != report.Fail {
+		t.Errorf("status = %s, want fail", got.Status)
+	}
+}
