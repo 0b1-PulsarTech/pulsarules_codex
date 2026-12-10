@@ -81,13 +81,13 @@ func TestRuleAnalyzersCheck_EnforcedBy(t *testing.T) {
 		{
 			name:       "an unknown anchor fails",
 			enforcedBy: map[string][]string{"99": {known}},
-			want:       []string{`rule "comments" enforced_by names unknown clause "99"`},
+			want:       []string{`rule "commits" enforced_by names unknown clause "99"`},
 		},
 		{
 			name:       "an unknown analyzer fails",
 			enforcedBy: map[string][]string{"1": {"ghost-analyzer"}},
 			want: []string{
-				`rule "comments" enforced_by "1" names unknown analyzer "ghost-analyzer"`,
+				`rule "commits" enforced_by "1" names unknown analyzer "ghost-analyzer"`,
 			},
 		},
 		{
@@ -98,21 +98,21 @@ func TestRuleAnalyzersCheck_EnforcedBy(t *testing.T) {
 			name:       "a golangci-lint entry without a linter fails",
 			enforcedBy: map[string][]string{"1": {"golangci-lint"}},
 			want: []string{
-				`rule "comments" enforced_by "1" must name a linter as "golangci-lint:<linter>"`,
+				`rule "commits" enforced_by "1" must name a linter as "golangci-lint:<linter>"`,
 			},
 		},
 		{
 			name:       "a linter the rule does not list fails",
 			enforcedBy: map[string][]string{"1": {"golangci-lint:ghost"}},
 			want: []string{
-				`rule "comments" enforced_by "1" names linter "ghost" the rule does not list`,
+				`rule "commits" enforced_by "1" names linter "ghost" the rule does not list`,
 			},
 		},
 		{
 			name:       "a linter on another analyzer fails",
 			enforcedBy: map[string][]string{"1": {known + ":nakedret"}},
 			want: []string{
-				`rule "comments" enforced_by "1" gives a linter to "` + known + `", not golangci-lint`,
+				`rule "commits" enforced_by "1" gives a linter to "` + known + `", not golangci-lint`,
 			},
 		},
 	}
@@ -125,7 +125,7 @@ func TestRuleAnalyzersCheck_EnforcedBy(t *testing.T) {
 				t.Fatalf("Load: %v", err)
 			}
 			for pos := range idx.Rules {
-				if idx.Rules[pos].ID == "comments" {
+				if idx.Rules[pos].ID == "commits" {
 					idx.Rules[pos].EnforcedBy = testCase.enforcedBy
 					idx.Rules[pos].Linters = []string{"nakedret"}
 				}
@@ -152,13 +152,13 @@ func TestRuleAnalyzersCheck_Judgment(t *testing.T) {
 		{
 			name:     "an unknown anchor fails",
 			judgment: []string{"99"},
-			want:     []string{`rule "comments" judgment names unknown clause "99"`},
+			want:     []string{`rule "commits" judgment names unknown clause "99"`},
 		},
 		{
 			name:       "mapped and judgment fails",
 			judgment:   []string{"1"},
 			enforcedBy: map[string][]string{"1": {known}},
-			want:       []string{`rule "comments" clause "1" is both enforced_by and judgment`},
+			want:       []string{`rule "commits" clause "1" is both enforced_by and judgment`},
 		},
 	}
 	for _, testCase := range testCases {
@@ -170,7 +170,7 @@ func TestRuleAnalyzersCheck_Judgment(t *testing.T) {
 				t.Fatalf("Load: %v", err)
 			}
 			for pos := range idx.Rules {
-				if idx.Rules[pos].ID == "comments" {
+				if idx.Rules[pos].ID == "commits" {
 					idx.Rules[pos].Judgment = testCase.judgment
 					idx.Rules[pos].EnforcedBy = testCase.enforcedBy
 				}

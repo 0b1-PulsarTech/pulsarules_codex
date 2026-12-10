@@ -16,7 +16,7 @@ func TestGaps_JudgmentIsExcludedAndCounted(t *testing.T) {
 	}
 	before := Gaps(idx)
 	for pos := range idx.Rules {
-		if idx.Rules[pos].ID == "comments" {
+		if idx.Rules[pos].ID == "commits" {
 			idx.Rules[pos].Judgment = []string{"1", "2"}
 		}
 	}
@@ -28,7 +28,7 @@ func TestGaps_JudgmentIsExcludedAndCounted(t *testing.T) {
 		t.Errorf("unenforced = %d, want %d", got, want)
 	}
 	for _, gap := range after.Clauses {
-		if gap.Rule == "comments" && (gap.Anchor == "1" || gap.Anchor == "2") {
+		if gap.Rule == "commits" && (gap.Anchor == "1" || gap.Anchor == "2") {
 			t.Errorf("judgment clause listed: %+v", gap)
 		}
 	}
@@ -119,7 +119,7 @@ func TestOf_EmbeddedKnowledge(t *testing.T) {
 			number: 6,
 			anchor: "domain-scalars",
 		},
-		{name: "a hand-written rule anchors by number", rule: "comments", number: 2, anchor: "2"},
+		{name: "a hand-written rule anchors by number", rule: "commits", number: 2, anchor: "2"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

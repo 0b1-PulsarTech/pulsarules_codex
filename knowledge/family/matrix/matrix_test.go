@@ -99,3 +99,22 @@ func TestSplice(t *testing.T) {
 		})
 	}
 }
+
+func TestRender_SingleLanguageFamilySkipped(t *testing.T) {
+	t.Parallel()
+
+	const base = "## Clauses\n\n### alone\n\nText.\n"
+	parsed, err := family.ParseBase("base.md", family.Source{
+		Meta: []byte("family: solo\nlanguages: [go]\n"), Body: base, FirstLine: 1,
+	})
+	if err != nil {
+		t.Fatalf("ParseBase: %v", err)
+	}
+	fam, err := family.Build(parsed, []family.LangFile{langFile(t, "go", "### alone\n")})
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	if got := Render([]family.Family{fam}); strings.Contains(got, "solo") {
+		t.Errorf("a one-language family has nothing to compare, got:\n%s", got)
+	}
+}

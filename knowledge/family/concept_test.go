@@ -80,3 +80,38 @@ func linesOf(text string, first int) []sourceLine {
 	}
 	return out
 }
+
+func TestParseBaseConcept_ProseLabel(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		body    string
+		wantErr string
+		want    int
+	}{
+		{"prose with a word and a colon", "Lifetime: singleton or factory.\nMore text.\n", "", 2},
+		{"bullet with an unknown label stays prose", "Text.\n- Facts: x\n", "", 2},
+		{"known label after prose", "Lifetime: x.\n- Check: y\n", "", 2},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			secs := []section{{level: 3, title: "demo", line: 4, body: linesOf(testCase.body, 5)}}
+			concepts, err := conceptsOf("base.md", secs, roleBase)
+			if testCase.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
+					t.Fatalf("err = %v, want containing %q", err, testCase.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("err = %v", err)
+			}
+			if got := len(concepts[0].Text) + len(concepts[0].Check); got != testCase.want {
+				t.Errorf("text+check lines = %d, want %d", got, testCase.want)
+			}
+		})
+	}
+}
