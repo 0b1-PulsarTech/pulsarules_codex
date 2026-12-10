@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strings"
 	"text/template"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 )
 
 type Origin struct {
@@ -25,7 +27,8 @@ type emitter struct {
 
 func newEmitter(words map[string]string, nums map[string]int) *emitter {
 	return &emitter{words: words, funcs: template.FuncMap{
-		"clauses": func(ids ...string) (string, error) { return clauseRefs(nums, ids) },
+		"clauses":      func(ids ...string) (string, error) { return clauseRefs(nums, ids) },
+		"emojiAnchors": emoji.AnchorsText,
 	}}
 }
 

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/safeyaml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/family"
 )
 
@@ -80,4 +81,47 @@ func (override SkillOverride) Apply(skill *Skill) {
 	if override.ComposePatterns != nil {
 		skill.ComposePatterns = override.ComposePatterns
 	}
+}
+
+func (idx *Index) addMember(fam family.Family, member family.Member) error {
+	kind, id, err := idx.registerMember(fam.Name, member)
+	if err != nil {
+		return err
+	}
+	if kind == KindRule {
+		idx.familyRules[id] = familyRule{base: fam.Base, member: member}
+	}
+	key := kind.key(id)
+	idx.bodies[key], idx.offsets[key] = member.Rendered.Body, 0
+	idx.summaries[key] = firstBlockquote(member.Rendered.Body)
+	idx.origins[key] = member.Rendered.Origins
+	idx.anchors[key] = family.NumberedIDs(member.Resolved)
+	return nil
+}
+
+func (idx *Index) registerMember(name string, member family.Member) (Kind, string, error) {
+	var (
+		id    string
+		added bool
+	)
+	kind := KindRule
+	if member.IsPattern() {
+		var pattern Pattern
+		if err := safeyaml.Unmarshal(member.Meta, &pattern); err != nil {
+			return kind, "", fmt.Errorf("parse %q: %w", member.Doc.Path, err)
+		}
+		kind, id = KindPattern, pattern.ID
+		added = idx.patterns.Add(id, patternWithPath(pattern, member.Target))
+	} else {
+		var rule Rule
+		if err := safeyaml.Unmarshal(member.Meta, &rule); err != nil {
+			return kind, "", fmt.Errorf("parse %q: %w", member.Doc.Path, err)
+		}
+		id = rule.ID
+		added = idx.rules.Add(id, ruleWithPath(rule, member.Target))
+	}
+	if !added {
+		return kind, id, fmt.Errorf("duplicate %s id %q (family %q)", kind, id, name)
+	}
+	return kind, id, nil
 }

@@ -38,6 +38,11 @@ func Families(idx *knowledge.Index) []string {
 
 func memberProblems(idx *knowledge.Index, member family.Member) []string {
 	var problems []string
+	if _, isPattern := idx.Pattern(member.ID); isPattern && idx.RuleExists(member.ID) {
+		problems = append(problems, fmt.Sprintf(
+			"%s: id %q names both a rule and a pattern", member.Doc.Path, member.ID,
+		))
+	}
 	for _, item := range member.Resolved {
 		switch item.Lang.Kind {
 		case family.KindNA:
@@ -63,8 +68,13 @@ func seeProblems(idx *knowledge.Index, member family.Member, item family.Resolve
 	target, _, _ = strings.Cut(target, "#")
 	var problems []string
 	for _, skill := range idx.Skills {
-		if slices.Contains(skill.ComposeRules, member.ID) &&
-			!slices.Contains(skill.ComposeRules, target) {
+		own := skill.ComposeRules
+		if member.IsPattern() {
+			own = skill.ComposePatterns
+		}
+		if slices.Contains(own, member.ID) &&
+			!slices.Contains(skill.ComposeRules, target) &&
+			!slices.Contains(skill.ComposePatterns, target) {
 			problems = append(problems, fmt.Sprintf(
 				"%s: skill %q composes %q but not %q named by its See",
 				where, skill.ID, member.ID, target,

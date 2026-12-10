@@ -3,7 +3,6 @@ package render
 import (
 	"fmt"
 	"io/fs"
-	"strings"
 	"text/template"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
@@ -19,25 +18,8 @@ func topTemplates() []string {
 func funcs() template.FuncMap {
 	return template.FuncMap{
 		"inc":          func(value int) int { return value + 1 },
-		"emojiAnchors": emojiAnchorsText,
+		"emojiAnchors": emoji.AnchorsText,
 	}
-}
-
-func emojiAnchorsText() (string, error) {
-	anchors, err := emoji.Anchors()
-	if err != nil {
-		// An error must fail the render rather than produce a wrong commits skill.
-		return "", fmt.Errorf("render emoji anchors: %w", err)
-	}
-	areas := make([]string, len(anchors))
-	for anchorIdx, anchor := range anchors {
-		shortcodes := make([]string, len(anchor.Shortcodes))
-		for shortcodeIdx, shortcode := range anchor.Shortcodes {
-			shortcodes[shortcodeIdx] = "`:" + shortcode + ":`"
-		}
-		areas[anchorIdx] = anchor.Area + " (" + strings.Join(shortcodes, ", ") + ")"
-	}
-	return strings.Join(areas, ", "), nil
 }
 
 func buildNamespace(templates fs.FS, funcMap template.FuncMap) (*template.Template, error) {

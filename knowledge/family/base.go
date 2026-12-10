@@ -18,6 +18,7 @@ type Base struct {
 	Groups    []string
 	Group     map[string][]Concept
 	Variant   map[string][]Concept
+	Verbatim  []Verbatim
 	plain     bool
 }
 
@@ -111,7 +112,10 @@ func (base *Base) take(blk block) error {
 	var err error
 	name, isVariant := strings.CutPrefix(blk.head.title, "Variant: ")
 	group, isGroup := strings.CutPrefix(blk.head.title, "Clauses: ")
+	verbatim, isVerbatim := verbatimName(blk.head.title)
 	switch {
+	case isVerbatim:
+		err = base.takeVerbatim(blk, verbatim)
 	case blk.head.title == "Applies to":
 		base.Applies = trimBlank(blk.head.body)
 	case isGroup:
@@ -154,6 +158,11 @@ func (base Base) FenceLines() []int {
 		}
 	}
 	scan(base.Applies)
+	for _, item := range base.Verbatim {
+		if item.Name == "recipe" {
+			scan(item.Lines)
+		}
+	}
 	concepts := slices.Clone(base.Clauses)
 	for _, list := range base.Variant {
 		concepts = append(concepts, list...)

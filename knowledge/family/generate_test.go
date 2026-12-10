@@ -250,3 +250,16 @@ func TestSubset(t *testing.T) {
 		})
 	}
 }
+
+func TestEmitterExpand_EmojiAnchors(t *testing.T) {
+	t.Parallel()
+
+	em := newEmitter(nil, nil)
+	line := located{path: "base.md", line: sourceLine{text: "Areas: {{ emojiAnchors }}.", line: 1}}
+	if err := em.expand(line, ""); err != nil {
+		t.Fatalf("expand: %v", err)
+	}
+	if got := em.lines[0]; !strings.HasPrefix(got, "Areas: lead (`:seedling:`") {
+		t.Errorf("expanded line = %q, want the emoji anchors filled in", got)
+	}
+}

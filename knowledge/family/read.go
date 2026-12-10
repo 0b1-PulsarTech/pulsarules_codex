@@ -96,7 +96,8 @@ func readLangFiles(standards fs.FS, split Splitter, dir, lang string) ([]LangFil
 	for _, entry := range entries {
 		name := entry.Name()
 		if entry.IsDir() || !strings.HasSuffix(name, ".md") ||
-			name == "README.md" || strings.HasSuffix(name, ".examples.md") {
+			name == "README.md" || strings.HasSuffix(name, ".examples.md") ||
+			strings.HasSuffix(name, ".recipe.md") {
 			continue
 		}
 		file := path.Join(dir, name)
@@ -110,17 +111,21 @@ func readLangFiles(standards fs.FS, split Splitter, dir, lang string) ([]LangFil
 		}
 		files = append(
 			files,
-			LangFile{Lang: lang, Doc: doc, Examples: readExamples(standards, file)},
+			LangFile{
+				Lang: lang, Doc: doc,
+				Examples: readCompanion(standards, file, ".examples.md"),
+				Recipe:   readCompanion(standards, file, ".recipe.md"),
+			},
 		)
 	}
 	return files, nil
 }
 
-func readExamples(standards fs.FS, file string) *Document {
-	examples := strings.TrimSuffix(file, ".md") + ".examples.md"
-	raw, err := fs.ReadFile(standards, examples)
+func readCompanion(standards fs.FS, file, suffix string) *Document {
+	companion := strings.TrimSuffix(file, ".md") + suffix
+	raw, err := fs.ReadFile(standards, companion)
 	if err != nil {
 		return nil
 	}
-	return &Document{Path: examples, Text: string(raw)}
+	return &Document{Path: companion, Text: string(raw)}
 }

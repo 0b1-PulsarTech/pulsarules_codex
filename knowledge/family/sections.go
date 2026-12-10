@@ -1,6 +1,10 @@
 package family
 
-import "strings"
+import (
+	"fmt"
+	"slices"
+	"strings"
+)
 
 const levelConcept = 3
 
@@ -80,4 +84,53 @@ func heading(text string) (level int, title string) {
 		return 0, ""
 	}
 	return hashes, strings.TrimSpace(text[hashes:])
+}
+
+type Verbatim struct {
+	Name  string
+	Lines []sourceLine
+	Line  int
+}
+
+func verbatimName(title string) (string, bool) {
+	switch title {
+	case "Recipe", "Catalog", "Outputs", "Approved", "Rejected":
+		return strings.ToLower(title), true
+	}
+	return "", false
+}
+
+func verbatimOf(blk block, name string) Verbatim {
+	lines := slices.Clone(blk.head.body)
+	for _, kid := range blk.kids {
+		lines = append(lines, sourceLine{text: "### " + kid.title, line: kid.line})
+		lines = append(lines, kid.body...)
+	}
+	return Verbatim{Name: name, Lines: trimBlank(lines), Line: blk.head.line}
+}
+
+func (base *Base) takeVerbatim(blk block, name string) error {
+	if slices.ContainsFunc(base.Verbatim, func(have Verbatim) bool { return have.Name == name }) {
+		return fmt.Errorf("%s:%d: duplicate section %q", base.Path, blk.head.line, blk.head.title)
+	}
+	item := verbatimOf(blk, name)
+	if len(item.Lines) == 0 {
+		return fmt.Errorf("%s:%d: section %q is empty", base.Path, blk.head.line, blk.head.title)
+	}
+	base.Verbatim = append(base.Verbatim, item)
+	return nil
+}
+
+func targetRooted(target string) bool {
+	return strings.HasSuffix(target, ".md") &&
+		(strings.HasPrefix(target, "rules/") || strings.HasPrefix(target, "patterns/"))
+}
+
+func docLines(doc *Document) []sourceLine {
+	texts := strings.Split(strings.TrimSuffix(doc.Text, "\n"), "\n")
+	lines := make([]sourceLine, 0, len(texts))
+	for pos, text := range texts {
+		lines = append(lines, sourceLine{text: text, line: pos + 1})
+	}
+	return lines
 }
