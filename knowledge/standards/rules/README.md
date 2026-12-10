@@ -111,7 +111,7 @@ multi-language variants.
 | [cli-commands.md](infra/cli-commands.md)     | Dry-by-default CLI commands; --apply; exit 0/1/2 |
 | [database.md](infra/database.md)             | ent schema + sqlc queries + Atlas migrations     |
 | [eventing.md](infra/eventing.md)             | Transactional outbox for cross-boundary effects  |
-| [grpc.md](infra/grpc.md)                     | Consuming/serving gRPC against a proto module    |
+| [grpc.md](../families/grpc/go/grpc.md)                     | Consuming/serving gRPC against a proto module    |
 | [http-clients.md](infra/http-clients.md)     | One outbound HTTP gateway; per-request timeouts  |
 
 ## `process/` - engineering habits and code health
