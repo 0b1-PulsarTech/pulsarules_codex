@@ -193,7 +193,7 @@ skills:
     always_load: false
     order: 78
     compose_rules:
-      - dependency-injection#consumer-declared-interfaces,singleton-or-factory,bootstrap-owns-selection,constructors-take-dependencies,injector-built-once,decorate-unowned-binds,keep-duck-typing-enabled,register-constructors-only
+      - dependency-injection#consumer-declared-interfaces,singleton-or-factory,bootstrap-owns-selection,constructors-take-dependencies,injector-built-once,decorate-unowned-binds,keep-duck-typing-enabled,register-constructors-only,inject-at-resolve-time
       - types#named-structs,consumer-ports,ireturn,closed-variants,composition
       - module-boundaries
       - frameworks-as-plugins
@@ -260,7 +260,7 @@ skills:
     order: 74
     compose_rules:
       - http-clients#single-http-gateway,client-interface,calls-respect-context-and-timeout,client-never-retries,cache-at-call-site,every-client-has-timeout,escape-path-segments
-      - dependency-injection#register-constructors-only,consumer-declared-interfaces,repository-di-bindings,bootstrap-owns-selection,constructors-take-dependencies
+      - dependency-injection#register-constructors-only,consumer-declared-interfaces,repository-di-bindings,bootstrap-owns-selection,constructors-take-dependencies,inject-at-resolve-time
     compose_patterns:
       - external-provider
   - id: go-service-layout
@@ -429,7 +429,7 @@ skills:
       - naming#package-names,no-stutter,file-names,port-names,unique-type-names
       - types#named-structs,consumer-ports,ireturn,closed-variants,domain-scalars
       - errors#result-form,wrap-with-cause,match-by-kind,closed-error-type,status-at-transport,raise-only-boot
-      - dependency-injection#register-constructors-only,consumer-declared-interfaces,repository-di-bindings,constructors-take-dependencies,injector-built-once
+      - dependency-injection#register-constructors-only,consumer-declared-interfaces,repository-di-bindings,constructors-take-dependencies,injector-built-once,inject-at-resolve-time
     compose_patterns:
       - strategy-set-registry
       - sealed-step-pipeline
@@ -542,7 +542,7 @@ skills:
     always_load: false
     order: 76
     compose_rules:
-      - dependency-injection#register-constructors-only,consumer-declared-interfaces,bootstrap-owns-selection,constructors-take-dependencies
+      - dependency-injection#register-constructors-only,consumer-declared-interfaces,bootstrap-owns-selection,constructors-take-dependencies,inject-at-resolve-time
     compose_patterns:
       - rule-engine
   - id: security

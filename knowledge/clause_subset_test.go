@@ -83,7 +83,7 @@ func clauseSubsetCases() []clauseSubsetCase {
 		{"design-patterns", "dependency-injection", []string{
 			"consumer-declared-interfaces", "singleton-or-factory", "bootstrap-owns-selection",
 			"constructors-take-dependencies", "injector-built-once", "decorate-unowned-binds",
-			"keep-duck-typing-enabled", "register-constructors-only",
+			"keep-duck-typing-enabled", "register-constructors-only", "inject-at-resolve-time",
 		}},
 		{"design-patterns", "types", []string{
 			"named-structs", "consumer-ports", "ireturn", "closed-variants", "composition",
@@ -95,7 +95,7 @@ func clauseSubsetCases() []clauseSubsetCase {
 		}},
 		{"external-provider", "dependency-injection", []string{
 			"register-constructors-only", "consumer-declared-interfaces", "repository-di-bindings",
-			"bootstrap-owns-selection", "constructors-take-dependencies",
+			"bootstrap-owns-selection", "constructors-take-dependencies", "inject-at-resolve-time",
 		}},
 		{"owner-go-patterns", "naming", []string{
 			"package-names", "no-stutter", "file-names", "port-names", "unique-type-names",
@@ -109,7 +109,7 @@ func clauseSubsetCases() []clauseSubsetCase {
 		}},
 		{"owner-go-patterns", "dependency-injection", []string{
 			"register-constructors-only", "consumer-declared-interfaces", "repository-di-bindings",
-			"constructors-take-dependencies", "injector-built-once",
+			"constructors-take-dependencies", "injector-built-once", "inject-at-resolve-time",
 		}},
 		{
 			"rule-engine",
@@ -119,6 +119,7 @@ func clauseSubsetCases() []clauseSubsetCase {
 				"consumer-declared-interfaces",
 				"bootstrap-owns-selection",
 				"constructors-take-dependencies",
+				"inject-at-resolve-time",
 			},
 		},
 		{"rest-adapter", "transport", []string{
