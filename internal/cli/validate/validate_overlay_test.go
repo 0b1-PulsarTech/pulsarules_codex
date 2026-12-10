@@ -132,3 +132,37 @@ func TestCommand_RunWithSubagentOverlay(t *testing.T) {
 		})
 	}
 }
+
+func TestCommand_RunWarnsOnStderrOnly(t *testing.T) {
+	t.Parallel()
+
+	overlayDir := t.TempDir()
+	writeBrokenOverlay(t, overlayDir, "naming")
+	rulePath := filepath.Join(overlayDir, "standards", "rules", "acme-local.md")
+	if err := os.MkdirAll(filepath.Dir(rulePath), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	rule := "---\nid: acme-local\nname: Acme local\ndescription: Acme local rule.\n---\n\n" +
+		"# Acme local\n\n> Acme local rule.\n\n## Must\n\n1. Keep acme local.\n"
+	if err := os.WriteFile(rulePath, []byte(rule), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	idx, assets, rnd := loadKnowledge(t)
+	var stdout, stderr strings.Builder
+	cmd := &Command{
+		env: flags.Environment{}, overlays: []string{overlayDir}, stdout: &stdout, stderr: &stderr,
+	}
+
+	if err := cmd.Run(idx, assets, rnd); err != nil {
+		t.Fatalf("Run: %v\n%s", err, stderr.String())
+	}
+	if !strings.HasPrefix(stderr.String(), "warnings:\n") {
+		t.Errorf("stderr = %.80q, want it to open with warnings:", stderr.String())
+	}
+	if strings.Contains(stdout.String(), "warnings:") {
+		t.Errorf("stdout = %q, want no warnings", stdout.String())
+	}
+	if strings.Contains(stderr.String(), "acme-local") {
+		t.Errorf("an overlay rule was reported as plain: %s", stderr.String())
+	}
+}

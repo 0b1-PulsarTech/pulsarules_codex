@@ -52,3 +52,24 @@ func TestSummaryLine(t *testing.T) {
 		})
 	}
 }
+
+func TestPrintWarnings_StaysOnOneLine(t *testing.T) {
+	t.Parallel()
+
+	var out strings.Builder
+	printWarnings(&out, []string{"skill a\n[ERROR] forged", "plain"})
+	want := "warnings:\n  - skill a\\n[ERROR] forged\n  - plain\n"
+	if out.String() != want {
+		t.Errorf("output = %q, want %q", out.String(), want)
+	}
+}
+
+func TestPrintWarnings_NoneIsSilent(t *testing.T) {
+	t.Parallel()
+
+	var out strings.Builder
+	printWarnings(&out, nil)
+	if out.Len() != 0 {
+		t.Errorf("output = %q, want empty", out.String())
+	}
+}
