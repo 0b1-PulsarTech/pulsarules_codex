@@ -7,6 +7,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/spendcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/subagentcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 )
@@ -48,6 +49,7 @@ type File struct {
 	Hooks            hookcfg.Entry            `yaml:"hooks"`
 	Subagents        subagentcfg.Entry        `yaml:"subagents"`
 	Gate             gatecfg.Entry            `yaml:"gate"`
+	Spend            spendcfg.Entry           `yaml:"spend"`
 }
 
 type PolicyEntry struct {
@@ -117,6 +119,7 @@ func (file *File) OverlayFacts(base, private *File) {
 	file.Hooks = base.Hooks.Overlaid(private.Hooks)
 	file.Subagents = base.Subagents.Overlaid(private.Subagents)
 	file.Gate = base.Gate.Overlaid(private.Gate)
+	file.Spend = base.Spend.Overlaid(private.Spend)
 }
 
 func (file *File) MarkTrust(trust pass.CommandTrust) {

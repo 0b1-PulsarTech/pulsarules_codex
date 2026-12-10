@@ -38,6 +38,13 @@ type Turn struct {
 	Tokens  Tokens
 	Tools   []string
 	Skills  []string
+	// Commands holds the first word of every shell segment of the turn's Bash calls.
+	Commands     []string
+	Results      []ToolResult
+	Model        string
+	CacheWrite1h int64
+	Cost         float64
+	uses         []use
 }
 
 type line struct {
@@ -49,6 +56,7 @@ type line struct {
 
 type assistant struct {
 	ID      string         `json:"id"`
+	Model   string         `json:"model"`
 	Usage   usage          `json:"usage"`
 	Content []contentBlock `json:"content"`
 }
@@ -58,9 +66,13 @@ type usage struct {
 	Output     int64 `json:"output_tokens"`
 	CacheRead  int64 `json:"cache_read_input_tokens"`
 	CacheWrite int64 `json:"cache_creation_input_tokens"`
+	Creation   struct {
+		Hour int64 `json:"ephemeral_1h_input_tokens"`
+	} `json:"cache_creation"`
 }
 
 type contentBlock struct {
+	ID    string          `json:"id"`
 	Type  string          `json:"type"`
 	Name  string          `json:"name"`
 	Input json.RawMessage `json:"input"`

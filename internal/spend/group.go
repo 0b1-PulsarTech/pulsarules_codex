@@ -13,11 +13,13 @@ const (
 	ByAgent   Dimension = "agent"
 	BySkill   Dimension = "skill"
 	ByTool    Dimension = "tool"
+	ByCommand Dimension = "command"
 )
 
 const (
-	noTool  = "(no tool)"
-	noSkill = "(none)"
+	noTool    = "(no tool)"
+	noSkill   = "(none)"
+	noCommand = "(no shell)"
 )
 
 type Row struct {
@@ -26,29 +28,37 @@ type Row struct {
 	Tokens Tokens `json:"tokens"`
 	Total  int64  `json:"total"`
 	Top    bool   `json:"top"`
+	// ResultBytes is the size of the tool results the rows' calls returned.
+	ResultBytes int64   `json:"result_bytes"`
+	Cost        float64 `json:"cost,omitempty"`
 }
 
 type Result struct {
-	By      Dimension `json:"by"`
-	Unit    string    `json:"unit"`
-	Rows    []Row     `json:"rows"`
-	Total   Tokens    `json:"total"`
-	Skipped int       `json:"skipped"`
+	By       Dimension `json:"by"`
+	Unit     string    `json:"unit"`
+	Rows     []Row     `json:"rows"`
+	Total    Tokens    `json:"total"`
+	Skipped  int       `json:"skipped"`
+	Cost     float64   `json:"cost,omitempty"`
+	Priced   bool      `json:"priced,omitempty"`
+	Unpriced int       `json:"unpriced,omitempty"`
 }
 
 func Group(turns []Turn, by Dimension, topCount int) Result {
 	index := map[string]*Row{}
 	var grand Tokens
+	var cost float64
 	for _, turn := range turns {
 		grand = grand.add(turn.Tokens)
+		cost += turn.Cost
 		for _, share := range shares(turn, by) {
-			row := index[share.key]
-			if row == nil {
-				row = &Row{Key: share.key}
-				index[share.key] = row
-			}
+			row := rowFor(index, share.key)
 			row.Count++
 			row.Tokens = row.Tokens.add(share.tokens)
+			row.Cost += share.cost
+		}
+		for _, held := range byteShares(turn, by) {
+			rowFor(index, held.key).ResultBytes += held.bytes
 		}
 	}
 	rows := make([]Row, 0, len(index))
@@ -62,40 +72,54 @@ func Group(turns []Turn, by Dimension, topCount int) Result {
 	for idx := range min(topCount, len(rows)) {
 		rows[idx].Top = true
 	}
-	return Result{By: by, Unit: unit(by), Rows: rows, Total: grand}
+	return Result{By: by, Unit: unit(by), Rows: rows, Total: grand, Cost: cost}
+}
+
+func rowFor(index map[string]*Row, key string) *Row {
+	row := index[key]
+	if row == nil {
+		row = &Row{Key: key}
+		index[key] = row
+	}
+	return row
 }
 
 type share struct {
 	key    string
 	tokens Tokens
+	cost   float64
 }
 
 func shares(turn Turn, by Dimension) []share {
 	switch by {
 	case BySession:
-		return []share{{turn.Session, turn.Tokens}}
+		return split([]string{turn.Session}, turn)
 	case ByAgent:
-		return []share{{turn.Agent, turn.Tokens}}
+		return split([]string{turn.Agent}, turn)
 	case BySkill:
-		if len(turn.Skills) == 0 {
-			return []share{{noSkill, turn.Tokens}}
-		}
-		return split(turn.Skills, turn.Tokens)
+		return split(orDefault(turn.Skills, noSkill), turn)
+	case ByCommand:
+		return split(orDefault(turn.Commands, noCommand), turn)
 	}
-	if len(turn.Tools) == 0 {
-		return []share{{noTool, turn.Tokens}}
-	}
-	return split(turn.Tools, turn.Tokens)
+	return split(orDefault(turn.Tools, noTool), turn)
 }
 
-func split(keys []string, tokens Tokens) []share {
+func orDefault(keys []string, fallback string) []string {
+	if len(keys) == 0 {
+		return []string{fallback}
+	}
+	return keys
+}
+
+func split(keys []string, turn Turn) []share {
+	tokens := turn.Tokens
 	count := int64(len(keys))
 	out := make([]share, len(keys))
 	for idx, key := range keys {
 		out[idx] = share{key, Tokens{
 			Input: tokens.Input / count, Output: tokens.Output / count,
 			CacheRead: tokens.CacheRead / count, CacheWrite: tokens.CacheWrite / count,
-		}}
+		}, turn.Cost / float64(count)}
 	}
 	out[0].tokens = out[0].tokens.add(Tokens{
 		Input: tokens.Input % count, Output: tokens.Output % count,
@@ -105,7 +129,7 @@ func split(keys []string, tokens Tokens) []share {
 }
 
 func unit(by Dimension) string {
-	if by == BySkill || by == ByTool {
+	if by == BySkill || by == ByTool || by == ByCommand {
 		return "uses"
 	}
 	return "turns"
