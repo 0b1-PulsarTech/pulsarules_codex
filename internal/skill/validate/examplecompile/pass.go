@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
 
@@ -56,22 +57,22 @@ func (opts Options) pass(tool spec, form shape, examples []Example) ([]hit, stri
 }
 
 func writeFiles(dir string, tool spec, form shape, examples []Example) error {
-	const (
-		dirMode  = 0o755
-		fileMode = 0o644
-	)
-	if err := os.MkdirAll(dir, dirMode); err != nil {
+	if err := os.MkdirAll(dir, disk.ModeDirPrivate); err != nil {
 		return fmt.Errorf("create scratch dir: %w", err)
 	}
 	for name, content := range tool.support {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), fileMode); err != nil {
+		if err := os.WriteFile(
+			filepath.Join(dir, name),
+			[]byte(content),
+			disk.ModeFilePrivate,
+		); err != nil {
 			return fmt.Errorf("write %s: %w", name, err)
 		}
 	}
 	for index, example := range examples {
 		path := filepath.Join(dir, tool.fileName(index+1))
 		text := form.prefix + example.Text + form.suffix
-		if err := os.WriteFile(path, []byte(text), fileMode); err != nil {
+		if err := os.WriteFile(path, []byte(text), disk.ModeFilePrivate); err != nil {
 			return fmt.Errorf("write example: %w", err)
 		}
 	}
