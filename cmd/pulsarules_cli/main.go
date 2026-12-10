@@ -56,12 +56,8 @@ func main() {
 }
 
 func die(err error) {
-	if errors.Is(err, command.ErrFindings) {
-		os.Exit(1)
+	if !errors.Is(err, command.ErrFindings) {
+		cli.ReportError(os.Stderr, err)
 	}
-	cli.ReportError(os.Stderr, err)
-	if errors.Is(err, command.ErrUsage) {
-		os.Exit(2)
-	}
-	os.Exit(1)
+	os.Exit(command.ExitCode(err))
 }
