@@ -3,12 +3,14 @@ package family
 import (
 	"fmt"
 	"slices"
+	"strings"
 )
 
 type LangFile struct {
 	Lang     string
 	Doc      Lang
 	Examples *Document
+	Recipe   *Document
 }
 
 type Member struct {
@@ -21,8 +23,11 @@ type Member struct {
 	Doc      Lang
 	Resolved []Resolved
 	Examples *Document
+	Recipe   *Document
 	Rendered Rendered
 }
+
+func (member Member) IsPattern() bool { return strings.HasPrefix(member.Target, "patterns/") }
 
 type Family struct {
 	Name    string
@@ -58,7 +63,9 @@ func buildMember(base Base, file LangFile) (Member, error) {
 	if err != nil {
 		return Member{}, err
 	}
-	rendered, err := Generate(base, file.Doc, resolved, file.Examples)
+	rendered, err := Generate(
+		base, file.Doc, resolved, Companions{Examples: file.Examples, Recipe: file.Recipe},
+	)
 	if err != nil {
 		return Member{}, err
 	}
@@ -72,6 +79,7 @@ func buildMember(base Base, file LangFile) (Member, error) {
 		Doc:      file.Doc,
 		Resolved: resolved,
 		Examples: file.Examples,
+		Recipe:   file.Recipe,
 		Rendered: rendered,
 	}, nil
 }

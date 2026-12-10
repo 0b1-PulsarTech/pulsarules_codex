@@ -29,7 +29,7 @@ reference used in `skills.yaml` composition lists.
 | [template-engine.md](domain/template-engine.md)         | Variable-registry render engine              |
 | [rule-engine.md](domain/rule-engine.md)                 | Data-driven JSON rule selection + registry   |
 | [coded-errors.md](domain/coded-errors.md)               | One coded base error + one transport table   |
-| [bit-flag-enum.md](domain/bit-flag-enum.md)             | Flags as bits with a Has method              |
+| [bit-flag-enum.md](../families/bit-flag-enum/go/bit-flag-enum.md) | Flags as bits with a Has method              |
 
 ## `infra/` - persistence, transport, and external integration recipes
 

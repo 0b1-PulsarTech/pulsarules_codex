@@ -24,8 +24,10 @@ func Subset(base Base, member Member, names []string) (Rendered, []string, error
 			return Rendered{}, nil, fmt.Errorf("rule %q has no clause %q", member.ID, name)
 		}
 	}
+	base.Verbatim = nil
 	rendered, err := Generate(
-		base, member.Doc, picked, subsetExamples(member.Examples, NumberedIDs(picked)),
+		base, member.Doc, picked,
+		Companions{Examples: subsetExamples(member.Examples, NumberedIDs(picked))},
 	)
 	if err != nil {
 		return Rendered{}, nil, fmt.Errorf("subset of %q: %w", member.ID, err)

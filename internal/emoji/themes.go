@@ -33,6 +33,23 @@ type Anchor struct {
 
 func Anchors() ([]Anchor, error) { return anchorsFS(dataFS) }
 
+func AnchorsText() (string, error) {
+	anchors, err := Anchors()
+	if err != nil {
+		// An error must fail the render rather than produce a wrong commits skill.
+		return "", fmt.Errorf("render emoji anchors: %w", err)
+	}
+	areas := make([]string, len(anchors))
+	for anchorIdx, anchor := range anchors {
+		shortcodes := make([]string, len(anchor.Shortcodes))
+		for shortcodeIdx, shortcode := range anchor.Shortcodes {
+			shortcodes[shortcodeIdx] = "`:" + shortcode + ":`"
+		}
+		areas[anchorIdx] = anchor.Area + " (" + strings.Join(shortcodes, ", ") + ")"
+	}
+	return strings.Join(areas, ", "), nil
+}
+
 func anchorsFS(fsys fs.FS) ([]Anchor, error) {
 	themes, err := loadThemes(fsys)
 	if err != nil {

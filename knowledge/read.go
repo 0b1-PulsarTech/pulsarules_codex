@@ -79,10 +79,9 @@ func readFamilies(standards fs.FS, idx *Index) error {
 	}
 	for _, fam := range families {
 		for _, member := range fam.Members {
-			if err = idx.addMember(fam.Name, member); err != nil {
+			if err = idx.addMember(fam, member); err != nil {
 				return err
 			}
-			idx.familyRules[member.ID] = familyRule{base: fam.Base, member: member}
 		}
 		idx.Families = append(idx.Families, fam)
 	}

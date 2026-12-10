@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/safeyaml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/catalog"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/family"
 )
@@ -118,22 +117,6 @@ func (idx *Index) Position(kind Kind, id string, bodyLine int) string {
 		return fmt.Sprintf("%s:%d", origin.Path, origin.Line)
 	}
 	return origins[bodyLine-1].Path
-}
-
-func (idx *Index) addMember(name string, member family.Member) error {
-	var rule Rule
-	if err := safeyaml.Unmarshal(member.Meta, &rule); err != nil {
-		return fmt.Errorf("parse %q: %w", member.Doc.Path, err)
-	}
-	if !idx.rules.Add(rule.ID, ruleWithPath(rule, member.Target)) {
-		return fmt.Errorf("duplicate %s id %q (family %q)", KindRule, rule.ID, name)
-	}
-	key := KindRule.key(rule.ID)
-	idx.bodies[key], idx.offsets[key] = member.Rendered.Body, 0
-	idx.summaries[key] = firstBlockquote(member.Rendered.Body)
-	idx.origins[key] = member.Rendered.Origins
-	idx.anchors[key] = family.NumberedIDs(member.Resolved)
-	return nil
 }
 
 func (idx *Index) SkillsOrdered() []Skill {

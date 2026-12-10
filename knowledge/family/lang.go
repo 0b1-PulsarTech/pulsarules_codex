@@ -38,9 +38,9 @@ func ParseLang(path string, src Source) (Lang, error) {
 	if meta.ID == "" || meta.Target == "" {
 		return Lang{}, fmt.Errorf("%s: frontmatter needs id and target", path)
 	}
-	if !strings.HasPrefix(meta.Target, "rules/") || !strings.HasSuffix(meta.Target, ".md") {
+	if !targetRooted(meta.Target) {
 		return Lang{}, fmt.Errorf(
-			"%s: target %q must be a .md path under rules/",
+			"%s: target %q must be a .md path under rules/ or patterns/",
 			path,
 			meta.Target,
 		)
