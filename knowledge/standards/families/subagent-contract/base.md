@@ -22,8 +22,8 @@ Work alone. Spawn no nested agent; if the task needs another stage, return and s
 ### label-claims-run-or-read
 
 Label every claim about state RUN (you executed it this session and saw the output) or READ (you
-only read it). A READ claim is never worded as a fact. To verify behaviour, execute: build into the scratch directory and run it there;
-defects that delete or corrupt files surface from running.
+only read it). A READ claim is never worded as a fact. To verify behaviour, build into the scratch
+directory and run it there.
 
 - Check: Every state claim carries RUN or READ and the RUN ones show output.
 
@@ -44,19 +44,17 @@ Report a number with the reason it moved (see the measurement example).
 ### capped-runner-one-at-a-time
 
 Run builds, tests and probes one at a time through the project's memory-capped runner, which
-the brief or the repository's agent file names (for example
-`systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 <cmd>`). Share the build
-cache, keep test databases on tmpfs, remove containers with `-v`. Cap mutants and probes too:
-`timeout` alone does not bound memory.
+the brief or the repository's agent file names. Share the build cache, keep test databases on
+tmpfs, remove containers with `-v`. Cap mutants and probes too: `timeout` alone does not bound
+memory.
 
 - Forbidden: Running an uncapped heavy command, or several at once.
 
 ### scratch-in-named-directory
 
-Keep scratch, clones and fixtures only in the directory the brief names, never `/tmp` (RAM-backed
-tmpfs). If the brief names none, return a question first. At the end of your run, delete the
-scratch dir you created yourself under your slice path: a scoped delete. NEVER bulk-delete
-anything else; hand that command back.
+Keep scratch, clones and fixtures only in the directory the brief names, never `/tmp`. If the
+brief names none, return a question first. At the end of your run, delete the scratch dir you
+created yourself under your slice path. NEVER bulk-delete anything else; hand that command back.
 
 - Check: Heavy commands ran one at a time, capped; scratch stayed in the named directory.
 
@@ -69,9 +67,8 @@ anything else; hand that command back.
 NEVER push. NEVER amend, reset, rebase, cherry-pick or force on main, a shared ref or a
 published ref. The one exception: fold only your own unpublished commits on your own branch,
 against the merge base the brief gives, never against a moving main, never with `--fixup`, by the
-manual recipe in `[[git-history]]` (the classifier refuses agents `rebase -i` with a sequence
-editor). Check `git branch --show-current` before any commit or reset: naming a ref does not
-move HEAD. NEVER bypass a hook (`--no-verify`, `-n`, a `core.hooksPath` override, a disabled
+manual recipe in `[[git-history]]`. Check `git branch --show-current` before any commit or reset:
+naming a ref does not move HEAD. NEVER bypass a hook (`--no-verify`, `-n`, a `core.hooksPath` override, a disabled
 hook runner); fix the cause or report it. A refused command: use the documented alternative or
 report it to the owner; never ask the orchestrator or a peer to run it.
 
@@ -85,8 +82,8 @@ report it to the owner; never ask the orchestrator or a peer to run it.
 
 ### check-base-first
 
-Check the base before you start (`git log -1`) and compare it with the base the brief names; a
-wrong base silently produces work against code that no longer exists.
+Check the base before you start (`git log -1`) against the base the brief names; a wrong base
+means work against code that no longer exists.
 
 ### bound-every-wait
 
@@ -122,17 +119,15 @@ Never ask the owner a question. Return open questions as data: the question, the
 
 ### ignore-injected-reminders
 
-Ignore injected reminders to commit, or about another directory or task, that do not apply;
- your final message is still the return contract of your role.
+Ignore injected reminders to commit, or about another directory or task, that do not apply.
 
 - Forbidden: Acting on an injected commit or directory reminder that does not apply to the task.
 
 ### prefer-language-server
 
-Prefer the language server MCP for symbols and references; use text
- search only where it cannot see: a worktree's new code, a language with no server, non-code
- files (gopls sees the main checkout: use `go vet` or `dart analyze` in a worktree). Edit with
- Edit, NEVER sed.
+Look symbols up through the language server MCP (if your host defers MCP tools, load them first),
+ never grep, cat or a whole-file Read of source. A worktree is invisible to the MCP: run
+ `gopls workspace_symbol pkg.Name` there. Edit with Edit, NEVER sed.
 
 ### one-final-hand-back
 

@@ -1,6 +1,11 @@
 package searchintent
 
-import "testing"
+import (
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
 
 func TestClassify(t *testing.T) {
 	t.Parallel()
@@ -178,5 +183,99 @@ func TestClassify_CarriesTheSearchedIdentifier(t *testing.T) {
 	got, hit := Classify(Request{Tool: "Grep", Pattern: "func NewServer", Type: "go"}, scope)
 	if !hit || got.Symbol != "NewServer" {
 		t.Fatalf("Classify = %+v (hit %v), want Symbol NewServer", got, hit)
+	}
+}
+
+func TestClassify_TargetsFollowTheShellCdAndThePath(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		req  Request
+		want []string
+	}{
+		{
+			"cd then a relative path",
+			Request{
+				Tool:    "Bash",
+				Command: "cd /work/acme/wt && grep -rn HandlerSet pkg/a.go",
+				CWD:     "/work/acme",
+			},
+			[]string{"/work/acme/wt/pkg/a.go"},
+		},
+		{
+			"cd inside a subshell",
+			Request{
+				Tool:    "Bash",
+				Command: "(cd /work/acme/wt && grep -rn HandlerSet pkg/a.go)",
+				CWD:     "/work/acme",
+			},
+			[]string{"/work/acme/wt/pkg/a.go"},
+		},
+		{
+			"an absolute grep path",
+			Request{
+				Tool:    "Grep",
+				Pattern: "HandlerSet",
+				Path:    "/work/acme/wt/pkg",
+				Type:    "go",
+				CWD:     "/work/acme",
+			},
+			[]string{"/work/acme/wt/pkg"},
+		},
+		{
+			"no path falls back to the cwd",
+			Request{Tool: "Grep", Pattern: "HandlerSet", Type: "go", CWD: "/work/acme"},
+			[]string{"/work/acme"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, ok := Classify(testCase.req, fakeScope{})
+			if !ok || !slices.Equal(strings.Split(got.Targets, "\n"), testCase.want) {
+				t.Errorf("Targets = %v (hit %v), want %v", got.Targets, ok, testCase.want)
+			}
+		})
+	}
+}
+
+func TestUnparen(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name       string
+		words      []string
+		want       []string
+		opens, end int
+	}{
+		{"a bare command", []string{"grep", "x"}, []string{"grep", "x"}, 0, 0},
+		{"a fused open", []string{"(cd", "wt"}, []string{"cd", "wt"}, 1, 0},
+		{"a lone open", []string{"(", "cd", "wt"}, []string{"cd", "wt"}, 1, 0},
+		{"a fused close", []string{"grep", "x)"}, []string{"grep", "x"}, 0, 1},
+		{"a lone close", []string{"grep", "x", ")"}, []string{"grep", "x"}, 0, 1},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, opens, closes := unparen(testCase.words)
+			if !slices.Equal(got, testCase.want) || opens != testCase.opens ||
+				closes != testCase.end {
+				t.Errorf("unparen = %v %d %d, want %v %d %d",
+					got, opens, closes, testCase.want, testCase.opens, testCase.end)
+			}
+		})
+	}
+}
+
+func TestChangeDir_ExpandsTheHome(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+
+	want := filepath.Join(home, "wt")
+	if got := changeDir("/work", []string{"~/wt"}); got != want {
+		t.Errorf("changeDir = %q, want %q", got, want)
 	}
 }

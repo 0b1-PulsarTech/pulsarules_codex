@@ -1,7 +1,6 @@
 package steer
 
 import (
-	"cmp"
 	"fmt"
 	"strings"
 
@@ -22,6 +21,10 @@ type view struct {
 	First   string
 	Call    string
 	Others  []Tool
+	CLI     cliCommands
+	Dir     string
+	DirArg  string
+	Blind   string
 }
 
 func (st *Steerer) Deny(dec Decision, repeats int) (string, error) {
@@ -34,6 +37,10 @@ func (st *Steerer) Remind(dec Decision) (string, error) {
 
 func (st *Steerer) Nudge(dec Decision) (string, error) {
 	return st.render("hooks/pre-search.txt.tmpl", dec, 0)
+}
+
+func shellQuote(text string) string {
+	return "'" + strings.ReplaceAll(text, "'", `'\''`) + "'"
 }
 
 func repeatText(repeats int) string {
@@ -52,15 +59,20 @@ func (st *Steerer) render(name string, dec Decision, repeats int) (string, error
 	if len(dec.Row.Tools) > 0 {
 		first, others = "mcp__"+dec.Server+"__"+dec.Row.Tools[0].Name, dec.Row.Tools[1:]
 	}
+	cli, _ := cliFor(dec.Row, dec.Symbol)
 	return st.deps.Templates.Render(name, view{
+		CLI:     cli,
+		Dir:     dec.Worktree,
+		DirArg:  shellQuote(dec.Worktree),
+		Blind:   dec.Blind,
 		First:   first,
-		Call:    fmt.Sprintf(dec.Row.Call, cmp.Or(dec.Symbol, "<name>")),
+		Call:    fmt.Sprintf(dec.Row.Call, dec.Row.example(dec.Symbol)),
 		Others:  others,
 		Label:   dec.Row.Label,
 		Command: dec.Row.Command,
 		Server:  dec.Server,
 		Select: strings.Join(
-			dec.Row.QualifiedTools(dec.Server),
+			dec.Row.SelectTools(dec.Server),
 			",",
 		),
 		Note:  dec.Row.Note,

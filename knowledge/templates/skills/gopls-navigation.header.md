@@ -15,7 +15,10 @@ file reads for anything semantic. Use it for Go navigation and editing.
 
 1. `go_workspace` - overall structure (single module vs `go.work`); then `go_vulncheck` once to surface
    existing security risks.
-2. `go_search` - fuzzy-find a type/func/var by name fragment when you don't know its location.
+2. `go_search` - fuzzy-find a type/func/var by name fragment when you don't know its location. Qualify
+   the query (`pkg.Name`): an unqualified one returns 10-14 KB. In a linked git worktree the MCP
+   answers for the main checkout, so run the CLI there instead: `gopls workspace_symbol pkg.Name`,
+   `gopls references file:line:col`, `gopls definition file:line:col`.
 3. `go_file_context` - run immediately after opening a Go file for the first time, to see the
    declarations from other files in the same package that it depends on.
 4. `go_package_api` - a package's public surface (third-party deps or sibling monorepo packages).
