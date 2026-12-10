@@ -1,4 +1,4 @@
-Clauses 1, 3 and 6 - constructors take every dependency as a parameter; the repository `di.go`
+{{clauses "register-constructors-only" "repository-di-bindings" "constructors-take-dependencies"}} - constructors take every dependency as a parameter; the repository `di.go`
 registers the concrete and the interface the use case consumes.
 
 Bad:
@@ -30,7 +30,7 @@ func RegisterRepo(inj remy.Injector) {
 }
 ```
 
-Clause 7 - typed pairs over a callback that hides what is injected.
+{{clauses "inject-at-resolve-time"}} - typed pairs over a callback that hides what is injected.
 
 ```go
 func resolveWithPrincipal(inj remy.Injector, principal Principal) (*UseCase, error) {

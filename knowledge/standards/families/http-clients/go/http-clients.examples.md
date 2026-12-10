@@ -1,4 +1,4 @@
-Clauses 1 to 4 and 6 - one gateway with a per-request timeout; the client does not retry.
+{{clauses "single-http-gateway" "client-interface" "calls-respect-context-and-timeout" "client-never-retries" "every-client-has-timeout"}} - one gateway with a per-request timeout; the client does not retry.
 
 Bad:
 
@@ -36,7 +36,7 @@ func (gateway Gateway) Do(ctx context.Context, request Request) (Response, error
 }
 ```
 
-Clause 7 - an id with a slash must not reach another route.
+{{clauses "escape-path-segments"}} - an id with a slash must not reach another route.
 
 Bad:
 
