@@ -1,0 +1,100 @@
+package projectfile
+
+import "testing"
+
+func TestValidateGate(t *testing.T) {
+	t.Parallel()
+
+	const head = "version: 1\ngate:\n"
+	runValidateCases(t, []validateCase{
+		{"unset", "version: 1\n", ""},
+		{
+			"full valid block",
+			head + "  target: main\n  parallel: 4\n  memory_max: 8G\n  timeout: 20m\n" +
+				"  flake_reruns: 1\n  governance: {fail_on: warning, require_tools: true}\n" +
+				"  leak: required\n  validate: auto\n  runner: task\n  targets: {test: \"test:race\"}\n" +
+				"  steps:\n    - id: go-test\n      kind: test\n      run: [go, test, ./...]\n" +
+				"      env: [\"GOFLAGS=-tags=acme\"]\n      dir: .\n      decoder: go-test-json\n" +
+				"  merge: {strategy: rebase, message: \"merge {branch}\", remove_worktree: true}\n",
+			"",
+		},
+		{"negative parallel", head + "  parallel: -2\n", "gate.parallel: -2 is out of range"},
+		{"bad timeout", head + "  timeout: soon\n", `gate.timeout: invalid duration "soon"`},
+		{"zero timeout", head + "  timeout: 0s\n", "gate.timeout: must be positive"},
+		{"bad memory", head + "  memory_max: lots\n", `gate.memory_max: invalid size "lots"`},
+		{"negative reruns", head + "  flake_reruns: -1\n", "gate.flake_reruns: -1 is out of range"},
+		{
+			"unknown fail_on", head + "  governance: {fail_on: fatal}\n",
+			`gate.governance.fail_on: unknown severity "fatal" (want error|info|warning)`,
+		},
+		{
+			"unknown leak", head + "  leak: sometimes\n",
+			`gate.leak: unknown mode "sometimes" (want required|optional|off)`,
+		},
+		{
+			"unknown validate", head + "  validate: always\n",
+			`gate.validate: unknown mode "always" (want auto|off)`,
+		},
+		{
+			"unknown runner", head + "  runner: gradle\n",
+			`gate.runner: unknown runner "gradle" (want task|make|just)`,
+		},
+		{
+			"unknown target kind", head + "  targets: {deploy: ship}\n",
+			`gate.targets.deploy: unknown kind "deploy"`,
+		},
+		{
+			"unknown strategy", head + "  merge: {strategy: squash}\n",
+			`gate.merge.strategy: unknown strategy "squash" (want rebase|merge)`,
+		},
+		{
+			"message without the branch", head + "  merge: {message: merged}\n",
+			"gate.merge.message: must contain {branch}",
+		},
+	})
+}
+
+func TestValidateGateSteps(t *testing.T) {
+	t.Parallel()
+
+	const head = "version: 1\ngate:\n"
+	runValidateCases(t, []validateCase{
+		{
+			"step without id kind or run", head + "  steps:\n    - dir: .\n",
+			"gate.steps[0].id: required",
+		},
+		{
+			"step kind", head + "  steps:\n    - {id: one, kind: deploy, run: [x]}\n",
+			`gate.steps[0].kind: unknown kind "deploy"`,
+		},
+		{
+			"step run", head + "  steps:\n    - {id: one, kind: test}\n",
+			"gate.steps[0].run: required",
+		},
+		{
+			"duplicate step id",
+			head + "  steps:\n    - {id: one, kind: test, run: [x]}\n    - {id: one, kind: lint, run: [y]}\n",
+			`gate.steps[1].id: duplicate id "one"`,
+		},
+		{
+			"step dir outside the project",
+			head + "  steps:\n    - {id: one, kind: test, run: [x], dir: ../up}\n",
+			"gate.steps[0].dir: \"../up\" must be a relative path inside the project",
+		},
+		{
+			"step env without equals",
+			head + "  steps:\n    - {id: one, kind: test, run: [x], env: [GOFLAGS]}\n",
+			`gate.steps[0].env[0]: "GOFLAGS" is not NAME=value`,
+		},
+		{
+			"step decoder",
+			head + "  steps:\n    - {id: one, kind: test, run: [x], decoder: tap}\n",
+			`gate.steps[0].decoder: unknown decoder "tap" (want go-test-json)`,
+		},
+		{
+			"step timeout",
+			head + "  steps:\n    - {id: one, kind: test, run: [x], timeout: never}\n",
+			`gate.steps[0].timeout: invalid duration "never"`,
+		},
+	})
+}
