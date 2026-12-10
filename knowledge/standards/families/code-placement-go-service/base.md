@@ -13,13 +13,16 @@ Applies to: one Go service repository selected by the `go-service` code-layout p
 
 ## Clauses
 
-### tree-created-on-first-file
+### precedence-over-app-layout
 
-Precedence: under `go-service`, this rule's `internal/` tree wins over the app layout of
+Under `go-service`, this rule's `internal/` tree wins over the app layout of
 [[code-placement-go#executable-entry]] and [[code-placement-go#app-tree]]. `internal/domain/<capability>/` replaces the
 `internal/domain/{entities,usecases}` paths used in [[dependency-rule-go]] and [[usecase-layout]],
 and the rest of those rules is unchanged. {{clauses "taskfile-gates"}} replaces the task names of [[build]], and
 {{clauses "tools-module"}} replaces its `//go:build tools` allowance; its other clauses still apply.
+
+### tree-created-on-first-file
+
 Create a directory only when its first file lands. The tree is:
 `cmd/<bin>/` (thin main: flags, config load, `bootstrap.Run`, subcommands),
 `internal/bootstrap/` (typed config, DI per layer, run/lifecycle, the only driver switch),

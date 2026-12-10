@@ -101,8 +101,8 @@ broken anchor, an `N/A` that names no code span, and a `See:` whose target is no
 
 ### good-example-author-duty
 
-A code-shaped rule clause SHOULD show a bad/good pair whose good example compiles; no analyzer checks
-this yet, so it is an author duty.
+A code-shaped rule clause SHOULD show a bad/good pair whose good example compiles; the bad/good pairing
+is unchecked, an author duty.
 
 - Check: Author check, not enforced: a code-shaped clause should show a bad/good pair, and the good one
   should compile.

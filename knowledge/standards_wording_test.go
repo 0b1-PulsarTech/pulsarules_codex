@@ -1,0 +1,41 @@
+package knowledge
+
+import (
+	"io/fs"
+	"strings"
+	"testing"
+)
+
+func TestStandards_Wording(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		path    string
+		want    string
+		notWant string
+	}{
+		{
+			name:    "the sqlc recipe points at the migrations directory",
+			path:    "standards/families/sqlc-queries/go/sqlc-queries.recipe.md",
+			want:    "schema: database/migrations",
+			notWant: "build/migrations",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			raw, err := fs.ReadFile(standardsFS, testCase.path)
+			if err != nil {
+				t.Fatalf("read %s: %v", testCase.path, err)
+			}
+			text := string(raw)
+			if !strings.Contains(text, testCase.want) {
+				t.Errorf("%s lacks %q", testCase.path, testCase.want)
+			}
+			if testCase.notWant != "" && strings.Contains(text, testCase.notWant) {
+				t.Errorf("%s still holds %q", testCase.path, testCase.notWant)
+			}
+		})
+	}
+}

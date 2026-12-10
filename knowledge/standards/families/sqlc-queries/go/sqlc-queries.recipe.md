@@ -21,7 +21,7 @@ UPDATE things SET stage = ? WHERE id = ?;
 version: "2"
 sql:
   - engine: mysql
-    schema: build/migrations
+    schema: database/migrations
     queries: database/queries
     gen:
       go:
