@@ -51,6 +51,8 @@ target: rules/process/agent-orchestration.md
 
 ### close-finished-agents
 
+### stable-tool-set
+
 ### stop-review-loop
 
 ### model-tier-by-task
