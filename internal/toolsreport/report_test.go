@@ -3,6 +3,7 @@ package toolsreport
 import (
 	"bytes"
 	"fmt"
+	"slices"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/spend"
@@ -44,7 +45,7 @@ func TestBuild(t *testing.T) {
 			Native: []Call{{Name: "Grep", Count: 1}},
 		},
 	}
-	got := Build(turns, declared)
+	got := Build(turns, declared, "tracker")
 	if !sameRows(got, want) {
 		t.Errorf("rows = %+v, want %+v", got, want)
 	}
@@ -59,9 +60,22 @@ func TestBuild_WildcardDeclaresEveryServer(t *testing.T) {
 		Agent: "implementer", Turns: 1, IsDeclared: true, Declared: []string{knowledge.MCPAll},
 		Servers: []Call{{Name: "gopls", Count: 1}},
 	}}
-	got := Build(turns, declared)
+	got := Build(turns, declared, "tracker")
 	if !sameRows(got, want) {
 		t.Errorf("rows = %+v, want %+v", got, want)
+	}
+}
+
+func TestBuild_TrackerServerIsNeverUndeclared(t *testing.T) {
+	t.Parallel()
+
+	turns := []spend.Turn{
+		{Agent: "scout", Tools: []string{"mcp__acme__get_issue", "mcp__other__x"}},
+	}
+	declared := map[string]knowledge.Subagent{"scout": {MCP: []string{}}}
+	got := Build(turns, declared, "acme")
+	if want := []string{"other"}; !slices.Equal(got[0].Undeclared, want) {
+		t.Errorf("undeclared = %v, want %v", got[0].Undeclared, want)
 	}
 }
 
@@ -71,6 +85,7 @@ func TestWriteText(t *testing.T) {
 	rows := Build(
 		[]spend.Turn{{Agent: "scout", Tools: []string{"Grep", "mcp__gopls__go_search"}}},
 		map[string]knowledge.Subagent{"scout": {MCP: []string{"gopls", "dart"}}},
+		"tracker",
 	)
 	var out bytes.Buffer
 	if err := WriteText(&out, rows); err != nil {

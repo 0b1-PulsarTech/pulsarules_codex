@@ -28,7 +28,7 @@ type Row struct {
 	Idle       []string
 }
 
-func Build(turns []spend.Turn, declared map[string]knowledge.Subagent) []Row {
+func Build(turns []spend.Turn, declared map[string]knowledge.Subagent, tracker string) []Row {
 	type tally struct {
 		turns   int
 		servers map[string]int
@@ -59,8 +59,9 @@ func Build(turns []spend.Turn, declared map[string]knowledge.Subagent) []Row {
 			Servers: calls(entry.servers), Native: calls(entry.native),
 		}
 		if isDeclared {
+			// Every subagent keeps the tracker server, declared or not.
 			row.Undeclared = slices.DeleteFunc(slices.Sorted(maps.Keys(entry.servers)),
-				subagent.AllowsMCP)
+				func(server string) bool { return server == tracker || subagent.AllowsMCP(server) })
 			if !slices.Contains(subagent.MCP, knowledge.MCPAll) {
 				row.Idle = slices.DeleteFunc(slices.Clone(subagent.MCP),
 					func(server string) bool { return entry.servers[server] > 0 })

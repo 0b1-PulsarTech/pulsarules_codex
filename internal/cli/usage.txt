@@ -264,7 +264,8 @@ tools report reads the Claude Code transcripts of the project (read only, from
 ~/.claude/projects) and prints, per agent type, the MCP servers it declares in
 the knowledge source against the servers and native tools it actually called, so
 a trim is backed by evidence. It marks a declared server that was never called
-and a called server that is not declared. --since DATE limits the turns.
+and a called server that is not declared; the tracker server is never reported as
+undeclared, since every subagent keeps it. --since DATE limits the turns.
 
 corrections mines the Claude Code transcripts of the project (read only, from
 ~/.claude/projects, no network, nothing written) for corrections the user repeats:
@@ -280,8 +281,25 @@ spend reads the Claude Code transcripts of the project (read only, from
 and sums the tokens of every assistant turn: input, output, cache read and cache
 write, including the subagent transcripts under <session>/subagents. --by groups
 them per session (default), agent (the subagent type, main for the session itself),
-skill (turns that load the skill) or tool (a turn with several tool calls is split
-evenly). The --top biggest rows (default 3) are starred. --since limits it to turns from a date.
+skill (turns that load the skill), tool (a turn with several tool calls is split
+evenly) or command (the first word of every Bash segment, so grep, sed and cat show
+apart). Every row except --by skill also carries res=, the bytes of the tool results its
+calls returned, which is what the model had to read; --by command credits a pipeline's
+bytes to its last stage and skips shell keywords and builtins that print nothing. The --top
+biggest rows (default 3) are starred. --since limits it to turns from local midnight of a date.
+--cost prices every turn by its model id and adds the dollar cost and its share next
+to the token share. The built-in rates are USD per million tokens from the Claude API
+pricing reference cached 2026-11-03 (input, output, cache read, cache write 5m and
+1h); a model with no rate is counted as unpriced. Override or add a model under
+spend.rates in the user config (input, output and cache: read, write_5m, write_1h). Nothing leaves the machine.
+--compliance judges what each agent did after a steer or a whole-file read: for every
+search steer found in the transcripts, and every whole-read event of the hook event
+log, the next 3 tool calls of the same agent count as complied (an LSP MCP call, a
+ToolSearch naming an LSP server, the gopls CLI, or a bounded read of the same file), ignored
+(another search, or a whole read or grep of the same file) or other. The SessionStart and
+SubagentStart guides are judged on their own, by the first 3 calls after each one.
+It prints the counts per agent type and project in two sections; --all-projects covers every
+project of the host. --compliance takes no --by, --cost, --top or --format.
 Use it to measure before trimming tools, skills or agents.
 
 hook-events reads the event log the hooks keep per session (edit, finding, deny and

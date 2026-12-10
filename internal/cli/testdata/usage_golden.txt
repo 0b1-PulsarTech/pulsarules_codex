@@ -17,7 +17,7 @@ Usage:
   pulsarules_cli evals --artifact FILE [--scenario ID]
   pulsarules_cli hook-events [--session ID] [--summary]
   pulsarules_cli hook <mode>
-  pulsarules_cli spend [--project DIR] [--since DATE] [--by session|agent|skill|tool] [--top N] [--format text|json]
+  pulsarules_cli spend [--project DIR] [--since DATE] [--by session|agent|skill|tool|command] [--top N] [--format text|json] [--cost] [--compliance] [--all-projects]
   pulsarules_cli tools [--project DIR] [--since DATE] report
   pulsarules_cli gate [--project DIR] [--target REF] [--range BASE..HEAD] [--format text|json] [--fail-on info|warning|error] [--step ID] [--skip ID]
   pulsarules_cli merge [--into REF] [--apply] [--dry-run] [--worktree DIR] [--keep-worktree] [--fail-on info|warning|error] [--step ID] [--skip ID] <branch>

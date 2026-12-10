@@ -13,6 +13,7 @@ func toolsRunner(env flags.Environment) runner {
 	return runner{command: cmd, run: func(svc bootstrap.Services, args []string) error {
 		return cmd.Run(os.Stdout, tools.Collaborators{
 			Home: env.Home, ConfigDir: env.ConfigDir, Index: svc.Index,
+			Tracker: env.TrackerServer, UserConfigDir: env.UserConfigDir,
 		}, args)
 	}}
 }

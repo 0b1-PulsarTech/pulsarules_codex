@@ -29,7 +29,7 @@ func WriteText(out io.Writer, result Result) error {
 		}
 		if _, err := fmt.Fprintf(
 			out,
-			"%s %-40s %s=%-5d in=%d out=%d cr=%d cw=%d total=%d (%s)\n",
+			"%s %-40s %s=%-5d in=%d out=%d cr=%d cw=%d total=%d (%s)%s\n",
 			mark,
 			clean(row.Key),
 			result.Unit,
@@ -40,11 +40,22 @@ func WriteText(out io.Writer, result Result) error {
 			row.Tokens.CacheWrite,
 			row.Total,
 			percent(row.Total, result),
+			extras(row, result),
 		); err != nil {
 			return fmt.Errorf("write spend: %w", err)
 		}
 	}
 	total := result.Total
+	if result.Priced {
+		if _, err := fmt.Fprintf(
+			out,
+			"cost $%.2f (unpriced turns: %d; rates are USD per million tokens)\n",
+			result.Cost,
+			result.Unpriced,
+		); err != nil {
+			return fmt.Errorf("write spend: %w", err)
+		}
+	}
 	if _, err := fmt.Fprintf(out, "total in=%d out=%d cr=%d cw=%d total=%d  (* = top spender)\n",
 		total.Input, total.Output, total.CacheRead, total.CacheWrite, total.Total()); err != nil {
 		return fmt.Errorf("write spend: %w", err)
@@ -67,4 +78,19 @@ func clean(key string) string {
 		}
 		return char
 	}, key)
+}
+
+func extras(row Row, result Result) string {
+	var text strings.Builder
+	if result.By != BySkill {
+		fmt.Fprintf(&text, " res=%d", row.ResultBytes)
+	}
+	if result.Priced {
+		share := 0.0
+		if result.Cost > 0 {
+			share = row.Cost * 100 / result.Cost
+		}
+		fmt.Fprintf(&text, " cost=$%.2f (%.1f%%)", row.Cost, share)
+	}
+	return text.String()
 }

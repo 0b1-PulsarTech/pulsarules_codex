@@ -9,7 +9,8 @@ func measureEntries() []entry {
 			build: spendRunner,
 			terms: []command.Term{
 				command.Opt("project"), command.Opt("since"), command.Opt("by"),
-				command.Opt("top"), command.Opt("format"),
+				command.Opt("top"), command.Opt("format"), command.Opt("cost"),
+				command.Opt("compliance"), command.Opt("all-projects"),
 			},
 		},
 		{

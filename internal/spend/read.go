@@ -30,7 +30,7 @@ func Read(dir string, since time.Time) (turns []Turn, skipped int, err error) {
 	if subs, err = fs.Glob(root.FS(), "*/subagents/*.jsonl"); err != nil {
 		return nil, 0, fmt.Errorf("glob subagent transcripts: %w", err)
 	}
-	state := &reading{since: since, byMessage: map[string]int{}}
+	state := &reading{since: since, byMessage: map[string]int{}, uses: map[string]useRef{}}
 	for _, name := range append(names, subs...) {
 		if err = state.readFile(root, name); err != nil {
 			return nil, 0, err
@@ -42,11 +42,12 @@ func Read(dir string, since time.Time) (turns []Turn, skipped int, err error) {
 type reading struct {
 	since     time.Time
 	byMessage map[string]int
+	uses      map[string]useRef
 	turns     []Turn
 	skipped   int
 }
 
-func agentOf(root *os.Root, name string) string {
+func AgentOf(root *os.Root, name string) string {
 	if !strings.Contains(name, "/subagents/") {
 		return MainAgent
 	}
@@ -70,7 +71,7 @@ func (state *reading) readFile(root *os.Root, name string) (err error) {
 	}
 	defer func() { err = errors.Join(err, file.Close()) }()
 
-	agent := agentOf(root, name)
+	agent := AgentOf(root, name)
 	session := strings.TrimSuffix(path.Base(name), ".jsonl")
 	if agent != MainAgent {
 		session = strings.Split(name, "/")[0]
@@ -96,20 +97,29 @@ func (state *reading) add(raw []byte, session, agent string) {
 		state.skipped++
 		return
 	}
+	if entry.Type == "user" {
+		state.addResults(entry)
+		return
+	}
 	turn, id, ok := entry.turn(session, agent, state.since)
 	if !ok {
 		return
 	}
 	prior, seen := state.byMessage[id]
 	if !seen || id == "" {
-		state.byMessage[id] = len(state.turns)
+		prior = len(state.turns)
+		state.byMessage[id] = prior
 		state.turns = append(state.turns, turn)
+		state.register(prior, turn.uses)
 		return
 	}
 	merged := &state.turns[prior]
 	merged.Tokens = merged.Tokens.maxed(turn.Tokens)
+	merged.CacheWrite1h = max(merged.CacheWrite1h, turn.CacheWrite1h)
 	merged.Tools = append(merged.Tools, turn.Tools...)
 	merged.Skills = append(merged.Skills, turn.Skills...)
+	merged.Commands = append(merged.Commands, turn.Commands...)
+	state.register(prior, turn.uses)
 }
 
 func (entry line) turn(session, agent string, since time.Time) (turn Turn, id string, ok bool) {
@@ -123,7 +133,8 @@ func (entry line) turn(session, agent string, since time.Time) (turn Turn, id st
 	}
 	day := stamp.Local().Format(time.DateOnly)
 	turn = Turn{
-		Session: session, Agent: agent, Day: day,
+		Session: session, Agent: agent, Day: day, Model: msg.Model,
+		CacheWrite1h: msg.Usage.Creation.Hour,
 		Tokens: Tokens{
 			Input: msg.Usage.Input, Output: msg.Usage.Output,
 			CacheRead: msg.Usage.CacheRead, CacheWrite: msg.Usage.CacheWrite,
@@ -134,6 +145,9 @@ func (entry line) turn(session, agent string, since time.Time) (turn Turn, id st
 			continue
 		}
 		turn.Tools = append(turn.Tools, block.Name)
+		one := block.toUse()
+		turn.uses = append(turn.uses, one)
+		turn.Commands = append(turn.Commands, one.commands...)
 		if skill := block.skillName(); skill != "" {
 			turn.Skills = append(turn.Skills, skill)
 		}
