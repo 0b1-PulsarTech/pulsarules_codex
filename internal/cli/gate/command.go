@@ -47,7 +47,10 @@ func (cmd *Command) Run(
 	if err != nil {
 		return err
 	}
-	rep := sess.execute(ctx, deps)
+	rep, err := sess.execute(ctx, deps)
+	if err != nil {
+		return err
+	}
 	if err = writeReport(out, rep, cmd.format); err != nil {
 		return err
 	}

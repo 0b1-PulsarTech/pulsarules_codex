@@ -4,7 +4,6 @@ import (
 	"context"
 	"flag"
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -121,10 +120,5 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 		return session{}, err
 	}
 	sess.opts = sess.options(deps, rng)
-	for _, dir := range []string{sess.opts.TmpDir, sess.opts.LogDir} {
-		if err = os.MkdirAll(dir, 0o750); err != nil {
-			return session{}, unjudged("create the scratch directory", err)
-		}
-	}
 	return sess, nil
 }

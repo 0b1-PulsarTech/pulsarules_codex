@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -37,11 +38,16 @@ func (sess session) tmpDir(scratchRoot, fallback string) string {
 	return filepath.Join(scratchRoot, "pulsarules-gate", hex.EncodeToString(sum[:keyBytes]))
 }
 
-func (sess session) execute(ctx context.Context, deps Collaborators) report.Report {
-	if deps.Execute != nil {
-		return deps.Execute(ctx, sess.opts, sess.plan)
+func (sess session) execute(ctx context.Context, deps Collaborators) (report.Report, error) {
+	for _, dir := range []string{sess.opts.TmpDir, sess.opts.LogDir} {
+		if err := os.MkdirAll(dir, 0o750); err != nil {
+			return report.Report{}, unjudged("create the scratch directory", err)
+		}
 	}
-	return run.New(sess.opts).Run(ctx, sess.plan)
+	if deps.Execute != nil {
+		return deps.Execute(ctx, sess.opts, sess.plan), nil
+	}
+	return run.New(sess.opts).Run(ctx, sess.plan), nil
 }
 
 func delegatedIDs(file *projectfile.File) []string {

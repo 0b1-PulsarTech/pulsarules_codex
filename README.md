@@ -262,6 +262,8 @@ summary to stderr, and the exit codes do not change.
 | `package [--out FILE]` | zip every skill into `build/standards-skills.zip` |
 | `commitlint [--msg MSG \| --file FILE] [--project DIR]` | check a commit message |
 | `governance` | run the analyzers; exit 1 on any error finding |
+| `gate [--project DIR] [--range A..B] [--format text\|json] [--fail-on warning]` | judge a branch: build, test, governance, history and leak steps with one report; writes no git state; exit 0 pass, 1 fail, 2 could not judge |
+| `merge BRANCH [--into REF] [--apply] [--dry-run] [--worktree DIR] [--keep-worktree]` | print the plan; with `--apply` back up, rebase, run the gate on the rebased BRANCH and on a pass `--no-ff` merge it; never pushes |
 | `prune-user-mcp [--apply]` | show, then with `--apply` remove, IDE-bound user-scope MCP servers |
 | `clean [--project DIR] [--apply] [--dry-run]` | report AI watermark characters; `--apply` removes some |
 | `facts [--project DIR]` | print the resolved languages, module roots, MCP servers, skills and skip dirs; read-only |
@@ -284,6 +286,10 @@ range (`commit-size` per commit, `commit-order`); `--range a..b` picks the range
 cannot read is an error finding. Findings in generated files are dropped unless
 `--include-generated` is given. The analyzers, their default severities and their params are
 listed in [docs/analyzers.md](docs/analyzers.md).
+
+`gate` and `merge` are described in [docs/gate.md](docs/gate.md), with a private config that
+replaces a hand-written merge script: declared build, test and lint steps, `fail_on`, and the
+`history-leak` home-path and IPv4 detectors with the fixture files exempt.
 
 `clean` handles `.go` and `.md` files. It never rewrites inside a string literal or a fenced
 block, where a character may be data; those are reported for a person to judge.

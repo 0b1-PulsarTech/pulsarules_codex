@@ -21,6 +21,15 @@ func gateRunner(env flags.Environment) runner {
 	}}
 }
 
+func mergeRunner(env flags.Environment) runner {
+	cmd := &gate.MergeCommand{}
+	return runner{command: cmd, run: func(svc bootstrap.Services, args []string) error {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+		defer stop()
+		return cmd.Run(ctx, os.Stdout, gateCollaborators(svc, env), args)
+	}}
+}
+
 func gateCollaborators(svc bootstrap.Services, env flags.Environment) gate.Collaborators {
 	self, err := os.Executable()
 	if err != nil {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -113,5 +114,66 @@ func TestRunHookRejectionRestoresTarget(t *testing.T) {
 	}
 	if status := vcstest.Git(t, fix.mainDir, "status", "--porcelain"); status != "" {
 		t.Fatalf("target dirty: %q", status)
+	}
+}
+
+func TestPrepare_RebasesAndBacksUpWithoutMerging(t *testing.T) {
+	t.Parallel()
+	fix := newFixture(t)
+	commitFile(t, fix.mainDir, "main.txt", "main\n")
+	mainBefore, featBefore := head(t, fix.mainDir), head(t, fix.featDir)
+
+	prep, err := Prepare(t.Context(), fix.request())
+	if err != nil {
+		t.Fatalf("Prepare: %v", err)
+	}
+	if head(t, fix.mainDir) != mainBefore {
+		t.Error("Prepare moved the target")
+	}
+	if head(t, fix.featDir) == featBefore {
+		t.Error("Prepare did not rebase the branch")
+	}
+	if got := len(prep.Backups()); got != 2 {
+		t.Errorf("backups = %d, want 2", got)
+	}
+	if _, err = prep.Finish(t.Context(), fix.request()); err != nil {
+		t.Fatalf("Finish: %v", err)
+	}
+	if head(t, fix.mainDir) == mainBefore {
+		t.Error("Finish did not merge")
+	}
+}
+
+func TestSteps(t *testing.T) {
+	t.Parallel()
+	testCases := []struct {
+		name string
+		req  Request
+		want []string
+	}{
+		{
+			name: "rebase strategy with worktree removal",
+			req:  Request{Branch: "feat", Target: "main", RemoveWorktree: true},
+			want: []string{
+				"backup refs/heads/feat", "backup refs/heads/main", "rebase feat onto main",
+				"merge --no-ff feat into main", "remove the worktree of feat",
+			},
+		},
+		{
+			name: "merge strategy skips the rebase",
+			req:  Request{Branch: "feat", Target: "main", Strategy: StrategyMerge},
+			want: []string{
+				"backup refs/heads/feat", "backup refs/heads/main",
+				"merge --no-ff feat into main",
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			if got := Steps(testCase.req); !slices.Equal(got, testCase.want) {
+				t.Errorf("Steps = %q, want %q", got, testCase.want)
+			}
+		})
 	}
 }

@@ -391,3 +391,17 @@ A failed go test reruns only its failed packages once, and a pass on rerun is re
 --step ID runs only that step and --skip ID skips it; both repeat, and an unknown id exits 2.
 Exit 0 means pass, 1 a step failed, 2 the gate could not judge: a tool is missing, a step awaits
 trust (pulsarules_cli trust), or the config or the repository could not be read.
+
+merge BRANCH is dry by default: it checks that the branch worktree (--worktree DIR, default the
+working directory, which must be on BRANCH) and the target checkout (--into REF, default as for
+gate) are clean and prints the gate steps and the integration steps, writing nothing. --dry-run
+says so explicitly; --apply with --dry-run exits 2. With --apply it writes backup refs
+refs/pulsarules/backup/<branch>/<short-oid> and refs/pulsarules/backup/<target>/<short-oid>, rebases
+the branch onto the target (gate.merge.strategy: merge skips the rebase; a conflict aborts and
+exits 1), runs the gate on the rebased branch, and only on a pass runs git merge --no-ff with
+gate.merge.message, default ":volcano: Merge branch '{branch}'" ({branch}, {target} and {count}
+are replaced). A fail or an unjudged gate exits 1 or 2 and leaves the branch rebased and unmerged,
+with its backup refs. Hooks run; --no-verify, --force and any push are never used. The branch
+worktree is then removed, without --force, unless gate.merge.remove_worktree is false or
+--keep-worktree is given; a worktree git refuses to remove is reported as a warning and the merge
+stands. The branch itself is kept. --fail-on, --step and --skip behave as for gate.

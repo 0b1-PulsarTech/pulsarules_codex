@@ -1,0 +1,108 @@
+# Gate and merge
+
+`pulsarules_cli gate` judges a branch the way a merge would, and writes no git state.
+`pulsarules_cli merge BRANCH` integrates it: backup refs, rebase, the same gate on the rebased
+branch and, only on a pass, a `--no-ff` merge and optional worktree removal. `merge` is dry by
+default; neither command pushes.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | pass (for `merge`: merged) |
+| 1 | a step failed, or an integration preflight refused, or a rebase conflicted |
+| 2 | the gate could not judge: bad usage, unreadable config, a tool is missing, a step awaits trust |
+
+## Steps
+
+Steps run one at a time, in this order. A step is resolved per kind: an entry under `gate.steps`
+wins, then `gate.runner` with a `gate.targets` map, then the per language default.
+
+| Kind | Default |
+| --- | --- |
+| build | Go `go vet ./...`, Dart `dart analyze`, TypeScript `tsgo --noEmit`, Python `compileall` |
+| test | Go `go test -count=1 -p N -json ./...`, Dart `dart test`, Python `pytest -q` |
+| lint | declared steps only; golangci-lint, ruff and biome run inside governance |
+| governance | built in: this binary's `governance --scope full --all-files` |
+| history | built in: `governance --scope history --range BASE..HEAD` |
+| leak | built in: the `history-leak` findings of that run, with a scanned-line count |
+| validate | built in with `gate.validate: on`, or `auto` when `PULSARULES_OVERLAYS` names an overlay; otherwise declare a `validate` step |
+
+The built-in steps run this same binary, so `go run ./cmd/pulsarules_cli gate` judges a branch with
+the branch's own analyzers. A step from a versioned `.pulsarules.yaml` is arbitrary code: it needs
+`pulsarules_cli trust` first, and an ungranted step reports UNTRUSTED and exits 2. Steps from the
+private file in the git common dir or the user file need no grant.
+
+The governance steps fail at `gate.governance.fail_on`, default `info`: any finding fails.
+`--fail-on warning` (or `error`) raises the bar. A failed `go test` reruns only its failed packages
+once (`gate.flake_reruns`); a pass on rerun is reported FLAKY and exits 0. Each step has a timeout
+(`gate.timeout`, default 20m) and, on Linux with a systemd user manager, a memory cap
+(`gate.memory_max`); the report says when the cap is not enforced.
+
+## Merge
+
+`merge` needs the branch worktree on BRANCH and clean, and the target branch checked out and clean;
+it checks both before anything runs. Without `--apply` (or with `--dry-run`) it prints the gate steps
+and the integration steps and writes nothing; `--apply` together with `--dry-run` exits 2. With
+`--apply` it writes the backups, rebases, runs the gate on the rebased branch and merges only on a
+pass. A failed or unjudged gate exits 1 or 2 and leaves the branch rebased and unmerged, with its
+backup refs.
+The default message is `:volcano: Merge branch '{branch}'`; `gate.merge.message` changes it
+(`{branch}`, `{target}`, `{count}`). `gate.merge.strategy: merge` skips the rebase. The worktree is
+removed after the merge unless `gate.merge.remove_worktree: false` or `--keep-worktree`. Backups
+live at `refs/pulsarules/backup/<branch>/<short-oid>` and `refs/pulsarules/backup/<target>/<short-oid>`.
+
+## Replacing a hand-written merge script
+
+A repository that merged with a script (rebase, vet each commit, race tests, lint, governance, a
+leak scan, `--no-ff`) declares the same checks in its private file, `<git-common-dir>/pulsarules.yaml`.
+The file is yours and is never committed. This sample is for a Go repository with build tags:
+
+```yaml
+version: 1
+gate:
+  target: main
+  parallel: 4
+  memory_max: 8G
+  flake_reruns: 1
+  leak: required
+  governance:
+    fail_on: info
+    require_tools: true
+  steps:
+    - id: go-vet
+      kind: build
+      run: [go, vet, ./...]
+      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,gotreesitter_no_copyleft"]
+    - id: go-test
+      kind: test
+      run: [go, test, -race, -count=1, -p, "4", -json, ./...]
+      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,gotreesitter_no_copyleft"]
+      decoder: go-test-json
+    - id: golangci-lint
+      kind: lint
+      run: [golangci-lint, run, --allow-parallel-runners, ./...]
+    - id: validate
+      kind: validate
+      run: [go, run, ./cmd/pulsarules_cli, validate]
+      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,gotreesitter_no_copyleft"]
+  merge:
+    message: ":volcano: Merge branch '{branch}'"
+analyzers:
+  history-leak:
+    params:
+      private_terms: [acme]
+      detect: [home-path, ipv4]
+      detect_exempt:
+        - "**/testdata/**"
+        - internal/analyzer/commit/historyleak/detect_test.go
+        - internal/analyzer/commit/historyleak/detect_analyze_test.go
+```
+
+- `fail_on: info` makes any governance finding fail, as "no findings" did.
+- `detect` turns on the home-path and IPv4 detectors; `detect_exempt` lists the files whose
+  fixtures name such paths on purpose. Put real terms in `private_terms` of that same file.
+- With `-p 4` the race tests run four packages at once; the step is killed past `gate.timeout`.
+- The `go-vet` build step runs once on the branch tip, not once per commit.
+- Run `go run -tags ... ./cmd/pulsarules_cli gate` and `... merge BRANCH` to judge a branch with its
+  own code; a stale installed binary would judge it with the old analyzers.

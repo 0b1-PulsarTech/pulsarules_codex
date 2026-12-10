@@ -54,6 +54,7 @@ type recorder struct {
 	plan   gateplan.Plan
 	called int
 	result report.Report
+	decide func(*recorder) report.Report
 
 	scratchReady bool
 	scratchRoot  string
@@ -68,6 +69,9 @@ func (rec *recorder) execute(
 	_, logErr := os.Stat(opts.LogDir)
 	rec.scratchReady = tmpErr == nil && logErr == nil
 	rep := rec.result
+	if rec.decide != nil {
+		rep = rec.decide(rec)
+	}
 	rep.Meta = opts.Meta
 	return rep
 }
