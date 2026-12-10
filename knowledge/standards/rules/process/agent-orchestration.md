@@ -85,6 +85,17 @@ Applies to: any task that fans work out to subagents or runs agents in parallel.
     rounds, then escalate to the owner.
 16. Pick the model tier by task kind: the cheap tier implements, fixes and tests; the strongest tier
     reviews, and takes UI work and audits.
+17. Consult the advisor agent at three checkpoints only: before a decision that is hard to reverse,
+    after two genuine fix attempts that failed, and before declaring done; about 4 consults per task
+    at most. Brief it with the request verbatim, the evidence unparaphrased, the tree state and your
+    own leaning. It edits nothing and answers in one short verdict block.
+18. Never fall back to a general-purpose agent for work a typed agent covers: audits go to the
+    auditor, outside sources to the researcher, designs to the designer, blind grading to the
+    ablation-grader. When no type fits, add a type. A skipped contract read is how the fallback drifts.
+19. Name the done predicate, the shape (slices, race or mixed) and the selection rule in the brief.
+    Drop a return with no status, or with no commit hashes and method where the brief asked for
+    them; respawn that agent once; then record a GAP, never a PASS, and say that N-1 results back.
+    An agent that returns empty yields a synthetic BLOCKED report naming the agent and the brief.
 {{end}}
 
 {{define "recipe"}}
