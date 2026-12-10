@@ -1,4 +1,4 @@
-Clause 2 - the handler parses the wire, calls the use case, maps the result and writes the status;
+{{clauses "handler-shape"}} - the handler parses the wire, calls the use case, maps the result and writes the status;
 the rule lives in the use case.
 
 Bad:

@@ -1,4 +1,4 @@
-Clause 3 - a facade contract takes a typed DTO, not positional arguments.
+{{clauses "facade-contract-weak-connascence"}} - a facade contract takes a typed DTO, not positional arguments.
 
 Bad:
 

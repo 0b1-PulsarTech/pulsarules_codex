@@ -1,4 +1,4 @@
-Clauses 1 to 4 - a phantom marker, an append-only schema, a handle minted once, and the gate at the
+{{clauses "module-marker-type" "append-only-schema" "mint-typed-handles" "enforce-at-call-site"}} - a phantom marker, an append-only schema, a handle minted once, and the gate at the
 call site.
 
 Bad:
@@ -40,7 +40,7 @@ At the call site, `perms` is injected:
 send := access.Guard(perms.Send, usecase.Execute)
 ```
 
-Clause 10 - a session grant only narrows.
+{{clauses "session-access-only-narrows"}} - a session grant only narrows.
 
 ```go
 // bad: the session adds bits the principal never held
