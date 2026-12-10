@@ -1,8 +1,8 @@
 # `families/`
 
-A family states one rule concept once and renders it for several languages. Each family rule is
-synthesized when the index loads, so there is no generated file under `rules/` to edit or commit. The
-walker skips this `README.md`, like every other one.
+A family states one rule or pattern concept once and renders it for several languages. Each family
+member is synthesized when the index loads, so there is no generated file under `rules/` or
+`patterns/` to edit or commit. The walker skips this `README.md`, like every other one.
 
 ## Layout
 
@@ -12,6 +12,7 @@ families/<family>/
   <language>/
     <rule-id>.md           the language words, facts and exceptions; generates the rule <rule-id>
     <rule-id>.examples.md  optional, copied verbatim into the examples section
+    <rule-id>.recipe.md    optional, the language recipe, copied into the recipe section
 ```
 
 The folder name equals the `family:` key, and each language folder is listed in `languages:`.
@@ -28,11 +29,15 @@ Frontmatter: `family`, `languages`, and optionally `variants` (for example `[nam
   splits the family over several rules. A concept id is unique across all groups, so an anchor is
   global.
 - `## Variant: <name>`: the same shape, for the rules of a variant.
+- `## Recipe`, `## Catalog`, `## Outputs`, `## Approved`, `## Rejected`: optional generic sections,
+  each at most once and never empty. The body is the section text as written (a `### ` heading
+  inside it stays; a `## ` heading would start a new section), and it renders into the matching
+  `{{define "..."}}` section of every member. Use `## Recipe` for a recipe with no code fence.
 
 ## A language file
 
-Frontmatter: the generated rule's own keys (`id`, `name`, `description`, `tags`, ...) plus `target:`
-(the rule path, `rules/...md`) and, for a variant rule, `variant:`. In a grouped base, `group:`
+Frontmatter: the generated item's own keys (`id`, `name`, `description`, `tags`, ...) plus `target:`
+(`rules/...md` for a rule, `patterns/...md` for a pattern) and, for a variant rule, `variant:`. In a grouped base, `group:`
 names the one group the file covers; a file with no `group:` covers every group. The files of a
 language together cover each group exactly once.
 
@@ -68,6 +73,46 @@ A label's text continues on the following lines. An unknown label (`Facts:`) fai
 - A literal opener written as `{{"{{"}}` is re-escaped, because the output is parsed again as a rule
   body.
 - Examples keep their fences, so a `## ` inside a fence is text.
+
+## Recipes and the other sections
+
+- The recipe section is the base `## Recipe` text, a blank line, then the language recipe file. Either
+  half may be absent. The base half holds no code fence: `validate` reports a fence in it (a fence
+  in `## Catalog` and the others is not checked). Every code example, with its bad and good
+  variants, goes in `<rule-id>.recipe.md` or `<rule-id>.examples.md`; the pattern still needs one
+  closed, language-tagged, compiling example (`patternExamples`).
+- A clause subset (`rule#clause`) renders the chosen clauses and examples only: no recipe, catalog,
+  outputs, approved or rejected section.
+- Prose that explains code stays beside that code, in `<rule-id>.recipe.md` after the code it
+  explains. The base `## Recipe` holds only language-neutral prose, and it renders before the recipe
+  file, so a sentence about `uint8` or a method name moved into the base would jump ahead of its code.
+- A pattern's `## Clauses` is built from its Must items, its Forbidden lines and its checklist
+  lines. Must items become clauses first, then each Forbidden and checklist line attaches to one as
+  `- Forbidden:` or `- Check:`, and a line with no home becomes a new clause. The clauses render as
+  a numbered Must section; a pattern that had no Must list gains it.
+- Text in these sections is a `text/template` too, so a literal `{{` is written `{{"{{"}}`.
+
+## Migrating a rule or a pattern
+
+1. Create `families/<id>/base.md` (`family: <id>`, `languages: [...]`; use `any` for a neutral item)
+   and one language folder per language, with one `<id>.md` in each.
+2. Turn the Must items into `### <concept-id>` clauses. Move each Forbidden and checklist line onto
+   the clause it restates or extends; drop none, and keep wording that differs by language in
+   `Fact:`, `Override:` and `Words`.
+3. Move the `recipe`, `catalog`, `outputs`, `approved` and `rejected` blocks into the sections above.
+   Move the code to `<id>.recipe.md` (or `<id>.examples.md` for an examples block), with the prose
+   that explains it; only language-neutral prose goes into the base `## Recipe`.
+   Rewrite a literal `Clause N` or `Clauses N and M` in an example header as `{{clauses "id"}}`
+   (`{{clauses "id" "id"}}`), so the number follows the rule's own numbering.
+4. Keep the frontmatter keys of the old file and add `target:` with its old path. Delete the old file.
+5. Run `validate`, then `generate`, and diff the rendered skill against the one rendered before
+   the move. Only the order of clauses changes: each forbidden and check line now follows its
+   clause, so a line may move within its list. A pattern also gains the Must section. The recipe
+   renders as the base `## Recipe`, then the recipe file, so it is unchanged when all its prose
+   lives in the recipe file. Pilots: `families/domain-modeling` (a neutral rule with `## Outputs`)
+   and `families/bit-flag-enum` (a Go pattern with a recipe file and no base recipe).
+6. When a migration moves a pattern file, update its row in `patterns/README.md` (or `rules/README.md`) to the new path in
+   the same commit; the row of `bit-flag-enum` already points at `families/`.
 
 ## Cross references
 
