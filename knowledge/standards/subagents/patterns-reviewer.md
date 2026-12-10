@@ -8,7 +8,7 @@ preload_roles: [navigation]
 load_skills: [design-patterns, refactoring]
 compose_rules: [subagent-contract, review-findings]
 compose_patterns: [design-patterns, strategy-set-registry, sealed-step-pipeline, deep-modules]
-sections: [must, forbidden, catalog, approved, rejected, recipe, examples]
+sections: [must, forbidden, catalog, approved, rejected, recipe]
 order: 26
 ---
 
@@ -35,6 +35,8 @@ reviewer runs in parallel on the other half, and its plan consumes your table.
 
 ## Return contract
 
-One row per package: `package | outcome (approved pattern, rejected anti-pattern or nothing) |
-path:line | refactor | pattern example reference`. Then the review-findings first line and findings for
+The first line is the review-findings verdict line and carries both the status and `H=<n> M=<n>
+L=<n>`: MERGE is PASS, HOLD is ISSUES, BLOCKED means the review could not finish, and MERGE with only
+Lows is ISSUES. Then one row per package: `package | outcome (approved pattern, rejected anti-pattern or nothing) |
+path:line | refactor | pattern example reference`. Then findings for
 any rejected anti-pattern, the Low backlog, and the clean `git status`.

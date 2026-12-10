@@ -41,6 +41,7 @@ not to confirm the work.
 
 ## Return contract
 
-The review-findings format: first line `H=<n> M=<n> L=<n>` and MERGE or HOLD, then each finding with
+The review-findings format: first line `H=<n> M=<n> L=<n>` and MERGE or HOLD (MERGE is the status
+PASS, HOLD is ISSUES, and BLOCKED means the review could not finish), then each finding with
 id, severity, `path:line`, RUN or READ evidence and a concrete fix, then the Low backlog, then the
 clean `git status`.

@@ -32,6 +32,7 @@ test files you may add.
 
 ## Return contract
 
-Verdict PROVED or DISPROVED, the test name and path, the commit hash (or STAGED), the command, the failing (or passing) output
+First line: the status PASS (the claim is settled), ISSUES (a partial result) or BLOCKED (no test can
+run). Then the verdict PROVED or DISPROVED, the test name and path, the commit hash (or STAGED), the command, the failing (or passing) output
 tail as RUN evidence, the exact input that triggers the defect, and open questions as data with a
 recommendation. No fix is included.

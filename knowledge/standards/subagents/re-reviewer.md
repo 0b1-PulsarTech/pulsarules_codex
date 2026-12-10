@@ -34,6 +34,7 @@ branch. You are a separate agent from the first reviewer so that the context sta
 
 ## Return contract
 
-First line `H=<n> M=<n> L=<n>` and MERGE or HOLD. Then one row per prior id: CLOSED, OPEN or
+First line `H=<n> M=<n> L=<n>` and MERGE or HOLD; MERGE is the status PASS, HOLD is ISSUES, and
+BLOCKED means the re-review could not finish. Then one row per prior id: CLOSED, OPEN or
 REGRESSED with RUN evidence. Then new findings in the review-findings format, the Low backlog, and the
 clean `git status`.

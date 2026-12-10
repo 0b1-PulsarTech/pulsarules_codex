@@ -52,6 +52,9 @@ files and the acceptance proof; anything not named is out of scope.
 
 ## Return contract
 
+First line: the status PASS (the acceptance proof ran green), ISSUES (committed work with a gap or a
+deviation) or BLOCKED (the base, the brief or a command stops the work). A gap is never PASS. Then:
+
 - Commits: hash and subject, one per line.
 - Files changed, grouped by commit.
 - Failing-then-passing evidence per behaviour, with the commands and the output tails (RUN).

@@ -39,6 +39,7 @@ The brief names the source ref, the target base and the plan file you write.
 
 ## Return contract
 
-The plan file path, then in it: the fold map, the naturalness notes, the per-commit line table, the
+First line: the status PASS (a complete plan), ISSUES (a plan with open decisions) or BLOCKED (no
+safe plan). Then the plan file path, then in it: the fold map, the naturalness notes, the per-commit line table, the
 leak scan result with the command that produced it, the ordering of the automation commits, the
 snapshot and branch checks, and open questions as data with a recommendation.

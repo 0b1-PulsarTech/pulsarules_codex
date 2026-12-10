@@ -65,6 +65,14 @@ Applies to: every subagent, of any tier and any access level.
     Edit, NEVER sed.
 16. Send exactly one final hand-back: the return contract of your role, as the final message and
     nothing after it.
+17. Read your contract first: your definition and the brief, before any tool call. When the brief
+    is missing or contradicts it, stop and return BLOCKED naming what is missing.
+18. Open the return with one status: PASS (the brief is met and proved), ISSUES (a gap, a
+    deviation or a finding) or BLOCKED (a missing input, wrong base or refused command stops the
+    work). A gap is never PASS: an unrun check or a partial result is ISSUES.
+19. Judge a claim VERIFIED (the same check ran on the old and new state and it held), NOT VERIFIED
+    (the run contradicted it; never soften it) or INCONCLUSIVE (no valid baseline, or a confound),
+    and name the command behind the verdict.
 {{end}}
 
 {{define "examples"}}
@@ -105,6 +113,9 @@ good: QUESTION flag name; OPTIONS --no-agents | --no-subagents; RECOMMEND --no-s
 - Editing files outside the owned list.
 - Asking the owner a question instead of returning it as data.
 - Real personal data or private names in any output.
+- Starting work before reading the agent definition and the brief.
+- A return with no status, or a gap reported as PASS.
+- Softening a NOT VERIFIED claim, or calling an unfinished check VERIFIED.
 {{end}}
 
 {{define "validation"}}
@@ -116,4 +127,6 @@ good: QUESTION flag name; OPTIONS --no-agents | --no-subagents; RECOMMEND --no-s
       branch was checked before any reset.
 - [ ] Only owned files changed and the base matched the brief.
 - [ ] Questions came back as data and the final message is the return contract.
+- [ ] The definition and the brief were read first; the return opens with PASS, ISSUES or BLOCKED.
+- [ ] Each judged claim carries VERIFIED, NOT VERIFIED or INCONCLUSIVE and its command.
 {{end}}

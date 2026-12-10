@@ -81,6 +81,7 @@ func agentBody(idx *knowledge.Index, agent knowledge.Subagent) []string {
 	if !slices.Contains(strings.Split(body, "\n"), "## Return contract") {
 		problems = append(problems, report("body has no %q heading", "## Return contract"))
 	}
+	problems = append(problems, returnStatus(agent, body)...)
 	lower := strings.ToLower(body)
 	for _, name := range hostNames() {
 		if strings.Contains(lower, name) {
