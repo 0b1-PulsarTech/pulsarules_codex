@@ -14,7 +14,7 @@ reference used in `skills.yaml` composition lists.
 | Pattern                                                    | Topic                                     |
 |------------------------------------------------------------|-------------------------------------------|
 | [app-skeleton.md](../families/app-skeleton/go/app-skeleton.md) | New deployable binary skeleton            |
-| [bootstrap-and-di.md](bootstrap/bootstrap-and-di.md)       | Wiring main -> config -> DB -> server     |
+| [bootstrap-and-di.md](../families/bootstrap-and-di/go/bootstrap-and-di.md) | Wiring main -> config -> DB -> server     |
 | [config-layout.md](../families/config-layout/go/config-layout.md) | Typed Config + env binder                 |
 | [embedded-migrations.md](../families/embedded-migrations/go/embedded-migrations.md) | Embed SQL + in-house runner               |
 
