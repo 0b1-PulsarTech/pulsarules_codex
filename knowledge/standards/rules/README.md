@@ -121,7 +121,7 @@ multi-language variants.
 | [agent-tooling-files.md](../families/agent-tooling-files/any/agent-tooling-files.md) | AI tooling files are never committed                  |
 | [foreign-source.md](../families/foreign-source/any/foreign-source.md) | Forbidden languages are not tracked                   |
 | [generated-in-git.md](../families/generated-in-git/any/generated-in-git.md) | CI-generated code is never staged                  |
-| [code-smells.md](process/code-smells.md)     | Smell catalog + Go-linter remedies                          |
+| [code-smells.md](../families/code-smells/go/code-smells.md)     | Smell catalog + Go-linter remedies                          |
 | [commits.md](../families/commits/any/commits.md)             | Emoji-prefixed Conventional Commits                         |
 | [formatter-drift.md](../families/formatter-drift/go/formatter-drift.md) | A changed Go file is already gofumpt and golines clean |
 | [lint-config-change.md](../families/lint-config-change/any/lint-config-change.md) | A weakened lint config states why in the commit body |
