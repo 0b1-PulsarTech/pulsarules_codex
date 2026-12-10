@@ -1,0 +1,98 @@
+package gate
+
+import (
+	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+)
+
+type (
+	Kind   string
+	Source string
+	Status string
+)
+
+const (
+	KindBuild      Kind = "build"
+	KindTest       Kind = "test"
+	KindLint       Kind = "lint"
+	KindGovernance Kind = "governance"
+	KindHistory    Kind = "history"
+	KindValidate   Kind = "validate"
+	KindLeak       Kind = "leak"
+)
+
+const (
+	SourceConfig  Source = "config"
+	SourceRunner  Source = "runner"
+	SourceDefault Source = "default"
+	SourceBuiltin Source = "builtin"
+)
+
+const (
+	StatusReady        Status = "ready"
+	StatusUnavailable  Status = "unavailable"
+	StatusUnconfigured Status = "unconfigured"
+	StatusUntrusted    Status = "untrusted"
+	StatusSkipped      Status = "skipped"
+)
+
+type Step struct {
+	ID       string
+	Kind     Kind
+	Source   Source
+	Lang     language.ID
+	Dir      string
+	Run      []string
+	Env      []string
+	Decoder  string
+	Timeout  time.Duration
+	Optional bool
+	Status   Status
+	Reason   string
+	Options  map[string]string
+	Trust    pass.CommandTrust
+	// SkipExits lists exit codes that mean "nothing to run" and report as skipped.
+	SkipExits []int
+}
+
+func (step Step) IsRunnable() bool {
+	return step.Status == StatusReady
+}
+
+type Input struct {
+	Settings   gatecfg.Settings
+	Steps      gatecfg.Steps
+	Targets    map[string]string
+	Declared   []string
+	Roots      map[language.ID][]string
+	Flutter    map[string]bool
+	Delegated  []string
+	Range      string
+	HasOverlay bool
+	HasTool    func(name string) bool
+}
+
+type Plan []Step
+
+func Build(input Input) Plan {
+	var plan Plan
+	for _, kind := range []Kind{KindBuild, KindTest, KindLint} {
+		plan = append(plan, resolveKind(input, kind)...)
+	}
+	declared := declaredKinds(input)
+	for _, step := range builtinSteps(input) {
+		if !declared[step.Kind] {
+			plan = append(plan, step)
+		}
+	}
+	for _, step := range input.Steps {
+		kind := Kind(step.Kind)
+		if kind != KindBuild && kind != KindTest && kind != KindLint {
+			plan = append(plan, input.configStep(step, kind))
+		}
+	}
+	return plan
+}
