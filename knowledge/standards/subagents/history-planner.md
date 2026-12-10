@@ -8,7 +8,7 @@ mcp: [gopls, dart, svelte, agent-lsp]
 preload_roles: [navigation]
 load_skills: [git-history, commits]
 compose_rules: [subagent-contract, git-history, commits]
-sections: [must, forbidden, recipe]
+sections: [must, forbidden, recipe, examples]
 order: 7
 ---
 
