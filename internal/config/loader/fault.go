@@ -58,7 +58,9 @@ func faultFile(err error, file *projectfile.File) string {
 func privateOnlyParams() map[string][]string {
 	// A value naming a person, a customer or a mailbox must never travel in a published file.
 	return map[string][]string{
-		"history-leak":  {"private_terms"},
+		"history-leak": {
+			"private_terms", "detect", "detect_exempt", "require_scanned",
+		},
 		"root-commit":   {"root_subject"},
 		"commit-author": {"expected_email"},
 	}

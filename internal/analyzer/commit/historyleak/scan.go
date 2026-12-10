@@ -17,23 +17,31 @@ type scan struct {
 	tool    wordmatch.Matcher
 	exempt  pass.Globs
 	skips   wssource.SkipSet
+
+	isHomePath   bool
+	isIPv4       bool
+	detectExempt pass.Globs
 }
 
-func newScan(ctx *pass.Context, privateTerms []string) scan {
+func newScan(ctx *pass.Context, cfg settings) scan {
 	const paramToolExempt = "exempt"
 	// The private terms are never echoed: a CI log must not become the leak.
 	toolParams := ctx.Params(toolref.ID)
 	exempt, _ := toolParams.Globs(paramToolExempt)
 	return scan{
-		private: wordmatch.New(privateTerms),
+		private: wordmatch.New(cfg.privateTerms),
 		tool:    wordmatch.New(toolParams.Strings(toolref.ParamTerms, nil)),
 		exempt:  exempt,
 		skips:   ctx.Skips,
+
+		isHomePath:   slices.Contains(cfg.detect, detectHomePath),
+		isIPv4:       slices.Contains(cfg.detect, detectIPv4),
+		detectExempt: cfg.detectExempt,
 	}
 }
 
 func (found scan) idle() bool {
-	return found.private.Empty() && found.tool.Empty()
+	return found.private.Empty() && found.tool.Empty() && !found.isHomePath && !found.isIPv4
 }
 
 func (found scan) hit(text, path string) (label string, isHit bool) {
@@ -42,10 +50,23 @@ func (found scan) hit(text, path string) (label string, isHit bool) {
 		return "a private term", true
 	}
 	if path != "" && found.spares(path) {
-		return "", false
+		return found.detected(text, path)
 	}
 	if term, isTool := found.tool.Find(text); isTool {
 		return fmt.Sprintf("a reference to %q", term), true
+	}
+	return found.detected(text, path)
+}
+
+func (found scan) detected(text, path string) (label string, isHit bool) {
+	if path != "" && (found.skips.SkipsPath(path) || found.detectExempt.Match(path)) {
+		return "", false
+	}
+	switch {
+	case found.isHomePath && hasHomePath(text):
+		return "a home path", true
+	case found.isIPv4 && hasIPv4(text):
+		return "an IPv4 address", true
 	}
 	return "", false
 }

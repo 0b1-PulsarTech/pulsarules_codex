@@ -207,6 +207,27 @@ func TestTrackedFault(t *testing.T) {
 			"p.yaml: analyzers.history-leak.params.private_terms",
 		},
 		{
+			"detect_exempt in analyzers",
+			&projectfile.File{Path: "p.yaml", Analyzers: map[string]projectfile.AnalyzerEntry{
+				"history-leak": {Params: map[string]any{"detect_exempt": []any{"**"}}},
+			}},
+			"p.yaml: analyzers.history-leak.params.detect_exempt",
+		},
+		{
+			"detect in analyzers",
+			&projectfile.File{Path: "p.yaml", Analyzers: map[string]projectfile.AnalyzerEntry{
+				"history-leak": {Params: map[string]any{"detect": []any{}}},
+			}},
+			"p.yaml: analyzers.history-leak.params.detect",
+		},
+		{
+			"require_scanned in analyzers",
+			&projectfile.File{Path: "p.yaml", Analyzers: map[string]projectfile.AnalyzerEntry{
+				"history-leak": {Params: map[string]any{"require_scanned": false}},
+			}},
+			"p.yaml: analyzers.history-leak.params.require_scanned",
+		},
+		{
 			"private param in overrides",
 			&projectfile.File{Path: "p.yaml", Overrides: []projectfile.OverrideEntry{
 				{Analyzers: map[string]projectfile.AnalyzerEntry{"history-leak": {Params: set}}},

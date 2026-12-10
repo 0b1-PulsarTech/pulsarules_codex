@@ -606,6 +606,9 @@ Analyzers in the history group.
 | `commit-order` | `automation` | .github/workflows/**,**/.claude/**,**/.codex/**,**/.opencode/**,**/CLAUDE.md,**/AGENTS.md,**/.mcp.json,**/opencode.json | globs of automation and agent files that must come last |
 | `commit-order` | `range` | - | git range to judge when no --range is given; empty means the unpushed commits |
 | `history-leak` | `private_terms` | - | terms no commit message, identity or blob may name |
+| `history-leak` | `detect` | - | built-in detectors to run: home-path, ipv4 |
+| `history-leak` | `detect_exempt` | **/testdata/** | globs of fixture files the built-in detectors skip |
+| `history-leak` | `require_scanned` | false | report an error when a non-empty range scans zero lines |
 | `root-commit` | `root_subject` | - | the one subject every root commit must carry; empty is off |
 | `generated-in-git` | `generated_in_git` | true | false when CI generates the code, so the rule judges commits |
 | `generated-in-git` | `allow` | - | globs of generated-looking files that may be committed |
@@ -657,7 +660,7 @@ Analyzers in the history group.
 
 - `history-leak`: runs only in `--scope history`. Every blob added in the range and every commit
   message is scanned, as whole words and case-insensitively, for the `tool-reference` `terms` and
-  the `private_terms`. A tracked `.pulsarules.yaml` that sets `private_terms` is a config error:
+  the `private_terms`. A tracked `.pulsarules.yaml` that sets `private_terms`, `detect`, `detect_exempt` or `require_scanned` is a config error:
   the list is read only from the user config (`pulsarules/pulsarules.yaml` under the user config
   directory) and the private file in the git common dir. Neither that file nor a `--config` file
   inside the work tree may set `enabled`, `severity` or an override for this id. A wrongly typed
@@ -673,7 +676,15 @@ Analyzers in the history group.
   blank private term is a config error. The range is `--range`, else `@{upstream}..HEAD` when that
   upstream is a remote-tracking ref; with no such upstream it is `HEAD --not --remotes`, and with no
   remotes the whole history, with an info line naming the range used. Replace refs are ignored. An
-  unreadable explicit range is an error finding.
+  unreadable explicit range is an error finding. One info line reports how many added lines and
+  commit messages were scanned; with `require_scanned: true`, zero lines over a non-empty range is
+  an error instead, so a gate never trusts a scan that read nothing. The `detect` param turns on
+  built-in detectors, off by default: `home-path` (`/home/<user>/`, `/var/home/<user>/`,
+  `/Users/<user>/`, `C:\Users\<user>\`; a placeholder such as `user`, `alice`, `runner` or
+  `$HOME` is not a leak) and `ipv4` (not the documentation ranges, loopback, `0.0.0.0` or an
+  address from 224 up, which is multicast or a netmask; a match after `version`, `release` or `oid` on its line, or under the 2.5., 2.16., 1.3.6. and 1.2.840. OID prefixes, is skipped, while a bare quoted dotted quad still is flagged). A hit names only the kind, never the
+  match. Blobs under the `detect_exempt` globs (default `**/testdata/**`) are skipped by the
+  detectors; messages never are.
 - `root-commit`: runs only in `--scope history`. Every root commit of the repository (not only
   those in `--range`) must have exactly the `root_subject` as its subject; idle while it is unset.
   The value is read only from the user config and the private file in the git common dir; neither a
