@@ -353,6 +353,9 @@ func TestAnalyze(t *testing.T) {
 			for _, each := range got {
 				text := each.File + ":" + strconv.Itoa(each.Line) + " " + each.Message
 				if each.Severity == finding.SeverityInfo {
+					if strings.HasPrefix(each.Message, "scanned ") {
+						continue
+					}
 					infos = append(infos, each.Message)
 					continue
 				}
@@ -401,7 +404,7 @@ func TestAnalyze_BoundsAndNeverEchoesPrivateTerm(t *testing.T) {
 	if maxBytes != maxBlobBytes || gotRange != "main..HEAD" {
 		t.Fatalf("cap %d range %q", maxBytes, gotRange)
 	}
-	if len(got) != maxHitsPerBlob {
+	if len(got) != maxHitsPerBlob+1 {
 		t.Fatalf("hits = %d, want the cap %d", len(got), maxHitsPerBlob)
 	}
 	for _, each := range got {
@@ -430,7 +433,7 @@ func TestAnalyze_NoOutputEverHoldsThePrivateTerm(t *testing.T) {
 		skipped:  vcs.Skipped{Binary: []string{"o3abcdef"}},
 	}
 	got := NewAnalyzer(src, "main..HEAD").Analyze(configured([]string{term}))
-	if len(got) < 9 {
+	if len(got) < 10 {
 		t.Fatalf("findings = %d, want the message, path, line and skip findings", len(got))
 	}
 	for _, each := range got {

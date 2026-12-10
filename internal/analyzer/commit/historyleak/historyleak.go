@@ -2,6 +2,7 @@ package historyleak
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/commitrange"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -14,6 +15,10 @@ var _ pass.Analyzer = (*Analyzer)(nil)
 const (
 	ID                = "history-leak"
 	ParamPrivateTerms = "private_terms"
+	ParamDetect       = "detect"
+	ParamDetectExempt = "detect_exempt"
+
+	ParamRequireScanned = "require_scanned"
 
 	maxBlobBytes   = 1 << 20
 	maxHitsPerBlob = 10
@@ -50,8 +55,11 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			),
 		}
 	}
-	cfg, _ := analyzer.schema.Decode(params)
-	found := newScan(ctx, cfg.privateTerms)
+	cfg, problems := analyzer.schema.Decode(params)
+	if invalid := analyzer.invalidSettings(cfg, problems); invalid != nil {
+		return invalid
+	}
+	found := newScan(ctx, cfg)
 	if found.idle() {
 		return nil
 	}
@@ -72,7 +80,36 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		findings = append(findings, analyzer.notes.New(note))
 	}
 	findings = append(findings, analyzer.messages(commits, found)...)
-	return append(findings, analyzer.blobs(rng, found)...)
+	blobFindings, lines := analyzer.blobs(rng, found)
+	findings = append(findings, blobFindings...)
+	return append(findings, analyzer.scanned(lines, len(commits), cfg.isScanRequired)...)
+}
+
+func (analyzer *Analyzer) invalidSettings(cfg settings, problems []string) []finding.Finding {
+	var findings []finding.Finding
+	for _, problem := range problems {
+		findings = append(findings, analyzer.reporter.NewWithSuggestion(
+			problem, "fix the param in the user or private config"))
+	}
+	if slices.ContainsFunc(cfg.detect, func(name string) bool { return !isDetector(name) }) {
+		findings = append(findings, analyzer.reporter.NewWithSuggestion(
+			ParamDetect+" must name "+detectHomePath+" or "+detectIPv4,
+			"fix the param in the config",
+		))
+	}
+	return findings
+}
+
+func (analyzer *Analyzer) scanned(lines, commits int, isRequired bool) []finding.Finding {
+	if isRequired && lines == 0 && commits > 0 {
+		return []finding.Finding{analyzer.reporter.NewWithSuggestion(
+			fmt.Sprintf("scanned 0 added lines over %d commits", commits),
+			"check that the range holds readable files and that git can read them",
+		)}
+	}
+	return []finding.Finding{analyzer.notes.New(
+		fmt.Sprintf("scanned %d added lines and %d commit messages", lines, commits),
+	)}
 }
 
 func (analyzer *Analyzer) messages(commits []vcs.Message, found scan) []finding.Finding {
@@ -114,27 +151,4 @@ func identityFields(commit vcs.Message) []identityField {
 func short(hash string) string {
 	const shortHash = 7
 	return hash[:min(len(hash), shortHash)]
-}
-
-func Describe() pass.Descriptor {
-	return pass.Descriptor{
-		ID:       ID,
-		Rule:     "history-leak",
-		Summary:  "a private or tool term in a commit message, identity or committed file",
-		Severity: "error",
-		Schema:   schema(),
-	}
-}
-
-type settings struct {
-	privateTerms []string
-}
-
-func schema() pass.Schema[settings] {
-	return pass.NewSchema(
-		pass.Strings(
-			ParamPrivateTerms, "terms no commit message, identity or blob may name", nil,
-			func(cfg *settings, value []string) { cfg.privateTerms = value },
-		),
-	)
 }

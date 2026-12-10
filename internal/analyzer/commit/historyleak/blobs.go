@@ -1,6 +1,7 @@
 package historyleak
 
 import (
+	"bytes"
 	"fmt"
 	"strings"
 
@@ -10,18 +11,17 @@ import (
 
 const advice = "remove it and rewrite the history that added it"
 
-func (analyzer *Analyzer) blobs(rng string, found scan) []finding.Finding {
+func (analyzer *Analyzer) blobs(rng string, found scan) (findings []finding.Finding, lines int) {
 	added, err := analyzer.repo.AddedBlobs(rng)
 	if err != nil {
 		return []finding.Finding{analyzer.reporter.NewWithSuggestion(
 			fmt.Sprintf("cannot read the blobs of %q (git failed)", rng),
 			"fix the git error and retry",
-		)}
+		)}, 0
 	}
 	first := make(map[string]vcs.AddedBlob, len(added))
 	redacted := map[string]bool{}
 	oids := make([]string, 0, len(added))
-	var findings []finding.Finding
 	for _, blob := range added {
 		if _, seen := first[blob.OID]; !seen {
 			first[blob.OID] = blob
@@ -41,6 +41,7 @@ func (analyzer *Analyzer) blobs(rng string, found scan) []finding.Finding {
 		if redacted[oid] {
 			report = analyzer.redactedHit
 		}
+		lines += countLines(content)
 		findings = append(findings, analyzer.lines(first[oid], content, found, report)...)
 	}
 	skipped, err := analyzer.repo.StreamBlobs(oids, maxBlobBytes, visit)
@@ -50,7 +51,7 @@ func (analyzer *Analyzer) blobs(rng string, found scan) []finding.Finding {
 			"fix the git error and retry",
 		))
 	}
-	return append(findings, analyzer.skips(skipped)...)
+	return append(findings, analyzer.skips(skipped)...), lines
 }
 
 func (analyzer *Analyzer) skips(skipped vcs.Skipped) []finding.Finding {
@@ -113,4 +114,12 @@ func (analyzer *Analyzer) redactedHit(blob vcs.AddedBlob, line int, label string
 	return analyzer.reporter.NewWithSuggestion(fmt.Sprintf(
 		"commit %s adds %s (blob %s, line %d)", short(blob.Commit), label, short(blob.OID), line,
 	), advice)
+}
+
+func countLines(content []byte) int {
+	count := bytes.Count(content, []byte{'\n'})
+	if len(content) > 0 && content[len(content)-1] != '\n' {
+		count++
+	}
+	return count
 }
