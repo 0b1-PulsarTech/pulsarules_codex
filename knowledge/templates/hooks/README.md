@@ -102,12 +102,24 @@ components to `atomic-design`; `Containerfile*`, `*.containerfile`, `Dockerfile*
 golangci configs to `build`; `git commit` to `commits`; and `git rebase`, `reset`, `filter-branch`
 and `cherry-pick` to `git-history`. `go run` generators are not followed.
 
-Plain source has no upfront gate. Each `post-edit` adds the edit's changed lines to a per-agent,
-per-language count; once it reaches `hooks.skill-gate.lines` (default 150), findings of the
-`post-edit` governance run on that file (no second run) hold the next write in that language until
-the skill they name with `skill: <id>` is loaded, or else the language's style skill (`go-style`,
-`dart-style`, `ts-style`, `py-style`). The deny reason quotes the first finding. No findings, no
-hold. An edit whose analysis ran past its one-second budget still adds its lines, with no findings.
+Plain source has no upfront gate. Every edit, post-edit finding, deny and skill load is appended
+as one JSON line to a per-agent, per-session event log (`skill-events-*`, beside the gate state):
+the language, line count, rule id, skill and reason only, never file contents or command text. The
+log is capped at 64 KiB and rotated once; `session-end` leaves it, so `pulsarules_cli hook-events
+[--session ID] [--summary]` can count edits and lines per language, findings per rule, denies,
+skill loads and the deny-to-load conversion.
+
+For a language whose skill is not loaded, the next write is held when the log shows any of: the
+same rule reported twice, `hooks.skill-gate.edits` edits (default 8), or `hooks.skill-gate.lines`
+changed lines (default 150), with at least one finding. The skill is the one a finding names with
+`skill: <id>`, or else the language's style skill (`go-style`, `dart-style`, `ts-style`,
+`py-style`). The deny reason quotes the first finding, or the rule and trigger when the analysis
+gave none.
+
+When the edit or line trigger fires and the post-edit analysis ran past its one-second budget, the
+hook starts a detached `pulsarules_cli hook async-check` child (two minutes at most) that runs the
+governance check on the changed files and appends its findings to the log; the next `pre-edit`
+reads them and holds the write.
 
 The gate never holds an agent that cannot load a skill: a subagent whose definition under
 `.claude/agents/` (project, then user) lists `tools` without `Skill`, or disallows it, passes, and
