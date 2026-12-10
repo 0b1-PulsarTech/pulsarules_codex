@@ -1,0 +1,130 @@
+package gate
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"os"
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
+	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/report"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/run"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/overlay"
+)
+
+type (
+	Executor func(ctx context.Context, opts run.Options, plan gateplan.Plan) report.Report
+
+	Collaborators struct {
+		OpenRepository func() (*vcs.Repository, error)
+		LoadConfig     func(root string) (*projectfile.File, error)
+		Binary         string
+		ScratchRoot    string
+		Overlays       string
+		Execute        Executor
+	}
+
+	judgement struct {
+		target string
+		failOn string
+		steps  []string
+		skips  []string
+	}
+
+	session struct {
+		root      string
+		commonDir string
+		branch    string
+		settings  gatecfg.Settings
+		plan      gateplan.Plan
+		opts      run.Options
+	}
+)
+
+func (judge *judgement) bind(fs *flag.FlagSet, targetFlag string) {
+	fs.StringVar(
+		&judge.target,
+		targetFlag,
+		"",
+		"target branch `REF` (default: gate.target, else main, else master)",
+	)
+	fs.StringVar(
+		&judge.failOn,
+		"fail-on",
+		"",
+		"lowest governance severity that fails (default: any finding) `info|warning|error`",
+	)
+	fs.Var(flags.NewRepeatable(&judge.steps), "step", "run only this step `ID` (repeatable)")
+	fs.Var(flags.NewRepeatable(&judge.skips), "skip", "skip this step `ID` (repeatable)")
+}
+
+func (judge judgement) check() error {
+	if err := finding.ValidateSeverityName(judge.failOn); err != nil {
+		return fmt.Errorf("%w: --fail-on: %w", command.ErrUsage, err)
+	}
+	return nil
+}
+
+func unjudged(action string, err error) error {
+	return fmt.Errorf("%w: %s: %w", command.ErrUnjudged, action, err)
+}
+
+func prepare(deps Collaborators, judge judgement, branch, rng string) (session, error) {
+	repo, err := deps.OpenRepository()
+	if err != nil {
+		return session{}, unjudged("open repository", err)
+	}
+	sess := session{root: repo.Root(), branch: branch}
+	if sess.commonDir, err = vcs.CommonDir(sess.root); err != nil {
+		return session{}, unjudged("find the git directory", err)
+	}
+	file, err := deps.LoadConfig(sess.root)
+	if err != nil {
+		return session{}, unjudged("load config", err)
+	}
+	if file == nil {
+		file = &projectfile.File{}
+	}
+	sess.settings = file.Gate.Settings()
+	if judge.failOn != "" {
+		sess.settings.FailOn = judge.failOn
+	}
+	if sess.branch == "" {
+		if sess.branch, err = repo.CurrentBranch(); err != nil {
+			return session{}, unjudged("read the branch", err)
+		}
+	}
+	target, err := resolveTarget(sess.root, judge.target, sess.settings.Target)
+	if err != nil {
+		return session{}, err
+	}
+	sess.settings.Target = target
+	rng = strings.TrimSpace(rng)
+	if rng == "" {
+		rng = target + "..HEAD"
+	}
+	roots, flutter := detectRoots(repo)
+	sess.plan = gateplan.Build(gateplan.Input{
+		Settings: sess.settings, Steps: file.Gate.Steps, Targets: file.Gate.Targets,
+		Roots: roots, Flutter: flutter, Range: rng,
+		Delegated:  delegatedIDs(file),
+		HasOverlay: len(overlay.Specs(nil, deps.Overlays)) > 0,
+	})
+	if sess.plan, err = narrow(sess.plan, judge.steps, judge.skips); err != nil {
+		return session{}, err
+	}
+	sess.opts = sess.options(deps, rng)
+	for _, dir := range []string{sess.opts.TmpDir, sess.opts.LogDir} {
+		if err = os.MkdirAll(dir, 0o750); err != nil {
+			return session{}, unjudged("create the scratch directory", err)
+		}
+	}
+	return sess, nil
+}

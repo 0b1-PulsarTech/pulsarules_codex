@@ -19,7 +19,7 @@ type entry struct {
 }
 
 func table() []entry {
-	return slices.Concat(renderEntries(), installEntries(), checkEntries(), measureEntries())
+	return slices.Concat(renderEntries(), installEntries(), checkEntries(), toolEntries())
 }
 
 func renderEntries() []entry {

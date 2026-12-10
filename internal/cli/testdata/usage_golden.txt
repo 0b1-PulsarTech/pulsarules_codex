@@ -18,4 +18,5 @@ Usage:
   pulsarules_cli hook-events [--session ID] [--summary]
   pulsarules_cli hook <mode>
   pulsarules_cli spend [--project DIR] [--since DATE] [--by session|agent|skill|tool] [--top N] [--format text|json]
+  pulsarules_cli gate [--project DIR] [--target REF] [--range BASE..HEAD] [--format text|json] [--fail-on info|warning|error] [--step ID] [--skip ID]
   pulsarules_cli version
