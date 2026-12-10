@@ -93,6 +93,10 @@ func (disp *Dispatcher) sessionRows() []hookRow {
 			Frequency: trigger.OncePerSession, Action: trigger.Warn, Produce: noProjectDirNotice,
 		},
 		{
+			ID: "event-log-prune", Event: start, Mode: group,
+			Frequency: trigger.OncePerSession, Produce: disp.pruneEventLogs,
+		},
+		{
 			ID: "session-compact", Event: start, Mode: group, Action: trigger.Compact,
 			Match: func(in hookPayload) bool { return in.Source == "compact" },
 		},

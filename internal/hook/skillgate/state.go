@@ -1,13 +1,12 @@
 package skillgate
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"path/filepath"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/eventlog"
 )
 
 const StatePrefix = "skill-gate-"
@@ -20,8 +19,9 @@ type Escalation struct {
 type State struct {
 	Loaded  []string              `json:"loaded,omitempty"`
 	Warned  []string              `json:"warned,omitempty"`
-	Lines   map[string]int        `json:"lines,omitempty"`
 	Pending map[string]Escalation `json:"pending,omitempty"`
+	Touched map[string][]string   `json:"touched,omitempty"`
+	Checked map[string]int        `json:"checked,omitempty"`
 }
 
 // simplification: parallel tool calls of one agent can race on its file, and the last
@@ -31,13 +31,7 @@ type Store struct {
 }
 
 func (store Store) path(session, agent string) string {
-	const keyBytes = 8
-	key := "main"
-	if agent != "" {
-		sum := sha256.Sum256([]byte(agent))
-		key = hex.EncodeToString(sum[:keyBytes])
-	}
-	return filepath.Join(store.Dir, StatePrefix+key+"."+session)
+	return filepath.Join(store.Dir, StatePrefix+eventlog.Key(agent)+"."+session)
 }
 
 func (store Store) Load(session, agent string) State {

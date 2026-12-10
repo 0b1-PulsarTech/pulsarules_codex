@@ -1,9 +1,11 @@
 package skillgate
 
 import (
+	"errors"
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/eventlog"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 )
 
@@ -27,22 +29,38 @@ func (gate Gate) Observe(call Call, found review.Findings) error {
 	if gate.Index == nil || call.PerCall || lang == "" {
 		return nil
 	}
+	skill := gate.findingSkill(found.Text, lang)
+	file := relativeFile(call)
+	history := gate.events().Read(call.Session, call.AgentID)
+	events := append(
+		[]eventlog.Event{{Kind: eventlog.KindEdit, Language: lang, Lines: ChangedLines(call)}},
+		eventlog.NewFindings(history, eventlog.Report{
+			File: file, Language: lang, Skill: skill, Text: found.Text,
+		})...,
+	)
+	appendErr := gate.events().Append(call.Session, call.AgentID, events...)
 	state := gate.Store.Load(call.Session, call.AgentID)
-	if state.Lines == nil {
-		state.Lines = map[string]int{}
+	state.Touched = withFile(state.Touched, lang, file)
+	state = gate.escalate(call, state, lang, found)
+	return errors.Join(appendErr, gate.Store.Save(call.Session, call.AgentID, state))
+}
+
+func relativeFile(call Call) string {
+	if paths := writtenPaths(call); len(paths) == 1 {
+		return paths[0]
 	}
-	state.Lines[lang] += ChangedLines(call)
-	// found is the post-edit analysis that already ran, so this adds no governance run.
-	if state.Lines[lang] >= gate.Config.LinesOrDefault() && found.Total > 0 {
-		if skill := gate.findingSkill(found.Text, lang); skill != "" {
-			if state.Pending == nil {
-				state.Pending = map[string]Escalation{}
-			}
-			state.Pending[lang] = Escalation{Skill: skill, Quote: firstFinding(found.Text)}
-			state.Lines[lang] = 0
-		}
+	return call.FilePath
+}
+
+func withFile(touched map[string][]string, lang, file string) map[string][]string {
+	const maxTouched = 20
+	if touched == nil {
+		touched = map[string][]string{}
 	}
-	return gate.Store.Save(call.Session, call.AgentID, state)
+	if files := touched[lang]; !slices.Contains(files, file) {
+		touched[lang] = append(files, file)[max(0, len(files)+1-maxTouched):]
+	}
+	return touched
 }
 
 func (gate Gate) findingSkill(text, lang string) string {

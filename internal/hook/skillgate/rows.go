@@ -58,6 +58,8 @@ func (spec Spec[Input]) gate(in Input) (trigger.Emission, error) {
 		return trigger.Emission{}, nil
 	}
 	if need.Mode != hookcfg.ModeWarn {
+		// A failed log write must not lift the deny, so the emission goes out regardless.
+		_ = spec.Gate.Denied(call, need)
 		return trigger.Emission{Text: need.Reason, Block: true}, nil
 	}
 	first, err := spec.Gate.Warned(call, need.Skill)

@@ -12,7 +12,7 @@ func TestStore_LoadSave(t *testing.T) {
 
 	saved := State{
 		Loaded:  []string{"commits"},
-		Lines:   map[string]int{"go": 40},
+		Touched: map[string][]string{"go": {"/repo/a.go"}},
 		Pending: map[string]Escalation{"go": {Skill: "go-style", Quote: "a.go:3 naming"}},
 	}
 	testCases := []struct {
