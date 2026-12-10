@@ -5,7 +5,7 @@ description: Deep read-only reviewer of structure - package roles and names, fil
 tier: deep
 access: read-only
 preload_roles: [navigation]
-load_skills: [code-placement, codebase-design, dependency-rule]
+load_skills: [code-placement, codebase-design, dependency-rule, review-examples]
 compose_rules: [subagent-contract, review-findings, code-placement, package-roles, module-boundaries, dependency-rule, source-files, architecture-review]
 sections: [must, forbidden]
 order: 25

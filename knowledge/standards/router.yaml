@@ -118,6 +118,12 @@ router:
     - signal: Delegating to subagents / running agents in parallel
       skills: [ agent-orchestration, git-history ]
       note: scouts read-only; isolate writers in worktrees; never delegate git ops on shared refs; the structure and patterns review is one stage run by two agents
+    - signal: The same mistake shows up a second time (review, fixer log, owner correction)
+      skills: [ correct ]
+      note: fix the class at the highest level that holds; one commit per class; prose last
+    - signal: Changing a shared symbol, a persisted or wire format, a flag or a dependency
+      skills: [ blast-radius ]
+      note: name the one safety fact, look past search, prove it with one command
     - signal: Reporting a task done / finishing a change
       skills: [ verification-before-done ]
     - signal: Writing or editing a .dart file

@@ -5,7 +5,7 @@ description: Deep read-only reviewer that walks every package and reports, per p
 tier: deep
 access: read-only
 preload_roles: [navigation]
-load_skills: [design-patterns, refactoring]
+load_skills: [design-patterns, refactoring, review-examples]
 compose_rules: [subagent-contract, review-findings]
 compose_patterns: [design-patterns, strategy-set-registry, sealed-step-pipeline, deep-modules]
 sections: [must, forbidden, catalog, approved, rejected, recipe]

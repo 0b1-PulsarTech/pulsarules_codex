@@ -5,6 +5,7 @@ description: Fast read-only agent that maps what exists and what is missing and 
 tier: fast
 access: read-only
 preload_roles: [navigation]
+load_skills: [blast-radius]
 compose_rules: [subagent-contract]
 order: 1
 ---

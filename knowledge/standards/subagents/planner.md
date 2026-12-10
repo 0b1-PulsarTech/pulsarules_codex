@@ -5,7 +5,7 @@ description: Deep read-only survey that returns or writes one slice plan - slice
 tier: deep
 access: plan-file
 preload_roles: [navigation]
-load_skills: [agent-orchestration]
+load_skills: [agent-orchestration, blast-radius]
 compose_rules: [subagent-contract, agent-orchestration]
 sections: [must, forbidden, recipe]
 order: 5
