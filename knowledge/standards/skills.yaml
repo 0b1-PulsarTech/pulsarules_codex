@@ -63,7 +63,7 @@ skills:
       - fitness-functions
   - id: cli-plan-apply
     name: CLI plan / apply
-    description: Contract for every operational CLI command - dry by default and prints the plan, only --apply writes, --dry-run accepted as explicit, both together is a usage error, exit codes 0/1/2, plan computed by the same function the apply runs, output with ids and counts only (no PII, no secrets), writes through the owning use case, one shared CLI kit instead of per-command flag plumbing. Use when adding or changing a CLI subcommand, a backfill, a seed, a purge or any maintenance command.
+    description: Contract for every operational CLI command - dry by default, prints the plan, only --apply writes, --dry-run is explicit, both is a usage error, exit codes 0/1/2, no PII or secrets in output. Use when adding or changing a CLI subcommand, a backfill, a seed, a purge or any maintenance command.
     triggers:
       - adding or changing a CLI subcommand
       - writing a backfill, seed, import or purge command
@@ -265,7 +265,7 @@ skills:
       - external-provider
   - id: go-service-layout
     name: Go service layout
-    description: Repository layout and gates for a single-service Go repo - thin cmd, internal/{bootstrap,domain,infra,transport}, database/ with atlas+sqlc, pkg/ public client, tools/ module with golangci and depguard from the first commit, Taskfile default/ci gates with gen:verify, layered tests, commit sizing. Use when bootstrapping a new service repo, adding a top-level directory, wiring lint or Taskfile, or deciding where a package goes in such a repo.
+    description: Layout and gates for a single-service Go repo - thin cmd, internal/{bootstrap,domain,infra,transport}, atlas+sqlc, tools/ module, Taskfile gates. Use when bootstrapping a new service repo, adding a top-level directory, wiring lint or Taskfile, or deciding where a package goes in such a repo.
     triggers:
       - bootstrapping a new single-service Go repository
       - adding a top-level directory or a package under internal/
@@ -383,7 +383,7 @@ skills:
       paths:
         - "**/*_test.go"
     name: Integration tests
-    description: Colocated same-package tests, one _test.go per source file, table-driven with slice testCases / row testCase (never tt) covering success and every failure path; deterministic time via testing/synctest (never a now func() clock-injection field, never time.Sleep); repo tests against a real DB behind //go:build integration (never a SQL mock); E2E boots the real server via an engine factory + TestMain; gRPC on bufconn; mockgen mocks.
+    description: Colocated same-package tests, a _test.go per source file, table-driven (testCases/testCase, never tt), covering success and each failure; deterministic time via synctest, never time.Sleep; real-DB repo tests behind a build tag, never a SQL mock; E2E on a real server; gRPC on bufconn; mockgen mocks.
     triggers:
       - writing unit tests for business logic
       - writing repository tests against a real database
@@ -413,7 +413,7 @@ skills:
       - observability
   - id: owner-go-patterns
     name: Owner Go patterns
-    description: Strict-profile Go patterns - per-package role files (ports.go, errors.go, models.go), role-suffixed package names, coded error base type, bit-flag enums, Strategy + Set registries, sealed step pipelines, interface assertions first, never else, never regexp. Use when writing, naming, splitting or reviewing any Go file in a project on the strict preset, on top of the go-style skill.
+    description: Strict-profile Go patterns - per-package role files (ports.go, errors.go, models.go), role-suffixed package names, coded error base type, bit-flag enums, Strategy + Set registries, never else, never regexp. Use when writing, naming, splitting or reviewing Go on the strict preset, on top of go-style.
     triggers:
       - writing or editing a Go file in a project on the strict preset
       - creating a Go package, choosing its name, or splitting its files
@@ -694,7 +694,7 @@ skills:
       - production-ops
   - id: agent-orchestration
     name: Agent orchestration
-    description: Split work across agents safely - a read-only planner scopes the slices before any fan-out, the main session orchestrates and integrates, implementation runs a separate-agent loop (implement, review, fix, test) before returning, scouts are read-only, parallel writers get isolated worktrees, and git-history operations on main or shared refs are never delegated (an agent folds only its own unpublished commits on its own branch against the given merge base).
+    description: Split work across agents safely - a read-only planner scopes slices before any fan-out, main session orchestrates and integrates, implementation runs an implement-review-fix-test loop, scouts are read-only, parallel writers get isolated worktrees, and git history on shared refs is never delegated.
     triggers:
       - delegating implementation or review to subagents
       - planning how to split work before launching agents
@@ -835,7 +835,7 @@ skills:
       - dart-errors#match-by-kind
       - dart-errors#message-shape
     name: Dart errors
-    description: A Dart function that can fail returns a result record, positional with the error last (T?, DomainError?), named ({T? value, DomainError? error}) only past 3 results, never throws to signal it - Dart has no throws clause, so a thrown error is invisible at the call site and the compiler. Throwing stays at boot and at a framework-mandated throw. The Dart delivery counterpart to errors-logging's (T, error); the error type stays dart-style's sealed DomainError.
+    description: A Dart function that can fail returns a result record with the error last, (T?, DomainError?), and never throws to signal it; Dart has no throws clause, so a throw is invisible at the call site. Throwing stays at boot and framework-mandated points. The Dart counterpart to errors-logging.
     triggers:
       - writing a Dart function whose outcome can fail with a domain error
       - deciding whether to throw or return a DomainError
@@ -855,7 +855,7 @@ skills:
       - ts-errors#match-by-kind
       - ts-errors#message-shape
     name: TypeScript errors
-    description: A TypeScript or JavaScript function that can fail returns a result, a tuple with the error last, an object { value, error } only past 3 results, and never throws or rejects to signal a recoverable failure; an API that throws is caught and converted at its boundary. throw stays at boot and at a framework-mandated boundary such as SvelteKit's error() and redirect(). The TypeScript and JavaScript delivery counterpart to errors-logging's (T, error); the error type is a closed set of domain errors.
+    description: A TypeScript or JavaScript function that can fail returns a result, a tuple with the error last, and never throws or rejects to signal a recoverable failure; an API that throws is caught at its boundary. throw stays at boot and framework-mandated points such as SvelteKit's error() and redirect().
     triggers:
       - writing a TypeScript, JavaScript or Svelte function whose outcome can fail with a domain error
       - deciding whether to throw, reject, or return an error
@@ -872,7 +872,7 @@ skills:
       - ts-errors
   - id: dart-placement
     name: Dart placement
-    description: A pubspec workspace's packages/<name>/lib/src/** for internals, lib/<name>.dart as the sole public export barrel, an executable's bin/ kept separate from lib/, and one capability name reused across every package/transport it touches. The Dart concrete instantiation of code-placement for a project with no code-placement skill of its own (Dart is language-gated out of the Go one).
+    description: A pubspec workspace's packages/<name>/lib/src/** for internals, lib/<name>.dart as the sole public export barrel, bin/ separate from lib/, and one capability name reused across packages and transports. The Dart instantiation of code-placement for a project with no code-placement skill of its own.
     triggers:
       - creating a new package inside a Dart pubspec workspace
       - deciding whether a new Dart file belongs in lib/ or lib/src/
@@ -902,7 +902,7 @@ skills:
       - ts-style#no-top-level-state
       - comments#no-doc-comments
     name: TypeScript style
-    description: TypeScript, JavaScript and Svelte naming with Go's acronym casing, three-group imports, no any (unknown with one narrowing at the boundary), closed unions with exhaustive switches, typed boundary values, no flag or output arguments, whole-value comparison, and no mutable top-level state. The TypeScript analogue of go-style.
+    description: TypeScript, JavaScript and Svelte naming with Go's acronym casing, three-group imports, no any (unknown narrowed once at the boundary), closed unions, exhaustive switches, typed boundary values, no flag or output arguments, whole-value comparison, no mutable top-level state. Analogue of go-style.
     triggers:
       - writing or editing any .ts, .tsx, .js, .mjs or .svelte file
       - naming a module, directory, file or identifier
@@ -938,7 +938,7 @@ skills:
       - py-style#no-top-level-state
       - comments#no-doc-comments
     name: Python style
-    description: Python naming with acronyms in capitals and no stutter, three-group imports, no Any (object with one narrowing at the boundary), closed unions with exhaustive match, typed boundary values, no flag, output or mutable-default arguments, whole-value comparison, and no mutable module-level state. The Python analogue of go-style.
+    description: Python naming with acronyms in capitals, no stutter, three-group imports, no Any (object narrowed once at the boundary), closed unions, exhaustive match, typed boundary values, no flag, output or mutable-default arguments, whole-value comparison, no mutable module-level state. Analogue of go-style.
     triggers:
       - writing or editing any .py file
       - naming a package, module, class, function or variable
@@ -1017,7 +1017,7 @@ skills:
       - py-errors#match-by-kind
       - py-errors#message-shape
     name: Python errors
-    description: A Python function that can fail returns a result, a tuple with the error last, a frozen dataclass only past 3 results, and never raises to signal a recoverable failure; an API that raises is caught and converted at its boundary. raise stays at boot and at a framework-mandated boundary. The Python delivery counterpart to errors-logging's (T, error); the error type is a closed set of domain errors.
+    description: A Python function that can fail returns a result, a tuple with the error last, and never raises to signal a recoverable failure; an API that raises is caught and converted at its boundary. raise stays at boot and framework-mandated boundaries. The Python counterpart to errors-logging.
     triggers:
       - writing a Python function whose outcome can fail with a domain error
       - deciding whether to raise or return an error
@@ -1079,7 +1079,7 @@ skills:
       - dart-concurrency
   - id: ts-placement
     name: TypeScript placement
-    description: A TypeScript workspace's packages/<name>/src/** for internals, src/index.ts as the sole public entry named in the package.json exports map, an executable's bin/ kept separate from src/, server-only SvelteKit code under src/lib/server/, and one capability name reused across every package and transport. The TypeScript concrete instantiation of code-placement.
+    description: A TypeScript workspace's packages/<name>/src/** for internals, src/index.ts as the sole public entry in package.json exports, bin/ separate from src/, server-only SvelteKit code under src/lib/server/, one capability name across packages and transports. The TypeScript instantiation of code-placement.
     triggers:
       - creating a new package inside a TypeScript workspace
       - deciding whether a new file is a package's public entry or an internal
@@ -1097,7 +1097,7 @@ skills:
       - ts-placement
   - id: py-placement
     name: Python placement
-    description: A Python workspace's packages/<name>/src/<name>/ tree, __init__.py with __all__ as the sole public surface, underscore-prefixed modules for internals, an executable as __main__.py declared in project.scripts, and one capability name reused across every package and transport. The Python concrete instantiation of code-placement.
+    description: A Python workspace's packages/<name>/src/<name>/ tree, __init__.py with __all__ as the sole public surface, underscore-prefixed modules for internals, an executable as __main__.py in project.scripts, one capability name across packages and transports. The Python instantiation of code-placement.
     triggers:
       - creating a new package inside a Python workspace
       - deciding whether a new module is public or an implementation detail

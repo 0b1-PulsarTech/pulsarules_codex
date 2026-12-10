@@ -23,6 +23,7 @@ type skillDoc struct {
 	Workflows              []ref
 	References             []referenceDoc
 	AlwaysLoad             bool
+	HideFromModel          bool
 	Order                  int
 	ComposeSkills, Linters []string
 }

@@ -57,6 +57,7 @@ func (renderer *Renderer) renderSkill(
 	doc := skillDoc{
 		ID: skill.ID, Name: skill.Name, Description: skill.Description,
 		Triggers: skill.Triggers, AlwaysLoad: skill.AlwaysLoad, Order: skill.Order,
+		HideFromModel: skill.HideFromModel,
 		ComposeSkills: skill.ComposeSkills,
 		Sidecar:       sidecar,
 		Linters:       composedLinters(idx, skill),

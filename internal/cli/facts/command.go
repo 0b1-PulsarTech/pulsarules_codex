@@ -45,5 +45,8 @@ func (cmd *Command) Run(out io.Writer, deps Collaborators) error {
 	if err = report(out, displayPath(root, cwd, deps.Env.Home), res); err != nil {
 		return err
 	}
-	return writeTools(out, file, res)
+	if err = writeTools(out, file, res); err != nil {
+		return err
+	}
+	return writeListing(out, root)
 }
