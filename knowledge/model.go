@@ -94,6 +94,7 @@ type Skill struct {
 	ComposeWorkflows []string            `yaml:"compose_workflows,omitempty"`
 	ComposeSkills    []string            `yaml:"compose_skills,omitempty"`
 	NoMerge          bool                `yaml:"no_merge,omitempty"`
+	HideFromModel    bool                `yaml:"hide_from_model,omitempty"`
 	LoadBefore       loadbefore.Spec     `yaml:"load_before,omitempty"`
 	Digest           []string            `yaml:"digest,omitempty"`
 }

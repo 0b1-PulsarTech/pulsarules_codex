@@ -47,6 +47,14 @@ name: {{.ID}}
 description: {{.Description}}
 ---
 {{end}}
+{{define "skillFrontmatter"}}---
+name: {{.ID}}
+description: {{.Description}}
+{{- if .HideFromModel}}
+disable-model-invocation: true
+{{- end}}
+---
+{{end}}
 {{define "installedLine"}}<!-- Installed by pulsarules_cli; re-run install to update, do not hand-edit. -->{{end}}
 {{define "installedComment"}}{{template "installedLine"}}
 {{end}}
