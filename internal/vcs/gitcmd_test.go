@@ -179,3 +179,57 @@ func TestRangeMessages_RemoteUpstreamIsUsedAsGiven(t *testing.T) {
 		t.Fatalf("note = %q, want none for a remote-tracking upstream", note)
 	}
 }
+
+func TestRunGit_IgnoresInheritedRepositoryVariables(t *testing.T) {
+	repo := t.TempDir()
+	initRepo(t, repo)
+	writeAndCommit(t, repo, "first", map[string]string{"a.txt": "one"})
+	other := t.TempDir()
+	initRepo(t, other)
+	writeAndCommit(t, other, "second", map[string]string{"b.txt": "two"})
+	empty := t.TempDir()
+
+	testCases := []struct {
+		name string
+		env  map[string]string
+		args []string
+		want string
+	}{
+		{"git dir", map[string]string{"GIT_DIR": other + "/.git"}, []string{"ls-files"}, "a.txt"},
+		{
+			"work tree",
+			map[string]string{"GIT_WORK_TREE": other},
+			[]string{"rev-parse", "--show-toplevel"},
+			repo,
+		},
+		{
+			"index file",
+			map[string]string{"GIT_INDEX_FILE": empty + "/index"},
+			[]string{"ls-files"},
+			"a.txt",
+		},
+		{
+			"common dir",
+			map[string]string{"GIT_COMMON_DIR": other + "/.git"},
+			[]string{"ls-files"},
+			"a.txt",
+		},
+		{
+			"object directory",
+			map[string]string{"GIT_OBJECT_DIRECTORY": empty},
+			[]string{"cat-file", "-t", "HEAD"},
+			"commit",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			for name, value := range testCase.env {
+				t.Setenv(name, value)
+			}
+			got, err := RunGit(t.Context(), 0, repo, testCase.args...)
+			if err != nil || got != testCase.want {
+				t.Fatalf("RunGit = %q, %v; want %q", got, err, testCase.want)
+			}
+		})
+	}
+}
