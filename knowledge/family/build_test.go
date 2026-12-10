@@ -56,3 +56,33 @@ func TestBuild_RecipeOnly(t *testing.T) {
 		})
 	}
 }
+
+func TestBuild_TableKeepsItsBlankLine(t *testing.T) {
+	t.Parallel()
+
+	const baseBody = "## Clauses\n\n### levels\n\nPick one level:\n\n| Level | Path |\n|---|---|\n" +
+		"| Atoms | `atoms/` |\n\nThen stop.\n"
+	const langBody = "# Demo\n\n> Summary.\n\n## When\n\n- Always.\n\n## Clauses\n\n### levels\n"
+
+	base, err := ParseBase("base.md", Source{
+		Meta: []byte("family: demo\nlanguages: [go]\n"), Body: baseBody, FirstLine: 1,
+	})
+	if err != nil {
+		t.Fatalf("ParseBase: %v", err)
+	}
+	lang, err := ParseLang("go/demo.md", Source{
+		Meta: []byte("id: demo\ntarget: rules/demo.md\n"), Body: langBody, FirstLine: 1,
+	})
+	if err != nil {
+		t.Fatalf("ParseLang: %v", err)
+	}
+	fam, err := Build(base, []LangFile{{Lang: "go", Doc: lang}})
+	if err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+	want := "1. Pick one level:\n\n   | Level | Path |\n   |---|---|\n   | Atoms | `atoms/` |\n" +
+		"   Then stop.\n"
+	if body := fam.Members[0].Rendered.Body; !strings.Contains(body, want) {
+		t.Errorf("body = %q, want it to contain %q", body, want)
+	}
+}

@@ -58,6 +58,9 @@ func (em *emitter) expand(item located, prefix string) error {
 		// The output is a rule body that render parses again, so a literal opener is re-escaped.
 		text = strings.ReplaceAll(out.String(), "{{", `{{"{{"}}`)
 	}
+	if strings.TrimSpace(text) == "" {
+		prefix = ""
+	}
 	em.raw(Origin{Path: item.path, Line: item.line.line}, prefix+text)
 	return nil
 }

@@ -67,9 +67,9 @@ func cutLabel(text string) (label, rest string, ok bool) {
 
 func parseLabeled(path string, body []sourceLine, side role) ([]labeled, error) {
 	var groups []labeled
-	for _, current := range body {
+	for pos, current := range body {
 		trimmed := strings.TrimSpace(current.text)
-		if trimmed == "" {
+		if trimmed == "" && !tableGap(body, pos) {
 			continue
 		}
 		label, rest, found := cutLabel(strings.TrimPrefix(trimmed, "- "))
