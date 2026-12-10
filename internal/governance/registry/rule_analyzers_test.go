@@ -77,42 +77,45 @@ func TestRuleAnalyzersCheck_EnforcedBy(t *testing.T) {
 		enforcedBy map[string][]string
 		want       []string
 	}{
-		{name: "a known anchor and analyzer pass", enforcedBy: map[string][]string{"1": {known}}},
+		{
+			name:       "a known anchor and analyzer pass",
+			enforcedBy: map[string][]string{"role-suffix": {known}},
+		},
 		{
 			name:       "an unknown anchor fails",
 			enforcedBy: map[string][]string{"99": {known}},
-			want:       []string{`rule "git-history" enforced_by names unknown clause "99"`},
+			want:       []string{`rule "package-roles" enforced_by names unknown clause "99"`},
 		},
 		{
 			name:       "an unknown analyzer fails",
-			enforcedBy: map[string][]string{"1": {"ghost-analyzer"}},
+			enforcedBy: map[string][]string{"role-suffix": {"ghost-analyzer"}},
 			want: []string{
-				`rule "git-history" enforced_by "1" names unknown analyzer "ghost-analyzer"`,
+				`rule "package-roles" enforced_by "role-suffix" names unknown analyzer "ghost-analyzer"`,
 			},
 		},
 		{
 			name:       "a golangci-lint linter the rule lists passes",
-			enforcedBy: map[string][]string{"1": {"golangci-lint:nakedret"}},
+			enforcedBy: map[string][]string{"role-suffix": {"golangci-lint:nakedret"}},
 		},
 		{
 			name:       "a golangci-lint entry without a linter fails",
-			enforcedBy: map[string][]string{"1": {"golangci-lint"}},
+			enforcedBy: map[string][]string{"role-suffix": {"golangci-lint"}},
 			want: []string{
-				`rule "git-history" enforced_by "1" must name a linter as "golangci-lint:<linter>"`,
+				`rule "package-roles" enforced_by "role-suffix" must name a linter as "golangci-lint:<linter>"`,
 			},
 		},
 		{
 			name:       "a linter the rule does not list fails",
-			enforcedBy: map[string][]string{"1": {"golangci-lint:ghost"}},
+			enforcedBy: map[string][]string{"role-suffix": {"golangci-lint:ghost"}},
 			want: []string{
-				`rule "git-history" enforced_by "1" names linter "ghost" the rule does not list`,
+				`rule "package-roles" enforced_by "role-suffix" names linter "ghost" the rule does not list`,
 			},
 		},
 		{
 			name:       "a linter on another analyzer fails",
-			enforcedBy: map[string][]string{"1": {known + ":nakedret"}},
+			enforcedBy: map[string][]string{"role-suffix": {known + ":nakedret"}},
 			want: []string{
-				`rule "git-history" enforced_by "1" gives a linter to "` + known + `", not golangci-lint`,
+				`rule "package-roles" enforced_by "role-suffix" gives a linter to "` + known + `", not golangci-lint`,
 			},
 		},
 	}
@@ -125,7 +128,7 @@ func TestRuleAnalyzersCheck_EnforcedBy(t *testing.T) {
 				t.Fatalf("Load: %v", err)
 			}
 			for pos := range idx.Rules {
-				if idx.Rules[pos].ID == "git-history" {
+				if idx.Rules[pos].ID == "package-roles" {
 					idx.Rules[pos].EnforcedBy = testCase.enforcedBy
 					idx.Rules[pos].Linters = []string{"nakedret"}
 				}
@@ -148,17 +151,19 @@ func TestRuleAnalyzersCheck_Judgment(t *testing.T) {
 		enforcedBy map[string][]string
 		want       []string
 	}{
-		{name: "a known anchor passes", judgment: []string{"1"}},
+		{name: "a known anchor passes", judgment: []string{"role-suffix"}},
 		{
 			name:     "an unknown anchor fails",
 			judgment: []string{"99"},
-			want:     []string{`rule "git-history" judgment names unknown clause "99"`},
+			want:     []string{`rule "package-roles" judgment names unknown clause "99"`},
 		},
 		{
 			name:       "mapped and judgment fails",
-			judgment:   []string{"1"},
-			enforcedBy: map[string][]string{"1": {known}},
-			want:       []string{`rule "git-history" clause "1" is both enforced_by and judgment`},
+			judgment:   []string{"role-suffix"},
+			enforcedBy: map[string][]string{"role-suffix": {known}},
+			want: []string{
+				`rule "package-roles" clause "role-suffix" is both enforced_by and judgment`,
+			},
 		},
 	}
 	for _, testCase := range testCases {
@@ -170,7 +175,7 @@ func TestRuleAnalyzersCheck_Judgment(t *testing.T) {
 				t.Fatalf("Load: %v", err)
 			}
 			for pos := range idx.Rules {
-				if idx.Rules[pos].ID == "git-history" {
+				if idx.Rules[pos].ID == "package-roles" {
 					idx.Rules[pos].Judgment = testCase.judgment
 					idx.Rules[pos].EnforcedBy = testCase.enforcedBy
 				}

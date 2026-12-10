@@ -1,6 +1,8 @@
 package clause
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -16,8 +18,8 @@ func TestGaps_JudgmentIsExcludedAndCounted(t *testing.T) {
 	}
 	before := Gaps(idx)
 	for pos := range idx.Rules {
-		if idx.Rules[pos].ID == "git-history" {
-			idx.Rules[pos].Judgment = []string{"1", "2"}
+		if idx.Rules[pos].ID == "package-roles" {
+			idx.Rules[pos].Judgment = []string{"role-suffix", "controller-suffix"}
 		}
 	}
 	after := Gaps(idx)
@@ -28,7 +30,8 @@ func TestGaps_JudgmentIsExcludedAndCounted(t *testing.T) {
 		t.Errorf("unenforced = %d, want %d", got, want)
 	}
 	for _, gap := range after.Clauses {
-		if gap.Rule == "git-history" && (gap.Anchor == "1" || gap.Anchor == "2") {
+		if gap.Rule == "package-roles" &&
+			(gap.Anchor == "role-suffix" || gap.Anchor == "controller-suffix") {
 			t.Errorf("judgment clause listed: %+v", gap)
 		}
 	}
@@ -107,6 +110,7 @@ func TestOf_EmbeddedKnowledge(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
+	withPlainRule(t, idx)
 	testCases := []struct {
 		name   string
 		rule   string
@@ -121,7 +125,7 @@ func TestOf_EmbeddedKnowledge(t *testing.T) {
 		},
 		{
 			name:   "a hand-written rule anchors by number",
-			rule:   "git-history",
+			rule:   "plain-probe",
 			number: 2,
 			anchor: "2",
 		},
@@ -177,5 +181,34 @@ func TestOf_KeepsTheWholeClauseText(t *testing.T) {
 	}
 	if got := clauses[found]; got != want {
 		t.Fatalf("Of(testing) clause = %+v, want %+v", got, want)
+	}
+}
+
+func withPlainRule(tb testing.TB, idx *knowledge.Index) {
+	tb.Helper()
+
+	dir := tb.TempDir()
+	files := map[string]string{
+		"overlay.yaml":          "name: acme\nversion: 1\n",
+		"standards/skills.yaml": "skills: []\n",
+		"standards/rules/plain-probe.md": "---\nid: plain-probe\nname: Plain probe\n" +
+			"description: A rule written by hand.\n---\n\n# Plain probe\n\n> A plain rule.\n\n" +
+			"{{define \"must\"}}\n1. First clause.\n2. Second clause.\n{{end}}\n",
+	}
+	for name, content := range files {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			tb.Fatalf("mkdir %s: %v", path, err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			tb.Fatalf("write %s: %v", path, err)
+		}
+	}
+	overlay, err := knowledge.LoadOverlay(dir)
+	if err != nil {
+		tb.Fatalf("LoadOverlay: %v", err)
+	}
+	if err = idx.Merge(overlay.Index); err != nil {
+		tb.Fatalf("Merge: %v", err)
 	}
 }

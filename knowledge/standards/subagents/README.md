@@ -32,7 +32,7 @@ Every agent composes `subagent-contract`. A reviewer composes `review-findings` 
 | No nested agents, one stage per agent | subagent-contract 1; every agent |
 | Open questions come back as data | subagent-contract 13; planner, plan-fixer, reproducer |
 | Private names stay out of the repository | subagent-contract 11; implementer step 8; history-planner 5 |
-| History operations on shared refs stay with the orchestrator | history-planner 8; agent-orchestration 4; git-history forbidden |
+| History operations on shared refs stay with the orchestrator | history-planner 8; agent-orchestration 4; git-history 11 |
 | No Node or JS toolchain; import pinned libraries, never copy code | implementer 3; planner 6 |
 | Per-language rules; shared code never forces one language, Go standard wins | implementer 3; planner 6; reviewer 6; structure-reviewer 7; patterns-reviewer 5 |
 | A long test function is not a finding | reviewer 6; structure-reviewer 7 |
