@@ -6,8 +6,13 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/eventlog"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/readnote"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 func (disp *Dispatcher) Dispatch(mode string, payload []byte) error {
@@ -142,4 +147,31 @@ func (disp *Dispatcher) lspServer() string {
 	}
 	name, _ := disp.facts.MCPName(standard)
 	return cmp.Or(name, standard)
+}
+
+func (disp *Dispatcher) wholeRead() hookcfg.WholeRead {
+	if disp.facts == nil {
+		return hookcfg.WholeRead{}
+	}
+	return disp.facts.Hooks().WholeRead
+}
+
+func (disp *Dispatcher) readRows() []hookRow {
+	return readnote.Rows(readnote.Spec[hookPayload]{
+		Settings: disp.wholeRead(), Texts: disp.templates,
+		IsCodex: disp.dialect == dialect.Codex,
+		Server:  disp.goplsServer(),
+		Log:     eventlog.Log{Dir: disp.skillGate().Store.Dir},
+		Request: hookPayload.readRequest,
+		Session: func(in hookPayload) string { return newSessionTracker(in.SessionID).SessionID() },
+	})
+}
+
+func (disp *Dispatcher) goplsServer() string {
+	if disp.facts == nil {
+		return ""
+	}
+	managed, _ := mcpserver.ServerFor(language.Go)
+	name, _ := disp.facts.MCPName(managed.Command)
+	return name
 }

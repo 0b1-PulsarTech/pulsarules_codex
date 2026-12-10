@@ -41,6 +41,7 @@ type Entry struct {
 	Steering     Steering     `yaml:"steering"`
 	SkillRank    SkillRank    `yaml:"skill-rank"`
 	SkillGate    SkillGate    `yaml:"skill-gate"`
+	WholeRead    WholeRead    `yaml:"whole-read"`
 }
 
 type PreSearch struct {
@@ -110,5 +111,6 @@ func (entry Entry) Overlaid(private Entry) Entry {
 		Steering:     entry.Steering.overlaid(private.Steering),
 		SkillRank:    entry.SkillRank.overlaid(private.SkillRank),
 		SkillGate:    entry.SkillGate.overlaid(private.SkillGate),
+		WholeRead:    entry.WholeRead.overlaid(private.WholeRead),
 	}
 }

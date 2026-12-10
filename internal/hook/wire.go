@@ -7,6 +7,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/applypatch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/readnote"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/searchintent"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 )
@@ -30,6 +31,8 @@ type hookPayload struct {
 		Pattern    string `json:"pattern"`
 		Glob       string `json:"glob"`
 		Path       string `json:"path"`
+		Offset     int    `json:"offset"`
+		Limit      int    `json:"limit"`
 		Type       string `json:"type"`
 		Command    string `json:"command"`
 		Skill      string `json:"skill"`
@@ -150,6 +153,13 @@ func (in hookPayload) editRequest() steer.EditRequest {
 		req.Replacements = append(req.Replacements, steer.Replacement{Old: hunk.Old, New: hunk.New})
 	}
 	return req
+}
+
+func (in hookPayload) readRequest() readnote.Request {
+	return readnote.Request{
+		Tool: in.ToolName, Path: in.ToolInput.FilePath, Offset: in.ToolInput.Offset,
+		Limit: in.ToolInput.Limit, Command: in.ToolInput.Command, CWD: in.CWD,
+	}
 }
 
 func (in hookPayload) filePath() string { return cmp.Or(in.ToolInput.FilePath, in.ToolInput.File) }
