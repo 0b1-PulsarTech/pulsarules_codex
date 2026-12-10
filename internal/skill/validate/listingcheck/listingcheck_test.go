@@ -271,3 +271,18 @@ func assertProblem(t *testing.T, got []string, want string) {
 		t.Fatalf("problems = %q, want [%q]", got, want)
 	}
 }
+
+func TestRealIndex(t *testing.T) {
+	t.Parallel()
+
+	idx, _, err := knowledge.Load("")
+	if err != nil {
+		t.Fatalf("load knowledge: %v", err)
+	}
+	if got := Hidden(idx); len(got) != 0 {
+		t.Fatalf("Hidden() = %v, want none", got)
+	}
+	if got := Descriptions(idx); len(got) != 0 {
+		t.Fatalf("Descriptions() = %v, want none", got)
+	}
+}

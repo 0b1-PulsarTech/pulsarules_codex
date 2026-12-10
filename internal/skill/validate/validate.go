@@ -5,6 +5,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/agentcheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/clausecheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/familycheck"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/listingcheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/skillcheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
@@ -41,6 +42,8 @@ func Validate(idx *knowledge.Index, extra ...Check) Result {
 		skillcheck.LoadBefore,
 		skillcheck.Digests,
 		deps.Dangling,
+		listingcheck.Descriptions,
+		listingcheck.Hidden,
 	}
 	var result Result
 	for _, step := range pipeline {
