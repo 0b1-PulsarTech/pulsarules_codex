@@ -13,18 +13,12 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
-
-func noGoplsWarning() string {
-	return "gopls not on PATH; skipping gopls MCP + gopls-navigation skill " +
-		"(install: " + mcpserver.InstallFor("gopls") + ")"
-}
 
 func workflowsForSkills(idx *knowledge.Index, skillIDs []string) []string {
 	var ids []string
@@ -43,6 +37,9 @@ func writeAgents(ctx Context, report *Report) error {
 }
 
 func writeAgentsIn(ctx Context, dir string, report *Report) error {
+	if ctx.NoRules {
+		return nil
+	}
 	outcome, ledger, err := agents.Write(ctx.Templates, dir, ctx.Index, digestSelection(ctx))
 	report.Merge(ledger.Report())
 	if err != nil {
