@@ -45,7 +45,7 @@ reference used in `skills.yaml` composition lists.
 | [retry-backoff.md](infra/retry-backoff.md)                   | Exponential backoff + jitter decorator        |
 | [transactions.md](infra/transactions.md)                     | Mandatory multi-write transactions            |
 | [event-sink-worker.md](../families/event-sink-worker/go/event-sink-worker.md) | Relay worker loop + idempotent Sink           |
-| [external-provider.md](infra/external-provider.md)           | Strategy port + per-provider package + DI     |
+| [external-provider.md](../families/external-provider/go/external-provider.md) | Strategy port + per-provider package + DI     |
 
 ## `testing/` - test harness and mock patterns
 
