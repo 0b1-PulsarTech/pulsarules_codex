@@ -35,17 +35,17 @@ reference used in `skills.yaml` composition lists.
 
 | Pattern                                                      | Topic                                         |
 |--------------------------------------------------------------|-----------------------------------------------|
-| [ent-schema.md](infra/ent-schema.md)                         | Schema-as-code entity authoring (ent)         |
+| [ent-schema.md](../families/ent-schema/go/ent-schema.md) | Schema-as-code entity authoring (ent)         |
 | [sqlc-queries.md](infra/sqlc-queries.md)                     | Typed query authoring (sqlc)                  |
-| [goverter-mapping.md](infra/goverter-mapping.md)             | Compile-time row -> DTO mapping               |
+| [goverter-mapping.md](../families/goverter-mapping/go/goverter-mapping.md) | Compile-time row -> DTO mapping               |
 | [repository-layout.md](infra/repository-layout.md)           | sqlc + repo struct + goverter mapper          |
 | [grpc-adapter.md](infra/grpc-adapter.md)                     | Wrap a proto client / serve gRPC              |
 | [rest-adapter.md](infra/rest-adapter.md)                     | Expose a use case over REST                   |
 | [observability.md](infra/observability.md)                   | Tracing abstraction; OTel adapter at infra    |
 | [retry-backoff.md](infra/retry-backoff.md)                   | Exponential backoff + jitter decorator        |
 | [transactions.md](infra/transactions.md)                     | Mandatory multi-write transactions            |
-| [event-sink-worker.md](infra/event-sink-worker.md)           | Relay worker loop + idempotent Sink           |
-| [external-provider.md](infra/external-provider.md)           | Strategy port + per-provider package + DI     |
+| [event-sink-worker.md](../families/event-sink-worker/go/event-sink-worker.md) | Relay worker loop + idempotent Sink           |
+| [external-provider.md](../families/external-provider/go/external-provider.md) | Strategy port + per-provider package + DI     |
 
 ## `testing/` - test harness and mock patterns
 
