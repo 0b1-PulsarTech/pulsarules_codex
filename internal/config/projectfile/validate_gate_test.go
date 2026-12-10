@@ -31,9 +31,10 @@ func TestValidateGate(t *testing.T) {
 			"unknown leak", head + "  leak: sometimes\n",
 			`gate.leak: unknown mode "sometimes" (want required|optional|off)`,
 		},
+		{"validate on is accepted", head + "  validate: \"on\"\n", ""},
 		{
 			"unknown validate", head + "  validate: always\n",
-			`gate.validate: unknown mode "always" (want auto|off)`,
+			`gate.validate: unknown mode "always" (want auto|on|off)`,
 		},
 		{
 			"unknown runner", head + "  runner: gradle\n",

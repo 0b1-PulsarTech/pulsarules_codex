@@ -1,0 +1,58 @@
+package gate
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"io"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
+)
+
+type Command struct {
+	command.Project
+	judgement
+	rng    string
+	format string
+}
+
+func (cmd *Command) Bind(fs *flag.FlagSet) {
+	cmd.BindProject(fs, "project `DIR` to judge (default: the working directory)")
+	cmd.bind(fs, "target")
+	fs.StringVar(
+		&cmd.rng,
+		"range",
+		"",
+		"commit range `BASE..HEAD` to judge (default: <target>..HEAD)",
+	)
+	fs.StringVar(&cmd.format, "format", "text", "report format `text|json`")
+}
+
+func (cmd *Command) Run(
+	ctx context.Context,
+	out io.Writer,
+	deps Collaborators,
+	args []string,
+) error {
+	if len(args) > 0 {
+		return fmt.Errorf("%w: gate takes no arguments", command.ErrUsage)
+	}
+	if cmd.format != "text" && cmd.format != "json" {
+		return fmt.Errorf("%w: --format must be text or json", command.ErrUsage)
+	}
+	if err := cmd.check(); err != nil {
+		return err
+	}
+	sess, err := prepare(deps, cmd.judgement, "", cmd.rng)
+	if err != nil {
+		return err
+	}
+	rep, err := sess.execute(ctx, deps)
+	if err != nil {
+		return err
+	}
+	if err = writeReport(out, rep, cmd.format); err != nil {
+		return err
+	}
+	return verdictError(rep)
+}
