@@ -62,18 +62,63 @@ func TestCommand_ReportsDeclaredVersusCalled(t *testing.T) {
 	cmd := bound(t, "--project", project)
 	if err := cmd.Run(
 		&out,
-		Collaborators{Home: home, Index: index},
+		Collaborators{Home: home, Index: index, Tracker: "lific"},
 		[]string{"report"},
 	); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
 	for _, want := range []string{
 		"scout (1 turns)", "declared mcp:   gopls", "called mcp:     lific x1",
-		"declared, never called: gopls", "called, not declared:   lific",
+		"declared, never called: gopls", "called, not declared:   -",
 	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output lacks %q:\n%s", want, out.String())
 		}
+	}
+}
+
+func scoutIndex() *knowledge.Index {
+	return &knowledge.Index{Subagents: []knowledge.Subagent{{ID: "scout", MCP: []string{"gopls"}}}}
+}
+
+func TestCommand_TrackerNameComesFromTheProjectConfig(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		env     string
+		wantRow string
+	}{
+		{"project config", "", "called, not declared:   -"},
+		{"env overrides the config", "other", "called, not declared:   lific"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			home, project := t.TempDir(), t.TempDir()
+			seed(t, home, project)
+			cfg := "version: 1\nmcp:\n  tracker: true\n  tracker_server: lific\n"
+			if err := os.WriteFile(
+				filepath.Join(project, ".pulsarules.yaml"),
+				[]byte(cfg),
+				0o600,
+			); err != nil {
+				t.Fatalf("write config: %v", err)
+			}
+			var out bytes.Buffer
+			err := bound(t, "--project", project).Run(
+				&out,
+				Collaborators{Home: home, Index: scoutIndex(), Tracker: testCase.env},
+				[]string{"report"},
+			)
+			if err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			if !strings.Contains(out.String(), testCase.wantRow) {
+				t.Errorf("output lacks %q:\n%s", testCase.wantRow, out.String())
+			}
+		})
 	}
 }
 
