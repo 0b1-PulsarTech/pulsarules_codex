@@ -1,32 +1,3 @@
----
-id: repository-layout
-name: Repository layout
-description: sqlc + a repo struct holding an unexported *Queries + a goverter converter; per-dialect packages register both concrete and interface bindings; rows converted to domain DTOs; errors wrapped by a DB error mapper.
-tags:
-    - go
-    - database
-dependencies:
-    - database
-composes:
-    - sqlc-queries
-    - goverter-mapping
----
-
-# Repository layout
-
-> sqlc + a repo struct holding an unexported `*Queries` + a goverter converter; per-dialect packages
-> register both the concrete and the interface binding the use case consumes; rows converted to
-> domain DTOs before returning; errors wrapped by a DB error mapper.
-
-Reference tools: `sqlc`, `goverter`, a DB error wrapper.
-
-{{define "when"}}
-- Creating or editing a repository.
-- Mapping generated rows to domain entities.
-- Wiring a per-dialect repo package.
-{{end}}
-
-{{define "recipe"}}
 Per dialect (`internal/infra/repositories/<dialect>/<feature>repo/`):
 
 ```go
@@ -93,19 +64,3 @@ type Converter interface {
     FromEntity(thing entities.Thing) dbgen.InsertThingParams
 }
 ```
-{{end}}
-
-{{define "forbidden"}}
-- Returning `dbgen.*` row types from an exported repository method.
-- Importing `dbgen` outside `internal/infra/repositories/`.
-- String-built SQL; a `switch dialect` inside this package (bootstrap owns it).
-- Editing generated query or mapper code by hand.
-{{end}}
-
-{{define "validation"}}
-- [ ] Repo holds unexported `*dbgen.Queries` + converter; asserts the consumer interface.
-- [ ] Every exported method converts rows to domain DTOs before returning.
-- [ ] SQL errors wrapped via the DB error mapper.
-- [ ] `di.go` registers concrete + interface bindings; no dialect switch here.
-- [ ] Converter interface hand-written; impl generated, not hand-edited.
-{{end}}
