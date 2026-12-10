@@ -30,6 +30,9 @@ func (cmd *Command) Run(
 func (cmd *Command) ProjectDir() string { return cmd.project }
 
 func (cmd *Command) install(shared host.Context, registry *host.Registry) error {
+	if err := cmd.applyComponents(); err != nil {
+		return err
+	}
 	cfg, err := resolveInstallConfig(cmd)
 	if err != nil {
 		return err
@@ -67,61 +70,6 @@ func (cmd *Command) install(shared host.Context, registry *host.Registry) error 
 	}
 
 	return installPostTargets(cmd, cfg)
-}
-
-func newTargetContext(
-	cmd *Command,
-	cfg installConfig,
-	shared host.Context,
-	console *prompter,
-) (host.Context, error) {
-	if err := applyOverlays(cmd, cfg.absBase, shared.Index, os.Stderr); err != nil {
-		return host.Context{}, err
-	}
-	facts := loadFacts(cmd, cfg, os.Stderr)
-	if err := applySelectedLayout(cmd, facts.file, shared.Index, console); err != nil {
-		return host.Context{}, fmt.Errorf("apply layout: %w", err)
-	}
-	languages, isChosen, err := resolveLanguages(cfg, facts)
-	if err != nil {
-		return host.Context{}, err
-	}
-
-	choice, err := resolveSelection(cmd, shared.Index, console)
-	if err != nil {
-		return host.Context{}, err
-	}
-	choice.Languages, choice.NeutralOnly = languages, isNeutralOnly(cfg, facts)
-	ids, pulled := choice.Resolve(shared.Index)
-	printDependencyPulls(os.Stdout, pulled)
-	shared.MCPSettings, shared.GoModules = mcpConfig(cfg, facts)
-	routerFilter := cmd.routerSkills(shared.Index, choice, ids, shared.MCPSettings)
-	shared.Base = cfg.absBase
-	shared.Global = cfg.global
-	shared.ClaudeDir = cfg.claudeDir
-	shared.UserClaudeDir = cfg.userClaudeDir
-	shared.CodexDir = cfg.codexDir
-	shared.IDs = ids
-	subagents, skipped, err := resolveSubagents(cmd, shared.Index, ids, languages)
-	if err != nil {
-		return host.Context{}, err
-	}
-	printSkippedSubagents(os.Stdout, skipped)
-	shared.Subagents = subagents
-	shared.Models = subagentModels(cfg, facts, cmd.env.UserConfigDir, os.Stderr)
-	shared.RouterFilter = routerFilter
-	shared.NoMCP = cmd.noMCP
-	shared.Ignore = excludeInstalled(cmd, cfg).ignore
-	shared.TrackerMCP, shared.Tracker = trackerConfig(cfg, facts)
-	shared.FactInputs = facts.in
-	if err = cmd.claudeLocal(&shared); err != nil {
-		return host.Context{}, err
-	}
-	shared.NoHooks = cmd.noHooks
-	shared.SettingsFile = cfg.settingsFile
-	shared.Languages = languages
-	shared.PruneLanguages = isChosen
-	return shared, nil
 }
 
 type installConfig struct {

@@ -69,6 +69,7 @@ func installEntries() []entry {
 				command.Opt("git-hooks"),
 				command.Opt("no-git-hooks"),
 				command.Opt("languages"),
+				command.Opt("components"),
 				command.Opt("typographic-severity"),
 				command.Opt("branch-extra-types"),
 			},

@@ -7,28 +7,32 @@ import (
 )
 
 type Command struct {
-	env            flags.Environment
-	global         bool
-	project        string
-	all            bool
-	skills         []string
-	target         []string
-	routerOnly     bool
-	noHooks        bool
-	noMCP          bool
-	ignoreIn       string
-	subagents      []string
-	subagentsGiven bool
-	noSubagents    bool
-	printHooks     bool
-	hooksScope     string
-	layout         string
-	overlays       []string
-	interactive    bool
-	gitHooks       []string
-	noGitHooks     bool
-	languages      []string
-	tuning         flags.Tuning
+	env             flags.Environment
+	global          bool
+	project         string
+	all             bool
+	skills          []string
+	target          []string
+	routerOnly      bool
+	noHooks         bool
+	noMCP           bool
+	ignoreIn        string
+	subagents       []string
+	subagentsGiven  bool
+	noSubagents     bool
+	printHooks      bool
+	hooksScope      string
+	layout          string
+	overlays        []string
+	interactive     bool
+	gitHooks        []string
+	noGitHooks      bool
+	languages       []string
+	components      []string
+	componentsGiven bool
+	noRules         bool
+	keepSkills      bool
+	tuning          flags.Tuning
 }
 
 func New(env flags.Environment) *Command { return &Command{env: env} }
@@ -126,27 +130,22 @@ func (cmd *Command) bindWiring(fs *flag.FlagSet) {
 	fs.Var(
 		flags.NewCommaList(&cmd.languages),
 		"languages",
-		"comma-separated override of the project's language set (e.g. `a,b`); "+
-			"persisted, taking precedence over both a prior config and autodetection",
+		"comma-separated override of the project's language set (e.g. `a,b`), taking "+
+			"precedence over config and autodetection; `none` keeps only the neutral skills",
+	)
+	fs.Var(
+		flags.NewGivenList(&cmd.components, &cmd.componentsGiven),
+		"components",
+		"comma-separated parts to install: `skills,hooks,mcp,subagents,rules,git-hooks` "+
+			"(default all); the --no-* flags subtract from the list",
 	)
 	// Git-hook flags are install-time policy baked into the scripts, not render choices.
 	cmd.bindGitHooks(fs)
 }
 
-type givenList struct {
-	*flags.CommaList
-	given *bool
-}
-
-func (list givenList) Set(raw string) error {
-	// An empty value is given and empty, which the list alone cannot tell from absent.
-	*list.given = true
-	return list.CommaList.Set(raw)
-}
-
 func (cmd *Command) bindSubagents(fs *flag.FlagSet) {
 	fs.Var(
-		givenList{flags.NewCommaList(&cmd.subagents), &cmd.subagentsGiven},
+		flags.NewGivenList(&cmd.subagents, &cmd.subagentsGiven),
 		"subagents",
 		"comma-separated subagent ids to install, as `a,b` (default: every subagent whose "+
 			"skills are installed; with --router-only, none)",

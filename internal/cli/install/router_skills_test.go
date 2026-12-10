@@ -89,10 +89,31 @@ func TestRouterSkills(t *testing.T) {
 				testCase.choice,
 				testCase.ids,
 				nil,
+				nil,
 			)
 			if !slices.Equal(got, testCase.want) {
 				t.Errorf("routerSkills = %v, want %v", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestRouterSkills_ComponentsWithoutMCPKeepGeneratedSkillsOnDisk(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+
+	idx := &knowledge.Index{
+		Skills: []knowledge.Skill{{ID: "project-router"}, {ID: "go-style"}},
+		Generated: []knowledge.Skill{
+			{ID: "gopls-navigation", Languages: []string{"go"}, Binary: "gopls"},
+			{ID: "dart-navigation", Languages: []string{"dart"}, Binary: "dart"},
+		},
+	}
+	installed := []string{"go-style", "gopls-navigation", "commits"}
+	choice := selection.Choice{All: true, Languages: detect.NewSet(language.Go)}
+	cmd := &Command{noMCP: true, components: []string{"skills"}}
+	got := cmd.routerSkills(idx, choice, []string{"project-router", "go-style"}, nil, installed)
+	want := []string{"project-router", "go-style", "gopls-navigation"}
+	if !slices.Equal(got, want) {
+		t.Errorf("routerSkills = %v, want %v", got, want)
 	}
 }
