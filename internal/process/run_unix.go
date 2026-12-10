@@ -31,3 +31,11 @@ func KillGroupOnCancel(execCmd *exec.Cmd) {
 func Detach(execCmd *exec.Cmd) {
 	execCmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 }
+
+func killTree(execCmd *exec.Cmd) {
+	if execCmd.Process == nil {
+		return
+	}
+	// ESRCH means the group is already empty; nothing else is actionable here.
+	_ = syscall.Kill(-execCmd.Process.Pid, syscall.SIGKILL)
+}
