@@ -84,7 +84,7 @@ func TestCommand_RunRejectsPlainRule(t *testing.T) {
 	var stdout, stderr strings.Builder
 	cmd := &Command{stdout: &stdout, stderr: &stderr}
 
-	err := cmd.Run(idx, assets, rnd)
+	err := cmd.Run(idx, assets, rnd, "")
 	if err == nil || !strings.Contains(stderr.String(), "still in the plain format") {
 		t.Fatalf("err = %v, stderr = %.200q, want a plain-format failure", err, stderr.String())
 	}

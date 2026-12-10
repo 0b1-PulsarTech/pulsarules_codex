@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
@@ -39,7 +40,9 @@ func loadKnowledge(tb testing.TB) (*knowledge.Index, templates.Set, *render.Rend
 	if err != nil {
 		tb.Fatalf("Load: %v", err)
 	}
-	rnd, err := render.NewRenderer(assets)
+	rnd, err := render.NewRenderer(
+		assets, render.WithAnalyzerLanguages(registry.AnalyzerLanguages),
+	)
 	if err != nil {
 		tb.Fatalf("NewRenderer: %v", err)
 	}
@@ -65,7 +68,7 @@ func TestCommand_RunWithOverlay(t *testing.T) {
 			idx, assets, rnd := loadKnowledge(t)
 			cmd := &Command{env: flags.Environment{}, overlays: []string{overlayDir}}
 
-			err := cmd.Run(idx, assets, rnd)
+			err := cmd.Run(idx, assets, rnd, "")
 			if testCase.wantErr != (err != nil) {
 				t.Fatalf("err = %v, wantErr %v", err, testCase.wantErr)
 			}
@@ -119,7 +122,7 @@ func TestCommand_RunWithSubagentOverlay(t *testing.T) {
 			idx, assets, rnd := loadKnowledge(t)
 			cmd := &Command{env: flags.Environment{}, overlays: []string{overlayDir}}
 
-			err := cmd.Run(idx, assets, rnd)
+			err := cmd.Run(idx, assets, rnd, "")
 			if testCase.wantErr == "" {
 				if err != nil {
 					t.Fatalf("err = %v, want nil", err)
@@ -153,7 +156,7 @@ func TestCommand_RunWarnsOnStderrOnly(t *testing.T) {
 		env: flags.Environment{}, overlays: []string{overlayDir}, stdout: &stdout, stderr: &stderr,
 	}
 
-	if err := cmd.Run(idx, assets, rnd); err != nil {
+	if err := cmd.Run(idx, assets, rnd, ""); err != nil {
 		t.Fatalf("Run: %v\n%s", err, stderr.String())
 	}
 	if !strings.HasPrefix(stderr.String(), "warnings:\n") {

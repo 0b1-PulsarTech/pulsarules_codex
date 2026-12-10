@@ -18,6 +18,7 @@ import (
 )
 
 type Services struct {
+	Root      string
 	Index     *knowledge.Index
 	Templates templates.Set
 	Renderer  *render.Renderer
