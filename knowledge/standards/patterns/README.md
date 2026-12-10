@@ -41,9 +41,9 @@ reference used in `skills.yaml` composition lists.
 | [repository-layout.md](infra/repository-layout.md)           | sqlc + repo struct + goverter mapper          |
 | [grpc-adapter.md](infra/grpc-adapter.md)                     | Wrap a proto client / serve gRPC              |
 | [rest-adapter.md](infra/rest-adapter.md)                     | Expose a use case over REST                   |
-| [observability.md](infra/observability.md)                   | Tracing abstraction; OTel adapter at infra    |
+| [observability.md](../families/observability/go/observability.md) | Tracing abstraction; OTel adapter at infra    |
 | [retry-backoff.md](infra/retry-backoff.md)                   | Exponential backoff + jitter decorator        |
-| [transactions.md](infra/transactions.md)                     | Mandatory multi-write transactions            |
+| [transactions.md](../families/transactions/go/transactions.md) | Mandatory multi-write transactions            |
 | [event-sink-worker.md](../families/event-sink-worker/go/event-sink-worker.md) | Relay worker loop + idempotent Sink           |
 | [external-provider.md](../families/external-provider/go/external-provider.md) | Strategy port + per-provider package + DI     |
 
