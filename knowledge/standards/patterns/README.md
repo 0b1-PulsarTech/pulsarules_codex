@@ -58,9 +58,9 @@ reference used in `skills.yaml` composition lists.
 
 | Pattern                                                   | Topic                                          |
 |-----------------------------------------------------------|------------------------------------------------|
-| [design-patterns.md](architecture/design-patterns.md)     | Which classic patterns used / avoided          |
+| [design-patterns.md](../families/design-patterns/go/design-patterns.md)     | Which classic patterns used / avoided          |
 | [observer-subscription.md](architecture/observer-subscription.md) | Subscription handle, Close on ctx       |
 | [strategy-set-registry.md](architecture/strategy-set-registry.md) | Strategy port + Set registry built at bootstrap |
 | [sealed-step-pipeline.md](architecture/sealed-step-pipeline.md) | Sealed steps, fixed order, resumable runner |
-| [engine-factory.md](architecture/engine-factory.md)       | Stable factory creating a per-run engine       |
-| [gradual-migration.md](architecture/gradual-migration.md) | Optional type-alias relocation across packages |
+| [engine-factory.md](../families/engine-factory/go/engine-factory.md)       | Stable factory creating a per-run engine       |
+| [gradual-migration.md](../families/gradual-migration/go/gradual-migration.md) | Optional type-alias relocation across packages |
