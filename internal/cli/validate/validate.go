@@ -14,7 +14,9 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/agentcheck"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/budgetcheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/examplecompile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/plaincheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/skillcheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/overlay"
@@ -24,6 +26,8 @@ import (
 type Command struct {
 	env      flags.Environment
 	overlays []string
+	stdout   io.Writer
+	stderr   io.Writer
 }
 
 func New(env flags.Environment) *Command { return &Command{env: env} }
@@ -43,6 +47,7 @@ func (cmd *Command) Run(
 	if err != nil {
 		return fmt.Errorf("working directory: %w", err)
 	}
+	plain := plaincheck.Plain(idx)
 	specs := overlay.Specs(cmd.overlays, cmd.env.Overlays)
 	if _, err = overlay.Apply(idx, specs, cmd.env.UserConfigDir, root); err != nil {
 		return fmt.Errorf("apply overlays: %w", err)
@@ -55,12 +60,29 @@ func (cmd *Command) Run(
 		skillcheck.Generated(assets),
 		examplecompile.Check(examplecompile.Options{NotRun: printNotRun}),
 	)
+	result.Warnings = append(plain, result.Warnings...)
+	result.Warn(idx, budgetcheck.Skills(rnd))
+	printWarnings(cmd.errOut(), result.Warnings)
 	if !result.OK() {
-		printProblems(os.Stderr, result.Errors)
+		printProblems(cmd.errOut(), result.Errors)
 		return errors.New("validation failed")
 	}
-	fmt.Println(summaryLine(idx))
+	_, _ = fmt.Fprintln(cmd.out(), summaryLine(idx))
 	return nil
+}
+
+func (cmd *Command) out() io.Writer {
+	if cmd.stdout == nil {
+		return os.Stdout
+	}
+	return cmd.stdout
+}
+
+func (cmd *Command) errOut() io.Writer {
+	if cmd.stderr == nil {
+		return os.Stderr
+	}
+	return cmd.stderr
 }
 
 func summaryLine(idx *knowledge.Index) string {
@@ -70,6 +92,16 @@ func summaryLine(idx *knowledge.Index) string {
 
 func printNotRun(line string) {
 	_, _ = fmt.Fprintln(os.Stderr, printable.Line(line))
+}
+
+func printWarnings(out io.Writer, warnings []string) {
+	if len(warnings) == 0 {
+		return
+	}
+	_, _ = fmt.Fprintln(out, "warnings:")
+	for _, warning := range warnings {
+		_, _ = fmt.Fprintf(out, "  - %s\n", printable.Line(warning))
+	}
 }
 
 func printProblems(out io.Writer, problems []string) {

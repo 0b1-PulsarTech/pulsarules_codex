@@ -11,12 +11,19 @@ import (
 )
 
 type Result struct {
-	Errors []string
+	Errors   []string
+	Warnings []string
 }
 
 func (result Result) OK() bool { return len(result.Errors) == 0 }
 
 type Check func(*knowledge.Index) []string
+
+func (result *Result) Warn(idx *knowledge.Index, checks ...Check) {
+	for _, step := range checks {
+		result.Warnings = append(result.Warnings, step(idx)...)
+	}
+}
 
 func Validate(idx *knowledge.Index, extra ...Check) Result {
 	pipeline := []Check{

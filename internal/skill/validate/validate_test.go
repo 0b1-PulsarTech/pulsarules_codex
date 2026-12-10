@@ -1,6 +1,7 @@
 package validate
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -51,5 +52,19 @@ func TestValidate_ExtraCheckFoldsIntoSameResult(t *testing.T) {
 	}
 	if len(result.Errors) != 1 || result.Errors[0] != "extra problem" {
 		t.Fatalf("expected exactly [\"extra problem\"], got %v", result.Errors)
+	}
+}
+
+func TestResult_WarningsKeepOK(t *testing.T) {
+	t.Parallel()
+
+	idx := &knowledge.Index{Rules: []knowledge.Rule{{ID: "plain-rule"}}}
+	var result Result
+	result.Warn(idx, func(*knowledge.Index) []string { return []string{"first"} })
+	if !result.OK() {
+		t.Errorf("warnings changed OK: errors %v", result.Errors)
+	}
+	if want := []string{"first"}; !slices.Equal(result.Warnings, want) {
+		t.Errorf("Warnings = %q, want %q", result.Warnings, want)
 	}
 }
