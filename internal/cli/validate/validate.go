@@ -60,7 +60,7 @@ func (cmd *Command) Run(
 		skillcheck.Generated(assets),
 		examplecompile.Check(examplecompile.Options{NotRun: printNotRun}),
 	)
-	result.Warnings = append(plain, result.Warnings...)
+	result.Errors = append(plain, result.Errors...)
 	result.Warn(idx, budgetcheck.Skills(rnd))
 	printWarnings(cmd.errOut(), result.Warnings)
 	if !result.OK() {
