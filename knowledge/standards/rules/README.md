@@ -73,7 +73,7 @@ multi-language variants.
 |-----------------------------------------------------------------------------------|----------------------------------------------------|
 | [code-placement.md](architecture/code-placement.md)                             | Language-neutral placement invariants (dependency direction, non-API code, capability naming, entry-point separation) |
 | [code-placement-go.md](architecture/code-placement-go.md)                       | Go concrete map: single-module cmd/internal/pkg  |
-| [code-placement-go-service.md](architecture/code-placement-go-service.md)       | Go concrete map: single-service layout add-on     |
+| [code-placement-go-service.md](../families/code-placement-go-service/go/code-placement-go-service.md)       | Go concrete map: single-service layout add-on     |
 | [code-placement-monorepo.md](architecture/code-placement-monorepo.md)           | Go concrete map: monorepo variant                |
 | [code-placement-inner-modules.md](architecture/code-placement-inner-modules.md) | Go concrete map: inner-modules variant           |
 | [dart-placement.md](architecture/dart-placement.md)                             | Dart concrete map: pubspec workspace variant      |
@@ -107,7 +107,7 @@ multi-language variants.
 
 | Rule                                         | Topic                                            |
 |----------------------------------------------|--------------------------------------------------|
-| [build.md](infra/build.md)                   | CGO-free build; Taskfile; reproducible codegen   |
+| [build.md](../families/build/go/build.md)                   | CGO-free build; Taskfile; reproducible codegen   |
 | [cli-commands.md](infra/cli-commands.md)     | Dry-by-default CLI commands; --apply; exit 0/1/2 |
 | [database.md](infra/database.md)             | ent schema + sqlc queries + Atlas migrations     |
 | [eventing.md](infra/eventing.md)             | Transactional outbox for cross-boundary effects  |
@@ -118,16 +118,16 @@ multi-language variants.
 
 | Rule                                         | Topic                                                       |
 |----------------------------------------------|-------------------------------------------------------------|
-| [agent-tooling-files.md](process/agent-tooling-files.md) | AI tooling files are never committed                  |
-| [foreign-source.md](process/foreign-source.md) | Forbidden languages are not tracked                   |
-| [generated-in-git.md](process/generated-in-git.md) | CI-generated code is never staged                  |
+| [agent-tooling-files.md](../families/agent-tooling-files/any/agent-tooling-files.md) | AI tooling files are never committed                  |
+| [foreign-source.md](../families/foreign-source/any/foreign-source.md) | Forbidden languages are not tracked                   |
+| [generated-in-git.md](../families/generated-in-git/any/generated-in-git.md) | CI-generated code is never staged                  |
 | [code-smells.md](process/code-smells.md)     | Smell catalog + Go-linter remedies                          |
-| [commits.md](process/commits.md)             | Emoji-prefixed Conventional Commits                         |
-| [formatter-drift.md](process/formatter-drift.md) | A changed Go file is already gofumpt and golines clean |
-| [lint-config-change.md](process/lint-config-change.md) | A weakened lint config states why in the commit body |
-| [commit-author.md](process/commit-author.md) | Commits carry the configured author email                   |
-| [history-leak.md](process/history-leak.md)   | No private term in a published blob or message              |
-| [root-commit.md](process/root-commit.md)     | The root commit subject is the configured one               |
+| [commits.md](../families/commits/any/commits.md)             | Emoji-prefixed Conventional Commits                         |
+| [formatter-drift.md](../families/formatter-drift/go/formatter-drift.md) | A changed Go file is already gofumpt and golines clean |
+| [lint-config-change.md](../families/lint-config-change/any/lint-config-change.md) | A weakened lint config states why in the commit body |
+| [commit-author.md](../families/commit-author/any/commit-author.md) | Commits carry the configured author email                   |
+| [history-leak.md](../families/history-leak/any/history-leak.md)   | No private term in a published blob or message              |
+| [root-commit.md](../families/root-commit/any/root-commit.md)     | The root commit subject is the configured one               |
 | [testing.md](process/testing.md)             | Colocated table-driven tests; real-DB integration tests     |
 
 ## Families
