@@ -25,9 +25,9 @@ reference used in `skills.yaml` composition lists.
 | [usecase-layout.md](domain/usecase-layout.md)           | Use-case struct + per-action files + port    |
 | [user-from-context.md](domain/user-from-context.md)     | Per-request principal from JWT context       |
 | [permission-schema.md](domain/permission-schema.md)         | Per-module reflection-free permission schema |
-| [proposal-window.md](domain/proposal-window.md)         | Sliding-window bounded numeric value         |
-| [template-engine.md](domain/template-engine.md)         | Variable-registry render engine              |
-| [rule-engine.md](domain/rule-engine.md)                 | Data-driven JSON rule selection + registry   |
+| [proposal-window.md](../families/proposal-window/go/proposal-window.md)         | Sliding-window bounded numeric value         |
+| [template-engine.md](../families/template-engine/go/template-engine.md)         | Variable-registry render engine              |
+| [rule-engine.md](../families/rule-engine/go/rule-engine.md)                 | Data-driven JSON rule selection + registry   |
 | [coded-errors.md](domain/coded-errors.md)               | One coded base error + one transport table   |
 | [bit-flag-enum.md](../families/bit-flag-enum/go/bit-flag-enum.md) | Flags as bits with a Has method              |
 
