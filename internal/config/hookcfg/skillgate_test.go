@@ -67,6 +67,28 @@ func TestSkillGate_LinesOrDefault(t *testing.T) {
 	}
 }
 
+func TestSkillGate_EditsOrDefault(t *testing.T) {
+	t.Parallel()
+
+	chosen := 3
+	testCases := []struct {
+		name string
+		gate SkillGate
+		want int
+	}{
+		{name: "unset", want: 8},
+		{name: "chosen", gate: SkillGate{Edits: &chosen}, want: 3},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			if got := testCase.gate.EditsOrDefault(); got != testCase.want {
+				t.Fatalf("EditsOrDefault() = %d, want %d", got, testCase.want)
+			}
+		})
+	}
+}
+
 func TestSkillGate_Check(t *testing.T) {
 	t.Parallel()
 
@@ -94,6 +116,11 @@ func TestSkillGate_Check(t *testing.T) {
 			gate: SkillGate{Lines: &zero},
 			want: "hooks.skill-gate.lines: 0 is out of range",
 		},
+		{
+			name: "edits out of range",
+			gate: SkillGate{Edits: &zero},
+			want: "hooks.skill-gate.edits: 0 is out of range",
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -117,19 +144,22 @@ func TestSkillGate_Check(t *testing.T) {
 func TestSkillGate_Overlaid(t *testing.T) {
 	t.Parallel()
 
-	lines := 60
+	lines, edits := 60, 4
 	base := Entry{SkillGate: SkillGate{
 		Mode: ModeWarn, Skills: map[string]SkillChoice{"commits": {Mode: ModeOff}},
 	}}
 	gate := base.Overlaid(Entry{SkillGate: SkillGate{
-		Lines: &lines, Skills: map[string]SkillChoice{"build": {Mode: ModeWarn}},
+		Lines: &lines, Edits: &edits, Skills: map[string]SkillChoice{"build": {Mode: ModeWarn}},
 	}}).SkillGate
 	type outcome struct {
 		mode, commits, build Mode
-		lines                int
+		lines, edits         int
 	}
-	got := outcome{gate.Mode, gate.ModeFor("commits"), gate.ModeFor("build"), gate.LinesOrDefault()}
-	if want := (outcome{ModeWarn, ModeOff, ModeWarn, 60}); got != want {
+	got := outcome{
+		gate.Mode, gate.ModeFor("commits"), gate.ModeFor("build"), gate.LinesOrDefault(),
+		gate.EditsOrDefault(),
+	}
+	if want := (outcome{ModeWarn, ModeOff, ModeWarn, 60, 4}); got != want {
 		t.Fatalf("Overlaid() = %+v, want %+v", got, want)
 	}
 }
