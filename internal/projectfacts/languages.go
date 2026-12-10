@@ -81,6 +81,7 @@ func (res *Resolver) buildLanguages() (Languages, error) {
 	if err != nil {
 		return Languages{}, err
 	}
+	chosen := set
 	set, err = res.withoutExcluded(set)
 	if err != nil {
 		return Languages{}, err
@@ -91,11 +92,15 @@ func (res *Resolver) buildLanguages() (Languages, error) {
 	}
 	return Languages{
 		Set: set, Modules: found.Modules, Origin: origin, Detected: found.Set, Plain: plain,
-		NeutralOnly: origin == OriginDetected && found.OnlyUntargeted,
+		NeutralOnly: isNone(res.in.Override) || (!chosen.Empty() && set.Empty()) ||
+			(origin == OriginDetected && found.OnlyUntargeted),
 	}, nil
 }
 
 func (res *Resolver) chosen(detected detect.Set) (detect.Set, Origin, error) {
+	if isNone(res.in.Override) {
+		return detect.Set{}, OriginFlag, nil
+	}
 	// A non-nil empty override is a flag given with no names, which still wins.
 	if res.in.Override != nil {
 		set, err := detect.ParseNames(res.in.Override)
@@ -112,6 +117,10 @@ func (res *Resolver) chosen(detected detect.Set) (detect.Set, Origin, error) {
 		return set, OriginConfig, nil
 	}
 	return detected, OriginDetected, nil
+}
+
+func isNone(override []string) bool {
+	return len(override) == 1 && strings.EqualFold(override[0], "none")
 }
 
 func (res *Resolver) withoutExcluded(set detect.Set) (detect.Set, error) {
