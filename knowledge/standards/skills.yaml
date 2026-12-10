@@ -708,6 +708,43 @@ skills:
       - agent-orchestration
     compose_skills:
       - git-history
+  - id: correct
+    name: Correct repeated mistakes
+    description: Fix a mistake that repeated at the highest level that holds - design, then a type, then a lint that names the replacement, then a test, prose last - one commit per class, each check shown failing on a real past mistake, with a rule-to-enforcement table kept current.
+    triggers:
+      - a review, a fixer log or an owner correction shows the same class of mistake a second time
+      - about to add a sentence of prose to stop a mistake
+      - finding a repeated rule that nothing enforces
+    always_load: false
+    order: 93
+    compose_rules:
+      - correct
+  - id: blast-radius
+    name: Blast radius
+    description: Assess how far a change reaches before it merges - name the one safety fact, look past text search at formats, versions, other-language consumers and flags, report Risks, Cleared and Before merging, and prove the fact with one command.
+    triggers:
+      - about to change a shared symbol, a persisted or wire format, a config key, a flag or a dependency
+      - a scout or planner is asked what a change could break
+      - a reviewer is asked how far a diff reaches
+    always_load: false
+    order: 94
+    compose_rules:
+      - blast-radius
+  - id: review-examples
+    name: Review examples
+    description: Reference examples for the structure and patterns reviewers - role-suffixed package names, the typed-DTO facade, the deep-modules vocabulary and the report formats, as bad and good shapes.
+    triggers:
+      - a structure or patterns review needs a concrete bad and good shape to cite
+      - writing a review report that must follow the subagent-contract and review-findings formats
+    always_load: false
+    order: 96
+    compose_rules:
+      - subagent-contract
+      - review-findings
+      - package-roles
+      - module-boundaries
+    compose_patterns:
+      - deep-modules
   - id: verification-before-done
     name: Verification before done
     description: Nothing is done on a claim - a quick check per slice, then build, race tests, formatting, linters, and governance green on the release candidate with 0 findings, all seen this session; every behavior change proven by a failing-then-passing test; status reported faithfully.

@@ -5,6 +5,7 @@ description: Fast read-only agent that maps what exists and what is missing and 
 tier: fast
 access: read-only
 preload_roles: [navigation]
+load_skills: [blast-radius]
 compose_rules: [subagent-contract]
 order: 1
 ---
@@ -24,5 +25,6 @@ opinions.
 
 ## Return contract
 
-A list of findings, each an absolute path with `file:line` and one line of what is there, then a
+First line: the status PASS (the question is answered), ISSUES (a partial answer) or BLOCKED (the
+tree cannot be read). Then a list of findings, each an absolute path with `file:line` and one line of what is there, then a
 list of what is missing and what you searched to conclude it, then open questions as data.

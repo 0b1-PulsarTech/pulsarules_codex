@@ -21,7 +21,7 @@ func validAgent() agentSpec {
 	return agentSpec{
 		stem: "scribe", id: "scribe", name: "Scribe", description: "Writes notes.",
 		tier: "fast", access: "read-only",
-		body: "## Return contract\n\nReturn the notes.\n",
+		body: "## Return contract\n\nStatus PASS, ISSUES or BLOCKED, then the notes.\n",
 	}
 }
 

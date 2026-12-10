@@ -40,7 +40,8 @@ the report as a new finding, not into a commit.
 
 ## Return contract
 
-Per finding id, one entry:
+First line: the status PASS (every listed id FIXED), ISSUES (an id DISPUTED or left open) or BLOCKED
+(the base, the brief or a command stops the work). A gap is never PASS. Then, per finding id, one entry:
 
 - FIXED: the test name, the failing output, the passing output, the commit.
 - DISPUTED: the evidence and the command that produced it.

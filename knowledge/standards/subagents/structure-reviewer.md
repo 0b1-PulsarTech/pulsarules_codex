@@ -5,9 +5,9 @@ description: Deep read-only reviewer of structure - package roles and names, fil
 tier: deep
 access: read-only
 preload_roles: [navigation]
-load_skills: [code-placement, codebase-design, dependency-rule]
+load_skills: [code-placement, codebase-design, dependency-rule, review-examples]
 compose_rules: [subagent-contract, review-findings, code-placement, package-roles, module-boundaries, dependency-rule, source-files, architecture-review]
-sections: [must, forbidden, examples]
+sections: [must, forbidden]
 order: 25
 ---
 
@@ -37,6 +37,7 @@ two as one structure and patterns review stage.
 
 ## Return contract
 
-The review-findings format (first line, then findings with id, severity, `path:line`, evidence and
+The review-findings format (first line, where MERGE is the status PASS, HOLD is ISSUES and BLOCKED
+means the review could not finish, then findings with id, severity, `path:line`, evidence and
 fix), followed by a move and split plan: one row per move with from, to, reason and the rule id it
 satisfies. End with the clean `git status`.

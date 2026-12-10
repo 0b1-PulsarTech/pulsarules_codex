@@ -34,5 +34,13 @@ Every agent composes `subagent-contract`. A reviewer composes `review-findings` 
 | A long test function is not a finding | reviewer 6; structure-reviewer 7 |
 | Ignore inapplicable commit and hook reminders | subagent-contract 14 and forbidden |
 | A plan-file agent returns the plan when the write is denied | planner; plan-fixer 4; history-planner 9 |
+| A typed agent reads its contract first; a missing brief is BLOCKED | subagent-contract 17; every agent step 1 |
+| Every return opens with PASS, ISSUES or BLOCKED; a gap is never PASS | subagent-contract 18; agent-orchestration 19; the agentcheck status check |
+| A finding is rerun or dropped, with the dropped count | review-findings 9; auditor 3 |
+| Claims judged VERIFIED, NOT VERIFIED or INCONCLUSIVE | subagent-contract 19; ablation-grader |
+| Audits, research, design, grading and second opinions have typed agents, not a general-purpose fallback | auditor, researcher, designer, ablation-grader, advisor; agent-orchestration 17 and 18 |
+
+The auditor, designer and advisor shapes are adapted in our own words from the MIT-licensed pstack
+and advisor plugins in the public cursor/plugins repository, with thanks.
 
 Corrections that need a new analyzer are not claimed here; they belong to a later phase.

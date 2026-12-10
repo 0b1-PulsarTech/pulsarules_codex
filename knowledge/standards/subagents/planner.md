@@ -5,7 +5,7 @@ description: Deep read-only survey that returns or writes one slice plan - slice
 tier: deep
 access: plan-file
 preload_roles: [navigation]
-load_skills: [agent-orchestration]
+load_skills: [agent-orchestration, blast-radius]
 compose_rules: [subagent-contract, agent-orchestration]
 sections: [must, forbidden, recipe]
 order: 5
@@ -38,6 +38,7 @@ final message.
 
 ## Return contract
 
-The plan, in this order: slices (branch, owned files, base, line budget, tests, proof), shared files
+First line: the status PASS (a plan with no open decision), ISSUES (a plan with open decisions) or
+BLOCKED (the survey cannot proceed). Then the plan, in this order: slices (branch, owned files, base, line budget, tests, proof), shared files
 and ordering, resource cadence, open decisions as data with a recommendation, risks, and critical
 files. Every state claim carries RUN or READ.

@@ -24,6 +24,7 @@ mode or from the orchestrator.
 
 ## Return contract
 
-One change per finding id: the section edited, the before and after of the changed sentence, or
+First line: the status PASS (every id changed), ISSUES (an id DISPUTED or open) or BLOCKED (the plan
+file cannot be edited). Then one change per finding id: the section edited, the before and after of the changed sentence, or
 DISPUTED with evidence. Then the result of the disjointness and line cap re-check, and open questions as
 data with a recommendation.
