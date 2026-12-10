@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/asynccheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
@@ -48,6 +49,7 @@ type Dispatcher struct {
 	governance    func(root string, status vcs.Status) (string, int)
 	open          func(dir string) (worktree, error)
 	reviews       review.Set
+	spawnCheck    func(job asynccheck.Job) error
 }
 
 type Deps struct {
@@ -64,6 +66,7 @@ type Deps struct {
 	Dialect       string
 	Governance    func(root string, status vcs.Status) (block string, count int)
 	Reviews       review.Set
+	SpawnCheck    func(job asynccheck.Job) error
 }
 
 func NewDispatcher(deps Deps) *Dispatcher {
@@ -94,6 +97,7 @@ func NewDispatcher(deps Deps) *Dispatcher {
 		governance:    governance,
 		open:          func(dir string) (worktree, error) { return vcs.Open(dir) },
 		reviews:       deps.Reviews,
+		spawnCheck:    deps.SpawnCheck,
 	}
 }
 
