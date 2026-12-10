@@ -112,7 +112,7 @@ func writeExclude(repo repoPaths, build func(current string) string) (string, er
 	if err = os.MkdirAll(filepath.Dir(repo.exclude), disk.ModeDirPrivate); err != nil {
 		return "", fmt.Errorf("create exclude dir: %w", err)
 	}
-	if err = os.WriteFile(repo.exclude, []byte(next), disk.ModeFile); err != nil {
+	if err = os.WriteFile(repo.exclude, []byte(next), disk.ModeFilePrivate); err != nil {
 		return "", fmt.Errorf("write exclude: %w", err)
 	}
 	return repo.exclude, nil

@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/baseline"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
 )
@@ -63,8 +64,7 @@ func (cmd *Command) persist(out io.Writer, root string, entries []baseline.Entry
 	if err != nil {
 		return err
 	}
-	const filePerm = 0o644
-	if err = os.WriteFile(cmd.baselinePath(root), encoded, filePerm); err != nil {
+	if err = os.WriteFile(cmd.baselinePath(root), encoded, disk.ModeFilePrivate); err != nil {
 		return fmt.Errorf("write baseline: %w", err)
 	}
 	_, _ = fmt.Fprintf(out, "baseline: wrote %s (%d entries)\n", cmd.baseline.file, len(entries))
