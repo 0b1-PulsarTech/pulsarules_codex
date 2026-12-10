@@ -65,7 +65,7 @@ func cutLabel(text string) (label, rest string, ok bool) {
 	return label, strings.TrimSpace(text[idx+1:]), true
 }
 
-func parseLabeled(path string, body []sourceLine) ([]labeled, error) {
+func parseLabeled(path string, body []sourceLine, side role) ([]labeled, error) {
 	var groups []labeled
 	for _, current := range body {
 		trimmed := strings.TrimSpace(current.text)
@@ -81,7 +81,7 @@ func parseLabeled(path string, body []sourceLine) ([]labeled, error) {
 			groups = append(groups, group)
 			continue
 		}
-		if unknown, _, shaped := cutLabel(trimmed); shaped {
+		if unknown, _, shaped := cutLabel(trimmed); shaped && side == roleLang {
 			return nil, fmt.Errorf("%s:%d: unknown label %q", path, current.line, unknown)
 		}
 		if len(groups) == 0 {
@@ -164,7 +164,7 @@ func conceptsOf(path string, secs []section, side role) ([]Concept, error) {
 			return nil, fmt.Errorf("%s:%d: duplicate concept %q", path, sec.line, sec.title)
 		}
 		seen[sec.title] = true
-		groups, err := parseLabeled(path, sec.body)
+		groups, err := parseLabeled(path, sec.body, side)
 		if err != nil {
 			return nil, err
 		}

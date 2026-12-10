@@ -81,7 +81,7 @@ base64-decodes the JWT `perm` claim, rebuilds the `Set` with `registry.Unmarshal
 with `ctx = access.NewContext(ctx, set)` before any guarded route or call runs. With no `Set` on
 `ctx` every check returns an error wrapping `access.ErrUnauthenticated`.
 
-Grant/revoke by assigning the result back (`granted = Grant(granted, perms.X)` / `Revoke(...)`);
+Grant and revoke by assigning the result back (`granted = Grant(granted, perms.X)` / `Revoke(...)`);
 they write through the Set's map, and the library has no exported clone, so copy it first through
 the codec (`raw, err := registry.Marshal(set)`, then `registry.Unmarshal(raw)`; only registered
 modules survive) if the original must stay unchanged. Admin = all declared bits:

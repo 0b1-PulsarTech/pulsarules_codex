@@ -19,11 +19,12 @@ var (
 
 func newIndex() *Index {
 	return &Index{
-		bodies:    map[string]string{},
-		summaries: map[string]string{},
-		offsets:   map[string]int{},
-		origins:   map[string][]family.Origin{},
-		anchors:   map[string][]string{},
+		bodies:      map[string]string{},
+		summaries:   map[string]string{},
+		offsets:     map[string]int{},
+		origins:     map[string][]family.Origin{},
+		anchors:     map[string][]string{},
+		familyRules: map[string]familyRule{},
 	}
 }
 
@@ -81,6 +82,7 @@ func readFamilies(standards fs.FS, idx *Index) error {
 			if err = idx.addMember(fam.Name, member); err != nil {
 				return err
 			}
+			idx.familyRules[member.ID] = familyRule{base: fam.Base, member: member}
 		}
 		idx.Families = append(idx.Families, fam)
 	}

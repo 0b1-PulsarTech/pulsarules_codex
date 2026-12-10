@@ -1,7 +1,7 @@
 ---
 id: app-skeleton
 name: App skeleton
-description: New deployable binary skeleton with own go.mod, main.go, internal layout, Dockerfile, and Taskfile/compose entries.
+description: New deployable binary skeleton with own go.mod, main.go, internal layout, Containerfile (or Dockerfile), and Taskfile/compose entries.
 tags:
     - go
     - bootstrap
@@ -15,7 +15,7 @@ composes:
 # App skeleton
 
 > New deployable binary skeleton: own `go.mod`, `main.go`, `internal/{bootstrap,domain,infra,
-> transport}`, `appconf/`, Dockerfile, Taskfile/compose entries.
+> transport}`, `appconf/`, Containerfile, Taskfile/compose entries.
 
 {{define "when"}}
 - Bootstrapping a new deployable binary under `apps/` (monorepo) or `cmd/<name>/` (single module).
@@ -45,7 +45,7 @@ apps/<name>/                 # or cmd/<name>/
 │   └── transport/
 │       ├── rest/<feature>handler/
 │       └── grpc/<service>server/
-├── Dockerfile               # --build-arg APP=<name>
+├── Containerfile            # --build-arg APP=<name>
 ├── Taskfile.build.yml       # build/run targets
 └── conf.toml.example
 ```
@@ -97,6 +97,6 @@ states.
 
 {{define "validation"}}
 - [ ] `apps/<name>/` (or `cmd/<name>/`) skeleton with the six bootstrap files.
-- [ ] `conf.toml.example`, Dockerfile, Taskfile/compose entries present.
+- [ ] `conf.toml.example`, Containerfile, Taskfile/compose entries present.
 - [ ] Added to `go.work` (monorepo) or `go.mod` (single module).
 {{end}}

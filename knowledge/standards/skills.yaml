@@ -79,8 +79,8 @@ skills:
       - cli-kit
   - id: code-minimalism
     digest:
-      - minimalism#4
-      - minimalism#11
+      - minimalism#no-speculative-abstraction
+      - minimalism#delete-dead-code
     name: Code minimalism
     description: Function-scope minimalism - the necessity -> stdlib -> platform -> existing-dep -> one-line -> implement decision ladder. Never architecture; never trims mandated patterns or guardrails.
     triggers:
@@ -294,7 +294,7 @@ skills:
       - types#consumer-ports
       - types#whole-compare
       - flag-arguments#no-flag-param
-      - comments#4
+      - comments#no-doc-comments
     name: Go style
     description: Baseline Go style - formatting, identifier/package/file naming, three-group imports, named structs over map[string]any, consumer-declared small interfaces. Use when writing or editing any Go file.
     triggers:
@@ -554,7 +554,7 @@ skills:
       - validating user/network input at a boundary
       - constructing or executing SQL
       - working with JWT/identity verification
-      - editing a Dockerfile/Containerfile or pinning dependencies
+      - editing a Containerfile/Dockerfile or pinning dependencies
     always_load: false
     order: 51
     compose_rules:
@@ -783,7 +783,7 @@ skills:
       - dart-style#no-flag-param
       - dart-style#whole-compare
       - dart-style#no-print
-      - comments#4
+      - comments#no-doc-comments
     name: Dart style
     description: Dart naming, three-group imports (dart:/package:/relative), const constructors on immutable value types, sealed hierarchies for closed variant sets, and no dynamic - Object? with one cast at the boundary instead. The Dart analogue of go-style.
     triggers:
@@ -900,7 +900,7 @@ skills:
       - ts-style#no-flag-param
       - ts-style#whole-compare
       - ts-style#no-top-level-state
-      - comments#4
+      - comments#no-doc-comments
     name: TypeScript style
     description: TypeScript, JavaScript and Svelte naming with Go's acronym casing, three-group imports, no any (unknown with one narrowing at the boundary), closed unions with exhaustive switches, typed boundary values, no flag or output arguments, whole-value comparison, and no mutable top-level state. The TypeScript analogue of go-style.
     triggers:
@@ -936,7 +936,7 @@ skills:
       - py-style#no-flag-param
       - py-style#whole-compare
       - py-style#no-top-level-state
-      - comments#4
+      - comments#no-doc-comments
     name: Python style
     description: Python naming with acronyms in capitals and no stutter, three-group imports, no Any (object with one narrowing at the boundary), closed unions with exhaustive match, typed boundary values, no flag, output or mutable-default arguments, whole-value comparison, and no mutable module-level state. The Python analogue of go-style.
     triggers:

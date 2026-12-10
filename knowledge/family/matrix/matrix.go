@@ -3,6 +3,7 @@ package matrix
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/family"
@@ -19,7 +20,12 @@ type tally struct {
 	filled, notApplicable, see, goOnly int
 }
 
-func Render(fams []family.Family) string {
+func Render(all []family.Family) string {
+	fams := slices.DeleteFunc(slices.Clone(all), func(fam family.Family) bool {
+		const minLanguages = 2
+
+		return len(fam.Base.Languages) < minLanguages
+	})
 	var out strings.Builder
 	langs := matrixLangs()
 	out.WriteString("| Family | Concept | " + strings.Join(langs, " | ") + " |\n")

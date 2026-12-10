@@ -28,7 +28,7 @@ router:
       - { skill: ts-concurrency, note: "the TypeScript analogue of concurrency: floating promises, AbortSignal, timers and listeners cleared by their owner." }
       - { skill: py-concurrency, note: "the Python analogue of concurrency: task and thread ownership, TaskGroup fan-out, CancelledError never swallowed, bounded queues." }
       - { skill: dart-concurrency, note: "the Dart analogue of concurrency: unawaited Futures, cancel tokens, Timers, StreamSubscriptions and Isolates ended by their owner." }
-      - { skill: security, note: "secrets/config, PII, SQL, JWT/identity, Dockerfile." }
+      - { skill: security, note: "secrets/config, PII, SQL, JWT/identity, Containerfile/Dockerfile." }
       - { skill: design-patterns, note: "architectural decision or review (DI vs singleton, new external dep, pattern)." }
       - { skill: owner-go-patterns, note: "Go in a project on the strict preset." }
   dispatch:

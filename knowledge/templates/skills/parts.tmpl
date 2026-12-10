@@ -47,7 +47,8 @@ name: {{.ID}}
 description: {{.Description}}
 ---
 {{end}}
-{{define "installedComment"}}<!-- Installed by pulsarules_cli; re-run install to update, do not hand-edit. -->
+{{define "installedLine"}}<!-- Installed by pulsarules_cli; re-run install to update, do not hand-edit. -->{{end}}
+{{define "installedComment"}}{{template "installedLine"}}
 {{end}}
 {{define "routerBody"}}# {{.Name}} (MANDATORY orchestrator)
 

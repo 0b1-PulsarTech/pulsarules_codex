@@ -1,6 +1,7 @@
 package render
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render/checkedby"
@@ -46,6 +47,7 @@ type mergedSection struct {
 type composition struct {
 	owner    string
 	rules    []string
+	clauses  map[string][]string
 	patterns []string
 	checked  checkedby.Scope
 }
@@ -58,8 +60,9 @@ func skillSources(
 ) ([]source, error) {
 	return mergeSources(parser, idx, composition{
 		owner: fmt.Sprintf("skill %q", skill.ID),
-		rules: skill.ComposeRules, patterns: skill.ComposePatterns,
-		checked: checkedby.Scope{Languages: skill.Languages, Lookup: lookup},
+		rules: skill.ComposeRules, clauses: skill.ComposeClauses,
+		patterns: skill.ComposePatterns,
+		checked:  checkedby.Scope{Languages: skill.Languages, Lookup: lookup},
 	})
 }
 
@@ -74,14 +77,16 @@ func mergeSources(
 				ErrUnknownComposition, from.owner, entry.Label, entry.ID,
 			)
 		}
-		sections, err := parser.sections(idx.Body(entry.Kind, entry.ID))
+		body, anchors, err := entryBody(idx, entry, from.clauses[entry.ID])
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", from.owner, err)
+		}
+		sections, err := parser.sections(body)
 		if err != nil {
 			return nil, fmt.Errorf("%s %q: %w", entry.Kind, entry.ID, err)
 		}
 		if rule, found := idx.Rule(entry.ID); found && entry.Kind == knowledge.KindRule {
-			sections["must"] = checkedby.Annotate(
-				sections["must"], rule, idx.Anchors(entry.ID), from.checked,
-			)
+			sections["must"] = checkedby.Annotate(sections["must"], rule, anchors, from.checked)
 		}
 		sources = append(sources, source{name: entry.Name, sections: sections})
 	}
@@ -99,10 +104,11 @@ type source struct {
 
 func mergeSections(sources []source) []mergedSection {
 	var merged []mergedSection
+	seen := map[string]bool{}
 	for _, canonical := range canonicalSections() {
 		var items []contribution
 		for _, src := range sources {
-			if body := src.sections[canonical.Key]; body != "" {
+			if body := dropRepeats(src.sections[canonical.Key], seen); body != "" {
 				items = append(items, contribution{Name: src.name, Body: body})
 			}
 		}
@@ -111,4 +117,28 @@ func mergeSections(sources []source) []mergedSection {
 		}
 	}
 	return merged
+}
+
+func entryBody(idx *knowledge.Index, entry member, names []string) (string, []string, error) {
+	if len(names) == 0 {
+		return idx.Body(entry.Kind, entry.ID), idx.Anchors(entry.ID), nil
+	}
+	return idx.ClauseSubset(entry.ID, names)
+}
+
+var ErrUnknownComposition = errors.New("unknown composition")
+
+func HasNormativeSection(idx *knowledge.Index, skill knowledge.Skill) (bool, error) {
+	sources, err := skillSources(newBodyParser(), idx, skill, nil)
+	if err != nil {
+		return false, fmt.Errorf("skill %q: %w", skill.ID, err)
+	}
+	for _, key := range normativeSectionKeys() {
+		for _, src := range sources {
+			if src.sections[key] != "" {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
 }

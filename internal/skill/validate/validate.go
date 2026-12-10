@@ -3,6 +3,7 @@ package validate
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/deps"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/agentcheck"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/clausecheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/familycheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/skillcheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -22,6 +23,7 @@ func Validate(idx *knowledge.Index, extra ...Check) Result {
 		crossReferences,
 		skillCompositions,
 		skillBodies,
+		clausecheck.Clauses,
 		skillSidecars,
 		skillNormativeSections,
 		profileOverrides,
