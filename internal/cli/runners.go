@@ -20,6 +20,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/list"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/packaging"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/pruneusermcp"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/spend"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/trust"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/uninstall"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/validate"
@@ -136,6 +137,15 @@ func correctionsRunner(env flags.Environment) runner {
 		return cmd.Run(os.Stdout, corrections.Collaborators{
 			Home: env.Home, ConfigDir: env.ConfigDir,
 			Known: corrections.KnownFrom(registry.Catalog()),
+		})
+	}}
+}
+
+func spendRunner(env flags.Environment) runner {
+	cmd := &spend.Command{}
+	return runner{command: cmd, run: func(_ bootstrap.Services, _ []string) error {
+		return cmd.Run(os.Stdout, spend.Collaborators{
+			Home: env.Home, ConfigDir: env.ConfigDir, Err: os.Stderr,
 		})
 	}}
 }
