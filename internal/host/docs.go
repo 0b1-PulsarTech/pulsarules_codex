@@ -41,6 +41,9 @@ func workflowKind() docKind {
 }
 
 func installSkills(ctx Context, dest string, report *Report) error {
+	if ctx.KeepSkills {
+		return nil
+	}
 	if err := pruneVendored(ctx, dest, report); err != nil {
 		return err
 	}
@@ -108,7 +111,7 @@ func vendoredSkills(ctx Context, dest string, report *Report) error {
 
 func installWorkflows(ctx Context, dest string, report *Report) error {
 	wfIDs := workflowsForSkills(ctx.Index, ctx.IDs)
-	if len(wfIDs) == 0 {
+	if ctx.KeepSkills || len(wfIDs) == 0 {
 		return nil
 	}
 	result, err := docs.InstallWorkflows(

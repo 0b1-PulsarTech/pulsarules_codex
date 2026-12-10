@@ -13,6 +13,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/digest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
@@ -34,12 +35,17 @@ type Context struct {
 	Models        subagent.Models
 	RouterFilter  []string
 	NoMCP         bool
-	Ignore        gitignore.Mode
-	TrackerMCP    bool
-	Tracker       trackername.Names
-	NoHooks       bool
-	SettingsFile  string
-	Languages     detect.Set
+	NoRules       bool
+	// KeepSkills leaves the skill tree and its workflows exactly as found.
+	KeepSkills bool
+	// NeutralOnly marks a language set that is empty on purpose, so only neutral skills stay.
+	NeutralOnly  bool
+	Ignore       gitignore.Mode
+	TrackerMCP   bool
+	Tracker      trackername.Names
+	NoHooks      bool
+	SettingsFile string
+	Languages    detect.Set
 	// PruneLanguages is set when the language set was chosen (config or flag), not merely detected.
 	PruneLanguages bool
 	MCPSettings    mcpserver.Settings
@@ -52,7 +58,10 @@ type Context struct {
 }
 
 func (ctx Context) languages() langprune.Selection {
-	return langprune.Selection{Index: ctx.Index, Languages: ctx.Languages, IDs: ctx.IDs}
+	return langprune.Selection{
+		Index: ctx.Index, Languages: ctx.Languages, IDs: ctx.IDs,
+		Neutral: ctx.NeutralOnly,
+	}
 }
 
 func (ctx Context) noteKept(kept []string, report *Report) {
@@ -106,4 +115,13 @@ func skillInstalled(ctx Context, root string) func(string) bool {
 		}
 		return false
 	}
+}
+
+func digestSelection(ctx Context) digest.Selection {
+	return digest.Selection{IDs: ctx.IDs, First: ctx.Languages.Strings()}
+}
+
+func noGoplsWarning() string {
+	return "gopls not on PATH; skipping gopls MCP + gopls-navigation skill " +
+		"(install: " + mcpserver.InstallFor("gopls") + ")"
 }

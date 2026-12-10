@@ -20,6 +20,8 @@ func resolveSelection(
 	console *prompter,
 ) (selection.Choice, error) {
 	switch {
+	case cmd.keepSkills:
+		return selection.Choice{}, nil
 	case cmd.routerOnly:
 		return selection.Choice{RouterOnly: true}, nil
 	case cmd.all:
@@ -145,6 +147,7 @@ func parseSelectionRange(token string) (start, end int, err error) {
 
 func (cmd *Command) routerSkills(
 	idx *knowledge.Index, choice selection.Choice, ids []string, settings mcpserver.Settings,
+	installed []string,
 ) []string {
 	base := ids
 	if choice.RouterOnly {
@@ -154,7 +157,7 @@ func (cmd *Command) routerSkills(
 		}
 	}
 	if cmd.noMCP {
-		return base
+		return slices.Concat(base, cmd.generatedOnDisk(idx, installed))
 	}
 	// Generated skills are outside the selection; the router names the ones this install writes.
 	planned, _ := mcp.Planned(

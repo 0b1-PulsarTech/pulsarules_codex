@@ -15,6 +15,21 @@ func (list *CommaList) String() string {
 	return strings.Join(*list.target, ",")
 }
 
+type GivenList struct {
+	*CommaList
+	given *bool
+}
+
+func NewGivenList(target *[]string, given *bool) GivenList {
+	return GivenList{CommaList: NewCommaList(target), given: given}
+}
+
+func (list GivenList) Set(raw string) error {
+	// An empty value is given and empty, which the list alone cannot tell from absent.
+	*list.given = true
+	return list.CommaList.Set(raw)
+}
+
 func (list *CommaList) Set(raw string) error {
 	// Last-wins: a repeated flag replaces the whole list, never extends it.
 	*list.target = nil

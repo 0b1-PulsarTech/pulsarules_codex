@@ -65,3 +65,23 @@ func TestSelection_KeptHint(t *testing.T) {
 		}
 	}
 }
+
+func TestSelection_Deselected_NeutralOnly(t *testing.T) {
+	t.Parallel()
+
+	idx, _, err := knowledge.Load("")
+	if err != nil {
+		t.Fatalf("load knowledge: %v", err)
+	}
+	sel := Selection{Index: idx, Neutral: true}
+	if !sel.Deselected("go-style") {
+		t.Error("Deselected(go-style) = false, want a language skill pruned when neutral only")
+	}
+	if sel.Deselected("commits") {
+		t.Error("Deselected(commits) = true, want a neutral skill kept")
+	}
+	sel.IDs = []string{"go-style"}
+	if sel.Deselected("go-style") {
+		t.Error("Deselected(go-style) = true, want a skill named by the caller kept")
+	}
+}

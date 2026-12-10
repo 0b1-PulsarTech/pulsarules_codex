@@ -211,6 +211,29 @@ func TestBind_RecordsAGivenSubagentsList(t *testing.T) {
 	}
 }
 
+func TestBind_RecordsAGivenComponentsList(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		args      []string
+		wantGiven bool
+	}{
+		{"absent", nil, false},
+		{"list", []string{"--components", "hooks"}, true},
+		{"empty equals form", []string{"--components="}, true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := bindInstall(t, testCase.args...).componentsGiven; got != testCase.wantGiven {
+				t.Errorf("componentsGiven = %v, want %v", got, testCase.wantGiven)
+			}
+		})
+	}
+}
+
 func TestBind_HelpNamesNoSingleNavigationSkill(t *testing.T) {
 	t.Parallel()
 

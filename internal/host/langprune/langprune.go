@@ -12,11 +12,20 @@ type Selection struct {
 	Index     *knowledge.Index
 	Languages detect.Set
 	IDs       []string
+	// NeutralOnly selects the language-free skills: no language set means none, not every.
+	Neutral bool
 }
 
 func (sel Selection) Deselected(id string) bool {
-	// An unknown language set selects everything, and a skill named by the caller stays.
-	if sel.Languages.Empty() || slices.Contains(sel.IDs, id) {
+	if slices.Contains(sel.IDs, id) {
+		return false
+	}
+	if sel.Neutral {
+		skill, ok := sel.Index.Skill(id)
+		return ok && len(skill.Languages) > 0
+	}
+	// An unknown language set selects everything.
+	if sel.Languages.Empty() {
 		return false
 	}
 	return sel.Index.SkillExists(id) && !sel.Index.Fits(id, sel.Languages.Strings()...)

@@ -1,6 +1,7 @@
 package validate
 
 import (
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/deps"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/agentcheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/familycheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/validate/skillcheck"
@@ -37,6 +38,7 @@ func Validate(idx *knowledge.Index, extra ...Check) Result {
 		skillcheck.Roles,
 		skillcheck.LoadBefore,
 		skillcheck.Digests,
+		deps.Dangling,
 	}
 	var result Result
 	for _, step := range pipeline {

@@ -86,6 +86,9 @@ func wireAntigravityMCP(ctx Context, scope antigravity.Scope, report *Report) er
 }
 
 func writeAntigravityRule(ctx Context, scope antigravity.Scope, report *Report) error {
+	if ctx.NoRules {
+		return nil
+	}
 	contractText, err := contract.Session(ctx.Templates)
 	if err != nil {
 		return fmt.Errorf("routing contract: %w", err)
@@ -171,8 +174,4 @@ func removeEmptyAntigravityDirs(scope antigravity.Scope) error {
 		}
 	}
 	return nil
-}
-
-func digestSelection(ctx Context) digest.Selection {
-	return digest.Selection{IDs: ctx.IDs, First: ctx.Languages.Strings()}
 }

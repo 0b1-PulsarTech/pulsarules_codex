@@ -130,6 +130,15 @@ exactly those ids (an unknown id is a usage error, and it cannot be combined
 with --no-subagents). A file of the same name the install did not write is
 kept with a warning, as is an agent another file already defines by name.
 
+--components skills,hooks,mcp,subagents,rules,git-hooks installs only the listed
+parts and leaves the others as found; --no-hooks, --no-mcp, --no-subagents and
+--no-git-hooks subtract from the list (or from all parts). The skill flags and
+--subagents are a usage error when their part is not listed. A hooks install
+warns when project-router is not installed or a skill gate names a skill that is
+absent; --skills warns when a chosen skill mentions one that is left out; and
+--subagents pulls in the skills its agents preload. --languages none keeps only
+the language-neutral skills and prunes the rest on a reinstall.
+
 Choosing which skills to install requires exactly one of --all, --skills, or
 --router-only. --all installs every skill that fits the project languages, not
 every skill in the catalogue; skills of other languages are left out. A reinstall
