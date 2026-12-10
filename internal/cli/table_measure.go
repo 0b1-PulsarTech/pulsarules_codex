@@ -12,5 +12,12 @@ func measureEntries() []entry {
 				command.Opt("top"), command.Opt("format"),
 			},
 		},
+		{
+			name:  "tools",
+			build: toolsRunner,
+			terms: []command.Term{
+				command.Opt("project"), command.Opt("since"), command.Lit("report"),
+			},
+		},
 	}
 }
