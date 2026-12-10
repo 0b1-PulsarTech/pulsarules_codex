@@ -69,7 +69,11 @@ A label's text continues on the following lines. An unknown label (`Facts:`) fai
   `{{clauses "id" "id"}}` renders `Clauses 1 and 4` from the rule's own numbering.
 - A clause is numbered consecutively per rule; `N/A` and `See` take no number.
 - The base `Forbidden` and `Check` lines of a concept render in the forbidden and validation
-  sections, in concept order; a language line follows its concept.
+  sections, in concept order; a language line follows its concept. A migration drops the lines that
+  only restate a clause and keeps one only when a test or another member pins it, so a family
+  renders the same bytes or fewer than the plain file it replaced.
+- A pattern member may carry no `## Clauses`, so a recipe-only pattern is a family with a recipe
+  file; a rule member still needs its clauses.
 - A literal opener written as `{{"{{"}}` is re-escaped, because the output is parsed again as a rule
   body.
 - Examples keep their fences, so a `## ` inside a fence is text.
@@ -96,9 +100,11 @@ A label's text continues on the following lines. An unknown label (`Facts:`) fai
 
 1. Create `families/<id>/base.md` (`family: <id>`, `languages: [...]`; use `any` for a neutral item)
    and one language folder per language, with one `<id>.md` in each.
-2. Turn the Must items into `### <concept-id>` clauses. Move each Forbidden and checklist line onto
-   the clause it restates or extends; drop none, and keep wording that differs by language in
-   `Fact:`, `Override:` and `Words`.
+2. Turn the Must items into `### <concept-id>` clauses; migrate without growing, so the rendered
+   bytes of a skill never rise. A clause's text is the old Forbidden or Check line, rewritten
+   positively. A line that restates a clause is dropped. A line is kept, as `- Forbidden:` or
+   `- Check:` on its clause, only when a test or another member pins it. Keep wording that differs
+   by language in `Fact:`, `Override:` and `Words`.
 3. Move the `recipe`, `catalog`, `outputs`, `approved` and `rejected` blocks into the sections above.
    Move the code to `<id>.recipe.md` (or `<id>.examples.md` for an examples block), with the prose
    that explains it; only language-neutral prose goes into the base `## Recipe`.
@@ -106,13 +112,13 @@ A label's text continues on the following lines. An unknown label (`Facts:`) fai
    (`{{clauses "id" "id"}}`), so the number follows the rule's own numbering.
 4. Keep the frontmatter keys of the old file and add `target:` with its old path. Delete the old file.
 5. Run `validate`, then `generate`, and diff the rendered skill against the one rendered before
-   the move. Only the order of clauses changes: each forbidden and check line now follows its
-   clause, so a line may move within its list. A pattern also gains the Must section. The recipe
+   the move. The skill is the same size or smaller: each kept forbidden and check line now follows
+   its clause, and the restating lines are gone. A pattern also gains the Must section. The recipe
    renders as the base `## Recipe`, then the recipe file, so it is unchanged when all its prose
    lives in the recipe file. Pilots: `families/domain-modeling` (a neutral rule with `## Outputs`)
    and `families/bit-flag-enum` (a Go pattern with a recipe file and no base recipe).
-6. When a migration moves a pattern file, update its row in `patterns/README.md` (or `rules/README.md`) to the new path in
-   the same commit; the row of `bit-flag-enum` already points at `families/`.
+6. A migration needs no README row: `patterns/README.md` and `rules/README.md` point at the generated
+   `list` index, not at files.
 
 ## Cross references
 
