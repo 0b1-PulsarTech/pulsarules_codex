@@ -60,7 +60,7 @@ multi-language variants.
 | [effective-go.md](style/effective-go.md)     | Effective Go subset we enforce                                 |
 | [comments.md](style/comments.md)             | Why-only own-line comments; no docstrings, banners, or history |
 | [naming.md](style/naming.md)                 | Go naming for packages, types, files                           |
-| [package-roles.md](style/package-roles.md)   | Role-suffixed package names (repo, ctrl, errs; test, fake, fix) |
+| [package-roles.md](../families/package-roles/go/package-roles.md)   | Role-suffixed package names (repo, ctrl, errs; test, fake, fix) |
 | [imports.md](style/imports.md)               | Three-group import layout + aliasing                           |
 | [types.md](style/types.md)                   | Named structs and small consumer interfaces                    |
 | [minimalism.md](style/minimalism.md)         | Function-scope decision ladder                                 |
@@ -111,7 +111,7 @@ multi-language variants.
 | [cli-commands.md](infra/cli-commands.md)     | Dry-by-default CLI commands; --apply; exit 0/1/2 |
 | [database.md](infra/database.md)             | ent schema + sqlc queries + Atlas migrations     |
 | [eventing.md](infra/eventing.md)             | Transactional outbox for cross-boundary effects  |
-| [grpc.md](infra/grpc.md)                     | Consuming/serving gRPC against a proto module    |
+| [grpc.md](../families/grpc/go/grpc.md)                     | Consuming/serving gRPC against a proto module    |
 | [http-clients.md](infra/http-clients.md)     | One outbound HTTP gateway; per-request timeouts  |
 
 ## `process/` - engineering habits and code health
@@ -121,7 +121,7 @@ multi-language variants.
 | [agent-tooling-files.md](../families/agent-tooling-files/any/agent-tooling-files.md) | AI tooling files are never committed                  |
 | [foreign-source.md](../families/foreign-source/any/foreign-source.md) | Forbidden languages are not tracked                   |
 | [generated-in-git.md](../families/generated-in-git/any/generated-in-git.md) | CI-generated code is never staged                  |
-| [code-smells.md](process/code-smells.md)     | Smell catalog + Go-linter remedies                          |
+| [code-smells.md](../families/code-smells/go/code-smells.md)     | Smell catalog + Go-linter remedies                          |
 | [commits.md](../families/commits/any/commits.md)             | Emoji-prefixed Conventional Commits                         |
 | [formatter-drift.md](../families/formatter-drift/go/formatter-drift.md) | A changed Go file is already gofumpt and golines clean |
 | [lint-config-change.md](../families/lint-config-change/any/lint-config-change.md) | A weakened lint config states why in the commit body |
