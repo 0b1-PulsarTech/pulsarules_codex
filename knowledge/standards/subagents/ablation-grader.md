@@ -4,6 +4,7 @@ name: Ablation grader
 description: Grades anonymised agent outputs against a rubric and a fixed probe list, applies the pre-registered rule and nothing else, and never sees condition names, transcripts or agent notes; it returns a probe table, rubric scores and a verdict.
 tier: deep
 access: read-only
+mcp: []
 deny_tools: [web]
 preload_roles: []
 compose_rules: [subagent-contract]

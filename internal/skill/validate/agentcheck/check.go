@@ -15,6 +15,7 @@ func Subagents(idx *knowledge.Index) []string {
 		total += len(agent.Description)
 		problems = append(problems, agentIdentity(agent)...)
 		problems = append(problems, agentEnums(agent)...)
+		problems = append(problems, agentMCP(agent)...)
 		problems = append(problems, agentSkills(idx, agent)...)
 		problems = append(problems, agentCompositions(idx, agent)...)
 		problems = append(problems, agentBody(idx, agent)...)

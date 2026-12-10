@@ -13,14 +13,14 @@ import (
 )
 
 type agentSpec struct {
-	stem, id, name, description, tier, access, extra, body string
-	noContract                                             bool
+	stem, id, name, description, tier, access, mcp, extra, body string
+	noContract                                                  bool
 }
 
 func validAgent() agentSpec {
 	return agentSpec{
 		stem: "scribe", id: "scribe", name: "Scribe", description: "Writes notes.",
-		tier: "fast", access: "read-only",
+		tier: "fast", access: "read-only", mcp: "[]",
 		body: "## Return contract\n\nStatus PASS, ISSUES or BLOCKED, then the notes.\n",
 	}
 }
@@ -33,6 +33,7 @@ func (spec agentSpec) doc() string {
 		{"description", spec.description},
 		{"tier", spec.tier},
 		{"access", spec.access},
+		{"mcp", spec.mcp},
 	} {
 		if pair[1] != "" {
 			front.WriteString(pair[0] + ": " + pair[1] + "\n")

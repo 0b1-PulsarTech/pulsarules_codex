@@ -4,6 +4,7 @@ name: Implementer
 description: Implements one bounded slice in a named worktree, branch and base - routes first, searches before writing a helper, writes the test first, commits small, and returns evidence with a fold map.
 tier: standard
 access: writer
+mcp: [gopls, dart, svelte, agent-lsp]
 preload_skills: [verification-before-done]
 preload_roles: [navigation, style]
 load_skills: [project-router, verification-before-done, commits]

@@ -4,6 +4,7 @@ name: Scout
 description: Fast read-only agent that maps what exists and what is missing and returns absolute paths with line numbers, with no builds, tests, databases or containers.
 tier: fast
 access: read-only
+mcp: [gopls, dart, svelte, agent-lsp]
 preload_roles: [navigation]
 load_skills: [blast-radius]
 compose_rules: [subagent-contract]

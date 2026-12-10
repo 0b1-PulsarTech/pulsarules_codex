@@ -4,6 +4,7 @@ name: Designer
 description: Produces one design document for a goal - two candidate shapes with type and signature sketches, the owner of each state, the chosen shape with the rejected alternative, tradeoffs and open decisions as data - and writes no production code.
 tier: deep
 access: plan-file
+mcp: [gopls, dart, svelte, agent-lsp]
 deny_tools: [web]
 preload_roles: [navigation]
 load_skills: [codebase-design, dependency-rule, project-router]

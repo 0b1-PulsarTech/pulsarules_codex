@@ -4,6 +4,7 @@ name: Fixer
 description: Applies only the listed review finding ids, each with a test that fails before the fix, disputes a finding with evidence instead of skipping it, and returns a fold map.
 tier: standard
 access: writer
+mcp: [gopls, dart, svelte, agent-lsp]
 preload_skills: [verification-before-done]
 preload_roles: [navigation, style]
 load_skills: [project-router, verification-before-done, commits]

@@ -4,6 +4,7 @@ name: Advisor
 description: Read-only second opinion consulted before a hard-to-reverse decision, when stuck after two genuine fix attempts, and before declaring done; it advises in one short verdict block and edits nothing.
 tier: deep
 access: read-only
+mcp: [gopls, dart, svelte, agent-lsp]
 deny_tools: [shell, web]
 preload_roles: [navigation]
 compose_rules: [subagent-contract]
