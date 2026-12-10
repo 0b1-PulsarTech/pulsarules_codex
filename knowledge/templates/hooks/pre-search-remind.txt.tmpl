@@ -1,1 +1,1 @@
-Reminder: for {{.Label}} symbols use the {{.Command}} MCP, {{range $at, $tool := .Tools}}{{if $at}}, {{end}}`mcp__{{$.Server}}__{{$tool.Name}}` {{$tool.Use}}{{end}}, not text search.
+{{if and .Load (not .Dir)}}First run ToolSearch `select:{{.Select}}`. {{end}}Reminder: for {{.Label}} symbols {{if .Dir}}run the gopls CLI in the worktree {{.Dir}}: `{{.CLI.Symbol}}`, `{{.CLI.Refs}}`, `{{.CLI.Def}}`{{else}}use the {{.Command}} MCP, {{range $at, $tool := .Tools}}{{if $at}}, {{end}}`mcp__{{$.Server}}__{{$tool.Name}}` {{$tool.Use}}{{end}}{{end}}, not text search.

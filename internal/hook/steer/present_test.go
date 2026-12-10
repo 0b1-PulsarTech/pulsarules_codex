@@ -43,6 +43,8 @@ func (env fakeEnv) ServerFor(_ projectfacts.Host, command string) (string, bool)
 
 func (env fakeEnv) Resolve(string, string) (string, bool) { return "", false }
 
+func (env fakeEnv) Worktree(string, string) (Linked, bool) { return Linked{}, false }
+
 func (env fakeEnv) Source(string, string) (SourceFile, bool) { return SourceFile{}, false }
 
 func (env fakeEnv) NearestLanguage(string, []string) (string, bool) { return "", false }

@@ -59,7 +59,7 @@ func (st *Steerer) guide() (string, error) {
 		}
 		listing.Rows = append(listing.Rows, out)
 		if ok && st.deps.Env.Deferred(st.host(), row.Command) {
-			deferred = append(deferred, row.QualifiedTools(server)...)
+			deferred = append(deferred, row.SelectTools(server)...)
 		}
 	}
 	if len(listing.Rows) == 0 {

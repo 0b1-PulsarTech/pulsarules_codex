@@ -21,6 +21,7 @@ type Env interface {
 	ServerArgs(host projectfacts.Host, command string) []string
 	Deferred(host projectfacts.Host, command string) bool
 	Resolve(cwd, target string) (string, bool)
+	Worktree(cwd, target string) (Linked, bool)
 	Source(cwd, target string) (SourceFile, bool)
 	NearestLanguage(rel string, ids []string) (string, bool)
 }

@@ -104,7 +104,7 @@ func runClassify(t *testing.T, testCases []classifyCase) {
 				return
 			}
 			fingerprint := got.Fingerprint
-			got.Fingerprint, got.Symbol = "", ""
+			got.Fingerprint, got.Symbol, got.Targets = "", "", ""
 			if got != testCase.want {
 				t.Errorf("Classify(%+v) = %+v, want %+v", testCase.req, got, testCase.want)
 			}

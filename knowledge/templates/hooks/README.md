@@ -283,10 +283,19 @@ A search is steered only when every condition holds, and any doubt allows it:
   (Claude Code reads `.mcp.json` and `~/.claude.json`, Codex reads `config.toml`). Otherwise the
   search runs.
 
-Deny is the default for Go and nudge for Dart (the Dart MCP has no references tool, and lists `lsp`
-only once the client answered `roots/list`). The reason names the exact tools, for Claude Code it
-adds a ToolSearch `select:` line (Codex has no deferred tool loader, so it is left out), and for Go it
-adds that inside a git worktree gopls answers for the main checkout. Claude Code shows the deny
+Deny is the default for Go and nudge for Dart (the Dart MCP has no references tool, and `lsp` and
+`analyze_files` answer "No roots set" until a root is registered). The reason names the exact
+tools, for Claude Code it adds a ToolSearch `select:` line (Codex has no deferred tool loader, so
+it is left out), and for Go it tells the agent that go_search returns 10-14 KB, so the query is qualified (`pkg.Name`). Every
+deny, reminder and nudge opens with the ToolSearch line because the tools are deferred. In a
+linked worktree the MCP answers for the main checkout, so the text points to the gopls CLI run
+there (`gopls workspace_symbol`, `references`, `definition`) and skips that line. The worktree is
+found from the Grep path, the Bash `cd` (also in a subshell) and path arguments, and the first
+`.git` entry on the way up; it counts only when it shares the project's git directory and is not
+the project root itself. Without gopls on PATH the search is only nudged, and the nudge says the
+MCP cannot see symbols that exist only in the worktree and suggests a bounded grep. For Dart the
+text tells the agent to load `mcp__dart__roots` and call it with `{command: add, uris:
+[file:///abs/project]}` first. Claude Code shows the deny
 reason to the model, so the reason is not repeated as `additionalContext`. Codex documents the same
 deny shape, so it gets the same output; that is read from its hook docs, not yet confirmed in a
 live Codex session. Running a search of the denied language again (same agent) proceeds: the

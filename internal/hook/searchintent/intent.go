@@ -35,6 +35,7 @@ type Intent struct {
 	Find        bool
 	Fingerprint string
 	Symbol      string
+	Targets     string
 }
 
 type search struct {
@@ -126,6 +127,7 @@ func (one search) result(id string) Intent {
 	}, "\n")
 	return Intent{
 		Language: id, Find: one.find, Fingerprint: fingerprint, Symbol: symbolName(one.pattern),
+		Targets: strings.Join(one.targets(), "\n"),
 	}
 }
 

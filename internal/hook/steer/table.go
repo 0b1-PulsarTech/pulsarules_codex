@@ -2,6 +2,7 @@ package steer
 
 import (
 	"cmp"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/searchintent"
@@ -20,6 +21,9 @@ type Row struct {
 	Rename  string
 	Refs    string
 	Note    string
+	CLI     string
+	Prefix  string
+	Preload []string
 }
 
 func (row Row) QualifiedTools(server string) []string {
@@ -28,6 +32,22 @@ func (row Row) QualifiedTools(server string) []string {
 		names = append(names, "mcp__"+server+"__"+tool.Name)
 	}
 	return names
+}
+
+func (row Row) SelectTools(server string) []string {
+	names := row.QualifiedTools(server)
+	for _, name := range row.Preload {
+		names = append(names, "mcp__"+server+"__"+name)
+	}
+	return names
+}
+
+func (row Row) example(symbol string) string {
+	name := cmp.Or(symbol, "<name>")
+	if row.Prefix != "" && !strings.Contains(name, ".") {
+		return row.Prefix + name
+	}
+	return name
 }
 
 func Table() []Row {
@@ -68,8 +88,9 @@ func rowData() map[language.ID]Row {
 			Call:   `{"query":%q}`,
 			Rename: "go_rename_symbol",
 			Refs:   "go_symbol_references",
-			Note: "Inside a git worktree gopls answers for the main checkout: pass the main " +
-				"checkout's file paths, or fall back to go vet.",
+			CLI:    "gopls",
+			Prefix: "pkg.",
+			Note:   "go_search returns 10-14 KB per call: qualify the query as pkg.Name.",
 		},
 		language.Dart: {
 			Lang:  searchLanguage(language.Dart),
@@ -78,7 +99,10 @@ func rowData() map[language.ID]Row {
 				{"lsp", "with command resolveWorkspaceSymbol and a query to find a symbol"},
 				{"analyze_files", "to check what a change broke"},
 			},
-			Call: `{"command":"resolveWorkspaceSymbol","query":%q}`,
+			Call:    `{"command":"resolveWorkspaceSymbol","query":%q}`,
+			Preload: []string{"roots"},
+			Note: "lsp and analyze_files answer 'No roots set' until a root is registered: first " +
+				"call mcp__dart__roots {command: add, uris: [file:///abs/project]}.",
 		},
 	}
 	for _, id := range mcpserver.Languages() {
