@@ -29,6 +29,17 @@ const (
 	KindDeny      Kind = "deny"
 	KindSkillLoad Kind = "skill-load"
 	KindWholeRead Kind = "whole-read"
+	KindFailure   Kind = "failure"
+	KindLoop      Kind = "loop"
+	KindTurn      Kind = "turn"
+)
+
+const (
+	LoopNote   = "note"
+	LoopSilent = "silent"
+	LoopTurn   = "turn"
+	TurnStart  = "start"
+	TurnEnd    = "end"
 )
 
 type Event struct {
@@ -40,6 +51,7 @@ type Event struct {
 	Reason   string `json:"reason,omitempty"`
 	Key      string `json:"key,omitempty"`
 	Tool     string `json:"tool,omitempty"`
+	At       int64  `json:"at,omitempty"`
 }
 
 type Log struct {
