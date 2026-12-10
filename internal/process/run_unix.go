@@ -27,3 +27,7 @@ func KillGroupOnCancel(execCmd *exec.Cmd) {
 		}
 	}
 }
+
+func Detach(execCmd *exec.Cmd) {
+	execCmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+}
