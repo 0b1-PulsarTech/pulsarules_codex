@@ -24,7 +24,7 @@ reference used in `skills.yaml` composition lists.
 |----------------------------------------------------------|----------------------------------------------|
 | [usecase-layout.md](../families/usecase-layout/go/usecase-layout.md)           | Use-case struct + per-action files + port    |
 | [user-from-context.md](../families/user-from-context/go/user-from-context.md)     | Per-request principal from JWT context       |
-| [permission-schema.md](domain/permission-schema.md)         | Per-module reflection-free permission schema |
+| [permission-schema.md](../families/permission-schema/go/permission-schema.md)         | Per-module reflection-free permission schema |
 | [proposal-window.md](../families/proposal-window/go/proposal-window.md)         | Sliding-window bounded numeric value         |
 | [template-engine.md](../families/template-engine/go/template-engine.md)         | Variable-registry render engine              |
 | [rule-engine.md](../families/rule-engine/go/rule-engine.md)                 | Data-driven JSON rule selection + registry   |
@@ -39,7 +39,7 @@ reference used in `skills.yaml` composition lists.
 | [sqlc-queries.md](../families/sqlc-queries/go/sqlc-queries.md)                     | Typed query authoring (sqlc)                  |
 | [goverter-mapping.md](../families/goverter-mapping/go/goverter-mapping.md) | Compile-time row -> DTO mapping               |
 | [repository-layout.md](../families/repository-layout/go/repository-layout.md)           | sqlc + repo struct + goverter mapper          |
-| [grpc-adapter.md](infra/grpc-adapter.md)                     | Wrap a proto client / serve gRPC              |
+| [grpc-adapter.md](../families/grpc-adapter/go/grpc-adapter.md)                     | Wrap a proto client / serve gRPC              |
 | [rest-adapter.md](../families/rest-adapter/go/rest-adapter.md)                     | Expose a use case over REST                   |
 | [observability.md](../families/observability/go/observability.md) | Tracing abstraction; OTel adapter at infra    |
 | [retry-backoff.md](../families/retry-backoff/go/retry-backoff.md)                   | Exponential backoff + jitter decorator        |

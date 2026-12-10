@@ -1,31 +1,3 @@
----
-id: grpc-adapter
-name: gRPC adapter
-description: Wrap a generated proto client behind a consumer-declared port; the server is a thin parse-call-map shell embedding Unimplemented...Server; proto never leaks into the domain.
-tags:
-    - go
-    - transport
-    - grpc
-dependencies:
-    - grpc
-    - transport
----
-
-# gRPC adapter
-
-> Wrap a generated proto client behind a consumer-declared port (adapter in `internal/infra/grpc/`);
-> the gRPC server is a thin parse-call-map shell embedding `Unimplemented...Server`; proto types
-> never leak into the domain.
-
-Reference tools: a sibling proto module; `google.golang.org/grpc`.
-
-{{define "when"}}
-- Consuming a gRPC service.
-- Implementing a gRPC server an app exposes.
-- Mapping proto messages to domain entities.
-{{end}}
-
-{{define "recipe"}}
 Consumer port (domain types only):
 
 ```go
@@ -74,4 +46,3 @@ func (srv *Server) Greet(
 
 DI: register the gRPC client connection as a singleton; the adapter as a singleton (or factory if
 request-scoped). The use case depends only on the port.
-{{end}}

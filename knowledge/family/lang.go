@@ -84,9 +84,6 @@ func (lang Lang) complete() error {
 	if lang.Title.text == "" || len(lang.Summary) == 0 {
 		return fmt.Errorf("%s: needs an H1 and a summary blockquote", lang.Path)
 	}
-	if lang.Clauses == nil {
-		return fmt.Errorf("%s: no ## Clauses section", lang.Path)
-	}
 	return nil
 }
 
