@@ -2,14 +2,12 @@ package hook
 
 import (
 	"cmp"
-	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
 )
 
 func (disp *Dispatcher) Dispatch(mode string, payload []byte) error {
@@ -43,36 +41,6 @@ func (disp *Dispatcher) asset(name string) func(hookPayload) (trigger.Emission, 
 		text, err := disp.templates.Text(name)
 		return trigger.Emission{Text: text}, err
 	}
-}
-
-func sessionContract(disp *Dispatcher) func(hookPayload) (trigger.Emission, error) {
-	return func(hookPayload) (trigger.Emission, error) {
-		text, err := contract.Session(disp.templates)
-		if err != nil {
-			return trigger.Emission{}, fmt.Errorf("session contract: %w", err)
-		}
-		return trigger.Emission{Text: text}, nil
-	}
-}
-
-func subagentContract(disp *Dispatcher) func(hookPayload) (trigger.Emission, error) {
-	return func(hookPayload) (trigger.Emission, error) {
-		text, err := contract.Subagent(disp.templates)
-		if err != nil {
-			return trigger.Emission{}, fmt.Errorf("subagent contract: %w", err)
-		}
-		return trigger.Emission{Text: text}, nil
-	}
-}
-
-func (disp *Dispatcher) subagentSteer(hookPayload) (trigger.Emission, error) {
-	text, err := disp.steer.SubagentGuide()
-	return trigger.Emission{Text: text}, err
-}
-
-func (disp *Dispatcher) sessionSteer(hookPayload) (trigger.Emission, error) {
-	text, err := disp.steer.SessionGuide()
-	return trigger.Emission{Text: text}, err
 }
 
 func (disp *Dispatcher) reviewRows() []hookRow {
@@ -157,4 +125,21 @@ func (disp *Dispatcher) record(session *sessionTracker, entry dispatchRecord) {
 		args = append(args, slog.String("error", entry.err.Error()))
 	}
 	disp.logger.Info("hook dispatched", args...)
+}
+
+func (disp *Dispatcher) steering() hookcfg.Steering {
+	// Events() builds rows on a zero Dispatcher, which has no facts to read.
+	if disp.facts == nil {
+		return hookcfg.Steering{}
+	}
+	return disp.facts.Hooks().Steering
+}
+
+func (disp *Dispatcher) lspServer() string {
+	const standard = "agent-lsp"
+	if disp.facts == nil {
+		return standard
+	}
+	name, _ := disp.facts.MCPName(standard)
+	return cmp.Or(name, standard)
 }

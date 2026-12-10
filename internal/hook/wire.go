@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/applypatch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/searchintent"
@@ -160,21 +159,4 @@ func (in hookPayload) editedPath() string {
 		return ""
 	}
 	return in.ToolInput.FilePath
-}
-
-func (disp *Dispatcher) steering() hookcfg.Steering {
-	// Events() builds rows on a zero Dispatcher, which has no facts to read.
-	if disp.facts == nil {
-		return hookcfg.Steering{}
-	}
-	return disp.facts.Hooks().Steering
-}
-
-func (disp *Dispatcher) lspServer() string {
-	const standard = "agent-lsp"
-	if disp.facts == nil {
-		return standard
-	}
-	name, _ := disp.facts.MCPName(standard)
-	return cmp.Or(name, standard)
 }
