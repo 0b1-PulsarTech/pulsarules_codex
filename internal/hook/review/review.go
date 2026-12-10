@@ -6,6 +6,8 @@ type Findings struct {
 	Text   string
 	Errors int
 	Total  int
+	// TimedOut marks a run that gave no result inside its budget, so zero findings mean unknown.
+	TimedOut bool
 }
 
 type Set struct {
@@ -23,6 +25,6 @@ func Within(budget time.Duration, run func() Findings) (Findings, bool) {
 	case found := <-done:
 		return found, true
 	case <-timer.C:
-		return Findings{}, false
+		return Findings{TimedOut: true}, false
 	}
 }

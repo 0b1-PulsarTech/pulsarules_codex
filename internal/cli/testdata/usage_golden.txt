@@ -15,6 +15,7 @@ Usage:
   pulsarules_cli facts [--project DIR]
   pulsarules_cli corrections [--project DIR] [--since DATE] [--format text|json] [--min-count N] [--threshold F] [--no-excerpts]
   pulsarules_cli evals --artifact FILE [--scenario ID]
+  pulsarules_cli hook-events [--session ID] [--summary]
   pulsarules_cli hook <mode>
   pulsarules_cli spend [--project DIR] [--since DATE] [--by session|agent|skill|tool] [--top N] [--format text|json]
   pulsarules_cli version

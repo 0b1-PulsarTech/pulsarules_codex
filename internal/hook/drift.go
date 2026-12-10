@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/eventlog"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -41,4 +43,10 @@ func unverifiableNotice(err error) string {
 		"Could not verify whether the installed binary matches the knowledge tree: %s.",
 		printable.Line(err.Error()),
 	)
+}
+
+func (disp *Dispatcher) pruneEventLogs(hookPayload) (trigger.Emission, error) {
+	const maxAge = 7 * 24 * time.Hour
+	err := eventlog.Log{Dir: disp.skillGate().Store.Dir}.Prune(maxAge)
+	return trigger.Emission{}, err
 }

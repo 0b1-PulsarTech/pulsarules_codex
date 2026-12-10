@@ -166,6 +166,11 @@ func checkEntries() []entry {
 			terms: []command.Term{command.Req("artifact"), command.Opt("scenario")},
 		},
 		{
+			name:  "hook-events",
+			build: hookEventsRunner,
+			terms: []command.Term{command.Opt("session"), command.Opt("summary")},
+		},
+		{
 			name:            "hook",
 			build:           hookRunner,
 			terms:           []command.Term{command.Lit("<mode>")},

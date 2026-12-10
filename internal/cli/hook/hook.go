@@ -12,6 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/asynccheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -56,6 +57,10 @@ func (cmd *Command) Run(needs Collaborators, args []string) error {
 	}
 	defer func() { _ = closer.Close() }()
 
+	if len(args) == 1 && args[0] == asynccheck.Mode {
+		return cmd.asyncCheck(needs)
+	}
+
 	// The fast path has already consumed stdin when it hands a call over.
 	var source io.Reader = os.Stdin
 	if cmd.replayed != nil {
@@ -89,6 +94,16 @@ func (cmd *Command) Run(needs Collaborators, args []string) error {
 	return nil
 }
 
+func (cmd *Command) asyncCheck(needs Collaborators) error {
+	gov := governor{index: needs.Index, loader: needs.Loader}
+	if err := runAsyncCheck(
+		os.Getenv(asynccheck.EnvJob), os.TempDir(), gov.fileReview(needs.LoadCatalog),
+	); err != nil {
+		printHookError(os.Stderr, "async check", err)
+	}
+	return nil
+}
+
 func newHookDispatcher(
 	deps hook.Deps,
 	catalog func() (*emoji.Catalog, error),
@@ -102,6 +117,7 @@ func newHookDispatcher(
 	deps.Reviews = review.Set{
 		Subagent: gov.subagentReview(catalog), File: gov.fileReview(catalog),
 	}
+	deps.SpawnCheck = spawnCheck
 	return hook.NewDispatcher(deps)
 }
 

@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/eventlog"
 )
 
 func TestKnowledgeDriftNotice(t *testing.T) {
@@ -128,5 +131,30 @@ func TestUnverifiableNotice_EscapesError(t *testing.T) {
 				t.Errorf("notice %q lacks %q", notice, testCase.want)
 			}
 		})
+	}
+}
+
+func TestDispatcher_PruneEventLogs(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	log := eventlog.Log{Dir: dir}
+	edit := eventlog.Event{Kind: eventlog.KindEdit, Language: "go", Lines: 1}
+	for _, session := range []string{"stale", "live"} {
+		if err := log.Append(session, "", edit); err != nil {
+			t.Fatalf("Append() error = %v", err)
+		}
+	}
+	aged := time.Now().Add(-8 * 24 * time.Hour)
+	if err := os.Chtimes(log.Path("stale", ""), aged, aged); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := (&Dispatcher{}).pruneEventLogs(hookPayload{}); err != nil {
+		t.Fatalf("pruneEventLogs() error = %v", err)
+	}
+	if got := len(log.Read("stale", "")); got != 0 {
+		t.Fatalf("stale log kept %d events, want 0", got)
+	}
+	if got := len(log.Read("live", "")); got != 1 {
+		t.Fatalf("live log has %d events, want 1", got)
 	}
 }

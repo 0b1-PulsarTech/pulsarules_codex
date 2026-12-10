@@ -16,6 +16,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/generate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/governance"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/hook"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/hookevents"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/install"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/list"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/packaging"
@@ -128,6 +129,13 @@ func factsRunner(env flags.Environment) runner {
 			return svc.Loader().Load(root, "", "")
 		}
 		return cmd.Run(os.Stdout, facts.Collaborators{LoadFile: load, Env: env})
+	}}
+}
+
+func hookEventsRunner(flags.Environment) runner {
+	cmd := &hookevents.Command{}
+	return runner{command: cmd, run: func(_ bootstrap.Services, _ []string) error {
+		return cmd.Run(os.Stdout, os.TempDir())
 	}}
 }
 

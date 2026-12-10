@@ -2,12 +2,15 @@ package skillgate
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/asynccheck"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/eventlog"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
@@ -33,10 +36,20 @@ type Call struct {
 	PerCall bool
 }
 
+type Cause string
+
+const (
+	CausePath       Cause = "path"
+	CauseCommand    Cause = "command"
+	CauseEscalation Cause = "escalation"
+)
+
 type Need struct {
-	Skill  string
-	Reason string
-	Mode   hookcfg.Mode
+	Skill    string
+	Reason   string
+	Mode     hookcfg.Mode
+	Cause    Cause
+	Language string
 }
 
 type Gate struct {
@@ -45,6 +58,7 @@ type Gate struct {
 	Config    hookcfg.SkillGate
 	Store     Store
 	Agents    Agents
+	Spawn     func(job asynccheck.Job) error
 }
 
 func (gate Gate) Needed(call Call) (Need, bool) {
@@ -52,7 +66,7 @@ func (gate Gate) Needed(call Call) (Need, bool) {
 		!gate.Agents.HasSkillTool(call.AgentID, call.AgentType) {
 		return Need{}, false
 	}
-	state := gate.Store.Load(call.Session, call.AgentID)
+	state := gate.refresh(call)
 	for _, skill := range gate.Agents.Preloaded(call.AgentID, call.AgentType) {
 		state.Loaded = append(state.Loaded, bareSkill(skill))
 	}
@@ -75,31 +89,28 @@ func (gate Gate) candidates(call Call, state State) []Need {
 	for _, skill := range gate.Index.SkillsOrdered() {
 		for _, words := range skill.LoadBefore.CommandWords() {
 			if call.Tool == "Bash" && Runs(call.Command, words) {
-				needs = append(needs, Need{Skill: skill.ID, Reason: fmt.Sprintf(
-					"%sload the %s skill with the Skill tool before running `%s`; "+
-						"the command goes through once it is loaded.",
-					gateLabel, skill.ID, strings.Join(words, " "))})
+				needs = append(
+					needs,
+					Need{Skill: skill.ID, Cause: CauseCommand, Reason: fmt.Sprintf(
+						"%sload the %s skill with the Skill tool before running `%s`; "+
+							"the command goes through once it is loaded.",
+						gateLabel, skill.ID, strings.Join(words, " "))},
+				)
 			}
 		}
 		for _, rel := range paths {
 			if skill.LoadBefore.MatchesPath(rel) {
-				needs = append(needs, Need{Skill: skill.ID, Reason: fmt.Sprintf(
-					"%sload the %s skill with the Skill tool before writing %s; this project "+
-						"binds that path to it, and the write goes through once it is loaded.",
-					gateLabel, skill.ID, rel)})
+				needs = append(needs, Need{
+					Skill: skill.ID, Cause: CausePath, Language: languageOf(rel),
+					Reason: fmt.Sprintf(
+						"%sload the %s skill with the Skill tool before writing %s; this "+
+							"project binds that path to it, and the write goes through once "+
+							"it is loaded.", gateLabel, skill.ID, rel),
+				})
 			}
 		}
 	}
-	for _, rel := range paths {
-		lang := languageOf(rel)
-		if held, ok := state.Pending[lang]; ok {
-			needs = append(needs, Need{Skill: held.Skill, Reason: fmt.Sprintf(
-				"%sgovernance found this in your %s changes: %q. Load the %s skill with the "+
-					"Skill tool before the next %s write; it goes through once it is loaded.",
-				gateLabel, lang, held.Quote, held.Skill, lang)})
-		}
-	}
-	return needs
+	return append(needs, heldNeeds(state, paths)...)
 }
 
 func bareSkill(skill string) string {
@@ -121,7 +132,9 @@ func (gate Gate) Loaded(call Call, skill string) error {
 			delete(state.Pending, lang)
 		}
 	}
-	return gate.Store.Save(call.Session, call.AgentID, state)
+	err := gate.events().Append(call.Session, call.AgentID,
+		eventlog.Event{Kind: eventlog.KindSkillLoad, Skill: skill})
+	return errors.Join(err, gate.Store.Save(call.Session, call.AgentID, state))
 }
 
 func (gate Gate) Warned(call Call, skill string) (bool, error) {

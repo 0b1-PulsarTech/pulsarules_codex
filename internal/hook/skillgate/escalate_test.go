@@ -1,6 +1,7 @@
 package skillgate
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 
@@ -185,5 +186,57 @@ func TestFirstFinding(t *testing.T) {
 				t.Fatalf("firstFinding() = %q, want %q", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestGate_Observe_PreExistingFindingDoesNotDeny(t *testing.T) {
+	t.Parallel()
+
+	gate := embeddedGate(t)
+	found := review.Findings{Text: namingFinding, Total: 1}
+	edit := Call{
+		Session: "s1", Tool: "Edit", ProjectDir: "/repo", FilePath: "/repo/pkg/a.go",
+		Edits: []Edit{{Old: "x", New: "y"}},
+	}
+	for range 3 {
+		if err := gate.Observe(edit, found); err != nil {
+			t.Fatalf("Observe() error = %v", err)
+		}
+	}
+	if need, held := gate.Needed(editCall("/repo/pkg/b.go")); held {
+		t.Fatalf("Needed() = %+v, want no deny for a finding that was already there", need)
+	}
+}
+
+func TestGate_Observe_StoresProjectRelativePaths(t *testing.T) {
+	t.Parallel()
+
+	gate := embeddedGate(t)
+	edit := Call{Session: "s1", Tool: "Edit", ProjectDir: "/repo", FilePath: "/repo/pkg/a.go"}
+	if err := gate.Observe(edit, review.Findings{}); err != nil {
+		t.Fatalf("Observe() error = %v", err)
+	}
+	want := map[string][]string{"go": {"pkg/a.go"}}
+	if got := gate.Store.Load("s1", "").Touched; !reflect.DeepEqual(got, want) {
+		t.Fatalf("Touched = %v, want %v", got, want)
+	}
+}
+
+func TestGate_Observe_PreloadedSkillHoldsNothing(t *testing.T) {
+	t.Parallel()
+
+	project := t.TempDir()
+	writeAgent(t, project, "implementer", "skills:\n    - go-style\n")
+	gate := embeddedGate(t)
+	gate.Agents.ProjectDir = project
+	edit := Call{
+		Session: "s1", AgentID: "agent-1", AgentType: "implementer", Tool: "Write",
+		ProjectDir: "/repo", FilePath: "/repo/pkg/a.go", Content: strings.Repeat("x\n", 200),
+	}
+	if err := gate.Observe(edit, review.Findings{Text: namingFinding, Total: 1}); err != nil {
+		t.Fatalf("Observe() error = %v", err)
+	}
+	if got := gate.Store.Load("s1", "agent-1").Pending; len(got) != 0 {
+		t.Fatalf("Pending = %+v, want none for a skill the agent preloads", got)
 	}
 }

@@ -35,6 +35,7 @@ func (disp *Dispatcher) skillGate() skillgate.Gate {
 		Index: disp.index, Installed: func(string) bool { return false },
 		Store:  skillgate.Store{Dir: os.TempDir()},
 		Agents: skillgate.Agents{ProjectDir: disp.projectDir, Home: home},
+		Spawn:  disp.spawnCheck,
 	}
 	// Events() builds the rows from an empty Dispatcher, which has no facts.
 	if disp.facts != nil {
