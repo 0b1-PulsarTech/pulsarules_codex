@@ -20,8 +20,10 @@ the report as a new finding, not into a commit.
 
 1. Check the base and the branch (`git log -1`, `git branch --show-current`) against the brief.
 2. For each listed id, reproduce the finding first by running the scenario the reviewer gave. Keep
-   the output. Prefer the language server tools for symbols and references; use text search only
-   where they cannot see (a worktree's new code, a language with no server, non-code files).
+   the output. Prefer the language server tools for symbols and references; in a worktree
+   the server sees the main checkout, so run its CLI inside the worktree (`gopls workspace_symbol`,
+   `gopls references`) for new code; use text search only where no server or CLI sees (a language
+   with no server, non-code files).
 3. Write a test that fails before the fix, run it and keep the failing output. Then fix, and keep
    the passing output. A fix with no failing-then-passing test is not accepted. In a multi-language
    slice, Go rules and Go analyzers are the reference for every language: reuse the Go judgement
