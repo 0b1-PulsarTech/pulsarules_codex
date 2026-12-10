@@ -1,27 +1,3 @@
----
-id: app-skeleton
-name: App skeleton
-description: New deployable binary skeleton with own go.mod, main.go, internal layout, Containerfile (or Dockerfile), and Taskfile/compose entries.
-tags:
-    - go
-    - bootstrap
-    - layout
-dependencies:
-    - code-placement
-composes:
-    - bootstrap-and-di
----
-
-# App skeleton
-
-> New deployable binary skeleton: own `go.mod`, `main.go`, `internal/{bootstrap,domain,infra,
-> transport}`, `appconf/`, Containerfile, Taskfile/compose entries.
-
-{{define "when"}}
-- Bootstrapping a new deployable binary under `apps/` (monorepo) or `cmd/<name>/` (single module).
-{{end}}
-
-{{define "recipe"}}
 ```
 apps/<name>/                 # or cmd/<name>/
 ├── go.mod                   # own module (monorepo); add to go.work
@@ -87,16 +63,3 @@ func main() {
 `bootstrap.Run` loads the typed config, opens the database, registers the injections and serves.
 `main.go` follows the bootstrap-and-di recipe. `panic` is allowed only here, on impossible boot
 states.
-{{end}}
-
-{{define "forbidden"}}
-- New top-level directories outside the allowed set (see [[code-placement]]).
-- Schema/migrations/codegen placed in `build/`.
-- A binary that starts servers or runs migrations from a library.
-{{end}}
-
-{{define "validation"}}
-- [ ] `apps/<name>/` (or `cmd/<name>/`) skeleton with the six bootstrap files.
-- [ ] `conf.toml.example`, Containerfile, Taskfile/compose entries present.
-- [ ] Added to `go.work` (monorepo) or `go.mod` (single module).
-{{end}}

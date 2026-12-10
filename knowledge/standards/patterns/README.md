@@ -13,10 +13,10 @@ reference used in `skills.yaml` composition lists.
 
 | Pattern                                                    | Topic                                     |
 |------------------------------------------------------------|-------------------------------------------|
-| [app-skeleton.md](bootstrap/app-skeleton.md)               | New deployable binary skeleton            |
+| [app-skeleton.md](../families/app-skeleton/go/app-skeleton.md) | New deployable binary skeleton            |
 | [bootstrap-and-di.md](bootstrap/bootstrap-and-di.md)       | Wiring main -> config -> DB -> server     |
-| [config-layout.md](bootstrap/config-layout.md)             | Typed Config + env binder                 |
-| [embedded-migrations.md](bootstrap/embedded-migrations.md) | Embed SQL + in-house runner               |
+| [config-layout.md](../families/config-layout/go/config-layout.md) | Typed Config + env binder                 |
+| [embedded-migrations.md](../families/embedded-migrations/go/embedded-migrations.md) | Embed SQL + in-house runner               |
 
 ## `domain/` - use cases, domain logic, and bounded output shapes
 
@@ -51,8 +51,8 @@ reference used in `skills.yaml` composition lists.
 
 | Pattern                                                        | Topic                                       |
 |----------------------------------------------------------------|---------------------------------------------|
-| [integration-tests.md](testing/integration-tests.md)           | DB-backed test harness + E2E engine factory |
-| [colocated-mocks.md](testing/colocated-mocks.md)               | `<source>_mock_test.go` recipe              |
+| [integration-tests.md](../families/integration-tests/go/integration-tests.md) | DB-backed test harness + E2E engine factory |
+| [colocated-mocks.md](../families/colocated-mocks/go/colocated-mocks.md) | `<source>_mock_test.go` recipe              |
 
 ## `architecture/` - structural and behavioural design patterns
 

@@ -1,28 +1,3 @@
----
-id: colocated-mocks
-name: Colocated mocks
-description: Mocks live in the same package as the interface, in <source>_mock_test.go; generated with mockgen; hand-rolled only for <= 2 methods; dumb data + bare returns.
-tags:
-    - go
-    - testing
-dependencies:
-    - testing
----
-
-# Colocated mocks
-
-> Mocks live in the same Go package as the interface they implement, in `<source>_mock_test.go`.
-> The `_test.go` suffix makes them test-only. One mock file per source file. Generated with
-> `mockgen`; hand-rolled only for <= 2 methods. Mocks are dumb data + bare returns - no logic.
-
-Reference tools: `go.uber.org/mock` (mockgen).
-
-{{define "when"}}
-- Mocking a dependency for an isolated unit test.
-- Adding a `//go:generate mockgen` directive.
-{{end}}
-
-{{define "recipe"}}
 File naming:
 
 | Source                                        | Mock                      |
@@ -87,17 +62,3 @@ func TestNotify(t *testing.T) {
     if len(disp.sendCalls) != 1 { t.Fatalf("expected 1 Send, got %d", len(disp.sendCalls)) }
 }
 ```
-{{end}}
-
-{{define "forbidden"}}
-- A separate `mocks/` package.
-- Mocks under a `testing/` build tag (use the `_test.go` suffix instead).
-- Mocks importing the production code's third-party deps. Mocks are dumb data + bare returns.
-- Mocks that contain logic. If your mock needs an `if`, your test is testing the mock.
-{{end}}
-
-{{define "validation"}}
-- [ ] Mocks colocated as `<source>_mock_test.go` in the interface's package.
-- [ ] One mock file per source file; `mockgen` directive present (or hand-rolled for <= 2 methods).
-- [ ] Mocks are dumb data + bare returns; no logic; no production third-party deps.
-{{end}}
