@@ -153,7 +153,8 @@ func spendRunner(env flags.Environment) runner {
 	cmd := &spend.Command{}
 	return runner{command: cmd, run: func(_ bootstrap.Services, _ []string) error {
 		return cmd.Run(os.Stdout, spend.Collaborators{
-			Home: env.Home, ConfigDir: env.ConfigDir, Err: os.Stderr,
+			Home: env.Home, ConfigDir: env.ConfigDir, UserConfigDir: env.UserConfigDir,
+			StateDir: os.TempDir(), Err: os.Stderr,
 		})
 	}}
 }

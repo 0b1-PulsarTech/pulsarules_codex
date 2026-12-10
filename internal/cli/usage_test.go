@@ -84,3 +84,17 @@ func TestHelpNames_EveryListedNameIsHelp(t *testing.T) {
 		t.Error("IsHelp(version) = true, want false")
 	}
 }
+
+func TestUsage_SpendParagraphIsAccurate(t *testing.T) {
+	t.Parallel()
+
+	for _, want := range []string{
+		"local midnight",
+		"except --by skill",
+		"--compliance takes no --by, --cost, --top or --format",
+	} {
+		if !strings.Contains(usageProse, want) {
+			t.Errorf("usage lacks %q", want)
+		}
+	}
+}
