@@ -21,6 +21,11 @@ func TestStandards_Wording(t *testing.T) {
 			want:    "schema: database/migrations",
 			notWant: "build/migrations",
 		},
+		{
+			name: "the unknown-code clause names interceptors",
+			path: "standards/families/grpc/base.md",
+			want: "A handler or an interceptor MUST NOT return `codes.Unknown`",
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
