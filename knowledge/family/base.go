@@ -77,9 +77,6 @@ func ParseBase(path string, src Source) (Base, error) {
 			return Base{}, err
 		}
 	}
-	if base.Clauses == nil {
-		return Base{}, fmt.Errorf("%s: no ## Clauses section", path)
-	}
 	return base, nil
 }
 

@@ -77,6 +77,9 @@ func resolve(base Base, lang Lang) ([]Resolved, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(concepts) == 0 && !strings.HasPrefix(lang.Target, "patterns/") {
+		return nil, fmt.Errorf("%s: no ## Clauses section", lang.Path)
+	}
 	own := map[string]Concept{}
 	for _, concept := range lang.Clauses {
 		own[concept.ID] = concept

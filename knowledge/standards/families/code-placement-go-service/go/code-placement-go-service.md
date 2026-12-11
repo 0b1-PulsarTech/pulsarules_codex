@@ -31,6 +31,8 @@ target: rules/architecture/code-placement-go-service.md
 
 ## Clauses
 
+### precedence-over-app-layout
+
 ### tree-created-on-first-file
 
 ### internal-holds-non-api

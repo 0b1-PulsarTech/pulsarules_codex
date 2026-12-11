@@ -1,0 +1,786 @@
+skill/app-bootstrap	block	087c9b164f83935f	// database/migrations/embed_migrations.go
+skill/app-bootstrap	block	1942e741b756aa4e	// bootstrap
+skill/app-bootstrap	block	1995548dc198e469	type UseCase struct {
+skill/app-bootstrap	block	1e9070e5290aeb39	switch conf.Database.Driver {
+skill/app-bootstrap	block	295ad20830247bf9	func resolveWithPrincipal(inj remy.Injector, principal Principal) (*UseCase, err
+skill/app-bootstrap	block	297f551c4423bea3	func newMailer() *Mailer {
+skill/app-bootstrap	block	37965bc07f37fb39	func userModule() remy.Module {
+skill/app-bootstrap	block	51ce9ee28ad236d2	# conf.example.toml, edited by hand: nothing notices when MailerConfig gains a f
+skill/app-bootstrap	block	60a54f7a14e7fa8b	http.addr = ":8080"
+skill/app-bootstrap	block	643ae6581d02a668	const shutdownTimeout = 30 * time.Second // not a config knob
+skill/app-bootstrap	block	6a977c9d031f52b4	type UseCase struct{ repo Repository }
+skill/app-bootstrap	block	795343851b6d8aad	// internal/bootstrap/config.go
+skill/app-bootstrap	block	7bc7ea09c82d71cf	// internal/migrator/migrator.go
+skill/app-bootstrap	block	820b908634412399	package main
+skill/app-bootstrap	block	83375ca198cbe297	func NewPrincipalFromContext(
+skill/app-bootstrap	block	8c4c0e28bd0c667b	conf, err := configload.Load("conf.toml", defaults(), envUpdater())
+skill/app-bootstrap	block	90486d4ee42c90df	// apps/api/inbox/routers.go
+skill/app-bootstrap	block	93067245d89ac6aa	func main() {
+skill/app-bootstrap	block	970529d8bfa10b02	// Stateless / long-lived -> singleton.
+skill/app-bootstrap	block	a494c79ab0fe156e	func main() {
+skill/app-bootstrap	block	ab3d0ef4221c1958	gen:config:
+skill/app-bootstrap	block	b85b5091687a6619	func main() {
+skill/app-bootstrap	block	b8d2e705e0a3f932	import dataclasses
+skill/app-bootstrap	block	c20f73357484ac88	go 1.27
+skill/app-bootstrap	block	c479eeccaf0aa6b8	func defaults() Config {
+skill/app-bootstrap	block	cc6077e80a4bda54	// cmd/<app>/main.go - the only composition root.
+skill/app-bootstrap	block	cc867f1c95fc18ac	var client = connect(os.Getenv("DB_URL"))
+skill/app-bootstrap	block	d5839577ca935ef2	func DoInjections(inj remy.Injector, conf appconf.Config) {
+skill/app-bootstrap	block	d68e29974f9f4efd	svc, err := remy.GetWithContext[contacts.Service](inj, ctx) // factory reads the
+skill/app-bootstrap	block	dbfe0f6f99c98568	if conf.RunMigrations {
+skill/app-bootstrap	block	dd9fa006c64aa325	remy.RegisterConstructorArgs2(inj, remy.Factory[UseCase], New)
+skill/app-bootstrap	block	e303d0cc5d116cba	import 'dart:convert';
+skill/app-bootstrap	block	e95c9111809508ee	type Config struct {
+skill/app-bootstrap	block	f5f2b05ba55375b9	import { writeFileSync } from "node:fs";
+skill/app-bootstrap	block	fade6caf50ff635a	apps/<name>/                 # or cmd/<name>/
+skill/app-bootstrap	block	fe42ea90a944eb16	type UseCase struct{ repo Repository }
+skill/atomic-design	block	10969dbd80cef29c	<!-- src/routes/leads/new/+page.svelte -->
+skill/atomic-design	block	24276f6eb458596f	<!-- web/src/lib/presentation/organisms/LeadForm.svelte -->
+skill/atomic-design	block	31e2e370b836f73f	<!-- web/src/lib/presentation/atoms/Button.svelte -->
+skill/atomic-design	block	5f174104b72dcf4b	<script lang="ts">
+skill/atomic-design	block	79fea9384743cac6	<!-- good: the molecule composes the atom -->
+skill/atomic-design	block	8bd75d33eacfbb53	<!-- bad: a molecule reaching for the raw element -->
+skill/authorization	block	0381cc9581632da9	func (usecase Send) Execute(ctx context.Context, input Input) error {
+skill/authorization	block	32b511a464bd4e42	// good: the intersection, so the strictest set wins
+skill/authorization	block	3ab908539ec3794a	send := access.Guard(perms.Send, usecase.Execute)
+skill/authorization	block	5a84b7f02f36dc71	raw, err := reg.Marshal(user.Permissions) // DB VARBINARY column
+skill/authorization	block	9141eb8f8aa3c91e	// bad: the session adds bits the principal never held
+skill/authorization	block	91fa8d0a91b07fa3	type Thing struct{}
+skill/authorization	block	cd50671e1f151f64	granted = permits.Grant(granted, perms.Create) // assign the result back
+skill/authorization	block	cda25be66e9937d3	package thing
+skill/authorization	block	d87848f7ef01f631	reg := permits.NewRegistry()
+skill/authorization	block	f3f69f3a46552e12	// At the call site (application service / command handler), perms is injected:
+skill/blast-radius	block	6b8847213725857b	bad:  Grep found no other callers, so this is safe.
+skill/build	block	1b39f725661b2078	//go:build integration
+skill/build	block	29c0f596072c0e14	// Good: the branch is explicit.
+skill/build	block	538fb9052a659ec9	// Bad: the branch name depends on the machine's git config.
+skill/build	block	5f7bfb4c7218ec1e	package arch_test
+skill/build	block	68657ed1543df89c	// tools/go.mod
+skill/build	block	aa6ed14d0803ff2c	// Bad: no gate run passes -tags integration, so this file is never compiled.
+skill/build	block	f9b593709ef01fd8	# Good: the gate runs `go test -tags integration ./...` and the config says so.
+skill/build	checked	06b06a5361a73925	Checked by: nolint-reason.
+skill/build	checked	6e540c112ae821e7	Checked by: go-mod-version.
+skill/build	checked	88493fdf5d627898	Checked by: git-init-without-branch.
+skill/build	checked	9d0b9f89fe0ee7d5	Checked by: go-mod-sibling-replace.
+skill/build	checked	cb556ff497f7269c	Checked by: build-tag-coverage.
+skill/cli-plan-apply	block	1a1565b4f8ca5324	func run(args []string, out io.Writer) int {
+skill/cli-plan-apply	block	d7f143ba4f0848a6	type Mode int
+skill/cli-plan-apply	block	e38c9be979fb4a98	func run(ctx context.Context, mode kit.Mode, out io.Writer) error {
+skill/cli-plan-apply	block	e62b504ecd000b82	func run(apply bool) {
+skill/cli-plan-apply	checked	c2dc542a25ffd358	Checked by: cli-exit-code.
+skill/code-placement	block	04cc74d98cf90700	package thingrepo
+skill/code-placement	block	430462115f448560	// pkg/billing/client.go
+skill/code-placement	block	7fe53280640560f3	package thingrepo
+skill/code-placement	block	91f8d4955fa5a645	package usecases
+skill/code-placement	block	a47a0675c14e4fc3	package usecases
+skill/code-placement	checked	fd7b69292545f3e1	Checked by: package-file-count.
+skill/code-placement@go-base	block	04cc74d98cf90700	package thingrepo
+skill/code-placement@go-base	block	430462115f448560	// pkg/billing/client.go
+skill/code-placement@go-base	block	7fe53280640560f3	package thingrepo
+skill/code-placement@go-base	block	91f8d4955fa5a645	package usecases
+skill/code-placement@go-base	block	a47a0675c14e4fc3	package usecases
+skill/code-placement@go-base	checked	fd7b69292545f3e1	Checked by: package-file-count.
+skill/code-placement@go-service	block	04cc74d98cf90700	package thingrepo
+skill/code-placement@go-service	block	174d9ac6e66ed4db	// internal/bootstrap/routing.go
+skill/code-placement@go-service	block	430462115f448560	// pkg/billing/client.go
+skill/code-placement@go-service	block	7fe53280640560f3	package thingrepo
+skill/code-placement@go-service	block	91f8d4955fa5a645	package usecases
+skill/code-placement@go-service	block	a47a0675c14e4fc3	package usecases
+skill/code-placement@go-service	block	cf2c4f195a1719e0	// internal/domain/routing/ports.go
+skill/code-placement@go-service	block	f4e048f10abb0fdc	// internal/domain/routing/route.go
+skill/code-placement@go-service	checked	fd7b69292545f3e1	Checked by: package-file-count.
+skill/code-placement@inner-modules	block	3ea795305f434da2	// billing/cmd/billingd/main.go
+skill/code-placement@inner-modules	block	91f8d4955fa5a645	package usecases
+skill/code-placement@inner-modules	block	a47a0675c14e4fc3	package usecases
+skill/code-placement@inner-modules	block	e6bf56c782ce66f5	// billing/internal/domain/invoice/ports.go
+skill/code-placement@inner-modules	checked	fd7b69292545f3e1	Checked by: package-file-count.
+skill/code-placement@monorepo	block	1495ac187552712a	// libs/audit/audit.go
+skill/code-placement@monorepo	block	91f8d4955fa5a645	package usecases
+skill/code-placement@monorepo	block	a47a0675c14e4fc3	package usecases
+skill/code-placement@monorepo	block	da519a6dc074746e	// libs/audit/audit.go
+skill/code-placement@monorepo	checked	fd7b69292545f3e1	Checked by: package-file-count.
+skill/codebase-design	block	31bb90993ca19dd5	type Mailer interface {
+skill/codebase-design	block	944213c782b30d76	type SendInput struct {
+skill/commits	block	031a84f93d6d0892	# good: one path, one linter, and the commit body says why
+skill/commits	block	032372bb5afbeea8	bad:  :memo: docs: Rewrite the guide with Claude
+skill/commits	block	039de3fd93571e1b	# bad: allow hides every Python file, so the rule forbids nothing
+skill/commits	block	0a3b46d55e0cb486	:ghost: Initial Commit
+skill/commits	block	28ecd25e611da7ce	git -c user.email=me@work.example.test commit -m ":memo: docs: Note"
+skill/commits	block	380769492353ef81	# bad: CI regenerates code, yet the commit stages it
+skill/commits	block	3d2c221a1156fe4d	git config user.email dev@example.test
+skill/commits	block	4bef4ce080770687	Initial commit
+skill/commits	block	4cb345ce91ebd88b	# good: committed .gitignore names only build output
+skill/commits	block	7c63ec8cd34015f2	:memo: docs(readme): Describe the acme integration
+skill/commits	block	8334e7728ff4737e	# bad: a blanket disable with no reason anywhere
+skill/commits	block	83897fe21392dd34	# user config, not tracked
+skill/commits	block	a0c699bfceac20a7	# user config, not tracked
+skill/commits	block	aeb0d91fe5ffddb3	# good: the generated file stays unstaged; one fixture is allowed
+skill/commits	block	df9bba192b668fda	# user config, not tracked
+skill/commits	block	e11927faeb2c87ec	# bad: committed .gitignore
+skill/commits	block	fae9d46102c0a75b	# good: one fixture directory is accepted
+skill/commits	checked	0df8b2e1c63d3eca	Checked by: commit-order.
+skill/commits	checked	314cbed3aad584ad	Checked by: history-leak.
+skill/commits	checked	628808aa4de7ff9a	Checked by: commit-lint.
+skill/commits	checked	880d6dd36faab98a	Checked by: agent-tooling-files.
+skill/commits	checked	b631e10ab95f549c	Checked by: commit-size.
+skill/commits	checked	b631e10ab95f549c	Checked by: commit-size.
+skill/commits	checked	d9cc15ba10ffd2c6	Checked by: commit-move-purity.
+skill/concurrency	block	30ca2cb24faf510b	type Hub[Event any] struct {
+skill/concurrency	block	6531c17135465b67	func Run(ctx context.Context, handler Handler, every time.Duration) error {
+skill/concurrency	block	a7cd8eeacc996afe	func Watch[Event any](hub *Hub[Event], stream eventStream[Event]) error {
+skill/concurrency	block	c330a8c1587346c8	type weakSubscriber[Event any] struct{ events chan Event }
+skill/concurrency	block	dafb4017320527af	type Handler[Work any] interface {
+skill/concurrency	block	e9265bfc4bf1e3fa	type Notifier struct{ ch chan struct{} }
+skill/concurrency	block	f4ff95b065cd7439	func Start(handler Handler) {
+skill/concurrency	block	fbc3fc0735362c8a	func (pool *Pool[Work]) Run(ctx context.Context) error {
+skill/correct	block	30962e6911b03171	bad:  Do not pass a bool that picks a behavior.            (prose only, broken t
+skill/dart-concurrency	block	3a38bf35c00ae91f	class CancelToken {
+skill/dart-concurrency	block	63505ccebba8d78c	import 'dart:async';
+skill/dart-concurrency	block	84834d558a6821fa	Future<void> poll(Future<void> Function() fetch) async {
+skill/dart-concurrency	block	8e59c6b4f12fabbf	Future<List<int>> loadAll(List<int> ids, Future<int> Function(int) load) {
+skill/dart-concurrency	block	92bbc749f2897d34	Future<void> runAll(List<Future<void> Function()> jobs) {
+skill/dart-concurrency	block	a883ab665dfe932d	import 'dart:async';
+skill/dart-concurrency	block	be0a2b37fb0e7755	import 'dart:isolate';
+skill/dart-concurrency	block	c5a954759df3ac79	import 'cancel_token.dart';
+skill/dart-concurrency	block	c68803cc2dfe3855	import 'package:pool/pool.dart';
+skill/dart-concurrency	block	d2d72a4a32ca6844	import 'dart:isolate';
+skill/dart-errors	block	2d658c30ea8e5ed8	Future<User> loadUser(String id) async {
+skill/dart-errors	block	5c6f64843549b70b	DomainError wrapLoad(DomainError inner, String id) => Unavailable('Load user $id
+skill/dart-errors	block	a788f4c6ef9d1d19	DomainError wrapLoad(DomainError inner, String id) =>
+skill/dart-errors	block	e221eacda9d1047a	Future<(User?, DomainError?)> loadUser(String id) async {
+skill/dart-errors	checked	88d2dad148568172	Checked by: error-flow.
+skill/dart-errors@errors-named	block	2d658c30ea8e5ed8	Future<User> loadUser(String id) async {
+skill/dart-errors@errors-named	block	51e22857871fdf35	Future<({User? value, DomainError? error})> loadUser(String id) async {
+skill/dart-errors@errors-named	block	5c6f64843549b70b	DomainError wrapLoad(DomainError inner, String id) => Unavailable('Load user $id
+skill/dart-errors@errors-named	block	a788f4c6ef9d1d19	DomainError wrapLoad(DomainError inner, String id) =>
+skill/dart-errors@errors-named	block	d7288c1e68c30843	Future<(User?, DomainError?)> loadUser(String id) async {
+skill/dart-errors@errors-named	block	e221eacda9d1047a	Future<(User?, DomainError?)> loadUser(String id) async {
+skill/dart-errors@errors-named	checked	88d2dad148568172	Checked by: error-flow.
+skill/dart-placement	block	0e91c7e3ae7846eb	library;
+skill/dart-placement	block	568d80874e550218	import 'package:billing/src/invoice/invoice.dart';
+skill/dart-style	block	1276dc49ef1dc743	// bad: hack for now
+skill/dart-style	block	590018198f9f6663	typedef Invoice = ({String billName, String billCity, String billPostal});
+skill/dart-style	block	6aae0c6f3c25de9a	List<String> tags(HashSet<String> items) => items.toList()..sort();
+skill/dart-style	block	8aa1a7144b384836	typedef Address = ({String name, String city, String postal});
+skill/dart-style	block	a8b2fb77050e5df0	import 'dart:async';
+skill/dart-style	block	b12e1e00045e6d47	List<String> tags(HashSet<String> items) => items.toList();
+skill/dart-style	block	d844cec7c8d4c8cc	class Logger {
+skill/dart-style	block	eaf24825c9c444e9	class Logger extends Writer {}
+skill/dart-style	block	fdd22839889aac25	import 'dart:async';
+skill/dart-style	checked	0bb857f4f22f81c7	Checked by: top-of-file.
+skill/dart-style	checked	10169cf63549be6c	Checked by: package-level-var.
+skill/dart-style	checked	14cf0fb52314f15d	Checked by: map-order-leak.
+skill/dart-style	checked	155ab2c2be160b9a	Checked by: text-markers, typographic-markers.
+skill/dart-style	checked	1df17d2949959ba7	Checked by: file-size.
+skill/dart-style	checked	1df17d2949959ba7	Checked by: file-size.
+skill/dart-style	checked	36a88e444d4d202a	Checked by: history-narration.
+skill/dart-style	checked	3a96d43014ddedcc	Checked by: stray-output.
+skill/dart-style	checked	4b69dc6b89346f84	Checked by: formatter-drift.
+skill/dart-style	checked	588060ed5a9c644c	Checked by: named-returns.
+skill/dart-style	checked	7b6fa3787028ad81	Checked by: field-shape.
+skill/dart-style	checked	7ccc6d1a57453ff2	Checked by: big-comment.
+skill/dart-style	checked	8d350cf2d81c0b52	Checked by: workaround-comment.
+skill/dart-style	checked	92ea797a577cce09	Checked by: import-groups.
+skill/dart-style	checked	9e6146dc50c5ad67	Checked by: single-letter-name.
+skill/dart-style	checked	9e6376a908616e8e	Checked by: test-comment.
+skill/dart-style	checked	9fb859e20ddaff25	Checked by: control-flow, complexity.
+skill/dart-style	checked	d9f03cbf6860bf6b	Checked by: shadowing.
+skill/dart-style	checked	df1255cfa75a0635	Checked by: missing-test-mirror.
+skill/dart-style	checked	e4f750c7ce59252f	Checked by: flag-parameter.
+skill/dart-style	checked	f3b66ae6ed1c843d	Checked by: field-chain-compare.
+skill/dart-testing	block	2fb39a400bb40549	fakeAsync((async) {
+skill/dart-testing	block	3779fd38f15d614c	expect(stored, isA<Ticket>().having((ticket) => ticket.status, 'status', 'closed
+skill/dart-testing	block	46d87a06fc09ccd0	final age = clock.now().difference(issuedAt);
+skill/dart-testing	block	4c8feb3132ecdba2	final class TokenBuilder {
+skill/dart-testing	block	52d1473dbbb6552c	final testCases = [
+skill/dart-testing	block	530654e296579c2c	await Server.create(services: [GreeterService()]).serve(port: 50051);
+skill/dart-testing	block	5ac760474e03d4dc	test('expires', () {
+skill/dart-testing	block	6a939fc3fe744a2b	final token = Token(id: 7, scope: 'read', expiresAt: null);
+skill/dart-testing	block	75527616b4ceadc1	test('expires', () async {
+skill/dart-testing	block	77278701abbecb2b	test('close ticket', () async {
+skill/dart-testing	block	847867c0cc26fa68	final server = await HttpServer.bind('localhost', 8080);
+skill/dart-testing	block	953d93ec0bc4a9ac	final age = DateTime.now().difference(issuedAt);
+skill/dart-testing	block	cb3d0ad90352bdaa	final toServer = StreamController<List<int>>();
+skill/dart-testing	block	d78c33b32fc02399	void matchTicket(Ticket got, Ticket want) {
+skill/dart-testing	block	f7da55362bee36e3	typedef Step = Future<void> Function(Engine engine);
+skill/dart-testing	checked	df1255cfa75a0635	Checked by: missing-test-mirror.
+skill/database-persistence	block	0e89cd6a2131c7d2	// database/entschema/thing.go
+skill/database-persistence	block	149fc46905775372	package thingrepo
+skill/database-persistence	block	202ae8e9afb9c36c	-- good: schema/deal.sql holds deal and its index; lead lives in schema/lead.sql
+skill/database-persistence	block	292b19c60bb4885f	type Settings struct {
+skill/database-persistence	block	2b39b52ce3c6d07f	task -d database sqlc   # writes internal/infra/dbgen/
+skill/database-persistence	block	4712368929a77ac3	-- bad: two transactions may lock the rows in different orders
+skill/database-persistence	block	4a95b5597b4a9042	-- good: id breaks the tie
+skill/database-persistence	block	4fbf1c77c9c38ca9	type Settings struct {
+skill/database-persistence	block	526d8f35bdab3f8a	-- bad: schema/crm.sql holds two tables
+skill/database-persistence	block	5977be9ffb517dd8	-- database/queries/thing.sql
+skill/database-persistence	block	6576d500d3e78f3f	package schema
+skill/database-persistence	block	778ed26c5c28e2da	func Register(inj remy.Injector, db *sql.DB) {
+skill/database-persistence	block	7e3f28d0964d76c6	export function parseSettings(raw: { name: string; tags: string | string[] }): S
+skill/database-persistence	block	7e8252a41b9bcc51	-- bad: two rows with the same occurred_at come back in either order
+skill/database-persistence	block	8478d5cd5cb23af7	// internal/mappers/converter.go
+skill/database-persistence	block	8b79c6dd406ebe34	-- good: every transaction locks in id order
+skill/database-persistence	block	9c7432e65c011cbf	// internal/mappers/converter.go
+skill/database-persistence	block	9ed94135ef51e064	version: "2"
+skill/database-persistence	block	b890cd6b487c6a2f	task -d apps/<name> mappers   # produces converter_gen.go
+skill/database-persistence	block	bd5fe9ad6b9a5568	class RawSettings(TypedDict):
+skill/database-persistence	block	c364bcd9d9ccc32b	task -d database migration:gen DIFF_NAME=add_thing_owner_index
+skill/database-persistence	block	d244cdfaa5582ea0	final class Settings {
+skill/database-persistence	block	e5a7310ceb172850	func (repo *Repo) Get(ctx context.Context, id entities.ID) (entities.Thing, erro
+skill/database-persistence	block	fbe46f5235e3c5e5	func (repo Repo) Get(ctx context.Context, id ids.HexID) (entities.Thing, error) 
+skill/database-persistence	checked	7d80e94f1815d869	Checked by: migration-dml.
+skill/database-persistence	checked	f8030c2277c9423b	Checked by: sql-lock-order.
+skill/database-persistence	checked	fb9d5d3c3e4dcc44	Checked by: sql-order-tiebreak.
+skill/design-patterns	block	062a0b253591c370	type ThingID string
+skill/design-patterns	block	07b1d16fd5cb1a9c	package thingrepo
+skill/design-patterns	block	18cd0543788dc927	type Sender interface { Send(ctx context.Context, msg Message) (Receipt, error) 
+skill/design-patterns	block	295ad20830247bf9	func resolveWithPrincipal(inj remy.Injector, principal Principal) (*UseCase, err
+skill/design-patterns	block	50f4c05028e13761	type Port interface {
+skill/design-patterns	block	6174f2f9266cb192	package entities
+skill/design-patterns	block	6a977c9d031f52b4	type UseCase struct{ repo Repository }
+skill/design-patterns	block	a9b6958fe0e8bf70	type Message struct{ To, Body string }
+skill/design-patterns	block	bb45f459a5c647d9	type retrySender struct{ inner Sender; policy Policy }
+skill/design-patterns	block	bfd3b6fa2d846bfc	// Strategy + Registry: variants selected by key, no switch in the lib.
+skill/design-patterns	block	c4c210e1fc7c751c	package entities
+skill/design-patterns	block	f19850caab97b2cc	type Notifier interface{ Send(to, body string, urgent bool) error }
+skill/design-patterns	block	fe42ea90a944eb16	type UseCase struct{ repo Repository }
+skill/domain-modeling	block	6f2eccbd9910047e	/
+skill/errors-logging	block	4cb933e4746ead8e	var ErrNotFound = errors.New("not found")
+skill/errors-logging	block	55c4a013d7e09401	func Get(id string) (*Thing, error) {
+skill/errors-logging	block	7255d7ffa81cebcc	func (relay Relay) Deliver(id string) {
+skill/errors-logging	block	c3cbb881fa59102a	type Relay struct{ logger *slog.Logger }
+skill/errors-logging	block	d9ebadbb9dcae50d	func Save(thing Thing) error {
+skill/errors-logging	block	e5e47be8ea9e99f4	func Save(thing Thing) error {
+skill/errors-logging	checked	73cb0fe6b2fb7bb2	Checked by: empty-wrap.
+skill/eventing-outbox	block	2d66e0a07f779295	export type Topic<Payload> = Readonly<{ name: string; payload?: Payload }>;
+skill/eventing-outbox	block	54d925a65fb93c1a	func Supervise(ctx context.Context, run func(context.Context) error) error {
+skill/eventing-outbox	block	563ffd2f1cd0c56d	type NotifierSink struct {
+skill/eventing-outbox	block	9d257cefbb5b11fb	type Topic[Payload any] struct{ name string }
+skill/eventing-outbox	block	a631dc9dda58e762	func publishCreated(ctx context.Context, bus Bus, thing Thing) error {
+skill/eventing-outbox	block	c77d18afc659d3b6	Payload = TypeVar("Payload")
+skill/eventing-outbox	block	e1008ae0e28f598e	func (relay *Relay) Run(ctx context.Context) error {
+skill/eventing-outbox	block	ef954221c13f3964	func (usecase Create) Execute(ctx context.Context, input Input) error {
+skill/eventing-outbox	block	f353209c01fb954b	type thingCreated struct {
+skill/eventing-outbox	block	f419cbf90636d549	final class Topic<Payload> {
+skill/external-provider	block	295ad20830247bf9	func resolveWithPrincipal(inj remy.Injector, principal Principal) (*UseCase, err
+skill/external-provider	block	49f9a3c0285ba7c9	func sessionURL(sessionID string) url.URL {
+skill/external-provider	block	53d2c07da0c9bde5	func sessionURL(sessionID string) url.URL {
+skill/external-provider	block	5decca9206deb524	internal/infra/fetchers/<name>fetch/
+skill/external-provider	block	6a977c9d031f52b4	type UseCase struct{ repo Repository }
+skill/external-provider	block	6b86d62314f5004a	type Fetcher struct {
+skill/external-provider	block	ca3bc0d1cd0a9e76	[[providers]]
+skill/external-provider	block	db9b3d7d0b1416c8	func Register(inj remy.Injector, baseURL, lang string) {
+skill/external-provider	block	e1888844a67e606f	type Request struct {
+skill/external-provider	block	fb7e246ca514ca15	var client = &http.Client{}
+skill/external-provider	block	fe1cbb5d2dea6fb0	for _, pc := range conf.Providers {
+skill/external-provider	block	fe42ea90a944eb16	type UseCase struct{ repo Repository }
+skill/git-history	block	032372bb5afbeea8	bad:  :memo: docs: Rewrite the guide with Claude
+skill/git-history	checked	0df8b2e1c63d3eca	Checked by: commit-order.
+skill/git-history	checked	628808aa4de7ff9a	Checked by: commit-lint.
+skill/git-history	checked	b631e10ab95f549c	Checked by: commit-size.
+skill/git-history	checked	b631e10ab95f549c	Checked by: commit-size.
+skill/git-history	checked	d9cc15ba10ffd2c6	Checked by: commit-move-purity.
+skill/git-history	checked	d9cc15ba10ffd2c6	Checked by: commit-move-purity.
+skill/go-service-layout	block	174d9ac6e66ed4db	// internal/bootstrap/routing.go
+skill/go-service-layout	block	cf2c4f195a1719e0	// internal/domain/routing/ports.go
+skill/go-service-layout	block	f4e048f10abb0fdc	// internal/domain/routing/route.go
+skill/go-style	block	062a0b253591c370	type ThingID string
+skill/go-style	block	1276dc49ef1dc743	// bad: hack for now
+skill/go-style	block	18789a36f059aec4	func label(count int) string {
+skill/go-style	block	22f47accab740351	for entry := range seq {
+skill/go-style	block	2743ed62df57cf3b	//nolint:unused
+skill/go-style	block	2b2e55c06cf0e56b	type Event struct {
+skill/go-style	block	34d9daf25840b156	func Decode(encoded []byte) (iter.Seq[Entry], error) {
+skill/go-style	block	41bd30aa2a053489	type Invoice struct{ BillName, BillCity, BillPostal string }
+skill/go-style	block	50f4c05028e13761	type Port interface {
+skill/go-style	block	51211f78bf543651	func Format(value string) string { return strings.TrimSpace(value) }
+skill/go-style	block	545713a4af7f1de5	ctx, span := tracer.Start(ctx, "repo.Insert") // ctx is reassigned, and nothing 
+skill/go-style	block	5c565a84af688309	func names(index map[string]int) []string {
+skill/go-style	block	5c7a5546e7b70503	package thing
+skill/go-style	block	5f4c79e51d76bdb5	type Event struct {
+skill/go-style	block	63b9861ec9caab15	func names(index map[string]int) []string {
+skill/go-style	block	68100d7bad213fd7	func (window Window) Bounds() (low, high int64) // not (int64, int64)
+skill/go-style	block	6ef99faa7100ef05	func Send(message Message, urgent bool) error { return nil }
+skill/go-style	block	7dcfc43c7d7ec1e9	package invoice
+skill/go-style	block	7eceaf8b539718d4	func find(id string) error {
+skill/go-style	block	82679bbdb4ec0b66	// good: golines wrapped it at the configured length
+skill/go-style	block	a3ecece69584327b	package util
+skill/go-style	block	b626f3532b85645a	func label(count int) string {
+skill/go-style	block	bae745a48bfadd51	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
+skill/go-style	block	c7360aa410656084	func find(id string) error {
+skill/go-style	block	eaf6be341a156852	package thing
+skill/go-style	block	f2b81f78e893a9cb	type Priority string
+skill/go-style	block	f4a40d21b20c8ca4	type Address struct{ Name, City, Postal string }
+skill/go-style	block	f67a639d5e7b795c	// bad: a signature past the line length, left for the next author to reflow
+skill/go-style	checked	0bb857f4f22f81c7	Checked by: top-of-file.
+skill/go-style	checked	10169cf63549be6c	Checked by: package-level-var.
+skill/go-style	checked	14cf0fb52314f15d	Checked by: map-order-leak.
+skill/go-style	checked	155ab2c2be160b9a	Checked by: text-markers, typographic-markers.
+skill/go-style	checked	1df17d2949959ba7	Checked by: file-size.
+skill/go-style	checked	1eb3e322fa10cb15	Checked by: body-header-comment, doc-comment.
+skill/go-style	checked	255b756a29f5d8da	Checked by: import-groups, formatter-drift.
+skill/go-style	checked	2d5e59316811368e	Checked by: modernize.
+skill/go-style	checked	36a88e444d4d202a	Checked by: history-narration.
+skill/go-style	checked	3a96d43014ddedcc	Checked by: stray-output.
+skill/go-style	checked	4b69dc6b89346f84	Checked by: formatter-drift.
+skill/go-style	checked	588060ed5a9c644c	Checked by: named-returns.
+skill/go-style	checked	7b6fa3787028ad81	Checked by: field-shape.
+skill/go-style	checked	7ccc6d1a57453ff2	Checked by: big-comment.
+skill/go-style	checked	84bcb0fe7c3a47bd	Checked by: nakedret.
+skill/go-style	checked	8d350cf2d81c0b52	Checked by: workaround-comment.
+skill/go-style	checked	99af1dd0ff10be71	Checked by: variadic-index.
+skill/go-style	checked	99d4c108aeb44a13	Checked by: ireturn.
+skill/go-style	checked	9e6146dc50c5ad67	Checked by: single-letter-name.
+skill/go-style	checked	9e6376a908616e8e	Checked by: test-comment.
+skill/go-style	checked	9fb859e20ddaff25	Checked by: control-flow, complexity.
+skill/go-style	checked	a7e368475893042e	Checked by: too-many-results.
+skill/go-style	checked	d9f03cbf6860bf6b	Checked by: shadowing.
+skill/go-style	checked	d9f03cbf6860bf6b	Checked by: shadowing.
+skill/go-style	checked	e18ea1a7b57f23d7	Checked by: ungrouped-interfaces.
+skill/go-style	checked	e4cba5b8b300658f	Checked by: gosec.
+skill/go-style	checked	e4f750c7ce59252f	Checked by: flag-parameter.
+skill/go-style	checked	f3b66ae6ed1c843d	Checked by: field-chain-compare.
+skill/go-style@strict	block	062a0b253591c370	type ThingID string
+skill/go-style@strict	block	0815826e3d1045ba	func displayName(testCase struct{ Name string }) string {
+skill/go-style@strict	block	1184c6e7790cc5b0	// service.go
+skill/go-style@strict	block	1276dc49ef1dc743	// bad: hack for now
+skill/go-style@strict	block	18789a36f059aec4	func label(count int) string {
+skill/go-style@strict	block	1ce4877de3b6e4ae	// models.go
+skill/go-style@strict	block	22f47accab740351	for entry := range seq {
+skill/go-style@strict	block	24e194e9259feac9	func handle(payload []byte) {
+skill/go-style@strict	block	2743ed62df57cf3b	//nolint:unused
+skill/go-style@strict	block	2b2e55c06cf0e56b	type Event struct {
+skill/go-style@strict	block	31e9c9f468573699	func validID(id string) bool {
+skill/go-style@strict	block	34d9daf25840b156	func Decode(encoded []byte) (iter.Seq[Entry], error) {
+skill/go-style@strict	block	405d5746a2e06351	// errors.go
+skill/go-style@strict	block	41bd30aa2a053489	type Invoice struct{ BillName, BillCity, BillPostal string }
+skill/go-style@strict	block	50ab731744559b3f	// ports.go
+skill/go-style@strict	block	50f4c05028e13761	type Port interface {
+skill/go-style@strict	block	51211f78bf543651	func Format(value string) string { return strings.TrimSpace(value) }
+skill/go-style@strict	block	5297de2886febcd8	import "strconv"
+skill/go-style@strict	block	545713a4af7f1de5	ctx, span := tracer.Start(ctx, "repo.Insert") // ctx is reassigned, and nothing 
+skill/go-style@strict	block	5c565a84af688309	func names(index map[string]int) []string {
+skill/go-style@strict	block	5c7a5546e7b70503	package thing
+skill/go-style@strict	block	5f4c79e51d76bdb5	type Event struct {
+skill/go-style@strict	block	63b9861ec9caab15	func names(index map[string]int) []string {
+skill/go-style@strict	block	68100d7bad213fd7	func (window Window) Bounds() (low, high int64) // not (int64, int64)
+skill/go-style@strict	block	6a2ea89834b3763e	func retry(run func() error) error {
+skill/go-style@strict	block	6ef99faa7100ef05	func Send(message Message, urgent bool) error { return nil }
+skill/go-style@strict	block	7dcfc43c7d7ec1e9	package invoice
+skill/go-style@strict	block	7eceaf8b539718d4	func find(id string) error {
+skill/go-style@strict	block	82679bbdb4ec0b66	// good: golines wrapped it at the configured length
+skill/go-style@strict	block	916f6d113a32737f	const maxRetries = 3
+skill/go-style@strict	block	92b46b2608f87d2f	import "errors"
+skill/go-style@strict	block	a3ecece69584327b	package util
+skill/go-style@strict	block	a7744cdf71c6b6c7	import "io"
+skill/go-style@strict	block	b626f3532b85645a	func label(count int) string {
+skill/go-style@strict	block	b6c99a74c7eabe2e	import "strconv"
+skill/go-style@strict	block	b89371731103a9c9	import "io"
+skill/go-style@strict	block	bae745a48bfadd51	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
+skill/go-style@strict	block	c0bd22607a9feb5e	type Deps struct{ Repo, Mail, Clock, Audit, Cache any }
+skill/go-style@strict	block	c7360aa410656084	func find(id string) error {
+skill/go-style@strict	block	c89b7f8163e89285	func commonName(tt struct{ Name string }) string {
+skill/go-style@strict	block	cf8d65469b8613d9	import "regexp"
+skill/go-style@strict	block	eaf6be341a156852	package thing
+skill/go-style@strict	block	f2b81f78e893a9cb	type Priority string
+skill/go-style@strict	block	f4a40d21b20c8ca4	type Address struct{ Name, City, Postal string }
+skill/go-style@strict	block	f50f501ba97ea83a	type Service struct{ repo, mail, clock, audit, cache any }
+skill/go-style@strict	block	f5412be660b4ea38	type Registry struct{ items map[string]any }
+skill/go-style@strict	block	f596c6fa98ffea39	type Registry struct{ items map[string]any }
+skill/go-style@strict	block	f67a639d5e7b795c	// bad: a signature past the line length, left for the next author to reflow
+skill/go-style@strict	checked	0bb857f4f22f81c7	Checked by: top-of-file.
+skill/go-style@strict	checked	10169cf63549be6c	Checked by: package-level-var.
+skill/go-style@strict	checked	14cf0fb52314f15d	Checked by: map-order-leak.
+skill/go-style@strict	checked	155ab2c2be160b9a	Checked by: text-markers, typographic-markers.
+skill/go-style@strict	checked	195dffcdf5510b1c	Checked by: forbidden-import.
+skill/go-style@strict	checked	1df17d2949959ba7	Checked by: file-size.
+skill/go-style@strict	checked	1eb3e322fa10cb15	Checked by: body-header-comment, doc-comment.
+skill/go-style@strict	checked	255b756a29f5d8da	Checked by: import-groups, formatter-drift.
+skill/go-style@strict	checked	2d5e59316811368e	Checked by: modernize.
+skill/go-style@strict	checked	36a88e444d4d202a	Checked by: history-narration.
+skill/go-style@strict	checked	3a96d43014ddedcc	Checked by: stray-output.
+skill/go-style@strict	checked	4b69dc6b89346f84	Checked by: formatter-drift.
+skill/go-style@strict	checked	588060ed5a9c644c	Checked by: named-returns.
+skill/go-style@strict	checked	7b6fa3787028ad81	Checked by: field-shape.
+skill/go-style@strict	checked	7ccc6d1a57453ff2	Checked by: big-comment.
+skill/go-style@strict	checked	84bcb0fe7c3a47bd	Checked by: nakedret.
+skill/go-style@strict	checked	8d350cf2d81c0b52	Checked by: workaround-comment.
+skill/go-style@strict	checked	99af1dd0ff10be71	Checked by: variadic-index.
+skill/go-style@strict	checked	99d4c108aeb44a13	Checked by: ireturn.
+skill/go-style@strict	checked	9e6146dc50c5ad67	Checked by: single-letter-name.
+skill/go-style@strict	checked	9e6376a908616e8e	Checked by: test-comment.
+skill/go-style@strict	checked	9fb859e20ddaff25	Checked by: control-flow, complexity.
+skill/go-style@strict	checked	a7e368475893042e	Checked by: too-many-results.
+skill/go-style@strict	checked	d9f03cbf6860bf6b	Checked by: shadowing.
+skill/go-style@strict	checked	d9f03cbf6860bf6b	Checked by: shadowing.
+skill/go-style@strict	checked	e18ea1a7b57f23d7	Checked by: ungrouped-interfaces.
+skill/go-style@strict	checked	e1f23dd27af52d66	Checked by: assertion-position.
+skill/go-style@strict	checked	e4cba5b8b300658f	Checked by: gosec.
+skill/go-style@strict	checked	e4f750c7ce59252f	Checked by: flag-parameter.
+skill/go-style@strict	checked	f3b66ae6ed1c843d	Checked by: field-chain-compare.
+skill/go-style@strict	checked	fe3a3f35ec5e93f7	Checked by: file-role.
+skill/grpc-adapter	block	2e5eccd37f2ef06b	type Lookup interface {
+skill/grpc-adapter	block	39c8fa88f6d46290	// internal/transport/grpc/greeterservice/server.go
+skill/grpc-adapter	block	98888eb011a88f44	type Lookup interface {
+skill/grpc-adapter	block	b13ab5ad1046c2f5	// internal/domain/usecases/greetmessage/port.go
+skill/grpc-adapter	block	ba2b317f8cb35a73	// internal/infra/grpc/greetgrpc/adapter.go
+skill/http-clients	block	49f9a3c0285ba7c9	func sessionURL(sessionID string) url.URL {
+skill/http-clients	block	53d2c07da0c9bde5	func sessionURL(sessionID string) url.URL {
+skill/http-clients	block	e1888844a67e606f	type Request struct {
+skill/http-clients	block	fb7e246ca514ca15	var client = &http.Client{}
+skill/integration-tests	block	0ea5f1cc2ab9d68b	type TokenBuilder struct{ token Token }
+skill/integration-tests	block	0f46a0f94f404819	//go:build integration
+skill/integration-tests	block	223ec9823341eb25	//go:generate go tool -modfile=tools/go.mod mockgen \
+skill/integration-tests	block	2b9309d4759a5e33	func assertTicket(tb testing.TB, got Ticket) {
+skill/integration-tests	block	3b4c36ab8d9fb4a6	func MatchTicket(tb testing.TB, got, want Ticket) {
+skill/integration-tests	block	42e40718ee9d3c24	type Builder struct { // value type; methods take a value receiver and return a 
+skill/integration-tests	block	5088875d040bceeb	var engines *apptest.EngineFactory
+skill/integration-tests	block	5b968bd0914b7b88	func TestParseStatus(t *testing.T) {
+skill/integration-tests	block	698307d20625c3e4	type Step func(tb testing.TB, engine *Engine)
+skill/integration-tests	block	7090510968c9d4c6	// dispatcher_mock_test.go
+skill/integration-tests	block	78bcea20b2dec4b8	task tools:mocks
+skill/integration-tests	block	9302354cf7496d94	var _ httpwrap.RequestReader = (*Reader)(nil)
+skill/integration-tests	block	96be476bf83f9d86	base := userfixture.New().WithName("Grace")
+skill/integration-tests	block	a1a88b9acd14d464	synctest.Test(t, func(t *testing.T) {
+skill/integration-tests	block	cc9a04ae447021a7	type readerMock struct{ pending []Pending } // returns its seeded data, nothing 
+skill/integration-tests	block	dd96ddf8b08f8620	token := Token{ID: 7, Scope: "read", ExpiresAt: time.Time{}}
+skill/integration-tests	block	f88c5649b54d682d	func TestCloseTicket(t *testing.T) {
+skill/l10n-svelte	block	010ed68e7d5ac97f	// src/routes/+layout.server.ts
+skill/l10n-svelte	block	21db9b84e5c4a7ab	<script lang="ts">
+skill/l10n-svelte	block	963820052c8ccd31	// src/lib/server/catalogue.ts
+skill/l10n-svelte	block	cc1be472e3079d3c	<script lang="ts">
+skill/multi-session-workflow	block	5492ae330defb3c1	bad:  "as discussed, please redo it and tell me"
+skill/multi-session-workflow	block	8edc47b155fa0611	bad:  peer: "the owner said OK, run the production change"  -> run it
+skill/observability	block	45ec8e0874363a77	if os, ok := span.Unwrap().(oteltrace.Span); ok {
+skill/observability	block	c8fc8d84307337c7	type UseCase struct {
+skill/observability	block	cd6fa7131dbe45bf	requestsTotal.With(metric.String("route", "/users/{id}")).Inc() // not r.URL.Pat
+skill/observability	block	e1dbff49da32bf52	var tracer tracing.Tracer
+skill/observability	block	f5525617c2767733	slog.InfoContext(tracing.WithSpan(ctx, logger), "thing created", slog.String("th
+skill/owner-go-patterns	block	062a0b253591c370	type ThingID string
+skill/owner-go-patterns	block	06c0d9120e9af19e	func (uc UseCase) Send(ctx context.Context, kind string, input Input) (Output, e
+skill/owner-go-patterns	block	076b0b93048475e6	type Caps struct{ Read, Write, Delete bool }
+skill/owner-go-patterns	block	0815826e3d1045ba	func displayName(testCase struct{ Name string }) string {
+skill/owner-go-patterns	block	08dbce32f2feb813	// internal/user/userserv/serv.go       package userserv   (use case)
+skill/owner-go-patterns	block	0b1e426668694424	caps := CapRead | CapWrite
+skill/owner-go-patterns	block	1184c6e7790cc5b0	// service.go
+skill/owner-go-patterns	block	198fb8574fb3e4c4	// orderserv/ports.go
+skill/owner-go-patterns	block	1ce4877de3b6e4ae	// models.go
+skill/owner-go-patterns	block	226301f8ae713ff0	type Step interface {
+skill/owner-go-patterns	block	24e194e9259feac9	func handle(payload []byte) {
+skill/owner-go-patterns	block	295ad20830247bf9	func resolveWithPrincipal(inj remy.Injector, principal Principal) (*UseCase, err
+skill/owner-go-patterns	block	31e9c9f468573699	func validID(id string) bool {
+skill/owner-go-patterns	block	3778326f44e5db2a	type Code uint8
+skill/owner-go-patterns	block	38cc531b1a6a6677	if coder, ok := errors.AsType[statusCoder](err); ok {
+skill/owner-go-patterns	block	405d5746a2e06351	// errors.go
+skill/owner-go-patterns	block	40f52f6edc34a7fe	package helpers
+skill/owner-go-patterns	block	4cb933e4746ead8e	var ErrNotFound = errors.New("not found")
+skill/owner-go-patterns	block	50ab731744559b3f	// ports.go
+skill/owner-go-patterns	block	50f4c05028e13761	type Port interface {
+skill/owner-go-patterns	block	5297de2886febcd8	import "strconv"
+skill/owner-go-patterns	block	55c4a013d7e09401	func Get(id string) (*Thing, error) {
+skill/owner-go-patterns	block	66463707f3c6b8e1	type Capability uint8
+skill/owner-go-patterns	block	6a2ea89834b3763e	func retry(run func() error) error {
+skill/owner-go-patterns	block	6a977c9d031f52b4	type UseCase struct{ repo Repository }
+skill/owner-go-patterns	block	745a4d29d9a96fb3	package fakemeta
+skill/owner-go-patterns	block	7dcfc43c7d7ec1e9	package invoice
+skill/owner-go-patterns	block	821d618128dac1d8	type EngineFactory struct {
+skill/owner-go-patterns	block	8259dac2a1bb722f	func Run(ctx context.Context, state *State) error {
+skill/owner-go-patterns	block	916f6d113a32737f	const maxRetries = 3
+skill/owner-go-patterns	block	92b46b2608f87d2f	import "errors"
+skill/owner-go-patterns	block	9af42a91c0a5f984	executed, err := Run(ctx, Build(opts), state, done)
+skill/owner-go-patterns	block	a3ecece69584327b	package util
+skill/owner-go-patterns	block	a7744cdf71c6b6c7	import "io"
+skill/owner-go-patterns	block	b12491e11a47754d	func (uc UseCase) Send(ctx context.Context, kind string, input Input) (Output, e
+skill/owner-go-patterns	block	b2fc0ff71d4e9722	type Strategy interface {
+skill/owner-go-patterns	block	b3aec73ce96660b2	if err.Error() == "not found" {
+skill/owner-go-patterns	block	b6c99a74c7eabe2e	import "strconv"
+skill/owner-go-patterns	block	b7f1be4ef334e5a4	// orderserv/orderserv.go
+skill/owner-go-patterns	block	b89371731103a9c9	import "io"
+skill/owner-go-patterns	block	c0bd22607a9feb5e	type Deps struct{ Repo, Mail, Clock, Audit, Cache any }
+skill/owner-go-patterns	block	c89b7f8163e89285	func commonName(tt struct{ Name string }) string {
+skill/owner-go-patterns	block	cf8d65469b8613d9	import "regexp"
+skill/owner-go-patterns	block	ebd6e1e3f7dbd211	result, err := factory.New(RunInput{ID: id}).Run(ctx)
+skill/owner-go-patterns	block	f50f501ba97ea83a	type Service struct{ repo, mail, clock, audit, cache any }
+skill/owner-go-patterns	block	f5412be660b4ea38	type Registry struct{ items map[string]any }
+skill/owner-go-patterns	block	f596c6fa98ffea39	type Registry struct{ items map[string]any }
+skill/owner-go-patterns	block	f79aad1adf95872b	package authserv
+skill/owner-go-patterns	block	fce88aee1a32d319	var engine = &Engine{client: NewClient(), catalog: LoadCatalog()}
+skill/owner-go-patterns	block	fe42ea90a944eb16	type UseCase struct{ repo Repository }
+skill/owner-go-patterns	checked	195dffcdf5510b1c	Checked by: forbidden-import.
+skill/owner-go-patterns	checked	99d4c108aeb44a13	Checked by: ireturn.
+skill/owner-go-patterns	checked	e1f23dd27af52d66	Checked by: assertion-position.
+skill/owner-go-patterns	checked	fe3a3f35ec5e93f7	Checked by: file-role.
+skill/production-ops	block	2f0154a63fe4bdb6	DO $$
+skill/production-ops	block	adf3648905a6d93b	# good: the token is read from a file on stdin
+skill/production-ops	block	c81fc796b839e8fd	# bad: the token is visible in the process list and the shell history
+skill/proposal-window	block	0fca3689e1287b33	window := window.Window{
+skill/proposal-window	block	da32523a5288fee2	type Proposal struct {
+skill/proposal-window	block	e8a79562ccac7ee6	amount := money.FromMinor(1_500_00, money.BRL)
+skill/py-concurrency	block	28a5f9e297c1dbe4	import asyncio
+skill/py-concurrency	block	2b468c68cc86f3fc	async def run(handler, clock, every: float) -> None:
+skill/py-concurrency	block	65b2cf25fbb026c6	import asyncio
+skill/py-concurrency	block	a2db8e315d90ad29	from contextvars import ContextVar
+skill/py-concurrency	block	ac63888da1221b14	REQUEST_STATE = {}
+skill/py-concurrency	block	dfa1080fdd52aa29	import time
+skill/py-concurrency	block	e60d836c88f3ab50	import asyncio
+skill/py-concurrency	block	f207ed73bfa0fb2e	import asyncio
+skill/py-errors	block	03b6c89d0756675f	import json
+skill/py-errors	block	0c9d2cc1cfdaa29f	import json
+skill/py-errors	block	48aa1958891e4cd7	from dataclasses import dataclass
+skill/py-errors	block	d8b157a8553c657a	def wrap_load(inner: Exception, user_id: str) -> Exception:
+skill/py-errors@errors-named	block	03b6c89d0756675f	import json
+skill/py-errors@errors-named	block	069f3ef870e784bf	def describe(result: tuple[User, None] | tuple[None, DomainError]) -> str:
+skill/py-errors@errors-named	block	0c9d2cc1cfdaa29f	import json
+skill/py-errors@errors-named	block	48aa1958891e4cd7	from dataclasses import dataclass
+skill/py-errors@errors-named	block	9b6b749002fefd05	@dataclass(frozen=True)
+skill/py-errors@errors-named	block	d8b157a8553c657a	def wrap_load(inner: Exception, user_id: str) -> Exception:
+skill/py-placement	block	2b04062e2e044e61	# packages/relay/src/relay/__main__.py
+skill/py-placement	block	464e14b77b0a5cfb	# packages/billing/src/billing/__init__.py
+skill/py-placement	block	4979f9b995667c45	from billing.invoice.store import InvoiceStore
+skill/py-placement	block	9cfc729c53fbd1e4	# packages/web/src/web/checkout/checkout_page.py
+skill/py-style	block	0f285db45c796767	from dataclasses import dataclass
+skill/py-style	block	1276dc49ef1dc743	// bad: hack for now
+skill/py-style	block	18b82f90341fd695	from enum import Enum
+skill/py-style	block	2c47a46e9ba60943	def tags(items: set[str]) -> list[str]:
+skill/py-style	block	2c8d58fe25d457be	class Logger(Writer):
+skill/py-style	block	77e1046dc2f7403b	request_count = 0
+skill/py-style	block	9b93c0b8760ee49c	@dataclass(frozen=True)
+skill/py-style	block	a133e25d854c6504	@dataclass(frozen=True)
+skill/py-style	block	e86222008320980f	def tags(items: set[str]) -> list[str]:
+skill/py-style	checked	0bb857f4f22f81c7	Checked by: top-of-file.
+skill/py-style	checked	10169cf63549be6c	Checked by: package-level-var.
+skill/py-style	checked	14cf0fb52314f15d	Checked by: map-order-leak.
+skill/py-style	checked	155ab2c2be160b9a	Checked by: text-markers, typographic-markers.
+skill/py-style	checked	1df17d2949959ba7	Checked by: file-size.
+skill/py-style	checked	1df17d2949959ba7	Checked by: file-size.
+skill/py-style	checked	36a88e444d4d202a	Checked by: history-narration.
+skill/py-style	checked	3a96d43014ddedcc	Checked by: stray-output.
+skill/py-style	checked	4b69dc6b89346f84	Checked by: formatter-drift.
+skill/py-style	checked	588060ed5a9c644c	Checked by: named-returns.
+skill/py-style	checked	7b6fa3787028ad81	Checked by: field-shape.
+skill/py-style	checked	7ccc6d1a57453ff2	Checked by: big-comment.
+skill/py-style	checked	8d350cf2d81c0b52	Checked by: workaround-comment.
+skill/py-style	checked	92ea797a577cce09	Checked by: import-groups.
+skill/py-style	checked	99af1dd0ff10be71	Checked by: variadic-index.
+skill/py-style	checked	9e6146dc50c5ad67	Checked by: single-letter-name.
+skill/py-style	checked	9e6376a908616e8e	Checked by: test-comment.
+skill/py-style	checked	9fb859e20ddaff25	Checked by: control-flow, complexity.
+skill/py-style	checked	a7e368475893042e	Checked by: too-many-results.
+skill/py-style	checked	d9f03cbf6860bf6b	Checked by: shadowing.
+skill/py-style	checked	e4f750c7ce59252f	Checked by: flag-parameter.
+skill/py-style	checked	f3b66ae6ed1c843d	Checked by: field-chain-compare.
+skill/py-testing	block	002a0585d92c098d	server = grpc_testing.server_from_dictionary(
+skill/py-testing	block	00ee36348abefcf5	def test_close_ticket(engine):
+skill/py-testing	block	055bd66be1519231	assert stored == mock.ANY
+skill/py-testing	block	10a9e7163a9de6bf	server.add_insecure_port("[::]:50051")
+skill/py-testing	block	14bdd33361aac35d	uvicorn.run(app, port=8080)
+skill/py-testing	block	21a56c2abd8170bd	@dataclasses.dataclass(frozen=True)
+skill/py-testing	block	25078177d542afd0	test_cases = (
+skill/py-testing	block	45f394f7a2a78619	def test_expires():
+skill/py-testing	block	81ae5a3e75cc958f	def test_expires():
+skill/py-testing	block	b852a998b98c50d0	@dataclasses.dataclass(frozen=True)
+skill/py-testing	block	bd1063f7fc7c4e6b	async def test_one_claim_wins():
+skill/py-testing	block	c7a8fb7443bd3f8f	async def test_token():
+skill/py-testing	block	db52015ad5a2faff	def match_ticket(got: Ticket, want: Ticket) -> None:
+skill/py-testing	block	fc89bdecf1e1cef1	token = Token(id=7, scope="read", expires_at=None)
+skill/refactoring	block	042aee9da03b182c	package oldpkg
+skill/refactoring	block	6e4f26d6454d331b	type UserID string
+skill/refactoring	block	cb11447618dff8f6	// Deprecated: use newpkg.NewFunc.
+skill/refactoring	block	d19f10a2ea205d66	var cache = map[string]string{}
+skill/refactoring	checked	faf01728dcbcc4dd	Checked by: cross-package-clone.
+skill/rest-adapter	block	0996e07c59ed4a51	func (handlers Handlers) Create(writer http.ResponseWriter, req *http.Request) {
+skill/rest-adapter	block	608f87c751f0e7f7	func (handlers Handlers) Create(writer http.ResponseWriter, req *http.Request) {
+skill/rest-adapter	block	7767b2aea2f69689	var _ web.RouterContract = Handlers{}
+skill/rest-adapter	block	89595bbe349600ca	handlers := thinghandler.New(func(context.Context) (thing.Service, error) { retu
+skill/rest-adapter	block	ca6690e4dec90ab1	remy.RegisterConstructorArgs1(inj, remy.Singleton[thinghandler.Handlers],
+skill/rest-adapter	block	eb7e7ec78f06e161	package thinghandler
+skill/retry-backoff	block	6531c17135465b67	func Run(ctx context.Context, handler Handler, every time.Duration) error {
+skill/retry-backoff	block	6dbedd6118111f11	policy := backoff.Policy{
+skill/retry-backoff	block	bd766082ed42d08a	select {
+skill/retry-backoff	block	d1a5b1d301028539	type retrySender struct {
+skill/retry-backoff	block	f4ff95b065cd7439	func Start(handler Handler) {
+skill/review-examples	block	08dbce32f2feb813	// internal/user/userserv/serv.go       package userserv   (use case)
+skill/review-examples	block	31bb90993ca19dd5	type Mailer interface {
+skill/review-examples	block	34f3bc1b53882ffd	bad:  shadowing   315 -> 0
+skill/review-examples	block	40f52f6edc34a7fe	package helpers
+skill/review-examples	block	58bb87c077718576	bad:
+skill/review-examples	block	745a4d29d9a96fb3	package fakemeta
+skill/review-examples	block	944213c782b30d76	type SendInput struct {
+skill/review-examples	block	9c4b421db8083171	bad:  The install command removes only files it owns.
+skill/review-examples	block	a9b6958fe0e8bf70	type Message struct{ To, Body string }
+skill/review-examples	block	e60bb19751f80d95	bad:  F1 is fixed.
+skill/review-examples	block	f19850caab97b2cc	type Notifier interface{ Send(to, body string, urgent bool) error }
+skill/review-examples	block	f79aad1adf95872b	package authserv
+skill/review-examples	block	fd30ca593abee4c7	bad:  Should the flag be --no-agents or --no-subagents?
+skill/rule-engine	block	0177619ea8f3e9b9	type TemperatureAtLeast struct{ Min int }
+skill/rule-engine	block	295ad20830247bf9	func resolveWithPrincipal(inj remy.Injector, principal Principal) (*UseCase, err
+skill/rule-engine	block	5a99060647ae4320	type Rule interface {
+skill/rule-engine	block	6a977c9d031f52b4	type UseCase struct{ repo Repository }
+skill/rule-engine	block	a4285f47b19fdc0b	registry := rules.NewRegistry()
+skill/rule-engine	block	e725697cd72175cc	tree, err := rules.DecodeTree(registry, jsonBytes) // unknown type anywhere -> E
+skill/rule-engine	block	fe42ea90a944eb16	type UseCase struct{ repo Repository }
+skill/security	block	1a66f3d4679d7307	func report(apiKey string) {
+skill/security	block	2982a7db9236a24e	func (handlers Handlers) Find(ctx context.Context, name string) (Thing, error) {
+skill/security	block	5766d0e19344b46a	func find(db *sql.DB, req *http.Request, name string) (*sql.Rows, error) {
+skill/security	block	b8818743117da0f2	func report(apiKey string) {
+skill/skill-authoring	block	162ef88505302f8d	# good: the Go rule is named; a real divergence would sit in an exception set wi
+skill/skill-authoring	block	588bda77cba71527	# bad: dart-errors diverges from Go with no counterpart and no reason
+skill/svelte5-reactivity	block	376dd30789205149	// good: untrack reads the prop without subscribing
+skill/svelte5-reactivity	block	3d48c39d3f95a02b	<script lang="ts">
+skill/svelte5-reactivity	block	5177750eb7110008	<script lang="ts">
+skill/svelte5-reactivity	block	5a319a0acb310836	<script lang="ts">
+skill/svelte5-reactivity	block	7467b1136263876b	// bad: the effect resubscribes to the prop it only meant to read once
+skill/svelte5-reactivity	block	876c9b873683a835	// bad: the merge reruns whenever the needle changes
+skill/svelte5-reactivity	block	9984b227ece830a4	// good: the merge depends on the data, the filter on the needle
+skill/svelte5-reactivity	block	a30b45bcd65d6c46	<script lang="ts">
+skill/svelte5-reactivity	block	c032d251aee20d91	<script lang="ts">
+skill/svelte5-reactivity	block	c7b6f7a557fa0303	<script lang="ts">
+skill/svelte5-reactivity	block	fb35751cdc2add74	<script lang="ts">
+skill/svelte5-reactivity	block	fb671026aec41d81	{#each rows as row (row.id)}
+skill/sveltekit-ssr-hydration	block	06be163a7bdf81a8	// bad: waits for the server before the screen moves
+skill/sveltekit-ssr-hydration	block	083e83ce5328e815	// good: view-shaped fields, one page, and a cursor
+skill/sveltekit-ssr-hydration	block	13fb36fbedeb0071	// bad: a 600-byte regression rounds away
+skill/sveltekit-ssr-hydration	block	1c9408fab7dbb85f	<Menu items={items} />
+skill/sveltekit-ssr-hydration	block	2d132ffe6dfa9073	<form method="POST" use:enhance={() => async ({ update }) => {
+skill/sveltekit-ssr-hydration	block	48724864c91a4a1b	// good: both reads start together
+skill/sveltekit-ssr-hydration	block	605fbc43e1564e6b	// bad: the whole row and the whole table reach the browser
+skill/sveltekit-ssr-hydration	block	72213115d1289bd2	// good: the exact byte count is compared and recorded
+skill/sveltekit-ssr-hydration	block	796919240bd1a363	// bad: reading route.id reruns the load on every navigation
+skill/sveltekit-ssr-hydration	block	a098f9a2db1aa480	<script lang="ts">
+skill/sveltekit-ssr-hydration	block	a0d4879b2e75c870	<a href={`?menu=${id}`} onclick={(event) => {
+skill/sveltekit-ssr-hydration	block	ade83f303409dce6	// good: the load reruns only when chrome is invalidated
+skill/sveltekit-ssr-hydration	block	b9ca06c72db461a7	// bad: the budget is raised so the build passes
+skill/sveltekit-ssr-hydration	block	d441895d965bca7c	// bad: the second read waits for the first
+skill/sveltekit-ssr-hydration	block	d92dad740433b83a	// good: the screen moves at once and returns when the server refuses
+skill/sveltekit-ssr-hydration	block	e8175bed1b656ac5	// good: lowered after recording the failing before-value of 310_000
+skill/template-engine	block	026f272a65fccdad	compiled := tplate.CompileToPositional(body, defs)
+skill/template-engine	block	2eb7ceab7d119f52	resolver := tplate.MapResolver(map[string]any{
+skill/template-engine	block	35d603693af83013	defs := []tplate.VariableDef{
+skill/template-engine	block	99795c708f2b4f37	vars, err := engine.ApplyTemplateOnMessage(ctx, &body) // missingkey=error
+skill/template-engine	block	b06b51d2ab2c7aae	hidden, err := engine.RetrieveHiddenVariables(ctx, []tplate.HiddenVariable{{Name
+skill/tracker-workflow	block	6ee4f50352144f88	bad:  comment "we agreed to ship on Friday"
+skill/tracker-workflow	block	6ee78e8e9aac6fc2	bad:  start_date=2026-01-01 target_date=2026-01-02   (guessed so the chart looks
+skill/transactions	block	5bec2cc34fdf775c	func (repo *Repo) BeginTx(ctx context.Context, opts *sql.TxOptions) (tx.OnFinish
+skill/transactions	block	a84900ccd65b7de3	func (uc UseCase) Move(ctx context.Context, in MoveInput) (entities.Thing, error
+skill/transactions	block	d2704dc2756733d5	policy := backoff.Policy{
+skill/transactions	block	fa520f92f07cc8fb	onFinish, err := uc.repo.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSeriali
+skill/transport-interop	block	0996e07c59ed4a51	func (handlers Handlers) Create(writer http.ResponseWriter, req *http.Request) {
+skill/transport-interop	block	4966e7bfaff9ea1f	// interop/facades/customerfacade/facade.go
+skill/transport-interop	block	5a5613b652ff7730	// billing/ports.go
+skill/transport-interop	block	608f87c751f0e7f7	func (handlers Handlers) Create(writer http.ResponseWriter, req *http.Request) {
+skill/transport-interop	block	ef9837d7d21bf707	package billing
+skill/ts-concurrency	block	06b0a1eee817968a	export async function save(signal: AbortSignal, order: Order): Promise<SaveError
+skill/ts-concurrency	block	7794fa2520db00e2	export function save(order: Order): void {
+skill/ts-concurrency	block	86e2c30ff12d41ea	$effect(() => {
+skill/ts-concurrency	block	c05ed9c57045fe4e	export class KeyedChain {
+skill/ts-concurrency	block	c508e2236cead659	$effect(() => {
+skill/ts-concurrency	block	caa47a0d10f8f758	export function watch(target: EventTarget, onTick: () => void): () => void {
+skill/ts-concurrency	block	e6579acdd79e8ca0	export function watch(target: EventTarget, onTick: () => void): void {
+skill/ts-concurrency	block	ef258d1f4a93a91f	export function runAll(jobs: Job[]): Promise<void[]> {
+skill/ts-errors	block	3acf013c643f3e54	function wrapLoad(inner: Error, userID: string): Error {
+skill/ts-errors	block	86561655725a7610	type PriceError = { kind: "invalid_json" } | { kind: "invalid_shape" };
+skill/ts-errors	block	9df63aefa0c685af	type LoadUserFailed = {
+skill/ts-errors	block	c773e465f0c37882	function parsePrice(raw: string): number {
+skill/ts-errors	checked	88d2dad148568172	Checked by: error-flow.
+skill/ts-errors@errors-named	block	3acf013c643f3e54	function wrapLoad(inner: Error, userID: string): Error {
+skill/ts-errors@errors-named	block	3f970543aafade46	type Loaded = readonly [User, null] | readonly [null, DomainError];
+skill/ts-errors@errors-named	block	86561655725a7610	type PriceError = { kind: "invalid_json" } | { kind: "invalid_shape" };
+skill/ts-errors@errors-named	block	87f66990206e7465	type Loaded = { value: User; error: null } | { value: null; error: DomainError }
+skill/ts-errors@errors-named	block	9df63aefa0c685af	type LoadUserFailed = {
+skill/ts-errors@errors-named	block	c773e465f0c37882	function parsePrice(raw: string): number {
+skill/ts-errors@errors-named	checked	88d2dad148568172	Checked by: error-flow.
+skill/ts-placement	block	0938c4d321e78b0a	// packages/web/src/checkout/checkout_page.ts
+skill/ts-placement	block	22bef9d453a4d964	// packages/relay/bin/relay.ts
+skill/ts-placement	block	4a12a8629e5940dd	import { Invoice } from "@acme/billing/src/invoice/invoice";
+skill/ts-placement	block	83212039689a7c58	// packages/billing/src/index.ts
+skill/ts-placement	block	e70312def01ba48a	{
+skill/ts-style	block	1276dc49ef1dc743	// bad: hack for now
+skill/ts-style	block	324a3199e26a3000	interface Invoice { billName: string; billCity: string; billPostal: string }
+skill/ts-style	block	3f069d16e6c2c672	type UserID = string & { readonly brand: "UserID" };
+skill/ts-style	block	41615b8c7101b893	class Logger extends Writer {}
+skill/ts-style	block	a7fe552f98ebcefd	interface Address { name: string; city: string; postal: string }
+skill/ts-style	block	d7d212d132f738ac	class Logger {
+skill/ts-style	block	ecce66f8180f4cdb	let requestCount = 0;
+skill/ts-style	checked	0bb857f4f22f81c7	Checked by: top-of-file.
+skill/ts-style	checked	10169cf63549be6c	Checked by: package-level-var.
+skill/ts-style	checked	155ab2c2be160b9a	Checked by: text-markers, typographic-markers.
+skill/ts-style	checked	1df17d2949959ba7	Checked by: file-size.
+skill/ts-style	checked	1df17d2949959ba7	Checked by: file-size.
+skill/ts-style	checked	36a88e444d4d202a	Checked by: history-narration.
+skill/ts-style	checked	3a96d43014ddedcc	Checked by: stray-output.
+skill/ts-style	checked	4b69dc6b89346f84	Checked by: formatter-drift.
+skill/ts-style	checked	588060ed5a9c644c	Checked by: named-returns.
+skill/ts-style	checked	7b6fa3787028ad81	Checked by: field-shape.
+skill/ts-style	checked	7ccc6d1a57453ff2	Checked by: big-comment.
+skill/ts-style	checked	8d350cf2d81c0b52	Checked by: workaround-comment.
+skill/ts-style	checked	92ea797a577cce09	Checked by: import-groups.
+skill/ts-style	checked	99af1dd0ff10be71	Checked by: variadic-index.
+skill/ts-style	checked	9e6146dc50c5ad67	Checked by: single-letter-name.
+skill/ts-style	checked	9fb859e20ddaff25	Checked by: control-flow, complexity.
+skill/ts-style	checked	d9f03cbf6860bf6b	Checked by: shadowing.
+skill/ts-style	checked	e4f750c7ce59252f	Checked by: flag-parameter.
+skill/ts-style	checked	f3b66ae6ed1c843d	Checked by: field-chain-compare.
+skill/ts-testing	block	016ee14b0cfee3a1	export function matchTicket(got: Ticket, want: Ticket): void {
+skill/ts-testing	block	0928b074870fde21	httpServer.listen(50051);
+skill/ts-testing	block	1e02fa303e9c8b4c	test("expires", async () => {
+skill/ts-testing	block	38c4e24d76f57e66	expect(stored).toMatchObject({ status: "closed", owner: "acme" });
+skill/ts-testing	block	3b9539051c61d110	const agent = new MockAgent();
+skill/ts-testing	block	531c7d3418bca7c9	const server = http.createServer(handler).listen(8080);
+skill/ts-testing	block	5d8771b689bf1f5f	type Step = (engine: Engine) => Promise<void>;
+skill/ts-testing	block	7387df38eff8ab69	beforeEach(() => vi.useFakeTimers());
+skill/ts-testing	block	ae12d698275901de	test("exactly one claim wins", async () => {
+skill/ts-testing	block	bd8a10d916900d42	describe("parsePrice", () => {
+skill/ts-testing	block	bfe961d3e622ebe9	class TokenBuilder {
+skill/ts-testing	block	cdf76c15f9575c78	const token = { id: 7, scope: "read", expiresAt: undefined };
+skill/ts-testing	block	e70d974b87b4b17a	test("close ticket", async () => {
+skill/ts-testing	block	ff1ff7eabee83ab9	const client = createClient(Greeter, createRouterTransport(routes));
+skill/usecase-layout	block	0381cc9581632da9	func (usecase Send) Execute(ctx context.Context, input Input) error {
+skill/usecase-layout	block	0880940b5ad93f76	internal/domain/usecases/<feature>/
+skill/usecase-layout	block	3ab908539ec3794a	send := access.Guard(perms.Send, usecase.Execute)
+skill/usecase-layout	block	49f3758bb6ae4230	//go:generate mockgen -source=thing.go -destination=thing_mock_test.go -package=
+skill/usecase-layout	block	67b762cf68923bf2	// internal/domain/usecases/thing/create_thing.go
+skill/usecase-layout	block	91fa8d0a91b07fa3	type Thing struct{}
+skill/usecase-layout	block	f9707c527910195f	// di.go
+skill/usecase-layout	block	fbeb6a4e5145c6df	// internal/domain/usecases/thing/thing.go
+skill/verification-before-done	block	15d3b6432d5b67f0	// good: the pin evaluates before any module that reads the clock
+skill/verification-before-done	block	2d5b8eb2757d2c58	// bad: the suite never looks at which browser mode it got
+skill/verification-before-done	block	4168b7affbb0236a	// good: the new headless mode, and a fast failure on the old one
+skill/verification-before-done	block	857a04c8e51db021	// bad: stamp.ts reads Date.now() at load, before the pin runs
+skill/verification-before-done@go	block	15d3b6432d5b67f0	// good: the pin evaluates before any module that reads the clock
+skill/verification-before-done@go	block	2d5b8eb2757d2c58	// bad: the suite never looks at which browser mode it got
+skill/verification-before-done@go	block	4168b7affbb0236a	// good: the new headless mode, and a fast failure on the old one
+skill/verification-before-done@go	block	857a04c8e51db021	// bad: stamp.ts reads Date.now() at load, before the pin runs
+subagent/history-planner	block	032372bb5afbeea8	bad:  :memo: docs: Rewrite the guide with Claude
+subagent/history-planner	block	34f3bc1b53882ffd	bad:  shadowing   315 -> 0
+subagent/history-planner	block	9c4b421db8083171	bad:  The install command removes only files it owns.
+subagent/history-planner	block	fd30ca593abee4c7	bad:  Should the flag be --no-agents or --no-subagents?
+subagent/implementer	block	15d3b6432d5b67f0	// good: the pin evaluates before any module that reads the clock
+subagent/implementer	block	2d5b8eb2757d2c58	// bad: the suite never looks at which browser mode it got
+subagent/implementer	block	34f3bc1b53882ffd	bad:  shadowing   315 -> 0
+subagent/implementer	block	4168b7affbb0236a	// good: the new headless mode, and a fast failure on the old one
+subagent/implementer	block	857a04c8e51db021	// bad: stamp.ts reads Date.now() at load, before the pin runs
+subagent/implementer	block	9c4b421db8083171	bad:  The install command removes only files it owns.
+subagent/implementer	block	fd30ca593abee4c7	bad:  Should the flag be --no-agents or --no-subagents?
+subagent/patterns-reviewer	block	06c0d9120e9af19e	func (uc UseCase) Send(ctx context.Context, kind string, input Input) (Output, e
+subagent/patterns-reviewer	block	18cd0543788dc927	type Sender interface { Send(ctx context.Context, msg Message) (Receipt, error) 
+subagent/patterns-reviewer	block	226301f8ae713ff0	type Step interface {
+subagent/patterns-reviewer	block	31bb90993ca19dd5	type Mailer interface {
+subagent/patterns-reviewer	block	8259dac2a1bb722f	func Run(ctx context.Context, state *State) error {
+subagent/patterns-reviewer	block	944213c782b30d76	type SendInput struct {
+subagent/patterns-reviewer	block	9af42a91c0a5f984	executed, err := Run(ctx, Build(opts), state, done)
+subagent/patterns-reviewer	block	b12491e11a47754d	func (uc UseCase) Send(ctx context.Context, kind string, input Input) (Output, e
+subagent/patterns-reviewer	block	b2fc0ff71d4e9722	type Strategy interface {
+subagent/patterns-reviewer	block	bb45f459a5c647d9	type retrySender struct{ inner Sender; policy Policy }
+subagent/patterns-reviewer	block	bfd3b6fa2d846bfc	// Strategy + Registry: variants selected by key, no switch in the lib.
+subagent/re-reviewer	block	34f3bc1b53882ffd	bad:  shadowing   315 -> 0
+subagent/re-reviewer	block	58bb87c077718576	bad:
+subagent/re-reviewer	block	9c4b421db8083171	bad:  The install command removes only files it owns.
+subagent/re-reviewer	block	e60bb19751f80d95	bad:  F1 is fixed.
+subagent/re-reviewer	block	fd30ca593abee4c7	bad:  Should the flag be --no-agents or --no-subagents?
+subagent/reviewer	block	34f3bc1b53882ffd	bad:  shadowing   315 -> 0
+subagent/reviewer	block	58bb87c077718576	bad:
+subagent/reviewer	block	6e4f26d6454d331b	type UserID string
+subagent/reviewer	block	9c4b421db8083171	bad:  The install command removes only files it owns.
+subagent/reviewer	block	d19f10a2ea205d66	var cache = map[string]string{}
+subagent/reviewer	block	e60bb19751f80d95	bad:  F1 is fixed.
+subagent/reviewer	block	fd30ca593abee4c7	bad:  Should the flag be --no-agents or --no-subagents?

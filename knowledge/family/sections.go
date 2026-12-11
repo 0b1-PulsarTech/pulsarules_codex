@@ -134,3 +134,12 @@ func docLines(doc *Document) []sourceLine {
 	}
 	return lines
 }
+
+func tableGap(body []sourceLine, pos int) bool {
+	if pos == 0 || pos+1 >= len(body) {
+		return false
+	}
+	before := strings.TrimSpace(body[pos-1].text)
+	after := strings.TrimSpace(body[pos+1].text)
+	return before != "" && !strings.HasPrefix(before, "|") && strings.HasPrefix(after, "|")
+}

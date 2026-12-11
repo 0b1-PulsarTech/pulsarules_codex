@@ -1,5 +1,5 @@
 ```go
-// build/migrations/embed_migrations.go
+// database/migrations/embed_migrations.go
 package migrations
 
 import "embed"

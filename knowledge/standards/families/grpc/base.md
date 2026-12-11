@@ -72,9 +72,9 @@ disabled in production.
 
 ### no-unknown-code
 
-A handler MUST NOT return `codes.Unknown`: map each domain error to a specific code from the
-catalog above (an unmapped one is `Internal`), so a caller can tell a retryable failure from a
-permanent one. The `grpc-unknown-code` analyzer flags a `codes.Unknown` that produces a code (a call
+A handler or an interceptor MUST NOT return `codes.Unknown`: map each domain error to a specific
+code from the catalog above (an unmapped one is `Internal`), so a caller can tell a retryable
+failure from a permanent one. The `grpc-unknown-code` analyzer flags a `codes.Unknown` that produces a code (a call
 argument, a return operand, an assignment or a composite-literal value), through any import
 alias; a comparison, a `case` clause and a `_test.go` file are not flagged.
 

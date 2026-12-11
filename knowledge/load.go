@@ -19,6 +19,8 @@ var standardsFS embed.FS
 //go:embed templates/docs templates/hooks templates/skills
 var templatesFS embed.FS
 
+const ManifestFile = "standards/guarantee.manifest"
+
 func Load(root string) (*Index, templates.Set, error) {
 	if root == "" {
 		return loadEmbedded()
@@ -147,4 +149,23 @@ func rejectSymlinks(dir string) error {
 		}
 	}
 	return nil
+}
+
+func ReadManifest(root string) (raw []byte, err error) {
+	if root == "" {
+		if raw, err = fs.ReadFile(standardsFS, ManifestFile); err != nil {
+			return nil, fmt.Errorf("read embedded manifest: %w", err)
+		}
+		return raw, nil
+	}
+	var confined *os.Root
+	if confined, err = os.OpenRoot(filepath.Join(root, "knowledge")); err != nil {
+		return nil, fmt.Errorf("open knowledge: %w", err)
+	}
+	defer func() { err = errors.Join(err, confined.Close()) }()
+
+	if raw, err = confined.ReadFile(ManifestFile); err != nil {
+		return nil, fmt.Errorf("read: %w", err)
+	}
+	return raw, nil
 }

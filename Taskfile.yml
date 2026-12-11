@@ -3,7 +3,7 @@ version: "3"
 vars:
   BIN: build/bin/pulsarules_cli
   GO_TAGS: grammar_subset,grammar_subset_python,gotreesitter_no_copyleft
-  # pinned per knowledge/standards/rules/infra/build.md #8: no curl|sh downloads,
+  # pinned per [[build#tool-deps-in-tools-module]]: no curl|sh downloads,
   # tool versions must be pinned. govulncheck has no tools/go.mod entry point in
   # this single-module repo, so it is pinned via `go run <module>@<version>`.
   GOVULNCHECK_VERSION: v1.7.0

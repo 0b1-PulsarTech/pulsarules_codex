@@ -36,6 +36,13 @@ claude and codex dialects and are not wired.
 --layout applies a customization profile (e.g. monorepo | inner-modules) that
 overrides which rules a skill composes; --interactive prompts for it when unset.
 
+--update-manifest (validate) rewrites knowledge/standards/guarantee.manifest in
+the --root checkout (it needs --root; the embedded copy is read-only), the
+record of every example block and Checked-by line a rendered skill or subagent
+carries, under each layout profile too. validate checks the manifest of the
+knowledge it loads and fails when one of them disappears or the file is
+missing, so run the update only when the loss is on purpose.
+
 --overlay merges a private knowledge overlay into the public set for one run;
 validate takes it too. NAME is a directory under <user config
 dir>/pulsarules/overlays; DIR is an absolute path, which must lie outside the

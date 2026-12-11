@@ -41,7 +41,7 @@ func generateRunner(flags.Environment) runner {
 func validateRunner(env flags.Environment) runner {
 	cmd := validate.New(env)
 	return runner{command: cmd, run: func(svc bootstrap.Services, _ []string) error {
-		return cmd.Run(svc.Index, svc.Templates, svc.Renderer)
+		return cmd.Run(svc.Index, svc.Templates, svc.Renderer, svc.Root)
 	}}
 }
 

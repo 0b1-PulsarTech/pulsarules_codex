@@ -41,7 +41,9 @@ func newServices(opts Options, build builders) (Services, error) {
 	if err := doInjections(inj, opts, build); err != nil {
 		return Services{}, err
 	}
-	return resolve(inj, build, opts.UserConfigDir)
+	svc, err := resolve(inj, build, opts.UserConfigDir)
+	svc.Root = opts.Root
+	return svc, err
 }
 
 func doInjections(inj remy.Injector, opts Options, build builders) error {

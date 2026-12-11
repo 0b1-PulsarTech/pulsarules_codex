@@ -73,3 +73,25 @@ func TestPrintWarnings_NoneIsSilent(t *testing.T) {
 		t.Errorf("output = %q, want empty", out.String())
 	}
 }
+
+func TestCommand_RunRejectsPlainRule(t *testing.T) {
+	t.Parallel()
+
+	idx, assets, rnd := loadKnowledge(t)
+	plain := idx.Rules[0]
+	plain.ID = "acme-plain"
+	idx.Rules = append(idx.Rules, plain)
+	var stdout, stderr strings.Builder
+	cmd := &Command{stdout: &stdout, stderr: &stderr}
+
+	err := cmd.Run(idx, assets, rnd, "")
+	if err == nil || !strings.Contains(stderr.String(), "still in the plain format") {
+		t.Fatalf("err = %v, stderr = %.200q, want a plain-format failure", err, stderr.String())
+	}
+	if !strings.Contains(
+		stderr.String(),
+		"validation failed:\n  - 1 rules still in the plain format",
+	) {
+		t.Errorf("stderr = %.300q, want the plain line under validation failed", stderr.String())
+	}
+}
