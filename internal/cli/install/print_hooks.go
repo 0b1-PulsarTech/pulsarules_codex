@@ -8,19 +8,23 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/hookset"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/selection"
 )
 
-func printHooksBlock(cfg installConfig, targets []string) error {
+func printHooksBlock(
+	out io.Writer, cfg installConfig, targets []string, coordinator hookset.Coordinator,
+) error {
 	wantsCodex := slices.Contains(targets, "codex")
 	// Any target set without codex keeps printing the Claude block, as it always did.
 	if !wantsCodex || slices.Contains(targets, "claude") {
-		block, err := claude.RenderHooksBlock(claude.Location{GlobalDir: cfg.claudeDir})
+		loc := claude.Location{GlobalDir: cfg.claudeDir, Coordinator: coordinator}
+		block, err := claude.RenderHooksBlock(loc)
 		if err != nil {
 			return fmt.Errorf("render hooks block: %w", err)
 		}
-		_, _ = fmt.Print(string(block))
+		_, _ = out.Write(block)
 	}
 	if !wantsCodex {
 		return nil
@@ -36,7 +40,7 @@ func printHooksBlock(cfg installConfig, targets []string) error {
 	if err != nil {
 		return fmt.Errorf("render codex hooks block: %w", err)
 	}
-	_, _ = fmt.Print(string(block))
+	_, _ = out.Write(block)
 	return nil
 }
 

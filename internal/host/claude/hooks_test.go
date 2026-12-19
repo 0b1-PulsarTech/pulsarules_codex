@@ -65,7 +65,8 @@ func runInstalledScript(t *testing.T, run scriptRun, claudeDir string) string {
 	}
 	record := filepath.Join(t.TempDir(), "record")
 	stub := "#!/bin/sh\nprintf '%s\\n' \"$@\" \"$PULSARULES_PROJECT_DIR\" " +
-		"\"$PULSARULES_SKILLS_DIR\" \"$PULSARULES_LOG_PATH\" > \"$RECORD\"\n"
+		"\"$PULSARULES_SKILLS_DIR\" \"$PULSARULES_LOG_PATH\" " +
+		"\"$PULSARULES_HOOK_PROFILE\" \"$PULSARULES_TRACKER_SERVER\" > \"$RECORD\"\n"
 	binary := filepath.Join(claudeDir, "bin", "pulsarules_cli")
 	if !run.hasBinary {
 		err = os.Remove(binary)
@@ -89,7 +90,7 @@ func runInstalledScript(t *testing.T, run scriptRun, claudeDir string) string {
 }
 
 func wantRecord(projectDir, skills, log string) string {
-	return "hook\npost-edit\n" + projectDir + "\n" + skills + "\n" + log + "\n"
+	return "hook\npost-edit\n" + projectDir + "\n" + skills + "\n" + log + "\n\n\n"
 }
 
 func seedProjectHook(t *testing.T, projectDir string, mode os.FileMode) {
@@ -311,5 +312,61 @@ func TestInstalledScript_ExportsCustomTrackerServer(t *testing.T) {
 	const want = "export PULSARULES_TRACKER_SERVER='acme-tracker'\n"
 	if !strings.Contains(string(raw), want) {
 		t.Errorf("script lacks %q", want)
+	}
+}
+
+//nolint:paralleltest // an exec racing a concurrent stub write fails with ETXTBSY.
+func TestInstalledScript_Coordinator(t *testing.T) {
+	if _, err := exec.LookPath("bash"); err != nil {
+		t.Skip("bash is not available")
+	}
+	testCases := []struct {
+		name        string
+		projectPath func(bots string) string
+		want        string
+	}{
+		{"a bot directory runs the coordinator profile", func(bots string) string {
+			return filepath.Join(bots, "acme-bot")
+		}, "coordinator\nacme\n"},
+		{"another project runs the full profile", func(string) string {
+			return filepath.Join(os.TempDir(), "acme-web")
+		}, "\n\n"},
+		{"the bots directory itself is no bot", func(bots string) string { return bots }, "\n\n"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			bots, claudeDir := filepath.Join(
+				t.TempDir(),
+				"bots dir",
+			), filepath.Join(
+				t.TempDir(),
+				"claude",
+			)
+			loc := Location{
+				GlobalDir: claudeDir, Coordinator: hookset.Coordinator{Dir: bots, Tracker: "acme"},
+			}
+			run := scriptRun{loc: loc, projectDir: testCase.projectPath(bots), hasBinary: true}
+			got := runInstalledScript(t, run, claudeDir)
+			if !strings.HasSuffix(got, "hook-execution.log\n"+testCase.want) {
+				t.Errorf("stub record = %q, want the suffix %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestRenderHooksBlock_CoordinatorMatchesTheTrackerFamily(t *testing.T) {
+	t.Parallel()
+
+	loc := Location{
+		GlobalDir:   "/srv/acme/.claude",
+		Coordinator: hookset.Coordinator{Dir: "/bots", Tracker: "acme"},
+	}
+	got, err := RenderHooksBlock(loc)
+	if err != nil {
+		t.Fatalf("RenderHooksBlock: %v", err)
+	}
+	const want = `"matcher": "mcp__(tracker|acme|acme-[A-Za-z0-9_-]+)__.*"`
+	if !strings.Contains(string(got), want) {
+		t.Errorf("hooks block lacks %s:\n%s", want, got)
 	}
 }

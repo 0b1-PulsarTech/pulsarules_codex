@@ -56,7 +56,9 @@ func (claudeTarget) Install(ctx Context) (Report, error) {
 	if ctx.NoHooks {
 		return report, nil
 	}
-	loc := claude.Location{TrackerServer: ctx.Tracker.Resolved().Server}
+	loc := claude.Location{
+		TrackerServer: ctx.Tracker.Resolved().Server, Coordinator: ctx.Coordinator,
+	}
 	if ctx.Global {
 		loc.GlobalDir = claudeDir
 	} else if sameDir(ctx.UserClaudeDir, claudeDir) {

@@ -23,6 +23,14 @@ type ScriptValues struct {
 	ProjectRoot   string
 	MCPConfig     string
 	TrackerServer string
+	// CoordinatorDir and CoordinatorTracker are shell-quoted; empty renders no coordinator block.
+	CoordinatorDir     string
+	CoordinatorTracker string
+}
+
+type Coordinator struct {
+	Dir     string
+	Tracker string
 }
 
 type hookAsset struct {

@@ -76,6 +76,7 @@ func installEntries() []entry {
 				command.Opt("components"),
 				command.Opt("typographic-severity"),
 				command.Opt("branch-extra-types"),
+				command.Opt("coordinator-dir"), command.Opt("coordinator-tracker"),
 			},
 		},
 		{

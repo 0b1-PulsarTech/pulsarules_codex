@@ -26,8 +26,8 @@ func TestLocation_Command(t *testing.T) {
 		},
 		{
 			name: "global path with a quote and a space",
-			loc:  Location{GlobalDir: "/home/o'neil/my dir/.claude"},
-			want: `bash '/home/o'\''neil/my dir/.claude/hooks/skill-router-reminder.sh' stop`,
+			loc:  Location{GlobalDir: "/srv/o'neil/my dir/.claude"},
+			want: `bash '/srv/o'\''neil/my dir/.claude/hooks/skill-router-reminder.sh' stop`,
 		},
 	}
 	for _, testCase := range testCases {
@@ -132,6 +132,43 @@ func TestLocation_ScriptValues_Tracker(t *testing.T) {
 
 			if got := testCase.loc.scriptValues(':').TrackerServer; got != testCase.want {
 				t.Errorf("TrackerServer = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestLocation_ScriptValues_Coordinator(t *testing.T) {
+	t.Parallel()
+
+	coordinator := hookset.Coordinator{Dir: "/srv/acme/bots", Tracker: "acme"}
+	testCases := []struct {
+		name        string
+		loc         Location
+		wantDir     string
+		wantTracker string
+	}{
+		{
+			"a global install quotes both",
+			Location{GlobalDir: "/g", Coordinator: coordinator},
+			"'/srv/acme/bots'",
+			"'acme'",
+		},
+		{"a project install has no coordinator", Location{Coordinator: coordinator}, "", ""},
+		{"a global install without one", Location{GlobalDir: "/g"}, "", ""},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			values := testCase.loc.scriptValues(':')
+			if values.CoordinatorDir != testCase.wantDir ||
+				values.CoordinatorTracker != testCase.wantTracker {
+				t.Errorf(
+					"coordinator values = %q %q, want %q %q",
+					values.CoordinatorDir,
+					values.CoordinatorTracker,
+					testCase.wantDir,
+					testCase.wantTracker,
+				)
 			}
 		})
 	}

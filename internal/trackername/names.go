@@ -32,6 +32,14 @@ func Matcher(server string) string {
 	return "mcp__" + server + "__.*"
 }
 
+func FamilyMatcher(server, base string) string {
+	members := base + "|" + base + "-[A-Za-z0-9_-]+"
+	if server != base {
+		members = server + "|" + members
+	}
+	return "mcp__(" + members + ")__.*"
+}
+
 func ValidServer(name string) bool {
 	// A double underscore would split the host's mcp__<server>__<tool> name in two.
 	if name == "" || len(name) > maxNameLen || !isAlnumByte(name[0]) {

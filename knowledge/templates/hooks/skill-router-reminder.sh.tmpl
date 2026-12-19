@@ -19,6 +19,17 @@ if [ -f "$project_hook" ] && [ ! "$project_hook" -ef "$0" ]; then
   exit 0
 fi
 {{- end}}
+{{- if .CoordinatorDir}}
+
+# A session in a directory under the coordinator dir (a bot that coordinates, never edits) runs
+# only the tracker rows, with the tracker server family named by its own MCP config.
+case "$CLAUDE_PROJECT_DIR" in
+  {{.CoordinatorDir}}/*)
+    export PULSARULES_HOOK_PROFILE=coordinator
+    export PULSARULES_TRACKER_SERVER={{.CoordinatorTracker}}
+    ;;
+esac
+{{- end}}
 bin={{.Bin}}
 [ -x "$bin" ] || exit 0
 

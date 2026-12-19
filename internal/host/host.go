@@ -7,6 +7,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/hookset"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/langprune"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
@@ -43,6 +44,7 @@ type Context struct {
 	Ignore       gitignore.Mode
 	TrackerMCP   bool
 	Tracker      trackername.Names
+	Coordinator  hookset.Coordinator
 	NoHooks      bool
 	SettingsFile string
 	Languages    detect.Set

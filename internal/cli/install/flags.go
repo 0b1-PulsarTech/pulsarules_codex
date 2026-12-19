@@ -33,6 +33,7 @@ type Command struct {
 	noRules         bool
 	keepSkills      bool
 	tuning          flags.Tuning
+	coordinator     flags.Coordinator
 }
 
 func New(env flags.Environment) *Command { return &Command{env: env} }
@@ -50,6 +51,7 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 	cmd.bindWiring(fs)
 	cmd.bindSubagents(fs)
 	cmd.bindIgnoreIn(fs)
+	cmd.coordinator.Bind(fs)
 }
 
 func (cmd *Command) bindSelection(fs *flag.FlagSet) {

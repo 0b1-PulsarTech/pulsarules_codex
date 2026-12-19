@@ -118,6 +118,13 @@ server into Claude's local scope (<target>/.mcp.json without the claude command)
 settings wiring (git hooks have their own --no-git-hooks), or --print-hooks to
 inspect the resolved hooks block without writing.
 
+--coordinator-dir DIR with --coordinator-tracker NAME (--global only) makes the
+global script run the tracker-only coordinator profile (PULSARULES_HOOK_PROFILE)
+for a session whose project directory is under DIR, with NAME as the tracker
+server family: a server named NAME-<project> in that session's MCP config is the
+tracker and <project> the synced project. The tracker matcher then covers NAME
+and NAME-<project> too.
+
 --ignore-in picks where ignore entries go: auto (the default) and exclude write
 .git/info/exclude inside a git work tree and never create or append to a tracked
 .gitignore, nor write nested ones under .claude, .codex, .opencode or a skill

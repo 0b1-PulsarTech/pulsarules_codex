@@ -101,6 +101,12 @@ server named exactly `acme` is the tracker and the sync line names no project; w
 `acme`, the first by name is the tracker and no project is named. The project directory name is
 never used, since a coordinator directory is named after the bot, not the tracker project.
 
+A global install sets it up with `install --global --coordinator-dir DIR --coordinator-tracker
+NAME`: the script exports `PULSARULES_HOOK_PROFILE=coordinator` and
+`PULSARULES_TRACKER_SERVER=NAME` when `$CLAUDE_PROJECT_DIR` is under `DIR`, and the `post-tracker`
+matcher becomes `mcp__(<tracker>|NAME|NAME-[A-Za-z0-9_-]+)__.*`, so every server of the family
+marks the turn. Another project keeps the full profile.
+
 ### Per-session and per-turn markers
 
 State lives in marker files under the temp dir, one per session id: `skill-route-*` (once per

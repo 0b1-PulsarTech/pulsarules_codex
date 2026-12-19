@@ -105,3 +105,30 @@ func TestMatcher(t *testing.T) {
 		t.Errorf("Matcher(default) = %q", got)
 	}
 }
+
+func TestFamilyMatcher(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		server string
+		base   string
+		want   string
+	}{
+		{
+			"default server and a family",
+			"tracker",
+			"acme",
+			"mcp__(tracker|acme|acme-[A-Za-z0-9_-]+)__.*",
+		},
+		{"the base is the server", "acme", "acme", "mcp__(acme|acme-[A-Za-z0-9_-]+)__.*"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			if got := FamilyMatcher(testCase.server, testCase.base); got != testCase.want {
+				t.Fatalf("FamilyMatcher = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
