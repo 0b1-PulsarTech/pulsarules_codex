@@ -1,0 +1,76 @@
+{
+  "file": "./cmp.nix",
+  "report": [
+    {
+      "note": "Unnecessary comparison with boolean",
+      "code": 1,
+      "severity": "Warn",
+      "diagnostics": [
+        {
+          "at": {
+            "from": {
+              "line": 1,
+              "column": 11
+            },
+            "to": {
+              "line": 1,
+              "column": 20
+            }
+          },
+          "message": "Comparing `x` with boolean literal `true`",
+          "suggestion": {
+            "at": {
+              "from": {
+                "line": 1,
+                "column": 11
+              },
+              "to": {
+                "line": 1,
+                "column": 20
+              }
+            },
+            "fix": "x"
+          }
+        }
+      ]
+    }
+  ]
+}
+{
+  "file": "./empty-let.nix",
+  "report": [
+    {
+      "note": "Useless let-in expression",
+      "code": 2,
+      "severity": "Warn",
+      "diagnostics": [
+        {
+          "at": {
+            "from": {
+              "line": 1,
+              "column": 1
+            },
+            "to": {
+              "line": 1,
+              "column": 9
+            }
+          },
+          "message": "This let-in expression has no entries",
+          "suggestion": {
+            "at": {
+              "from": {
+                "line": 1,
+                "column": 1
+              },
+              "to": {
+                "line": 1,
+                "column": 9
+              }
+            },
+            "fix": "2"
+          }
+        }
+      ]
+    }
+  ]
+}
