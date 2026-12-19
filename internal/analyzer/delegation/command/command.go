@@ -82,10 +82,10 @@ func (row builtin) entries(
 	switch row.scope {
 	case scopeFiles:
 		return row.fileEntries(cfg, listed())
-	case scopeWorkflow:
-		return row.workflowEntries(cfg, listed())
+	case scopePresence:
+		return row.presenceEntries(cfg, listed())
 	case scopeRoot:
-		if hasConfigured(cfg, row.format, func(string) bool { return true }) {
+		if hasConfigured(cfg, row, func(string) bool { return true }) {
 			return nil
 		}
 		return []pass.DelegatedCommand{row.command("")}
@@ -97,7 +97,7 @@ func (row builtin) entries(
 		sameDir := func(other string) bool { return path.Clean("/"+other) == path.Clean("/"+dir) }
 		if name != row.marker || row.skipSvelte && isSvelteDir(listed(), dir) ||
 			row.outermost && hasOuterMarker(listed(), dir, row.marker) ||
-			hasConfigured(cfg, row.format, sameDir) {
+			hasConfigured(cfg, row, sameDir) {
 			continue
 		}
 		found = append(found, row.command(dir))
@@ -123,11 +123,17 @@ func hasChanged(changed []pass.FileChange, extensions ...string) bool {
 	})
 }
 
-func hasConfigured(cfg *pass.AnalysisConfig, format string, inDir func(string) bool) bool {
+func hasConfigured(cfg *pass.AnalysisConfig, row builtin, inDir func(string) bool) bool {
 	return slices.ContainsFunc(cfg.Delegated, func(entry pass.DelegatedCommand) bool {
 		// A held entry does not run, so it must not switch the built-in off either.
-		return entry.Format == format && entry.Trust.IsRunnable() && inDir(entry.Dir)
+		return entry.Format == row.format && entry.Trust.IsRunnable() && inDir(entry.Dir) &&
+			sameTool(entry, row)
 	})
+}
+
+func sameTool(entry pass.DelegatedCommand, row builtin) bool {
+	// SARIF is shared by many tools, so only the same binary replaces the built-in.
+	return row.format != sarifFormat || len(entry.Run) > 0 && path.Base(entry.Run[0]) == row.run[0]
 }
 
 func hasOuterMarker(listed listing, dir, marker string) bool {

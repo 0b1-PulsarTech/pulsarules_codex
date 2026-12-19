@@ -58,7 +58,22 @@ func TestBuiltins_Rows(t *testing.T) {
 		{
 			"actionlint", language.YAML, "actionlint-json",
 			[]string{"actionlint", "-format", "{{json .}}"},
-			scopeWorkflow, false,
+			scopePresence, false,
+		},
+		{
+			"hadolint", language.Dockerfile, "sarif-2.1.0",
+			[]string{"hadolint", "-f", "sarif"},
+			scopeFiles, false,
+		},
+		{
+			"tflint", language.Terraform, "sarif-2.1.0",
+			[]string{"tflint", "--format", "sarif", "--force", "--recursive"},
+			scopePresence, false,
+		},
+		{
+			"zizmor", language.YAML, "sarif-2.1.0",
+			[]string{"zizmor", "--format", "sarif", "--no-exit-codes", "--offline", "."},
+			scopePresence, false,
 		},
 	}
 	rows := builtins()
@@ -160,10 +175,10 @@ func TestBuiltinEntries_ShellAndWorkflows(t *testing.T) {
 			files:   []string{".github/workflows/ci.yml", ".github/workflows/cd.yml"},
 			changed: yaml,
 			config:  &pass.AnalysisConfig{},
-			want:    []pass.DelegatedCommand{builtins()[5].command("")},
+			want:    []pass.DelegatedCommand{builtins()[5].command(""), builtins()[8].command("")},
 		},
 		{
-			name:    "yaml outside the workflow directory does not run actionlint",
+			name:    "yaml outside the workflow directory runs neither actionlint nor zizmor",
 			files:   []string{"deploy/ci.yml"},
 			changed: elsewhere,
 			config:  &pass.AnalysisConfig{},
@@ -188,7 +203,71 @@ func TestBuiltinEntries_ProbeOnlyJudgesDetectedLanguages(t *testing.T) {
 	for _, entry := range got {
 		ids = append(ids, entry.ID)
 	}
-	if want := []string{"shellcheck", "actionlint"}; !slices.Equal(ids, want) {
+	if want := []string{"shellcheck", "actionlint", "zizmor"}; !slices.Equal(ids, want) {
 		t.Fatalf("got %v, want %v", ids, want)
 	}
+}
+
+func TestBuiltinEntries_SARIFTools(t *testing.T) {
+	t.Parallel()
+
+	containers := []pass.FileChange{{Path: "Containerfile", Extension: ".dockerfile"}}
+	terraform := []pass.FileChange{{Path: "main.tf", Extension: ".tf"}}
+	hadolint := func(files ...string) pass.DelegatedCommand {
+		entry := builtins()[6].command("")
+		entry.Run = append(entry.Run, "--")
+		entry.Run = append(entry.Run, files...)
+		return entry
+	}
+	bandit := pass.DelegatedCommand{
+		ID: "mine", Format: "sarif-2.1.0", Run: []string{"bandit", "-f", "sarif"},
+	}
+	ownHadolint := pass.DelegatedCommand{
+		ID: "mine", Format: "sarif-2.1.0", Run: []string{"/usr/bin/hadolint", "-f", "sarif"},
+	}
+	testCases := []tsgoEntriesCase{
+		{
+			name: "container build files are passed sorted to one hadolint run",
+			files: []string{
+				"svc/Dockerfile.prod",
+				"Containerfile",
+				"README.md",
+			},
+			changed: containers,
+			config:  &pass.AnalysisConfig{},
+			want:    []pass.DelegatedCommand{hadolint("Containerfile", "svc/Dockerfile.prod")},
+		},
+		{
+			name: "a repo without container files skips hadolint", files: []string{"a.go"},
+			changed: containers, config: &pass.AnalysisConfig{},
+		},
+		{
+			name:    "another sarif tool does not switch hadolint off",
+			files:   []string{"Containerfile"},
+			changed: containers,
+			config:  &pass.AnalysisConfig{Delegated: []pass.DelegatedCommand{bandit}},
+			want:    []pass.DelegatedCommand{hadolint("Containerfile")},
+		},
+		{
+			name:    "a configured hadolint entry switches the builtin off",
+			files:   []string{"Containerfile"},
+			changed: containers,
+			config:  &pass.AnalysisConfig{Delegated: []pass.DelegatedCommand{ownHadolint}},
+		},
+		{
+			name: "terraform files run tflint once at the root", files: []string{"infra/main.tf"},
+			changed: terraform, config: &pass.AnalysisConfig{},
+			want: []pass.DelegatedCommand{builtins()[7].command("")},
+		},
+		{
+			name: "a tflint marker runs it without terraform files", files: []string{".tflint.hcl"},
+			changed: terraform, config: &pass.AnalysisConfig{},
+			want: []pass.DelegatedCommand{builtins()[7].command("")},
+		},
+		{
+			name: "no terraform and no marker skips tflint", files: []string{"a.hcl"},
+			changed: terraform, config: &pass.AnalysisConfig{},
+		},
+	}
+	runTsgoEntries(t, testCases)
 }

@@ -14,7 +14,7 @@ const (
 	scopeRoot     builtinScope = "root"
 	scopeDir      builtinScope = "dir"
 	scopeFiles    builtinScope = "files"
-	scopeWorkflow builtinScope = "workflow"
+	scopePresence builtinScope = "presence"
 )
 
 type builtin struct {
@@ -28,6 +28,8 @@ type builtin struct {
 	skipSvelte bool
 	outermost  bool
 }
+
+const sarifFormat = "sarif-2.1.0"
 
 func builtins() []builtin {
 	return []builtin{
@@ -62,13 +64,28 @@ func builtins() []builtin {
 		{
 			id: "actionlint", lang: language.YAML, format: "actionlint-json",
 			run:   []string{"actionlint", "-format", "{{json .}}"},
-			scope: scopeWorkflow, marker: ".github/workflows/",
+			scope: scopePresence, marker: ".github/workflows/",
+		},
+		{
+			id: "hadolint", lang: language.Dockerfile, format: sarifFormat,
+			run:   []string{"hadolint", "-f", "sarif"},
+			scope: scopeFiles, extensions: []string{".dockerfile"},
+		},
+		{
+			id: "tflint", lang: language.Terraform, format: sarifFormat,
+			run:   []string{"tflint", "--format", "sarif", "--force", "--recursive"},
+			scope: scopePresence, marker: ".tflint.hcl", extensions: []string{".tf"},
+		},
+		{
+			id: "zizmor", lang: language.YAML, format: sarifFormat,
+			run:   []string{"zizmor", "--format", "sarif", "--no-exit-codes", "--offline", "."},
+			scope: scopePresence, marker: ".github/workflows/",
 		},
 	}
 }
 
 func (row builtin) fileEntries(cfg *pass.AnalysisConfig, listed listing) []pass.DelegatedCommand {
-	if hasConfigured(cfg, row.format, func(string) bool { return true }) {
+	if hasConfigured(cfg, row, func(string) bool { return true }) {
 		return nil
 	}
 	var files []string
@@ -87,14 +104,15 @@ func (row builtin) fileEntries(cfg *pass.AnalysisConfig, listed listing) []pass.
 	return []pass.DelegatedCommand{entry}
 }
 
-func (row builtin) workflowEntries(
+func (row builtin) presenceEntries(
 	cfg *pass.AnalysisConfig, listed listing,
 ) []pass.DelegatedCommand {
-	if hasConfigured(cfg, row.format, func(string) bool { return true }) {
+	if hasConfigured(cfg, row, func(string) bool { return true }) {
 		return nil
 	}
 	for file := range listed {
-		if strings.HasPrefix(file, row.marker) {
+		if strings.HasPrefix(file, row.marker) ||
+			slices.Contains(row.extensions, language.Extension(file)) {
 			return []pass.DelegatedCommand{row.command("")}
 		}
 	}
