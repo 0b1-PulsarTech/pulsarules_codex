@@ -117,3 +117,54 @@ func TestDrop(t *testing.T) {
 		})
 	}
 }
+
+func withSeverity(hit finding.Finding, severity finding.Severity) finding.Finding {
+	hit.Severity = severity
+	return hit
+}
+
+func TestDrop_Severity(t *testing.T) {
+	t.Parallel()
+
+	params := finding.Finding{
+		AnalyzerID: "complexity", File: "a.go", Line: 3, Message: "Busy has 9 parameters, max 5",
+	}
+	cyclop := withSeverity(
+		delegated("golangci-lint/cyclop", "golangci-lint", "a.go", 3), finding.SeverityError,
+	)
+	gocyclo := withSeverity(
+		delegated("golangci-lint/gocyclo", "golangci-lint", "a.go", 3), finding.SeverityInfo,
+	)
+	raised := withSeverity(own("complexity", "a.go", 3), finding.SeverityError)
+	testCases := []struct {
+		name  string
+		given []finding.Finding
+		want  []finding.Finding
+	}{
+		{
+			name:  "the loudest of several externals at one spot wins",
+			given: []finding.Finding{cyclop, gocyclo, own("complexity", "a.go", 3)},
+			want:  []finding.Finding{raised},
+		},
+		{
+			name:  "an IR finding louder than its external keeps its own severity",
+			given: []finding.Finding{gocyclo, raised},
+			want:  []finding.Finding{raised},
+		},
+		{
+			name:  "an IR finding of another kind on a raised line is not raised",
+			given: []finding.Finding{cyclop, own("complexity", "a.go", 3), params},
+			want:  []finding.Finding{raised, params},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := Drop(testCase.given)
+			if !slices.Equal(got, testCase.want) {
+				t.Errorf("got %+v, want %+v", got, testCase.want)
+			}
+		})
+	}
+}

@@ -327,3 +327,33 @@ func TestUseBaseline_ExplainsWhyAWarningFails(t *testing.T) {
 		t.Errorf("output = %q", out.String())
 	}
 }
+
+func TestSettle_NewExternalErrorSurvivesABaselinedIRTwin(t *testing.T) {
+	t.Parallel()
+
+	root := projectWithSource(t)
+	own := hitAt(3)
+	own.AnalyzerID, own.Severity = "stray-output", finding.SeverityWarning
+	external := own
+	external.AnalyzerID, external.Tool, external.Severity = "biome-lint/noconsole", "biome-lint", finding.SeverityError
+	seed := baselineCommand(t, "--baseline", "write", "--apply", "--include-new", "--all-files")
+	if err := seed.writeBaseline(
+		&strings.Builder{},
+		root,
+		findings.Report{Findings: []finding.Finding{own}},
+	); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	cmd := baselineCommand(t, "--all-files")
+	got, err := cmd.settle(
+		&strings.Builder{},
+		root,
+		findings.Report{Findings: []finding.Finding{own, external}},
+	)
+	if err != nil {
+		t.Fatalf("settle: %v", err)
+	}
+	if len(got.Findings) != 1 || got.Findings[0] != external || !got.HasErrors() {
+		t.Errorf("got %+v, want only %+v", got.Findings, external)
+	}
+}

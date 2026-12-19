@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/overlap"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/baseline"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
@@ -88,6 +89,14 @@ func (cmd *Command) loadBaseline(root string) (baseline.File, bool, error) {
 		return baseline.File{}, false, err
 	}
 	return file, true, nil
+}
+
+func (cmd *Command) settle(
+	out io.Writer, root string, report findings.Report,
+) (findings.Report, error) {
+	settled, err := cmd.useBaseline(out, root, report)
+	settled.Findings = overlap.Drop(settled.Findings)
+	return settled, err
 }
 
 func (cmd *Command) useBaseline(

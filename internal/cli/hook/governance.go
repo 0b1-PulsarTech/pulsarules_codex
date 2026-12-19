@@ -4,6 +4,7 @@ import (
 	"os"
 	"slices"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/overlap"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
@@ -67,7 +68,7 @@ func (gov governor) analyze(
 	req.Origin = governance.OriginHook
 	result := governance.NewSession(repo, gov.index, catalog, cfg).
 		WithInstalledSkills(gov.installed).Analyze(req)
-	result.Findings = slices.Concat(configFindings, result.Findings)
+	result.Findings = slices.Concat(configFindings, overlap.Drop(result.Findings))
 	return result
 }
 
