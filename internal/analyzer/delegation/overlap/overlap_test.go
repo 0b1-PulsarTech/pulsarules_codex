@@ -1,0 +1,97 @@
+package overlap
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+)
+
+func own(id, file string, line int) finding.Finding {
+	message := "Busy has cyclomatic complexity 22, max 15"
+	return finding.Finding{AnalyzerID: id, File: file, Line: line, Message: message}
+}
+
+func delegated(id, tool, file string, line int) finding.Finding {
+	return finding.Finding{AnalyzerID: id, Tool: tool, File: file, Line: line, Message: "ext"}
+}
+
+func TestDrop(t *testing.T) {
+	t.Parallel()
+
+	lengthOnly := []finding.Finding{
+		delegated("golangci-lint/gocyclo", "golangci-lint", "a.go", 3),
+		{AnalyzerID: "complexity", File: "a.go", Line: 3, Message: "Busy is 96 lines, max 80"},
+	}
+	apart := []finding.Finding{
+		delegated("ruff/c901", "ruff", "a.py", 5), own("complexity", "a.py", 4),
+	}
+
+	testCases := []struct {
+		name  string
+		given []finding.Finding
+		want  []finding.Finding
+	}{
+		{
+			name: "external twin on the same line goes",
+			given: []finding.Finding{
+				delegated("ruff/c901", "ruff", "a.py", 4), own("complexity", "a.py", 4),
+			},
+			want: []finding.Finding{own("complexity", "a.py", 4)},
+		},
+		{
+			name: "golangci and biome twins go too",
+			given: []finding.Finding{
+				delegated("golangci-lint/cyclop", "golangci-lint", "a.go", 9),
+				delegated("biome-lint/noconsole", "biome-lint", "a.ts", 2),
+				own("complexity/function", "a.go", 9), own("stray-output", "a.ts", 2),
+			},
+			want: []finding.Finding{
+				own("complexity/function", "a.go", 9), own("stray-output", "a.ts", 2),
+			},
+		},
+		{
+			name:  "external with no IR twin stays",
+			given: []finding.Finding{delegated("ruff/f401", "ruff", "a.py", 1)},
+			want:  []finding.Finding{delegated("ruff/f401", "ruff", "a.py", 1)},
+		},
+		{
+			name:  "paired code on another line stays",
+			given: apart,
+			want:  apart,
+		},
+		{
+			name:  "complexity of another measurement does not suppress",
+			given: lengthOnly,
+			want:  lengthOnly,
+		},
+		{
+			name: "twin of a different IR analyzer does not suppress",
+			given: []finding.Finding{
+				delegated("ruff/c901", "ruff", "a.py", 4), own("control-flow", "a.py", 4),
+			},
+			want: []finding.Finding{
+				delegated("ruff/c901", "ruff", "a.py", 4), own("control-flow", "a.py", 4),
+			},
+		},
+		{
+			name: "findings with no line are never paired",
+			given: []finding.Finding{
+				delegated("ruff/c901", "ruff", "a.py", 0), own("complexity", "a.py", 0),
+			},
+			want: []finding.Finding{
+				delegated("ruff/c901", "ruff", "a.py", 0), own("complexity", "a.py", 0),
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := Drop(testCase.given)
+			if !slices.Equal(got, testCase.want) {
+				t.Errorf("got %+v, want %+v", got, testCase.want)
+			}
+		})
+	}
+}

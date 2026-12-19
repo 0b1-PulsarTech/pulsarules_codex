@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/packagevar"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/overlap"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/overrides"
@@ -52,6 +53,7 @@ func (pipe *pipeline) overridden(id string, findings []finding.Finding) []findin
 func (sess *Session) transforms() []transform {
 	return []transform{
 		packagevar.DropSingleUseDuplicates,
+		overlap.Drop,
 		rulesummary.Attach(sess.index, registry.Rules(), sess.installed),
 		orderFindings,
 	}
