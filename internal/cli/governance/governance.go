@@ -115,7 +115,7 @@ func (cmd *Command) Run(
 	if cmd.baseline.mode == baselineWrite {
 		return cmd.writeBaseline(os.Stderr, run.repo.Root(), report)
 	}
-	report, err = cmd.useBaseline(os.Stderr, run.repo.Root(), report)
+	report, err = cmd.settle(os.Stderr, run.repo.Root(), report)
 	if err != nil {
 		return err
 	}

@@ -1,0 +1,90 @@
+package overlap
+
+import (
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+)
+
+func overlaps() map[string]string {
+	return map[string]string{
+		// Complexity: one IR analyzer reports three measurements, so each pairs with its own kind.
+		"golangci-lint/cyclop":  "complexity:cyclomatic",
+		"golangci-lint/gocyclo": "complexity:cyclomatic",
+		"golangci-lint/funlen":  "complexity:lines",
+		"ruff/c901":             "complexity:cyclomatic",
+		"ruff/plr0913":          "complexity:params",
+		// Early return and useless else are control-flow shapes we already judge.
+		"ruff/ret505":                        "control-flow",
+		"biome-lint/nouselesselse":           "control-flow",
+		"ruff/a001":                          "shadowing",
+		"ruff/a002":                          "shadowing",
+		"ruff/a003":                          "shadowing",
+		"biome-lint/noshadowrestrictednames": "shadowing",
+		// Printing and banned calls: stray-output and forbidden-call own the policy.
+		"ruff/t201":            "stray-output",
+		"biome-lint/noconsole": "stray-output",
+		// Import ordering follows our three-group rule, not the formatter's.
+		"golangci-lint/gci":       "import-groups",
+		"golangci-lint/goimports": "import-groups",
+		"ruff/i001":               "import-groups",
+		// Escape hatches from the type system.
+		"biome-lint/noexplicitany": "type-escape",
+		"ruff/ann401":              "type-escape",
+		// One-rule linters with an IR twin that reads the same defect.
+		"golangci-lint/mnd":              "magic-number",
+		"golangci-lint/gochecknoglobals": "package-level-var",
+		"ruff/e741":                      "single-letter-name",
+		"ruff/fbt001":                    "flag-parameter",
+		"ruff/fbt002":                    "flag-parameter",
+	}
+}
+
+type spot struct {
+	file string
+	line int
+	rule string
+}
+
+func Drop(found []finding.Finding) []finding.Finding {
+	table := overlaps()
+	held := make(map[spot]bool, len(found))
+	for _, hit := range found {
+		if hit.Tool == "" && hit.File != "" && hit.Line > 0 {
+			held[spot{hit.File, hit.Line, ruleOf(hit)}] = true
+		}
+	}
+	kept := make([]finding.Finding, 0, len(found))
+	loudest := make(map[spot]finding.Severity)
+	for _, hit := range found {
+		twin, paired := table[hit.AnalyzerID]
+		place := spot{hit.File, hit.Line, twin}
+		if hit.Tool != "" && paired && hit.Line > 0 && held[place] {
+			loudest[place] = max(loudest[place], hit.Severity)
+			continue
+		}
+		kept = append(kept, hit)
+	}
+	for index, hit := range kept {
+		if hit.Tool == "" {
+			kept[index].Severity = max(hit.Severity, loudest[spot{hit.File, hit.Line, ruleOf(hit)}])
+		}
+	}
+	return kept
+}
+
+func ruleOf(hit finding.Finding) string {
+	head, _, _ := strings.Cut(hit.AnalyzerID, "/")
+	if head != "complexity" {
+		return head
+	}
+	switch {
+	case strings.Contains(hit.Message, " cyclomatic complexity "):
+		return head + ":cyclomatic"
+	case strings.Contains(hit.Message, " lines, max "):
+		return head + ":lines"
+	case strings.Contains(hit.Message, " parameters, max "):
+		return head + ":params"
+	}
+	return head
+}
