@@ -438,3 +438,27 @@ func TestCaptureStreams_OutputPastPipeBuffer(t *testing.T) {
 		t.Errorf("captured %d and %d bytes; want %d each", len(stdout), len(stderr), len(payload))
 	}
 }
+
+//nolint:paralleltest // captureStreams swaps os.Stdout and os.Stderr.
+func TestRun_GlobalInstallsEveryLanguageSkill(t *testing.T) {
+	configDir := filepath.Join(t.TempDir(), "claude")
+	cmd := New(flags.Environment{Home: t.TempDir(), ConfigDir: configDir})
+	cmd.global = true
+	cmd.all = true
+	stubGoplsSoClaudeMCPIsWired(t)
+
+	var err error
+	captureStreams(t, func() { err = testWiring(t).run(cmd) })
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	for _, id := range []string{
+		"gopls-navigation", "dart-style", "py-style", "ts-style", "svelte5-reactivity",
+	} {
+		skill := filepath.Join(configDir, "skills", id, "SKILL.md")
+		if _, statErr := os.Stat(skill); statErr != nil {
+			t.Errorf("global install left out language skill %s: %v", id, statErr)
+		}
+	}
+}

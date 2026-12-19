@@ -250,3 +250,22 @@ func TestLoad_PublicTreeNeedsEveryKindDirectory(t *testing.T) {
 		})
 	}
 }
+
+func TestLoad_LanguageSkillDescriptionsStayShort(t *testing.T) {
+	t.Parallel()
+
+	const maxBytes = 175
+	idx, _, err := Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	var tooLong []string
+	for _, skill := range idx.SkillsOrdered() {
+		if len(skill.Languages) > 0 && len(skill.Description) > maxBytes {
+			tooLong = append(tooLong, skill.ID)
+		}
+	}
+	if len(tooLong) > 0 {
+		t.Errorf("language skills with a description over %d bytes: %v", maxBytes, tooLong)
+	}
+}
