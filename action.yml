@@ -37,7 +37,7 @@ runs:
       env:
         VERSION: ${{ inputs.version }}
         CGO_ENABLED: "0"
-      run: |
+      run: | # zizmor: ignore[github-env] only appends the Go bin dir
         go install -tags grammar_subset,grammar_subset_python,gotreesitter_no_copyleft \
           "github.com/0b1-PulsarTech/pulsarules_codex/cmd/pulsarules_cli@${VERSION}"
         echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
