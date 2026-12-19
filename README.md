@@ -479,9 +479,10 @@ delegated:
   runs `biome lint` by default in every directory holding a `biome.json` that has no `biome.json`
   in an ancestor directory (a nested config extending the root is covered by the root run), as
   findings `biome-lint/<rule>`. `noUnusedVariables` and `noUnusedImports` are skipped, since they misfire on Svelte template references. A SQL change with `sqruff` on PATH
-  runs it in every directory holding a `.sqruff`, as `sqruff/<rule>`. `shellcheck` and `actionlint`
-  have no built-in row (shellcheck needs file arguments, actionlint reads `.github/workflows`), so
-  give them a `delegated:` entry with the matching format.
+  runs it in every directory holding a `.sqruff`, as `sqruff/<rule>`. A shell change with `shellcheck` on PATH
+  runs it once over every listed `.sh` and `.bash` file, as `shellcheck/sc<code>`, and a YAML change
+  in a repo with `.github/workflows/` files runs `actionlint` once at the root. Both are skipped
+  without the tool, and a `delegated:` entry of the same format replaces the built-in.
 - `sarif-2.1.0` reads any tool that prints SARIF 2.1.0 (for example `bandit -f sarif`,
   `hadolint -f sarif`, `trivy ... --format sarif`, `semgrep --sarif`). Each `runs[].results[]` entry
   becomes `<id>/<rule>` (the rule id lowercased, other characters turned into `_`; the tool name is
