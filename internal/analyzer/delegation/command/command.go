@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -59,12 +60,17 @@ func builtinEntries(
 	}
 	var all []pass.DelegatedCommand
 	for _, row := range builtins() {
-		if applies != nil && !applies(row.lang) {
+		if applies != nil && probed(row.lang) && !applies(row.lang) {
 			continue
 		}
 		all = append(all, row.entries(cfg, changed, listed)...)
 	}
 	return all
+}
+
+func probed(lang language.ID) bool {
+	// The probe only knows the detected languages; a shell or SQL row has no verdict to wait on.
+	return slices.Contains(detect.All(), lang)
 }
 
 func (row builtin) entries(
@@ -73,7 +79,12 @@ func (row builtin) entries(
 	if !cfg.Enabled(row.id) || !hasChanged(changed, language.Extensions(row.lang)...) {
 		return nil
 	}
-	if row.scope == scopeRoot {
+	switch row.scope {
+	case scopeFiles:
+		return row.fileEntries(cfg, listed())
+	case scopeWorkflow:
+		return row.workflowEntries(cfg, listed())
+	case scopeRoot:
 		if hasConfigured(cfg, row.format, func(string) bool { return true }) {
 			return nil
 		}

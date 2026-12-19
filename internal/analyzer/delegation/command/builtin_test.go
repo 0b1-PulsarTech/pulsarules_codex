@@ -50,6 +50,16 @@ func TestBuiltins_Rows(t *testing.T) {
 			[]string{"sqruff", "lint", "--format=json", "."},
 			scopeDir, false,
 		},
+		{
+			"shellcheck", language.Shell, "shellcheck-json1",
+			[]string{"shellcheck", "--format=json1"},
+			scopeFiles, false,
+		},
+		{
+			"actionlint", language.YAML, "actionlint-json",
+			[]string{"actionlint", "-format", "{{json .}}"},
+			scopeWorkflow, false,
+		},
 	}
 	rows := builtins()
 	if len(rows) != len(testCases) {
@@ -112,4 +122,73 @@ func TestBiomeEntries_NestedConfigs(t *testing.T) {
 		},
 	}
 	runTsgoEntries(t, testCases)
+}
+
+func TestBuiltinEntries_ShellAndWorkflows(t *testing.T) {
+	t.Parallel()
+
+	shell := []pass.FileChange{{Path: "a.sh", Extension: ".sh"}}
+	zsh := []pass.FileChange{{Path: "run.zsh", Extension: ".zsh"}}
+	yaml := []pass.FileChange{{Path: ".github/workflows/ci.yml", Extension: ".yml"}}
+	elsewhere := []pass.FileChange{{Path: "deploy/ci.yml", Extension: ".yml"}}
+	shellcheck := func(files ...string) pass.DelegatedCommand {
+		entry := builtins()[4].command("")
+		entry.Run = append(entry.Run, "--")
+		entry.Run = append(entry.Run, files...)
+		return entry
+	}
+	testCases := []tsgoEntriesCase{
+		{
+			name:  "shell files are passed sorted to one shellcheck run",
+			files: []string{"scripts/b.sh", "a.sh", "lib/c.bash", "notes.md"}, changed: shell,
+			config: &pass.AnalysisConfig{},
+			want:   []pass.DelegatedCommand{shellcheck("a.sh", "lib/c.bash", "scripts/b.sh")},
+		},
+		{
+			name: "a zsh script is not handed to shellcheck", files: []string{"run.zsh"},
+			changed: zsh, config: &pass.AnalysisConfig{},
+		},
+		{
+			name: "a configured shellcheck entry switches the builtin off", files: []string{"a.sh"},
+			changed: shell,
+			config: &pass.AnalysisConfig{Delegated: []pass.DelegatedCommand{
+				{ID: "mine", Format: "shellcheck-json1"},
+			}},
+		},
+		{
+			name:    "a workflow directory runs actionlint once at the root",
+			files:   []string{".github/workflows/ci.yml", ".github/workflows/cd.yml"},
+			changed: yaml,
+			config:  &pass.AnalysisConfig{},
+			want:    []pass.DelegatedCommand{builtins()[5].command("")},
+		},
+		{
+			name:    "yaml outside the workflow directory does not run actionlint",
+			files:   []string{"deploy/ci.yml"},
+			changed: elsewhere,
+			config:  &pass.AnalysisConfig{},
+		},
+	}
+	runTsgoEntries(t, testCases)
+}
+
+func TestBuiltinEntries_ProbeOnlyJudgesDetectedLanguages(t *testing.T) {
+	t.Parallel()
+
+	onlyGo := func(ids ...language.ID) bool { return slices.Contains(ids, language.Go) }
+	listed := listing{"a.sh": {}, ".github/workflows/ci.yml": {}}
+	changed := []pass.FileChange{
+		{Path: "a.sh", Extension: ".sh"},
+		{Path: ".github/workflows/ci.yml", Extension: ".yml"},
+	}
+	got := builtinEntries(
+		&pass.AnalysisConfig{}, changed, func() listing { return listed }, onlyGo,
+	)
+	ids := make([]string, 0, len(got))
+	for _, entry := range got {
+		ids = append(ids, entry.ID)
+	}
+	if want := []string{"shellcheck", "actionlint"}; !slices.Equal(ids, want) {
+		t.Fatalf("got %v, want %v", ids, want)
+	}
 }
