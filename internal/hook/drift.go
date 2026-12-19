@@ -7,14 +7,17 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/eventlog"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/loopguard"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trackerrows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -133,3 +136,34 @@ func canonicalJSON(raw json.RawMessage) string {
 	}
 	return string(canonical)
 }
+
+func trackerServer(configured string) string {
+	// The value comes from the generated hook script; a malformed one means the default name.
+	if trackername.ValidServer(configured) {
+		return configured
+	}
+	return trackername.DefaultServer
+}
+
+func (disp *Dispatcher) coordinatorRows() []hookRow {
+	keep := []string{"session-compact", "session-end", "user-prompt"}
+	bookkeeping := slices.DeleteFunc(
+		slices.Concat(disp.sessionRows(), disp.turnRows()),
+		func(row hookRow) bool { return !slices.Contains(keep, row.ID) },
+	)
+	var servers []string
+	if lister, isLister := disp.facts.(interface{ mcpNames() []string }); isLister {
+		servers = lister.mcpNames()
+	}
+	return trackerrows.Coordinator(bookkeeping, trackerrows.CoordinatorSpec[hookPayload]{
+		Server: disp.trackerServer, Sync: disp.trackerSync(), Texts: disp.templates,
+		Prompt:  func(in hookPayload) string { return in.Prompt },
+		Tool:    func(in hookPayload) string { return in.ToolName },
+		Held:    func(in hookPayload) bool { return in.StopHookActive },
+		Servers: servers,
+		Command: func(in hookPayload) string { return in.ToolInput.Command },
+		Input:   func(in hookPayload) []byte { return in.rawToolInput },
+	})
+}
+
+func (set factSet) mcpNames() []string { return set.resolver().MCP().Names() }

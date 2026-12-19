@@ -25,6 +25,7 @@ func TestToolNamesHaveOneSource(t *testing.T) {
 	known := append(WriteTools(), Briefing)
 	testCases := []string{
 		"hooks/tracker-start.txt", "hooks/tracker-ask.txt", "hooks/tracker-stop.txt",
+		"hooks/tracker-decision.txt",
 		"hooks/tracker-sync.txt.tmpl",
 	}
 	for _, name := range testCases {
@@ -128,6 +129,64 @@ func TestIsCommit(t *testing.T) {
 			t.Parallel()
 			if got := IsCommit(testCase.command); got != testCase.want {
 				t.Errorf("IsCommit(%q) = %v, want %v", testCase.command, got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestIsOwnerAsk(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		command string
+		want    bool
+	}{
+		{"set with an ask", "orca bot item set 3 --status needs-you --ask 'Merge?'", true},
+		{"ask with equals", "orca bot item set 3 --ask='Merge?'", true},
+		{"behind an env wrapper", "env FOO=1 orca bot item set 3 --ask x", true},
+		{"after another command", "cd /tmp && orca bot item set 3 --ask x", true},
+		{"set with no ask", "orca bot item set 3 --status done", false},
+		{"comment is not an ask", "orca bot item comment 3 --comment x", false},
+		{"ask quoted inside a comment", "orca bot item comment 3 --comment '--ask'", false},
+		{"another tool", "gh issue edit 3 --ask x", false},
+		{"too short", "orca bot", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			if got := IsOwnerAsk(testCase.command); got != testCase.want {
+				t.Fatalf("IsOwnerAsk(%q) = %v, want %v", testCase.command, got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestIsOwnerWrite(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		command string
+		want    bool
+	}{
+		{"item add", "orca bot item add --title t", true},
+		{"item set", "orca bot item set 3 --status waiting --note n", true},
+		{"item comment", "orca bot item comment 3 --comment x", true},
+		{"item done", "orca bot item done 3", true},
+		{"item cancel", "orca bot item cancel 3 --reason r", true},
+		{"reply", "orca bot reply --body x", true},
+		{"post", "orca bot post --text x", true},
+		{"item list is a read", "orca bot item list", false},
+		{"item show is a read", "orca bot item show 3", false},
+		{"bot list is a read", "orca bot list", false},
+		{"not orca", "echo orca bot reply", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			if got := IsOwnerWrite(testCase.command); got != testCase.want {
+				t.Fatalf("IsOwnerWrite(%q) = %v, want %v", testCase.command, got, testCase.want)
 			}
 		})
 	}

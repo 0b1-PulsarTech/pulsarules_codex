@@ -44,3 +44,46 @@ func gitSubcommand(tokens []string) string {
 	}
 	return ""
 }
+
+func IsOwnerAsk(command string) bool {
+	return slices.ContainsFunc(shellcmd.Segments(command), func(tokens []string) bool {
+		verb := orcaBotVerb(tokens)
+		return slices.Equal(verb, []string{"item", "set"}) && slices.ContainsFunc(tokens, isAskFlag)
+	})
+}
+
+func IsOwnerWrite(command string) bool {
+	writes := [][]string{
+		{"item", "add"},
+		{"item", "set"},
+		{"item", "comment"},
+		{"item", "done"},
+		{"item", "cancel"},
+		{"reply"},
+		{"post"},
+	}
+	return slices.ContainsFunc(shellcmd.Segments(command), func(tokens []string) bool {
+		verb := orcaBotVerb(tokens)
+		return slices.ContainsFunc(
+			writes,
+			func(write []string) bool { return slices.Equal(verb, write) },
+		)
+	})
+}
+
+func isAskFlag(token string) bool {
+	return token == "--ask" || strings.HasPrefix(token, "--ask=")
+}
+
+func orcaBotVerb(tokens []string) []string {
+	words := shellcmd.Effective(tokens)
+	if len(words) < 2 || path.Base(words[0]) != "orca" || words[1] != "bot" {
+		return nil
+	}
+	args := words[2:]
+	span := min(len(args), 1)
+	if len(args) > 1 && args[0] == "item" {
+		span = 2
+	}
+	return args[:span]
+}

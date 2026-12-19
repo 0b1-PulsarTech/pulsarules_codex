@@ -13,13 +13,13 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/asynccheck"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/profile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/throwsite"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/trackername"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
@@ -46,6 +46,7 @@ type Dispatcher struct {
 	outcome       stopOutcome
 	skillMemo     map[string][]string
 	trackerServer string
+	profile       profile.Name
 	governance    func(root string, status vcs.Status) (string, int)
 	open          func(dir string) (worktree, error)
 	reviews       review.Set
@@ -64,6 +65,7 @@ type Deps struct {
 	Resolver      func() *projectfacts.Resolver
 	TrackerServer string
 	Dialect       string
+	Profile       profile.Name
 	Governance    func(root string, status vcs.Status) (block string, count int)
 	Reviews       review.Set
 	SpawnCheck    func(job asynccheck.Job) error
@@ -98,6 +100,7 @@ func NewDispatcher(deps Deps) *Dispatcher {
 		open:          func(dir string) (worktree, error) { return vcs.Open(dir) },
 		reviews:       deps.Reviews,
 		spawnCheck:    deps.SpawnCheck,
+		profile:       deps.Profile,
 	}
 }
 
@@ -141,14 +144,6 @@ func governanceTimeoutNotice() string {
 			"before committing (the git hooks still check).\n",
 		int(stopGovernanceDeadline/time.Second),
 	)
-}
-
-func trackerServer(configured string) string {
-	// The value comes from the generated hook script; a malformed one means the default name.
-	if trackername.ValidServer(configured) {
-		return configured
-	}
-	return trackername.DefaultServer
 }
 
 type factSet struct{ resolver func() *projectfacts.Resolver }

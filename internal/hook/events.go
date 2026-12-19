@@ -5,6 +5,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/profile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/quietstop"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steerrows"
@@ -44,6 +45,9 @@ func Events() []Event {
 }
 
 func (disp *Dispatcher) rows() []hookRow {
+	if disp.profile == profile.Coordinator {
+		return disp.coordinatorRows()
+	}
 	return slices.Concat(
 		disp.sessionRows(), disp.digestRows(), disp.preEditRows(), disp.searchRows(),
 		disp.postEditRows(), disp.gateRows(), disp.toolMarkRows(), disp.turnRows(),
