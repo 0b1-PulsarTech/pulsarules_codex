@@ -487,6 +487,11 @@ delegated:
   recursive from the root) and `zizmor` (`.github/workflows/`) run the same way over SARIF, as
   `hadolint/<code>`, `tflint/tflint_<rule>` and `zizmor/zizmor_<audit>`; only a `delegated:`
   entry running the same binary replaces one.
+  A Nix change runs `deadnix` (as `deadnix/dead_code`) and `statix` (as `statix/<code>`) once at
+  the root, and a SQL change with files under a `migrations` directory runs `squawk` over those
+  files, as `squawk/<rule>` (hyphens turned into `_`; squawk reads Postgres only, so its parse
+  errors are warnings). All three are skipped without the tool, and a `delegated:` entry of
+  the same format replaces the built-in.
 - `sarif-2.1.0` reads any tool that prints SARIF 2.1.0 (for example `bandit -f sarif`,
   `hadolint -f sarif`, `trivy ... --format sarif`, `semgrep --sarif`). Each `runs[].results[]` entry
   becomes `<id>/<rule>` (the rule id lowercased, other characters turned into `_`; the tool name is

@@ -39,64 +39,35 @@ func formats() map[string]format {
 		shellcheckExitHits = 1
 		sqruffExitHits     = 1
 		actionlintExitHits = 1
+		deadnixExitHits    = 1
+		statixExitHits     = 1
+		squawkExitHits     = 1
 		tscExitSkipped     = 1
 		tscExitEmitted     = 2
 	)
 	return map[string]format{
-		"actionlint-json": {
-			decode:         adapt(lintformat.DecodeActionlint),
-			reportingExits: []int{actionlintExitHits},
-			precheck:       noPrecheck,
-			codegen:        noCodegen,
-		},
-		"biome-json": {
-			decode:         adapt(lintformat.DecodeBiome),
-			reportingExits: []int{biomeExitErrors},
-			precheck:       noPrecheck,
-			codegen:        noCodegen,
-		},
-		"shellcheck-json1": {
-			decode:         adapt(lintformat.DecodeShellcheck),
-			reportingExits: []int{shellcheckExitHits},
-			precheck:       noPrecheck,
-			codegen:        noCodegen,
-		},
-		"sqruff-json": {
-			decode:         adapt(lintformat.DecodeSqruff),
-			reportingExits: []int{sqruffExitHits},
-			precheck:       noPrecheck,
-			codegen:        noCodegen,
-		},
+		"actionlint-json":  plainFormat(lintformat.DecodeActionlint, actionlintExitHits),
+		"biome-json":       plainFormat(lintformat.DecodeBiome, biomeExitErrors),
+		"shellcheck-json1": plainFormat(lintformat.DecodeShellcheck, shellcheckExitHits),
+		"sqruff-json":      plainFormat(lintformat.DecodeSqruff, sqruffExitHits),
+		"deadnix-json":     plainFormat(lintformat.DecodeDeadnix, deadnixExitHits),
+		"statix-json":      plainFormat(lintformat.DecodeStatix, statixExitHits),
+		"squawk-json":      plainFormat(lintformat.DecodeSquawk, squawkExitHits),
 		"dart-analyze-json": {
 			decode:         adapt(lintformat.DecodeDartAnalyze),
 			reportingExits: []int{dartExitInfos, dartExitWarnings, dartExitErrors},
 			precheck:       dartPrecheck,
 			codegen:        dartCodegen,
 		},
-		"ruff-check-json": {
-			decode:         adapt(lintformat.DecodeRuff),
-			reportingExits: []int{ruffExitViolations},
-			precheck:       noPrecheck,
-			codegen:        noCodegen,
-		},
+		"ruff-check-json": plainFormat(lintformat.DecodeRuff, ruffExitViolations),
 		"svelte-check-machine-verbose": {
 			decode:         decodeSvelteCheck,
 			reportingExits: []int{svelteExitErrors},
 			precheck:       noPrecheck,
 			codegen:        noCodegen,
 		},
-		"sarif-2.1.0": {
-			decode:         adapt(lintformat.DecodeSARIF),
-			reportingExits: []int{sarifExitFindings},
-			precheck:       noPrecheck,
-			codegen:        noCodegen,
-		},
-		"tsc-text": {
-			decode:         adapt(lintformat.DecodeTSCText),
-			reportingExits: []int{tscExitSkipped, tscExitEmitted},
-			precheck:       noPrecheck,
-			codegen:        noCodegen,
-		},
+		"sarif-2.1.0": plainFormat(lintformat.DecodeSARIF, sarifExitFindings),
+		"tsc-text":    plainFormat(lintformat.DecodeTSCText, tscExitSkipped, tscExitEmitted),
 	}
 }
 
@@ -138,6 +109,14 @@ func adapt(
 			})
 		}
 		return found, nil
+	}
+}
+
+func plainFormat(
+	decode func([]byte) ([]lintformat.Diagnostic, error), exits ...int,
+) format {
+	return format{
+		decode: adapt(decode), reportingExits: exits, precheck: noPrecheck, codegen: noCodegen,
 	}
 }
 

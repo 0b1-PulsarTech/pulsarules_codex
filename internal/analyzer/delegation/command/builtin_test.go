@@ -16,17 +16,19 @@ type rowKey struct {
 	skipSvelte bool
 }
 
+type rowCase struct {
+	id         string
+	lang       language.ID
+	format     string
+	run        []string
+	scope      builtinScope
+	skipSvelte bool
+}
+
 func TestBuiltins_Rows(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
-		id         string
-		lang       language.ID
-		format     string
-		run        []string
-		scope      builtinScope
-		skipSvelte bool
-	}{
+	runRowCases(t, 0, []rowCase{
 		{
 			"ruff", language.Python, "ruff-check-json",
 			[]string{"ruff", "check", "--output-format=json", "."},
@@ -75,16 +77,43 @@ func TestBuiltins_Rows(t *testing.T) {
 			[]string{"zizmor", "--format", "sarif", "--no-exit-codes", "--offline", "."},
 			scopePresence, false,
 		},
+	})
+}
+
+func TestBuiltins_NixAndSQLRows(t *testing.T) {
+	t.Parallel()
+
+	if got := len(builtins()); got != 12 {
+		t.Fatalf("got %d rows, want 12", got)
 	}
+	runRowCases(t, 9, []rowCase{
+		{
+			"deadnix", language.Nix, "deadnix-json",
+			[]string{"deadnix", "--output-format", "json", "."},
+			scopePresence, false,
+		},
+		{
+			"statix", language.Nix, "statix-json",
+			[]string{"statix", "check", "--format", "json", "."},
+			scopePresence, false,
+		},
+		{
+			"squawk", language.SQL, "squawk-json",
+			[]string{"squawk", "--reporter", "json", "--no-error-on-unmatched-pattern"},
+			scopeFiles, false,
+		},
+	})
+}
+
+func runRowCases(t *testing.T, offset int, testCases []rowCase) {
+	t.Helper()
+
 	rows := builtins()
-	if len(rows) != len(testCases) {
-		t.Fatalf("got %d rows, want %d", len(rows), len(testCases))
-	}
 	for index, testCase := range testCases {
 		t.Run(testCase.id, func(t *testing.T) {
 			t.Parallel()
 
-			row := rows[index]
+			row := rows[offset+index]
 			got := rowKey{row.id, row.lang, row.format, row.scope, row.skipSvelte}
 			want := rowKey{
 				testCase.id, testCase.lang, testCase.format, testCase.scope, testCase.skipSvelte,
@@ -267,6 +296,63 @@ func TestBuiltinEntries_SARIFTools(t *testing.T) {
 		{
 			name: "no terraform and no marker skips tflint", files: []string{"a.hcl"},
 			changed: terraform, config: &pass.AnalysisConfig{},
+		},
+	}
+	runTsgoEntries(t, testCases)
+}
+
+func TestBuiltinEntries_NixAndMigrations(t *testing.T) {
+	t.Parallel()
+
+	nix := []pass.FileChange{{Path: "flake.nix", Extension: ".nix"}}
+	sql := []pass.FileChange{{Path: "db/migrations/001.sql", Extension: ".sql"}}
+	squawk := func(files ...string) pass.DelegatedCommand {
+		entry := builtins()[11].command("")
+		entry.Run = append(entry.Run, "--")
+		entry.Run = append(entry.Run, files...)
+		return entry
+	}
+	testCases := []tsgoEntriesCase{
+		{
+			name: "nix files run deadnix and statix once at the root", files: []string{"a/b.nix"},
+			changed: nix, config: &pass.AnalysisConfig{},
+			want: []pass.DelegatedCommand{builtins()[9].command(""), builtins()[10].command("")},
+		},
+		{
+			name: "a repo without nix files runs neither", files: []string{"a.go", "README.md"},
+			changed: nix, config: &pass.AnalysisConfig{},
+		},
+		{
+			name: "a configured deadnix entry switches only deadnix off", files: []string{"a.nix"},
+			changed: nix,
+			config: &pass.AnalysisConfig{Delegated: []pass.DelegatedCommand{
+				{ID: "mine", Format: "deadnix-json"},
+			}},
+			want: []pass.DelegatedCommand{builtins()[10].command("")},
+		},
+		{
+			name: "only sql inside a migrations folder reaches squawk, sorted",
+			files: []string{
+				"migrations/002_b.sql", "db/migrations/sub/001_a.sql", "queries/users.sql",
+				"schema/migrations.sql", "migrations/README.md",
+			},
+			changed: sql, config: &pass.AnalysisConfig{},
+			want: []pass.DelegatedCommand{
+				squawk("db/migrations/sub/001_a.sql", "migrations/002_b.sql"),
+			},
+		},
+		{
+			name:    "sql outside a migrations folder skips squawk",
+			files:   []string{"queries/users.sql"},
+			changed: sql,
+			config:  &pass.AnalysisConfig{},
+		},
+		{
+			name:  "a configured squawk entry switches the builtin off",
+			files: []string{"migrations/001.sql"}, changed: sql,
+			config: &pass.AnalysisConfig{Delegated: []pass.DelegatedCommand{
+				{ID: "mine", Format: "squawk-json"},
+			}},
 		},
 	}
 	runTsgoEntries(t, testCases)
