@@ -1,6 +1,7 @@
 package command
 
 import (
+	"path"
 	"slices"
 	"strings"
 
@@ -25,6 +26,7 @@ type builtin struct {
 	scope      builtinScope
 	marker     string
 	extensions []string
+	underDir   string
 	skipSvelte bool
 	outermost  bool
 }
@@ -81,6 +83,21 @@ func builtins() []builtin {
 			run:   []string{"zizmor", "--format", "sarif", "--no-exit-codes", "--offline", "."},
 			scope: scopePresence, marker: ".github/workflows/",
 		},
+		{
+			id: "deadnix", lang: language.Nix, format: "deadnix-json",
+			run:   []string{"deadnix", "--output-format", "json", "."},
+			scope: scopePresence, extensions: []string{".nix"},
+		},
+		{
+			id: "statix", lang: language.Nix, format: "statix-json",
+			run:   []string{"statix", "check", "--format", "json", "."},
+			scope: scopePresence, extensions: []string{".nix"},
+		},
+		{
+			id: "squawk", lang: language.SQL, format: "squawk-json",
+			run:   []string{"squawk", "--reporter", "json", "--no-error-on-unmatched-pattern"},
+			scope: scopeFiles, extensions: []string{".sql"}, underDir: "migrations",
+		},
 	}
 }
 
@@ -90,7 +107,7 @@ func (row builtin) fileEntries(cfg *pass.AnalysisConfig, listed listing) []pass.
 	}
 	var files []string
 	for file := range listed {
-		if slices.Contains(row.extensions, language.Extension(file)) {
+		if slices.Contains(row.extensions, language.Extension(file)) && row.inScope(file) {
 			files = append(files, file)
 		}
 	}
@@ -104,6 +121,11 @@ func (row builtin) fileEntries(cfg *pass.AnalysisConfig, listed listing) []pass.
 	return []pass.DelegatedCommand{entry}
 }
 
+func (row builtin) inScope(file string) bool {
+	// Same folder rule as migration-dml: a `migrations` directory at any depth.
+	return row.underDir == "" || slices.Contains(strings.Split(path.Dir(file), "/"), row.underDir)
+}
+
 func (row builtin) presenceEntries(
 	cfg *pass.AnalysisConfig, listed listing,
 ) []pass.DelegatedCommand {
@@ -111,7 +133,7 @@ func (row builtin) presenceEntries(
 		return nil
 	}
 	for file := range listed {
-		if strings.HasPrefix(file, row.marker) ||
+		if row.marker != "" && strings.HasPrefix(file, row.marker) ||
 			slices.Contains(row.extensions, language.Extension(file)) {
 			return []pass.DelegatedCommand{row.command("")}
 		}

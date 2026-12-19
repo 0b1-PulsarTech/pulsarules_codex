@@ -1,0 +1,2 @@
+{"file":"./dead-binding.nix","results":[{"column":5,"endColumn":11,"line":1,"message":"Unused let binding: unused"}]}
+{"file":"./lambda.nix","results":[{"column":3,"endColumn":7,"line":1,"message":"Unused lambda pattern: pkgs"},{"column":9,"endColumn":15,"line":1,"message":"Unused lambda pattern: unused"}]}

@@ -165,10 +165,14 @@ func TestDecodeMoreFormats_Bad(t *testing.T) {
 		{"shellcheck-json1", "oops", "decode shellcheck json1"},
 		{"sqruff-json", "[]", "decode sqruff json"},
 		{"actionlint-json", "{}", "decode actionlint json"},
+		{"deadnix-json", "oops", "decode deadnix json"},
+		{"statix-json", "[]", "decode statix json"},
+		{"squawk-json", "{}", "decode squawk json"},
 	}
 	clean := map[string]string{
 		"biome-json": `{"diagnostics":[]}`, "shellcheck-json1": `{"comments":[]}`,
 		"sqruff-json": `{}`, "actionlint-json": "null",
+		"deadnix-json": "", "statix-json": "", "squawk-json": "[]",
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.format, func(t *testing.T) {
@@ -191,5 +195,6 @@ func decoders() map[string]func([]byte) ([]Diagnostic, error) {
 	return map[string]func([]byte) ([]Diagnostic, error){
 		"biome-json": DecodeBiome, "shellcheck-json1": DecodeShellcheck,
 		"sqruff-json": DecodeSqruff, "actionlint-json": DecodeActionlint,
+		"deadnix-json": DecodeDeadnix, "statix-json": DecodeStatix, "squawk-json": DecodeSquawk,
 	}
 }
