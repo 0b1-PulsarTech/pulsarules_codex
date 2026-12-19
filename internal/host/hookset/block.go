@@ -17,11 +17,13 @@ type Command struct {
 	Type    string          `json:"type"`
 	Command string          `json:"command"`
 	Timeout json.RawMessage `json:"timeout,omitempty"`
+	Extra   Extras          `json:"-"`
 }
 
 type Group struct {
 	Matcher string    `json:"matcher,omitempty"`
 	Hooks   []Command `json:"hooks"`
+	Extra   Extras    `json:"-"`
 }
 
 type Block struct {
