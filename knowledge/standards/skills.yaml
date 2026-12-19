@@ -48,7 +48,7 @@ skills:
         - "**/Taskfile.y*ml"
         - "**/.golangci.y*ml"
     name: Build & tooling
-    description: CGO-free default build; Taskfile entrypoints; reproducible codegen (sqlc/Atlas/mockgen/seed); container images pinned by digest; no go run for daemons; no curl|sh build-time downloads.
+    description: Go build - CGO-free default build; Taskfile entrypoints; reproducible codegen; images pinned by digest; no go run for daemons; no curl|sh build-time downloads.
     triggers:
       - adding or changing a Taskfile target, linter config, or build tag
       - running code generation
@@ -63,7 +63,7 @@ skills:
       - fitness-functions
   - id: cli-plan-apply
     name: CLI plan / apply
-    description: Contract for every operational CLI command - dry by default, prints the plan, only --apply writes, --dry-run is explicit, both is a usage error, exit codes 0/1/2, no PII or secrets in output. Use when adding or changing a CLI subcommand, a backfill, a seed, a purge or any maintenance command.
+    description: Go operational CLI commands are dry by default, print the plan, write only with --apply, exit 0/1/2, no PII or secrets. Use for a subcommand, backfill, seed or purge.
     triggers:
       - adding or changing a CLI subcommand
       - writing a backfill, seed, import or purge command
@@ -94,7 +94,7 @@ skills:
       - minimalism
   - id: code-placement
     name: Code placement
-    description: Where code lives - apps/libs/tools/build vs cmd/internal/pkg; one-way apps-depend-on-libs; non-API under internal/. Use when creating a module/app/lib or deciding where a file belongs.
+    description: Where code lives - apps/libs/tools/build vs cmd/internal/pkg; apps depend on libs; non-API under internal/. Use when creating a module or placing a file.
     triggers:
       - creating a new module/app/lib
       - deciding where a file or package belongs
@@ -144,7 +144,7 @@ skills:
       - commit-author
   - id: concurrency
     name: Concurrency
-    description: Goroutine ownership and context discipline; errgroup/WaitGroup; worker loops on ctx.Done(); -race never silenced. Use when spawning goroutines, using channels/mutexes, or a worker loop.
+    description: Goroutine ownership and context discipline; errgroup/WaitGroup; worker loops on ctx.Done(); -race never silenced. Use for goroutines, channels or mutexes.
     triggers:
       - spawning a goroutine or fanning out work
       - using channels, sync.Mutex, or sync.WaitGroup
@@ -265,7 +265,7 @@ skills:
       - external-provider
   - id: go-service-layout
     name: Go service layout
-    description: Layout and gates for a single-service Go repo - thin cmd, internal/{bootstrap,domain,infra,transport}, atlas+sqlc, tools/ module, Taskfile gates. Use when bootstrapping a new service repo, adding a top-level directory, wiring lint or Taskfile, or deciding where a package goes in such a repo.
+    description: Single-service Go repo layout - thin cmd, internal/{bootstrap,domain,infra,transport}, atlas+sqlc, tools/ module, Taskfile gates. Use for a new repo or top-level dir.
     triggers:
       - bootstrapping a new single-service Go repository
       - adding a top-level directory or a package under internal/
@@ -296,7 +296,7 @@ skills:
       - flag-arguments#no-flag-param
       - comments#no-doc-comments
     name: Go style
-    description: Baseline Go style - formatting, identifier/package/file naming, three-group imports, named structs over map[string]any, consumer-declared small interfaces. Use when writing or editing any Go file.
+    description: Baseline Go style - formatting, naming, three-group imports, named structs over map[string]any, small consumer-declared interfaces. Use for any Go file.
     triggers:
       - writing or editing any .go file
       - naming a package/type/file/test
@@ -383,7 +383,7 @@ skills:
       paths:
         - "**/*_test.go"
     name: Integration tests
-    description: Colocated same-package tests, a _test.go per source file, table-driven (testCases/testCase, never tt), covering success and each failure; deterministic time via synctest, never time.Sleep; real-DB repo tests behind a build tag, never a SQL mock; E2E on a real server; gRPC on bufconn; mockgen mocks.
+    description: Go tests - colocated same-package _test.go per source file, table-driven testCases/testCase, success and every failure covered, synctest for time, no sleeps.
     triggers:
       - writing unit tests for business logic
       - writing repository tests against a real database
@@ -413,7 +413,7 @@ skills:
       - observability
   - id: owner-go-patterns
     name: Owner Go patterns
-    description: Strict-profile Go patterns - per-package role files (ports.go, errors.go, models.go), role-suffixed package names, coded error base type, bit-flag enums, Strategy + Set registries, never else, never regexp. Use when writing, naming, splitting or reviewing Go on the strict preset, on top of go-style.
+    description: Strict-preset Go patterns - per-package role files, role-suffixed package names, coded error base type, bit-flag enums, Strategy + Set registries. On top of go-style.
     triggers:
       - writing or editing a Go file in a project on the strict preset
       - creating a Go package, choosing its name, or splitting its files
@@ -785,7 +785,7 @@ skills:
       - dart-style#no-print
       - comments#no-doc-comments
     name: Dart style
-    description: Dart naming, three-group imports (dart:/package:/relative), const constructors on immutable value types, sealed hierarchies for closed variant sets, and no dynamic - Object? with one cast at the boundary instead. The Dart analogue of go-style.
+    description: Dart style - naming, dart:/package:/relative imports, const value types, sealed variants, no dynamic. The Dart analogue of go-style.
     triggers:
       - writing or editing any .dart file
       - naming a package, directory, or file
@@ -816,7 +816,7 @@ skills:
       paths:
         - "**/*_test.dart"
     name: Dart testing
-    description: One _test.dart per source file, colocated by mirroring the lib/src path; table-driven cases named testCases/testCase (never tt); package:test, never package:flutter_test; cover the success path and every failure variant a unit can produce.
+    description: Dart tests - one _test.dart per source file, table-driven testCases/testCase, package:test only, every failure variant covered.
     triggers:
       - writing a unit test for a Dart function, class, or use case
       - adding a new .dart source file that has no test yet
@@ -835,7 +835,7 @@ skills:
       - dart-errors#match-by-kind
       - dart-errors#message-shape
     name: Dart errors
-    description: A Dart function that can fail returns a result record with the error last, (T?, DomainError?), and never throws to signal it; Dart has no throws clause, so a throw is invisible at the call site. Throwing stays at boot and framework-mandated points. The Dart counterpart to errors-logging.
+    description: A Dart function that can fail returns a result record with the error last and never throws to signal it. The Dart counterpart to errors-logging.
     triggers:
       - writing a Dart function whose outcome can fail with a domain error
       - deciding whether to throw or return a DomainError
@@ -855,7 +855,7 @@ skills:
       - ts-errors#match-by-kind
       - ts-errors#message-shape
     name: TypeScript errors
-    description: A TypeScript or JavaScript function that can fail returns a result, a tuple with the error last, and never throws or rejects to signal a recoverable failure; an API that throws is caught at its boundary. throw stays at boot and framework-mandated points such as SvelteKit's error() and redirect().
+    description: A TypeScript, JavaScript or Svelte function that can fail returns a result with error last and never throws or rejects for a recoverable failure. Like errors-logging.
     triggers:
       - writing a TypeScript, JavaScript or Svelte function whose outcome can fail with a domain error
       - deciding whether to throw, reject, or return an error
@@ -872,7 +872,7 @@ skills:
       - ts-errors
   - id: dart-placement
     name: Dart placement
-    description: A pubspec workspace's packages/<name>/lib/src/** for internals, lib/<name>.dart as the sole public export barrel, bin/ separate from lib/, and one capability name reused across packages and transports. The Dart instantiation of code-placement for a project with no code-placement skill of its own.
+    description: Dart layout - packages/<name>/lib/src for internals, lib/<name>.dart as the sole public barrel, bin/ apart from lib/. The Dart instantiation of code-placement.
     triggers:
       - creating a new package inside a Dart pubspec workspace
       - deciding whether a new Dart file belongs in lib/ or lib/src/
@@ -902,7 +902,7 @@ skills:
       - ts-style#no-top-level-state
       - comments#no-doc-comments
     name: TypeScript style
-    description: TypeScript, JavaScript and Svelte naming with Go's acronym casing, three-group imports, no any (unknown narrowed once at the boundary), closed unions, exhaustive switches, typed boundary values, no flag or output arguments, whole-value comparison, no mutable top-level state. Analogue of go-style.
+    description: TypeScript, JavaScript and Svelte style - naming, three-group imports, no any, closed unions, typed boundaries, no flag arguments. Analogue of go-style.
     triggers:
       - writing or editing any .ts, .tsx, .js, .mjs or .svelte file
       - naming a module, directory, file or identifier
@@ -938,7 +938,7 @@ skills:
       - py-style#no-top-level-state
       - comments#no-doc-comments
     name: Python style
-    description: Python naming with acronyms in capitals, no stutter, three-group imports, no Any (object narrowed once at the boundary), closed unions, exhaustive match, typed boundary values, no flag, output or mutable-default arguments, whole-value comparison, no mutable module-level state. Analogue of go-style.
+    description: Python style - naming with capital acronyms, three-group imports, no Any, closed unions, typed boundaries, no flag arguments. Analogue of go-style.
     triggers:
       - writing or editing any .py file
       - naming a package, module, class, function or variable
@@ -970,7 +970,7 @@ skills:
         - "**/*.test.ts"
         - "**/*.test.js"
     name: TypeScript testing
-    description: One foo.test.ts beside each foo.ts; table-driven cases named testCases/testCase (never tt); every failure kind covered and asserted whole; fake timers (the page clock in a browser suite) instead of a real wait; real-database repository tests; shutdown proven to release every timer and listener.
+    description: TypeScript, JavaScript and Svelte tests - one foo.test.ts per foo.ts, table-driven testCases/testCase, fake timers, every failure kind asserted whole.
     triggers:
       - writing a unit test for a TypeScript, JavaScript or Svelte function, class or module
       - adding a new source file that has no test yet
@@ -997,7 +997,7 @@ skills:
       paths:
         - "**/*_test.py"
     name: Python testing
-    description: One foo_test.py beside each foo.py; table-driven parametrize cases named test_cases/test_case (never tt); every failure kind covered and asserted whole; a frozen clock instead of a real wait; real-database repository tests; shutdown proven to release every task.
+    description: Python tests - one foo_test.py per foo.py, parametrized test_cases/test_case, every failure kind asserted whole, frozen clock instead of a wait.
     triggers:
       - writing a unit test for a Python function, class or module
       - adding a new source file that has no test yet
@@ -1017,7 +1017,7 @@ skills:
       - py-errors#match-by-kind
       - py-errors#message-shape
     name: Python errors
-    description: A Python function that can fail returns a result, a tuple with the error last, and never raises to signal a recoverable failure; an API that raises is caught and converted at its boundary. raise stays at boot and framework-mandated boundaries. The Python counterpart to errors-logging.
+    description: A Python function that can fail returns a (value, error) result and never raises to signal a recoverable failure. The Python counterpart to errors-logging.
     triggers:
       - writing a Python function whose outcome can fail with a domain error
       - deciding whether to raise or return an error
@@ -1032,7 +1032,7 @@ skills:
       - py-errors
   - id: ts-concurrency
     name: TypeScript concurrency
-    description: Promise ownership and cancellation for TypeScript, JavaScript and Svelte - no floating promise, an AbortSignal first parameter on every blocking function, bounded fan-out, and every timer, interval and listener cleared by the object that started it. The TypeScript analogue of concurrency.
+    description: TypeScript, JavaScript and Svelte promise ownership - no floating promise, AbortSignal first, timers and listeners cleared by their owner. The analogue of concurrency.
     triggers:
       - calling or starting async work, or fanning out promises
       - starting a setTimeout, setInterval, event listener or subscription
@@ -1049,7 +1049,7 @@ skills:
       - ts-concurrency
   - id: py-concurrency
     name: Python concurrency
-    description: Task and thread ownership with cancellation discipline for Python asyncio and threads - no fire-and-forget create_task, TaskGroup fan-out, CancelledError never swallowed, bounded queues and limits, and every lock held for the smallest scope. The Python analogue of concurrency.
+    description: Python asyncio and thread ownership - no fire-and-forget create_task, TaskGroup fan-out, CancelledError never swallowed, bounded queues. The Python analogue of concurrency.
     triggers:
       - creating an asyncio task, starting a thread or fanning out work
       - using asyncio.Queue, asyncio.Lock, threading.Lock or a thread pool
@@ -1064,7 +1064,7 @@ skills:
       - py-concurrency
   - id: dart-concurrency
     name: Dart concurrency
-    description: Future, Stream and isolate ownership with cancellation discipline for Dart - no unawaited Future, a caller-owned cancel token first on every blocking function, bounded fan-out, and every Timer, StreamSubscription and Isolate ended by the object that started it. The Dart analogue of concurrency.
+    description: Dart Future, Stream, Timer and isolate ownership - no unawaited Future, a cancel token first, every subscription ended by its owner. The Dart analogue of concurrency.
     triggers:
       - calling or starting async work, or fanning out Futures
       - starting a Timer, a Stream listen or a StreamSubscription
@@ -1079,7 +1079,7 @@ skills:
       - dart-concurrency
   - id: ts-placement
     name: TypeScript placement
-    description: A TypeScript workspace's packages/<name>/src/** for internals, src/index.ts as the sole public entry in package.json exports, bin/ separate from src/, server-only SvelteKit code under src/lib/server/, one capability name across packages and transports. The TypeScript instantiation of code-placement.
+    description: TypeScript, JavaScript and Svelte layout - packages/<name>/src, src/index.ts as the sole public entry, bin/ apart from src/. Instantiation of code-placement.
     triggers:
       - creating a new package inside a TypeScript workspace
       - deciding whether a new file is a package's public entry or an internal
@@ -1097,7 +1097,7 @@ skills:
       - ts-placement
   - id: py-placement
     name: Python placement
-    description: A Python workspace's packages/<name>/src/<name>/ tree, __init__.py with __all__ as the sole public surface, underscore-prefixed modules for internals, an executable as __main__.py in project.scripts, one capability name across packages and transports. The Python instantiation of code-placement.
+    description: Python layout - packages/<name>/src/<name>/, __init__.py with __all__ as the public surface, underscore modules internal. The Python instantiation of code-placement.
     triggers:
       - creating a new package inside a Python workspace
       - deciding whether a new module is public or an implementation detail
@@ -1116,7 +1116,7 @@ skills:
       paths:
         - "**/presentation/**/*.svelte"
     name: Atomic design for Svelte
-    description: Every .svelte component under web/src/lib/presentation/ belongs to exactly one level (atoms, molecules, organisms, templates); the route is the only level that reads data from load() and navigates; templates hold no state; files stay under ~180 lines.
+    description: Svelte components under presentation/ each belong to one atomic level; only the route reads load() data; templates hold no state; files stay under ~180 lines.
     triggers:
       - creating a new .svelte component
       - deciding which presentation/ directory a component belongs in
@@ -1143,7 +1143,7 @@ skills:
       - l10n
   - id: l10n-svelte
     name: Localization catalogue - SvelteKit
-    description: The SvelteKit instantiation of l10n - the root layout's load() negotiates the locale server-side before the template renders; no i18n runtime or catalogue copy ships in the client bundle.
+    description: SvelteKit l10n - the root layout's load() negotiates the locale server-side; no i18n runtime or catalogue copy ships in the client bundle.
     triggers:
       - adding or editing any user-facing string in a SvelteKit project
       - wiring or reviewing locale negotiation in the root layout's load()
@@ -1156,7 +1156,7 @@ skills:
       - l10n-svelte
   - id: svelte5-reactivity
     name: Svelte 5 reactivity
-    description: Svelte 5 runes used for what each is for - $derived computes, $effect only touches the outside world, $state.raw holds server-sized data replaced whole, keyed each with stable ids, expensive derivations split from fast-changing inputs, and per-item UI rendered only when opened.
+    description: Svelte 5 runes used for their purpose - $derived computes, $effect touches the outside world, $state.raw holds server data replaced whole, keyed each blocks.
     triggers:
       - writing or editing a script with $state, $derived, $effect or $props
       - rendering a list with an each block
@@ -1170,7 +1170,7 @@ skills:
       - svelte5-reactivity
   - id: sveltekit-ssr-hydration
     name: SvelteKit server rendering and hydration
-    description: A SvelteKit load reruns only for what it reads, an enhanced action invalidates only what it changed, data carries only what the browser renders, lists are paginated, closed UI renders nothing, independent reads run in parallel, and page size budgets only go down.
+    description: SvelteKit load, action and enhanced-form discipline - load reruns only for what it reads, lean page data, paginated lists, parallel reads, no closed UI rendered.
     triggers:
       - writing or editing a load in a SvelteKit project
       - writing a form action or an enhanced form
