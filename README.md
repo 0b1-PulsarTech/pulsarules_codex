@@ -483,6 +483,10 @@ delegated:
   runs it once over every listed `.sh` and `.bash` file, as `shellcheck/sc<code>`, and a YAML change
   in a repo with `.github/workflows/` files runs `actionlint` once at the root. Both are skipped
   without the tool, and a `delegated:` entry of the same format replaces the built-in.
+  `hadolint` (every `Containerfile` and `Dockerfile*`), `tflint` (`*.tf` files or a `.tflint.hcl`,
+  recursive from the root) and `zizmor` (`.github/workflows/`) run the same way over SARIF, as
+  `hadolint/<code>`, `tflint/tflint_<rule>` and `zizmor/zizmor_<audit>`; only a `delegated:`
+  entry running the same binary replaces one.
 - `sarif-2.1.0` reads any tool that prints SARIF 2.1.0 (for example `bandit -f sarif`,
   `hadolint -f sarif`, `trivy ... --format sarif`, `semgrep --sarif`). Each `runs[].results[]` entry
   becomes `<id>/<rule>` (the rule id lowercased, other characters turned into `_`; the tool name is
