@@ -289,3 +289,16 @@ func TestLintArgs_ReportsEveryIssue(t *testing.T) {
 		}
 	}
 }
+
+func TestForcedLinters_LeavesNolintlintToNolintReason(t *testing.T) {
+	t.Parallel()
+
+	for _, linter := range forcedLinters() {
+		if linter == "nolintlint" {
+			t.Errorf("forcedLinters() = %v, want nolintlint left out", forcedLinters())
+		}
+	}
+	if containsPair(lintArgs("./...", ""), "-E", "nolintlint") {
+		t.Errorf("lintArgs forces -E nolintlint, want it left out")
+	}
+}
