@@ -8,9 +8,7 @@ linters:
     - ineffassign
     - staticcheck
     - unused
-    - cyclop
     - depguard
-    - funlen
     - gosec
     - importas
     - interfacebloat
@@ -28,7 +26,6 @@ linters:
     - whitespace
     - wrapcheck
     # The baseline golangcilint forces on consumers ([[build#enforced-by-analyzer]]), plus two recommended extras.
-    - nolintlint
     - paralleltest
     - tparallel
     - thelper
@@ -36,6 +33,7 @@ linters:
     - nilerr
     - bodyclose
     - sqlclosecheck
+    # cyclop, funlen and nolintlint stay off: the complexity and nolint-reason analyzers own them.
     # dupl and goconst stay off: goconst flags emoji and theme data tables, and dupl finds
     # nothing at its default threshold. gochecknoglobals stays off: package-level-var covers it.
   settings:
@@ -55,11 +53,6 @@ linters:
     govet:
       enable:
         - shadow
-    funlen:
-      lines: 80
-      statements: 0
-    cyclop:
-      max-complexity: 15
     ireturn:
       allow:
         - error
@@ -79,16 +72,6 @@ linters:
     wrapcheck:
       ignore-package-globs:
         - github.com/0b1-PulsarTech/pulsarules_codex/**
-    # require-explanation/require-specific make nolintlint enforce this repo's own rule
-    # ([[build#enforced-by-analyzer]]): every //nolint must name its linter and
-    # carry a reason. -E alone (the forced-baseline mechanism for consumer projects) cannot set
-    # this - it only enables the linter at its permissive defaults - so a consumer project must
-    # opt into the same strictness itself if it wants it.
-    # allow-unused stays true: nolintlint's unused check is nondeterministic under gosec.
-    nolintlint:
-      require-explanation: true
-      require-specific: true
-      allow-unused: true
   exclusions:
     generated: strict
     warn-unused: true
@@ -112,7 +95,7 @@ run:
   modules-download-mode: readonly
 
 # Both capped by default (max-same-issues: 3, max-issues-per-linter: 50). A pervasive smell
-# (e.g. many identically-worded thelper/nolintlint findings) would otherwise be silently
+# (e.g. many identically-worded thelper findings) would otherwise be silently
 # truncated - some findings hidden run to run depending on internal ordering - so a "0 findings"
 # governance run could pass while real violations remain unfixed. Disabled so the dogfood check
 # in this repo's own tree is exhaustive and deterministic.
