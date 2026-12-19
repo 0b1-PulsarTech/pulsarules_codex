@@ -55,12 +55,20 @@ func Drop(found []finding.Finding) []finding.Finding {
 		}
 	}
 	kept := make([]finding.Finding, 0, len(found))
+	loudest := make(map[spot]finding.Severity)
 	for _, hit := range found {
 		twin, paired := table[hit.AnalyzerID]
-		if hit.Tool != "" && paired && hit.Line > 0 && held[spot{hit.File, hit.Line, twin}] {
+		place := spot{hit.File, hit.Line, twin}
+		if hit.Tool != "" && paired && hit.Line > 0 && held[place] {
+			loudest[place] = max(loudest[place], hit.Severity)
 			continue
 		}
 		kept = append(kept, hit)
+	}
+	for index, hit := range kept {
+		if hit.Tool == "" {
+			kept[index].Severity = max(hit.Severity, loudest[spot{hit.File, hit.Line, ruleOf(hit)}])
+		}
 	}
 	return kept
 }

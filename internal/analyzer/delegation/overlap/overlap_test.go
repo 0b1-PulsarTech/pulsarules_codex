@@ -12,20 +12,37 @@ func own(id, file string, line int) finding.Finding {
 	return finding.Finding{AnalyzerID: id, File: file, Line: line, Message: message}
 }
 
+func louder(hit finding.Finding) finding.Finding {
+	hit.Severity = finding.SeverityError
+	return hit
+}
+
 func delegated(id, tool, file string, line int) finding.Finding {
 	return finding.Finding{AnalyzerID: id, Tool: tool, File: file, Line: line, Message: "ext"}
 }
 
-func TestDrop(t *testing.T) {
-	t.Parallel()
-
-	lengthOnly := []finding.Finding{
+func lengthOnlyRows() []finding.Finding {
+	return []finding.Finding{
 		delegated("golangci-lint/gocyclo", "golangci-lint", "a.go", 3),
 		{AnalyzerID: "complexity", File: "a.go", Line: 3, Message: "Busy is 96 lines, max 80"},
 	}
-	apart := []finding.Finding{
+}
+
+func loudRows() []finding.Finding {
+	return []finding.Finding{
+		louder(delegated("biome-lint/noconsole", "biome-lint", "a.ts", 2)),
+		own("stray-output", "a.ts", 2),
+	}
+}
+
+func apartRows() []finding.Finding {
+	return []finding.Finding{
 		delegated("ruff/c901", "ruff", "a.py", 5), own("complexity", "a.py", 4),
 	}
+}
+
+func TestDrop(t *testing.T) {
+	t.Parallel()
 
 	testCases := []struct {
 		name  string
@@ -57,13 +74,18 @@ func TestDrop(t *testing.T) {
 		},
 		{
 			name:  "paired code on another line stays",
-			given: apart,
-			want:  apart,
+			given: apartRows(),
+			want:  apartRows(),
 		},
 		{
 			name:  "complexity of another measurement does not suppress",
-			given: lengthOnly,
-			want:  lengthOnly,
+			given: lengthOnlyRows(),
+			want:  lengthOnlyRows(),
+		},
+		{
+			name:  "the kept IR finding takes the higher severity of the pair",
+			given: loudRows(),
+			want:  []finding.Finding{louder(own("stray-output", "a.ts", 2))},
 		},
 		{
 			name: "twin of a different IR analyzer does not suppress",
