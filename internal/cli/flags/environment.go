@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/profile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
 )
 
@@ -23,6 +24,7 @@ type Environment struct {
 	LogPath       string
 	LogLevel      string
 	HookDialect   string
+	HookProfile   profile.Name
 	// Overlays is the raw comma-separated PULSARULES_OVERLAYS value.
 	Overlays string
 	// UserConfigDir is empty when the platform has none, which means no user layer.
@@ -48,6 +50,7 @@ func ReadEnvironment() Environment {
 		LogPath:       os.Getenv("PULSARULES_LOG_PATH"),
 		LogLevel:      os.Getenv("PULSARULES_LOG_LEVEL"),
 		HookDialect:   readHookDialect(),
+		HookProfile:   readHookProfile(),
 		Overlays:      os.Getenv("PULSARULES_OVERLAYS"),
 		UserConfigDir: userConfigDir,
 	}
@@ -75,4 +78,15 @@ func readHookDialect() string {
 		)
 		return dialect.Claude
 	}
+}
+
+func readHookProfile() profile.Name {
+	name, known := profile.Parse(strings.TrimSpace(os.Getenv("PULSARULES_HOOK_PROFILE")))
+	if !known {
+		_, _ = fmt.Fprintln(
+			os.Stderr,
+			"pulsarules_cli: unknown PULSARULES_HOOK_PROFILE, using the full profile",
+		)
+	}
+	return name
 }

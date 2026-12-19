@@ -1,0 +1,1 @@
+This turn read the tracker or wrote to the owner. If the owner decided something, record it on its issue with add_comment and kind=decision before you end the turn.

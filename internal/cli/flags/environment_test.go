@@ -6,6 +6,8 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/profile"
 )
 
 //nolint:paralleltest // t.Setenv bars t.Parallel.
@@ -13,6 +15,7 @@ func TestReadEnvironment(t *testing.T) {
 	t.Setenv("PULSARULES_PROJECT_DIR", "/project")
 	t.Setenv("PULSARULES_SKILLS_DIR", "/skills")
 	t.Setenv("PULSARULES_MCP_CONFIG", "/project/.mcp.json")
+	t.Setenv("PULSARULES_HOOK_PROFILE", "coordinator")
 	t.Setenv("PULSARULES_TRACKER_SERVER", "acme-tracker")
 	t.Setenv("PULSARULES_LOG_PATH", "/log/path")
 	t.Setenv("PULSARULES_LOG_LEVEL", "debug")
@@ -45,6 +48,7 @@ func TestReadEnvironment(t *testing.T) {
 		LogPath:       "/log/path",
 		LogLevel:      "debug",
 		HookDialect:   "codex",
+		HookProfile:   profile.Coordinator,
 		Overlays:      "a,b",
 		UserConfigDir: wantUserDir,
 	}
@@ -93,6 +97,33 @@ func TestReadEnvironment_HookDialect(t *testing.T) {
 			notice := captureStderr(t, func() {
 				if got := ReadEnvironment().HookDialect; got != testCase.want {
 					t.Errorf("HookDialect = %q, want %q", got, testCase.want)
+				}
+			})
+			if got := strings.Count(notice, "\n"); got != testCase.wantNotices {
+				t.Errorf("stderr = %q, want %d notice lines", notice, testCase.wantNotices)
+			}
+		})
+	}
+}
+
+//nolint:paralleltest // t.Setenv bars t.Parallel.
+func TestReadEnvironment_HookProfile(t *testing.T) {
+	testCases := []struct {
+		name        string
+		raw         string
+		want        profile.Name
+		wantNotices int
+	}{
+		{"unset", "", profile.Full, 0},
+		{"coordinator padded", " coordinator\n", profile.Coordinator, 0},
+		{"unknown falls back to full with one notice", "reviewer", profile.Full, 1},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Setenv("PULSARULES_HOOK_PROFILE", testCase.raw)
+			notice := captureStderr(t, func() {
+				if got := ReadEnvironment().HookProfile; got != testCase.want {
+					t.Errorf("HookProfile = %q, want %q", got, testCase.want)
 				}
 			})
 			if got := strings.Count(notice, "\n"); got != testCase.wantNotices {

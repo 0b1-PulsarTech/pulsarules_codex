@@ -82,6 +82,7 @@ func (cmd *Command) Run(needs Collaborators, args []string) error {
 		}),
 		TrackerServer: cmd.env.TrackerServer,
 		Dialect:       cmd.env.HookDialect,
+		Profile:       cmd.env.HookProfile,
 	}, needs.LoadCatalog, needs.Loader)
 
 	var mode string

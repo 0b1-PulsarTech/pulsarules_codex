@@ -21,6 +21,8 @@ type Location struct {
 	GlobalDir string
 	// TrackerServer is the configured tracker MCP server name; empty means the default.
 	TrackerServer string
+	// Coordinator runs the coordinator hook profile in the directories under Dir (global only).
+	Coordinator hookset.Coordinator
 }
 
 func (loc Location) isGlobal() bool { return loc.GlobalDir != "" }
@@ -41,6 +43,10 @@ func (loc Location) scriptValues(listSeparator rune) hookset.ScriptValues {
 	values := loc.baseValues(listSeparator)
 	if loc.customTracker() {
 		values.TrackerServer = hookset.ShellQuote(loc.TrackerServer)
+	}
+	if loc.isGlobal() && loc.Coordinator.Dir != "" {
+		values.CoordinatorDir = hookset.ShellQuote(loc.Coordinator.Dir)
+		values.CoordinatorTracker = hookset.ShellQuote(loc.Coordinator.Tracker)
 	}
 	return values
 }
@@ -90,6 +96,10 @@ func (loc Location) baseValues(listSeparator rune) hookset.ScriptValues {
 func (loc Location) block() hookset.Block {
 	return hookset.BuildBlock(
 		loc.command, func(event hook.Event) (string, bool) {
+			if event.Tracker && loc.isGlobal() && loc.Coordinator.Tracker != "" {
+				server := trackername.Names{Server: loc.TrackerServer}.Resolved().Server
+				return trackername.FamilyMatcher(server, loc.Coordinator.Tracker), true
+			}
 			if event.Tracker && loc.customTracker() {
 				return trackername.Matcher(loc.TrackerServer), true
 			}

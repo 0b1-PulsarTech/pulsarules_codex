@@ -37,9 +37,13 @@ func (cmd *Command) install(shared host.Context, registry *host.Registry) error 
 	if err != nil {
 		return err
 	}
+	coordinator, err := cmd.coordinator.Setting(cmd.global)
+	if err != nil {
+		return err
+	}
 	targets := cmd.targets()
 	if cmd.printHooks {
-		return printHooksBlock(cfg, targets)
+		return printHooksBlock(os.Stdout, cfg, targets, coordinator)
 	}
 
 	// Refuse before any prompt: a question about an install that cannot happen is noise.
@@ -57,6 +61,7 @@ func (cmd *Command) install(shared host.Context, registry *host.Registry) error 
 	if err != nil {
 		return err
 	}
+	ctx.Coordinator = coordinator
 	printed := map[string]bool{}
 	for _, name := range targets {
 		report, installErr := registry.Install(name, ctx)

@@ -52,8 +52,10 @@ hook/trigger names onto these modes:
 | `subagent-handback` | when a subagent calls the `SubagentHandback` tool (Claude Code only), only inside a subagent (the payload has `agent_id`) | The same review as `subagent-stop`, run before the report leaves the subagent, because since Claude Code 2.1.271 the report is returned through that tool before `SubagentStop` fires and later fixes would never reach the caller. It follows `hooks.subagent-stop.mode`: `deny` answers with a `permissionDecision` of `deny` carrying the findings when one is an error, `report` adds them as `additionalContext`. The same findings for the same agent pass through the second time, so an unfixable finding cannot trap the agent. |
 | `session-end` | once when the session ends | Nothing; it cleans up the per-session marker files the other modes create. |
 
-The binary reads exactly four environment variables (`PULSARULES_PROJECT_DIR`,
-`PULSARULES_SKILLS_DIR`, `PULSARULES_MCP_CONFIG`, and `PULSARULES_LOG_PATH`) and nothing else host-specific, so
+The binary reads four path environment variables (`PULSARULES_PROJECT_DIR`,
+`PULSARULES_SKILLS_DIR`, `PULSARULES_MCP_CONFIG`, and `PULSARULES_LOG_PATH`), plus the optional
+`PULSARULES_TRACKER_SERVER`, `PULSARULES_HOOK_DIALECT` and `PULSARULES_HOOK_PROFILE` (see
+[Coordinator profile](#coordinator-profile)), and nothing else host-specific, so
 `internal/hook`, `internal/logfile`, and `internal/cli` never hardcode a host's own skills or log
 layout (`.claude/skills` vs `.opencode/skills`, `.claude/hook-execution.log` vs
 `.opencode/hook-execution.log`). Each host's own wiring sets `PULSARULES_SKILLS_DIR` to its own
@@ -71,6 +73,39 @@ binary reads the top-level `mcpServers` keys of each existing file, plus
 file means "not configured" and never blocks. The Claude script exports `$CLAUDE_PROJECT_DIR/.mcp.json`
 and the user config (`$CLAUDE_CONFIG_DIR/.claude.json`, or `~/.claude.json` when that is unset).
 Codex and opencode export nothing, so the tracker stays inactive there.
+
+### Coordinator profile
+
+`PULSARULES_HOOK_PROFILE=coordinator` runs only the tracker rows, for a session that coordinates
+work and never edits code (an Orca bot, for example). An unset variable is the full profile; an
+unknown value falls back to it with one note on stderr. The profile keeps the session and turn
+bookkeeping (`session-compact`, `session-end`, the `user-prompt` turn reset), `tracker-start`, the
+`tracker-sync` rows and `tracker-ask`, and adds:
+
+- `tracker-ask-bash`: the same ask line on a Bash call that runs `orca bot item set ... --ask`,
+  sharing the once-per-session marker with `tracker-ask`.
+- `owner-write` and `tracker-touched`: a Bash `orca bot item add|set|comment|done|cancel`,
+  `orca bot reply` or `orca bot post`, and any tool of the tracker server, mark the turn
+  `tracker-touched`. `decision-recorded`: an `add_comment` with `kind` `decision` marks the turn.
+- `tracker-decision` at `stop`: once per turn, when the turn is `tracker-touched` and not
+  `decision-recorded`, `tracker-decision.txt` asks to record any owner decision with
+  `kind=decision`. Skipped under the Codex dialect and while `stop_hook_active` is set.
+
+Nothing else runs: no contract or digest at session start, no skill rank, no pre-edit, pre-search
+steering, skill gate, post-edit analysis, governance at `stop`, subagent review or loop guard.
+
+The tracker server is a family in this profile. With `PULSARULES_TRACKER_SERVER=acme`, a configured
+server named `acme-<project>` is the tracker when it is the only one of that shape, and `<project>`
+is the project the sync line names (unless `hooks.tracker-sync.project` sets one). With none, a
+server named exactly `acme` is the tracker and the sync line names no project; with several and no
+`acme`, the first by name is the tracker and no project is named. The project directory name is
+never used, since a coordinator directory is named after the bot, not the tracker project.
+
+A global install sets it up with `install --global --coordinator-dir DIR --coordinator-tracker
+NAME`: the script exports `PULSARULES_HOOK_PROFILE=coordinator` and
+`PULSARULES_TRACKER_SERVER=NAME` when `$CLAUDE_PROJECT_DIR` is under `DIR`, and the `post-tracker`
+matcher becomes `mcp__(<tracker>|NAME|NAME-[A-Za-z0-9_-]+)__.*`, so every server of the family
+marks the turn. Another project keeps the full profile.
 
 ### Per-session and per-turn markers
 
