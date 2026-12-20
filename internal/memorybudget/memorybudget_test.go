@@ -82,7 +82,12 @@ func TestAvailable(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			got, err := available(testCase.files, "proc/self/cgroup", "proc/meminfo", "sys/fs/cgroup")
+			got, err := available(
+				testCase.files,
+				"proc/self/cgroup",
+				"proc/meminfo",
+				"sys/fs/cgroup",
+			)
 			if !errors.Is(err, testCase.wantErr) {
 				t.Fatalf("err = %v, want %v", err, testCase.wantErr)
 			}
@@ -113,6 +118,14 @@ func TestChildLimit(t *testing.T) {
 				t.Fatalf("got = %d, want %d", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestChildEnvironmentZeroLimit(t *testing.T) {
+	t.Parallel()
+
+	if got := childEnvironment(nil, 0); got != nil {
+		t.Fatalf("got = %v, want no variable for a zero limit", got)
 	}
 }
 
@@ -168,6 +181,11 @@ func TestChildEnvironment(t *testing.T) {
 		want        []string
 	}{
 		{name: "adds limit", environment: []string{"PATH=/bin"}, want: []string{"GOMEMLIMIT=123"}},
+		{
+			name:        "empty user limit counts as unset",
+			environment: []string{"GOMEMLIMIT="},
+			want:        []string{"GOMEMLIMIT=123"},
+		},
 		{name: "keeps the user limit", environment: []string{"GOMEMLIMIT=456"}, want: nil},
 	}
 	for _, testCase := range testCases {
@@ -178,5 +196,16 @@ func TestChildEnvironment(t *testing.T) {
 				t.Fatalf("got = %v, want %v", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestApplyWithoutExplicitLimit(t *testing.T) {
+	t.Setenv("GOMEMLIMIT", "")
+	original := debug.SetMemoryLimit(-1)
+	t.Cleanup(func() { debug.SetMemoryLimit(original) })
+	debug.SetMemoryLimit(math.MaxInt64)
+	Apply()
+	if got := debug.SetMemoryLimit(-1); got <= 0 || got == math.MaxInt64 {
+		t.Fatalf("got = %d, want a computed limit", got)
 	}
 }
