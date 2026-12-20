@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -17,6 +18,15 @@ type vxcIssue struct {
 	Message  string `json:"message"`
 }
 
+type disabledVXCLinter struct {
+	name   string
+	reason string
+}
+
+func disabledVXCLinters() []disabledVXCLinter {
+	return nil
+}
+
 func parseVXCissues(jsonOutput []byte) ([]lintIssue, error) {
 	var rows []vxcIssue
 	if err := json.Unmarshal(jsonOutput, &rows); err != nil {
@@ -24,6 +34,9 @@ func parseVXCissues(jsonOutput []byte) ([]lintIssue, error) {
 	}
 	issues := make([]lintIssue, 0, len(rows))
 	for _, row := range rows {
+		if isDisabledVXCLinter(row.Rule) {
+			continue
+		}
 		issues = append(issues, lintIssue{
 			FromLinter: row.Rule,
 			Text:       row.Message,
@@ -32,6 +45,15 @@ func parseVXCissues(jsonOutput []byte) ([]lintIssue, error) {
 		})
 	}
 	return issues, nil
+}
+
+func isDisabledVXCLinter(name string) bool {
+	for _, disabled := range disabledVXCLinters() {
+		if disabled.name == name {
+			return strings.TrimSpace(disabled.reason) != ""
+		}
+	}
+	return false
 }
 
 func extractArray(out []byte) []byte {
