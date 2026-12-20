@@ -1,0 +1,18 @@
+[
+  {
+    "file": "alpha.go",
+    "line": 6,
+    "col": 11,
+    "rule": "errcheck",
+    "severity": "error",
+    "message": "Error return value of `os.Remove` is not checked"
+  },
+  {
+    "file": "alpha.go",
+    "line": 9,
+    "col": 6,
+    "rule": "unused",
+    "severity": "error",
+    "message": "func unusedHelper is unused"
+  }
+]

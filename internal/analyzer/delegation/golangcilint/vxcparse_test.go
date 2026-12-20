@@ -2,6 +2,8 @@ package golangcilint
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -19,6 +21,20 @@ func delegated(linter, file string, line int, message string) finding.Finding {
 		File:       file,
 		Line:       line,
 		Message:    message,
+	}
+}
+
+func parityFindings() []finding.Finding {
+	return []finding.Finding{
+		delegated(
+			"errcheck",
+			"alpha/alpha.go",
+			6,
+			"Error return value of `os.Remove` is not checked",
+		),
+		delegated("unused", "alpha/alpha.go", 9, "func unusedHelper is unused"),
+		delegated("forcetypeassert", "beta/beta.go", 12, "type assertion must be checked"),
+		delegated("nilerr", "beta/beta.go", 18, "error is not nil (line 16) but it returns nil"),
 	}
 }
 
@@ -123,6 +139,42 @@ func TestVXCRunner_parseOutput(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestVXCRunner_decodeMatchesGolangciOnRealOutput(t *testing.T) {
+	t.Parallel()
+
+	golden := filepath.Join("testdata", "vxcgolden")
+	project := "/work/project"
+	vxcFindings := make([]finding.Finding, 0, len(parityFindings()))
+	golangciFindings := make([]finding.Finding, 0, len(parityFindings()))
+	for _, module := range []string{"alpha", "beta"} {
+		vxcOut := readGolden(t, filepath.Join(golden, "vxc_"+module+".json"))
+		call := vxcRunner{}.invocation(project, filepath.Join(project, module), "")
+		vxcFindings = append(vxcFindings, vxcAnalyzer().parseOutput(
+			process.Result{Stdout: vxcOut}, failedExit("1"), call.roots,
+		)...)
+		golangciOut := readGolden(t, filepath.Join(golden, "golangci_"+module+".json"))
+		golangciFindings = append(golangciFindings, NewAnalyzer("", withoutVXC()).parseOutput(
+			process.Result{Stdout: golangciOut}, failedExit("1"), newLintRoots(project, ""),
+		)...)
+	}
+	if !slices.Equal(vxcFindings, parityFindings()) {
+		t.Fatalf("vxc findings = %+v, want %+v", vxcFindings, parityFindings())
+	}
+	if !slices.Equal(golangciFindings, vxcFindings) {
+		t.Fatalf("golangci findings = %+v, vxc findings = %+v", golangciFindings, vxcFindings)
+	}
+}
+
+func readGolden(t *testing.T, path string) string {
+	t.Helper()
+
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(content)
 }
 
 func TestDisabledVXCLinters(t *testing.T) {

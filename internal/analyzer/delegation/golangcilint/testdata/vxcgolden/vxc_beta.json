@@ -1,0 +1,18 @@
+[
+  {
+    "file": "beta.go",
+    "line": 12,
+    "col": 9,
+    "rule": "forcetypeassert",
+    "severity": "error",
+    "message": "type assertion must be checked"
+  },
+  {
+    "file": "beta.go",
+    "line": 18,
+    "col": 3,
+    "rule": "nilerr",
+    "severity": "error",
+    "message": "error is not nil (line 16) but it returns nil"
+  }
+]
