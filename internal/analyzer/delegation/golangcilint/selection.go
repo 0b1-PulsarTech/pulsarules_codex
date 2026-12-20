@@ -93,8 +93,9 @@ type lintRunner interface {
 }
 
 type runConfig struct {
-	path   string
-	remove func()
+	path      string
+	remove    func()
+	unhonored []string
 }
 
 type invocation struct {

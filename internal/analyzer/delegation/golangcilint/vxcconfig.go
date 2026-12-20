@@ -1,58 +1,83 @@
 package golangcilint
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/safeyaml"
 )
 
-func forcedVXCConfig(configPath string) (string, func(), error) {
+var (
+	errConfigShape  = errors.New("unexpected linter config shape")
+	errConfigDecode = errors.New("decode linter config")
+)
+
+func forcedVXCConfig(configPath string) (runConfig, error) {
 	var root yaml.Node
+	dir := ""
 	if configPath != "" {
 		//nolint:gosec // configPath comes from the project's configured linter file.
 		content, err := os.ReadFile(configPath)
-		if readErr := err; readErr != nil {
-			return "", func() {}, fmt.Errorf("read linter config: %w", readErr)
+		if err != nil {
+			return runConfig{}, fmt.Errorf("read linter config: %w", err)
 		}
-		if decodeErr := yaml.Unmarshal(content, &root); decodeErr != nil {
-			return "", func() {}, fmt.Errorf("decode linter config: %w", decodeErr)
+		if err = safeyaml.Unmarshal(content, &root); err != nil {
+			return runConfig{}, fmt.Errorf("%w: %w", errConfigDecode, err)
 		}
+		dir = filepath.Dir(configPath)
 	}
-	ensureEnabledLinters(&root)
-	file, err := os.CreateTemp("", "pulsarules-vxc-*.yml")
+	if err := ensureEnabledLinters(&root); err != nil {
+		return runConfig{}, err
+	}
+	// Beside the original, so paths the config resolves against its own dir keep resolving.
+	file, err := os.CreateTemp(dir, ".pulsarules-vxc-*.yml")
 	if err != nil {
-		return "", func() {}, fmt.Errorf("create temporary linter config: %w", err)
+		return runConfig{}, fmt.Errorf("create temporary linter config: %w", err)
 	}
-	cleanup := func() { _ = os.Remove(file.Name()) }
-	if encodeErr := yaml.NewEncoder(file).Encode(&root); encodeErr != nil {
+	remove := func() { _ = os.Remove(file.Name()) }
+	if err = yaml.NewEncoder(file).Encode(&root); err != nil {
 		_ = file.Close()
-		cleanup()
-		return "", func() {}, fmt.Errorf("write temporary linter config: %w", encodeErr)
+		remove()
+		return runConfig{}, fmt.Errorf("write temporary linter config: %w", err)
 	}
-	if closeErr := file.Close(); closeErr != nil {
-		cleanup()
-		return "", func() {}, fmt.Errorf("close temporary linter config: %w", closeErr)
+	if err = file.Close(); err != nil {
+		remove()
+		return runConfig{}, fmt.Errorf("close temporary linter config: %w", err)
 	}
-	return filepath.Clean(file.Name()), cleanup, nil
+	return runConfig{
+		path:      filepath.Clean(file.Name()),
+		remove:    remove,
+		unhonored: unhonoredSections(&root),
+	}, nil
 }
 
-func ensureEnabledLinters(root *yaml.Node) {
+func unhonoredSections(root *yaml.Node) []string {
+	if mappingValue(root.Content[0], "severity") == nil {
+		return nil
+	}
+	return []string{"severity"}
+}
+
+func ensureEnabledLinters(root *yaml.Node) error {
 	if root.Kind == 0 {
 		root.Kind = yaml.DocumentNode
 		root.Content = []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map"}}
 	}
 	doc := root.Content[0]
-	linters := mappingValue(doc, "linters")
-	if linters == nil {
-		linters = &yaml.Node{Kind: yaml.MappingNode, Tag: "!!map"}
-		appendPair(doc, "linters", linters)
+	if doc.Kind != yaml.MappingNode {
+		return fmt.Errorf("top level is not a mapping: %w", errConfigShape)
 	}
-	enabled := mappingValue(linters, "enable")
-	if enabled == nil {
-		enabled = &yaml.Node{Kind: yaml.SequenceNode, Tag: "!!seq"}
-		appendPair(linters, "enable", enabled)
+	linters, err := childOfKind(doc, "linters", yaml.MappingNode, "!!map")
+	if err != nil {
+		return err
+	}
+	enabled, err := childOfKind(linters, "enable", yaml.SequenceNode, "!!seq")
+	if err != nil {
+		return err
 	}
 	for _, name := range forcedLinters() {
 		if !hasScalar(enabled, name) {
@@ -62,6 +87,28 @@ func ensureEnabledLinters(root *yaml.Node) {
 			)
 		}
 	}
+	return nil
+}
+
+func childOfKind(parent *yaml.Node, key string, kind yaml.Kind, tag string) (*yaml.Node, error) {
+	child := mappingValue(parent, key)
+	if child == nil {
+		child = &yaml.Node{Kind: kind, Tag: tag}
+		parent.Content = append(
+			parent.Content,
+			&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key},
+			child,
+		)
+		return child, nil
+	}
+	if child.Kind == yaml.ScalarNode && child.Tag == "!!null" {
+		*child = yaml.Node{Kind: kind, Tag: tag}
+		return child, nil
+	}
+	if child.Kind != kind {
+		return nil, fmt.Errorf("%s is not a %s: %w", key, tag, errConfigShape)
+	}
+	return child, nil
 }
 
 func mappingValue(node *yaml.Node, key string) *yaml.Node {
@@ -71,14 +118,6 @@ func mappingValue(node *yaml.Node, key string) *yaml.Node {
 		}
 	}
 	return nil
-}
-
-func appendPair(node *yaml.Node, key string, value *yaml.Node) {
-	node.Content = append(
-		node.Content,
-		&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key},
-		value,
-	)
 }
 
 func hasScalar(node *yaml.Node, value string) bool {

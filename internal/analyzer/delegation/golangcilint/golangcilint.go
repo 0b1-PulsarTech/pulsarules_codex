@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -33,6 +34,7 @@ func (analyzer *Analyzer) runLint(
 		return append(allFindings, analyzer.failure.New(reason))
 	}
 	defer prepared.remove()
+	allFindings = append(allFindings, analyzer.unhonoredFindings(configFlag, prepared)...)
 	moduleDirs := []string{projectDir}
 	if hasGoWork(projectDir) {
 		modules := selectedLintModules(parseGoWorkModules(projectDir), selected)
@@ -52,6 +54,19 @@ func (analyzer *Analyzer) runLint(
 		allFindings = append(allFindings, analyzer.parseOutput(result, runErr, call.roots)...)
 	}
 	return allFindings
+}
+
+func (analyzer *Analyzer) unhonoredFindings(
+	configFlag string,
+	prepared runConfig,
+) []finding.Finding {
+	if len(prepared.unhonored) == 0 {
+		return nil
+	}
+	return []finding.Finding{analyzer.warning.At(configFlag, 0, fmt.Sprintf(
+		"%s ignores the config section(s) %s, so every finding it reports is a warning",
+		analyzer.lint.name(), strings.Join(prepared.unhonored, ", "),
+	), "force golangci-lint with linter: golangci where those severities matter")}
 }
 
 func (analyzer *Analyzer) runOnce(projectDir string, args []string) (process.Result, error) {

@@ -383,3 +383,155 @@ func TestForcedLinters_LeavesNolintlintToNolintReason(t *testing.T) {
 		t.Errorf("lintArgs forces -E nolintlint, want it left out")
 	}
 }
+
+type recordedCall struct {
+	dir    string
+	args   string
+	config string
+}
+
+func vxcWorkspace(t *testing.T, config string) string {
+	t.Helper()
+
+	project := t.TempDir()
+	for _, module := range []string{"one", "two"} {
+		if err := os.MkdirAll(filepath.Join(project, module), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files := map[string]string{
+		"go.work":       "go 1.27\n\nuse (\n ./one\n ./two\n)\n",
+		".golangci.yml": config,
+	}
+	for name, content := range files {
+		if err := os.WriteFile(filepath.Join(project, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return project
+}
+
+func vxcStub(t *testing.T, record string, exitCode string) string {
+	t.Helper()
+
+	stub := filepath.Join(t.TempDir(), "vxc")
+	writeStub(t, stub, "#!/bin/sh\n"+
+		"printf '%s|%s\\n' \"$(pwd)\" \"$*\" >> '"+record+"'\n"+
+		"printf '[{\"file\":\"x.go\",\"line\":2,\"rule\":\"errcheck\",\"message\":\"m\"}]\\n'\n"+
+		"exit "+exitCode+"\n")
+	return stub
+}
+
+func recordedCalls(t *testing.T, record string) []recordedCall {
+	t.Helper()
+
+	content, err := os.ReadFile(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var calls []recordedCall
+	for line := range strings.Lines(strings.TrimSpace(string(content))) {
+		dir, args, _ := strings.Cut(strings.TrimSpace(line), "|")
+		fields := strings.Fields(args)
+		config := fields[len(fields)-2]
+		fields[len(fields)-2] = "<copy>"
+		calls = append(
+			calls,
+			recordedCall{dir: dir, args: strings.Join(fields, " "), config: config},
+		)
+	}
+	return calls
+}
+
+func TestAnalyzer_runLint(t *testing.T) {
+	t.Parallel()
+
+	project := vxcWorkspace(t, "linters:\n  disable: [nilerr]\n")
+	record := filepath.Join(t.TempDir(), "calls")
+	analyzer := NewAnalyzer("", withoutVXC())
+	analyzer.lint = vxcRunner{path: vxcStub(t, record, "1")}
+
+	got := analyzer.runLint(project, "", nil)
+
+	original := filepath.Join(project, ".golangci.yml")
+	want := []finding.Finding{
+		analyzer.warning.At(
+			original,
+			0,
+			"linters.disable turns off \"nilerr\", which this baseline "+
+				"forces; an explicit disable wins over the forcing, so that check silently reports nothing",
+			"drop \"nilerr\" from linters.disable, or accept the gap knowingly",
+		),
+		delegated("errcheck", "one/x.go", 2, "m"),
+		delegated("errcheck", "two/x.go", 2, "m"),
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("findings = %+v, want %+v", got, want)
+	}
+	args := "lint -delegate=false -format json -max-issues-per-linter 0 -max-same-issues 0 " +
+		"-config <copy> ./..."
+	calls := recordedCalls(t, record)
+	for index, module := range []string{"one", "two"} {
+		wantCall := recordedCall{
+			dir: filepath.Join(project, module), args: args, config: calls[0].config,
+		}
+		if calls[index] != wantCall {
+			t.Errorf("call %d = %+v, want %+v", index, calls[index], wantCall)
+		}
+	}
+	if filepath.Dir(calls[0].config) != project {
+		t.Errorf("config copy %s, want it beside %s", calls[0].config, original)
+	}
+	assertNoCopy(t, project)
+}
+
+func TestAnalyzer_runLintFailures(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		config   string
+		exitCode string
+		want     string
+	}{
+		{
+			name:     "vxc exits with a config error",
+			config:   "linters:\n  enable: [errcheck]\n",
+			exitCode: "3",
+			want:     "vxc failed",
+		},
+		{
+			name:     "the config cannot be copied",
+			config:   "linters:\n  enable: errcheck\n",
+			exitCode: "0",
+			want:     "vxc config failed: enable is not a !!seq: " + errConfigShape.Error(),
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			project := vxcWorkspace(t, testCase.config)
+			analyzer := NewAnalyzer("", withoutVXC())
+			record := filepath.Join(t.TempDir(), "calls")
+			analyzer.lint = vxcRunner{path: vxcStub(t, record, testCase.exitCode)}
+
+			got := analyzer.runLint(project, "", []string{"one"})
+
+			want := []finding.Finding{analyzer.failure.New(testCase.want)}
+			if !slices.Equal(got, want) {
+				t.Fatalf("findings = %+v, want %+v", got, want)
+			}
+			assertNoCopy(t, project)
+		})
+	}
+}
+
+func assertNoCopy(t *testing.T, project string) {
+	t.Helper()
+
+	copies, err := filepath.Glob(filepath.Join(project, ".pulsarules-vxc-*"))
+	if err != nil || len(copies) != 0 {
+		t.Fatalf("config copies left behind: %v (err %v)", copies, err)
+	}
+}

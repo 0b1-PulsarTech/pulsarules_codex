@@ -1,7 +1,10 @@
 package golangcilint
 
 import (
+	"errors"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -12,60 +15,143 @@ import (
 func TestForcedVXCConfig(t *testing.T) {
 	t.Parallel()
 
-	source := t.TempDir() + "/lint.yml"
-	if writeErr := os.WriteFile(
-		source,
-		[]byte("linters:\n  enable: [errcheck]\n"),
-		0o600,
-	); writeErr != nil {
-		t.Fatal(writeErr)
+	forced := forcedLinters()
+	testCases := []struct {
+		name          string
+		content       string
+		isMissing     bool
+		wantEnabled   []string
+		wantUnhonored []string
+		wantErr       error
+	}{
+		{
+			name:        "adds the forced linters after the configured ones",
+			content:     "linters:\n  enable: [errcheck]\n",
+			wantEnabled: append([]string{"errcheck"}, forced...),
+		},
+		{
+			name:        "keeps a forced linter the config already enables once",
+			content:     "linters:\n  enable: [paralleltest]\n",
+			wantEnabled: forced,
+		},
+		{
+			name:        "creates linters and enable when absent",
+			content:     "version: \"2\"\n",
+			wantEnabled: forced,
+		},
+		{
+			name:        "empty document",
+			content:     "",
+			wantEnabled: forced,
+		},
+		{
+			name:        "null enable becomes a list",
+			content:     "linters:\n  enable:\n",
+			wantEnabled: forced,
+		},
+		{
+			name:          "a severity section is reported as unhonored",
+			content:       "linters:\n  enable: [errcheck]\nseverity:\n  default: error\n",
+			wantEnabled:   append([]string{"errcheck"}, forced...),
+			wantUnhonored: []string{"severity"},
+		},
+		{name: "missing config", isMissing: true, wantErr: fs.ErrNotExist},
+		{name: "invalid yaml", content: "linters: [\n", wantErr: errConfigDecode},
+		{name: "scalar enable", content: "linters:\n  enable: errcheck\n", wantErr: errConfigShape},
+		{name: "scalar linters", content: "linters: all\n", wantErr: errConfigShape},
+		{name: "top level list", content: "- errcheck\n", wantErr: errConfigShape},
 	}
-	path, cleanup, err := forcedVXCConfig(source)
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			source := filepath.Join(dir, ".golangci.yml")
+			if !testCase.isMissing {
+				if err := os.WriteFile(source, []byte(testCase.content), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			prepared, err := forcedVXCConfig(source)
+			if testCase.wantErr != nil {
+				assertConfigError(t, err, testCase.wantErr)
+				assertOnlyFile(t, dir, testCase.isMissing)
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if filepath.Dir(prepared.path) != dir ||
+				!strings.HasPrefix(filepath.Base(prepared.path), ".pulsarules-vxc-") {
+				t.Fatalf("copy at %s, want a .pulsarules-vxc-* file in %s", prepared.path, dir)
+			}
+			if got := enabledLinters(t, prepared.path); !slices.Equal(got, testCase.wantEnabled) {
+				t.Errorf("enabled = %v, want %v", got, testCase.wantEnabled)
+			}
+			if !slices.Equal(prepared.unhonored, testCase.wantUnhonored) {
+				t.Errorf("unhonored = %v, want %v", prepared.unhonored, testCase.wantUnhonored)
+			}
+			prepared.remove()
+			assertOnlyFile(t, dir, testCase.isMissing)
+		})
+	}
+}
+
+func TestForcedVXCConfig_NoConfig(t *testing.T) {
+	t.Parallel()
+
+	prepared, err := forcedVXCConfig("")
 	if err != nil {
 		t.Fatal(err)
 	}
+	if got := enabledLinters(t, prepared.path); !slices.Equal(got, forcedLinters()) {
+		t.Errorf("enabled = %v, want %v", got, forcedLinters())
+	}
+	prepared.remove()
+	if _, err = os.Stat(prepared.path); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("copy %s still exists: %v", prepared.path, err)
+	}
+}
+
+func assertConfigError(t *testing.T, err, want error) {
+	t.Helper()
+
+	if !errors.Is(err, want) {
+		t.Fatalf("err = %v, want %v", err, want)
+	}
+}
+
+func assertOnlyFile(t *testing.T, dir string, isMissing bool) {
+	t.Helper()
+
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := 1
+	if isMissing {
+		want = 0
+	}
+	if len(entries) != want {
+		t.Fatalf("dir holds %d entries, want %d: the copy must be gone", len(entries), want)
+	}
+}
+
+func enabledLinters(t *testing.T, path string) []string {
+	t.Helper()
+
 	content, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var root yaml.Node
-	if decodeErr := yaml.Unmarshal(content, &root); decodeErr != nil {
-		t.Fatal(decodeErr)
+	if err = yaml.Unmarshal(content, &root); err != nil {
+		t.Fatal(err)
 	}
-	linters := mappingValue(root.Content[0], "linters")
-	enabled := mappingValue(linters, "enable")
-	for _, linter := range append([]string{"errcheck"}, forcedLinters()...) {
-		if !hasScalar(enabled, linter) {
-			t.Errorf(
-				"temporary config lacks linter %q: %s",
-				linter,
-				strings.TrimSpace(string(content)),
-			)
-		}
-	}
-	cleanup()
-	if _, statErr := os.Stat(path); !os.IsNotExist(statErr) {
-		t.Errorf("temporary config still exists: %v", statErr)
-	}
-}
-
-func TestForcedVXCConfigAddsOnlyMissingLinters(t *testing.T) {
-	t.Parallel()
-
-	var root yaml.Node
-	if decodeErr := yaml.Unmarshal(
-		[]byte("linters:\n  enable: [paralleltest]\n"),
-		&root,
-	); decodeErr != nil {
-		t.Fatal(decodeErr)
-	}
-	ensureEnabledLinters(&root)
 	enabled := mappingValue(mappingValue(root.Content[0], "linters"), "enable")
-	got := make([]string, 0, len(enabled.Content))
+	names := make([]string, 0, len(enabled.Content))
 	for _, node := range enabled.Content {
-		got = append(got, node.Value)
+		names = append(names, node.Value)
 	}
-	if !slices.Equal(got, append([]string{"paralleltest"}, forcedLinters()[1:]...)) {
-		t.Fatalf("enabled linters = %v", got)
-	}
+	return names
 }

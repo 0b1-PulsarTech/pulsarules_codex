@@ -86,8 +86,7 @@ func (vxcRunner) name() string { return "vxc" }
 func (lint vxcRunner) binary() string { return lint.path }
 
 func (vxcRunner) prepareConfig(configFlag string) (runConfig, error) {
-	path, cleanup, err := forcedVXCConfig(configFlag)
-	return runConfig{path: path, remove: cleanup}, err
+	return forcedVXCConfig(configFlag)
 }
 
 func (vxcRunner) invocation(projectDir, moduleDir, configFlag string) invocation {
