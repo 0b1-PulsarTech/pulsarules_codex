@@ -35,7 +35,7 @@ func ParseRunner(raw string) (Runner, bool) {
 }
 
 //nolint:ireturn // the runner is a Strategy chosen once per Analyze.
-func (analyzer *Analyzer) selectRunner(configured Runner) (lintRunner, error) {
+func (analyzer *Analyzer) selectRunner(configured Runner, configFlag string) (lintRunner, error) {
 	forced := analyzer.selection.Runner
 	if forced == "" || forced == RunnerAuto {
 		forced, _ = ParseRunner(string(configured))
@@ -49,18 +49,22 @@ func (analyzer *Analyzer) selectRunner(configured Runner) (lintRunner, error) {
 		return forcedRunner(RunnerGolangci, analyzer.path)
 	case RunnerAuto:
 	}
-	return analyzer.autoRunner(vxcPath)
+	return analyzer.autoRunner(vxcPath, configFlag)
 }
 
 //nolint:ireturn // the runner is a Strategy chosen once per Analyze.
-func (analyzer *Analyzer) autoRunner(vxcPath string) (lintRunner, error) {
-	if found, err := exec.LookPath(vxcPath); err == nil {
-		return vxcRunner{path: found}, nil
+func (analyzer *Analyzer) autoRunner(vxcPath, configFlag string) (lintRunner, error) {
+	vxcFound, vxcErr := exec.LookPath(vxcPath)
+	_, golangciErr := exec.LookPath(analyzer.path)
+	hasGolangci := analyzer.path != "" && golangciErr == nil
+	// Auto never changes the gate's outcome: a config vxc cannot honor stays on golangci-lint.
+	if vxcErr == nil && (!hasGolangci || vxcHonors(configFlag)) {
+		return vxcRunner{path: vxcFound}, nil
 	}
 	if analyzer.path == "" {
 		return nil, nil
 	}
-	if _, err := exec.LookPath(analyzer.path); err != nil {
+	if !hasGolangci {
 		return nil, fmt.Errorf("look up %s: %w", analyzer.path, errNoLinter)
 	}
 	return golangciRunner{path: analyzer.path}, nil

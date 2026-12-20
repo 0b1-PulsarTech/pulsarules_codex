@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
@@ -14,11 +16,55 @@ import (
 var (
 	errConfigShape  = errors.New("unexpected linter config shape")
 	errConfigDecode = errors.New("decode linter config")
+	errConfigTOML   = errors.New("vxc reads a yaml or json linter config, not toml")
 )
+
+type severitySection struct {
+	Severity struct {
+		Default string `yaml:"default"`
+		Rules   []struct {
+			Severity string `yaml:"severity"`
+		} `yaml:"rules"`
+	} `yaml:"severity"`
+}
+
+func (section severitySection) raises() bool {
+	values := make([]string, 0, 1+len(section.Severity.Rules))
+	values = append(values, section.Severity.Default)
+	for _, rule := range section.Severity.Rules {
+		values = append(values, rule.Severity)
+	}
+	// The same test the golangci-lint decoder applies to a row's Severity.
+	return slices.ContainsFunc(values, func(value string) bool {
+		return strings.Contains(value, "error")
+	})
+}
+
+func vxcHonors(configPath string) bool {
+	if configPath == "" {
+		return true
+	}
+	if filepath.Ext(configPath) == ".toml" {
+		return false
+	}
+	//nolint:gosec // configPath comes from the project's configured linter file.
+	content, err := os.ReadFile(configPath)
+	if err != nil {
+		return false
+	}
+	var section severitySection
+	if err = safeyaml.Unmarshal(content, &section); err != nil {
+		return false
+	}
+	return !section.raises()
+}
 
 func forcedVXCConfig(configPath string) (runConfig, error) {
 	var root yaml.Node
 	dir := ""
+	if filepath.Ext(configPath) == ".toml" {
+		return runConfig{}, errConfigTOML
+	}
 	if configPath != "" {
 		//nolint:gosec // configPath comes from the project's configured linter file.
 		content, err := os.ReadFile(configPath)
@@ -38,7 +84,7 @@ func forcedVXCConfig(configPath string) (runConfig, error) {
 	if err != nil {
 		return runConfig{}, fmt.Errorf("create temporary linter config: %w", err)
 	}
-	remove := func() { _ = os.Remove(file.Name()) }
+	remove := removeOnSignal(func() { _ = os.Remove(file.Name()) })
 	if err = yaml.NewEncoder(file).Encode(&root); err != nil {
 		_ = file.Close()
 		remove()
@@ -56,7 +102,8 @@ func forcedVXCConfig(configPath string) (runConfig, error) {
 }
 
 func unhonoredSections(root *yaml.Node) []string {
-	if mappingValue(root.Content[0], "severity") == nil {
+	var section severitySection
+	if safeyaml.DecodeNode(root, &section) != nil || !section.raises() {
 		return nil
 	}
 	return []string{"severity"}

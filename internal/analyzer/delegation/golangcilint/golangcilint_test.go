@@ -147,74 +147,6 @@ func containsPair(args []string, flag, value string) bool {
 	return false
 }
 
-func TestParseGoWorkModules(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name    string
-		content string
-		write   bool
-		want    []string
-	}{
-		{
-			name:    "single lines",
-			content: "go 1.22.0\n\nuse ./internal/foo\n\nuse ./cmd/bar\n\nreplace example.com/old => ../local/new\n",
-			write:   true,
-			want:    []string{"./internal/foo", "./cmd/bar"},
-		},
-		{
-			name:    "block",
-			content: "go 1.22.0\n\nuse (\n\t./a // first\n\t\"./b\"\n)\n",
-			write:   true,
-			want:    []string{"./a", "./b"},
-		},
-		{name: "missing file"},
-		{name: "malformed falls back to nil", content: "bogus directive\n", write: true},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			dir := t.TempDir()
-			if testCase.write {
-				path := filepath.Join(dir, "go.work")
-				if err := os.WriteFile(path, []byte(testCase.content), 0o600); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if got := parseGoWorkModules(dir); !slices.Equal(got, testCase.want) {
-				t.Fatalf("parseGoWorkModules() = %q, want %q", got, testCase.want)
-			}
-		})
-	}
-}
-
-func TestSelectedLintModules(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name     string
-		selected []string
-		want     []string
-	}{
-		{
-			name:     "selection retains matching workspace modules",
-			selected: []string{"b", "c"}, want: []string{"./b", "./c"},
-		},
-		{name: "empty selection keeps all modules", want: []string{"./a", "./b", "./c"}},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-			got := []string{"./a", "./b", "./c"}
-			got = selectedLintModules(got, testCase.selected)
-			if !slices.Equal(got, testCase.want) {
-				t.Errorf("selectedLintModules = %v, want %v", got, testCase.want)
-			}
-		})
-	}
-}
-
 func TestRunLintSelectsWorkspaceModules(t *testing.T) {
 	t.Parallel()
 
@@ -264,65 +196,6 @@ func TestRunLintSelectsWorkspaceModules(t *testing.T) {
 				t.Errorf("lint targets = %v, want %v", got, want)
 			}
 		})
-	}
-}
-
-func TestResolvedConfigFlag_Explicit(t *testing.T) {
-	t.Parallel()
-
-	result := resolvedConfigFlag("/some/project", "/explicit/path/.golangci.yml")
-	if result != "/explicit/path/.golangci.yml" {
-		t.Errorf("expected explicit path, got %q", result)
-	}
-}
-
-func TestResolvedConfigFlag_AutoDiscovery(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	if err := os.WriteFile(
-		filepath.Join(dir, ".golangci.yml"),
-		[]byte("linters:\n"),
-		0o600,
-	); err != nil {
-		t.Fatal(err)
-	}
-
-	result := resolvedConfigFlag(dir, "")
-	if result != filepath.Join(dir, ".golangci.yml") {
-		t.Errorf("expected %q, got %q", filepath.Join(dir, ".golangci.yml"), result)
-	}
-}
-
-func TestResolvedConfigFlag_ToolsDirectory(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	toolsDir := filepath.Join(dir, "tools")
-	if err := os.MkdirAll(toolsDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(
-		filepath.Join(toolsDir, ".golangci.yml"),
-		[]byte("linters:\n"),
-		0o600,
-	); err != nil {
-		t.Fatal(err)
-	}
-
-	result := resolvedConfigFlag(dir, "")
-	if result != filepath.Join(toolsDir, ".golangci.yml") {
-		t.Errorf("expected %q, got %q", filepath.Join(toolsDir, ".golangci.yml"), result)
-	}
-}
-
-func TestResolvedConfigFlag_NotFound(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	result := resolvedConfigFlag(dir, "")
-	if result != "" {
-		t.Errorf("expected empty when no config found, got %q", result)
 	}
 }
 
@@ -384,65 +257,6 @@ func TestForcedLinters_LeavesNolintlintToNolintReason(t *testing.T) {
 	}
 }
 
-type recordedCall struct {
-	dir    string
-	args   string
-	config string
-}
-
-func vxcWorkspace(t *testing.T, config string) string {
-	t.Helper()
-
-	project := t.TempDir()
-	for _, module := range []string{"one", "two"} {
-		if err := os.MkdirAll(filepath.Join(project, module), 0o700); err != nil {
-			t.Fatal(err)
-		}
-	}
-	files := map[string]string{
-		"go.work":       "go 1.27\n\nuse (\n ./one\n ./two\n)\n",
-		".golangci.yml": config,
-	}
-	for name, content := range files {
-		if err := os.WriteFile(filepath.Join(project, name), []byte(content), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	return project
-}
-
-func vxcStub(t *testing.T, record string, exitCode string) string {
-	t.Helper()
-
-	stub := filepath.Join(t.TempDir(), "vxc")
-	writeStub(t, stub, "#!/bin/sh\n"+
-		"printf '%s|%s\\n' \"$(pwd)\" \"$*\" >> '"+record+"'\n"+
-		"printf '[{\"file\":\"x.go\",\"line\":2,\"rule\":\"errcheck\",\"message\":\"m\"}]\\n'\n"+
-		"exit "+exitCode+"\n")
-	return stub
-}
-
-func recordedCalls(t *testing.T, record string) []recordedCall {
-	t.Helper()
-
-	content, err := os.ReadFile(record)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var calls []recordedCall
-	for line := range strings.Lines(strings.TrimSpace(string(content))) {
-		dir, args, _ := strings.Cut(strings.TrimSpace(line), "|")
-		fields := strings.Fields(args)
-		config := fields[len(fields)-2]
-		fields[len(fields)-2] = "<copy>"
-		calls = append(
-			calls,
-			recordedCall{dir: dir, args: strings.Join(fields, " "), config: config},
-		)
-	}
-	return calls
-}
-
 func TestAnalyzer_runLint(t *testing.T) {
 	t.Parallel()
 
@@ -483,6 +297,84 @@ func TestAnalyzer_runLint(t *testing.T) {
 		t.Errorf("config copy %s, want it beside %s", calls[0].config, original)
 	}
 	assertNoCopy(t, project)
+}
+
+func TestAnalyzer_runLintRelativeRaisingConfig(t *testing.T) {
+	t.Parallel()
+
+	project := vxcWorkspace(t, "")
+	config := filepath.Join(project, "build", "lint.yml")
+	if err := os.MkdirAll(filepath.Dir(config), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(config, []byte("severity:\n  default: error\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	record := filepath.Join(t.TempDir(), "calls")
+	analyzer := NewAnalyzer("", withoutVXC())
+	analyzer.lint = vxcRunner{path: vxcStub(t, record, "1")}
+
+	got := analyzer.runLint(project, "build/lint.yml", []string{"one"})
+
+	want := []finding.Finding{
+		analyzer.warning.At(config, 0,
+			"vxc ignores the config section(s) severity, so every finding it reports is a warning",
+			"force golangci-lint with linter: golangci where those severities matter"),
+		delegated("errcheck", "one/x.go", 2, "m"),
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("findings = %+v, want %+v", got, want)
+	}
+	if copyDir := filepath.Dir(
+		recordedCalls(t, record)[0].config,
+	); copyDir != filepath.Dir(
+		config,
+	) {
+		t.Errorf("config copy in %s, want it beside %s", copyDir, config)
+	}
+	assertNoCopy(t, filepath.Dir(config))
+}
+
+func TestWatchCopy(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name       string
+		isSignaled bool
+		want       []string
+	}{
+		{
+			name:       "a signal removes the copy before raising it again",
+			isSignaled: true,
+			want:       []string{"remove", "raise interrupt", "remove"},
+		},
+		{name: "release removes the copy", want: []string{"remove"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			signals := make(chan os.Signal, 1)
+			raised := make(chan struct{})
+			var got []string
+			release := watchCopy(
+				signals,
+				func() { got = append(got, "remove") },
+				func(received os.Signal) {
+					got = append(got, "raise "+received.String())
+					close(raised)
+				},
+			)
+			if testCase.isSignaled {
+				signals <- os.Interrupt
+				<-raised
+			}
+			release()
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("calls = %v, want %v", got, testCase.want)
+			}
+		})
+	}
 }
 
 func TestAnalyzer_runLintFailures(t *testing.T) {

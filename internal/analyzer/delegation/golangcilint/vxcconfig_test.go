@@ -1,6 +1,7 @@
 package golangcilint
 
 import (
+	"cmp"
 	"errors"
 	"io/fs"
 	"os"
@@ -19,6 +20,7 @@ func TestForcedVXCConfig(t *testing.T) {
 	testCases := []struct {
 		name          string
 		content       string
+		fileName      string
 		isMissing     bool
 		wantEnabled   []string
 		wantUnhonored []string
@@ -55,6 +57,23 @@ func TestForcedVXCConfig(t *testing.T) {
 			wantEnabled:   append([]string{"errcheck"}, forced...),
 			wantUnhonored: []string{"severity"},
 		},
+		{
+			name:          "a rule that raises to error is reported as unhonored",
+			content:       "severity:\n  rules:\n    - linters: [errcheck]\n      severity: error\n",
+			wantEnabled:   forced,
+			wantUnhonored: []string{"severity"},
+		},
+		{
+			name:        "a severity section that raises nothing is not reported",
+			content:     "severity:\n  default: warning\n",
+			wantEnabled: forced,
+		},
+		{
+			name:     "toml config",
+			content:  "version = \"2\"\n",
+			fileName: ".golangci.toml",
+			wantErr:  errConfigTOML,
+		},
 		{name: "missing config", isMissing: true, wantErr: fs.ErrNotExist},
 		{name: "invalid yaml", content: "linters: [\n", wantErr: errConfigDecode},
 		{name: "scalar enable", content: "linters:\n  enable: errcheck\n", wantErr: errConfigShape},
@@ -66,7 +85,7 @@ func TestForcedVXCConfig(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			source := filepath.Join(dir, ".golangci.yml")
+			source := filepath.Join(dir, cmp.Or(testCase.fileName, ".golangci.yml"))
 			if !testCase.isMissing {
 				if err := os.WriteFile(source, []byte(testCase.content), 0o600); err != nil {
 					t.Fatal(err)

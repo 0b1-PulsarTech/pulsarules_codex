@@ -45,7 +45,10 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	}
 	cfg, _ := schema().Decode(ctx.Params(ID))
-	lint, err := analyzer.selectRunner(cfg.linter)
+	lint, err := analyzer.selectRunner(
+		cfg.linter,
+		resolvedConfigFlag(ctx.ProjectDir, cfg.configPath),
+	)
 	if errors.Is(err, errNoLinter) {
 		// A missing binary in auto mode is an environment fact, reported as not run.
 		ctx.NotRun.Report(ID, "binary not found")

@@ -44,16 +44,23 @@ func selectedLintModules(available, selected []string) []string {
 
 func resolvedConfigFlag(projectDir, configPath string) string {
 	if configPath != "" {
-		return configPath
+		// Absolute, because each runner resolves it from its own working dir.
+		if filepath.IsAbs(configPath) {
+			return configPath
+		}
+		return filepath.Join(projectDir, configPath)
 	}
 	for _, candidate := range []string{
 		projectDir,
 		filepath.Join(projectDir, "tools"),
 		filepath.Join(projectDir, "build"),
 	} {
-		path := filepath.Join(candidate, ".golangci.yml")
-		if _, err := os.Stat(path); err == nil {
-			return path
+		// The names golangci-lint itself looks for, in its order.
+		for _, name := range []string{".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"} {
+			path := filepath.Join(candidate, name)
+			if _, err := os.Stat(path); err == nil {
+				return path
+			}
 		}
 	}
 	return ""

@@ -2,6 +2,7 @@ package golangcilint
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -48,20 +49,8 @@ func TestParseRunner(t *testing.T) {
 func TestAnalyzer_selectRunner(t *testing.T) {
 	t.Parallel()
 
-	binDir := t.TempDir()
-	vxc := filepath.Join(binDir, "vxc")
-	golangci := filepath.Join(binDir, "golangci-lint")
-	writeStub(t, vxc, "#!/bin/sh\nexit 0\n")
-	writeStub(t, golangci, "#!/bin/sh\nexit 0\n")
-	absent := filepath.Join(binDir, "absent")
-
-	testCases := []struct {
-		name       string
-		selection  Selection
-		configured Runner
-		golangci   string
-		want       selectedRunner
-	}{
+	vxc, golangci, absent := runnerBinaries(t)
+	runSelectCases(t, []selectCase{
 		{
 			name:      "auto prefers vxc",
 			selection: Selection{VXCPath: vxc},
@@ -124,13 +113,84 @@ func TestAnalyzer_selectRunner(t *testing.T) {
 			selection: Selection{Runner: RunnerVXC, VXCPath: absent},
 			want:      selectedRunner{isForced: true},
 		},
-	}
+	})
+}
+
+func TestAnalyzer_selectRunnerConfigSeverity(t *testing.T) {
+	t.Parallel()
+
+	vxc, golangci, absent := runnerBinaries(t)
+	raising := writeConfig(t, ".golangci.yml", "severity:\n  rules:\n    - severity: error\n")
+	quiet := writeConfig(t, ".golangci.yml", "severity:\n  default: warning\n")
+	inTOML := writeConfig(t, ".golangci.toml", "version = \"2\"\n")
+	runSelectCases(t, []selectCase{
+		{
+			name:       "auto keeps golangci-lint when the config raises a severity",
+			selection:  Selection{VXCPath: vxc},
+			configFlag: raising,
+			golangci:   golangci,
+			want:       selectedRunner{name: "golangci-lint", binary: golangci},
+		},
+		{
+			name:       "auto runs vxc on a raising config when golangci-lint is missing",
+			selection:  Selection{VXCPath: vxc},
+			configFlag: raising,
+			golangci:   absent,
+			want:       selectedRunner{name: "vxc", binary: vxc},
+		},
+		{
+			name:       "auto runs vxc when the severity section changes nothing",
+			selection:  Selection{VXCPath: vxc},
+			configFlag: quiet,
+			golangci:   golangci,
+			want:       selectedRunner{name: "vxc", binary: vxc},
+		},
+		{
+			name:       "auto keeps golangci-lint on a toml config",
+			selection:  Selection{VXCPath: vxc},
+			configFlag: inTOML,
+			golangci:   golangci,
+			want:       selectedRunner{name: "golangci-lint", binary: golangci},
+		},
+		{
+			name:       "forced vxc runs on a raising config",
+			selection:  Selection{Runner: RunnerVXC, VXCPath: vxc},
+			configFlag: raising,
+			golangci:   golangci,
+			want:       selectedRunner{name: "vxc", binary: vxc},
+		},
+	})
+}
+
+type selectCase struct {
+	name       string
+	selection  Selection
+	configured Runner
+	configFlag string
+	golangci   string
+	want       selectedRunner
+}
+
+func runnerBinaries(t *testing.T) (vxc, golangci, absent string) {
+	t.Helper()
+
+	binDir := t.TempDir()
+	vxc = filepath.Join(binDir, "vxc")
+	golangci = filepath.Join(binDir, "golangci-lint")
+	writeStub(t, vxc, "#!/bin/sh\nexit 0\n")
+	writeStub(t, golangci, "#!/bin/sh\nexit 0\n")
+	return vxc, golangci, filepath.Join(binDir, "absent")
+}
+
+func runSelectCases(t *testing.T, testCases []selectCase) {
+	t.Helper()
+
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
 			lint, err := NewAnalyzer(testCase.golangci, testCase.selection).
-				selectRunner(testCase.configured)
+				selectRunner(testCase.configured, testCase.configFlag)
 			got := selectedRunner{
 				isNotRun: errors.Is(err, errNoLinter),
 				isForced: err != nil && !errors.Is(err, errNoLinter),
@@ -193,4 +253,13 @@ func TestAnalyzer_AnalyzeForcedRunnerMissing(t *testing.T) {
 			}
 		})
 	}
+}
+
+func writeConfig(t *testing.T, name, content string) string {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), name)
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatalf("write config: %v", err)
+	}
+	return path
 }
