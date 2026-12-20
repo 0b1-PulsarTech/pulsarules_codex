@@ -35,8 +35,10 @@ func (analyzer *Analyzer) runPerModule(
 	projectDir, configPath string,
 	selected []string,
 ) []finding.Finding {
-	modules := parseGoWorkModules(projectDir)
-	modules = selectedLintModules(modules, selected)
+	modules := selectedLintModules(parseGoWorkModules(projectDir), selected)
+	if len(modules) == 0 && len(selected) > 0 {
+		return nil
+	}
 	if len(modules) == 0 {
 		return analyzer.runSingle(projectDir, configPath)
 	}

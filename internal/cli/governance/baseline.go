@@ -59,6 +59,12 @@ func (cmd *Command) checkBaseline() error {
 	if _, err := cmd.Enabled(); err != nil {
 		return err
 	}
+	if cmd.baseline.mode == baselineWrite && len(cmd.modules) > 0 {
+		return fmt.Errorf(
+			"%w: --baseline write records the whole project, not --module",
+			command.ErrUsage,
+		)
+	}
 	if cmd.baseline.mode != baselineWrite && cmd.applyRequested() {
 		return fmt.Errorf("%w: --apply only applies to --baseline write", command.ErrUsage)
 	}
@@ -66,7 +72,8 @@ func (cmd *Command) checkBaseline() error {
 }
 
 func (cmd *Command) complete() bool {
-	return cmd.allFiles && !cmd.changedLines && (cmd.scope == "" || cmd.scope == "full")
+	return cmd.allFiles && !cmd.changedLines && len(cmd.modules) == 0 &&
+		(cmd.scope == "" || cmd.scope == "full")
 }
 
 func (cmd *Command) baselinePath(root string) string {

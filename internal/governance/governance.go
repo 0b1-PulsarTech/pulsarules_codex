@@ -80,7 +80,7 @@ func (sess *Session) Analyze(req Request) findings.Report {
 	pipe := newPipeline(
 		sess.cfgAnalysis, registry.Analyzers(deps, maxGateFor(req.Scope)), sess.transforms(),
 	)
-	reported := onlyChanged(pipe.run(ctx, slices.Clone(sess.seed)), req.Lines)
+	reported := keepReported(pipe.run(ctx, slices.Clone(sess.seed)), req)
 
 	notRun := ctx.NotRun.Items()
 	waived := ctx.Waived.Count()

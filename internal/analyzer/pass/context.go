@@ -52,7 +52,7 @@ type repoView struct {
 
 type Context struct {
 	ProjectDir     string
-	Modules        []string
+	Modules        ModuleScope
 	Origin         Origin
 	ChangedFiles   []FileChange
 	StagedRenames  []Rename
