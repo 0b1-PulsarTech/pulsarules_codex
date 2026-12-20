@@ -36,7 +36,7 @@ func TestParseOutput_LockContention(t *testing.T) {
 			t.Parallel()
 
 			result := process.Result{Stderr: testCase.stderr}
-			got := NewAnalyzer("").parseOutput(result, timedOutError(), lintRoots{})
+			got := NewAnalyzer("", withoutVXC()).parseOutput(result, timedOutError(), lintRoots{})
 			if len(got) != 1 {
 				t.Fatalf("got %d findings, want 1: %+v", len(got), got)
 			}
@@ -171,7 +171,7 @@ func TestParseOutput_Results(t *testing.T) {
 				stderr = testCase.stderr
 			}
 			result := process.Result{Stdout: testCase.stdout, Stderr: stderr}
-			got := NewAnalyzer("").parseOutput(result, testCase.cmdErr, lintRoots{})
+			got := NewAnalyzer("", withoutVXC()).parseOutput(result, testCase.cmdErr, lintRoots{})
 			if len(got) != len(testCase.wantMessages) {
 				t.Fatalf("got %d findings, want %d: %+v",
 					len(got), len(testCase.wantMessages), got)
@@ -213,7 +213,7 @@ func TestParseOutput_BoundsMessage(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := NewAnalyzer("").parseOutput(
+			got := NewAnalyzer("", withoutVXC()).parseOutput(
 				process.Result{Stderr: huge}, testCase.cmdErr, lintRoots{},
 			)
 			if len(got) != 1 {
@@ -250,7 +250,10 @@ func TestParseOutput_EmptyStderrHasNoDanglingColon(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := NewAnalyzer("").parseOutput(process.Result{}, testCase.cmdErr, lintRoots{})
+			got := NewAnalyzer(
+				"",
+				withoutVXC(),
+			).parseOutput(process.Result{}, testCase.cmdErr, lintRoots{})
 			if len(got) != 1 || got[0].Message != testCase.want {
 				t.Fatalf("got %+v, want one message %q", got, testCase.want)
 			}
@@ -272,7 +275,10 @@ func TestParseOutput_SilentTimeoutIsBusy(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := NewAnalyzer("").parseOutput(process.Result{}, testCase.cmdErr, lintRoots{})
+			got := NewAnalyzer(
+				"",
+				withoutVXC(),
+			).parseOutput(process.Result{}, testCase.cmdErr, lintRoots{})
 			if len(got) != 1 || got[0].Severity != finding.SeverityWarning {
 				t.Fatalf("want one busy warning, got %+v", got)
 			}

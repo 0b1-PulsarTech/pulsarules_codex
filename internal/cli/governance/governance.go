@@ -115,7 +115,8 @@ func (cmd *Command) Run(
 	}
 	req.Modules = modules
 	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg).
-		WithInstalledSkills(cmd.installedSkills(run.repo.Root()))
+		WithInstalledSkills(cmd.installedSkills(run.repo.Root())).
+		WithLinter(cmd.env.Linter)
 	report := sess.Analyze(req)
 	if cmd.baseline.mode == baselineWrite {
 		return cmd.writeBaseline(os.Stderr, run.repo.Root(), report)

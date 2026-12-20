@@ -5,11 +5,11 @@ import (
 	"slices"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/discovery"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
@@ -35,6 +35,7 @@ type Session struct {
 	seed        []finding.Finding
 	repoBudget  time.Duration
 	installed   func(id string) bool
+	linter      golangcilint.Selection
 }
 
 func NewSession(
@@ -76,6 +77,7 @@ func (sess *Session) Analyze(req Request) findings.Report {
 		Repo:    sess.repo,
 		Emoji:   sess.catalog,
 		History: req.Range,
+		Linter:  sess.linter,
 	}
 	analyzers := moduleAnalyzers(registry.Analyzers(deps, maxGateFor(req.Scope)), req.Modules)
 	pipe := newPipeline(sess.cfgAnalysis, analyzers, sess.transforms())
@@ -172,8 +174,4 @@ func (sess *Session) changedFiles(req Request) []pass.FileChange {
 		})
 	}
 	return discovery.FromChanges(changes, sess.classifier)
-}
-
-func configFinding(err error) finding.Finding {
-	return config.Finding(projectfile.Name, err.Error(), "fix the test globs")
 }

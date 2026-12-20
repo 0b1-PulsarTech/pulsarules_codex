@@ -25,18 +25,42 @@ func parseGoWorkModules(projectDir string) []string {
 	return modules
 }
 
+func selectedLintModules(available, selected []string) []string {
+	if len(selected) == 0 {
+		return available
+	}
+	wanted := make(map[string]struct{}, len(selected))
+	for _, module := range selected {
+		wanted[filepath.Clean(module)] = struct{}{}
+	}
+	modules := make([]string, 0, len(selected))
+	for _, module := range available {
+		if _, ok := wanted[filepath.Clean(module)]; ok {
+			modules = append(modules, module)
+		}
+	}
+	return modules
+}
+
 func resolvedConfigFlag(projectDir, configPath string) string {
 	if configPath != "" {
-		return configPath
+		// Absolute, because each runner resolves it from its own working dir.
+		if filepath.IsAbs(configPath) {
+			return configPath
+		}
+		return filepath.Join(projectDir, configPath)
 	}
 	for _, candidate := range []string{
 		projectDir,
 		filepath.Join(projectDir, "tools"),
 		filepath.Join(projectDir, "build"),
 	} {
-		path := filepath.Join(candidate, ".golangci.yml")
-		if _, err := os.Stat(path); err == nil {
-			return path
+		// The names golangci-lint itself looks for, in its order.
+		for _, name := range []string{".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"} {
+			path := filepath.Join(candidate, name)
+			if _, err := os.Stat(path); err == nil {
+				return path
+			}
 		}
 	}
 	return ""

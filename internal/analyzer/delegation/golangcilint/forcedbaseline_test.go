@@ -1,6 +1,7 @@
 package golangcilint
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +11,7 @@ import (
 type forcedBaselineCase struct {
 	name        string
 	config      string
+	fileName    string
 	wantCount   int
 	wantMessage string
 }
@@ -66,6 +68,12 @@ linters:
 			wantCount: 2,
 		},
 		{
+			name:      "a toml config is not read as yaml",
+			config:    "version = \"2\"\n[linters]\ndisable = [\"nilerr\"]\n",
+			fileName:  ".golangci.toml",
+			wantCount: 0,
+		},
+		{
 			name:        "config is not valid YAML",
 			config:      "linters: [this: is: broken",
 			wantCount:   1,
@@ -91,13 +99,13 @@ func TestForcedBaselineFindings_ConfigDisable(t *testing.T) {
 
 			var configPath string
 			if testCase.config != "" {
-				configPath = filepath.Join(t.TempDir(), ".golangci.yml")
+				configPath = filepath.Join(t.TempDir(), cmp.Or(testCase.fileName, ".golangci.yml"))
 				if err := os.WriteFile(configPath, []byte(testCase.config), 0o600); err != nil {
 					t.Fatalf("write config: %v", err)
 				}
 			}
 
-			findings := NewAnalyzer("").forcedBaselineFindings(configPath)
+			findings := NewAnalyzer("", withoutVXC()).forcedBaselineFindings(configPath)
 			if len(findings) != testCase.wantCount {
 				t.Fatalf(
 					"findings = %d, want %d: %+v", len(findings), testCase.wantCount, findings,
@@ -120,7 +128,10 @@ func TestForcedBaselineFindings_ConfigDisable(t *testing.T) {
 func TestForcedBaselineFindings_UnreadableConfig(t *testing.T) {
 	t.Parallel()
 
-	findings := NewAnalyzer("").forcedBaselineFindings(filepath.Join(t.TempDir(), "absent.yml"))
+	findings := NewAnalyzer(
+		"",
+		withoutVXC(),
+	).forcedBaselineFindings(filepath.Join(t.TempDir(), "absent.yml"))
 	if len(findings) != 0 {
 		t.Errorf("findings = %+v, want none", findings)
 	}

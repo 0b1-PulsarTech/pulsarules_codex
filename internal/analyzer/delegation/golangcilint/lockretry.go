@@ -15,7 +15,7 @@ const (
 func (analyzer *Analyzer) run(projectDir string, args []string) (process.Result, error) {
 	result, err := analyzer.runOnce(projectDir, args)
 	for range lockRetries {
-		if !isBusy(result, err) {
+		if !analyzer.isBusy(result, err) {
 			break
 		}
 		analyzer.pause(lockRetryWait)
@@ -24,15 +24,11 @@ func (analyzer *Analyzer) run(projectDir string, args []string) (process.Result,
 	return result, err
 }
 
-func isBusy(result process.Result, cmdErr error) bool {
-	outcome, code := command.Classify(cmdErr, lintExitCodes())
+func (analyzer *Analyzer) isBusy(result process.Result, cmdErr error) bool {
+	// vxc holds no lock, so a silent kill there is a hang to report, not contention to wait out.
+	if !analyzer.lint.hasLock() {
+		return false
+	}
+	outcome, code := command.Classify(cmdErr, analyzer.lint.exitCodes())
 	return cutShort(outcome, code) && waitedForLock(result)
-}
-
-func lintExitCodes() []int {
-	const (
-		issuesFound    = 1
-		errorWasLogged = 7 // pkg/exitcodes: "ran fine, found something", not a failure
-	)
-	return []int{issuesFound, errorWasLogged}
 }

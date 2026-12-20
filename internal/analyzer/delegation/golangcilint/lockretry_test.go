@@ -58,7 +58,7 @@ func TestAnalyze_RetriesAHeldLockBeforeReportingBusy(t *testing.T) {
 			t.Parallel()
 
 			recorded := &pauses{}
-			analyzer := NewAnalyzer(busyThenFreeScript(t, testCase.busyRuns))
+			analyzer := NewAnalyzer(busyThenFreeScript(t, testCase.busyRuns), withoutVXC())
 			analyzer.timeout = time.Second
 			analyzer.pause = recorded.pause
 

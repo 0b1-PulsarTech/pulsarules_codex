@@ -70,7 +70,10 @@ func TestParseOutput_Positionless(t *testing.T) {
 			)
 			roots := newLintRoots("/work/acme", "")
 
-			got := NewAnalyzer("").parseOutput(process.Result{Stdout: stdout}, nil, roots)
+			got := NewAnalyzer(
+				"",
+				withoutVXC(),
+			).parseOutput(process.Result{Stdout: stdout}, nil, roots)
 
 			if len(got) != 1 {
 				t.Fatalf("got %d findings, want 1: %+v", len(got), got)

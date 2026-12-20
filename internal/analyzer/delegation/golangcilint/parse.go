@@ -1,7 +1,6 @@
 package golangcilint
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -55,42 +54,37 @@ func (analyzer *Analyzer) parseOutput(
 	if failure := analyzer.exitFailure(result, cmdErr); failure != nil {
 		return failure
 	}
-
-	var parsed lintReport
-	if parseErr := json.Unmarshal(extractJSON([]byte(result.Stdout)), &parsed); parseErr != nil {
-		return []finding.Finding{
-			analyzer.failure.New(
-				fmt.Sprintf("failed to parse golangci-lint output: %s", parseErr),
-			),
-		}
+	issues, err := analyzer.lint.decode([]byte(result.Stdout))
+	if err != nil {
+		return []finding.Finding{analyzer.failure.New(
+			fmt.Sprintf("failed to parse %s output: %s", analyzer.lint.name(), err),
+		)}
 	}
-
-	return analyzer.issueFindings(parsed.Issues, roots)
+	return analyzer.issueFindings(issues, roots)
 }
 
 func (analyzer *Analyzer) exitFailure(result process.Result, cmdErr error) []finding.Finding {
-	outcome, _ := command.Classify(cmdErr, lintExitCodes())
+	name := analyzer.lint.name()
+	outcome, _ := command.Classify(cmdErr, analyzer.lint.exitCodes())
 	if outcome == command.Completed || outcome == command.Reported {
 		return nil
 	}
-	if isBusy(result, cmdErr) {
+	if analyzer.isBusy(result, cmdErr) {
 		return []finding.Finding{analyzer.warning.New(
-			"golangci-lint was busy elsewhere; its checks did not run",
+			name + " was busy elsewhere; its checks did not run",
 		)}
 	}
 	switch outcome {
 	case command.TimedOut, command.Exited:
-		return []finding.Finding{analyzer.failed("golangci-lint failed", result.Stderr)}
+		return []finding.Finding{analyzer.failed(name+" failed", result.Stderr)}
 	case command.OutputExceeded:
-		reason := fmt.Sprintf(
-			"golangci-lint failed: output exceeded %d bytes", command.MaxOutputBytes,
-		)
+		reason := fmt.Sprintf("%s failed: output exceeded %d bytes", name, command.MaxOutputBytes)
 		return []finding.Finding{analyzer.failed(reason, result.Stderr)}
 	}
 	// Otherwise the command never produced stdout to parse; report the real
 	// cause, not a JSON parse failure on empty output.
 	return []finding.Finding{analyzer.failure.New(
-		"golangci-lint failed: " + printable.Head(cmdErr.Error(), maxMessageBytes),
+		name + " failed: " + printable.Head(cmdErr.Error(), maxMessageBytes),
 	)}
 }
 
@@ -126,7 +120,8 @@ func (analyzer *Analyzer) issueFindings(
 			Category:   finding.CatSyntax,
 			File:       name,
 			Line:       issue.Pos.Line,
-			Message:    issue.Text,
+			// golangci-lint ends some texts (paralleltest) with a newline that vxc trims.
+			Message: strings.TrimSpace(issue.Text),
 		})
 	}
 	return findings
@@ -144,4 +139,27 @@ func (analyzer *Analyzer) escapedFinding(issue lintIssue) finding.Finding {
 		"check the config's run.relative-path-mode, or run `golangci-lint cache clean` "+
 			"if the cache is stale",
 	)
+}
+
+func positionless(issue lintIssue) finding.Finding {
+	severity := finding.SeverityWarning
+	if strings.Contains(issue.Severity, "error") {
+		severity = finding.SeverityError
+	}
+	return finding.Finding{
+		AnalyzerID: fmt.Sprintf("golangci-lint/%s", issue.FromLinter),
+		Tool:       "golangci-lint",
+		Severity:   severity,
+		Category:   finding.CatSyntax,
+		Message:    "no position (package load failure?): " + namedPackage(issue.Text),
+	}
+}
+
+func namedPackage(text string) string {
+	header, rest, hasBody := strings.Cut(text, "\n")
+	pkg, isHeader := strings.CutPrefix(header, "# ")
+	if isHeader && hasBody && !strings.ContainsAny(pkg, " \t") {
+		return pkg + ": " + rest
+	}
+	return text
 }
