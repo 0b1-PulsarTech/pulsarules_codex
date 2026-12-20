@@ -95,13 +95,6 @@ func Classify(err error, reportingExits []int) (Outcome, int) {
 	return NotRun, 0
 }
 
-func Execute(cmd process.Command) (process.Result, error) {
-	if cmd.MaxOutput == 0 {
-		cmd.MaxOutput = MaxOutputBytes // per stream; a delegated tool once printed 13.8 MB
-	}
-	return process.Run(context.Background(), cmd)
-}
-
 func classify(inv invocation, err error, result process.Result) (*finding.Finding, int) {
 	outcome, code := Classify(err, inv.exits)
 	var failure finding.Finding
