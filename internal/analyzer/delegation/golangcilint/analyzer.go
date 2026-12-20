@@ -1,7 +1,9 @@
 package golangcilint
 
 import (
+	"os"
 	"os/exec"
+	"strings"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
@@ -17,6 +19,7 @@ const (
 
 type Analyzer struct {
 	path    string
+	runner  string
 	timeout time.Duration
 	pause   func(time.Duration)
 	failure finding.Reporter
@@ -37,15 +40,42 @@ func NewAnalyzer(golangciLintPath string) *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	if analyzer.path == "" || !ctx.Applies(Languages()...) {
+	if !ctx.Applies(Languages()...) {
+		return nil
+	}
+	cfg, _ := schema().Decode(ctx.Params(ID))
+	path, runner := analyzer.selectRunner(cfg.linter)
+	if path == "" {
 		return nil
 	}
 	// A missing binary is an environment fact, not a finding; it is reported as not run.
-	if _, err := exec.LookPath(analyzer.path); err != nil {
+	if _, err := exec.LookPath(path); err != nil {
 		ctx.NotRun.Report(ID, "binary not found")
 		return nil
 	}
-	return analyzer.runLint(ctx.ProjectDir, extractGolangciConfigPath(ctx), ctx.Modules.Selected)
+	delegate := *analyzer
+	delegate.path = path
+	delegate.runner = runner
+	return delegate.runLint(ctx.ProjectDir, cfg.configPath, ctx.Modules.Selected)
+}
+
+func (analyzer *Analyzer) selectRunner(preference string) (path string, runner string) {
+	if preference == "golangci" {
+		return analyzer.path, "golangci"
+	}
+	vxc := strings.TrimSpace(os.Getenv("PULSARULES_VXC"))
+	if vxc == "" {
+		vxc = "vxc"
+	}
+	if preference != "golangci" {
+		if foundPath, err := exec.LookPath(vxc); err == nil {
+			return foundPath, "vxc"
+		}
+	}
+	if analyzer.path == "" {
+		return "", ""
+	}
+	return analyzer.path, "golangci"
 }
 
 func extractGolangciConfigPath(ctx *pass.Context) string {

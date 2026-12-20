@@ -112,7 +112,7 @@ func TestLintArgs(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			args := lintArgs(testCase.target, testCase.configFlag)
+			args := lintArgs(testCase.target, testCase.configFlag, "golangci")
 
 			if args[0] != "run" {
 				t.Fatalf("args[0] = %q, want %q", args[0], "run")
@@ -351,7 +351,7 @@ func TestParseOutput_Raw(t *testing.T) {
 func TestLintArgs_WaitsForTheLock(t *testing.T) {
 	t.Parallel()
 
-	args := lintArgs("./...", "")
+	args := lintArgs("./...", "", "golangci")
 	if !slices.Contains(args, "--allow-serial-runners") {
 		t.Fatalf("args %v lack --allow-serial-runners", args)
 	}
@@ -360,7 +360,7 @@ func TestLintArgs_WaitsForTheLock(t *testing.T) {
 func TestLintArgs_ReportsEveryIssue(t *testing.T) {
 	t.Parallel()
 
-	args := lintArgs("./...", "")
+	args := lintArgs("./...", "", "golangci")
 	for _, flag := range []string{"--max-issues-per-linter=0", "--max-same-issues=0"} {
 		if !slices.Contains(args, flag) {
 			t.Errorf("args %v lack %s", args, flag)
@@ -376,7 +376,7 @@ func TestForcedLinters_LeavesNolintlintToNolintReason(t *testing.T) {
 			t.Errorf("forcedLinters() = %v, want nolintlint left out", forcedLinters())
 		}
 	}
-	if containsPair(lintArgs("./...", ""), "-E", "nolintlint") {
+	if containsPair(lintArgs("./...", "", "golangci"), "-E", "nolintlint") {
 		t.Errorf("lintArgs forces -E nolintlint, want it left out")
 	}
 }

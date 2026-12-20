@@ -24,6 +24,14 @@ func (analyzer *Analyzer) runLint(
 	projectDir, configPath string,
 	selected []string,
 ) []finding.Finding {
+	if analyzer.runner == "vxc" {
+		temporaryConfig, cleanup, err := forcedVXCConfig(resolvedConfigFlag(projectDir, configPath))
+		if err != nil {
+			return []finding.Finding{analyzer.failure.New("vxc config failed: " + err.Error())}
+		}
+		configPath = temporaryConfig
+		defer cleanup()
+	}
 	if hasGoWork(projectDir) {
 		return analyzer.runPerModule(projectDir, configPath, selected)
 	}
@@ -49,7 +57,11 @@ func (analyzer *Analyzer) runPerModule(
 	allFindings := analyzer.forcedBaselineFindings(configFlag)
 	for _, mod := range modules {
 		modDir := filepath.Join(projectDir, mod)
-		result, err := analyzer.run(projectDir, lintArgs(modDir+"/...", configFlag))
+		workDir, target := projectDir, modDir+"/..."
+		if analyzer.runner == "vxc" {
+			workDir, target = modDir, "./..."
+		}
+		result, err := analyzer.run(workDir, lintArgs(target, configFlag, analyzer.runner))
 		parsed := analyzer.parseOutput(result, err, roots)
 		allFindings = append(allFindings, parsed...)
 	}
@@ -75,7 +87,7 @@ func selectedLintModules(available, selected []string) []string {
 
 func (analyzer *Analyzer) runSingle(projectDir, configPath string) []finding.Finding {
 	configFlag := resolvedConfigFlag(projectDir, configPath)
-	result, err := analyzer.run(projectDir, lintArgs("./...", configFlag))
+	result, err := analyzer.run(projectDir, lintArgs("./...", configFlag, analyzer.runner))
 	parsed := analyzer.parseOutput(result, err, newLintRoots(projectDir, configFlag))
 	return append(analyzer.forcedBaselineFindings(configFlag), parsed...)
 }
@@ -90,12 +102,35 @@ func (analyzer *Analyzer) runOnce(projectDir string, args []string) (process.Res
 	if err != nil {
 		// %w keeps *process.Error (and the *exec.ExitError it wraps) reachable through
 		// command.Classify.
-		return result, fmt.Errorf("run golangci-lint: %w", err)
+		return result, fmt.Errorf("run %s: %w", analyzer.runnerName(), err)
 	}
 	return result, nil
 }
 
-func lintArgs(target, configFlag string) []string {
+func (analyzer *Analyzer) runnerName() string {
+	if analyzer.runner == "vxc" {
+		return "vxc"
+	}
+	return "golangci-lint"
+}
+
+func lintArgs(target, configFlag, runner string) []string {
+	if runner == "vxc" {
+		args := []string{
+			"lint",
+			"-delegate=false",
+			"-format",
+			"json",
+			"-max-issues-per-linter",
+			"0",
+			"-max-same-issues",
+			"0",
+		}
+		if configFlag != "" {
+			args = append(args, "-config", configFlag)
+		}
+		return append(args, target)
+	}
 	// Waiting for the lock runs inside the analyzer timeout; only a timed-out wait is "busy".
 	args := []string{"run", "--allow-serial-runners", "--output.json.path=stdout"}
 	// The default caps keep an arbitrary few rows per linter and text, so rows vary per run.
