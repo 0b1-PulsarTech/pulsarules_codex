@@ -3,11 +3,8 @@ package golangcilint
 import (
 	"encoding/json"
 	"fmt"
-	"os"
-	"os/signal"
 	"path/filepath"
 	"strings"
-	"syscall"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -144,39 +141,4 @@ func (golangciRunner) decode(stdout []byte) ([]lintIssue, error) {
 		return nil, fmt.Errorf("decode report: %w", err)
 	}
 	return parsed.Issues, nil
-}
-
-func removeOnSignal(remove func()) func() {
-	signals := make(chan os.Signal, 1)
-	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
-	release := watchCopy(signals, remove, func(received os.Signal) {
-		signal.Stop(signals)
-		// Default handling is back, so the same signal now ends the process as it would have.
-		if self, err := os.FindProcess(os.Getpid()); err == nil {
-			_ = self.Signal(received)
-		}
-	})
-	return func() {
-		signal.Stop(signals)
-		release()
-	}
-}
-
-func watchCopy(signals <-chan os.Signal, remove func(), raise func(os.Signal)) func() {
-	done := make(chan struct{})
-	exited := make(chan struct{})
-	go func() {
-		defer close(exited)
-		select {
-		case received := <-signals:
-			remove()
-			raise(received)
-		case <-done:
-		}
-	}()
-	return func() {
-		close(done)
-		<-exited
-		remove()
-	}
 }

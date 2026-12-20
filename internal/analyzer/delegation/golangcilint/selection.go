@@ -4,8 +4,13 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
+	"slices"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/safeyaml"
 )
 
 type Runner string
@@ -106,4 +111,44 @@ type invocation struct {
 	dir   string
 	args  []string
 	roots lintRoots
+}
+
+type severitySection struct {
+	Severity struct {
+		Default string `yaml:"default"`
+		Rules   []struct {
+			Severity string `yaml:"severity"`
+		} `yaml:"rules"`
+	} `yaml:"severity"`
+}
+
+func (section severitySection) raises() bool {
+	values := make([]string, 0, 1+len(section.Severity.Rules))
+	values = append(values, section.Severity.Default)
+	for _, rule := range section.Severity.Rules {
+		values = append(values, rule.Severity)
+	}
+	// The same test the golangci-lint decoder applies to a row's Severity.
+	return slices.ContainsFunc(values, func(value string) bool {
+		return strings.Contains(value, "error")
+	})
+}
+
+func vxcHonors(configPath string) bool {
+	if configPath == "" {
+		return true
+	}
+	if filepath.Ext(configPath) == ".toml" {
+		return false
+	}
+	//nolint:gosec // configPath comes from the project's configured linter file.
+	content, err := os.ReadFile(configPath)
+	if err != nil {
+		return false
+	}
+	var section severitySection
+	if err = safeyaml.Unmarshal(content, &section); err != nil {
+		return false
+	}
+	return !section.raises()
 }

@@ -4,9 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
-	"slices"
-	"strings"
+	"syscall"
 
 	"gopkg.in/yaml.v3"
 
@@ -18,46 +18,6 @@ var (
 	errConfigDecode = errors.New("decode linter config")
 	errConfigTOML   = errors.New("vxc reads a yaml or json linter config, not toml")
 )
-
-type severitySection struct {
-	Severity struct {
-		Default string `yaml:"default"`
-		Rules   []struct {
-			Severity string `yaml:"severity"`
-		} `yaml:"rules"`
-	} `yaml:"severity"`
-}
-
-func (section severitySection) raises() bool {
-	values := make([]string, 0, 1+len(section.Severity.Rules))
-	values = append(values, section.Severity.Default)
-	for _, rule := range section.Severity.Rules {
-		values = append(values, rule.Severity)
-	}
-	// The same test the golangci-lint decoder applies to a row's Severity.
-	return slices.ContainsFunc(values, func(value string) bool {
-		return strings.Contains(value, "error")
-	})
-}
-
-func vxcHonors(configPath string) bool {
-	if configPath == "" {
-		return true
-	}
-	if filepath.Ext(configPath) == ".toml" {
-		return false
-	}
-	//nolint:gosec // configPath comes from the project's configured linter file.
-	content, err := os.ReadFile(configPath)
-	if err != nil {
-		return false
-	}
-	var section severitySection
-	if err = safeyaml.Unmarshal(content, &section); err != nil {
-		return false
-	}
-	return !section.raises()
-}
 
 func forcedVXCConfig(configPath string) (runConfig, error) {
 	var root yaml.Node
@@ -109,69 +69,37 @@ func unhonoredSections(root *yaml.Node) []string {
 	return []string{"severity"}
 }
 
-func ensureEnabledLinters(root *yaml.Node) error {
-	if root.Kind == 0 {
-		root.Kind = yaml.DocumentNode
-		root.Content = []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map"}}
-	}
-	doc := root.Content[0]
-	if doc.Kind != yaml.MappingNode {
-		return fmt.Errorf("top level is not a mapping: %w", errConfigShape)
-	}
-	linters, err := childOfKind(doc, "linters", yaml.MappingNode, "!!map")
-	if err != nil {
-		return err
-	}
-	enabled, err := childOfKind(linters, "enable", yaml.SequenceNode, "!!seq")
-	if err != nil {
-		return err
-	}
-	for _, name := range forcedLinters() {
-		if !hasScalar(enabled, name) {
-			enabled.Content = append(
-				enabled.Content,
-				&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: name},
-			)
+func removeOnSignal(remove func()) func() {
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	release := watchCopy(signals, remove, func(received os.Signal) {
+		signal.Stop(signals)
+		// Default handling is back, so the same signal now ends the process as it would have.
+		if self, err := os.FindProcess(os.Getpid()); err == nil {
+			_ = self.Signal(received)
 		}
+	})
+	return func() {
+		signal.Stop(signals)
+		release()
 	}
-	return nil
 }
 
-func childOfKind(parent *yaml.Node, key string, kind yaml.Kind, tag string) (*yaml.Node, error) {
-	child := mappingValue(parent, key)
-	if child == nil {
-		child = &yaml.Node{Kind: kind, Tag: tag}
-		parent.Content = append(
-			parent.Content,
-			&yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key},
-			child,
-		)
-		return child, nil
-	}
-	if child.Kind == yaml.ScalarNode && child.Tag == "!!null" {
-		*child = yaml.Node{Kind: kind, Tag: tag}
-		return child, nil
-	}
-	if child.Kind != kind {
-		return nil, fmt.Errorf("%s is not a %s: %w", key, tag, errConfigShape)
-	}
-	return child, nil
-}
-
-func mappingValue(node *yaml.Node, key string) *yaml.Node {
-	for index := 0; index+1 < len(node.Content); index += 2 {
-		if node.Content[index].Value == key {
-			return node.Content[index+1]
+func watchCopy(signals <-chan os.Signal, remove func(), raise func(os.Signal)) func() {
+	done := make(chan struct{})
+	exited := make(chan struct{})
+	go func() {
+		defer close(exited)
+		select {
+		case received := <-signals:
+			remove()
+			raise(received)
+		case <-done:
 		}
+	}()
+	return func() {
+		close(done)
+		<-exited
+		remove()
 	}
-	return nil
-}
-
-func hasScalar(node *yaml.Node, value string) bool {
-	for _, child := range node.Content {
-		if child.Value == value {
-			return true
-		}
-	}
-	return false
 }

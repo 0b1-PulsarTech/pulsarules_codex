@@ -174,3 +174,45 @@ func enabledLinters(t *testing.T, path string) []string {
 	}
 	return names
 }
+
+func TestWatchCopy(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name       string
+		isSignaled bool
+		want       []string
+	}{
+		{
+			name:       "a signal removes the copy before raising it again",
+			isSignaled: true,
+			want:       []string{"remove", "raise interrupt", "remove"},
+		},
+		{name: "release removes the copy", want: []string{"remove"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			signals := make(chan os.Signal, 1)
+			raised := make(chan struct{})
+			var got []string
+			release := watchCopy(
+				signals,
+				func() { got = append(got, "remove") },
+				func(received os.Signal) {
+					got = append(got, "raise "+received.String())
+					close(raised)
+				},
+			)
+			if testCase.isSignaled {
+				signals <- os.Interrupt
+				<-raised
+			}
+			release()
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("calls = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
