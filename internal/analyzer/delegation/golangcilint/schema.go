@@ -19,5 +19,12 @@ func schema() pass.Schema[settings] {
 			ParamLinter, "linter runner: auto, vxc, or golangci-lint", "auto",
 			func(cfg *settings, value string) { cfg.linter = value },
 		),
-	)
+	).Across(func(cfg settings) string {
+		switch cfg.linter {
+		case "auto", "vxc", "golangci":
+			return ""
+		default:
+			return ParamLinter + ": want auto, vxc, or golangci"
+		}
+	})
 }

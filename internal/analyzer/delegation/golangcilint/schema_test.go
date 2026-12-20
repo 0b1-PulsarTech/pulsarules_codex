@@ -25,6 +25,7 @@ func TestSchema_Decode(t *testing.T) {
 			0,
 		},
 		{"configured linter", pass.ParamSet{ParamLinter: "vxc"}, "", "vxc", 0},
+		{"unknown linter", pass.ParamSet{ParamLinter: "other"}, "", "other", 1},
 		{"wrong type", pass.ParamSet{ParamConfigPath: 4}, "", "auto", 1},
 	}
 	for _, testCase := range testCases {
