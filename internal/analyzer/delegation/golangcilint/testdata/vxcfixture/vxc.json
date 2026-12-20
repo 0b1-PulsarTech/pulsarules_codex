@@ -1,0 +1,18 @@
+[
+  {
+    "file": "internal/analyzer/delegation/golangcilint/testdata/vxcfixture/fixture.go",
+    "line": 8,
+    "col": 6,
+    "rule": "unused",
+    "severity": "error",
+    "message": "func report is unused"
+  },
+  {
+    "file": "internal/analyzer/delegation/golangcilint/testdata/vxcfixture/fixture.go",
+    "line": 9,
+    "col": 13,
+    "rule": "errcheck",
+    "severity": "error",
+    "message": "Error return value of `fmt.Fprintf` is not checked"
+  }
+]

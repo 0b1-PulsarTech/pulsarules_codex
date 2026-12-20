@@ -1,12 +1,57 @@
 package golangcilint
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 
 	"gopkg.in/yaml.v3"
 )
+
+type vxcIssue struct {
+	File     string `json:"file"`
+	Line     int    `json:"line"`
+	Rule     string `json:"rule"`
+	Severity string `json:"severity"`
+	Message  string `json:"message"`
+}
+
+func parseVXCissues(jsonOutput []byte) ([]lintIssue, error) {
+	var rows []vxcIssue
+	if err := json.Unmarshal(jsonOutput, &rows); err != nil {
+		return nil, fmt.Errorf("decode issue array: %w", err)
+	}
+	issues := make([]lintIssue, 0, len(rows))
+	for _, row := range rows {
+		issues = append(issues, lintIssue{
+			FromLinter: row.Rule,
+			Text:       row.Message,
+			Severity:   row.Severity,
+			Pos:        lintPos{Filename: row.File, Line: row.Line},
+		})
+	}
+	return issues, nil
+}
+
+func extractArray(out []byte) []byte {
+	start := -1
+	for pos, char := range out {
+		if char == '[' {
+			start = pos
+			break
+		}
+	}
+	if start < 0 {
+		return out
+	}
+	for pos := len(out) - 1; pos >= start; pos-- {
+		if out[pos] == ']' {
+			return out[start : pos+1]
+		}
+	}
+	return out
+}
 
 func forcedVXCConfig(configPath string) (string, func(), error) {
 	var root yaml.Node

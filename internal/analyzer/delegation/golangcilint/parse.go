@@ -57,7 +57,17 @@ func (analyzer *Analyzer) parseOutput(
 	}
 
 	var parsed lintReport
-	if parseErr := json.Unmarshal(extractJSON([]byte(result.Stdout)), &parsed); parseErr != nil {
+	jsonOutput := extractJSON([]byte(result.Stdout))
+	if analyzer.runner == "vxc" {
+		issues, parseErr := parseVXCissues(extractArray([]byte(result.Stdout)))
+		if parseErr != nil {
+			return []finding.Finding{analyzer.failure.New(
+				fmt.Sprintf("failed to parse vxc output: %s", parseErr),
+			)}
+		}
+		return analyzer.issueFindings(issues, roots)
+	}
+	if parseErr := json.Unmarshal(jsonOutput, &parsed); parseErr != nil {
 		return []finding.Finding{
 			analyzer.failure.New(
 				fmt.Sprintf("failed to parse golangci-lint output: %s", parseErr),
