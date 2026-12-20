@@ -12,6 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/version"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/memorybudget"
 )
 
 func runsAsParserChild() bool {
@@ -19,6 +20,7 @@ func runsAsParserChild() bool {
 }
 
 func main() {
+	memorybudget.Apply()
 	if runsAsParserChild() {
 		return
 	}

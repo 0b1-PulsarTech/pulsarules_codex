@@ -7,6 +7,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 )
 
 type builtinScope string
@@ -139,4 +140,27 @@ func (row builtin) presenceEntries(
 		}
 	}
 	return nil
+}
+
+func builtinEntries(
+	cfg *pass.AnalysisConfig, changed []pass.FileChange, listed func() listing,
+	applies func(...language.ID) bool,
+) []pass.DelegatedCommand {
+	// Like golangci-lint for Go: on by default, reported as not run when the tool is absent.
+	if cfg == nil {
+		return nil
+	}
+	var all []pass.DelegatedCommand
+	for _, row := range builtins() {
+		if applies != nil && probed(row.lang) && !applies(row.lang) {
+			continue
+		}
+		all = append(all, row.entries(cfg, changed, listed)...)
+	}
+	return all
+}
+
+func probed(lang language.ID) bool {
+	// The probe only knows the detected languages; a shell or SQL row has no verdict to wait on.
+	return slices.Contains(detect.All(), lang)
 }

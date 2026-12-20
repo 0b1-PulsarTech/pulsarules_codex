@@ -1,6 +1,8 @@
 package command
 
 import (
+	"context"
+	"os"
 	"path"
 	"slices"
 	"strings"
@@ -10,7 +12,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/memorybudget"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -48,29 +51,6 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		findings = append(findings, stampTool(entry.ID, ran)...)
 	}
 	return findings
-}
-
-func builtinEntries(
-	cfg *pass.AnalysisConfig, changed []pass.FileChange, listed func() listing,
-	applies func(...language.ID) bool,
-) []pass.DelegatedCommand {
-	// Like golangci-lint for Go: on by default, reported as not run when the tool is absent.
-	if cfg == nil {
-		return nil
-	}
-	var all []pass.DelegatedCommand
-	for _, row := range builtins() {
-		if applies != nil && probed(row.lang) && !applies(row.lang) {
-			continue
-		}
-		all = append(all, row.entries(cfg, changed, listed)...)
-	}
-	return all
-}
-
-func probed(lang language.ID) bool {
-	// The probe only knows the detected languages; a shell or SQL row has no verdict to wait on.
-	return slices.Contains(detect.All(), lang)
 }
 
 func (row builtin) entries(
@@ -175,4 +155,14 @@ func DefaultIDs() []string {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{ID: ID, Summary: "a delegated lint command", Severity: "from the tool"}
+}
+
+func Execute(cmd process.Command) (process.Result, error) {
+	if cmd.MaxOutput == 0 {
+		cmd.MaxOutput = MaxOutputBytes // per stream; a delegated tool once printed 13.8 MB
+	}
+	cmd.Env = append(cmd.Env, memorybudget.ChildLimitEnvironment(
+		append(os.Environ(), cmd.Env...), memorybudget.SelfMemory(),
+	)...)
+	return process.Run(context.Background(), cmd)
 }

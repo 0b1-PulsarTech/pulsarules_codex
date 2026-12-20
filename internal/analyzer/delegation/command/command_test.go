@@ -13,6 +13,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
@@ -417,5 +418,36 @@ func escapeCases() []gitCase {
 			[]string{"web/inner_link"},
 			nil,
 		},
+	}
+}
+
+func TestExecuteChildMemoryLimit(t *testing.T) {
+	testCases := []struct {
+		name     string
+		userEnv  string
+		wantUser bool
+	}{
+		{name: "computed limit reaches the child", wantUser: false},
+		{name: "user limit is left alone", userEnv: "7777", wantUser: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Setenv("GOMEMLIMIT", testCase.userEnv)
+			if testCase.userEnv == "" {
+				os.Unsetenv("GOMEMLIMIT")
+			}
+			result, err := Execute(process.Command{
+				Name: "sh", Args: []string{"-c", `printf %s "$GOMEMLIMIT"`},
+			})
+			if err != nil {
+				t.Fatalf("execute: %v", err)
+			}
+			if testCase.wantUser && result.Stdout != testCase.userEnv {
+				t.Fatalf("got = %q, want %q", result.Stdout, testCase.userEnv)
+			}
+			if !testCase.wantUser && (result.Stdout == "" || result.Stdout == "0") {
+				t.Fatalf("got = %q, want a computed positive limit", result.Stdout)
+			}
+		})
 	}
 }
