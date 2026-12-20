@@ -1,6 +1,7 @@
 package golangcilint
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,6 +11,7 @@ import (
 type forcedBaselineCase struct {
 	name        string
 	config      string
+	fileName    string
 	wantCount   int
 	wantMessage string
 }
@@ -66,6 +68,12 @@ linters:
 			wantCount: 2,
 		},
 		{
+			name:      "a toml config is not read as yaml",
+			config:    "version = \"2\"\n[linters]\ndisable = [\"nilerr\"]\n",
+			fileName:  ".golangci.toml",
+			wantCount: 0,
+		},
+		{
 			name:        "config is not valid YAML",
 			config:      "linters: [this: is: broken",
 			wantCount:   1,
@@ -91,7 +99,7 @@ func TestForcedBaselineFindings_ConfigDisable(t *testing.T) {
 
 			var configPath string
 			if testCase.config != "" {
-				configPath = filepath.Join(t.TempDir(), ".golangci.yml")
+				configPath = filepath.Join(t.TempDir(), cmp.Or(testCase.fileName, ".golangci.yml"))
 				if err := os.WriteFile(configPath, []byte(testCase.config), 0o600); err != nil {
 					t.Fatalf("write config: %v", err)
 				}

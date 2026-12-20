@@ -3,6 +3,7 @@ package golangcilint
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
 
 	"gopkg.in/yaml.v3"
@@ -18,7 +19,8 @@ type disabledLinters struct {
 }
 
 func (analyzer *Analyzer) forcedBaselineFindings(configPath string) []finding.Finding {
-	if configPath == "" {
+	// A toml config cannot be read here; -E still forces the linters on golangci-lint.
+	if configPath == "" || filepath.Ext(configPath) == ".toml" {
 		return nil
 	}
 	//nolint:gosec // path resolved from the analysed project dir, not from user input.

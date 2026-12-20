@@ -3,8 +3,10 @@ package golangcilint
 import (
 	"cmp"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -214,5 +216,42 @@ func TestWatchCopy(t *testing.T) {
 				t.Fatalf("calls = %v, want %v", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestSweepDeadCopies(t *testing.T) {
+	t.Parallel()
+
+	finished := exec.CommandContext(t.Context(), "true")
+	if err := finished.Run(); err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	names := map[string]string{
+		"dead":   fmt.Sprintf("%s%d-1.yml", copyPrefix, finished.Process.Pid),
+		"live":   fmt.Sprintf("%s%d-2.yml", copyPrefix, os.Getpid()),
+		"no pid": copyPrefix + "3.yml",
+		"config": ".golangci.yml",
+	}
+	for _, name := range names {
+		if err := os.WriteFile(filepath.Join(dir, name), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	sweepDeadCopies(dir)
+
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		got = append(got, entry.Name())
+	}
+	want := []string{names["live"], names["no pid"], names["config"]}
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("left %v, want %v", got, want)
 	}
 }
