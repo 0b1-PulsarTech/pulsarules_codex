@@ -5,8 +5,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/branch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
@@ -96,3 +98,45 @@ func (provider moduleTestProvider) Walk(fn func(path string, ext string) bool) {
 }
 
 var _ source.Provider = moduleTestProvider{}
+
+func TestSession_ModuleRunSkipsBranchName(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	gitInitRepo(t, dir)
+	commitAllowEmpty(t, dir, ":tada: feat: Start")
+	runGitAt(t, dir, "checkout", "-q", "-b", "acme/x")
+	repo, err := vcs.Open(dir)
+	if err != nil {
+		t.Fatalf("vcs.Open: %v", err)
+	}
+	testCases := []struct {
+		name    string
+		modules ModuleScope
+		want    bool
+	}{
+		{name: "whole repository judges the branch", want: true},
+		{
+			name:    "module run leaves the branch to the full gate",
+			modules: ModuleScope{Selected: []string{"a"}, Others: []string{"b"}},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			report := NewSession(repo, nil, testCatalog(t), nil).
+				Analyze(Request{Scope: ScopeFull, Modules: testCase.modules})
+			got := slices.ContainsFunc(report.Findings, func(hit finding.Finding) bool {
+				return hit.AnalyzerID == branch.ID
+			})
+			if got != testCase.want {
+				t.Fatalf(
+					"branch-name reported = %v, want %v: %+v",
+					got,
+					testCase.want,
+					report.Findings,
+				)
+			}
+		})
+	}
+}

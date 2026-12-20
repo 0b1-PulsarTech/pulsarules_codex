@@ -77,9 +77,8 @@ func (sess *Session) Analyze(req Request) findings.Report {
 		Emoji:   sess.catalog,
 		History: req.Range,
 	}
-	pipe := newPipeline(
-		sess.cfgAnalysis, registry.Analyzers(deps, maxGateFor(req.Scope)), sess.transforms(),
-	)
+	analyzers := moduleAnalyzers(registry.Analyzers(deps, maxGateFor(req.Scope)), req.Modules)
+	pipe := newPipeline(sess.cfgAnalysis, analyzers, sess.transforms())
 	reported := keepReported(pipe.run(ctx, slices.Clone(sess.seed)), req)
 
 	notRun := ctx.NotRun.Items()

@@ -4,8 +4,10 @@ import (
 	"path/filepath"
 	"slices"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/branch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
@@ -17,6 +19,14 @@ func scopeToModules(ctx *pass.Context, root string) {
 	ctx.ChangedFiles = slices.DeleteFunc(ctx.ChangedFiles, func(file pass.FileChange) bool {
 		return !ctx.Modules.Owns(file.Path)
 	})
+}
+
+func moduleAnalyzers(built []registry.Built, scope ModuleScope) []registry.Built {
+	if !scope.Active() {
+		return built
+	}
+	// A module run is a fast gate inside a worktree; the full gate and merge judge the branch.
+	return slices.DeleteFunc(built, func(item registry.Built) bool { return item.ID == branch.ID })
 }
 
 func outsideModules(hits []finding.Finding, scope ModuleScope) []finding.Finding {
