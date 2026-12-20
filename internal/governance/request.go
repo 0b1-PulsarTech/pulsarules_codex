@@ -25,6 +25,7 @@ type Request struct {
 	Files     FileSet
 	CommitMsg string
 	Range     string
+	Modules   []string
 	Lines     *vcs.ChangedLines
 	Origin    Origin
 }

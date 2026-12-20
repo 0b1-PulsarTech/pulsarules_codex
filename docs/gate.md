@@ -25,6 +25,17 @@ wins, then `gate.runner` with a `gate.targets` map, then the per language defaul
 | lint | declared steps only; golangci-lint, ruff and biome run inside governance |
 | governance | built in: this binary's `governance --scope full --all-files` |
 | history | built in: `governance --scope history --range BASE..HEAD` |
+
+For Go workspaces, `governance --module DIR` limits the built-in analyzers and
+golangci-lint to selected module directories listed in the project's `go.work`.
+Repeat the flag or pass comma-separated directories; paths are relative to
+`--project`. Without `--module`, governance keeps its normal whole-project
+behavior. For example:
+
+```sh
+pulsarules_cli governance --project . --scope history --range BASE..HEAD \
+  --changed-lines --module services/api,libs/core --module tools/cli
+```
 | leak | built in: the `history-leak` findings of that run, with a scanned-line count |
 | validate | built in with `gate.validate: on`, or `auto` when `PULSARULES_OVERLAYS` names an overlay; otherwise declare a `validate` step |
 

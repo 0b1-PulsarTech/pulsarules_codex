@@ -2,6 +2,7 @@ package governance
 
 import (
 	"flag"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -86,7 +87,7 @@ func TestCommand_Bind(t *testing.T) {
 			if err := fs.Parse(testCase.args); err != nil {
 				t.Fatalf("Parse: %v", err)
 			}
-			if cmd != testCase.want {
+			if !reflect.DeepEqual(cmd, testCase.want) {
 				t.Errorf("Command = %+v, want %+v", cmd, testCase.want)
 			}
 		})

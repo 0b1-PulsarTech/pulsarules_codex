@@ -45,7 +45,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		ctx.NotRun.Report(ID, "binary not found")
 		return nil
 	}
-	return analyzer.runLint(ctx.ProjectDir, extractGolangciConfigPath(ctx))
+	return analyzer.runLint(ctx.ProjectDir, extractGolangciConfigPath(ctx), ctx.Modules)
 }
 
 func extractGolangciConfigPath(ctx *pass.Context) string {

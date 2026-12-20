@@ -94,6 +94,7 @@ func (sess *Session) Analyze(req Request) findings.Report {
 func (sess *Session) load(req Request) *pass.Context {
 	ctx := &pass.Context{
 		CommitMsg:      req.CommitMsg,
+		Modules:        req.Modules,
 		Origin:         req.Origin,
 		Config:         sess.cfgAnalysis,
 		GitHistory:     sess.gitHistory(req.CommitMsg),

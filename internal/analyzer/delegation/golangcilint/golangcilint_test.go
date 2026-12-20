@@ -189,6 +189,84 @@ func TestParseGoWorkModules(t *testing.T) {
 	}
 }
 
+func TestSelectedLintModules(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		selected []string
+		want     []string
+	}{
+		{
+			name:     "selection retains matching workspace modules",
+			selected: []string{"b", "c"}, want: []string{"./b", "./c"},
+		},
+		{name: "empty selection keeps all modules", want: []string{"./a", "./b", "./c"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got := []string{"./a", "./b", "./c"}
+			got = selectedLintModules(got, testCase.selected)
+			if !slices.Equal(got, testCase.want) {
+				t.Errorf("selectedLintModules = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestRunLintSelectsWorkspaceModules(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		selected []string
+		modules  []string
+	}{
+		{name: "one selected module", selected: []string{"b"}, modules: []string{"b"}},
+		{name: "no selection keeps all workspace modules", modules: []string{"a", "b", "c"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			root := t.TempDir()
+			work := "go 1.23\n\nuse (\n ./a\n ./b\n ./c\n)\n"
+			if err := os.WriteFile(
+				filepath.Join(root, "go.work"), []byte(work), 0o600,
+			); err != nil {
+				t.Fatal(err)
+			}
+			for _, module := range []string{"a", "b", "c"} {
+				if err := os.Mkdir(filepath.Join(root, module), 0o700); err != nil {
+					t.Fatal(err)
+				}
+			}
+			marker := filepath.Join(root, "targets")
+			script := filepath.Join(root, "golangci-lint")
+			body := fmt.Sprintf(
+				"#!/bin/sh\ntarget=\nfor arg do target=$arg; done\n"+
+					"printf '%%s\\n' \"$target\" >> '%s'\n"+
+					"printf '{\"Issues\":[]}\\n'\n",
+				marker,
+			)
+			writeStub(t, script, body)
+			NewAnalyzer(script).runLint(root, "", testCase.selected)
+			output, err := os.ReadFile(marker)
+			if err != nil {
+				t.Fatalf("read targets: %v", err)
+			}
+			got := strings.Fields(string(output))
+			want := make([]string, 0, len(testCase.modules))
+			for _, module := range testCase.modules {
+				want = append(want, filepath.Join(root, module)+"/...")
+			}
+			if !slices.Equal(got, want) {
+				t.Errorf("lint targets = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
 func TestResolvedConfigFlag_Explicit(t *testing.T) {
 	t.Parallel()
 

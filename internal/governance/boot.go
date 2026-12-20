@@ -1,6 +1,9 @@
 package governance
 
 import (
+	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -16,6 +19,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 func maxGateFor(scope Scope) registry.Gate {
@@ -45,6 +49,53 @@ func defaultProviders(cache *astcache.Cache) []syntax.Provider {
 func (sess *Session) attachSources(ctx *pass.Context) {
 	ctx.Sources, ctx.Skips = discovery.Listed(
 		sess.repo, sess.skips, sess.gitSkips, sess.logger)
+	if len(ctx.Modules) > 0 {
+		ctx.Sources = moduleProvider{
+			root: sess.repo.Root(), modules: ctx.Modules, next: ctx.Sources,
+		}
+		ctx.ChangedFiles = slices.DeleteFunc(ctx.ChangedFiles, func(file pass.FileChange) bool {
+			return !inModule(ctx.Modules, file.Path)
+		})
+	}
+}
+
+type moduleProvider struct {
+	root    string
+	modules []string
+	next    source.Provider
+}
+
+func (provider moduleProvider) Read(path string) ([]byte, bool) {
+	rel := path
+	if filepath.IsAbs(rel) {
+		var err error
+		if rel, err = filepath.Rel(provider.root, rel); err != nil {
+			return nil, false
+		}
+	}
+	if !inModule(provider.modules, rel) {
+		return nil, false
+	}
+	return provider.next.Read(path)
+}
+
+func (provider moduleProvider) Walk(fn func(path string, ext string) bool) {
+	provider.next.Walk(func(path string, ext string) bool {
+		if inModule(provider.modules, path) {
+			return fn(path, ext)
+		}
+		return true
+	})
+}
+
+func inModule(modules []string, path string) bool {
+	clean := filepath.Clean(path)
+	for _, module := range modules {
+		if clean == module || strings.HasPrefix(clean, module+string(filepath.Separator)) {
+			return true
+		}
+	}
+	return false
 }
 
 type Repository interface {

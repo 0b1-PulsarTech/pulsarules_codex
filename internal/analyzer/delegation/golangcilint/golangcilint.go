@@ -20,16 +20,23 @@ func forcedLinters() []string {
 	}
 }
 
-func (analyzer *Analyzer) runLint(projectDir, configPath string) []finding.Finding {
+func (analyzer *Analyzer) runLint(
+	projectDir, configPath string,
+	selected []string,
+) []finding.Finding {
 	if hasGoWork(projectDir) {
-		return analyzer.runPerModule(projectDir, configPath)
+		return analyzer.runPerModule(projectDir, configPath, selected)
 	}
 
 	return analyzer.runSingle(projectDir, configPath)
 }
 
-func (analyzer *Analyzer) runPerModule(projectDir, configPath string) []finding.Finding {
+func (analyzer *Analyzer) runPerModule(
+	projectDir, configPath string,
+	selected []string,
+) []finding.Finding {
 	modules := parseGoWorkModules(projectDir)
+	modules = selectedLintModules(modules, selected)
 	if len(modules) == 0 {
 		return analyzer.runSingle(projectDir, configPath)
 	}
@@ -45,6 +52,23 @@ func (analyzer *Analyzer) runPerModule(projectDir, configPath string) []finding.
 		allFindings = append(allFindings, parsed...)
 	}
 	return allFindings
+}
+
+func selectedLintModules(available, selected []string) []string {
+	if len(selected) == 0 {
+		return available
+	}
+	wanted := make(map[string]struct{}, len(selected))
+	for _, module := range selected {
+		wanted[filepath.Clean(module)] = struct{}{}
+	}
+	modules := make([]string, 0, len(selected))
+	for _, module := range available {
+		if _, ok := wanted[filepath.Clean(module)]; ok {
+			modules = append(modules, module)
+		}
+	}
+	return modules
 }
 
 func (analyzer *Analyzer) runSingle(projectDir, configPath string) []finding.Finding {
