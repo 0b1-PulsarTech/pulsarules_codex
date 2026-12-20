@@ -20,7 +20,8 @@ func (cmd *Command) bindModules(fs *flag.FlagSet) {
 	fs.Var(
 		&cmd.modules,
 		"module",
-		"go.work module `DIR` to analyze (repeat or separate values with commas)",
+		"go.work module `DIR` to analyze (repeat or separate values with commas); "+
+			"branch-name runs only in the full gate",
 	)
 }
 

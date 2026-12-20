@@ -35,6 +35,8 @@ repository root and must stay inside it. Each file belongs to the deepest
 listed module that contains it, so a nested module is analyzed only when
 selected itself. Findings on files of unselected modules are dropped; findings
 of repository-level checks on root files and commit-level checks of `--scope history` still apply.
+`branch-name` does not run under `--module`: a module run is a fast gate inside a worktree, so the
+branch name is judged only by the full gate and by `merge`.
 `--baseline write` refuses `--module`, and an invalid module exits 2. Without
 `--module`, governance keeps its normal whole-project behavior. For example:
 
