@@ -24,13 +24,13 @@ instantiation of [[minimalism]]'s root-cause clause).
 
 ### function-size-thresholds
 
-Keep functions inside the thresholds `cyclop`, `funlen`, and `nestif` enforce (cyclomatic
-complexity, function length, nesting depth); a function that trips one of them has skipped a rung
+Keep functions inside the thresholds the `complexity` analyzer (cyclomatic
+complexity, function length) and `nestif` (nesting depth) enforce; a function that trips one of them has skipped a rung
 of the decision ladder, not found a case the ladder does not cover.
 
-- Check: `cyclop`, `funlen`, and `nestif` are clean (or a `simplification:` marker names the ceiling).
+- Check: the `complexity` analyzer and `nestif` are clean (or a `simplification:` marker names the ceiling).
 
-- Forbidden: A function shape only `cyclop`/`funlen`/`nestif` would have caught, shipped with the linter
+- Forbidden: A function shape only `complexity` or `nestif` would have caught, shipped with the linter
   silenced instead of simplified.
 
 ### delete-dead-code

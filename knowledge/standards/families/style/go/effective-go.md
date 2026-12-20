@@ -16,8 +16,6 @@ linters:
     - goimports
     - golines
     - govet
-    - cyclop
-    - funlen
     - nestif
     - nakedret
     - modernize

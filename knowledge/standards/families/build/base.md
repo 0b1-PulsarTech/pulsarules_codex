@@ -120,13 +120,12 @@ indication the guard was switched off (verified on v2.12.2 under both `default: 
 `default: all`). Merely omitting the linter from an `enable:` list does not do this - `-E` still
 adds it. So the baseline is forced against silence, not against a consumer who explicitly opted
 out; the delegation runner reads the target's config and warns when it finds a forced linter
-disabled. This is how
-the testing rule's `t.Parallel()`/`t.Helper()` obligations become machine-checked in every
-consumer, not just here.
-`nolintlint` is neither forced nor enabled: the `nolint-reason` analyzer enforces the
-obligation in every consumer, and `complexity` owns cyclomatic and line limits so `cyclop` and
-`funlen` stay off too: a
-`//nolint` names its linter, is never `nolint:all`, and carries a reason after a second `//`.
+disabled. This is how the testing rule's `t.Parallel()`/`t.Helper()` obligations become
+machine-checked in every consumer, not just here.
+`nolintlint` is not forced: the `nolint-reason` analyzer enforces that a `//nolint` names its
+linter, is never `nolint:all`, and carries a reason after a second `//`. It does not report an
+unused `//nolint`, which `nolintlint` did. The `complexity` analyzer owns the cyclomatic and line
+limits, so `cyclop` and `funlen` are not forced or recommended either.
 `bodyclose` and `sqlclosecheck` are recommended, not forced: forcing them can flood a legacy
 project that never ran them, and a gate that floods is a gate people switch off. `revive` is
 recommended with its `defer` rule and the `loop` argument, which is what catches the
