@@ -2,12 +2,10 @@ package golangcilint
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/memorybudget"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
 
@@ -62,7 +60,6 @@ func (analyzer *Analyzer) runOnce(projectDir string, args []string) (process.Res
 		Args:    args,
 		Dir:     projectDir,
 		Timeout: analyzer.timeout,
-		Env:     memorybudget.ChildLimitEnvironment(os.Environ(), memorybudget.SelfMemory()),
 	})
 	if err != nil {
 		// %w keeps *process.Error (and the *exec.ExitError it wraps) reachable through

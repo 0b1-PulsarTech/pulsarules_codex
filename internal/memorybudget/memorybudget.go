@@ -5,12 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"runtime"
 	"runtime/debug"
 	"strconv"
 	"strings"
 )
+
+var ErrMemAvailableMissing = errors.New("meminfo has no memavailable line")
 
 func Available() (uint64, error) {
 	return available(os.DirFS("/"), "proc/self/cgroup", "proc/meminfo", "sys/fs/cgroup")
@@ -21,16 +24,19 @@ func available(files fs.FS, cgroupFile, meminfoFile, cgroupRoot string) (uint64,
 	if err != nil {
 		return 0, err
 	}
-	path, err := processCgroup(files, cgroupFile)
+	path, hasCgroup, err := processCgroup(files, cgroupFile)
 	if err != nil {
 		return 0, err
+	}
+	if !hasCgroup {
+		return memory, nil
 	}
 	limit, found, err := cgroupLimit(files, cgroupRoot, path)
 	if err != nil {
 		return 0, err
 	}
-	if found && limit < memory {
-		return limit, nil
+	if found {
+		return min(limit, memory), nil
 	}
 	return memory, nil
 }
@@ -55,54 +61,70 @@ func memAvailable(files fs.FS, path string) (uint64, error) {
 	if err = scanner.Err(); err != nil {
 		return 0, fmt.Errorf("read meminfo: %w", err)
 	}
-	return 0, errors.New("MemAvailable not found")
+	return 0, ErrMemAvailableMissing
 }
 
-func processCgroup(files fs.FS, path string) (string, error) {
+func processCgroup(files fs.FS, path string) (string, bool, error) {
 	cgroupData, err := fs.ReadFile(files, path)
 	if err != nil {
-		return "", fmt.Errorf("read process cgroup: %w", err)
+		return "", false, fmt.Errorf("read process cgroup: %w", err)
 	}
 	for _, line := range strings.Split(string(cgroupData), "\n") {
 		fields := strings.SplitN(line, ":", 3)
 		if len(fields) == 3 && fields[0] == "0" && fields[1] == "" {
-			return strings.TrimPrefix(fields[2], "/"), nil
+			return strings.TrimPrefix(fields[2], "/"), true, nil
 		}
 	}
-	return "", errors.New("cgroup v2 path not found")
+	return "", false, nil
 }
 
 func cgroupLimit(files fs.FS, root, path string) (uint64, bool, error) {
+	var lowest uint64
+	var found bool
 	for {
-		filePath := root
+		dir := root
 		if path != "" {
-			filePath += "/" + path
+			dir += "/" + path
 		}
-		limitData, err := fs.ReadFile(files, filePath+"/memory.max")
-		if err == nil && strings.TrimSpace(string(limitData)) != "max" {
-			limit, parseErr := strconv.ParseUint(strings.TrimSpace(string(limitData)), 10, 64)
-			if parseErr != nil {
-				return 0, false, fmt.Errorf("parse cgroup memory.max: %w", parseErr)
-			}
-			return limit, true, nil
+		limit, isFinite, err := readCgroupMax(files, dir+"/memory.max")
+		if err != nil {
+			return 0, false, err
 		}
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return 0, false, fmt.Errorf("read cgroup memory.max: %w", err)
+		if isFinite && (!found || limit < lowest) {
+			lowest, found = limit, true
 		}
 		if path == "" {
-			return 0, false, nil
+			return lowest, found, nil
 		}
-		parent := path[:max(strings.LastIndex(path, "/"), 0)]
-		path = parent
+		path = path[:max(strings.LastIndex(path, "/"), 0)]
 	}
 }
 
-func ChildLimit(self uint64) uint64 {
+func readCgroupMax(files fs.FS, file string) (uint64, bool, error) {
+	data, err := fs.ReadFile(files, file)
+	if errors.Is(err, fs.ErrNotExist) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, fmt.Errorf("read cgroup memory.max: %w", err)
+	}
+	text := strings.TrimSpace(string(data))
+	if text == "max" {
+		return 0, false, nil
+	}
+	limit, err := strconv.ParseUint(text, 10, 64)
+	if err != nil {
+		return 0, false, fmt.Errorf("parse cgroup memory.max: %w", err)
+	}
+	return limit, true, nil
+}
+
+func ChildLimit(self uint64) (uint64, error) {
 	availableMemory, err := Available()
 	if err != nil {
-		return 0
+		return 0, err
 	}
-	return childLimit(availableMemory, self)
+	return childLimit(availableMemory, self), nil
 }
 
 func childLimit(availableMemory, self uint64) uint64 {
@@ -114,37 +136,35 @@ func childLimit(availableMemory, self uint64) uint64 {
 }
 
 func Apply() {
-	_, explicit := os.LookupEnv("GOMEMLIMIT")
-	applyWith(explicit, func() (uint64, error) { return Available() }, debug.SetMemoryLimit)
-}
-
-func applyWith(explicit bool, availableFunc func() (uint64, error), setLimit func(int64) int64) {
-	if explicit {
+	if _, isExplicit := os.LookupEnv("GOMEMLIMIT"); isExplicit {
 		return
 	}
-	availableMemory, err := availableFunc()
+	availableMemory, err := Available()
 	if err != nil {
 		return
 	}
-	setLimit(int64(availableMemory * 3 / 4))
+	debug.SetMemoryLimit(softLimit(availableMemory))
+}
+
+func softLimit(availableMemory uint64) int64 {
+	return int64(min(availableMemory/4*3, math.MaxInt64))
 }
 
 func ChildLimitEnvironment(environment []string, self uint64) []string {
+	limit, err := ChildLimit(self)
+	if err != nil {
+		return nil
+	}
+	return childEnvironment(environment, limit)
+}
+
+func childEnvironment(environment []string, limit uint64) []string {
 	for _, value := range environment {
 		if strings.HasPrefix(value, "GOMEMLIMIT=") {
 			return nil
 		}
 	}
-	return []string{"GOMEMLIMIT=" + strconv.FormatUint(ChildLimit(self), 10)}
-}
-
-func childEnvironment(environment []string, self uint64, limit func(uint64) uint64) []string {
-	for _, value := range environment {
-		if strings.HasPrefix(value, "GOMEMLIMIT=") {
-			return environment
-		}
-	}
-	return append(environment, "GOMEMLIMIT="+strconv.FormatUint(limit(self), 10))
+	return []string{"GOMEMLIMIT=" + strconv.FormatUint(limit, 10)}
 }
 
 func SelfMemory() uint64 {
