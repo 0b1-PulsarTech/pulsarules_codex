@@ -203,24 +203,18 @@ func TestParseOutput_Raw(t *testing.T) {
 	t.Parallel()
 
 	out := `{"Issues": [{
-  "FromLinter": "errcheck", "Text": "unchecked error", "Severity": "warning",
-  "Pos": {"Filename": "foo.go", "Line": 42}
+  "FromLinter": "paralleltest", "Text": "missing the call to method parallel\n",
+  "Severity": "warning", "Pos": {"Filename": "foo.go", "Line": 42}
 }]}`
 	findings := NewAnalyzer(
 		"",
 		withoutVXC(),
 	).parseOutput(process.Result{Stdout: out}, nil, lintRoots{})
-	if len(findings) != 1 {
-		t.Fatalf("expected 1 finding, got %d", len(findings))
+	want := []finding.Finding{
+		delegated("paralleltest", "foo.go", 42, "missing the call to method parallel"),
 	}
-	if findings[0].AnalyzerID != "golangci-lint/errcheck" {
-		t.Errorf("AnalyzerID = %q", findings[0].AnalyzerID)
-	}
-	if findings[0].File != "foo.go" {
-		t.Errorf("File = %q", findings[0].File)
-	}
-	if findings[0].Line != 42 {
-		t.Errorf("Line = %d", findings[0].Line)
+	if !slices.Equal(findings, want) {
+		t.Fatalf("findings = %+v, want %+v", findings, want)
 	}
 }
 

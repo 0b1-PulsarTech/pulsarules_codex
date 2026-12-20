@@ -64,6 +64,11 @@ func TestParseVXCIssues(t *testing.T) {
 			stdout: "level=info msg=\"go [x]\"\n[" + row + "]",
 			want:   want,
 		},
+		{
+			name:   "nolint-unused rows are dropped",
+			stdout: `[{"file":"b.go","line":1,"rule":"nolint-unused","message":"x"},` + row + "]",
+			want:   want,
+		},
 		{name: "empty stdout", stdout: "", wantErr: errNoArray},
 		{name: "null", stdout: "null\n", wantErr: errNoArray},
 		{name: "truncated array", stdout: "[" + row, wantErr: errVXCDecode},
@@ -184,6 +189,9 @@ func TestDisabledVXCLinters(t *testing.T) {
 		if strings.TrimSpace(disabled.reason) == "" {
 			t.Errorf("disabled vxc linter %q has no reason", disabled.name)
 		}
+	}
+	if !isDisabledVXCLinter("nolint-unused") {
+		t.Errorf("nolint-unused is enabled for vxc: %+v", disabledVXCLinters())
 	}
 	if isDisabledVXCLinter("errcheck") {
 		t.Fatalf("errcheck is disabled for vxc: %+v", disabledVXCLinters())

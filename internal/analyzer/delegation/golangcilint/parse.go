@@ -120,7 +120,8 @@ func (analyzer *Analyzer) issueFindings(
 			Category:   finding.CatSyntax,
 			File:       name,
 			Line:       issue.Pos.Line,
-			Message:    issue.Text,
+			// golangci-lint ends some texts (paralleltest) with a newline that vxc trims.
+			Message: strings.TrimSpace(issue.Text),
 		})
 	}
 	return findings

@@ -26,7 +26,11 @@ type disabledVXCLinter struct {
 }
 
 func disabledVXCLinters() []disabledVXCLinter {
-	return nil
+	return []disabledVXCLinter{{
+		name: "nolint-unused",
+		reason: "vxc#817: vxc v0.5.1 calls a //nolint directive unused even where it suppresses " +
+			"a finding, and golangci-lint has no such rule while nolintlint stays off",
+	}}
 }
 
 func parseVXCIssues(stdout []byte) ([]lintIssue, error) {
