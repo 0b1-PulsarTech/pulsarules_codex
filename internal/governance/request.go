@@ -14,6 +14,8 @@ const (
 
 type Origin = pass.Origin
 
+type ModuleScope = pass.ModuleScope
+
 const (
 	OriginCLI  = pass.OriginCLI
 	OriginHook = pass.OriginHook
@@ -25,6 +27,7 @@ type Request struct {
 	Files     FileSet
 	CommitMsg string
 	Range     string
+	Modules   ModuleScope
 	Lines     *vcs.ChangedLines
 	Origin    Origin
 }

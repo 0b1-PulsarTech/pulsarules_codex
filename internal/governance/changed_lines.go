@@ -15,3 +15,7 @@ func onlyChanged(hits []finding.Finding, lines *vcs.ChangedLines) []finding.Find
 		return !lines.Keeps(hit.File, hit.Line)
 	})
 }
+
+func keepReported(hits []finding.Finding, req Request) []finding.Finding {
+	return outsideModules(onlyChanged(hits, req.Lines), req.Modules)
+}

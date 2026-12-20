@@ -45,6 +45,7 @@ func defaultProviders(cache *astcache.Cache) []syntax.Provider {
 func (sess *Session) attachSources(ctx *pass.Context) {
 	ctx.Sources, ctx.Skips = discovery.Listed(
 		sess.repo, sess.skips, sess.gitSkips, sess.logger)
+	scopeToModules(ctx, sess.repo.Root())
 }
 
 type Repository interface {

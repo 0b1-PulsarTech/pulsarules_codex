@@ -1,0 +1,98 @@
+package governance
+
+import (
+	"reflect"
+	"slices"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
+)
+
+func TestModuleProviderScopesReadAndWalk(t *testing.T) {
+	t.Parallel()
+
+	files := map[string]string{
+		"a/x.go": "a", "b/y.go": "b", "b/nested/z.go": "z", "b/sub/w.go": "w", "go.work": "use",
+	}
+	scope := pass.ModuleScope{Selected: []string{"b"}, Others: []string{"a", "b/sub"}}
+	provider := moduleProvider{scope: scope, next: moduleTestProvider{files: files}}
+	if _, ok := provider.Read("a/x.go"); ok {
+		t.Fatal("Read outside selected module succeeded")
+	}
+	if _, ok := provider.Read("b/sub/w.go"); ok {
+		t.Fatal("Read of a nested unselected module succeeded")
+	}
+	if got, ok := provider.Read("go.work"); !ok || string(got) != "use" {
+		t.Fatalf("Read root file = %q, %v", got, ok)
+	}
+	if got, ok := provider.Read("b/y.go"); !ok || string(got) != "b" {
+		t.Fatalf("Read selected module = %q, %v", got, ok)
+	}
+	var walked []string
+	provider.Walk(func(path, _ string) bool {
+		walked = append(walked, path)
+		return true
+	})
+	slices.Sort(walked)
+	if want := []string{"b/nested/z.go", "b/y.go"}; !reflect.DeepEqual(walked, want) {
+		t.Errorf("Walk = %v, want %v", walked, want)
+	}
+}
+
+func TestOutsideModules(t *testing.T) {
+	t.Parallel()
+
+	hits := []finding.Finding{
+		{AnalyzerID: "kept", File: "b/y.go"},
+		{AnalyzerID: "dropped", File: "a/x.go"},
+		{AnalyzerID: "nested", File: "b/sub/w.go"},
+		{AnalyzerID: "root", File: "go.work"},
+		{AnalyzerID: "commit"},
+	}
+	testCases := []struct {
+		name  string
+		scope ModuleScope
+		want  []string
+	}{
+		{
+			name: "no selection keeps every finding",
+			want: []string{"kept", "dropped", "nested", "root", "commit"},
+		},
+		{
+			name:  "selection drops other modules only",
+			scope: ModuleScope{Selected: []string{"b"}, Others: []string{"a", "b/sub"}},
+			want:  []string{"kept", "root", "commit"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			var got []string
+			for _, hit := range outsideModules(slices.Clone(hits), testCase.scope) {
+				got = append(got, hit.AnalyzerID)
+			}
+			if !reflect.DeepEqual(got, testCase.want) {
+				t.Errorf("outsideModules = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
+
+type moduleTestProvider struct{ files map[string]string }
+
+func (provider moduleTestProvider) Read(path string) ([]byte, bool) {
+	content, ok := provider.files[path]
+	return []byte(content), ok
+}
+
+func (provider moduleTestProvider) Walk(fn func(path string, ext string) bool) {
+	for path := range provider.files {
+		if !fn(path, ".go") {
+			return
+		}
+	}
+}
+
+var _ source.Provider = moduleTestProvider{}

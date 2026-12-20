@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
@@ -28,6 +27,7 @@ type Command struct {
 	rng              string
 	format           string
 	golangciConfig   string
+	modules          moduleFlags
 	tuning           flags.Tuning
 	allFiles         bool
 	includeGenerated bool
@@ -104,11 +104,16 @@ func (cmd *Command) Run(
 	if err != nil {
 		return err
 	}
+	modules, err := cmd.selectedModules(run.repo.Root())
+	if err != nil {
+		return err
+	}
 
 	req, err := cmd.withLines(cmd.request(scope), run.repo)
 	if err != nil {
 		return err
 	}
+	req.Modules = modules
 	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg).
 		WithInstalledSkills(cmd.installedSkills(run.repo.Root()))
 	report := sess.Analyze(req)
@@ -139,41 +144,4 @@ func parseScope(raw string) (governance.Scope, error) {
 		return scope, fmt.Errorf("invalid --scope %w", err)
 	}
 	return scope, nil
-}
-
-func (cmd *Command) projectConfig(
-	layered *loader.Layered,
-	root string,
-) (*config.GovernanceConfig, error) {
-	// ApplyPreset silently ignores an unknown name, so reject it here.
-	if cmd.preset != "" && !config.ValidPreset(cmd.preset) {
-		return nil, errors.New(config.UnknownPreset("invalid --preset", cmd.preset))
-	}
-	file, err := layered.Load(root, cmd.config, cmd.preset)
-	if err != nil {
-		return nil, err
-	}
-	return loader.Build(file, cmd.preset)
-}
-
-func (cmd *Command) governanceConfig(
-	layered *loader.Layered,
-	root string,
-) (*config.GovernanceConfig, error) {
-	cfg, err := cmd.projectConfig(layered, root)
-	if err != nil {
-		return nil, err
-	}
-	if cmd.includeGenerated {
-		cfg.IncludeGenerated = true
-	}
-
-	if cmd.golangciConfig != "" {
-		cfg.SetParam(golangcilint.ID, golangcilint.ParamConfigPath, cmd.golangciConfig)
-	}
-	if err = cmd.tuning.Validate(); err != nil {
-		return nil, err
-	}
-	cmd.tuning.Apply(cfg)
-	return cfg, nil
 }

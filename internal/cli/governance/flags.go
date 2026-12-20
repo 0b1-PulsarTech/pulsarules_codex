@@ -1,10 +1,13 @@
 package governance
 
 import (
+	"errors"
 	"flag"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 )
 
@@ -12,6 +15,7 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 	const defaultMaxLocations = 5
 
 	fs.StringVar(&cmd.project, "project", "", "project `DIR` to analyze")
+	cmd.bindModules(fs)
 	fs.StringVar(
 		&cmd.preset,
 		"preset",
@@ -85,4 +89,40 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		defaultMaxLocations,
 		"locations `N` listed per analyzer in the grouped summary",
 	)
+}
+
+func (cmd *Command) projectConfig(
+	layered *loader.Layered,
+	root string,
+) (*config.GovernanceConfig, error) {
+	// ApplyPreset silently ignores an unknown name, so reject it here.
+	if cmd.preset != "" && !config.ValidPreset(cmd.preset) {
+		return nil, errors.New(config.UnknownPreset("invalid --preset", cmd.preset))
+	}
+	file, err := layered.Load(root, cmd.config, cmd.preset)
+	if err != nil {
+		return nil, err
+	}
+	return loader.Build(file, cmd.preset)
+}
+
+func (cmd *Command) governanceConfig(
+	layered *loader.Layered,
+	root string,
+) (*config.GovernanceConfig, error) {
+	cfg, err := cmd.projectConfig(layered, root)
+	if err != nil {
+		return nil, err
+	}
+	if cmd.includeGenerated {
+		cfg.IncludeGenerated = true
+	}
+	if cmd.golangciConfig != "" {
+		cfg.SetParam(golangcilint.ID, golangcilint.ParamConfigPath, cmd.golangciConfig)
+	}
+	if err = cmd.tuning.Validate(); err != nil {
+		return nil, err
+	}
+	cmd.tuning.Apply(cfg)
+	return cfg, nil
 }

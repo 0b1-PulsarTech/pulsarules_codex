@@ -84,3 +84,65 @@ func TestResolveModulePath(t *testing.T) {
 		})
 	}
 }
+
+func TestModuleScope(t *testing.T) {
+	t.Parallel()
+
+	scope := ModuleScope{Selected: []string{"apps/x"}, Others: []string{"apps/x/sub", "apps/y"}}
+	testCases := []struct {
+		name  string
+		scope ModuleScope
+		path  string
+		want  [2]bool
+	}{
+		{name: "no selection owns everything", path: "apps/y/a.go", want: [2]bool{true, false}},
+		{
+			name:  "selected module file",
+			scope: scope,
+			path:  "apps/x/a.go",
+			want:  [2]bool{true, false},
+		},
+		{
+			name:  "selected module dir itself",
+			scope: scope,
+			path:  "apps/x",
+			want:  [2]bool{true, false},
+		},
+		{
+			name:  "nested unselected module",
+			scope: scope,
+			path:  "apps/x/sub/a.go",
+			want:  [2]bool{false, true},
+		},
+		{name: "sibling module", scope: scope, path: "apps/y/a.go", want: [2]bool{false, true}},
+		{
+			name:  "name prefix is not containment",
+			scope: scope,
+			path:  "apps/xy/a.go",
+			want:  [2]bool{false, false},
+		},
+		{name: "root file", scope: scope, path: "go.work", want: [2]bool{false, false}},
+		{
+			name:  "root module claims root files",
+			scope: ModuleScope{Selected: []string{"apps/x"}, Others: []string{"."}},
+			path:  "main.go", want: [2]bool{false, true},
+		},
+		{
+			name:  "root module yields to the selected module",
+			scope: ModuleScope{Selected: []string{"apps/x"}, Others: []string{"."}},
+			path:  "apps/x/a.go", want: [2]bool{true, false},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got := [2]bool{
+				testCase.scope.Owns(testCase.path),
+				testCase.scope.Excludes(testCase.path),
+			}
+			if got != testCase.want {
+				t.Errorf("Owns, Excludes = %+v, want %+v", got, testCase.want)
+			}
+		})
+	}
+}

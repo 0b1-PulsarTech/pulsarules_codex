@@ -28,6 +28,21 @@ wins, then `gate.runner` with a `gate.targets` map, then the per language defaul
 | leak | built in: the `history-leak` findings of that run, with a scanned-line count |
 | validate | built in with `gate.validate: on`, or `auto` when `PULSARULES_OVERLAYS` names an overlay; otherwise declare a `validate` step |
 
+For Go workspaces, `governance --module DIR` limits the analyzers and
+golangci-lint to module directories listed in the repository's `go.work`.
+Repeat the flag or pass comma-separated directories; paths are relative to the
+repository root and must stay inside it. Each file belongs to the deepest
+listed module that contains it, so a nested module is analyzed only when
+selected itself. Findings on files of unselected modules are dropped; findings
+of repository-level checks on root files and commit-level checks of `--scope history` still apply.
+`--baseline write` refuses `--module`, and an invalid module exits 2. Without
+`--module`, governance keeps its normal whole-project behavior. For example:
+
+```sh
+pulsarules_cli governance --project . --scope history --range BASE..HEAD \
+  --changed-lines --module services/api,libs/core --module tools/cli
+```
+
 The built-in steps run this same binary, so `go run ./cmd/pulsarules_cli gate` judges a branch with
 the branch's own analyzers. A step from a versioned `.pulsarules.yaml` is arbitrary code: it needs
 `pulsarules_cli trust` first, and an ungranted step reports UNTRUSTED and exits 2. Steps from the

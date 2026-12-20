@@ -1,6 +1,7 @@
 package governance
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
@@ -27,7 +28,8 @@ func TestCommand_Request(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := testCase.cmd.request(governance.ScopeFull); got != testCase.want {
+			got := testCase.cmd.request(governance.ScopeFull)
+			if !reflect.DeepEqual(got, testCase.want) {
 				t.Fatalf("request() = %+v, want %+v", got, testCase.want)
 			}
 		})

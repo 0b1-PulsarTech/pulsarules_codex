@@ -210,10 +210,24 @@ func TestUseBaseline(t *testing.T) {
 	}
 }
 
+func TestCommand_CompleteExcludesModuleRuns(t *testing.T) {
+	t.Parallel()
+
+	whole := baselineCommand(t, "--all-files")
+	scoped := baselineCommand(t, "--all-files", "--module", "apps/x")
+	if got := [2]bool{whole.complete(), scoped.complete()}; got != [2]bool{true, false} {
+		t.Errorf("complete whole, scoped = %+v, want [true false]", got)
+	}
+}
+
 func TestBaselineMode_RejectsUnknownAndStrayApply(t *testing.T) {
 	t.Parallel()
 
-	for _, args := range [][]string{{"--baseline", "bogus"}, {"--apply"}} {
+	for _, args := range [][]string{
+		{"--baseline", "bogus"},
+		{"--apply"},
+		{"--baseline", "write", "--apply", "--all-files", "--module", "apps/x"},
+	} {
 		err := baselineCommand(t, args...).checkBaseline()
 		if !errors.Is(err, command.ErrUsage) {
 			t.Errorf("%v: err = %v, want ErrUsage", args, err)
