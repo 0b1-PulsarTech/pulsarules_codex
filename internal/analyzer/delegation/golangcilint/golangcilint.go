@@ -58,11 +58,13 @@ func (analyzer *Analyzer) runPerModule(
 	for _, mod := range modules {
 		modDir := filepath.Join(projectDir, mod)
 		workDir, target := projectDir, modDir+"/..."
+		moduleRoots := roots
 		if analyzer.runner == "vxc" {
 			workDir, target = modDir, "./..."
+			moduleRoots = lintRoots{project: projectDir, anchor: modDir}
 		}
 		result, err := analyzer.run(workDir, lintArgs(target, configFlag, analyzer.runner))
-		parsed := analyzer.parseOutput(result, err, roots)
+		parsed := analyzer.parseOutput(result, err, moduleRoots)
 		allFindings = append(allFindings, parsed...)
 	}
 	return allFindings
@@ -88,7 +90,11 @@ func selectedLintModules(available, selected []string) []string {
 func (analyzer *Analyzer) runSingle(projectDir, configPath string) []finding.Finding {
 	configFlag := resolvedConfigFlag(projectDir, configPath)
 	result, err := analyzer.run(projectDir, lintArgs("./...", configFlag, analyzer.runner))
-	parsed := analyzer.parseOutput(result, err, newLintRoots(projectDir, configFlag))
+	rootConfig := configFlag
+	if analyzer.runner == "vxc" {
+		rootConfig = ""
+	}
+	parsed := analyzer.parseOutput(result, err, newLintRoots(projectDir, rootConfig))
 	return append(analyzer.forcedBaselineFindings(configFlag), parsed...)
 }
 
