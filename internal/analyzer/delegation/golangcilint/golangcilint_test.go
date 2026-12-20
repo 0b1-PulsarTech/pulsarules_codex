@@ -18,7 +18,7 @@ import (
 func TestRun_NoBinary(t *testing.T) {
 	t.Parallel()
 
-	findings := NewAnalyzer("").Analyze(&pass.Context{ProjectDir: "."})
+	findings := NewAnalyzer("", withoutVXC()).Analyze(&pass.Context{ProjectDir: "."})
 	if len(findings) != 0 {
 		t.Fatalf("expected 0 findings with empty path, got %d", len(findings))
 	}
@@ -27,7 +27,7 @@ func TestRun_NoBinary(t *testing.T) {
 func TestRun_MissingBinary(t *testing.T) {
 	t.Parallel()
 
-	analyzer := NewAnalyzer("/nonexistent/golangci-lint")
+	analyzer := NewAnalyzer("/nonexistent/golangci-lint", withoutVXC())
 	findings := analyzer.Analyze(&pass.Context{ProjectDir: "."})
 	if len(findings) != 0 {
 		t.Fatalf("expected 0 findings for a missing binary, got %d: %+v", len(findings), findings)
@@ -38,7 +38,7 @@ func TestRun_SilentTimeoutIsBusyNotAFailure(t *testing.T) {
 	t.Parallel()
 
 	script := writeExecSleepScriptNoGrandchild(t)
-	analyzer := NewAnalyzer(script)
+	analyzer := NewAnalyzer(script, withoutVXC())
 	analyzer.timeout = 50 * time.Millisecond
 	analyzer.pause = (&pauses{}).pause
 
@@ -70,7 +70,7 @@ func TestRun_BoundsOutput(t *testing.T) {
 	script := fmt.Sprintf("#!/bin/sh\nhead -c %d /dev/zero\n", command.MaxOutputBytes+1)
 	writeStub(t, path, script)
 
-	findings := NewAnalyzer(path).Analyze(&pass.Context{ProjectDir: t.TempDir()})
+	findings := NewAnalyzer(path, withoutVXC()).Analyze(&pass.Context{ProjectDir: t.TempDir()})
 	if len(findings) != 1 {
 		t.Fatalf("got %d findings, want 1: %+v", len(findings), findings)
 	}
@@ -112,7 +112,7 @@ func TestLintArgs(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			args := lintArgs(testCase.target, testCase.configFlag, "golangci")
+			args := lintArgs(testCase.target, testCase.configFlag)
 
 			if args[0] != "run" {
 				t.Fatalf("args[0] = %q, want %q", args[0], "run")
@@ -250,7 +250,7 @@ func TestRunLintSelectsWorkspaceModules(t *testing.T) {
 				marker,
 			)
 			writeStub(t, script, body)
-			NewAnalyzer(script).runLint(root, "", testCase.selected)
+			NewAnalyzer(script, withoutVXC()).runLint(root, "", testCase.selected)
 			output, err := os.ReadFile(marker)
 			if err != nil {
 				t.Fatalf("read targets: %v", err)
@@ -333,7 +333,10 @@ func TestParseOutput_Raw(t *testing.T) {
   "FromLinter": "errcheck", "Text": "unchecked error", "Severity": "warning",
   "Pos": {"Filename": "foo.go", "Line": 42}
 }]}`
-	findings := NewAnalyzer("").parseOutput(process.Result{Stdout: out}, nil, lintRoots{})
+	findings := NewAnalyzer(
+		"",
+		withoutVXC(),
+	).parseOutput(process.Result{Stdout: out}, nil, lintRoots{})
 	if len(findings) != 1 {
 		t.Fatalf("expected 1 finding, got %d", len(findings))
 	}
@@ -351,7 +354,7 @@ func TestParseOutput_Raw(t *testing.T) {
 func TestLintArgs_WaitsForTheLock(t *testing.T) {
 	t.Parallel()
 
-	args := lintArgs("./...", "", "golangci")
+	args := lintArgs("./...", "")
 	if !slices.Contains(args, "--allow-serial-runners") {
 		t.Fatalf("args %v lack --allow-serial-runners", args)
 	}
@@ -360,7 +363,7 @@ func TestLintArgs_WaitsForTheLock(t *testing.T) {
 func TestLintArgs_ReportsEveryIssue(t *testing.T) {
 	t.Parallel()
 
-	args := lintArgs("./...", "", "golangci")
+	args := lintArgs("./...", "")
 	for _, flag := range []string{"--max-issues-per-linter=0", "--max-same-issues=0"} {
 		if !slices.Contains(args, flag) {
 			t.Errorf("args %v lack %s", args, flag)
@@ -376,7 +379,7 @@ func TestForcedLinters_LeavesNolintlintToNolintReason(t *testing.T) {
 			t.Errorf("forcedLinters() = %v, want nolintlint left out", forcedLinters())
 		}
 	}
-	if containsPair(lintArgs("./...", "", "golangci"), "-E", "nolintlint") {
+	if containsPair(lintArgs("./...", ""), "-E", "nolintlint") {
 		t.Errorf("lintArgs forces -E nolintlint, want it left out")
 	}
 }

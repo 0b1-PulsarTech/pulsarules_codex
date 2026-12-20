@@ -22,3 +22,7 @@ func writeStub(t *testing.T, path, script string) {
 		t.Fatalf("write stub: %v", err)
 	}
 }
+
+func withoutVXC() Selection {
+	return Selection{VXCPath: "/nonexistent/vxc"}
+}

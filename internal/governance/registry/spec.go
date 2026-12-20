@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
@@ -48,6 +49,7 @@ type Deps struct {
 	Repo    Repository
 	Emoji   *emoji.Catalog
 	History string
+	Linter  golangcilint.Selection
 }
 
 type entry struct {

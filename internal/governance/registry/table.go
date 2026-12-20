@@ -110,8 +110,8 @@ func contentSpecs() []entry {
 		viaDeps(branch.Describe(), GateFullOnly, func(deps Deps) pass.Analyzer {
 			return branch.NewAnalyzer(deps.Repo)
 		}),
-		plain(golangcilint.Describe(), GateFullOnly, func() *golangcilint.Analyzer {
-			return golangcilint.NewAnalyzer(golangcilint.ID)
+		viaDeps(golangcilint.Describe(), GateFullOnly, func(deps Deps) pass.Analyzer {
+			return golangcilint.NewAnalyzer(golangcilint.ID, deps.Linter)
 		}),
 		hide(viaDeps(command.Describe(), GateFullOnly, func(deps Deps) pass.Analyzer {
 			return command.NewAnalyzer(deps.Index)

@@ -25,6 +25,23 @@ func parseGoWorkModules(projectDir string) []string {
 	return modules
 }
 
+func selectedLintModules(available, selected []string) []string {
+	if len(selected) == 0 {
+		return available
+	}
+	wanted := make(map[string]struct{}, len(selected))
+	for _, module := range selected {
+		wanted[filepath.Clean(module)] = struct{}{}
+	}
+	modules := make([]string, 0, len(selected))
+	for _, module := range available {
+		if _, ok := wanted[filepath.Clean(module)]; ok {
+			modules = append(modules, module)
+		}
+	}
+	return modules
+}
+
 func resolvedConfigFlag(projectDir, configPath string) string {
 	if configPath != "" {
 		return configPath

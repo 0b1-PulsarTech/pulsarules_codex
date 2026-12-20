@@ -1,9 +1,7 @@
 package golangcilint
 
 import (
-	"os"
-	"os/exec"
-	"strings"
+	"errors"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
@@ -18,19 +16,22 @@ const (
 )
 
 type Analyzer struct {
-	path    string
-	runner  string
-	timeout time.Duration
-	pause   func(time.Duration)
-	failure finding.Reporter
-	warning finding.Reporter
+	path      string
+	selection Selection
+	lint      lintRunner
+	timeout   time.Duration
+	pause     func(time.Duration)
+	failure   finding.Reporter
+	warning   finding.Reporter
 }
 
-func NewAnalyzer(golangciLintPath string) *Analyzer {
+func NewAnalyzer(golangciLintPath string, selection Selection) *Analyzer {
 	const golangciLintTimeout = 2 * time.Minute
 	return &Analyzer{
-		path: golangciLintPath,
-		// Per call, not aggregated over runPerModule's loop: modules vary in size,
+		path:      golangciLintPath,
+		selection: selection,
+		lint:      golangciRunner{path: golangciLintPath},
+		// Per call, not aggregated over the module loop: modules vary in size,
 		// so sharing one budget would starve a large one.
 		timeout: golangciLintTimeout,
 		pause:   time.Sleep,
@@ -44,44 +45,21 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	}
 	cfg, _ := schema().Decode(ctx.Params(ID))
-	path, runner := analyzer.selectRunner(cfg.linter)
-	if path == "" {
-		return nil
-	}
-	// A missing binary is an environment fact, not a finding; it is reported as not run.
-	if _, err := exec.LookPath(path); err != nil {
+	lint, err := analyzer.selectRunner(cfg.linter)
+	if errors.Is(err, errNoLinter) {
+		// A missing binary in auto mode is an environment fact, reported as not run.
 		ctx.NotRun.Report(ID, "binary not found")
 		return nil
 	}
+	if err != nil {
+		return []finding.Finding{analyzer.failure.New(err.Error())}
+	}
+	if lint == nil {
+		return nil
+	}
 	delegate := *analyzer
-	delegate.path = path
-	delegate.runner = runner
+	delegate.lint = lint
 	return delegate.runLint(ctx.ProjectDir, cfg.configPath, ctx.Modules.Selected)
-}
-
-func (analyzer *Analyzer) selectRunner(preference string) (path string, runner string) {
-	if preference == "golangci" {
-		return analyzer.path, "golangci"
-	}
-	vxc := strings.TrimSpace(os.Getenv("PULSARULES_VXC"))
-	if vxc == "" {
-		vxc = "vxc"
-	}
-	if preference != "golangci" {
-		if foundPath, err := exec.LookPath(vxc); err == nil {
-			return foundPath, "vxc"
-		}
-	}
-	if analyzer.path == "" {
-		return "", ""
-	}
-	return analyzer.path, "golangci"
-}
-
-func extractGolangciConfigPath(ctx *pass.Context) string {
-	// Through ctx.Params, not ctx.Config, which dereferences a nil Config.
-	cfg, _ := schema().Decode(ctx.Params(ID))
-	return cfg.configPath
 }
 
 func Tools() []tools.Tool {
@@ -105,7 +83,7 @@ func Describe() pass.Descriptor {
 
 type settings struct {
 	configPath string
-	linter     string
+	linter     Runner
 }
 
 const ParamLinter = "linter"
@@ -117,15 +95,13 @@ func schema() pass.Schema[settings] {
 			func(cfg *settings, value string) { cfg.configPath = value },
 		),
 		pass.Text(
-			ParamLinter, "linter runner: auto, vxc, or golangci-lint", "auto",
-			func(cfg *settings, value string) { cfg.linter = value },
+			ParamLinter, "linter runner: auto, vxc, or golangci", string(RunnerAuto),
+			func(cfg *settings, value string) { cfg.linter = Runner(value) },
 		),
 	).Across(func(cfg settings) string {
-		switch cfg.linter {
-		case "auto", "vxc", "golangci":
+		if _, known := ParseRunner(string(cfg.linter)); known {
 			return ""
-		default:
-			return ParamLinter + ": want auto, vxc, or golangci"
 		}
+		return ParamLinter + ": want auto, vxc, or golangci"
 	})
 }

@@ -108,6 +108,7 @@ group, then their params with defaults.
 | `workaround-comment` | `phrases` | for now,temporary,workaround,hack,quick fix,do not remove,don't touch,IMPORTANT:,too risky,fine for now | words and phrases that mark a workaround comment; an all-caps entry matches that case only |
 | `branch-name` | `extra_types` | - | branch types allowed besides the commit and gitflow types |
 | `golangci-lint` | `config_path` | - | golangci-lint config file; empty lets the tool find its own |
+| `golangci-lint` | `linter` | auto | linter runner: auto, vxc, or golangci |
 | `control-flow` | `forbid_else` | false | flag every else, not only the one after a returning branch |
 | `complexity` | `max_complexity` | 15 | cyclomatic complexity a function may reach (per path) |
 | `complexity` | `max_func_lines` | 80 | lines a function may hold; a test gets 1.5 times (per path) |

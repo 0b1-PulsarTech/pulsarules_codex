@@ -97,7 +97,7 @@ func TestForcedBaselineFindings_ConfigDisable(t *testing.T) {
 				}
 			}
 
-			findings := NewAnalyzer("").forcedBaselineFindings(configPath)
+			findings := NewAnalyzer("", withoutVXC()).forcedBaselineFindings(configPath)
 			if len(findings) != testCase.wantCount {
 				t.Fatalf(
 					"findings = %d, want %d: %+v", len(findings), testCase.wantCount, findings,
@@ -120,7 +120,10 @@ func TestForcedBaselineFindings_ConfigDisable(t *testing.T) {
 func TestForcedBaselineFindings_UnreadableConfig(t *testing.T) {
 	t.Parallel()
 
-	findings := NewAnalyzer("").forcedBaselineFindings(filepath.Join(t.TempDir(), "absent.yml"))
+	findings := NewAnalyzer(
+		"",
+		withoutVXC(),
+	).forcedBaselineFindings(filepath.Join(t.TempDir(), "absent.yml"))
 	if len(findings) != 0 {
 		t.Errorf("findings = %+v, want none", findings)
 	}

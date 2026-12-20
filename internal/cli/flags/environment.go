@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/profile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
@@ -27,6 +28,8 @@ type Environment struct {
 	HookProfile   profile.Name
 	// Overlays is the raw comma-separated PULSARULES_OVERLAYS value.
 	Overlays string
+	// Linter forces the Go lint runner; auto lets the project config decide.
+	Linter golangcilint.Selection
 	// UserConfigDir is empty when the platform has none, which means no user layer.
 	UserConfigDir string
 }
@@ -52,6 +55,7 @@ func ReadEnvironment() Environment {
 		HookDialect:   readHookDialect(),
 		HookProfile:   readHookProfile(),
 		Overlays:      os.Getenv("PULSARULES_OVERLAYS"),
+		Linter:        readLinter(),
 		UserConfigDir: userConfigDir,
 	}
 }
@@ -89,4 +93,18 @@ func readHookProfile() profile.Name {
 		)
 	}
 	return name
+}
+
+func readLinter() golangcilint.Selection {
+	runner, known := golangcilint.ParseRunner(os.Getenv("PULSARULES_LINTER"))
+	if !known {
+		_, _ = fmt.Fprintln(
+			os.Stderr,
+			"pulsarules_cli: unknown PULSARULES_LINTER, want auto, vxc or golangci; using auto",
+		)
+	}
+	return golangcilint.Selection{
+		Runner:  runner,
+		VXCPath: strings.TrimSpace(os.Getenv("PULSARULES_VXC")),
+	}
 }

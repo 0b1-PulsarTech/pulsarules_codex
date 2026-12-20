@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/profile"
 )
 
@@ -21,6 +22,8 @@ func TestReadEnvironment(t *testing.T) {
 	t.Setenv("PULSARULES_LOG_LEVEL", "debug")
 	t.Setenv("PULSARULES_HOOK_DIALECT", "codex")
 	t.Setenv("PULSARULES_OVERLAYS", "a,b")
+	t.Setenv("PULSARULES_LINTER", "golangci")
+	t.Setenv("PULSARULES_VXC", " /opt/vxc ")
 	t.Setenv("HOME", "/home/user")
 	t.Setenv("CLAUDE_CONFIG_DIR", "/claude/config")
 	t.Setenv("XDG_CONFIG_HOME", "/xdg")
@@ -50,6 +53,9 @@ func TestReadEnvironment(t *testing.T) {
 		HookDialect:   "codex",
 		HookProfile:   profile.Coordinator,
 		Overlays:      "a,b",
+		Linter: golangcilint.Selection{
+			Runner: golangcilint.RunnerGolangci, VXCPath: "/opt/vxc",
+		},
 		UserConfigDir: wantUserDir,
 	}
 	if got := ReadEnvironment(); got != want {
@@ -65,14 +71,15 @@ func TestReadEnvironment_Unset(t *testing.T) {
 	for _, name := range []string{
 		"PULSARULES_PROJECT_DIR", "PULSARULES_SKILLS_DIR", "PULSARULES_MCP_CONFIG", "PULSARULES_TRACKER_SERVER",
 		"PULSARULES_LOG_PATH", "PULSARULES_LOG_LEVEL", "PULSARULES_HOOK_DIALECT", "HOME", "CLAUDE_CONFIG_DIR",
-		"CODEX_HOME",
+		"CODEX_HOME", "PULSARULES_LINTER", "PULSARULES_VXC",
 	} {
 		t.Setenv(name, "")
 	}
 	t.Setenv("XDG_CONFIG_HOME", "")
 	t.Setenv("PATH", t.TempDir())
-	if got := ReadEnvironment(); got != (Environment{}) {
-		t.Errorf("ReadEnvironment() = %+v, want the zero value", got)
+	want := Environment{Linter: golangcilint.Selection{Runner: golangcilint.RunnerAuto}}
+	if got := ReadEnvironment(); got != want {
+		t.Errorf("ReadEnvironment() = %+v, want %+v", got, want)
 	}
 }
 
@@ -124,6 +131,34 @@ func TestReadEnvironment_HookProfile(t *testing.T) {
 			notice := captureStderr(t, func() {
 				if got := ReadEnvironment().HookProfile; got != testCase.want {
 					t.Errorf("HookProfile = %q, want %q", got, testCase.want)
+				}
+			})
+			if got := strings.Count(notice, "\n"); got != testCase.wantNotices {
+				t.Errorf("stderr = %q, want %d notice lines", notice, testCase.wantNotices)
+			}
+		})
+	}
+}
+
+//nolint:paralleltest // t.Setenv bars t.Parallel.
+func TestReadEnvironment_Linter(t *testing.T) {
+	testCases := []struct {
+		name        string
+		raw         string
+		want        golangcilint.Runner
+		wantNotices int
+	}{
+		{"unset", "", golangcilint.RunnerAuto, 0},
+		{"vxc padded", " vxc\n", golangcilint.RunnerVXC, 0},
+		{"golangci", "golangci", golangcilint.RunnerGolangci, 0},
+		{"unknown falls back to auto with one notice", "golangci-lint", golangcilint.RunnerAuto, 1},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Setenv("PULSARULES_LINTER", testCase.raw)
+			notice := captureStderr(t, func() {
+				if got := ReadEnvironment().Linter.Runner; got != testCase.want {
+					t.Errorf("Linter.Runner = %q, want %q", got, testCase.want)
 				}
 			})
 			if got := strings.Count(notice, "\n"); got != testCase.wantNotices {

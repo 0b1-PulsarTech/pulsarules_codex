@@ -40,7 +40,7 @@ func TestAnalyzer_RunsOnlyWhereTheProjectHasGo(t *testing.T) {
 				writeStub(t, stub, "#!/bin/sh\ntouch "+marker+"\nprintf '{}'\n")
 			}
 			ctx := &pass.Context{ProjectDir: t.TempDir(), HasLanguage: testCase.probe}
-			NewAnalyzer(stub).Analyze(ctx)
+			NewAnalyzer(stub, withoutVXC()).Analyze(ctx)
 			if got := ctx.NotRun.Items(); !slices.Equal(got, testCase.wantNot) {
 				t.Errorf("NotRun = %v, want %v", got, testCase.wantNot)
 			}
