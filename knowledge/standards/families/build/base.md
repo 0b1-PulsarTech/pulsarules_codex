@@ -53,7 +53,7 @@ colocated `<file>_mock_test.go`; seed generators write idempotent SQL.
 ### one-golangci-config
 
 One golangci-lint v2 config enables the enforceable subset (errcheck, govet, staticcheck, unused,
-cyclop, funlen, gosec, importas, interfacebloat, ireturn, modernize, nakedret, nestif, noctx,
+gosec, importas, interfacebloat, ireturn, modernize, nakedret, nestif, noctx,
 prealloc, predeclared, sloglint, tagalign, unconvert, unparam, whitespace, wrapcheck, plus wsl,
 nlreturn, mnd) with formatters gofumpt + goimports + golines. Tests are same-package so
 `testpackage` is disabled. Repo-wide pre-existing lint debt is a separate cleanup - do not gate new
@@ -111,7 +111,7 @@ A rule this knowledge base ships is a suggestion, not a guardrail, until an anal
 (see [[skill-authoring]]). `internal/analyzer/delegation/golangcilint` runs golangci-lint against
 a target project using that project's own discovered config, so a linter enabled only in this
 repo's `.golangci.yml` never governs a consumer. The delegation runner forces a small baseline
-via `-E` on every delegated run - `nolintlint`, `paralleltest`, `tparallel`, `thelper`,
+via `-E` on every delegated run - `paralleltest`, `tparallel`, `thelper`,
 `forcetypeassert`, `nilerr` - on top of whatever the target's own config already enables
 (`golangci-lint run -E foo` adds `foo`, it does not replace the config's enabled set; verified
 against golangci-lint v2.12.2). The forcing has one hole: a target that names a forced linter
@@ -120,12 +120,12 @@ indication the guard was switched off (verified on v2.12.2 under both `default: 
 `default: all`). Merely omitting the linter from an `enable:` list does not do this - `-E` still
 adds it. So the baseline is forced against silence, not against a consumer who explicitly opted
 out; the delegation runner reads the target's config and warns when it finds a forced linter
-disabled. This is how `nolintlint` catches unused and malformed `//nolint` directives and how
-the testing rule's `t.Parallel()`/`t.Helper()` obligations become machine-checked in every
-consumer, not just here.
-`nolintlint`'s own `require-explanation`/`require-specific` settings cannot be forced through
-`-E`, so the `nolint-reason` analyzer enforces the same obligation in every consumer: a
-`//nolint` names its linter, is never `nolint:all`, and carries a reason after a second `//`.
+disabled. This is how the testing rule's `t.Parallel()`/`t.Helper()` obligations become
+machine-checked in every consumer, not just here.
+`nolintlint` is not forced: the `nolint-reason` analyzer enforces that a `//nolint` names its
+linter, is never `nolint:all`, and carries a reason after a second `//`. It does not report an
+unused `//nolint`, which `nolintlint` did. The `complexity` analyzer owns the cyclomatic and line
+limits, so `cyclop` and `funlen` are not forced or recommended either.
 `bodyclose` and `sqlclosecheck` are recommended, not forced: forcing them can flood a legacy
 project that never ran them, and a gate that floods is a gate people switch off. `revive` is
 recommended with its `defer` rule and the `loop` argument, which is what catches the
@@ -137,7 +137,7 @@ ST1000 and ST1020-ST1022: they demand the doc comments [[comments]] forbids.
 
 - Forbidden: A bare, `nolint:all` or reasonless `//nolint`.
 
-- Check: The golangci-lint delegation runner forces `nolintlint`, `paralleltest`, `tparallel`,
+- Check: The golangci-lint delegation runner forces `paralleltest`, `tparallel`,
   `thelper`, `forcetypeassert`, `nilerr` via `-E` on every target project, and warns when the
   target's own config disables one of them (the one case `-E` loses); `bodyclose` and
   `sqlclosecheck` are documented as recommended, not forced.

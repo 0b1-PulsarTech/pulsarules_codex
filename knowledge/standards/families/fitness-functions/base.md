@@ -28,7 +28,7 @@ checked, record why (review-only) instead of leaving it silently ungoverned.
 
 Encode the checks with Go-native tooling: `depguard` for allowed/denied import sets (layer and
 framework boundaries), `go-arch-lint` (or an equivalent `go test` that walks the import graph) for
-package-cycle detection and component dependency rules, `cyclop`/`funlen` for complexity budgets.
+package-cycle detection and component dependency rules, the `complexity` analyzer for complexity budgets.
 
 - Check: Each architectural invariant maps to a depguard/go-arch-lint/go-test/complexity check.
 

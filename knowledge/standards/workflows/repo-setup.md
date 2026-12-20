@@ -48,7 +48,7 @@ composes_patterns:
    `task tools:lint`, `task tools:vuln`, `task tools:mocks`, `task build:bin`, `task build:image`,
    `task gen:*`. Per-directory Taskfiles included by the root. (rule: [[build]])
 4. **Add golangci-lint v2 config** with the enforceable subset (errcheck, govet, staticcheck,
-   unused, cyclop, funlen, gosec, importas, interfacebloat, ireturn, modernize, nakedret, nestif,
+   unused, gosec, importas, interfacebloat, ireturn, modernize, nakedret, nestif,
    noctx, prealloc, predeclared, sloglint, tagalign, unconvert, unparam, whitespace, wrapcheck) and
    formatters gofumpt + goimports + golines. `testpackage` disabled (tests are same-package).
    (rule: [[build]])

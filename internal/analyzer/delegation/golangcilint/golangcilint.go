@@ -12,7 +12,6 @@ import (
 func forcedLinters() []string {
 	// Forced via -E on every delegated run: against silence, not an explicit opt-out.
 	return []string{
-		"nolintlint",
 		"paralleltest",
 		"tparallel",
 		"thelper",

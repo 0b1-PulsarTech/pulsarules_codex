@@ -6,8 +6,6 @@ tags:
     - go
     - refactoring
 linters:
-    - funlen
-    - cyclop
     - nestif
     - unparam
     - dupl

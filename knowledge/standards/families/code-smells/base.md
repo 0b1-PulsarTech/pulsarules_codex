@@ -65,9 +65,9 @@ Never call a change a refactor unless the tests ran green (`-race`) after every 
 
 | Smell                | Symptom                                | Remedy                                                       | Catch               |
 |----------------------|----------------------------------------|--------------------------------------------------------------|---------------------|
-| Long function        | a function past ~80 lines              | extract a named helper per sub-step                          | `funlen`            |
+| Long function        | a function past ~80 lines              | extract a named helper per sub-step                          | `complexity`         |
 | Deep nesting         | arrow-shaped `if/for`                  | invert to guard clauses / early return                       | `nestif`            |
-| High complexity      | too many branches in one func          | decompose the conditional; split the func                    | `cyclop`            |
+| High complexity      | too many branches in one func          | decompose the conditional; split the func                    | `complexity`         |
 | Duplicated code      | the same body in 3+ sites              | extract one shared function                                  | `dupl`              |
 | Magic value          | a repeated literal                     | a named constant                                             | `goconst`           |
 | Repeated switch      | the same type-switch in many sites     | Strategy + typed Registry (see [[design-patterns]])          | review/`dupl`       |
