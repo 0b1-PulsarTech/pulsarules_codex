@@ -73,13 +73,27 @@ func (repo *Repository) MergeBase(other *Repository) (string, error) {
 var ErrNoBase = errors.New("vcs: no base commit found")
 
 func (repo *Repository) NearestBase(other *Repository) (string, error) {
-	var bases []string
+	bases := repo.trunkBases()
 	if shared, err := repo.MergeBase(other); err == nil {
 		bases = append(bases, shared)
 	}
-	for _, ref := range []string{"origin/HEAD", "origin/main", "origin/master", "main", "master"} {
+	return repo.nearest(bases)
+}
+
+func (repo *Repository) TrunkBase() (string, error) {
+	return repo.nearest(repo.trunkBases())
+}
+
+func (repo *Repository) trunkBases() []string {
+	refs := []string{"origin/HEAD", "origin/main", "origin/master", "main", "master"}
+	bases := make([]string, 0, len(refs))
+	for _, ref := range refs {
 		bases = append(bases, repo.refBases(ref)...)
 	}
+	return bases
+}
+
+func (repo *Repository) nearest(bases []string) (string, error) {
 	best, fewest := "", -1
 	for _, base := range bases {
 		count, err := repo.commitsSince(base)

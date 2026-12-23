@@ -2,7 +2,6 @@ package hook
 
 import (
 	"os"
-	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
@@ -71,7 +70,7 @@ func openWork(dir, projectDir string) (*vcs.Repository, error) {
 }
 
 func sinceBase(repo *vcs.Repository, base string) (vcs.Status, vcs.ChangedLines, error) {
-	status, err := repo.WorktreeStatus()
+	status, err := repo.StatusSince(base)
 	if err != nil {
 		return vcs.Status{}, nil, err
 	}
@@ -79,26 +78,8 @@ func sinceBase(repo *vcs.Repository, base string) (vcs.Status, vcs.ChangedLines,
 		lines, linesErr := repo.ChangedLines()
 		return status, lines, linesErr
 	}
-	committed, err := repo.ChangesSince(base)
-	if err != nil {
-		return vcs.Status{}, nil, err
-	}
-	status.Changes = withCommitted(status.Changes, committed)
 	lines, err := repo.ChangedLinesSince(base)
 	return status, lines, err
-}
-
-func withCommitted(dirty, committed []vcs.Change) []vcs.Change {
-	merged := slices.Clone(dirty)
-	for _, change := range committed {
-		listed := slices.ContainsFunc(dirty, func(have vcs.Change) bool {
-			return have.Path == change.Path
-		})
-		if !listed {
-			merged = append(merged, change)
-		}
-	}
-	return merged
 }
 
 func summarize(report findings.Report) review.Findings {

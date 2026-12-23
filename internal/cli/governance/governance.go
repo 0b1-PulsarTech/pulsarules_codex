@@ -111,7 +111,7 @@ func (cmd *Command) Run(
 		return err
 	}
 
-	req, err := cmd.withLines(cmd.request(scope), run.repo)
+	req, err := cmd.withChanges(cmd.request(scope), run.repo)
 	if err != nil {
 		return err
 	}

@@ -11,7 +11,10 @@ import (
 
 const diffTimeout = 30 * time.Second
 
-const porcelainPrefixLength = 3
+const (
+	porcelainPrefixLength = 3
+	headRef               = "HEAD"
+)
 
 func parseStatus(out string) Status {
 	fields := strings.Split(out, "\x00")
@@ -75,7 +78,7 @@ func (repo *Repository) ChangedLines() (ChangedLines, error) {
 	if !repo.hasHead() {
 		return ChangedLines{}, nil
 	}
-	return repo.ChangedLinesSince("HEAD")
+	return repo.ChangedLinesSince(headRef)
 }
 
 func (repo *Repository) ChangedLinesSince(base string) (ChangedLines, error) {

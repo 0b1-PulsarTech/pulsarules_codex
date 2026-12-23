@@ -1,6 +1,7 @@
 package vcs
 
 import (
+	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -10,7 +11,7 @@ func linkedCheckout(t *testing.T) (main, linked *Repository) {
 	t.Helper()
 	dir := t.TempDir()
 	mainDir := filepath.Join(dir, "main")
-	runGitOrFatal(t, dir, "init", "-q", mainDir)
+	runGitOrFatal(t, dir, "init", "-q", "-b", "main", mainDir)
 	runGitOrFatal(t, mainDir, "config", "user.email", "test@example.com")
 	runGitOrFatal(t, mainDir, "config", "user.name", "Test")
 	writeAndCommit(t, mainDir, "first", map[string]string{
@@ -95,5 +96,53 @@ func TestRepository_ChangesSince_BadBase(t *testing.T) {
 	_, linked := linkedCheckout(t)
 	if _, err := linked.ChangesSince("no-such-ref"); err == nil {
 		t.Fatal("ChangesSince(bad ref) err = nil, want an error")
+	}
+}
+
+func TestRepository_StatusSince(t *testing.T) {
+	t.Parallel()
+
+	main, linked := linkedCheckout(t)
+	base, err := linked.MergeBase(main)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeAndCommit(t, linked.Root(), "branch", map[string]string{"added.go": "package acme\n"})
+	if err = os.WriteFile(
+		filepath.Join(linked.Root(), "acme.txt"),
+		[]byte("z\n"),
+		0o600,
+	); err != nil {
+		t.Fatal(err)
+	}
+	testCases := []struct {
+		name    string
+		base    string
+		want    []string
+		wantErr bool
+	}{
+		{name: "head keeps the worktree alone", base: "HEAD", want: []string{"acme.txt"}},
+		{
+			name: "a base adds the commits, each path once", base: base,
+			want: []string{"acme.txt", "added.go"},
+		},
+		{name: "an unknown base", base: "no-such-ref", wantErr: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			status, statusErr := linked.StatusSince(testCase.base)
+			if (statusErr != nil) != testCase.wantErr {
+				t.Fatalf("StatusSince() err = %v, wantErr %v", statusErr, testCase.wantErr)
+			}
+			var got []string
+			for _, change := range status.Changes {
+				got = append(got, change.Path)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("paths = %v, want %v", got, testCase.want)
+			}
+		})
 	}
 }

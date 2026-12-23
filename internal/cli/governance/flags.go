@@ -75,7 +75,8 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		&cmd.changedLines,
 		"changed-lines",
 		false,
-		"keep only findings on lines changed against HEAD (file-level findings stay)",
+		"keep only findings on lines changed against HEAD, or against the branch base with "+
+			"--scope changed (file-level findings stay)",
 	)
 	fs.BoolVar(
 		&cmd.requireTools,
