@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/summarycache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/profile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
@@ -30,6 +31,8 @@ type Environment struct {
 	Overlays string
 	// Linter forces the Go lint runner; auto lets the project config decide.
 	Linter golangcilint.Selection
+	// SummaryLimit caps the parsed-source cache on disk; zero turns it off.
+	SummaryLimit summarycache.Limit
 	// UserConfigDir is empty when the platform has none, which means no user layer.
 	UserConfigDir string
 }
@@ -56,6 +59,7 @@ func ReadEnvironment() Environment {
 		HookProfile:   readHookProfile(),
 		Overlays:      os.Getenv("PULSARULES_OVERLAYS"),
 		Linter:        readLinter(),
+		SummaryLimit:  readSummaryLimit(),
 		UserConfigDir: userConfigDir,
 	}
 }
@@ -107,4 +111,15 @@ func readLinter() golangcilint.Selection {
 		Runner:  runner,
 		VXCPath: strings.TrimSpace(os.Getenv("PULSARULES_VXC")),
 	}
+}
+
+func readSummaryLimit() summarycache.Limit {
+	limit, known := summarycache.ParseLimit(os.Getenv("PULSARULES_SUMMARY_CACHE"))
+	if !known {
+		_, _ = fmt.Fprintln(
+			os.Stderr,
+			"pulsarules_cli: unknown PULSARULES_SUMMARY_CACHE, want off or a size in MiB; using 512",
+		)
+	}
+	return limit
 }

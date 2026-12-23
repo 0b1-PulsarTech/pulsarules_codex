@@ -3,8 +3,10 @@ package governance
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/summarycache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
@@ -116,7 +118,8 @@ func (cmd *Command) Run(
 	req.Modules = modules
 	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg).
 		WithInstalledSkills(cmd.installedSkills(run.repo.Root())).
-		WithLinter(cmd.env.Linter)
+		WithLinter(cmd.env.Linter).
+		WithSummaries(summarycache.Open(cmd.env.SummaryLimit, slog.Default()))
 	report := sess.Analyze(req)
 	if cmd.baseline.mode == baselineWrite {
 		return cmd.writeBaseline(os.Stderr, run.repo.Root(), report)

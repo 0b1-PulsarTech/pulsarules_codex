@@ -376,3 +376,38 @@ func TestProviderSummarizeAliases(t *testing.T) {
 		})
 	}
 }
+
+func TestProviderSummaryInputs(t *testing.T) {
+	t.Parallel()
+
+	const aliased = `{"compilerOptions": {"paths": {"@app/*": ["./src/app/*"]}}}`
+	testCases := []struct {
+		name     string
+		tsconfig string
+		path     string
+		wantSame bool
+	}{
+		{"same config", aliased, "web/src/a.ts", true},
+		{"sibling of the same package", aliased, "web/src/b.ts", true},
+		{"other aliases", `{}`, "web/src/a.ts", false},
+		{"outside the package", aliased, "free/a.ts", false},
+	}
+	inputs := func(tsconfig, path string) string {
+		files := map[string]string{"web/package.json": `{}`, "web/tsconfig.json": tsconfig}
+		read := func(name string) ([]byte, bool) {
+			text, ok := files[name]
+			return []byte(text), ok
+		}
+		return New().SummaryInputs(syntax.Corpus{Read: read})(path)
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, base := inputs(testCase.tsconfig, testCase.path), inputs(aliased, "web/src/a.ts")
+			if (got == base) != testCase.wantSame {
+				t.Fatalf("inputs %q and %q, want same %v", got, base, testCase.wantSame)
+			}
+		})
+	}
+}

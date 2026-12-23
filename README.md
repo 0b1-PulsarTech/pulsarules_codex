@@ -441,6 +441,10 @@ info: without `dart` on PATH, only the Dart syntax checks are skipped.
   in a child process with per-file limits (256 MiB, 10 seconds, 1 MiB of source).
 - The Dart helper is built once, which needs a populated pub cache or network, and is cached
   under the user cache directory. A failed build is not retried for 10 minutes.
+- What the Dart, TypeScript, JavaScript, Svelte and Python parsers find in a file is kept in
+  `pulsarules/summary` under the user cache directory, so `governance` parses only what changed. A
+  new binary or an edited `tsconfig` or `pubspec` parses again. `PULSARULES_SUMMARY_CACHE=off`
+  turns it off, and a number sets its ceiling in MiB (512 by default, oldest entries removed).
 - Dart is checked by `control-flow` (`forbid_else` included), `magic-number` (Go, Dart, Python,
   TypeScript, JavaScript and Svelte), `forbidden-token` and
   `single-letter-name`, among others. `commit-move-purity` follows Dart, TypeScript, JavaScript and Python
