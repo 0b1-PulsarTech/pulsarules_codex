@@ -23,7 +23,7 @@ func (runner *Runner) runBuiltin(ctx context.Context, step gate.Step) report.Ste
 	const maxSarifBytes = 64 << 20
 	cmd := process.Command{
 		Name: runner.opts.Binary, Args: runner.builtinArgs(step), Dir: runner.opts.Project,
-		Timeout: step.Timeout, Env: runner.env(step), MaxOutput: maxSarifBytes,
+		Timeout: step.Timeout, Env: runner.env(ctx, step), MaxOutput: maxSarifBytes,
 		MemoryMax: runner.memoryMax, AllowUncapped: true,
 	}
 	if step.Kind == gate.KindLeak {

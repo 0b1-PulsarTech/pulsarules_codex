@@ -36,6 +36,10 @@ directories, else the root module. Every other module, and every module when gov
 declared by the repository or left out by `--step`/`--skip`, gets its own step running `vxc lint`, or
 `golangci-lint run` without vxc. It fails as unavailable when neither is installed.
 
+A step `env` entry `GOFLAGS=...` adds to the flags already in force (the variable, else
+`go env GOFLAGS`) instead of replacing them, so a machine `-trimpath` survives; a flag named by both
+takes the step's value.
+
 For Go workspaces, `governance --module DIR` limits the analyzers and
 golangci-lint to module directories listed in the repository's `go.work`.
 Repeat the flag or pass comma-separated directories; paths are relative to the
