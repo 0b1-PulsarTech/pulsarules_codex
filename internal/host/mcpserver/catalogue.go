@@ -18,8 +18,8 @@ func catalogue() map[string]Server {
 			Name: "agent-lsp", Command: "agent-lsp", AlwaysLoad: true,
 			Pin: Pinned{
 				Binary:  "agent-lsp",
-				Version: "v0.24.7",
-				Floor:   "v0.24.0",
+				Version: "v0.30.0",
+				Floor:   "v0.26.1",
 				Probe:   ProbeBuildInfo,
 				Install: "go install github.com/blackwell-systems/agent-lsp/cmd/agent-lsp@{version}",
 			},

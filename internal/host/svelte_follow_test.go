@@ -46,20 +46,20 @@ func TestSvelteInstall_WiresTheLanguageServerAndTheDocsServer(t *testing.T) {
 			name:     "node language server and docs server",
 			tools:    []string{"agent-lsp", "svelte-ls", "svelte-mcp", "tsgo"},
 			wantArgs: []string{"svelte:svelte-ls,--stdio", "typescript:tsgo,--lsp,--stdio"},
-			wantDocs: true, wantLSP: 7,
+			wantDocs: true, wantLSP: 9,
 		},
 		{
 			name:     "bun variant",
 			tools:    []string{"agent-lsp", "svelte-ls-bun", "svelte-mcp", "tsgo"},
 			settings: mcpserver.Settings{"svelte": {Runtime: "bun"}},
 			wantArgs: []string{"svelte:svelte-ls-bun,--stdio", "typescript:tsgo,--lsp,--stdio"},
-			wantDocs: true, wantLSP: 7,
+			wantDocs: true, wantLSP: 9,
 		},
 		{
 			name:     "no docs server on PATH",
 			tools:    []string{"agent-lsp", "svelte-ls", "tsgo"},
 			wantArgs: []string{"svelte:svelte-ls,--stdio", "typescript:tsgo,--lsp,--stdio"},
-			wantLSP:  7,
+			wantLSP:  9,
 		},
 	}
 	for _, testCase := range testCases {

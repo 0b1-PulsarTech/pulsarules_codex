@@ -101,14 +101,14 @@ func TestGuide_Cases(t *testing.T) {
 			lacks: []string{"Go"},
 		},
 		{
-			name: "typescript names its command, not a denied tool",
+			name: "typescript names the diagnostics tool",
 			env: fakeEnv{
 				languages: map[language.ID]bool{language.TypeScript: true},
 				servers:   map[string]string{"agent-lsp": "lsp"},
 				lspArgs:   []string{"typescript:tsgo,--lsp,--stdio"},
 			},
-			want:  []string{"mcp__lsp__find_symbol", "check with `tsgo --noEmit`"},
-			lacks: []string{"get_diagnostics"},
+			want:  []string{"mcp__lsp__find_symbol", "check with `mcp__lsp__get_diagnostics`"},
+			lacks: []string{"tsgo --noEmit"},
 		},
 		{
 			name: "level off silences the guide",

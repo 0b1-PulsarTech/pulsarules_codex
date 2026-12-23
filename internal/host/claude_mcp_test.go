@@ -408,8 +408,8 @@ func TestWireClaudeMCP_WarnsWithThePinnedInstallCommand(t *testing.T) {
 	warned := strings.Join(report.Warnings, "\n")
 	for _, want := range []string{
 		"ty 0.0.67 on PATH, pinned 0.0.84 (install: uv tool install ty@0.0.84)",
-		"agent-lsp unknown on PATH, pinned v0.24.7 (install: go install " +
-			"github.com/blackwell-systems/agent-lsp/cmd/agent-lsp@v0.24.7)",
+		"agent-lsp unknown on PATH, pinned v0.30.0 (install: go install " +
+			"github.com/blackwell-systems/agent-lsp/cmd/agent-lsp@v0.30.0)",
 		"tsgo unknown on PATH, pinned v0.0.0-20260820064610-89d5d5b2849a (install: go install " +
 			"github.com/microsoft/typescript-go/cmd/tsgo@v0.0.0-20260820064610-89d5d5b2849a)",
 	} {

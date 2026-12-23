@@ -33,11 +33,24 @@ func TestCapabilityFor(t *testing.T) {
 			wantFallback: "svelte-check --workspace . --output machine",
 		},
 		{
-			name: "an unverified backing server blocks the same tools", server: "agent-lsp",
+			name: "tsgo diagnostics are trusted, its previews are not", server: "agent-lsp",
 			lang:         language.TypeScript,
-			wantDenied:   []string{"get_diagnostics", "simulate_edit"},
-			wantAllowed:  []string{"find_references"},
+			wantDenied:   []string{"preview_edit", "safe_apply_edit", "simulate_edit"},
+			wantAllowed:  []string{"get_diagnostics", "find_references"},
 			wantFallback: "tsgo --noEmit",
+		},
+		{
+			name: "javascript shares the typescript row", server: "agent-lsp",
+			lang:         language.JavaScript,
+			wantDenied:   []string{"preview_edit", "safe_apply_edit", "simulate_edit"},
+			wantAllowed:  []string{"get_diagnostics", "find_references"},
+			wantFallback: "tsgo --noEmit",
+		},
+		{
+			name: "rust diagnostics stay unverified", server: "agent-lsp",
+			lang:         language.Rust,
+			wantDenied:   []string{"get_diagnostics", "preview_edit"},
+			wantFallback: "cargo check",
 		},
 		{
 			name: "a dedicated server blocks nothing", server: "gopls", lang: language.Go,
@@ -86,7 +99,9 @@ func TestDiagnosticsFor(t *testing.T) {
 		{language.Go, "mcp__gopls__go_diagnostics"},
 		{language.Dart, "mcp__dart__analyze_files"},
 		{language.Python, "mcp__agent-lsp__get_diagnostics"},
-		{language.TypeScript, "tsgo --noEmit"},
+		{language.TypeScript, "mcp__agent-lsp__get_diagnostics"},
+		{language.JavaScript, "mcp__agent-lsp__get_diagnostics"},
+		{language.Rust, "cargo check"},
 		{language.Svelte, "svelte-check --workspace . --output machine"},
 		{language.ID("acme"), ""},
 	}

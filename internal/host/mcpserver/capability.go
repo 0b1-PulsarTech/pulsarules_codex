@@ -11,9 +11,9 @@ type Capability struct {
 
 const AgentLSP = "agent-lsp"
 
-func untrustedDiagnostics() []string {
+func untrustedPreviews() []string {
 	return []string{
-		"get_diagnostics", "preview_edit", "safe_apply_edit", "safe_edit", "simulate_edit",
+		"preview_edit", "safe_apply_edit", "safe_edit", "simulate_edit",
 		"simulate_chain", "evaluate_session", "create_simulation_session", "commit_session",
 	}
 }
@@ -37,7 +37,13 @@ func CapabilityFor(server string, id language.ID) Capability {
 		// svelte-ls exits on a workspace symbol request, which both of these send.
 		byName = []string{"go_to_symbol", "find_symbol"}
 	}
-	return Capability{Deny: untrustedDiagnostics(), DenyByName: byName, Fallback: fallback}
+	deny := untrustedPreviews()
+	// tsgo publishes nothing after a speculative edit, so previews read an error as none, while
+	// get_diagnostics pulls its answer.
+	if id != language.TypeScript && id != language.JavaScript {
+		deny = append(deny, "get_diagnostics")
+	}
+	return Capability{Deny: deny, DenyByName: byName, Fallback: fallback}
 }
 
 func DiagnosticsFor(id language.ID) string {
@@ -46,7 +52,7 @@ func DiagnosticsFor(id language.ID) string {
 		return "mcp__gopls__go_diagnostics"
 	case language.Dart:
 		return "mcp__dart__analyze_files"
-	case language.Python:
+	case language.Python, language.TypeScript, language.JavaScript:
 		return "mcp__agent-lsp__get_diagnostics"
 	}
 	return CapabilityFor(AgentLSP, id).Fallback
