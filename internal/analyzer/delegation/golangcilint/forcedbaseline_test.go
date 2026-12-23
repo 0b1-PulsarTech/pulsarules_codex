@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 type forcedBaselineCase struct {
@@ -134,5 +136,39 @@ func TestForcedBaselineFindings_UnreadableConfig(t *testing.T) {
 	).forcedBaselineFindings(filepath.Join(t.TempDir(), "absent.yml"))
 	if len(findings) != 0 {
 		t.Errorf("findings = %+v, want none", findings)
+	}
+}
+
+func TestEnsureEnabledLinters_Version(t *testing.T) {
+	t.Parallel()
+	testCases := []struct {
+		name    string
+		content string
+		want    string
+	}{
+		{name: "no config is written as version 2", want: "2"},
+		{name: "a config keeps its own version", content: "version: \"1\"\n", want: "1"},
+		{name: "a config without one is left alone", content: "linters: {}\n"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			var root yaml.Node
+			if err := yaml.Unmarshal([]byte(testCase.content), &root); err != nil {
+				t.Fatalf("unmarshal: %v", err)
+			}
+			if err := ensureEnabledLinters(&root); err != nil {
+				t.Fatalf("err = %v", err)
+			}
+			var got struct {
+				Version string `yaml:"version"`
+			}
+			if err := root.Decode(&got); err != nil {
+				t.Fatalf("decode: %v", err)
+			}
+			if got.Version != testCase.want {
+				t.Fatalf("version = %q, want %q", got.Version, testCase.want)
+			}
+		})
 	}
 }
