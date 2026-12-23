@@ -72,6 +72,7 @@ type Input struct {
 	Delegated  []string
 	Range      string
 	HasOverlay bool
+	GoLint     GoLint
 	HasTool    func(name string) bool
 }
 

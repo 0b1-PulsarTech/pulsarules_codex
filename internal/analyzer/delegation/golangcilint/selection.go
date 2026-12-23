@@ -96,6 +96,7 @@ type lintRunner interface {
 	binary() string
 	prepareConfig(configFlag string) (runConfig, error)
 	invocation(projectDir, moduleDir, configFlag string) invocation
+	gateArgs(configFlag string) []string
 	exitCodes() []int
 	hasLock() bool
 	decode(stdout []byte) ([]lintIssue, error)

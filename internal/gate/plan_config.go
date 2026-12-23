@@ -42,8 +42,8 @@ func uncoveredRoots(
 		ids = append(ids, step.ID)
 	}
 	defaultIDs := map[string]bool{}
-	for lang := range defaultTable() {
-		defaultIDs[string(lang)+"-"+string(kind)] = true
+	for _, entry := range profiles() {
+		defaultIDs[string(entry.lang)+"-"+string(kind)] = true
 	}
 	if slices.ContainsFunc(ids, func(id string) bool { return !defaultIDs[id] }) {
 		return nil

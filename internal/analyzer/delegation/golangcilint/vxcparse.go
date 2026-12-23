@@ -102,6 +102,15 @@ func (vxcRunner) invocation(projectDir, moduleDir, configFlag string) invocation
 	}
 }
 
+func (vxcRunner) gateArgs(configFlag string) []string {
+	// -delegate=false keeps vxc from starting golangci-lint, as the governance run does.
+	args := []string{"lint", "-delegate=false"}
+	if configFlag != "" {
+		args = append(args, "-config", configFlag)
+	}
+	return append(args, "./...")
+}
+
 func (vxcRunner) exitCodes() []int {
 	// vxc v0.5.1 exits 7 on a typecheck error with an empty array, so only 1 means findings.
 	const issuesFound = 1
