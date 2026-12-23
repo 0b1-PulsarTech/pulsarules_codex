@@ -158,11 +158,18 @@ func TestCapability_DeniesOnlyWhatTheServerTableSays(t *testing.T) {
 	tsDiagnostics := `{"file_path":"src/app.ts"}`
 	testCases := []editCase{
 		{
-			name:    "typescript diagnostics are denied with the command",
+			name:    "typescript preview is denied with the command",
 			fixture: steerFixture{files: files},
 			steps: []editStep{{
-				mode: "tool-calls", tool: "mcp__agent-lsp__get_diagnostics", input: tsDiagnostics,
+				mode: "tool-calls", tool: "mcp__agent-lsp__preview_edit", input: tsDiagnostics,
 				want: "deny", contains: []string{"tsgo --noEmit"},
+			}},
+		},
+		{
+			name: "typescript diagnostics are allowed", fixture: steerFixture{files: files},
+			steps: []editStep{{
+				mode: "tool-calls", tool: "mcp__agent-lsp__get_diagnostics",
+				input: tsDiagnostics, want: "none",
 			}},
 		},
 		{
@@ -198,7 +205,7 @@ func TestCapability_DeniesOnlyWhatTheServerTableSays(t *testing.T) {
 			steps: []editStep{
 				{
 					mode:  "tool-calls",
-					tool:  "mcp__agent-lsp__get_diagnostics",
+					tool:  "mcp__agent-lsp__preview_edit",
 					input: tsDiagnostics,
 					want:  "deny",
 				},
@@ -212,7 +219,7 @@ func TestCapability_DeniesOnlyWhatTheServerTableSays(t *testing.T) {
 			steps: []editStep{
 				{
 					mode:  "tool-calls",
-					tool:  "mcp__agent-lsp__get_diagnostics",
+					tool:  "mcp__agent-lsp__preview_edit",
 					input: tsDiagnostics,
 					want:  "none",
 				},

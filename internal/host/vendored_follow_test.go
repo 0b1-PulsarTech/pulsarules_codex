@@ -30,12 +30,12 @@ func TestVendoredSkills_FollowTheResolvedBackingServer(t *testing.T) {
 		{
 			"agent-lsp with tsgo only",
 			[]string{"agent-lsp", "tsgo"},
-			detect.NewSet(language.TypeScript), 7, true,
+			detect.NewSet(language.TypeScript), 9, true,
 		},
 		{
 			"python without ty, typescript with its server",
 			[]string{"agent-lsp", "tsgo"},
-			detect.NewSet(language.Python, language.TypeScript), 7, true,
+			detect.NewSet(language.Python, language.TypeScript), 9, true,
 		},
 	}
 	for _, testCase := range testCases {
@@ -56,6 +56,12 @@ func TestVendoredSkills_FollowTheResolvedBackingServer(t *testing.T) {
 			}
 			if got := navigationInstalled(t, skillsDir); got != testCase.wantNav {
 				t.Errorf("agent-lsp-navigation installed = %v, want %v", got, testCase.wantNav)
+			}
+			wantNote := testCase.wantLSP == 9
+			notes := strings.Join(report.Notes, "\n")
+			const skipped = "do not run reliably: lsp-safe-edit"
+			if got := strings.Contains(notes, skipped); got != wantNote {
+				t.Errorf("skipped note present = %v, want %v: %q", got, wantNote, report.Notes)
 			}
 			joined := strings.Join(report.Warnings, "\n")
 			if !testCase.wantNav && strings.Contains(joined, "agent-lsp-navigation") {

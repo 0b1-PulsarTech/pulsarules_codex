@@ -15,10 +15,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
-func diagnosticsSkills() []string {
-	return []string{"lsp-rename", "lsp-safe-edit", "lsp-verify"}
-}
-
 func TestPlanVendored(t *testing.T) {
 	t.Parallel()
 
@@ -34,8 +30,8 @@ func TestPlanVendored(t *testing.T) {
 		{
 			"typescript only",
 			[]language.ID{language.TypeScript},
-			total - 3,
-			diagnosticsSkills(),
+			total - 1,
+			[]string{"lsp-safe-edit"},
 		},
 		{
 			"python and typescript",

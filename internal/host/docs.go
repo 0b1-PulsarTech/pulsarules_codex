@@ -102,7 +102,7 @@ func vendoredSkills(ctx Context, dest string, report *Report) error {
 	}
 	if len(plan.Skipped) > 0 {
 		report.Note(
-			"skipped agent-lsp skills that need diagnostics the backing servers lack: %s",
+			"skipped agent-lsp skills whose tools the backing servers do not run reliably: %s",
 			strings.Join(plan.Skipped, ", "),
 		)
 	}

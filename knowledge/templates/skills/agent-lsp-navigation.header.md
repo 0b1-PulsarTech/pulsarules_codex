@@ -39,10 +39,12 @@ running language server for the project root.
 
 ## Diagnostics are not trusted for every language
 
-For some backing servers the diagnostics, preview and simulation tools (`get_diagnostics`,
-`preview_edit`, `simulate_edit` and the session tools) report wrong results. When the steering
-message or the project says so for a language, skip them and run the language's own build or type
-check instead; say in the report that the MCP diagnostics were not used.
+For some backing servers the diagnostics, preview and simulation tools report wrong results. For
+TypeScript and JavaScript only the preview, simulation and safe edit tools (`preview_edit`,
+`safe_apply_edit`, `simulate_edit` and the session tools) are affected: they report no new errors
+for a broken edit, while `get_diagnostics` works. When the steering message or the project says a
+tool is not reliable for a language, skip it and run the language's own build or type check
+instead; say in the report which MCP tools were not used.
 
 ## Fallback
 
