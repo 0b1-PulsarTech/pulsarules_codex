@@ -2,6 +2,8 @@ package dartsyntax
 
 import (
 	"context"
+	"fmt"
+	"path"
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -9,8 +11,11 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/dartsyntax/facts/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/dartsyntax/facts/signatures"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/dartsyntax/helperbin"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/summarycache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
+
+var _ summarycache.KeyedProvider = (*Provider)(nil)
 
 type Provider struct{ helper *helperbin.Locator }
 
@@ -20,6 +25,17 @@ func New() *Provider {
 }
 
 func (provider *Provider) Languages() []language.ID { return []language.ID{language.Dart} }
+
+func (provider *Provider) SummaryInputs(corpus syntax.Corpus) func(path string) string {
+	known := map[string]pubspec{}
+	return func(file string) string {
+		if corpus.Read == nil {
+			return ""
+		}
+		owner := ownerOf(path.Dir(file), corpus.Read, known)
+		return fmt.Sprintf("%q %q", owner.name, owner.dir)
+	}
+}
 
 func (provider *Provider) Summarize(
 	ctx context.Context, corpus syntax.Corpus,

@@ -8,6 +8,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/sandbox"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/summarycache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/pathalias"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
@@ -18,6 +19,8 @@ const (
 	memoryCeiling = 256 << 20
 	fileWall      = 10 * time.Second
 )
+
+var _ summarycache.KeyedProvider = (*Provider)(nil)
 
 type Provider struct{ runner sandbox.Runner }
 
@@ -33,6 +36,14 @@ func RunChild(args []string, exit func(int)) bool {
 
 func (provider *Provider) Languages() []language.ID {
 	return []language.ID{language.TypeScript, language.JavaScript, language.Svelte}
+}
+
+func (provider *Provider) SummaryInputs(corpus syntax.Corpus) func(path string) string {
+	finder := pathalias.NewFinder(pathalias.DiskReader(corpus.Root, corpus.Read))
+	return func(path string) string {
+		home, aliases := finder.Lookup(path)
+		return fmt.Sprintf("%q %#v", home, aliases)
+	}
 }
 
 func (provider *Provider) Summarize(

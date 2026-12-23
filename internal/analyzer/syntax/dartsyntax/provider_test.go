@@ -355,3 +355,31 @@ func TestSummarizeReadOnlyCache(t *testing.T) {
 		t.Errorf("request file = %q, %v; want it under TMPDIR %q", sent, readErr, tempDir)
 	}
 }
+
+func TestProviderSummaryInputs(t *testing.T) {
+	t.Parallel()
+
+	read := func(path string) ([]byte, bool) {
+		return []byte("name: acme_shop\n"), path == "packages/shop/pubspec.yaml"
+	}
+	testCases := []struct {
+		name string
+		read func(string) ([]byte, bool)
+		path string
+		want string
+	}{
+		{"inside a package", read, "packages/shop/lib/a.dart", `"acme_shop" "packages/shop"`},
+		{"outside every package", read, "tool/a.dart", `"" ""`},
+		{"no reader", nil, "packages/shop/lib/a.dart", ""},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := New().SummaryInputs(syntax.Corpus{Read: testCase.read})(testCase.path)
+			if got != testCase.want {
+				t.Fatalf("inputs = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}

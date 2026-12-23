@@ -7,6 +7,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/sandbox"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/summarycache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/budget"
 )
@@ -15,6 +16,8 @@ const (
 	memoryCeiling = 256 << 20
 	fileWall      = 10 * time.Second
 )
+
+var _ summarycache.KeyedProvider = (*Provider)(nil)
 
 type Provider struct{ runner sandbox.Runner }
 
@@ -30,6 +33,10 @@ func RunChild(args []string, exit func(int)) bool {
 
 func (provider *Provider) Languages() []language.ID {
 	return []language.ID{language.Python}
+}
+
+func (provider *Provider) SummaryInputs(syntax.Corpus) func(path string) string {
+	return func(string) string { return "" }
 }
 
 func (provider *Provider) Summarize(
