@@ -128,7 +128,7 @@ func TestMaxGateFor_ReproducesScopeMembership(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			gate := maxGateFor(testCase.scope)
+			gate := maxGateFor(Request{Scope: testCase.scope})
 			built := registry.Analyzers(registry.Deps{Emoji: testCatalog(t)}, gate)
 			got := make([]string, len(built))
 			for idx, analyzer := range built {

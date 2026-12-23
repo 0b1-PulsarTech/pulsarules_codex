@@ -63,7 +63,11 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	}
 	delegate := *analyzer
 	delegate.lint = lint
-	return delegate.runLint(ctx.ProjectDir, cfg.configPath, ctx.Modules.Selected)
+	targets := moduleTargets(ctx.ProjectDir, ctx.Modules.Selected)
+	if analyzer.selection.Extent == ExtentChangedPackages {
+		targets = packageTargets(ctx.ProjectDir, changedPackages(ctx))
+	}
+	return delegate.runLint(ctx, cfg.configPath, targets)
 }
 
 func (analyzer *Analyzer) Command(projectDir string, params map[string]any) ([]string, error) {

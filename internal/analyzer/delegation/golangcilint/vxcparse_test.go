@@ -155,7 +155,9 @@ func TestVXCRunner_decodeMatchesGolangciOnRealOutput(t *testing.T) {
 	golangciFindings := make([]finding.Finding, 0, len(parityFindings()))
 	for _, module := range []string{"alpha", "beta"} {
 		vxcOut := readGolden(t, filepath.Join(golden, "vxc_"+module+".json"))
-		call := vxcRunner{}.invocation(project, filepath.Join(project, module), "")
+		call := vxcRunner{}.invocation(
+			lintTarget{project: project, module: filepath.Join(project, module)}, "",
+		)
 		vxcFindings = append(vxcFindings, vxcAnalyzer().parseOutput(
 			process.Result{Stdout: vxcOut}, failedExit("1"), call.roots,
 		)...)
@@ -205,7 +207,9 @@ func TestVXCRunner_invocation(t *testing.T) {
 		dir   string
 		roots lintRoots
 	}
-	got := vxcRunner{path: "vxc"}.invocation("/work", "/work/alpha", "/work/.pulsarules-vxc-1.yml")
+	got := vxcRunner{path: "vxc"}.invocation(
+		lintTarget{project: "/work", module: "/work/alpha"}, "/work/.pulsarules-vxc-1.yml",
+	)
 	wantPlace := place{
 		dir:   "/work/alpha",
 		roots: lintRoots{project: "/work", anchor: "/work/alpha"},
@@ -220,5 +224,36 @@ func TestVXCRunner_invocation(t *testing.T) {
 	}
 	if !slices.Equal(got.args, wantArgs) {
 		t.Fatalf("args = %v, want %v", got.args, wantArgs)
+	}
+}
+
+func TestVXCRunner_batches(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		packages []string
+		want     []string
+	}{
+		{
+			name:     "one call per package",
+			packages: []string{"one", "two"},
+			want:     []string{"one", "two"},
+		},
+		{
+			name:     "a package below a listed one is covered by it",
+			packages: []string{"one", "one-more", "one/sub"}, want: []string{"one", "one-more"},
+		},
+		{name: "the root covers all", packages: []string{".", "one"}, want: []string{"."}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := slices.Concat(vxcRunner{}.batches(testCase.packages)...)
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("batches() = %v, want %v", got, testCase.want)
+			}
+		})
 	}
 }

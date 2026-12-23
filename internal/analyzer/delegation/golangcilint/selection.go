@@ -23,9 +23,17 @@ const (
 
 var errNoLinter = errors.New("no linter binary found")
 
+type Extent string
+
+const (
+	ExtentModules         Extent = ""
+	ExtentChangedPackages Extent = "changed-packages"
+)
+
 type Selection struct {
 	Runner  Runner
 	VXCPath string
+	Extent  Extent
 }
 
 func ParseRunner(raw string) (Runner, bool) {
@@ -95,7 +103,8 @@ type lintRunner interface {
 	name() string
 	binary() string
 	prepareConfig(configFlag string) (runConfig, error)
-	invocation(projectDir, moduleDir, configFlag string) invocation
+	batches(packages []string) [][]string
+	invocation(target lintTarget, configFlag string) invocation
 	gateArgs(configFlag string) []string
 	exitCodes() []int
 	hasLock() bool

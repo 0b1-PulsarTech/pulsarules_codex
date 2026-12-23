@@ -14,6 +14,7 @@ type Gate int
 const (
 	GateStatic Gate = iota
 	GateArch
+	GateLint
 	GateFullOnly
 	GateHistory
 )
@@ -22,7 +23,7 @@ func (gate Gate) Scope() string {
 	switch gate {
 	case GateStatic:
 		return "commit"
-	case GateArch:
+	case GateArch, GateLint:
 		return "changed"
 	case GateHistory:
 		return "history"

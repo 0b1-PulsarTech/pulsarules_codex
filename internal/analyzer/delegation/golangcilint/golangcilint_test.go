@@ -112,7 +112,7 @@ func TestLintArgs(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			args := lintArgs(testCase.target, testCase.configFlag)
+			args := lintArgs(testCase.configFlag, testCase.target)
 
 			if args[0] != "run" {
 				t.Fatalf("args[0] = %q, want %q", args[0], "run")
@@ -182,7 +182,9 @@ func TestRunLintSelectsWorkspaceModules(t *testing.T) {
 				marker,
 			)
 			writeStub(t, script, body)
-			NewAnalyzer(script, withoutVXC()).runLint(root, "", testCase.selected)
+			NewAnalyzer(script, withoutVXC()).runLint(
+				&pass.Context{ProjectDir: root}, "", moduleTargets(root, testCase.selected),
+			)
 			output, err := os.ReadFile(marker)
 			if err != nil {
 				t.Fatalf("read targets: %v", err)
@@ -221,7 +223,7 @@ func TestParseOutput_Raw(t *testing.T) {
 func TestLintArgs_WaitsForTheLock(t *testing.T) {
 	t.Parallel()
 
-	args := lintArgs("./...", "")
+	args := lintArgs("", "./...")
 	if !slices.Contains(args, "--allow-serial-runners") {
 		t.Fatalf("args %v lack --allow-serial-runners", args)
 	}
@@ -230,7 +232,7 @@ func TestLintArgs_WaitsForTheLock(t *testing.T) {
 func TestLintArgs_ReportsEveryIssue(t *testing.T) {
 	t.Parallel()
 
-	args := lintArgs("./...", "")
+	args := lintArgs("", "./...")
 	for _, flag := range []string{"--max-issues-per-linter=0", "--max-same-issues=0"} {
 		if !slices.Contains(args, flag) {
 			t.Errorf("args %v lack %s", args, flag)
@@ -246,7 +248,7 @@ func TestForcedLinters_LeavesNolintlintToNolintReason(t *testing.T) {
 			t.Errorf("ForcedLinters() = %v, want nolintlint left out", ForcedLinters())
 		}
 	}
-	if containsPair(lintArgs("./...", ""), "-E", "nolintlint") {
+	if containsPair(lintArgs("", "./..."), "-E", "nolintlint") {
 		t.Errorf("lintArgs forces -E nolintlint, want it left out")
 	}
 }
@@ -259,7 +261,9 @@ func TestAnalyzer_runLint(t *testing.T) {
 	analyzer := NewAnalyzer("", withoutVXC())
 	analyzer.lint = vxcRunner{path: vxcStub(t, record, "1")}
 
-	got := analyzer.runLint(project, "", nil)
+	got := analyzer.runLint(
+		&pass.Context{ProjectDir: project}, "", moduleTargets(project, nil),
+	)
 
 	original := filepath.Join(project, ".golangci.yml")
 	want := []finding.Finding{
@@ -308,7 +312,10 @@ func TestAnalyzer_runLintRelativeRaisingConfig(t *testing.T) {
 	analyzer := NewAnalyzer("", withoutVXC())
 	analyzer.lint = vxcRunner{path: vxcStub(t, record, "1")}
 
-	got := analyzer.runLint(project, "build/lint.yml", []string{"one"})
+	got := analyzer.runLint(
+		&pass.Context{ProjectDir: project}, "build/lint.yml",
+		moduleTargets(project, []string{"one"}),
+	)
 
 	want := []finding.Finding{
 		analyzer.warning.At(config, 0,
@@ -360,7 +367,9 @@ func TestAnalyzer_runLintFailures(t *testing.T) {
 			record := filepath.Join(t.TempDir(), "calls")
 			analyzer.lint = vxcRunner{path: vxcStub(t, record, testCase.exitCode)}
 
-			got := analyzer.runLint(project, "", []string{"one"})
+			got := analyzer.runLint(
+				&pass.Context{ProjectDir: project}, "", moduleTargets(project, []string{"one"}),
+			)
 
 			want := []finding.Finding{analyzer.failure.New(testCase.want)}
 			if !slices.Equal(got, want) {
@@ -368,6 +377,66 @@ func TestAnalyzer_runLintFailures(t *testing.T) {
 			}
 			assertNoCopy(t, project)
 		})
+	}
+}
+
+func TestAnalyzer_runLintChangedPackages(t *testing.T) {
+	t.Parallel()
+
+	project := vxcWorkspace(t, "")
+	target := lintTarget{
+		project: project, module: filepath.Join(project, "one"), packages: []string{"one"},
+	}
+	below := target
+	below.packages = []string{"one/sub"}
+	testCases := []struct {
+		name       string
+		target     lintTarget
+		exitCode   string
+		want       []finding.Finding
+		wantNotRun int
+	}{
+		{
+			name: "a finding in the package", target: target, exitCode: "1",
+			want: []finding.Finding{delegated("errcheck", "one/x.go", 2, "m")},
+		},
+		{name: "a finding outside the package is dropped", target: below, exitCode: "1"},
+		{
+			name: "build tags leave no file", target: target, exitCode: "5", wantNotRun: 1,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			analyzer := NewAnalyzer("", withoutVXC())
+			record := filepath.Join(t.TempDir(), "calls")
+			analyzer.lint = vxcRunner{path: vxcStub(t, record, testCase.exitCode)}
+			ctx := &pass.Context{ProjectDir: project}
+
+			got := analyzer.runLint(ctx, "", []lintTarget{testCase.target})
+
+			if !slices.Equal(got, testCase.want) {
+				t.Errorf("findings = %+v, want %+v", got, testCase.want)
+			}
+			if notRun := ctx.NotRun.Items(); len(notRun) != testCase.wantNotRun {
+				t.Errorf("NotRun = %v, want %d item(s)", notRun, testCase.wantNotRun)
+			}
+		})
+	}
+}
+
+func TestGolangciRunner_invocationNamesTheChangedPackages(t *testing.T) {
+	t.Parallel()
+
+	target := lintTarget{
+		project: "/work", module: "/work/one", packages: []string{"one", "one/sub"},
+	}
+
+	got := golangciRunner{}.invocation(target, "")
+
+	if want := lintArgs("", "./one", "./one/sub"); !slices.Equal(got.args, want) {
+		t.Fatalf("args = %v, want %v", got.args, want)
 	}
 }
 

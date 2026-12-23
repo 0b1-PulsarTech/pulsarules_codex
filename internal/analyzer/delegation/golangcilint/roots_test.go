@@ -1,6 +1,8 @@
 package golangcilint
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -64,6 +66,71 @@ func TestParseOutput_ConfigInTools(t *testing.T) {
 			if got[0].File != testCase.wantFile || got[0].Severity != testCase.wantSeverity {
 				t.Fatalf("got %s %v, want %s %v",
 					got[0].File, got[0].Severity, testCase.wantFile, testCase.wantSeverity)
+			}
+		})
+	}
+}
+
+func TestResolvedConfigFlag(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name       string
+		files      []string
+		configPath string
+		want       string
+	}{
+		{
+			name:       "explicit absolute path",
+			configPath: "/explicit/.golangci.yml",
+			want:       "/explicit/.golangci.yml",
+		},
+		{
+			name:       "explicit relative path joins the project",
+			configPath: "build/lint.yml",
+			want:       "build/lint.yml",
+		},
+		{name: "root yml", files: []string{".golangci.yml"}, want: ".golangci.yml"},
+		{name: "root yaml", files: []string{".golangci.yaml"}, want: ".golangci.yaml"},
+		{name: "root toml", files: []string{".golangci.toml"}, want: ".golangci.toml"},
+		{name: "root json", files: []string{".golangci.json"}, want: ".golangci.json"},
+		{
+			name:  "yml wins over yaml",
+			files: []string{".golangci.yaml", ".golangci.yml"},
+			want:  ".golangci.yml",
+		},
+		{
+			name:  "tools directory",
+			files: []string{"tools/.golangci.yaml"},
+			want:  "tools/.golangci.yaml",
+		},
+		{
+			name:  "build directory",
+			files: []string{"build/.golangci.yml"},
+			want:  "build/.golangci.yml",
+		},
+		{name: "nothing found"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			for _, name := range testCase.files {
+				path := filepath.Join(dir, name)
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte("linters:\n"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			want := testCase.want
+			if want != "" && !filepath.IsAbs(want) {
+				want = filepath.Join(dir, want)
+			}
+			if got := ConfigPath(dir, testCase.configPath); got != want {
+				t.Fatalf("ConfigPath = %q, want %q", got, want)
 			}
 		})
 	}

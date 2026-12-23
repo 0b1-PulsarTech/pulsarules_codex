@@ -23,3 +23,11 @@ func (sess *Session) WithSummaries(store *summarycache.Store) *Session {
 	}
 	return sess
 }
+
+func (sess *Session) linterFor(scope Scope) golangcilint.Selection {
+	linter := sess.linter
+	if scope == ScopeChanged {
+		linter.Extent = golangcilint.ExtentChangedPackages
+	}
+	return linter
+}

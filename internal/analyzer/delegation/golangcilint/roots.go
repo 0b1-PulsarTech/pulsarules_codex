@@ -1,6 +1,7 @@
 package golangcilint
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -42,4 +43,52 @@ func (roots lintRoots) within(base, name string) (string, bool) {
 		return "", false
 	}
 	return rel, true
+}
+
+func ConfigPath(projectDir, configPath string) string {
+	if configPath != "" {
+		// Absolute, because each runner resolves it from its own working dir.
+		if filepath.IsAbs(configPath) {
+			return configPath
+		}
+		return filepath.Join(projectDir, configPath)
+	}
+	for _, candidate := range []string{
+		projectDir,
+		filepath.Join(projectDir, "tools"),
+		filepath.Join(projectDir, "build"),
+	} {
+		// The names golangci-lint itself looks for, in its order.
+		for _, name := range []string{".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json"} {
+			path := filepath.Join(candidate, name)
+			if _, err := os.Stat(path); err == nil {
+				return path
+			}
+		}
+	}
+	return ""
+}
+
+func extractJSON(out []byte) []byte {
+	start := -1
+	for pos, char := range out {
+		if char == '{' {
+			start = pos
+			break
+		}
+	}
+	if start < 0 {
+		return out
+	}
+	end := -1
+	for pos := len(out) - 1; pos >= start; pos-- {
+		if out[pos] == '}' {
+			end = pos
+			break
+		}
+	}
+	if end < 0 {
+		return out
+	}
+	return out[start : end+1]
 }
