@@ -57,9 +57,9 @@ func (analyzer *Analyzer) selectRunner(configured Runner, configFlag string) (li
 	vxcPath := cmp.Or(analyzer.selection.VXCPath, defaultVXCBinary)
 	switch forced {
 	case RunnerVXC:
-		return forcedRunner(RunnerVXC, vxcPath)
+		return analyzer.forcedRunner(RunnerVXC, vxcPath)
 	case RunnerGolangci:
-		return forcedRunner(RunnerGolangci, analyzer.path)
+		return analyzer.forcedRunner(RunnerGolangci, analyzer.path)
 	case RunnerAuto:
 	}
 	return analyzer.autoRunner(vxcPath, configFlag)
@@ -67,7 +67,7 @@ func (analyzer *Analyzer) selectRunner(configured Runner, configFlag string) (li
 
 //nolint:ireturn // the runner is a Strategy chosen once per Analyze.
 func (analyzer *Analyzer) autoRunner(vxcPath, configFlag string) (lintRunner, error) {
-	vxcFound, vxcErr := exec.LookPath(vxcPath)
+	vxcFound, vxcErr := analyzer.selection.Extent.lookVXC(vxcPath)
 	_, golangciErr := exec.LookPath(analyzer.path)
 	hasGolangci := analyzer.path != "" && golangciErr == nil
 	// Auto never changes the gate's outcome: a config vxc cannot honor stays on golangci-lint.
@@ -84,8 +84,12 @@ func (analyzer *Analyzer) autoRunner(vxcPath, configFlag string) (lintRunner, er
 }
 
 //nolint:ireturn // the runner is a Strategy chosen once per Analyze.
-func forcedRunner(runner Runner, path string) (lintRunner, error) {
-	found, err := exec.LookPath(path)
+func (analyzer *Analyzer) forcedRunner(runner Runner, path string) (lintRunner, error) {
+	look := exec.LookPath
+	if runner == RunnerVXC {
+		look = analyzer.selection.Extent.lookVXC
+	}
+	found, err := look(path)
 	if path == "" || err != nil {
 		return nil, fmt.Errorf(
 			"linter %s is forced (config linter: or PULSARULES_LINTER) but its binary %q was not found",

@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -85,6 +87,34 @@ var _ lintRunner = vxcRunner{}
 
 type vxcRunner struct {
 	path string
+}
+
+func (extent Extent) lookVXC(name string) (string, error) {
+	found, err := exec.LookPath(name)
+	if err == nil {
+		return found, nil
+	}
+	// The full run and the gate choose from PATH alone, so their linter does not change.
+	if extent != ExtentChangedPackages {
+		return "", fmt.Errorf("look up %s: %w", name, err)
+	}
+	// `go install` puts it here, and a worker's shell may leave these off PATH.
+	dirs := []string{os.Getenv("GOBIN")}
+	for _, root := range filepath.SplitList(os.Getenv("GOPATH")) {
+		dirs = append(dirs, filepath.Join(root, "bin"))
+	}
+	if home, homeErr := os.UserHomeDir(); homeErr == nil {
+		dirs = append(dirs, filepath.Join(home, "go", "bin"))
+	}
+	for _, dir := range dirs {
+		if !filepath.IsAbs(dir) || filepath.Base(name) != name {
+			continue
+		}
+		if installed, lookErr := exec.LookPath(filepath.Join(dir, name)); lookErr == nil {
+			return installed, nil
+		}
+	}
+	return "", fmt.Errorf("look up %s: %w", name, err)
 }
 
 func (vxcRunner) name() string { return "vxc" }

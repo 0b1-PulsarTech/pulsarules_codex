@@ -255,6 +255,74 @@ func TestAnalyzer_AnalyzeForcedRunnerMissing(t *testing.T) {
 	}
 }
 
+func TestAnalyzer_selectRunnerFindsVXCOutsidePath(t *testing.T) {
+	vxc, _, _ := runnerBinaries(t)
+	binDir := filepath.Dir(vxc)
+	home := t.TempDir()
+	homeVXC := filepath.Join(home, "go", "bin", "vxc")
+	if err := os.MkdirAll(filepath.Dir(homeVXC), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeStub(t, homeVXC, "#!/bin/sh\nexit 0\n")
+	gopath := t.TempDir()
+	gopathVXC := filepath.Join(gopath, "bin", "vxc")
+	if err := os.MkdirAll(filepath.Dir(gopathVXC), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeStub(t, gopathVXC, "#!/bin/sh\nexit 0\n")
+	testCases := []struct {
+		name   string
+		gobin  string
+		gopath string
+		home   string
+		extent Extent
+		want   selectedRunner
+	}{
+		{
+			name: "GOBIN", gobin: binDir, gopath: gopath, home: home,
+			extent: ExtentChangedPackages,
+			want:   selectedRunner{name: "vxc", binary: vxc},
+		},
+		{
+			name: "GOPATH bin", gopath: gopath, home: home, extent: ExtentChangedPackages,
+			want: selectedRunner{name: "vxc", binary: gopathVXC},
+		},
+		{
+			name: "the default GOPATH in the home directory", home: home,
+			extent: ExtentChangedPackages,
+			want:   selectedRunner{name: "vxc", binary: homeVXC},
+		},
+		{
+			name: "nowhere", home: t.TempDir(), extent: ExtentChangedPackages,
+			want: selectedRunner{isNotRun: true},
+		},
+		{
+			name: "the full run reads PATH alone", gobin: binDir, home: home,
+			want: selectedRunner{isNotRun: true},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Setenv("PATH", t.TempDir())
+			t.Setenv("GOBIN", testCase.gobin)
+			t.Setenv("GOPATH", testCase.gopath)
+			t.Setenv("HOME", testCase.home)
+
+			lint, err := NewAnalyzer("golangci-lint", Selection{
+				Extent: testCase.extent,
+			}).selectRunner(RunnerAuto, "")
+
+			got := selectedRunner{isNotRun: errors.Is(err, errNoLinter)}
+			if lint != nil {
+				got.name, got.binary = lint.name(), lint.binary()
+			}
+			if got != testCase.want {
+				t.Fatalf("selected %+v (err %v), want %+v", got, err, testCase.want)
+			}
+		})
+	}
+}
+
 func writeConfig(t *testing.T, name, content string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), name)
