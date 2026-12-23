@@ -16,14 +16,15 @@ type walker struct {
 	builder scopebuild.Builder
 }
 
-// simplification: function literals are not walked; doing so mostly finds
-// `if err := f(); err != nil` in closures, not worth reporting yet. Upgrade
-// path: walk FuncLit bodies in stmt.
 func Collect(fset *token.FileSet, file *ast.File) []syntax.Scope {
 	run := &walker{fset: fset}
 	for _, decl := range file.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if ok && fn.Body != nil {
+		fn, isFunc := decl.(*ast.FuncDecl)
+		if !isFunc {
+			run.literals(decl)
+			continue
+		}
+		if fn.Body != nil {
 			run.function(fn)
 		}
 	}

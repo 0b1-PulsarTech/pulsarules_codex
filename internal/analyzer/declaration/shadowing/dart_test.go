@@ -34,6 +34,15 @@ int other(int total) {
   final pick = items.map((pick) => pick);
   return items.length + pick.length;
 }
+
+void closures(Function each) {
+  final err = 1;
+  each(() {
+    final err = 2;
+    print(err);
+  });
+  print(err);
+}
 `
 	const path = "lib/src/a.dart"
 	cache := syntax.NewCache(
@@ -52,7 +61,7 @@ int other(int total) {
 		ChangedFiles: []pass.FileChange{{Path: path, Extension: ".dart"}},
 	}
 	got := NewAnalyzer().Analyze(ctx)
-	wantLines := []int{4, 7}
+	wantLines := []int{4, 7, 25}
 	if len(got) != len(wantLines) {
 		t.Fatalf("findings = %+v, want lines %v", got, wantLines)
 	}

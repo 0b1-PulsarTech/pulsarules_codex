@@ -69,6 +69,47 @@ def second(count):
     return [count for item in range(3)]
 `,
 		},
+		{
+			name: "typescript function literals redeclaring an outer const",
+			path: "src/c.ts",
+			source: `export const run = () => {
+  const err = make();
+  const dial = () => {
+    const err = make();
+    return err;
+  };
+  setTimeout(function () {
+    const err = make();
+    print(err);
+  });
+  queue.defer(async () => {
+    if (dial()) {
+      const err = make();
+      print(err);
+    }
+  });
+  return err;
+};
+`,
+			want: []int{4, 8, 13},
+		},
+		{
+			name: "python nested functions redeclaring an outer name",
+			path: "app/c.py",
+			source: `def run(make):
+    err = make()
+    def dial():
+        err = make()
+        return err
+    def later():
+        def deeper():
+            err = make()
+            return err
+        return deeper
+    return err
+`,
+			want: []int{4, 8},
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
