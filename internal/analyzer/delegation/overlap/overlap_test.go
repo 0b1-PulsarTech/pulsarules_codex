@@ -41,6 +41,12 @@ func apartRows() []finding.Finding {
 	}
 }
 
+func govet(message string) finding.Finding {
+	hit := delegated("golangci-lint/govet", "golangci-lint", "a.go", 7)
+	hit.Message = message
+	return hit
+}
+
 func TestDrop(t *testing.T) {
 	t.Parallel()
 
@@ -65,6 +71,17 @@ func TestDrop(t *testing.T) {
 			},
 			want: []finding.Finding{
 				own("complexity/function", "a.go", 9), own("stray-output", "a.ts", 2),
+			},
+		},
+		{
+			name: "govet shadow twin goes and another govet check stays",
+			given: []finding.Finding{
+				govet(`shadow: declaration of "err" shadows declaration at line 3`),
+				govet("printf: missing argument"),
+				own("shadowing", "a.go", 7),
+			},
+			want: []finding.Finding{
+				govet("printf: missing argument"), own("shadowing", "a.go", 7),
 			},
 		},
 		{

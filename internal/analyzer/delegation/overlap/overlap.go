@@ -24,6 +24,8 @@ func overlaps() map[string]string {
 		// Printing and banned calls: stray-output and forbidden-call own the policy.
 		"ruff/t201":            "stray-output",
 		"biome-lint/noconsole": "stray-output",
+		// govet bundles many checks, so only its shadow messages pair.
+		"golangci-lint/govet:shadow": "shadowing",
 		// Import ordering follows our three-group rule, not the formatter's.
 		"golangci-lint/gci":       "import-groups",
 		"golangci-lint/goimports": "import-groups",
@@ -57,7 +59,7 @@ func Drop(found []finding.Finding) []finding.Finding {
 	kept := make([]finding.Finding, 0, len(found))
 	loudest := make(map[spot]finding.Severity)
 	for _, hit := range found {
-		twin, paired := table[hit.AnalyzerID]
+		twin, paired := table[linterOf(hit)]
 		place := spot{hit.File, hit.Line, twin}
 		if hit.Tool != "" && paired && hit.Line > 0 && held[place] {
 			loudest[place] = max(loudest[place], hit.Severity)
@@ -71,6 +73,14 @@ func Drop(found []finding.Finding) []finding.Finding {
 		}
 	}
 	return kept
+}
+
+func linterOf(hit finding.Finding) string {
+	const govet = "golangci-lint/govet"
+	if hit.AnalyzerID == govet && strings.HasPrefix(hit.Message, "shadow: ") {
+		return govet + ":shadow"
+	}
+	return hit.AnalyzerID
 }
 
 func ruleOf(hit finding.Finding) string {
