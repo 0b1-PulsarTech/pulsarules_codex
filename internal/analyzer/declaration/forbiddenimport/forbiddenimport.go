@@ -10,15 +10,18 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const (
 	ID              = "forbidden-import"
 	paramImports    = "imports"
+	paramAllowOnly  = "allow_only"
 	paramAllowTests = "allow_tests"
 	needs           = syntax.CapImports
 
 	defaultSuggestion = "drop the import; the go-strict rule names the replacement"
+	goStandardLibrary = "$gostd"
 )
 
 type Analyzer struct {
@@ -32,40 +35,61 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	cfg, _ := schema().Decode(ctx.Params(ID))
-	if len(cfg.imports) == 0 {
-		return nil
-	}
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
+		cfg, _ := schema().Decode(ctx.ParamsAt(ID, fc.Path))
 		if fc.Generated || fc.WithTestSupport(cfg.testSupport).IsTest && cfg.isTestAllowed {
 			return nil
 		}
-		return analyzer.checkFile(fc, file, cfg.imports)
+		return analyzer.checkFile(fc, file, cfg)
 	})
 }
 
 func (analyzer *Analyzer) checkFile(
-	fc pass.FileChange, file *syntax.File, forbidden []banlist.Entry,
+	fc pass.FileChange, file *syntax.File, cfg settings,
 ) []finding.Finding {
-	const quotes = "\"'`"
-	var findings []finding.Finding
+	const (
+		quotes         = "\"'`"
+		unlistedAdvice = "drop the import, or add its path to allow_only"
+	)
+	findings := make([]finding.Finding, 0, len(file.Imports))
 	for _, spec := range file.Imports {
 		got := strings.Trim(spec.Literal, quotes)
-		idx := slices.IndexFunc(forbidden, func(entry banlist.Entry) bool {
-			return !entry.Allows(fc.Path) &&
-				(got == entry.Name || strings.HasPrefix(got, entry.Name+"/"))
+		idx := slices.IndexFunc(cfg.imports, func(entry banlist.Entry) bool {
+			return !entry.Allows(fc.Path) && isWithin(got, entry.Name)
 		})
-		if idx < 0 {
+		var message, suggestion string
+		switch {
+		case idx >= 0:
+			message = fmt.Sprintf("import %q is forbidden in this project", got)
+			suggestion = cmp.Or(cfg.imports[idx].Message, defaultSuggestion)
+		case len(cfg.allowOnly) > 0 && !isListed(got, file.Language, cfg.allowOnly):
+			message = fmt.Sprintf("import %q is not on the allow list of this project", got)
+			suggestion = unlistedAdvice
+		default:
 			continue
 		}
-		findings = append(findings, analyzer.reporter.At(
-			fc.Path,
-			spec.Line,
-			fmt.Sprintf("import %q is forbidden in this project", got),
-			cmp.Or(forbidden[idx].Message, defaultSuggestion),
-		))
+		findings = append(findings, analyzer.reporter.At(fc.Path, spec.Line, message, suggestion))
 	}
 	return findings
+}
+
+func isWithin(path, root string) bool {
+	return path == root || strings.HasPrefix(path, root+"/")
+}
+
+func isListed(path string, lang language.ID, allowed []string) bool {
+	// A relative import stays inside the project.
+	if strings.HasPrefix(path, ".") {
+		return true
+	}
+	return slices.ContainsFunc(allowed, func(root string) bool {
+		if root != goStandardLibrary {
+			return isWithin(path, root)
+		}
+		// Go keeps dotless first path elements for the standard library.
+		first, _, _ := strings.Cut(path, "/")
+		return lang == language.Go && !strings.Contains(first, ".")
+	})
 }
 
 func Describe() pass.Descriptor {

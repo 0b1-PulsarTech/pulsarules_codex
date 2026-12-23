@@ -43,6 +43,7 @@ func TestDecode(t *testing.T) {
 		{"unknown key", []any{map[string]any{"path": "a", "mesage": "x"}}, nil, "mesage"},
 		{"bad item", []any{3}, nil, "entry 0"},
 		{"not a list", 3, nil, "want a list"},
+		{"bad files glob", []any{map[string]any{"path": "a", "files": "[x"}}, nil, "files"},
 		{"bad glob", []any{map[string]any{"path": "a", "allow": "[x"}}, nil, "allow"},
 	}
 	for _, testCase := range testCases {
@@ -67,8 +68,9 @@ func TestEntry_Allows(t *testing.T) {
 	got, problem := Decode([]any{
 		map[string]any{"path": "a", "allow": []any{"src/lib/framework/**", "**/*.stories.ts"}},
 		"b",
+		map[string]any{"path": "c", "files": []any{"**/domain/**"}},
 	}, "path")
-	if problem != "" || len(got) != 2 {
+	if problem != "" || len(got) != 3 {
 		t.Fatalf("entries = %+v, problem %q", got, problem)
 	}
 	allowCases := []struct {
@@ -79,6 +81,8 @@ func TestEntry_Allows(t *testing.T) {
 		{0, "src/lib/framework/x.ts", true},
 		{0, "src/routes/x.ts", false},
 		{0, "src/a.stories.ts", true},
+		{2, "internal/domain/x.go", false},
+		{2, "internal/infra/x.go", true},
 		{1, "src/lib/framework/x.ts", false},
 	}
 	for _, testCase := range allowCases {
