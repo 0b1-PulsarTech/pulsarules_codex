@@ -49,7 +49,7 @@ func detectRoots(repo *vcs.Repository) repoRoots {
 	return found
 }
 
-func workspaceUses(root string) []string {
+func goWorkUses(root string) []string {
 	//nolint:gosec // G304: root is the repository being gated.
 	src, err := os.ReadFile(filepath.Join(root, "go.work"))
 	if err != nil {
@@ -62,9 +62,14 @@ func workspaceUses(root string) []string {
 	for idx, use := range uses {
 		uses[idx] = path.Clean(filepath.ToSlash(use))
 	}
+	return uses
+}
+
+func workspaceUses(root string) []string {
+	uses := goWorkUses(root)
 	// A root module left out of the workspace would be skipped by the workspace patterns,
 	// so such a repo keeps one step per module and go reports the problem.
-	if _, err = os.Stat(filepath.Join(root, "go.mod")); err == nil && !slices.Contains(uses, ".") {
+	if _, err := os.Stat(filepath.Join(root, "go.mod")); err == nil && !slices.Contains(uses, ".") {
 		return nil
 	}
 	return uses

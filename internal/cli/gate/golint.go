@@ -18,11 +18,21 @@ func goLint(
 	if err != nil {
 		return gateplan.GoLint{}, fmt.Errorf("build the governance config: %w", err)
 	}
-	if isCoveredByGovernance(file, cfg) {
-		return gateplan.GoLint{CoveredBy: "governance (" + golangcilint.ID + ")"}, nil
-	}
 	analyzer := golangcilint.NewAnalyzer(golangcilint.ID, selection)
-	return chosenLinter(analyzer, root, cfg.Analyzers[golangcilint.ID].Params), nil
+	lint := chosenLinter(analyzer, root, cfg.Analyzers[golangcilint.ID].Params)
+	if isCoveredByGovernance(file, cfg) {
+		lint.CoveredBy = "governance (" + golangcilint.ID + ")"
+		lint.Covered = governanceLintDirs(root)
+	}
+	return lint, nil
+}
+
+func governanceLintDirs(root string) []string {
+	// The golangci-lint analyzer runs in the go.work uses, else in the root module alone.
+	if uses := goWorkUses(root); len(uses) > 0 {
+		return uses
+	}
+	return []string{"."}
 }
 
 func chosenLinter(

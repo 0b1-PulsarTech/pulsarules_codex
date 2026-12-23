@@ -20,13 +20,21 @@ wins, then `gate.runner` with a `gate.targets` map, then the per language defaul
 
 | Kind | Default |
 | --- | --- |
-| build | Go `go vet ./...`, Dart `dart analyze`, TypeScript `tsgo --noEmit`, Python `compileall` |
-| test | Go `go test -count=1 -p N -json ./...`, Dart `dart test`, Python `pytest -q` |
-| lint | declared steps only; golangci-lint, ruff and biome run inside governance |
+| build | Go `go build ./...`, Dart `dart analyze`, TypeScript `tsgo --noEmit`, Python `compileall` |
+| test | Go `go test -p N -json ./...`, Dart `dart test`, Python `pytest -q` |
+| lint | Go `go-lint` for modules governance does not lint; golangci-lint, ruff and biome run inside governance |
 | governance | built in: this binary's `governance --scope full --all-files` |
 | history | built in: `governance --scope history --range BASE..HEAD` |
 | leak | built in: the `history-leak` findings of that run, with a scanned-line count |
 | validate | built in with `gate.validate: on`, or `auto` when `PULSARULES_OVERLAYS` names an overlay; otherwise declare a `validate` step |
+
+A root `go.work` gets one Go build step and one test step, naming every `use` directory. A root
+`go.mod` that the workspace does not use keeps one step per module.
+
+`go-lint` is skipped where the governance step already runs golangci-lint: the `go.work` use
+directories, else the root module. Every other module, and every module when governance is disabled,
+declared by the repository or left out by `--step`/`--skip`, gets its own step running `vxc lint`, or
+`golangci-lint run` without vxc. It fails as unavailable when neither is installed.
 
 For Go workspaces, `governance --module DIR` limits the analyzers and
 golangci-lint to module directories listed in the repository's `go.work`.

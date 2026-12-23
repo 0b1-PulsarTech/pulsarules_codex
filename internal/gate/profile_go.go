@@ -11,11 +11,13 @@ import (
 
 type GoLint struct {
 	CoveredBy string
+	Covered   []string
 	Fault     string
 	Run       []string
 }
 
 func goProfile() profile {
+	const lintNoGoFiles = 5
 	return profile{lang: language.Go, steps: []profileStep{
 		// -o keeps a lone main package from writing a binary into the repo.
 		{kind: KindBuild, run: []string{"go", "build", "-o", os.DevNull, "./..."}},
@@ -23,13 +25,15 @@ func goProfile() profile {
 			kind: KindTest, decoder: "go-test-json",
 			run: []string{"go", "test", "-p", "{parallel}", "-json", "./..."},
 		},
-		{kind: KindLint},
+		// Both linters exit 5 for a module with no go files.
+		{kind: KindLint, skip: []int{lintNoGoFiles}},
 	}}
 }
 
 func (input Input) goLintStep(step Step) Step {
+	isCovered := len(input.uncoveredLintDirs(input.Roots[language.Go])) == 0
 	switch {
-	case input.GoLint.CoveredBy != "":
+	case isCovered:
 		step.Status, step.Reason = StatusSkipped, "covered by "+input.GoLint.CoveredBy
 		return step
 	case input.GoLint.Fault != "":
@@ -45,10 +49,10 @@ func (input Input) stepDirs(lang language.ID, kind Kind, dirs []string) []string
 		return dirs
 	}
 	if kind == KindLint {
-		if input.GoLint.CoveredBy != "" || input.GoLint.Fault != "" {
-			return []string{"."}
+		if rest := input.uncoveredLintDirs(dirs); len(rest) > 0 {
+			return rest
 		}
-		return dirs
+		return []string{"."}
 	}
 	if len(input.GoWork) == 0 {
 		return dirs
@@ -57,6 +61,15 @@ func (input Input) stepDirs(lang language.ID, kind Kind, dirs []string) []string
 		return slices.Contains(input.GoWork, dir)
 	})
 	return append([]string{"."}, outside...)
+}
+
+func (input Input) uncoveredLintDirs(dirs []string) []string {
+	if input.GoLint.CoveredBy == "" {
+		return dirs
+	}
+	return slices.DeleteFunc(slices.Clone(dirs), func(dir string) bool {
+		return slices.Contains(input.GoLint.Covered, dir)
+	})
 }
 
 func workspaceRun(run, uses []string) []string {

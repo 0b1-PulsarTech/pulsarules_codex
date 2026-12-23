@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
@@ -74,6 +75,11 @@ func (judge judgement) check() error {
 	return nil
 }
 
+func (judge judgement) selects(id string) bool {
+	return !slices.Contains(judge.skips, id) &&
+		(len(judge.steps) == 0 || slices.Contains(judge.steps, id))
+}
+
 func unjudged(action string, err error) error {
 	return fmt.Errorf("%w: %s: %w", command.ErrUnjudged, action, err)
 }
@@ -117,6 +123,9 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 	if len(found.roots[language.Go]) > 0 {
 		if lint, err = goLint(file, deps.Linter, sess.root); err != nil {
 			return session{}, unjudged("decide the go lint step", err)
+		}
+		if !judge.selects("governance") {
+			lint.CoveredBy, lint.Covered = "", nil
 		}
 	}
 	sess.plan = gateplan.Build(gateplan.Input{

@@ -38,7 +38,7 @@ func TestGoProfile_Plan(t *testing.T) {
 	}{
 		{
 			name: "lint covered by governance is skipped",
-			lint: GoLint{CoveredBy: "governance (golangci-lint)"},
+			lint: GoLint{CoveredBy: "governance (golangci-lint)", Covered: []string{"."}},
 			want: []string{
 				build, test,
 				`go-lint|lint|default|skipped|"covered by governance (golangci-lint)"|.||[]|[]`,
@@ -121,7 +121,7 @@ func TestGoProfile_OwnGateSteps(t *testing.T) {
 			t.Parallel()
 			input := baseInput()
 			input.Roots = map[language.ID][]string{language.Go: {"."}}
-			input.GoLint = GoLint{CoveredBy: "governance"}
+			input.GoLint = GoLint{CoveredBy: "governance", Covered: []string{"."}}
 			input.Steps = testCase.steps
 			got := summary(Build(input))[:len(testCase.want)]
 			if !slices.Equal(got, testCase.want) {
@@ -145,7 +145,7 @@ func TestGoProfile_Workspace(t *testing.T) {
 			name:   "used modules share one root step naming each of them",
 			dirs:   []string{"a", "b", "c/d"},
 			goWork: []string{"a", "b", "c/d"},
-			lint:   GoLint{CoveredBy: "governance"},
+			lint:   GoLint{CoveredBy: "governance", Covered: []string{"a", "b", "c/d"}},
 			want: []string{
 				`go-build|build|default|ready|""|.||` +
 					`["go" "build" "-o" "/dev/null" "./a/..." "./b/..." "./c/d/..."]|[]`,
@@ -158,7 +158,11 @@ func TestGoProfile_Workspace(t *testing.T) {
 			name:   "a root module and a sibling checkout stay covered",
 			dirs:   []string{".", "../lib", "tools"},
 			goWork: []string{".", "../lib"},
-			lint:   GoLint{CoveredBy: "governance"},
+			lint: GoLint{
+				CoveredBy: "governance",
+				Covered:   []string{".", "../lib"},
+				Run:       []string{"vxc"},
+			},
 			want: []string{
 				`go-build|build|default|ready|""|.||` +
 					`["go" "build" "-o" "/dev/null" "./..." "../lib/..."]|[]`,
@@ -168,7 +172,7 @@ func TestGoProfile_Workspace(t *testing.T) {
 					`["go" "test" "-p" "4" "-json" "./..." "../lib/..."]|[]`,
 				`go-test@tools|test|default|ready|""|tools|go-test-json|` +
 					`["go" "test" "-p" "4" "-json" "./..."]|[]`,
-				covered,
+				`go-lint@tools|lint|default|ready|""|tools||["vxc"]|[]`,
 			},
 		},
 		{
@@ -196,5 +200,17 @@ func TestGoProfile_Workspace(t *testing.T) {
 				t.Fatalf("plan = %q, want %q", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestGoProfile_LintSkipExits(t *testing.T) {
+	t.Parallel()
+	input := baseInput()
+	input.Roots = map[language.ID][]string{language.Go: {"."}}
+	input.GoLint = GoLint{Run: []string{"vxc", "lint"}}
+	plan := Build(input)
+	idx := slices.IndexFunc(plan, func(step Step) bool { return step.Kind == KindLint })
+	if got, want := plan[idx].SkipExits, []int{5}; !slices.Equal(got, want) {
+		t.Fatalf("skip exits = %v, want %v", got, want)
 	}
 }
