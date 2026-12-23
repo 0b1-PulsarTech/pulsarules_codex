@@ -86,7 +86,7 @@ func (runner *Runner) attempt(
 	}
 	cmd := process.Command{
 		Name: argv[0], Args: argv[1:], Dir: filepath.Join(runner.opts.Project, step.Dir),
-		Timeout: step.Timeout, Env: runner.env(step), MemoryMax: runner.memoryMax,
+		Timeout: step.Timeout, Env: runner.env(ctx, step), MemoryMax: runner.memoryMax,
 		AllowUncapped: true,
 	}
 	const tailBytes = 8 << 10

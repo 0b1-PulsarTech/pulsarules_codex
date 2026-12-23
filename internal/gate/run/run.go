@@ -2,6 +2,7 @@ package run
 
 import (
 	"context"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -28,6 +29,7 @@ type Options struct {
 	Settings gatecfg.Settings
 	Stream   Streamer
 	Exec     Executor
+	Getenv   func(string) string
 }
 
 type Runner struct {
@@ -44,6 +46,9 @@ func New(opts Options) *Runner {
 	}
 	if opts.Exec == nil {
 		opts.Exec = process.Run
+	}
+	if opts.Getenv == nil {
+		opts.Getenv = os.Getenv
 	}
 	return &Runner{
 		opts: opts, memoryMax: parseSize(opts.Settings.MemoryMax),
@@ -94,8 +99,9 @@ func notRunStatus(step gate.Step) report.Status {
 	return report.Skip
 }
 
-func (runner *Runner) env(step gate.Step) []string {
-	pairs := append([]string(nil), step.Env...)
+func (runner *Runner) env(ctx context.Context, step gate.Step) []string {
+	dir := filepath.Join(runner.opts.Project, step.Dir)
+	pairs := runner.withAmbientGoFlags(ctx, dir, append([]string(nil), step.Env...))
 	if runner.opts.TmpDir == "" {
 		return pairs
 	}

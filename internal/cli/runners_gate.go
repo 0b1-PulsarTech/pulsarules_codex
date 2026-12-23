@@ -42,6 +42,7 @@ func gateCollaborators(svc bootstrap.Services, env flags.Environment) gate.Colla
 	return gate.Collaborators{
 		ScratchRoot:    scratch,
 		Overlays:       env.Overlays,
+		Linter:         env.Linter,
 		OpenRepository: svc.OpenRepository,
 		LoadConfig: func(root string) (*projectfile.File, error) {
 			return svc.Loader().Load(root, "", "")

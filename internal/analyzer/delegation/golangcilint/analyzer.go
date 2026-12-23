@@ -2,6 +2,7 @@ package golangcilint
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
@@ -63,6 +64,19 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	delegate := *analyzer
 	delegate.lint = lint
 	return delegate.runLint(ctx.ProjectDir, cfg.configPath, ctx.Modules.Selected)
+}
+
+func (analyzer *Analyzer) Command(projectDir string, params map[string]any) ([]string, error) {
+	cfg, _ := schema().Decode(params)
+	configFlag := resolvedConfigFlag(projectDir, cfg.configPath)
+	lint, err := analyzer.selectRunner(cfg.linter, configFlag)
+	if err != nil {
+		return nil, err
+	}
+	if lint == nil {
+		return nil, fmt.Errorf("choose a linter: %w", errNoLinter)
+	}
+	return append([]string{lint.binary()}, lint.gateArgs(configFlag)...), nil
 }
 
 func Tools() []tools.Tool {

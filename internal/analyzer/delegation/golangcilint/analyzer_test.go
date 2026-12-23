@@ -2,6 +2,7 @@ package golangcilint
 
 import (
 	"cmp"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -84,6 +85,64 @@ func TestAnalyzer_AnalyzeParityOnRealBinaries(t *testing.T) {
 				t.Fatalf("findings = %+v, want %+v", got, parityFindings())
 			}
 			assertNoCopy(t, project)
+		})
+	}
+}
+
+func TestAnalyzer_Command(t *testing.T) {
+	t.Parallel()
+	tools := t.TempDir()
+	vxc, golangci := filepath.Join(tools, "vxc"), filepath.Join(tools, "golangci-lint")
+	writeStub(t, vxc, "#!/bin/sh\n")
+	writeStub(t, golangci, "#!/bin/sh\n")
+	const missing = "/nonexistent/linter"
+	testCases := []struct {
+		name      string
+		selection Selection
+		golangci  string
+		params    map[string]any
+		want      []string
+		wantErr   error
+	}{
+		{
+			name:      "vxc is preferred",
+			selection: Selection{VXCPath: vxc},
+			golangci:  golangci,
+			want:      []string{vxc, "lint", "-delegate=false", "./..."},
+		},
+		{
+			name:      "golangci-lint is the reserve without vxc",
+			selection: withoutVXC(),
+			golangci:  golangci,
+			want:      []string{golangci, "run", "--allow-parallel-runners", "./..."},
+		},
+		{
+			name:      "the configured file reaches the chosen linter",
+			selection: withoutVXC(),
+			golangci:  golangci,
+			params:    map[string]any{ParamConfigPath: "/etc/lint.yml"},
+			want: []string{
+				golangci, "run", "--allow-parallel-runners", "--config", "/etc/lint.yml", "./...",
+			},
+		},
+		{
+			name:      "neither linter is installed",
+			selection: withoutVXC(),
+			golangci:  missing,
+			wantErr:   errNoLinter,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := NewAnalyzer(testCase.golangci, testCase.selection).
+				Command(t.TempDir(), testCase.params)
+			if !errors.Is(err, testCase.wantErr) {
+				t.Fatalf("err = %v, want %v", err, testCase.wantErr)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("command = %q, want %q", got, testCase.want)
+			}
 		})
 	}
 }

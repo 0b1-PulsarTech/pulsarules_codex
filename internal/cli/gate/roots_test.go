@@ -4,6 +4,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
@@ -42,7 +43,8 @@ func TestDetectRoots(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
-	roots, flutter := detectRoots(repo)
+	found := detectRoots(repo)
+	roots, flutter := found.roots, found.flutter
 	if got := roots[language.Go]; len(got) == 0 || got[0] != "." {
 		t.Errorf("go roots = %v, want the root first", got)
 	}
@@ -58,5 +60,66 @@ func TestDetectRoots(t *testing.T) {
 	}
 	if want := map[string]bool{"app": true}; !maps.Equal(flutter, want) {
 		t.Errorf("flutter = %v, want %v", flutter, want)
+	}
+}
+
+func TestDetectRoots_Workspace(t *testing.T) {
+	t.Parallel()
+	const goMod = "module example.test/m\n\ngo 1.25\n"
+	const goWork = "go 1.25\n\nuse (\n\t./a\n\t./b\n\t./deep/er/still/c\n)\n"
+	testCases := []struct {
+		name      string
+		files     map[string]string
+		wantRoots []string
+		wantUses  []string
+	}{
+		{
+			name: "every used module is a root, even past the detection depth",
+			files: map[string]string{
+				"go.work": goWork, "a/go.mod": goMod, "b/go.mod": goMod,
+				"deep/er/still/c/go.mod": goMod, "tools/go.mod": goMod,
+			},
+			wantRoots: []string{"a", "b", "deep/er/still/c", "tools"},
+			wantUses:  []string{"a", "b", "deep/er/still/c"},
+		},
+		{
+			name: "a root module left out of the workspace keeps per module steps",
+			files: map[string]string{
+				"go.work": "go 1.25\n\nuse ./a\n", "go.mod": goMod, "a/go.mod": goMod,
+			},
+			wantRoots: []string{".", "a"},
+		},
+		{
+			name:      "no workspace keeps the detected modules",
+			files:     map[string]string{"go.mod": goMod, "a/go.mod": goMod},
+			wantRoots: []string{".", "a"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			fix := newFixture(t)
+			for name, body := range testCase.files {
+				path := filepath.Join(fix.featDir, name)
+				if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+					t.Fatalf("mkdir: %v", err)
+				}
+				if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+					t.Fatalf("write: %v", err)
+				}
+			}
+			vcstest.Git(t, fix.featDir, "add", ".")
+			repo, err := vcs.Open(fix.featDir)
+			if err != nil {
+				t.Fatalf("open: %v", err)
+			}
+			found := detectRoots(repo)
+			if got := found.roots[language.Go]; !slices.Equal(got, testCase.wantRoots) {
+				t.Errorf("go roots = %q, want %q", got, testCase.wantRoots)
+			}
+			if !slices.Equal(found.goWork, testCase.wantUses) {
+				t.Errorf("uses = %q, want %q", found.goWork, testCase.wantUses)
+			}
+		})
 	}
 }

@@ -4,8 +4,10 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
@@ -14,6 +16,7 @@ import (
 	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/run"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/overlay"
 )
@@ -28,6 +31,7 @@ type (
 		ScratchRoot    string
 		Overlays       string
 		Execute        Executor
+		Linter         golangcilint.Selection
 	}
 
 	judgement struct {
@@ -71,6 +75,11 @@ func (judge judgement) check() error {
 	return nil
 }
 
+func (judge judgement) selects(id string) bool {
+	return !slices.Contains(judge.skips, id) &&
+		(len(judge.steps) == 0 || slices.Contains(judge.steps, id))
+}
+
 func unjudged(action string, err error) error {
 	return fmt.Errorf("%w: %s: %w", command.ErrUnjudged, action, err)
 }
@@ -109,12 +118,22 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 	if rng == "" {
 		rng = target + "..HEAD"
 	}
-	roots, flutter := detectRoots(repo)
+	found := detectRoots(repo)
+	var lint gateplan.GoLint
+	if len(found.roots[language.Go]) > 0 {
+		if lint, err = goLint(file, deps.Linter, sess.root); err != nil {
+			return session{}, unjudged("decide the go lint step", err)
+		}
+		if !judge.selects("governance") {
+			lint.CoveredBy, lint.Covered = "", nil
+		}
+	}
 	sess.plan = gateplan.Build(gateplan.Input{
 		Settings: sess.settings, Steps: file.Gate.Steps, Targets: file.Gate.Targets,
-		Roots: roots, Flutter: flutter, Range: rng,
+		Roots: found.roots, Flutter: found.flutter, GoWork: found.goWork, Range: rng,
 		Delegated:  delegatedIDs(file),
 		HasOverlay: len(overlay.Specs(nil, deps.Overlays)) > 0,
+		GoLint:     lint,
 	})
 	if sess.plan, err = narrow(sess.plan, judge.steps, judge.skips); err != nil {
 		return session{}, err

@@ -51,10 +51,12 @@ func TestBuild_Order(t *testing.T) {
 			name: "go repo builds, tests, then built-ins",
 			mutate: func(in *Input) {
 				in.Roots = map[language.ID][]string{language.Go: {"."}}
+				in.GoLint = GoLint{CoveredBy: "governance", Covered: []string{"."}}
 			},
 			want: []string{
 				"build/go-build/default/ready",
 				"test/go-test/default/ready",
+				"lint/go-lint/default/skipped",
 				"governance/governance/builtin/ready",
 				"history/history/builtin/ready",
 				"leak/leak/builtin/ready",

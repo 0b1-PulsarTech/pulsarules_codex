@@ -2,21 +2,30 @@ package gate
 
 import (
 	"os"
+	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
 )
 
-func detectRoots(repo *vcs.Repository) (roots map[language.ID][]string, flutter map[string]bool) {
+type repoRoots struct {
+	roots   map[language.ID][]string
+	flutter map[string]bool
+	goWork  []string
+}
+
+func detectRoots(repo *vcs.Repository) repoRoots {
 	result, err := detect.Detect(repo.Root(), detect.Options{
 		Lister: repo, MaxDepth: detect.DefaultMaxDepth,
 	})
-	roots, flutter = map[language.ID][]string{}, map[string]bool{}
+	roots, flutter := map[language.ID][]string{}, map[string]bool{}
 	if err != nil {
-		return roots, flutter
+		return repoRoots{roots: roots, flutter: flutter}
 	}
 	for _, lang := range []language.ID{
 		language.Go, language.Dart, language.TypeScript, language.Python,
@@ -33,5 +42,43 @@ func detectRoots(repo *vcs.Repository) (roots map[language.ID][]string, flutter 
 			flutter[dir] = true
 		}
 	}
-	return roots, flutter
+	found := repoRoots{roots: roots, flutter: flutter}
+	if found.goWork = workspaceUses(repo.Root()); len(found.goWork) > 0 {
+		found.roots[language.Go] = workspaceRoots(found.goWork, roots[language.Go])
+	}
+	return found
+}
+
+func goWorkUses(root string) []string {
+	//nolint:gosec // G304: root is the repository being gated.
+	src, err := os.ReadFile(filepath.Join(root, "go.work"))
+	if err != nil {
+		return nil
+	}
+	uses, err := gomod.WorkUses(src)
+	if err != nil {
+		return nil
+	}
+	for idx, use := range uses {
+		uses[idx] = path.Clean(filepath.ToSlash(use))
+	}
+	return uses
+}
+
+func workspaceUses(root string) []string {
+	uses := goWorkUses(root)
+	// A root module left out of the workspace would be skipped by the workspace patterns,
+	// so such a repo keeps one step per module and go reports the problem.
+	if _, err := os.Stat(filepath.Join(root, "go.mod")); err == nil && !slices.Contains(uses, ".") {
+		return nil
+	}
+	return uses
+}
+
+func workspaceRoots(uses, detected []string) []string {
+	// The detected "." stands for go.work itself unless the workspace uses it.
+	others := slices.DeleteFunc(slices.Clone(detected), func(dir string) bool {
+		return dir == "." || slices.Contains(uses, dir)
+	})
+	return slices.Sorted(slices.Values(slices.Concat(uses, others)))
 }

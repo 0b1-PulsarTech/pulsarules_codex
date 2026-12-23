@@ -59,7 +59,12 @@ func (analyzer *Analyzer) forcedBaselineFindings(configPath string) []finding.Fi
 func ensureEnabledLinters(root *yaml.Node) error {
 	if root.Kind == 0 {
 		root.Kind = yaml.DocumentNode
-		root.Content = []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map"}}
+		// vxc reads a config without a version as one that enables nothing by default.
+		version := []*yaml.Node{
+			{Kind: yaml.ScalarNode, Tag: "!!str", Value: "version"},
+			{Kind: yaml.ScalarNode, Tag: "!!str", Value: "2"},
+		}
+		root.Content = []*yaml.Node{{Kind: yaml.MappingNode, Tag: "!!map", Content: version}}
 	}
 	doc := root.Content[0]
 	if doc.Kind != yaml.MappingNode {

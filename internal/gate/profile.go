@@ -12,45 +12,46 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-type defaultStep struct {
-	kind    Kind
-	run     []string
-	env     []string
-	decoder string
-	skip    []int
-}
+type (
+	profile struct {
+		lang  language.ID
+		steps []profileStep
+	}
+
+	profileStep struct {
+		kind    Kind
+		run     []string
+		env     []string
+		decoder string
+		skip    []int
+	}
+)
 
 func pythonEnv() []string {
 	return []string{"PYTHONPYCACHEPREFIX={pycache}", "PYTHONDONTWRITEBYTECODE=1"}
 }
 
-func defaultTable() map[language.ID][]defaultStep {
+func profiles() []profile {
 	const (
 		noTestsPytest     = 5
 		noTestsDartLegacy = 65
 		noTestsDart       = 79
 	)
 
-	return map[language.ID][]defaultStep{
-		language.Go: {
-			{kind: KindBuild, run: []string{"go", "vet", "./..."}},
-			{
-				kind: KindTest, decoder: "go-test-json",
-				run: []string{"go", "test", "-count=1", "-p", "{parallel}", "-json", "./..."},
-			},
-		},
-		language.Dart: {
+	return []profile{
+		goProfile(),
+		{lang: language.Dart, steps: []profileStep{
 			{kind: KindBuild, run: []string{"dart", "analyze"}},
 			{
 				kind: KindTest,
 				run:  []string{"dart", "test"},
 				skip: []int{noTestsDartLegacy, noTestsDart},
 			},
-		},
-		language.TypeScript: {
+		}},
+		{lang: language.TypeScript, steps: []profileStep{
 			{kind: KindBuild, run: []string{"tsgo", "--noEmit"}},
-		},
-		language.Python: {
+		}},
+		{lang: language.Python, steps: []profileStep{
 			{
 				kind: KindBuild, env: pythonEnv(),
 				run: []string{"python3", "-B", "-m", "compileall", "-q", "."},
@@ -59,39 +60,38 @@ func defaultTable() map[language.ID][]defaultStep {
 				kind: KindTest, env: pythonEnv(), skip: []int{noTestsPytest},
 				run: []string{"python3", "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider"},
 			},
-		},
-		language.Rust: {
+		}},
+		{lang: language.Rust, steps: []profileStep{
 			{kind: KindBuild, run: []string{"cargo", "check", "--locked", "--all-targets"}},
 			{kind: KindTest, run: []string{"cargo", "test", "--locked"}},
-			{
-				kind: KindLint,
-				run: []string{
-					"cargo",
-					"clippy",
-					"--locked",
-					"--all-targets",
-					"--",
-					"-D",
-					"warnings",
-				},
-			},
-		},
-		language.Terraform: {
+			{kind: KindLint, run: []string{
+				"cargo", "clippy", "--locked", "--all-targets", "--", "-D", "warnings",
+			}},
+		}},
+		{lang: language.Terraform, steps: []profileStep{
 			{kind: KindLint, run: []string{"terraform", "fmt", "-check", "-recursive"}},
-		},
-		language.Nix: {
+		}},
+		{lang: language.Nix, steps: []profileStep{
 			{
 				kind: KindBuild,
 				run:  []string{"nix", "flake", "check", "--no-build", "--no-write-lock-file"},
 			},
-		},
-		language.JavaScript: nil,
-		language.Svelte:     nil,
+		}},
+		{lang: language.JavaScript},
+		{lang: language.Svelte},
 	}
 }
 
+func profileFor(lang language.ID) (profile, bool) {
+	table := profiles()
+	idx := slices.IndexFunc(table, func(entry profile) bool { return entry.lang == lang })
+	if idx < 0 {
+		return profile{}, false
+	}
+	return table[idx], true
+}
+
 func defaultSteps(input Input, kind Kind) Plan {
-	table := defaultTable()
 	var plan Plan
 	for _, lang := range slices.Sorted(maps.Keys(input.Roots)) {
 		dirs := input.Roots[lang]
@@ -99,14 +99,14 @@ func defaultSteps(input Input, kind Kind) Plan {
 			continue
 		}
 		var matched bool
-		specs, isKnown := table[lang]
-		for _, spec := range specs {
+		entry, isKnown := profileFor(lang)
+		for _, spec := range entry.steps {
 			if spec.kind != kind {
 				continue
 			}
 			matched = true
-			for _, dir := range dirs {
-				plan = append(plan, input.checked(input.defaultStep(lang, dir, spec)))
+			for _, dir := range input.stepDirs(lang, kind, dirs) {
+				plan = append(plan, input.profileStep(lang, dir, spec))
 			}
 		}
 		if !matched && kind != KindLint && isKnown {
@@ -116,7 +116,7 @@ func defaultSteps(input Input, kind Kind) Plan {
 	return plan
 }
 
-func (input Input) defaultStep(lang language.ID, dir string, spec defaultStep) Step {
+func (input Input) profileStep(lang language.ID, dir string, spec profileStep) Step {
 	run := slices.Clone(spec.run)
 	for idx, arg := range run {
 		if arg == "{parallel}" {
@@ -129,6 +129,9 @@ func (input Input) defaultStep(lang language.ID, dir string, spec defaultStep) S
 			entry, "{pycache}", filepath.Join(os.TempDir(), "pulsarules-pycache"),
 		)
 	}
+	if lang == language.Go && dir == "." && spec.kind != KindLint && len(input.GoWork) > 0 {
+		run = workspaceRun(run, input.GoWork)
+	}
 	if lang == language.Dart && input.Flutter[dir] {
 		run[0] = "flutter"
 		run = append(run, "--no-pub")
@@ -137,11 +140,15 @@ func (input Input) defaultStep(lang language.ID, dir string, spec defaultStep) S
 	if dir != "." {
 		id += "@" + dir
 	}
-	return Step{
+	step := Step{
 		ID: id, Kind: spec.kind, Source: SourceDefault, Lang: lang, Dir: cmp.Or(dir, "."),
 		Run: run, Env: env, Decoder: spec.decoder, Timeout: input.Settings.Timeout,
 		SkipExits: spec.skip,
 	}
+	if lang == language.Go && spec.kind == KindLint {
+		return input.goLintStep(step)
+	}
+	return input.checked(step)
 }
 
 func unconfigured(input Input, lang language.ID, kind Kind) Step {

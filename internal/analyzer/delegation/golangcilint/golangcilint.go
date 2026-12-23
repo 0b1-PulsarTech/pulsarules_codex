@@ -125,6 +125,14 @@ func (golangciRunner) invocation(projectDir, moduleDir, configFlag string) invoc
 	}
 }
 
+func (golangciRunner) gateArgs(configFlag string) []string {
+	args := []string{"run", "--allow-parallel-runners"}
+	if configFlag != "" {
+		args = append(args, "--config", configFlag)
+	}
+	return append(args, "./...")
+}
+
 func (golangciRunner) exitCodes() []int {
 	const (
 		issuesFound    = 1

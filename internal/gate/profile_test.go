@@ -38,19 +38,19 @@ func runDefaultCases(t *testing.T, testCases []defaultCase) {
 func TestDefaultSteps_Primary(t *testing.T) {
 	t.Parallel()
 	runDefaultCases(t, []defaultCase{
-		{"go build", language.Go, []string{"."}, KindBuild, "go vet ./..."},
+		{"go build", language.Go, []string{"."}, KindBuild, "go build -o /dev/null ./..."},
 		{
 			"go test takes parallel", language.Go,
 			[]string{"mod"},
 			KindTest,
-			"go test -count=1 -p 4 -json ./...",
+			"go test -p 4 -json ./...",
 		},
 		{
 			"two go modules",
 			language.Go,
 			[]string{".", "tools"},
 			KindBuild,
-			"go vet ./...;go vet ./...",
+			"go build -o /dev/null ./...;go build -o /dev/null ./...",
 		},
 		{"dart build", language.Dart, []string{"."}, KindBuild, "dart analyze"},
 		{"ts build", language.TypeScript, []string{"."}, KindBuild, "tsgo --noEmit"},
