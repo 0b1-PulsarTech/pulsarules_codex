@@ -112,16 +112,16 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 	if rng == "" {
 		rng = target + "..HEAD"
 	}
-	roots, flutter := detectRoots(repo)
+	found := detectRoots(repo)
 	var lint gateplan.GoLint
-	if len(roots[language.Go]) > 0 {
+	if len(found.roots[language.Go]) > 0 {
 		if lint, err = goLint(file, deps.Linter, sess.root); err != nil {
 			return session{}, unjudged("decide the go lint step", err)
 		}
 	}
 	sess.plan = gateplan.Build(gateplan.Input{
 		Settings: sess.settings, Steps: file.Gate.Steps, Targets: file.Gate.Targets,
-		Roots: roots, Flutter: flutter, Range: rng,
+		Roots: found.roots, Flutter: found.flutter, GoWork: found.goWork, Range: rng,
 		Delegated:  delegatedIDs(file),
 		HasOverlay: len(overlay.Specs(nil, deps.Overlays)) > 0,
 		GoLint:     lint,

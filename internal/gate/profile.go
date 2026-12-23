@@ -105,7 +105,7 @@ func defaultSteps(input Input, kind Kind) Plan {
 				continue
 			}
 			matched = true
-			for _, dir := range dirs {
+			for _, dir := range input.stepDirs(lang, kind, dirs) {
 				plan = append(plan, input.profileStep(lang, dir, spec))
 			}
 		}
@@ -128,6 +128,9 @@ func (input Input) profileStep(lang language.ID, dir string, spec profileStep) S
 		env[idx] = strings.ReplaceAll(
 			entry, "{pycache}", filepath.Join(os.TempDir(), "pulsarules-pycache"),
 		)
+	}
+	if lang == language.Go && dir == "." && spec.kind != KindLint && len(input.GoWork) > 0 {
+		run = workspaceRun(run, input.GoWork)
 	}
 	if lang == language.Dart && input.Flutter[dir] {
 		run[0] = "flutter"

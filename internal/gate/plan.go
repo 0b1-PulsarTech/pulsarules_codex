@@ -69,6 +69,7 @@ type Input struct {
 	Declared   []string
 	Roots      map[language.ID][]string
 	Flutter    map[string]bool
+	GoWork     []string
 	Delegated  []string
 	Range      string
 	HasOverlay bool

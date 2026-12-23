@@ -130,3 +130,71 @@ func TestGoProfile_OwnGateSteps(t *testing.T) {
 		})
 	}
 }
+
+func TestGoProfile_Workspace(t *testing.T) {
+	t.Parallel()
+	const covered = `go-lint|lint|default|skipped|"covered by governance"|.||[]|[]`
+	testCases := []struct {
+		name   string
+		dirs   []string
+		goWork []string
+		lint   GoLint
+		want   []string
+	}{
+		{
+			name:   "used modules share one root step naming each of them",
+			dirs:   []string{"a", "b", "c/d"},
+			goWork: []string{"a", "b", "c/d"},
+			lint:   GoLint{CoveredBy: "governance"},
+			want: []string{
+				`go-build|build|default|ready|""|.||` +
+					`["go" "build" "-o" "/dev/null" "./a/..." "./b/..." "./c/d/..."]|[]`,
+				`go-test|test|default|ready|""|.|go-test-json|` +
+					`["go" "test" "-p" "4" "-json" "./a/..." "./b/..." "./c/d/..."]|[]`,
+				covered,
+			},
+		},
+		{
+			name:   "a root module and a sibling checkout stay covered",
+			dirs:   []string{".", "../lib", "tools"},
+			goWork: []string{".", "../lib"},
+			lint:   GoLint{CoveredBy: "governance"},
+			want: []string{
+				`go-build|build|default|ready|""|.||` +
+					`["go" "build" "-o" "/dev/null" "./..." "../lib/..."]|[]`,
+				`go-build@tools|build|default|ready|""|tools||` +
+					`["go" "build" "-o" "/dev/null" "./..."]|[]`,
+				`go-test|test|default|ready|""|.|go-test-json|` +
+					`["go" "test" "-p" "4" "-json" "./..." "../lib/..."]|[]`,
+				`go-test@tools|test|default|ready|""|tools|go-test-json|` +
+					`["go" "test" "-p" "4" "-json" "./..."]|[]`,
+				covered,
+			},
+		},
+		{
+			name:   "an uncovered linter runs inside each module",
+			dirs:   []string{"a", "b"},
+			goWork: []string{"a", "b"},
+			lint:   GoLint{Run: []string{"vxc", "lint"}},
+			want: []string{
+				`go-build|build|default|ready|""|.||` +
+					`["go" "build" "-o" "/dev/null" "./a/..." "./b/..."]|[]`,
+				`go-test|test|default|ready|""|.|go-test-json|` +
+					`["go" "test" "-p" "4" "-json" "./a/..." "./b/..."]|[]`,
+				`go-lint@a|lint|default|ready|""|a||["vxc" "lint"]|[]`,
+				`go-lint@b|lint|default|ready|""|b||["vxc" "lint"]|[]`,
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			input := baseInput()
+			input.Roots = map[language.ID][]string{language.Go: testCase.dirs}
+			input.GoWork, input.GoLint = testCase.goWork, testCase.lint
+			if got := goPlanLines(Build(input)); !slices.Equal(got, testCase.want) {
+				t.Fatalf("plan = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
