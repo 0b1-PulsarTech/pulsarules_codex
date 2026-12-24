@@ -120,6 +120,12 @@ func TestValidateGateSteps(t *testing.T) {
 			"gate.steps[0].dir: \"../up\" must be a relative path inside the project",
 		},
 		{
+			"one root adjusted beside another declared id",
+			head + "  steps:\n    - {id: a@apps/x, args: [-v]}\n    - {id: a@apps/y, args: [-v]}\n" +
+				"    - {id: ab, kind: test, run: [x]}\n",
+			"",
+		},
+		{
 			"one id adjusted twice",
 			head + "  steps:\n    - {id: a, args: [-v]}\n    - {id: a, args: [-x]}\n",
 			`gate.steps[1].id: duplicate id "a"`,

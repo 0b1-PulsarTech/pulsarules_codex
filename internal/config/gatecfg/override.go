@@ -25,9 +25,14 @@ func checkDisabled(problems *strictyaml.Problems, field *strictyaml.Field, disab
 }
 
 func (step Step) checkAdjustment(
-	problems *strictyaml.Problems, at *strictyaml.Field, seen map[string]bool,
+	problems *strictyaml.Problems, at *strictyaml.Field, seen, declared map[string]bool,
 ) {
 	checkTargetID(problems, at.Key("id"), step.ID, step.Layer, seen)
+	// A declaration takes every root of its id, so a merge would drop this entry unseen.
+	base, _, isRooted := strings.Cut(step.ID, "@")
+	if isRooted && declared[step.Layer.naming(base)] {
+		problems.Report(at.Key("id"), "duplicate id %q", strictyaml.ClipValue(step.ID))
+	}
 	changes := len(step.Run) + len(step.Args) + len(step.Env) +
 		len(step.Dir+step.Decoder+step.Timeout)
 	if changes == 0 && !step.Optional {
@@ -36,12 +41,16 @@ func (step Step) checkAdjustment(
 	}
 }
 
+func (layer Layer) naming(id string) string {
+	// Each file may name an id once; the merged list holds what every file names.
+	return string(layer) + " " + id
+}
+
 func checkTargetID(
 	problems *strictyaml.Problems, field *strictyaml.Field,
 	id string, layer Layer, seen map[string]bool,
 ) {
-	// Each file may name an id once; the merged list holds what every file names.
-	named := string(layer) + " " + id
+	named := layer.naming(id)
 	// A planned step of one root is named id@dir, so a target may name it that way.
 	base, dir, isRooted := strings.Cut(id, "@")
 	switch {

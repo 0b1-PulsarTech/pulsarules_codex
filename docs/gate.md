@@ -106,7 +106,8 @@ gate:
       timeout: 40m
 ```
 
-Each file may name an id once. The user file applies first and the private file last, so the private
+Each file may name an id once under `steps`, to declare it or to adjust it; a file that declares `x`
+may not also adjust `x@dir`. The user file applies first and the private file last, so the private
 value wins where both set one. An adjustment grants nothing: a project step waiting for `trust` stays
 UNTRUSTED. To clear a `decoder` or set `optional: false`, replace the step instead.
 

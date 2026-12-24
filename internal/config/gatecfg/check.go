@@ -71,11 +71,16 @@ func (entry Entry) Check(root *strictyaml.Field, problems *strictyaml.Problems) 
 }
 
 func (steps Steps) check(field *strictyaml.Field, problems *strictyaml.Problems) {
+	declarations, _ := steps.Split()
+	declared := make(map[string]bool, len(declarations))
+	for _, step := range declarations {
+		declared[step.Layer.naming(step.ID)] = true
+	}
 	seen := make(map[string]bool, len(steps))
 	for idx, step := range steps {
 		at := field.Item(idx)
 		if step.Kind == "" {
-			step.checkAdjustment(problems, at, seen)
+			step.checkAdjustment(problems, at, seen, declared)
 		} else {
 			step.checkDeclaration(problems, at, seen)
 		}
@@ -92,7 +97,7 @@ func (steps Steps) check(field *strictyaml.Field, problems *strictyaml.Problems)
 func (step Step) checkDeclaration(
 	problems *strictyaml.Problems, at *strictyaml.Field, seen map[string]bool,
 ) {
-	checkStepID(problems, at.Key("id"), step.ID, seen)
+	checkStepID(problems, at.Key("id"), step.ID, step.Layer, seen)
 	checkChoice(problems, at.Key("kind"), "kind", step.Kind, kinds())
 	if len(step.Run) == 0 {
 		problems.Report(at.Key("run"), "required")
@@ -112,17 +117,19 @@ func checkEnv(problems *strictyaml.Problems, field *strictyaml.Field, pairs []st
 }
 
 func checkStepID(
-	problems *strictyaml.Problems, field *strictyaml.Field, id string, seen map[string]bool,
+	problems *strictyaml.Problems, field *strictyaml.Field,
+	id string, layer Layer, seen map[string]bool,
 ) {
+	named := layer.naming(id)
 	switch {
 	case id == "":
 		problems.Report(field, "required")
 	case !isStepID(id):
 		reportID(problems, field, id)
-	case seen[id]:
+	case seen[named]:
 		problems.Report(field, "duplicate id %q", strictyaml.ClipValue(id))
 	}
-	seen[id] = true
+	seen[named] = true
 }
 
 func isStepID(id string) bool {
