@@ -15,6 +15,9 @@ func TestReport_JSON(t *testing.T) {
   "head": "bbb222",
   "memory_cap": "not enforced (no systemd user manager)",
   "scope": "changed",
+  "stage": "release",
+  "stage_origin": "flag",
+  "stage_args": "go-test -race -count=1",
   "steps": [
     {
       "id": "go-build",

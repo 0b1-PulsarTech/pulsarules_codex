@@ -22,6 +22,12 @@ const (
 	verdictIncomplete = "incomplete"
 )
 
+type StageNote struct {
+	Stage       string `json:"stage,omitempty"`
+	StageOrigin string `json:"stage_origin,omitempty"`
+	StageArgs   string `json:"stage_args,omitempty"`
+}
+
 type Meta struct {
 	Project   string
 	Branch    string
@@ -32,9 +38,13 @@ type Meta struct {
 	MemoryCap string
 	Scope     string
 	Deferred  string
+	StageNote
 }
 
-const DeferredLabel = "delegated linters left for merge or --scope full: "
+const (
+	DeferredLabel  = "delegated linters left for merge or --scope full: "
+	StageArgsLabel = "stage adds: "
+)
 
 type Step struct {
 	ID       string
@@ -99,6 +109,12 @@ func (rep Report) Text() string {
 	}
 	if rep.Scope != "" {
 		fmt.Fprintf(&out, "governance scope: %s\n", rep.Scope)
+	}
+	if rep.Stage != "" {
+		fmt.Fprintf(&out, "stage: %s (%s)\n", rep.Stage, rep.StageOrigin)
+	}
+	if rep.StageArgs != "" {
+		fmt.Fprintf(&out, "%s%s\n", StageArgsLabel, rep.StageArgs)
 	}
 	if rep.Deferred != "" {
 		fmt.Fprintf(&out, "%s%s\n", DeferredLabel, rep.Deferred)

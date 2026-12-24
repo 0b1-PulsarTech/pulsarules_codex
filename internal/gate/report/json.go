@@ -19,18 +19,19 @@ type jsonStep struct {
 }
 
 type jsonReport struct {
-	Version   int        `json:"version"`
-	Project   string     `json:"project"`
-	Branch    string     `json:"branch"`
-	Target    string     `json:"target"`
-	Range     string     `json:"range"`
-	Base      string     `json:"base"`
-	Head      string     `json:"head"`
-	MemoryCap string     `json:"memory_cap"`
-	Scope     string     `json:"scope,omitempty"`
-	Deferred  string     `json:"deferred_linters,omitempty"`
-	Steps     []jsonStep `json:"steps"`
-	Verdict   string     `json:"verdict"`
+	Version   int    `json:"version"`
+	Project   string `json:"project"`
+	Branch    string `json:"branch"`
+	Target    string `json:"target"`
+	Range     string `json:"range"`
+	Base      string `json:"base"`
+	Head      string `json:"head"`
+	MemoryCap string `json:"memory_cap"`
+	Scope     string `json:"scope,omitempty"`
+	Deferred  string `json:"deferred_linters,omitempty"`
+	StageNote
+	Steps   []jsonStep `json:"steps"`
+	Verdict string     `json:"verdict"`
 }
 
 func (rep Report) JSON() ([]byte, error) {
@@ -48,7 +49,8 @@ func (rep Report) JSON() ([]byte, error) {
 		Version: schemaVersion, Project: rep.Project, Branch: rep.Branch,
 		Target: rep.Target, Range: rep.Range, Base: rep.Base, Head: rep.Head,
 		MemoryCap: rep.MemoryCap, Scope: rep.Scope, Deferred: rep.Deferred,
-		Steps: steps, Verdict: rep.Verdict(),
+		StageNote: rep.StageNote,
+		Steps:     steps, Verdict: rep.Verdict(),
 	}, "", "  ")
 	if err != nil {
 		return nil, fmt.Errorf("encode gate report: %w", err)
