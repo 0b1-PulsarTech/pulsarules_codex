@@ -117,8 +117,7 @@ Even an exit 0 does not cover these:
 
 Then run:
 
-- `pulsarules_cli governance --project . --scope full`: lint of every module, the delegated
-  commands and `branch-name`. With no `go.work` it lints only the module at the root: in a
-  nested one run `GOWORK=off vxc lint ./...` by hand, since no flag reaches it.
+- `pulsarules_cli governance --project . --scope full`: lint of every module, nested ones
+  included, the delegated commands and `branch-name`.
 - `go build`, `go vet`, `go test`, `-race` and the integration tests; the Dart and web test suites.
 - `pulsarules_cli gate`, which runs all of it, described in [gate.md](gate.md).

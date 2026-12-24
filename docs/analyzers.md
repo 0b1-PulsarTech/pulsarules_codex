@@ -584,6 +584,11 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 - `golangci-lint`: runs `golangci-lint` and reports each issue as `golangci-lint/<linter>`, an
   error when the linter says so and a warning otherwise. `config_path` (default: golangci-lint's
   own lookup) names the config file; `governance --golangci-config` sets it for one run.
+  `--scope full` lints each `use` directory of the `go.work`, plus every other module in the
+  repository with `GOWORK=off`; with no `go.work`, every `go.mod` with `GOWORK=off`. A `go.mod` git
+  ignores, or one under `vendor/`, `testdata/`, `node_modules/`, a `skip_dirs` entry or a directory
+  whose name starts with `.` or `_`, is left out. A module linted with `GOWORK=off` that has no Go
+  file to read reports nothing. `--module` lints only the modules it names.
 
 ## Syntax
 
