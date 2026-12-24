@@ -4,12 +4,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"slices"
-	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/integrate"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/run"
 )
 
@@ -47,8 +46,9 @@ func (sess session) printed(name string) printedPlan {
 	for _, step := range sess.plan {
 		row := printedStep{
 			ID: step.ID, Kind: step.Kind, Status: step.Status, Reason: step.Reason,
-			Command: runner.Argv(step), Env: redactedEnv(step.Env),
-			Origin: append([]gateplan.Origin{}, step.Origin...),
+			Command: redacted(runner.Argv(step), report.Redact),
+			Env:     redacted(step.Env, report.RedactEnv),
+			Origin:  append([]gateplan.Origin{}, step.Origin...),
 		}
 		if step.Dir != "." {
 			row.Dir = step.Dir
@@ -76,21 +76,10 @@ func (sess session) printedMerge(actions []integrate.Action) printedPlan {
 	return plan
 }
 
-func redactedEnv(env []string) []string {
-	markers := []string{
-		"TOKEN", "SECRET", "PASSWORD", "PASSWD", "CREDENTIAL", "API_KEY", "APIKEY",
-		"PRIVATE_KEY", "DSN",
-	}
-	shown := make([]string, 0, len(env))
-	for _, pair := range env {
-		name, _, isPair := strings.Cut(pair, "=")
-		upper := strings.ToUpper(name)
-		if isPair && slices.ContainsFunc(markers, func(marker string) bool {
-			return strings.Contains(upper, marker)
-		}) {
-			pair = name + "=<redacted>"
-		}
-		shown = append(shown, pair)
+func redacted(values []string, mask func(string) string) []string {
+	shown := make([]string, 0, len(values))
+	for _, value := range values {
+		shown = append(shown, mask(value))
 	}
 	return shown
 }

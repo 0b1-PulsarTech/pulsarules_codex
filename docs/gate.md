@@ -86,9 +86,11 @@ status, named in parentheses, and the flag that left it out.
 | `private` | `<git-common-dir>/pulsarules.yaml` |
 | `flag` | a command-line flag |
 
-A step `env` value whose name looks like a secret (`TOKEN`, `PASSWORD`, `SECRET`, ...) prints as
-`<redacted>`; command arguments print as written. The `env` shown is the step's own: the `GOFLAGS`
-already in force are added when the step runs.
+The printed `env` and command arguments go through the masker of the gate report. A value whose
+name looks like a secret (`TOKEN`, `SECRET`, `PASS`, `SENHA`, `KEY`, `AUTH`, `CREDENTIAL`, `DSN`,
+`PAT`, `AWS_*`) and the password of a `scheme://user:password@host` URL print as `[redacted]`. A
+secret written any other way, such as a header argument, prints as written. The `env` shown is the
+step's own: the `GOFLAGS` already in force are added when the step runs.
 
 ## Merge
 

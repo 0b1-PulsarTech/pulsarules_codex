@@ -1,7 +1,7 @@
 {"command":"gate","branch":"feat","target":"main","range":"main..HEAD","parallel":2,"memory_max":"6G","steps":[
 {"id":"go-build","kind":"build","status":"ready","command":["go","build","-o","/dev/null","./..."],"origin":[{"layer":"profile"}]},
 {"id":"go-test","kind":"test","status":"ready","command":["go","test","-p","2","-json","./..."],"origin":[{"layer":"profile"},{"layer":"private","key":"parallel"}]},
-{"id":"extra-lint","kind":"lint","status":"ready","command":["go","vet","./..."],"env":["GOFLAGS=-trimpath -tags=demo","API_TOKEN=<redacted>"],"origin":[{"layer":"private"}]},
+{"id":"extra-lint","kind":"lint","status":"ready","command":["go","vet","./..."],"env":["GOFLAGS=-trimpath -tags=demo","API_TOKEN=[redacted]"],"origin":[{"layer":"private"}]},
 {"id":"governance","kind":"governance","status":"ready","command":["pulsarules_cli","governance","--project","<root>","--scope","full","--all-files","--format","sarif","--require-tools"],"origin":[{"layer":"profile"},{"layer":"flag","key":"governance.fail_on"}]},
 {"id":"history","kind":"history","status":"ready","command":["pulsarules_cli","governance","--project","<root>","--scope","history","--range","main..HEAD","--format","sarif","--require-tools"],"origin":[{"layer":"profile"},{"layer":"flag","key":"governance.fail_on"},{"layer":"project","key":"target"}]},
 {"id":"leak","kind":"leak","status":"skipped","reason":"skipped by flag","command":["pulsarules_cli","governance","--project","<root>","--scope","history","--range","main..HEAD","--format","sarif"],"origin":[{"layer":"profile"},{"layer":"project","key":"target"},{"layer":"flag","key":"skip"}]},

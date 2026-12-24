@@ -154,3 +154,45 @@ func TestCommand_Run_PrintRefusesAnUnknownStep(t *testing.T) {
 		t.Errorf("err = %v, runs = %d, want a usage error and no run", err, rec.called)
 	}
 }
+
+func TestCommand_Run_PrintMasksSecrets(t *testing.T) {
+	t.Parallel()
+	entry := gatecfg.Entry{Steps: gatecfg.Steps{{
+		ID: "deploy-check", Kind: "lint",
+		Run: []string{"go", "vet", "--api-key=hush-arg", "https://u:hush-argurl@h/x"},
+		Env: []string{
+			"DATABASE_URL=postgres://u:hush-url@h/db", "PGPASS=hush-pg", "SMTP_PASS=hush-smtp",
+			"DB_PASSWORD=hush-pwd", "APP_SECRET=hush-secret", "API_TOKEN=first hush-spaced",
+			"AWS_ACCESS_KEY_ID=hush-aws", "AWS_SESSION=hush-session", "AUTH_HEADER=hush-auth",
+			"SIGNING_KEY=hush-key", "SERVICE_DSN=hush-dsn", "SENHA=hush-senha", "GH_PAT=hush-pat",
+			"PATH_HINT=visible",
+		},
+	}}}
+	testCases := []struct {
+		name   string
+		format string
+	}{
+		{name: "as text", format: "text"},
+		{name: "as json", format: "json"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			fix := newFixture(t)
+			out, err := runGate(
+				t, fix.featDir, &recorder{}, entry, "--print", "--format", testCase.format,
+			)
+			if err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			if strings.Contains(out, "hush") {
+				t.Errorf("output leaks a secret:\n%s", out)
+			}
+			for _, shown := range []string{"postgres://u:[redacted]@h/db", "PATH_HINT=visible"} {
+				if !strings.Contains(out, shown) {
+					t.Errorf("output lacks %q:\n%s", shown, out)
+				}
+			}
+		})
+	}
+}
