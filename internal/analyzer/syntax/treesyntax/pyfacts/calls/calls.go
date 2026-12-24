@@ -66,6 +66,7 @@ func (run *scan) call(node *ts.Node) syntax.Call {
 
 		IsStatement: run.isStatement(node),
 		IsDaemon:    run.isDaemon(node),
+		IsReturned:  run.isReturned(node),
 	}
 	if fun := node.ChildByFieldName(fieldFunction, run.lang); fun != nil {
 		built.Package, built.Name, built.Receiver = run.callee(fun)

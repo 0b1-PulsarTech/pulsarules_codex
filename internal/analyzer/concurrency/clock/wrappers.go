@@ -18,9 +18,10 @@ type (
 	}
 
 	usage struct {
-		calls   int
-		millis  float64
-		browser bool
+		calls     int
+		simulated int
+		millis    float64
+		browser   bool
 	}
 )
 
@@ -125,8 +126,16 @@ func (analyzer *Analyzer) usageOf(
 		}
 		gauge := measure{ctx: ctx, file: file}
 		before := spent.calls
+		var served latencyLines
+		if ctx.TestClassifier.IsTest(file.Path) {
+			served = latency(file)
+		}
 		for _, call := range file.Calls {
 			if !refs.refersTo(file, call, def, wrap.name) {
+				continue
+			}
+			if served[call.Line] {
+				spent.simulated++
 				continue
 			}
 			spent.calls++

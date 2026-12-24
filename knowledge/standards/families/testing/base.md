@@ -64,6 +64,7 @@ Run independent tests {{.parallel}} where they share no state; a test that share
 
 Deterministic time: code under test never reads the wall clock or sleeps just so a test can pass, and you NEVER add a {{.clock_field}} only to seam time in a test.
 Drive expiry, backoff, debounce, ticks and timeouts with {{.fake_clock}}.
+A fake server's simulated latency is behavior, not a test wait: write it inside the function that answers the request.
 
 - Forbidden: A {{.clock_field}} added just to seam time; a real {{.sleep}} in a test.
 - Check: Time is driven by {{.clock_short}}; no real wait.

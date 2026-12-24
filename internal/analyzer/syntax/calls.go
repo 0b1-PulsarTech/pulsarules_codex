@@ -9,11 +9,13 @@ type (
 		Member        string
 		IsStatement   bool
 		IsDaemon      bool
-		Compared      bool
-		Targets       []string
-		Keys          []string
-		Chain         []string
-		Args          []Arg
+		// Go handlers are known by their signature, so its front end leaves this unset.
+		IsReturned bool
+		Compared   bool
+		Targets    []string
+		Keys       []string
+		Chain      []string
+		Args       []Arg
 	}
 
 	Escape struct {
