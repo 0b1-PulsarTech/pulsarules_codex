@@ -45,7 +45,7 @@ func (sess session) printed(name string) printedPlan {
 	}
 	for _, step := range sess.plan {
 		row := printedStep{
-			ID: step.ID, Kind: step.Kind, Status: step.Status, Reason: step.Reason,
+			ID: step.ID, Kind: step.Kind, Status: step.Status, Reason: report.Redact(step.Reason),
 			Command: redacted(runner.Argv(step), report.Redact),
 			Env:     redacted(step.Env, report.RedactEnv),
 			Origin:  append([]gateplan.Origin{}, step.Origin...),

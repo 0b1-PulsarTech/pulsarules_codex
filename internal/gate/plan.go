@@ -57,6 +57,8 @@ type Step struct {
 	// SkipExits lists exit codes that mean "nothing to run" and report as skipped.
 	SkipExits []int
 	Origin    []Origin
+	// argsAt is where an added argument goes in Run; zero appends it.
+	argsAt int
 }
 
 func (step Step) IsRunnable() bool {
@@ -67,6 +69,8 @@ type Input struct {
 	Settings   gatecfg.Settings
 	Steps      gatecfg.Steps
 	Targets    map[string]string
+	Env        []gatecfg.LayerEnv
+	Disable    []gatecfg.Disabled
 	Declared   []string
 	Roots      map[language.ID][]string
 	Flutter    map[string]bool
@@ -82,6 +86,9 @@ type Input struct {
 type Plan []Step
 
 func Build(input Input) Plan {
+	input = input.withoutDisabledGovernance()
+	var changes gatecfg.Steps
+	input.Steps, changes = input.Steps.Split()
 	var plan Plan
 	for _, kind := range []Kind{KindBuild, KindTest, KindLint} {
 		plan = append(plan, resolveKind(input, kind)...)
@@ -98,5 +105,8 @@ func Build(input Input) Plan {
 			plan = append(plan, input.configStep(step, kind))
 		}
 	}
+	input.addGateEnv(plan, changes)
+	input.adjust(plan, changes)
+	input.disable(plan)
 	return plan
 }

@@ -401,6 +401,17 @@ func TestTrackedFault_RefusesGatePolicyKeys(t *testing.T) {
 			"gate.governance.fail_on",
 		},
 		{"leak", gatecfg.Entry{Leak: "off"}, "gate.leak"},
+		{"env", gatecfg.Entry{Env: []string{"GOFLAGS=-exec=x"}}, "gate.env"},
+		{
+			"disable",
+			gatecfg.Entry{Disable: []gatecfg.Disabled{{ID: "leak", Reason: "noise"}}},
+			"gate.disable is read only from the user or private config, never a tracked file",
+		},
+		{
+			"a step without a kind",
+			gatecfg.Entry{Steps: gatecfg.Steps{{ID: "go-test", Args: []string{"-run=NONE"}}}},
+			`gate.steps "go-test" without a kind is read only from the user or private config`,
+		},
 		{"validate", gatecfg.Entry{Validate: "off"}, "gate.validate"},
 		{"message", gatecfg.Entry{Merge: gatecfg.MergeEntry{Message: "x"}}, "gate.merge.message"},
 	}

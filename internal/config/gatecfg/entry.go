@@ -3,6 +3,8 @@ package gatecfg
 import (
 	"cmp"
 	"maps"
+	"slices"
+	"strconv"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
@@ -20,10 +22,13 @@ type Entry struct {
 	Validate    string            `yaml:"validate"`
 	Runner      string            `yaml:"runner"`
 	Targets     map[string]string `yaml:"targets"`
+	Env         []string          `yaml:"env"`
 	Steps       Steps             `yaml:"steps"`
+	Disable     []Disabled        `yaml:"disable"`
 	Merge       MergeEntry        `yaml:"merge"`
 	// Never read from a file; the loader records which layer set each value.
-	Layers map[Key]Layer `yaml:"-"`
+	Layers    map[Key]Layer `yaml:"-"`
+	LayerEnvs []LayerEnv    `yaml:"-"`
 }
 
 type GovernanceEntry struct {
@@ -41,6 +46,7 @@ type Step struct {
 	ID       string   `yaml:"id"`
 	Kind     string   `yaml:"kind"`
 	Run      []string `yaml:"run"`
+	Args     []string `yaml:"args"`
 	Env      []string `yaml:"env"`
 	Dir      string   `yaml:"dir"`
 	Decoder  string   `yaml:"decoder"`
@@ -67,7 +73,9 @@ func (entry Entry) Overlaid(private Entry) Entry {
 		Validate: cmp.Or(private.Validate, entry.Validate),
 		Runner:   cmp.Or(private.Runner, entry.Runner),
 		Targets:  overlaid(entry.Targets, private.Targets),
+		Env:      slices.Concat(entry.Env, private.Env),
 		Steps:    entry.Steps.Overlaid(private.Steps),
+		Disable:  slices.Concat(entry.Disable, private.Disable),
 		Merge: MergeEntry{
 			Strategy: cmp.Or(private.Merge.Strategy, entry.Merge.Strategy),
 			Message:  cmp.Or(private.Merge.Message, entry.Merge.Message),
@@ -75,7 +83,8 @@ func (entry Entry) Overlaid(private Entry) Entry {
 				private.Merge.RemoveWorktree, entry.Merge.RemoveWorktree,
 			),
 		},
-		Layers: overlaid(entry.Layers, private.Layers),
+		Layers:    overlaid(entry.Layers, private.Layers),
+		LayerEnvs: slices.Concat(entry.LayerEnvs, private.LayerEnvs),
 	}
 }
 
@@ -103,6 +112,12 @@ func (entry Entry) PolicyKey() string {
 		return "gate.validate"
 	case entry.Merge.Message != "":
 		return "gate.merge.message"
+	case len(entry.Env) > 0:
+		return "gate.env"
+	case len(entry.Disable) > 0:
+		return "gate.disable"
+	case entry.Steps.firstAdjusted() != "":
+		return "gate.steps " + strconv.Quote(entry.Steps.firstAdjusted()) + " without a kind"
 	}
 	return ""
 }

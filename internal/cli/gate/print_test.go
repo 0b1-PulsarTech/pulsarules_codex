@@ -5,14 +5,17 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
+	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/report"
 )
 
@@ -167,7 +170,7 @@ func TestCommand_Run_PrintMasksSecrets(t *testing.T) {
 			"SIGNING_KEY=hush-key", "SERVICE_DSN=hush-dsn", "SENHA=hush-senha", "GH_PAT=hush-pat",
 			"PATH_HINT=visible",
 		},
-	}}}
+	}}, Disable: []gatecfg.Disabled{{ID: "deploy-check", Reason: "PGPASS=hush-reason"}}}
 	testCases := []struct {
 		name   string
 		format string
@@ -194,5 +197,137 @@ func TestCommand_Run_PrintMasksSecrets(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func overrideRows(tb testing.TB, user, private string, ids ...string) ([]string, error) {
+	tb.Helper()
+	fix, collab := layeredFixture(tb)
+	userDir := tb.TempDir()
+	writeConfig(tb, loader.UserFile(userDir), user)
+	writeConfig(tb, filepath.Join(fix.mainDir, ".git", "pulsarules.yaml"), private)
+	collab.LoadConfig = realLoad(userDir)
+	cmd := &Command{}
+	rest := parse(tb, cmd, "--project", fix.featDir, "--print", "--format", "json")
+	var out bytes.Buffer
+	if err := cmd.Run(context.Background(), &out, collab, rest); err != nil {
+		return nil, err
+	}
+	var plan printedPlan
+	if err := json.Unmarshal(out.Bytes(), &plan); err != nil {
+		tb.Fatalf("decode the printed plan: %v", err)
+	}
+	var rows []string
+	for _, id := range ids {
+		for _, step := range plan.Steps {
+			if step.ID == id {
+				rows = append(rows, fmt.Sprintf(
+					"%s %s %q %q %v %q",
+					step.ID, step.Status, step.Command, step.Env, step.Origin, step.Reason,
+				))
+			}
+		}
+	}
+	return rows, nil
+}
+
+func TestCommand_Run_PrintAppliesTheOverrides(t *testing.T) {
+	t.Parallel()
+	const header = "version: 1\ngate:\n"
+	testCases := []struct {
+		name    string
+		user    string
+		private string
+		ids     []string
+		want    []string
+	}{
+		{
+			name:    "a gate env reaches the steps from both files",
+			user:    header + "  env: [A=user]\n",
+			private: header + "  env: [B=private]\n",
+			ids:     []string{"go-test"},
+			want: []string{
+				`go-test ready ["go" "test" "-p" "4" "-json" "./..."] ["A=user" "B=private"] ` +
+					`[{profile } {user gate.env} {private gate.env}] ""`,
+			},
+		},
+		{
+			name: "steps without a kind adjust the profile from both files",
+			user: header + "  steps:\n    - {id: go-test, args: [-race]}\n",
+			private: header + "  steps:\n" +
+				"    - {id: go-test, args: [-count=1], env: [DATABASE_PORT=1]}\n",
+			ids: []string{"go-test"},
+			want: []string{
+				`go-test ready ["go" "test" "-p" "4" "-json" "-race" "-count=1" "./..."] ` +
+					`["DATABASE_PORT=1"] ` +
+					`[{profile } {user args} {private args} {private env}] ""`,
+			},
+		},
+		{
+			name: "a step with a kind replaces the profile and drops the lower adjustment",
+			user: header + "  steps:\n    - {id: go-test, args: [-race]}\n",
+			private: header + "  steps:\n" +
+				"    - {id: go-test, kind: test, run: [go, test, ./...]}\n",
+			ids: []string{"go-test"},
+			want: []string{
+				`go-test ready ["go" "test" "./..."] [] [{private }] ""`,
+			},
+		},
+		{
+			name:    "both files disable one step and the private reason shows",
+			user:    header + "  disable: [{id: go-build, reason: slow here}]\n",
+			private: header + "  disable: [{id: go-build, reason: tests compile it}]\n",
+			ids:     []string{"go-build"},
+			want: []string{
+				`go-build skipped ["go" "build" "-o" "` + os.DevNull + `" "./..."] [] ` +
+					`[{profile } {user disable} {private disable}] "disabled: tests compile it"`,
+			},
+		},
+		{
+			name:    "the private file adjusts a step the user file declares",
+			user:    header + "  steps:\n    - {id: smoke, kind: test, run: [go, version]}\n",
+			private: header + "  steps:\n    - {id: smoke, env: [A=1]}\n",
+			ids:     []string{"smoke"},
+			want: []string{
+				`smoke ready ["go" "version"] ["A=1"] [{user } {private env}] ""`,
+			},
+		},
+		{
+			name:    "a disabled step shows its reason",
+			user:    header + "  disable: [{id: go-build, reason: tests compile it}]\n",
+			private: header,
+			ids:     []string{"go-build"},
+			want: []string{
+				`go-build skipped ["go" "build" "-o" "` + os.DevNull + `" "./..."] [] ` +
+					`[{profile } {user disable}] "disabled: tests compile it"`,
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := overrideRows(t, testCase.user, testCase.private, testCase.ids...)
+			if err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Errorf("rows =\n%s\nwant\n%s",
+					strings.Join(got, "\n"), strings.Join(testCase.want, "\n"))
+			}
+		})
+	}
+}
+
+func TestCommand_Run_RefusesAnOverrideOfAnUnknownStep(t *testing.T) {
+	t.Parallel()
+	const private = "version: 1\ngate:\n  disable: [{id: go-tset, reason: typo}]\n"
+	_, err := overrideRows(t, "version: 1\n", private)
+	if !errors.Is(err, command.ErrUnjudged) || !errors.Is(err, gateplan.ErrUnconfigured) {
+		t.Fatalf("err = %v, want an unjudged unconfigured override", err)
+	}
+	if want := `no step "go-tset" (steps: go-build, go-test, go-lint, `; !strings.Contains(
+		err.Error(), want,
+	) {
+		t.Errorf("err = %v, want it to list the valid ids", err)
 	}
 }

@@ -28,6 +28,9 @@ type (
 	}
 )
 
+// argsSlot marks where added arguments go when the end of the command is too late for them.
+const argsSlot = "{args}"
+
 func pythonEnv() []string {
 	return []string{"PYTHONPYCACHEPREFIX={pycache}", "PYTHONDONTWRITEBYTECODE=1"}
 }
@@ -126,6 +129,10 @@ func (input Input) profileStep(lang language.ID, dir string, spec profileStep) S
 			shown = append(shown, gatecfg.KeyParallel)
 		}
 	}
+	argsAt := max(slices.Index(run, argsSlot), 0)
+	if argsAt > 0 {
+		run = slices.Delete(run, argsAt, argsAt+1)
+	}
 	env := slices.Clone(spec.env)
 	for idx, entry := range env {
 		env[idx] = strings.ReplaceAll(
@@ -146,8 +153,8 @@ func (input Input) profileStep(lang language.ID, dir string, spec profileStep) S
 	step := Step{
 		ID: id, Kind: spec.kind, Source: SourceDefault, Lang: lang, Dir: cmp.Or(dir, "."),
 		Run: run, Env: env, Decoder: spec.decoder, Timeout: input.Settings.Timeout,
-		SkipExits: spec.skip,
-		Origin:    OriginsOf(input.Layers, gatecfg.LayerProfile, shown...),
+		SkipExits: spec.skip, argsAt: argsAt,
+		Origin: OriginsOf(input.Layers, gatecfg.LayerProfile, shown...),
 	}
 	if lang == language.Go && spec.kind == KindLint {
 		return input.goLintStep(step)

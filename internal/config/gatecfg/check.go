@@ -65,52 +65,83 @@ func (entry Entry) Check(root *strictyaml.Field, problems *strictyaml.Problems) 
 	for _, kind := range slices.Sorted(maps.Keys(entry.Targets)) {
 		checkChoice(problems, gate.Key("targets").Key(kind), "kind", kind, kinds())
 	}
+	checkEnv(problems, gate.Key("env"), entry.Env)
 	entry.Steps.check(gate.Key("steps"), problems)
+	checkDisabled(problems, gate.Key("disable"), entry.Disable)
 }
 
 func (steps Steps) check(field *strictyaml.Field, problems *strictyaml.Problems) {
+	declarations, _ := steps.Split()
+	declared := make(map[string]bool, len(declarations))
+	for _, step := range declarations {
+		declared[step.Layer.naming(step.ID)] = true
+	}
 	seen := make(map[string]bool, len(steps))
 	for idx, step := range steps {
 		at := field.Item(idx)
-		checkStepID(problems, at.Key("id"), step.ID, seen)
-		checkChoice(problems, at.Key("kind"), "kind", step.Kind, kinds())
 		if step.Kind == "" {
-			problems.Report(at.Key("kind"), "required")
-		}
-		if len(step.Run) == 0 {
-			problems.Report(at.Key("run"), "required")
+			step.checkAdjustment(problems, at, seen, declared)
+		} else {
+			step.checkDeclaration(problems, at, seen)
 		}
 		if step.Dir != "" && !filepath.IsLocal(step.Dir) {
 			problems.Report(at.Key("dir"), "%q must be a relative path inside the project",
 				strictyaml.ClipValue(step.Dir))
 		}
-		for envIdx, pair := range step.Env {
-			if name, _, found := strings.Cut(pair, "="); !found || name == "" {
-				problems.Report(at.Key("env").Item(envIdx), "%q is not NAME=value",
-					strictyaml.ClipValue(pair))
-			}
-		}
+		checkEnv(problems, at.Key("env"), step.Env)
 		checkChoice(problems, at.Key("decoder"), "decoder", step.Decoder, []string{"go-test-json"})
 		checkDuration(problems, at.Key("timeout"), step.Timeout)
 	}
 }
 
-func checkStepID(
-	problems *strictyaml.Problems, field *strictyaml.Field, id string, seen map[string]bool,
+func (step Step) checkDeclaration(
+	problems *strictyaml.Problems, at *strictyaml.Field, seen map[string]bool,
 ) {
-	const maxIDBytes = 64
-	const idAlnum = "abcdefghijklmnopqrstuvwxyz0123456789"
+	checkStepID(problems, at.Key("id"), step.ID, step.Layer, seen)
+	checkChoice(problems, at.Key("kind"), "kind", step.Kind, kinds())
+	if len(step.Run) == 0 {
+		problems.Report(at.Key("run"), "required")
+	}
+	// A declaration's command is what a trust grant covers, so it stays in one list.
+	if len(step.Args) > 0 {
+		problems.Report(at.Key("args"), "only a step without kind takes args; put them in run")
+	}
+}
+
+func checkEnv(problems *strictyaml.Problems, field *strictyaml.Field, pairs []string) {
+	for idx, pair := range pairs {
+		if name, _, found := strings.Cut(pair, "="); !found || name == "" {
+			problems.Report(field.Item(idx), "%q is not NAME=value", strictyaml.ClipValue(pair))
+		}
+	}
+}
+
+func checkStepID(
+	problems *strictyaml.Problems, field *strictyaml.Field,
+	id string, layer Layer, seen map[string]bool,
+) {
+	named := layer.naming(id)
 	switch {
 	case id == "":
 		problems.Report(field, "required")
-	case len(id) > maxIDBytes, strings.Trim(id, idAlnum+"_-") != "",
-		!strings.Contains(idAlnum, id[:1]):
-		problems.Report(field, "%q is not a valid id (want [a-z0-9][a-z0-9_-]*, at most %d bytes)",
-			strictyaml.ClipValue(id), maxIDBytes)
-	case seen[id]:
+	case !isStepID(id):
+		reportID(problems, field, id)
+	case seen[named]:
 		problems.Report(field, "duplicate id %q", strictyaml.ClipValue(id))
 	}
-	seen[id] = true
+	seen[named] = true
+}
+
+func isStepID(id string) bool {
+	const maxIDBytes = 64
+	const idAlnum = "abcdefghijklmnopqrstuvwxyz0123456789"
+	return id != "" && len(id) <= maxIDBytes && strings.Trim(id, idAlnum+"_-") == "" &&
+		strings.Contains(idAlnum, id[:1])
+}
+
+func reportID(problems *strictyaml.Problems, field *strictyaml.Field, id string) {
+	problems.Report(field, "%q is not a valid id (want [a-z0-9][a-z0-9_-]*, at most 64 bytes)",
+		strictyaml.ClipValue(id))
 }
 
 func checkChoice(

@@ -69,6 +69,113 @@ once (`gate.flake_reruns`); a pass on rerun is reported FLAKY and exits 0. Each 
 (`gate.timeout`, default 20m) and, on Linux with a systemd user manager, a memory cap
 (`gate.memory_max`); the report says when the cap is not enforced.
 
+## Overrides
+
+The private file (`<git-common-dir>/pulsarules.yaml`) and the user file
+(`pulsarules/pulsarules.yaml` under the user config directory) change the planned steps without
+rewriting the plan. Run `gate --print` to see the result and the file behind each change.
+
+A step id is the one `--print` shows: `go-build`, `dart-test`, `governance`, or a declared id. A step
+planned once per root is named `<id>@<dir>`; the bare id covers every root, `id@dir` one of them.
+
+### Replace a step
+
+An entry with a `kind` is a whole step, and replaces the planned step of the same id:
+
+```yaml
+gate:
+  steps:
+    - id: go-test
+      kind: test
+      run: [go, test, -race, -json, ./...]
+      decoder: go-test-json
+```
+
+It also drops what a lower layer adjusted on that id: the order is user, project, private.
+
+### Adjust a step
+
+An entry without a `kind` changes only the fields it gives; everything else stays as planned. It
+takes `run`, `args`, `env`, `dir`, `decoder`, `timeout` and `optional: true`, and needs one of them.
+
+```yaml
+gate:
+  steps:
+    - id: go-test
+      env: ["DATABASE_PORT=1"]
+      timeout: 40m
+```
+
+Each file may name an id once under `steps`, to declare it or to adjust it; a file that declares `x`
+may not also adjust `x@dir`. The user file applies first and the private file last, so the private
+value wins where both set one. An adjustment grants nothing: a project step waiting for `trust` stays
+UNTRUSTED. To clear a `decoder` or set `optional: false`, replace the step instead.
+
+Some profile commands have exit codes that report SKIP, meaning nothing to run: 5 for `pytest` and
+`go-lint`, 65 and 79 for `dart test`. A new `run` drops them, so any non-zero exit of it fails.
+
+The built-in steps (`governance`, `history`, `leak`, `validate`) take only `env` and `timeout`.
+
+### Add arguments
+
+`args` appends to the planned command without restating it. In the Go build and test profile steps
+the arguments go before the package list; in any other command they go at the end. A step with no
+command to run takes none.
+
+```yaml
+gate:
+  steps:
+    - id: go-test
+      args: [-race, -count=1]
+```
+
+This turns `go test -p 4 -json ./...` into `go test -p 4 -json -race -count=1 ./...`. A step with a
+`kind` takes no `args`; put them in its `run`.
+
+### Disable a step
+
+`disable` leaves a step in the plan as skipped, with the reason shown by the run and by `--print`.
+The reason is required.
+
+```yaml
+gate:
+  disable:
+    - id: dart-test
+      reason: the app tests need a device
+```
+
+Disabling `governance` leaves golangci-lint uncovered, so `go-lint` runs as its own step.
+
+### Environment for every step
+
+`gate.env` adds variables to every step that runs an external command; the built-in steps do not take
+it.
+
+```yaml
+gate:
+  env: ["GOFLAGS=-tags=grammar_subset", "DATABASE_PORT=1"]
+```
+
+For one variable the value of the last of these wins: the profile, `gate.env` of the user file, of
+the private file, the `env` of a step you declared, an adjustment. `GOFLAGS` is not overwritten: the
+flags add up, and a flag named twice takes the later value.
+
+### What is refused
+
+A name that matches no planned step is an error, never ignored. The gate exits 2 and lists the ids:
+
+```text
+unconfigured: gate.disable in the private file names no step "go-tset" (steps: go-build, go-test,
+go-lint, governance, history, leak)
+```
+
+The user file speaks for every repository, so there a profile id such as `dart-test` may be absent
+from the current one. `validate` and `leak` are accepted in both files even when not planned.
+
+The tracked `.pulsarules.yaml` travels with a clone and may not loosen or redirect the gate: it
+refuses `gate.disable`, `gate.env` and steps without a `kind`, as it already refuses `fail_on` and the
+`leak` mode. Put them in the private or user file.
+
 ## Seeing the plan
 
 `gate --print` and `merge --print` build the plan the run would build, print it, run nothing and
@@ -77,7 +184,8 @@ the reason when it would not run), final command and origin. `merge --print` add
 steps after the gate steps and skips the clean-tree checks.
 
 The origin starts with where the step came from, then adds each setting that shaped its command or
-status, named in parentheses, and the flag that left it out.
+status, named in parentheses, and the flag that left it out. An override adds `run`, `args`, `env`,
+`dir`, `decoder`, `timeout`, `optional`, `disable` or `gate.env`.
 
 | Origin | Meaning |
 | --- | --- |

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
@@ -113,5 +114,47 @@ func TestLayered_Load_GateValuesCarryTheirLayer(t *testing.T) {
 	}
 	if !maps.Equal(steps, wantSteps) {
 		t.Errorf("step layers = %v, want %v", steps, wantSteps)
+	}
+}
+
+func TestLayered_Load_RefusesOneIDDeclaredAndAdjusted(t *testing.T) {
+	t.Parallel()
+	const (
+		head     = "version: 1\ngate:\n  steps:\n"
+		declared = "    - {id: go-test, kind: test, run: [go, version]}\n"
+		adjusted = "    - {id: go-test, env: [A=1], timeout: 5m}\n"
+		rooted   = "    - {id: go-test@apps/x, env: [A=1]}\n"
+	)
+	testCases := []struct {
+		name    string
+		private string
+		want    string
+	}{
+		{"adjusted then declared", head + adjusted + declared, `duplicate id "go-test"`},
+		{"declared then adjusted", head + declared + adjusted, `duplicate id "go-test"`},
+		{"one root then declared", head + rooted + declared, `duplicate id "go-test@apps/x"`},
+		{"declared then one root", head + declared + rooted, `duplicate id "go-test@apps/x"`},
+	}
+	trackedFiles := map[string]string{
+		"alone": "", "beside a tracked file": "version: 1\ngate:\n  parallel: 2\n",
+	}
+	for _, testCase := range testCases {
+		for where, tracked := range trackedFiles {
+			t.Run(testCase.name+" "+where, func(t *testing.T) {
+				t.Parallel()
+				root := t.TempDir()
+				gitRun(t, root, "init", "-q")
+				write(t, filepath.Join(root, ".git", privateFileName), testCase.private)
+				if tracked != "" {
+					write(t, filepath.Join(root, projectfile.Name), tracked)
+				}
+
+				_, err := New(projectfile.Rules{}, t.TempDir()).Load(root, "", "")
+
+				if err == nil || !strings.Contains(err.Error(), testCase.want) {
+					t.Errorf("Load() error = %v, want %s", err, testCase.want)
+				}
+			})
+		}
 	}
 }

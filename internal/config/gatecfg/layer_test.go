@@ -2,6 +2,7 @@ package gatecfg
 
 import (
 	"maps"
+	"slices"
 	"testing"
 )
 
@@ -69,5 +70,67 @@ func TestEntry_OverlaidKeepsTheWinningLayer(t *testing.T) {
 	wantSteps := map[string]Layer{"go-test": LayerPrivate, "vet": LayerProject}
 	if !maps.Equal(layers, wantSteps) {
 		t.Errorf("step layers = %v, want %v", layers, wantSteps)
+	}
+}
+
+func TestEntry_OverlaidKeepsEveryLayerEnv(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name          string
+		base, private []string
+		want          []LayerEnv
+	}{
+		{name: "no layer sets one"},
+		{
+			name: "both layers are kept in order",
+			base: []string{"A=1"}, private: []string{"A=2"},
+			want: []LayerEnv{
+				{Layer: LayerUser, Env: []string{"A=1"}},
+				{Layer: LayerPrivate, Env: []string{"A=2"}},
+			},
+		},
+		{
+			name:    "a single layer stays alone",
+			private: []string{"A=2"},
+			want:    []LayerEnv{{Layer: LayerPrivate, Env: []string{"A=2"}}},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			base, private := Entry{Env: testCase.base}, Entry{Env: testCase.private}
+			base.MarkLayer(LayerUser)
+			private.MarkLayer(LayerPrivate)
+
+			got := base.Overlaid(private).LayerEnvs
+
+			same := func(left, right LayerEnv) bool {
+				return left.Layer == right.Layer && slices.Equal(left.Env, right.Env)
+			}
+			if !slices.EqualFunc(got, testCase.want, same) {
+				t.Errorf("LayerEnvs = %+v, want %+v", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestEntry_OverlaidKeepsEveryLayerDisable(t *testing.T) {
+	t.Parallel()
+
+	base := Entry{Disable: []Disabled{{ID: "go-lint", Reason: "user"}}}
+	private := Entry{Disable: []Disabled{{ID: "go-build", Reason: "private"}}}
+	base.MarkLayer(LayerUser)
+	private.MarkLayer(LayerPrivate)
+
+	got := base.Overlaid(private).Disable
+
+	want := []Disabled{
+		{ID: "go-lint", Reason: "user", Layer: LayerUser},
+		{ID: "go-build", Reason: "private", Layer: LayerPrivate},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("Disable = %+v, want %+v", got, want)
 	}
 }

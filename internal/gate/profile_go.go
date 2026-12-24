@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -15,18 +14,18 @@ type GoLint struct {
 	Covered   []string
 	Fault     string
 	Run       []string
-	// Uncovered is the flag that left governance out, so it no longer covers the lint.
-	Uncovered gatecfg.Key
+	// Uncovered is what left governance out, so it no longer covers the lint.
+	Uncovered Origin
 }
 
 func goProfile() profile {
 	const lintNoGoFiles = 5
 	return profile{lang: language.Go, steps: []profileStep{
 		// -o keeps a lone main package from writing a binary into the repo.
-		{kind: KindBuild, run: []string{"go", "build", "-o", os.DevNull, "./..."}},
+		{kind: KindBuild, run: []string{"go", "build", "-o", os.DevNull, argsSlot, "./..."}},
 		{
 			kind: KindTest, decoder: "go-test-json",
-			run: []string{"go", "test", "-p", "{parallel}", "-json", "./..."},
+			run: []string{"go", "test", "-p", "{parallel}", "-json", argsSlot, "./..."},
 		},
 		// Both linters exit 5 for a module with no go files.
 		{kind: KindLint, skip: []int{lintNoGoFiles}},
@@ -34,9 +33,8 @@ func goProfile() profile {
 }
 
 func (input Input) goLintStep(step Step) Step {
-	if input.GoLint.Uncovered != "" {
-		flag := Origin{Layer: gatecfg.LayerFlag, Key: input.GoLint.Uncovered}
-		step.Origin = append(step.Origin, flag)
+	if input.GoLint.Uncovered != (Origin{}) {
+		step.Origin = append(step.Origin, input.GoLint.Uncovered)
 	}
 	isCovered := len(input.uncoveredLintDirs(input.Roots[language.Go])) == 0
 	switch {
