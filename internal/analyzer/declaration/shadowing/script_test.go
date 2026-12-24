@@ -105,6 +105,20 @@ func typescriptShadowCases() []scriptCase {
 `,
 			want: []int{4},
 		},
+		{
+			name: "typescript method parameter counts, unlike a literal parameter",
+			path: "src/e.ts",
+			source: `export function outer(err: Error) {
+  const box = {
+    run(err: number) {
+      return err;
+    },
+  };
+  return box;
+}
+`,
+			want: []int{3},
+		},
 	}
 }
 

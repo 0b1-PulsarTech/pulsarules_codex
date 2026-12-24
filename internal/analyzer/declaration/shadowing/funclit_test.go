@@ -7,7 +7,8 @@ func TestShadowing_FunctionLiterals(t *testing.T) {
 
 	analyzer := NewAnalyzer()
 
-	for _, testCase := range append(functionLiteralCases(), literalPositionCases()...) {
+	testCases := append(functionLiteralCases(), literalPositionCases()...)
+	for _, testCase := range append(testCases, literalHeaderCases()...) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			runCheckFile(t, analyzer, testCase)
@@ -197,6 +198,63 @@ func literalPositionCases() []checkFileTestCase {
 				" defer func() { err = finish(err) }()\n" +
 				" return nil\n" +
 				"}\n",
+		},
+	}
+}
+
+func literalHeaderCases() []checkFileTestCase {
+	return []checkFileTestCase{
+		{
+			name: "literal in a for condition",
+			source: "package foo\n" +
+				"func f() {\n" +
+				" num := 1\n" +
+				" for ok(func() { num := 2; _ = num }) { }\n" +
+				" _ = num\n" +
+				"}\n",
+			expect: 1,
+		},
+		{
+			name: "literal in a for post statement",
+			source: "package foo\n" +
+				"func f() {\n" +
+				" num := 1\n" +
+				" for ; ; call(func() { num := 2; _ = num }) { }\n" +
+				" _ = num\n" +
+				"}\n",
+			expect: 1,
+		},
+		{
+			name: "literal in a type switch target",
+			source: "package foo\n" +
+				"func f() {\n" +
+				" num := 1\n" +
+				" switch val := pick(func() { num := 2; _ = num }).(type) { default: _ = val }\n" +
+				" _ = num\n" +
+				"}\n",
+			expect: 1,
+		},
+		{
+			name: "literal on the left of a plain assignment",
+			source: "package foo\n" +
+				"func f() {\n" +
+				" num := 1\n" +
+				" held[pick(func() { num := 2; _ = num })] = 1\n" +
+				" _ = num\n" +
+				"}\n",
+			expect: 1,
+		},
+		{
+			name: "literal named result reused by a short declaration",
+			source: "package foo\n" +
+				"func f() {\n" +
+				" each(func() (err error) {\n" +
+				"  cfg, err := load()\n" +
+				"  _ = cfg\n" +
+				"  return err\n" +
+				" })\n" +
+				"}\n",
+			wantReuse: 1,
 		},
 	}
 }
