@@ -655,6 +655,11 @@ skill/sveltekit-ssr-hydration	block	b9ca06c72db461a7	// bad: the budget is raise
 skill/sveltekit-ssr-hydration	block	d441895d965bca7c	// bad: the second read waits for the first
 skill/sveltekit-ssr-hydration	block	d92dad740433b83a	// good: the screen moves at once and returns when the server refuses
 skill/sveltekit-ssr-hydration	block	e8175bed1b656ac5	// good: lowered after recording the failing before-value of 310_000
+skill/tdd	block	040fd722ff52b564	bad:  write the handler -> write its test -> green on the first run
+skill/tdd	block	73eb67b1feda9b0b	bad:  handler and rule tests green, no integrated case -> the route was never mo
+skill/tdd	block	7448a9e592e1184d	// good: the rule is a port of the handler, so the test asks only what HTTP does
+skill/tdd	block	9351d4c5fa748188	// bad: the HTTP test builds the real rule and a database to learn that an empty
+skill/tdd	block	ff114e9cee31e71f	// good: the repository is a port of the rule, so the rule test needs no databas
 skill/template-engine	block	026f272a65fccdad	compiled := tplate.CompileToPositional(body, defs)
 skill/template-engine	block	2eb7ceab7d119f52	resolver := tplate.MapResolver(map[string]any{
 skill/template-engine	block	35d603693af83013	defs := []tplate.VariableDef{
