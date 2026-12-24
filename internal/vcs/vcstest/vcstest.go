@@ -77,6 +77,11 @@ func Try(tb testing.TB, dir string, args ...string) (string, error) {
 	return invoke(tb, dir, "", nil, args)
 }
 
+func TryWithEnv(tb testing.TB, dir string, extra []string, args ...string) (string, error) {
+	tb.Helper()
+	return invoke(tb, dir, "", extra, args)
+}
+
 func run(tb testing.TB, dir, input string, extra, args []string) string {
 	tb.Helper()
 	out, err := invoke(tb, dir, input, extra, args)

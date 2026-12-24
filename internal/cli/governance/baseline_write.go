@@ -28,7 +28,11 @@ func (cmd *Command) writeBaseline(out io.Writer, root string, report findings.Re
 	if err != nil {
 		return err
 	}
-	verdict := baseline.Judge(file.Entries, report.Findings, baseline.NewDirSource(root))
+	verdict := baseline.Judge(
+		file.Entries,
+		report.Findings,
+		baseline.NewDirSource(root, report.Staged),
+	)
 	if found && len(verdict.New) > 0 && !cmd.baseline.includeNew {
 		_, _ = fmt.Fprintf(
 			out,

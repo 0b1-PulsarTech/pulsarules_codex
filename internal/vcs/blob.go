@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"math"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -33,6 +34,30 @@ type BlobRef struct {
 }
 
 func (repo *Repository) BlobHeads(refs []BlobRef) (map[BlobRef][]byte, error) {
+	return repo.readBlobs(refs, BlobHeadSize)
+}
+
+func (repo *Repository) StagedContents(status Status) (map[string][]byte, error) {
+	// A commit takes a file the worktree changed again from the index, not from disk.
+	var refs []BlobRef
+	for _, change := range status.Changes {
+		// An untracked or intent-to-add path has nothing in the index to commit.
+		if change.Worktree != ' ' && change.Worktree != 'A' && change.Staging != '?' {
+			refs = append(refs, BlobRef{Path: change.Path})
+		}
+	}
+	blobs, err := repo.readBlobs(refs, math.MaxInt)
+	if err != nil {
+		return nil, fmt.Errorf("read staged contents: %w", err)
+	}
+	contents := make(map[string][]byte, len(blobs))
+	for ref, content := range blobs {
+		contents[ref.Path] = content
+	}
+	return contents, nil
+}
+
+func (repo *Repository) readBlobs(refs []BlobRef, limit int) (map[BlobRef][]byte, error) {
 	const batchTimeout = 30 * time.Second
 	// A newline would split the request line, so such a path is left unread.
 	asked := make([]BlobRef, 0, len(refs))
@@ -55,14 +80,14 @@ func (repo *Repository) BlobHeads(refs []BlobRef) (map[BlobRef][]byte, error) {
 		return nil, err
 	}
 	go feed(stdin, asked)
-	heads, readErr := readHeads(bufio.NewReader(stdout), asked)
+	heads, readErr := readHeads(bufio.NewReader(stdout), asked, limit)
 	if readErr != nil {
 		cancel()
 	}
 	// Once every answer is read the exit status carries nothing more.
 	_ = cmd.Wait()
 	if readErr != nil {
-		return nil, fmt.Errorf("read blob heads: %w", readErr)
+		return nil, fmt.Errorf("read blobs: %w", readErr)
 	}
 	return heads, nil
 }
@@ -91,7 +116,9 @@ func feed(stdin io.WriteCloser, asked []BlobRef) {
 	}
 }
 
-func readHeads(reader *bufio.Reader, asked []BlobRef) (map[BlobRef][]byte, error) {
+func readHeads(
+	reader *bufio.Reader, asked []BlobRef, limit int,
+) (map[BlobRef][]byte, error) {
 	heads := make(map[BlobRef][]byte, len(asked))
 	for _, ref := range asked {
 		line, err := reader.ReadString('\n')
@@ -119,7 +146,7 @@ func readHeads(reader *bufio.Reader, asked []BlobRef) (map[BlobRef][]byte, error
 			}
 			continue
 		}
-		head := make([]byte, min(size, BlobHeadSize))
+		head := make([]byte, min(size, limit))
 		if _, err = io.ReadFull(reader, head); err != nil {
 			return heads, fmt.Errorf("read blob body: %w", err)
 		}

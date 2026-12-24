@@ -2,6 +2,8 @@ package vcs
 
 import (
 	"bytes"
+	"maps"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -194,6 +196,103 @@ func TestBlobHeads_NotARepository(t *testing.T) {
 	refs := []BlobRef{{Commit: "HEAD", Path: "a.go"}}
 	if _, err := repo.BlobHeads(refs); err == nil {
 		t.Fatal("BlobHeads() err = nil, want a read failure")
+	}
+}
+
+func TestRepository_StagedContents(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		prepare func(t *testing.T, dir string)
+		want    map[string][]byte
+	}{
+		{
+			name:    "clean tree",
+			prepare: func(t *testing.T, _ string) { t.Helper() },
+			want:    map[string][]byte{},
+		},
+		{
+			name: "staged only",
+			prepare: func(t *testing.T, dir string) {
+				t.Helper()
+				writeFile(t, dir, "a.txt", "staged\n")
+				runGitOrFatal(t, dir, "add", "a.txt")
+			},
+			want: map[string][]byte{},
+		},
+		{
+			name: "staged then changed again keeps the trailing newlines",
+			prepare: func(t *testing.T, dir string) {
+				t.Helper()
+				writeFile(t, dir, "a.txt", "staged\n\n")
+				runGitOrFatal(t, dir, "add", "a.txt")
+				writeFile(t, dir, "a.txt", "disk\n")
+			},
+			want: map[string][]byte{"a.txt": []byte("staged\n\n")},
+		},
+		{
+			name: "unstaged change is committed as the index has it",
+			prepare: func(t *testing.T, dir string) {
+				t.Helper()
+				writeFile(t, dir, "a.txt", "disk\n")
+			},
+			want: map[string][]byte{"a.txt": []byte("a\n")},
+		},
+		{
+			name: "added then deleted from disk",
+			prepare: func(t *testing.T, dir string) {
+				t.Helper()
+				writeFile(t, dir, "new.txt", "new\n")
+				runGitOrFatal(t, dir, "add", "new.txt")
+				if err := os.Remove(filepath.Join(dir, "new.txt")); err != nil {
+					t.Fatalf("remove new.txt: %v", err)
+				}
+			},
+			want: map[string][]byte{"new.txt": []byte("new\n")},
+		},
+		{
+			name: "untracked and intent to add are not committed",
+			prepare: func(t *testing.T, dir string) {
+				t.Helper()
+				writeFile(t, dir, "untracked.txt", "u\n")
+				writeFile(t, dir, "intent.txt", "i\n")
+				runGitOrFatal(t, dir, "add", "-N", "intent.txt")
+			},
+			want: map[string][]byte{},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			initRepo(t, dir)
+			writeAndCommit(t, dir, "seed", map[string]string{"a.txt": "a\n"})
+			testCase.prepare(t, dir)
+			repo, err := Open(dir)
+			if err != nil {
+				t.Fatalf("Open: %v", err)
+			}
+			status, err := repo.WorktreeStatus()
+			if err != nil {
+				t.Fatalf("WorktreeStatus: %v", err)
+			}
+			got, err := repo.StagedContents(status)
+			if err != nil || !maps.EqualFunc(got, testCase.want, bytes.Equal) {
+				t.Fatalf("StagedContents = %q, %v; want %q", got, err, testCase.want)
+			}
+		})
+	}
+}
+
+func TestRepository_StagedContents_NotARepository(t *testing.T) {
+	t.Parallel()
+
+	repo := &Repository{root: t.TempDir()}
+	status := Status{Changes: []Change{{Path: "a.txt", Staging: 'M', Worktree: 'M'}}}
+	if _, err := repo.StagedContents(status); err == nil {
+		t.Fatal("StagedContents() err = nil, want a read failure")
 	}
 }
 

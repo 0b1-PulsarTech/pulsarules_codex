@@ -62,6 +62,7 @@ type Context struct {
 	Sources               source.Provider
 	Workspace             source.Provider
 	Skips                 source.SkipSet
+	Staged                map[string][]byte
 	NotRun                finding.NotRun
 	Gaps                  finding.Gaps
 	Waived                finding.Waived
