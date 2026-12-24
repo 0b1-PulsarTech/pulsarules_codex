@@ -121,7 +121,7 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 	found := detectRoots(repo)
 	var lint gateplan.GoLint
 	if len(found.roots[language.Go]) > 0 {
-		if lint, err = goLint(file, deps.Linter, sess.root); err != nil {
+		if lint, err = goLint(file, deps.Linter, repo); err != nil {
 			return session{}, unjudged("decide the go lint step", err)
 		}
 		if !judge.selects("governance") {

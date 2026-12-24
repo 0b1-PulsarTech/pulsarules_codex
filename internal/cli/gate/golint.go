@@ -2,6 +2,7 @@ package gate
 
 import (
 	"fmt"
+	"log/slog"
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
@@ -9,30 +10,31 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/discovery"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 )
 
 func goLint(
-	file *projectfile.File, selection golangcilint.Selection, root string,
+	file *projectfile.File, selection golangcilint.Selection, repo discovery.Lister,
 ) (gateplan.GoLint, error) {
 	cfg, err := loader.Build(file, "")
 	if err != nil {
 		return gateplan.GoLint{}, fmt.Errorf("build the governance config: %w", err)
 	}
 	analyzer := golangcilint.NewAnalyzer(golangcilint.ID, selection)
-	lint := chosenLinter(analyzer, root, cfg.Analyzers[golangcilint.ID].Params)
+	lint := chosenLinter(analyzer, repo.Root(), cfg.Analyzers[golangcilint.ID].Params)
 	if isCoveredByGovernance(file, cfg) {
 		lint.CoveredBy = "governance (" + golangcilint.ID + ")"
-		lint.Covered = governanceLintDirs(root)
+		lint.Covered = governanceLintDirs(repo, cfg.SkipDirs)
 	}
 	return lint, nil
 }
 
-func governanceLintDirs(root string) []string {
-	// The golangci-lint analyzer runs in the go.work uses, else in the root module alone.
-	if uses := goWorkUses(root); len(uses) > 0 {
-		return uses
-	}
-	return []string{"."}
+func governanceLintDirs(repo discovery.Lister, skipDirs []string) []string {
+	// The listing the governance step reads, so both count the same modules.
+	walkSkips, gitSkips := projectfacts.SkipSets(skipDirs)
+	sources, _ := discovery.Listed(repo, walkSkips, gitSkips, slog.Default())
+	return golangcilint.LintedDirs(repo.Root(), sources)
 }
 
 func chosenLinter(
