@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -264,6 +265,7 @@ func TestMain_ParentHookJudgesAnotherCheckoutByItsOwnIndex(t *testing.T) {
 		name      string
 		checkout  func(t *testing.T, parent string) string
 		source    string
+		env       []string
 		wantBlock string
 	}{
 		{name: "clean linked worktree", checkout: addLinkedCheckout, source: changedSource},
@@ -275,6 +277,11 @@ func TestMain_ParentHookJudgesAnotherCheckoutByItsOwnIndex(t *testing.T) {
 		{
 			name: "submodule with a violation", checkout: addSubmodule,
 			source: violationSource, wantBlock: "forbidden-import",
+		},
+		{
+			name:     "submodule with a violation and a parent naming its work tree",
+			checkout: addSubmodule, source: violationSource, wantBlock: "forbidden-import",
+			env: []string{"GIT_WORK_TREE=."},
 		},
 	}
 	for _, testCase := range testCases {
@@ -289,7 +296,136 @@ func TestMain_ParentHookJudgesAnotherCheckoutByItsOwnIndex(t *testing.T) {
 			writeRepoFile(t, repo.dir, "note.txt", "note\n")
 			vcstest.Git(t, repo.dir, "add", "note.txt")
 
-			out, err := repo.commit(t, repo.dir, []string{"TARGET=" + target})
+			out, err := repo.commit(t, repo.dir, append(testCase.env, "TARGET="+target))
+			assertBlock(t, out, err, testCase.wantBlock)
+		})
+	}
+}
+
+type separateRepo struct {
+	hookRepo
+	store, outside string
+}
+
+func newSeparateRepo(t *testing.T, hook string) separateRepo {
+	t.Helper()
+	repo := newHookRepo(t, hook)
+	store := filepath.Join(t.TempDir(), "store")
+	if err := os.Rename(filepath.Join(repo.dir, ".git"), store); err != nil {
+		t.Fatalf("move the git dir: %v", err)
+	}
+	return separateRepo{hookRepo: repo, store: store, outside: t.TempDir()}
+}
+
+func (repo separateRepo) git(t *testing.T, args ...string) {
+	t.Helper()
+	where := []string{"--git-dir=" + repo.store, "--work-tree=" + repo.dir}
+	vcstest.Git(t, repo.dir, slices.Concat(where, args)...)
+}
+
+func (repo separateRepo) commitFrom(
+	t *testing.T, from, store, workTree string, args ...string,
+) (string, error) {
+	t.Helper()
+	full := []string{
+		"--git-dir=" + store, "--work-tree=" + workTree,
+		"commit", "-q", "-m", ":seedling: feat(acme): Change",
+	}
+	return vcstest.TryWithEnv(t, from, repo.env, slices.Concat(full, args)...)
+}
+
+func TestMain_HooksInASeparateGitDirReadItsRepository(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		source    string
+		staged    bool
+		onDisk    string
+		args      []string
+		wantBlock string
+	}{
+		{name: "clean staged change", source: changedSource, staged: true},
+		{name: "clean commit all", source: changedSource, args: []string{"-a"}},
+		{
+			name: "staged violation", source: violationSource, staged: true,
+			wantBlock: "forbidden-import",
+		},
+		{
+			name: "violation only in the index", source: violationSource, staged: true,
+			onDisk: cleanSource, wantBlock: "forbidden-import",
+		},
+		{
+			name: "violation only in the worktree", source: changedSource, staged: true,
+			onDisk: violationSource,
+		},
+		{
+			name: "commit all", source: violationSource, args: []string{"-a"},
+			wantBlock: "forbidden-import",
+		},
+		{
+			name: "commit of a named path", source: violationSource,
+			args: []string{"--", "acme.go"}, wantBlock: "forbidden-import",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := newSeparateRepo(t, "pre-commit")
+			writeRepoFile(t, repo.dir, "acme.go", testCase.source)
+			if testCase.staged {
+				repo.git(t, "add", "acme.go")
+			}
+			if testCase.onDisk != "" {
+				writeRepoFile(t, repo.dir, "acme.go", testCase.onDisk)
+			}
+			out, err := repo.commitFrom(t, repo.dir, repo.store, repo.dir, testCase.args...)
+			assertBlock(t, out, err, testCase.wantBlock)
+		})
+	}
+}
+
+func TestMain_HooksOfASeparateGitDirResolveItsPaths(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		hook      string
+		source    string
+		relative  bool
+		wantBlock string
+	}{
+		{
+			name: "commit from outside the work tree", hook: "pre-commit",
+			source: violationSource, wantBlock: "forbidden-import",
+		},
+		{
+			name: "relative git dir and work tree", hook: "pre-commit",
+			source: violationSource, relative: true, wantBlock: "forbidden-import",
+		},
+		{
+			name: "commit message hook", hook: "commit-msg",
+			source:    cleanSource + strings.Repeat("\nconst _ = 1\n", 40),
+			wantBlock: "commit-size",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := newSeparateRepo(t, testCase.hook)
+			writeRepoFile(t, repo.dir, "acme.go", testCase.source)
+			store, workTree := repo.store, repo.dir
+			if testCase.relative {
+				var storeErr, treeErr error
+				store, storeErr = filepath.Rel(repo.outside, repo.store)
+				workTree, treeErr = filepath.Rel(repo.outside, repo.dir)
+				if err := errors.Join(storeErr, treeErr); err != nil {
+					t.Fatalf("relate the paths: %v", err)
+				}
+			}
+			out, err := repo.commitFrom(t, repo.outside, store, workTree, "-a")
 			assertBlock(t, out, err, testCase.wantBlock)
 		})
 	}
