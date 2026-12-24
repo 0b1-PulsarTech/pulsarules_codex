@@ -116,7 +116,11 @@ func (cmd *Command) useBaseline(
 	if err != nil || !found {
 		return report, err
 	}
-	verdict := baseline.Judge(file.Entries, report.Findings, baseline.NewDirSource(root))
+	verdict := baseline.Judge(
+		file.Entries,
+		report.Findings,
+		baseline.NewDirSource(root, report.Staged),
+	)
 	report.Findings = verdict.New
 	report.FailOnAny = true
 	_, _ = fmt.Fprintf(

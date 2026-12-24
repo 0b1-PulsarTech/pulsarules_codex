@@ -11,18 +11,8 @@ import (
 var ErrNoRepository = errors.New("vcs: not a git repository")
 
 type Repository struct {
-	root string
-}
-
-func Open(dir string) (*Repository, error) {
-	root, err := runGit(dir, "rev-parse", "--show-toplevel")
-	if err != nil {
-		return nil, fmt.Errorf("open repository: %w: %w", ErrNoRepository, err)
-	}
-	if root == "" {
-		return nil, fmt.Errorf("open repository: %w: empty toplevel", ErrNoRepository)
-	}
-	return &Repository{root: root}, nil
+	root  string
+	index string
 }
 
 func (repo *Repository) Root() string {
@@ -30,7 +20,7 @@ func (repo *Repository) Root() string {
 }
 
 func (repo *Repository) CurrentBranch() (string, error) {
-	branch, err := runGit(repo.root, "branch", "--show-current")
+	branch, err := repo.git("branch", "--show-current")
 	if err != nil {
 		return "", fmt.Errorf("read current branch: %w", err)
 	}
@@ -38,7 +28,7 @@ func (repo *Repository) CurrentBranch() (string, error) {
 }
 
 func (repo *Repository) HeadAuthorEpoch() (int64, bool, error) {
-	out, err := runGit(repo.root, "log", "-1", "--format=%at")
+	out, err := repo.git("log", "-1", "--format=%at")
 	if err != nil {
 		if isEmptyRepoError(err) {
 			return 0, false, nil
@@ -57,7 +47,7 @@ func (repo *Repository) RecentSubjects(limit int) ([]string, error) {
 		return nil, nil
 	}
 
-	out, err := runGit(repo.root, "log", "--format=%s", "-n", strconv.Itoa(limit))
+	out, err := repo.git("log", "--format=%s", "-n", strconv.Itoa(limit))
 	if err != nil {
 		if isEmptyRepoError(err) {
 			return nil, nil
@@ -85,8 +75,7 @@ func (repo *Repository) RangeCommits(rng string) ([]Commit, error) {
 		return nil, errBlankRange
 	}
 	// A merge shows no stats without -m, so it carries no files of its own.
-	out, err := runGitWithin(
-		rangeTimeout, repo.root, "log", "--reverse", "--numstat", "-z",
+	out, err := repo.gitWithin(rangeTimeout, "log", "--reverse", "--numstat", "-z",
 		"--no-color", "--no-ext-diff", "--no-textconv", "--find-renames",
 		"--format=%x01%H%x1f%P%x1f%s", "--end-of-options", rng,
 	)
@@ -144,7 +133,7 @@ func (repo *Repository) RangeMessages(rng string) ([]Message, error) {
 		"log", "--reverse", "-z", "--no-color", "--root", "--no-show-signature",
 		"--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B",
 	}, revs...)
-	out, err := runGitWithin(rangeTimeout, repo.root, args...)
+	out, err := repo.gitWithin(rangeTimeout, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read commit messages in %q: %s", rng, gitReason(err))
 	}

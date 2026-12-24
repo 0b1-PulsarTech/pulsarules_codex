@@ -13,6 +13,8 @@ type Report struct {
 	NotRun     []finding.Unavailable
 	Gaps       []string
 	FailOnAny  bool
+	// Content the run read from the index where it differs from disk, keyed by path.
+	Staged map[string][]byte
 }
 
 func (report Report) HasErrors() bool {

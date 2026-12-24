@@ -82,7 +82,7 @@ func (repo *Repository) ChangedLines() (ChangedLines, error) {
 }
 
 func (repo *Repository) ChangedLinesSince(base string) (ChangedLines, error) {
-	out, err := runGitWithin(diffTimeout, repo.root, "--no-optional-locks",
+	out, err := repo.gitWithin(diffTimeout, "--no-optional-locks",
 		"diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames",
 		"--src-prefix=a/", "--dst-prefix=b/", base, "--")
 	if err != nil {
@@ -92,7 +92,7 @@ func (repo *Repository) ChangedLinesSince(base string) (ChangedLines, error) {
 }
 
 func (repo *Repository) ChangesSince(base string) ([]Change, error) {
-	out, err := runGitWithin(diffTimeout, repo.root, "--no-optional-locks",
+	out, err := repo.gitWithin(diffTimeout, "--no-optional-locks",
 		"diff", "--name-status", "-z", "--no-renames", base, "--")
 	if err != nil {
 		return nil, fmt.Errorf("read changes since %s: %w", base, err)
@@ -160,6 +160,6 @@ func hunkRange(line string) (LineRange, bool) {
 }
 
 func (repo *Repository) hasHead() bool {
-	_, err := runGit(repo.root, "rev-parse", "--verify", "--quiet", "HEAD")
+	_, err := repo.git("rev-parse", "--verify", "--quiet", "HEAD")
 	return err == nil
 }

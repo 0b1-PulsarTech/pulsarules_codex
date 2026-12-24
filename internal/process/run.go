@@ -141,12 +141,12 @@ func buildExec(ctx context.Context, cmd Command) (prepared, error) {
 	lim := newLimiter(execCmd, spec)
 	if len(cmd.Env) > 0 || len(cmd.DropEnv) > 0 {
 		// Extra pairs extend the inherited environment instead of replacing it.
-		execCmd.Env = append(inheritedWithout(cmd.DropEnv), cmd.Env...)
+		execCmd.Env = append(EnvironWithout(cmd.DropEnv), cmd.Env...)
 	}
 	return prepared{exec: execCmd, lim: lim, cap: status}, nil
 }
 
-func inheritedWithout(names []string) []string {
+func EnvironWithout(names []string) []string {
 	return slices.DeleteFunc(os.Environ(), func(entry string) bool {
 		name, _, _ := strings.Cut(entry, "=")
 		return slices.Contains(names, name)

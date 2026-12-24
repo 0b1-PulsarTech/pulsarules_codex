@@ -68,12 +68,12 @@ func TestIsEmptyRepoError(t *testing.T) {
 	}
 }
 
-func TestRunGitWithin_Timeout(t *testing.T) {
+func TestRunGit_Timeout(t *testing.T) {
 	t.Parallel()
 
-	_, err := runGitWithin(time.Nanosecond, t.TempDir(), "--version")
+	_, err := RunGit(t.Context(), time.Nanosecond, t.TempDir(), "--version")
 	if err == nil {
-		t.Fatal("runGitWithin: expected an error for an expired timeout")
+		t.Fatal("RunGit: expected an error for an expired timeout")
 	}
 	if _, ok := errors.AsType[*process.Error](err); !ok {
 		t.Fatalf("err = %T, want *process.Error", err)

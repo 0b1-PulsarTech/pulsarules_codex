@@ -1,6 +1,8 @@
 package governance
 
 import (
+	"log/slog"
+	"slices"
 	"sync"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -16,6 +18,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/memorybudget"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 func maxGateFor(req Request) registry.Gate {
@@ -49,13 +52,43 @@ func defaultProviders() []syntax.Provider {
 func (sess *Session) attachSources(ctx *pass.Context) {
 	ctx.Sources, ctx.Skips = discovery.Listed(
 		sess.repo, sess.skips, sess.gitSkips, sess.logger)
+	if len(ctx.Staged) > 0 {
+		ctx.Sources = source.NewOverlayProvider(ctx.Sources, sess.repo.Root(), ctx.Staged)
+	}
 	scopeToModules(ctx, sess.repo.Root())
+}
+
+func (sess *Session) changedFiles(req Request) ([]pass.FileChange, map[string][]byte) {
+	if changes, ranged := sess.rangeChanges(req); ranged {
+		return discovery.FromChanges(changes, sess.classifier), nil
+	}
+	status := req.Status
+	if status == nil {
+		fetched, err := sess.repo.WorktreeStatus()
+		if err != nil {
+			sess.logger.Warn("worktree status unavailable", slog.Any("error", err))
+			return nil, nil
+		}
+		status = &fetched
+	}
+	if req.Scope != ScopeCommit {
+		return discovery.FromChanges(status.Changes, sess.classifier), nil
+	}
+	changes := slices.DeleteFunc(slices.Clone(status.Changes), func(change vcs.Change) bool {
+		return !change.Staged
+	})
+	staged, err := sess.repo.StagedContents(*status)
+	if err != nil {
+		sess.logger.Warn("staged contents unavailable, reading disk", slog.Any("error", err))
+	}
+	return discovery.FromChanges(changes, sess.classifier), staged
 }
 
 type Repository interface {
 	registry.Repository
 	discovery.Lister
 	WorktreeStatus() (vcs.Status, error)
+	StagedContents(status vcs.Status) (map[string][]byte, error)
 	RangeChanges(rng string) ([]vcs.Change, error)
 	StagedRenames(minScore int) ([]vcs.Rename, error)
 	RecentSubjects(limit int) ([]string, error)

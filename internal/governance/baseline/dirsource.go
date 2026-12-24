@@ -11,8 +11,12 @@ type DirSource struct {
 	cache map[string][]string
 }
 
-func NewDirSource(root string) *DirSource {
-	return &DirSource{tree: os.DirFS(root), cache: map[string][]string{}}
+func NewDirSource(root string, contents map[string][]byte) *DirSource {
+	cache := make(map[string][]string, len(contents))
+	for file, body := range contents {
+		cache[file] = strings.Split(string(body), "\n")
+	}
+	return &DirSource{tree: os.DirFS(root), cache: cache}
 }
 
 func (src *DirSource) Line(file string, line int) string {

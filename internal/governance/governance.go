@@ -16,7 +16,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/generated"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -85,7 +84,7 @@ func (sess *Session) Analyze(req Request) findings.Report {
 
 	report := findings.Report{
 		Findings: reported, NotRun: ctx.NotRun.Items(), Waived: ctx.Waived.Count(),
-		Gaps: slices.Concat(req.Gaps, ctx.Gaps.Items()),
+		Gaps: slices.Concat(req.Gaps, ctx.Gaps.Items()), Staged: ctx.Staged,
 	}
 	if sess.cfgAnalysis.IncludeGenerated {
 		return report
@@ -148,31 +147,9 @@ func (sess *Session) discover(ctx *pass.Context, req Request) {
 		return
 	}
 
-	ctx.ChangedFiles = sess.changedFiles(req)
+	ctx.ChangedFiles, ctx.Staged = sess.changedFiles(req)
 	// Commit scope only analyzes changed files; whole-tree analyzers on other scopes need Sources.
 	if len(ctx.ChangedFiles) > 0 || req.Scope != ScopeCommit {
 		sess.attachSources(ctx)
 	}
-}
-
-func (sess *Session) changedFiles(req Request) []pass.FileChange {
-	if changes, ranged := sess.rangeChanges(req); ranged {
-		return discovery.FromChanges(changes, sess.classifier)
-	}
-	status := req.Status
-	if status == nil {
-		fetched, err := sess.repo.WorktreeStatus()
-		if err != nil {
-			sess.logger.Warn("worktree status unavailable", slog.Any("error", err))
-			return nil
-		}
-		status = &fetched
-	}
-	changes := status.Changes
-	if req.Scope == ScopeCommit {
-		changes = slices.DeleteFunc(slices.Clone(changes), func(change vcs.Change) bool {
-			return !change.Staged
-		})
-	}
-	return discovery.FromChanges(changes, sess.classifier)
 }

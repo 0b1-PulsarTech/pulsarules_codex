@@ -17,8 +17,14 @@ func (repo *Repository) ListFiles() ([]string, error) {
 	const listTimeout = 30 * time.Second
 	// --exclude-standard also applies the user's global excludesFile and .git/info/exclude.
 	// A whole-tree listing on a large repo outlasts the 2s default.
-	out, err := runGitWithin(listTimeout, repo.root,
-		"ls-files", "-z", "--cached", "--others", "--exclude-standard")
+	out, err := repo.gitWithin(
+		listTimeout,
+		"ls-files",
+		"-z",
+		"--cached",
+		"--others",
+		"--exclude-standard",
+	)
 	if err != nil {
 		return nil, fmt.Errorf("list files: %w", err)
 	}
