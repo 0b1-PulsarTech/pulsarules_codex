@@ -1,9 +1,9 @@
 # Gate and merge
 
-`pulsarules_cli gate` judges a branch the way a merge would, and writes no git state.
+`pulsarules_cli gate` judges what a branch changed, and writes no git state.
 `pulsarules_cli merge BRANCH` integrates it: backup refs, rebase, the same gate on the rebased
-branch and, only on a pass, a `--no-ff` merge and optional worktree removal. `merge` is dry by
-default; neither command pushes.
+branch with governance over the whole repository and, only on a pass, a `--no-ff` merge and
+optional worktree removal. `merge` is dry by default; neither command pushes.
 
 ## Exit codes
 
@@ -23,7 +23,7 @@ wins, then `gate.runner` with a `gate.targets` map, then the per language defaul
 | build | Go `go build ./...`, Dart `dart analyze`, TypeScript `tsgo --noEmit`, Python `compileall` |
 | test | Go `go test -p N -json ./...`, Dart `dart test`, Python `pytest -q` |
 | lint | Go `go-lint` for modules governance does not lint; golangci-lint, ruff and biome run inside governance |
-| governance | built in: this binary's `governance --scope full --all-files` |
+| governance | built in: this binary's `governance`, over the [governance scope](#governance-scope) |
 | history | built in: `governance --scope history --range BASE..HEAD` |
 | leak | built in: the `history-leak` findings of that run, with a scanned-line count |
 | validate | built in with `gate.validate: on`, or `auto` when `PULSARULES_OVERLAYS` names an overlay; otherwise declare a `validate` step |
@@ -31,9 +31,10 @@ wins, then `gate.runner` with a `gate.targets` map, then the per language defaul
 A root `go.work` gets one Go build step and one test step, naming every `use` directory. A root
 `go.mod` that the workspace does not use keeps one step per module.
 
-`go-lint` is skipped where the governance step already runs golangci-lint: every module its
+`go-lint` is skipped where the governance step already runs golangci-lint: every module a
 `--scope full` run reaches, nested ones included (see `golangci-lint` in
-[analyzers.md](analyzers.md)). A module it leaves out, and every module when governance is disabled,
+[analyzers.md](analyzers.md)). Under `--scope changed` governance lints only the changed packages
+of those modules. A module it leaves out, and every module when governance is disabled,
 declared by the repository or left out by `--step`/`--skip`, gets its own step running `vxc lint`, or
 `golangci-lint run` without vxc. It fails as unavailable when neither is installed.
 
@@ -68,6 +69,26 @@ The governance steps fail at `gate.governance.fail_on`, default `info`: any find
 once (`gate.flake_reruns`); a pass on rerun is reported FLAKY and exits 0. Each step has a timeout
 (`gate.timeout`, default 20m) and, on Linux with a systemd user manager, a memory cap
 (`gate.memory_max`); the report says when the cap is not enforced.
+
+## Governance scope
+
+The built-in governance step judges what the command is for:
+
+| Command | Runs | Judges |
+| --- | --- | --- |
+| `gate` | `governance --scope changed --base BASE` | the files changed since `BASE`, the worktree included |
+| `gate --scope full` | `governance --scope full --all-files` | the whole repository |
+| `merge` | `governance --scope full --all-files` | the whole repository |
+
+`BASE` is the start of `--range`, else the target branch. A changed run skips the checks that need
+the whole repository, so `merge` can pass less than `gate` did, never more: `merge --scope changed`
+is refused. `--scope` takes `changed` or `full` and is also refused where the config declares its
+own governance step, which runs exactly as written. `history` and `leak` read the range under
+either scope.
+
+The report ends with `governance scope: changed|full` (`scope` in JSON), and `--print` shows
+`scope changed (profile)` or `scope full (flag)` in its first line. Neither names a scope when no
+built-in governance step runs.
 
 ## Overrides
 
