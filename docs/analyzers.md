@@ -998,13 +998,18 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
 | `assertion-position` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 <!-- END GENERATED -->
 
-- `forbidden-import`: an import whose path equals a listed entry (aliased and blank imports
-  included) in a non-generated Go file. The strict preset lists `regexp`. An entry is a plain path
+- `forbidden-import`: an import of a listed entry or one of its subpaths (aliased and blank imports
+  included), in a non-generated file of any language with import facts. A subpath starts after `/`,
+  or after `.` in Python. The strict preset lists `regexp`. An entry is a plain path
   or a `{path, message, allow, files}` map: `message` is the suggestion the finding shows, `allow`
   is a list of globs for paths that may import it, and `files` limits the ban to matching paths.
   Every entry that applies to a file counts, so layer rules add up.
   `allow_only` turns the check into an allow list: an import of any other path is reported, relative
-  imports excepted. `$gostd` stands for the Go standard library, and `imports` still wins over it.
+  imports excepted (a leading `.`, or in Dart a URI with no scheme). `imports` still wins over it.
+  `$gostd` stands for the Go standard library, told apart by a first path element with no dot, so a
+  private module named without one also passes. Nothing stands for the built-ins or project aliases
+  of other languages: list `node:fs`, `@/` roots and the like. Only the import statements the syntax
+  layer records are judged: `export ... from`, `require()`, `import()` and Dart `export` are not.
   Test files are skipped unless `allow_tests` is false. `imports` and `allow_only` can be set per
   path under `overrides`, which is how a mixed-language repo keeps a list to its Go files.
 
@@ -1022,7 +1027,7 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
   ```
 - `forbidden-call`: a call whose callee equals a listed entry, in a non-generated file of any
   language with call facts (Go, Python, TypeScript, JavaScript, Svelte, Dart). An entry is a plain
-  callee or a `{callee, message, allow}` map. A bare callee (`setTimeout`) matches the call with no
+  callee or a `{callee, message, allow, files}` map. A bare callee (`setTimeout`) matches the call with no
   qualifier, or, in TypeScript, JavaScript and Svelte only, on `window`, `globalThis` or `self`; a
   qualified one (`time.Sleep`) matches that package or receiver; a namespace (`$effect`) also
   matches its members (`$effect.pre`). Test files are skipped unless `allow_tests` is false. It is
