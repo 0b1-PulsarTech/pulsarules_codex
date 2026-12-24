@@ -53,6 +53,15 @@ func TestErrorFacts(t *testing.T) {
 			text: "const a = { value: 1, error: null };\nconst b = { error: null };\n" +
 				"const c = { value: null, ...rest };\n",
 		},
+		{
+			name: "computed keys never name a result field",
+			text: "const a = { [k]: null };\nconst b = { ['value']: null, ['error']: null };\n",
+		},
+		{
+			name:      "a computed key beside both fields keeps the empty result",
+			text:      "const a = { [k]: null, value: null, error: null };\n",
+			wantNulls: []syntax.NullResult{{Line: 1}},
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
