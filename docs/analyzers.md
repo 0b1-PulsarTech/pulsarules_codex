@@ -769,8 +769,22 @@ Analyzers in the tooling group.
   with no config, or a `vxc.yml` lint section, it says so once (info). A Dart `ignore:` of a rule
   the nearest `analysis_options.yaml`, or a file it includes, turns off (a `package:` include needs
   `.dart_tool/package_config.json`), and a Python `noqa:` of a code the nearest ruff config ignores,
-  are reported too. ESLint, Biome, Svelte and type checker directives are not checked, and neither
-  is a directive on an enabled rule that no finding needs: that takes the linter's own result.
+  are reported too.
+  In TypeScript, JavaScript and Svelte it reports three more, only when the nearest config of that
+  tool proves the rule off, read without running it. ESLint: `eslint-disable`, `-line` and
+  `-next-line` of a rule set `off` or `0` by `eslint.config.{js,mjs,cjs}` or, with no flat config,
+  by `.eslintrc.json` or `.eslintrc`, parents included. A flat config counts only an entry with no
+  `files` or `ignores`, with nothing unreadable after it, and no `/* eslint rule: level */` comment
+  in the file. A rule no plugin defines is left to ESLint, which reports it. Biome:
+  `biome-ignore`, `-all` and `-start` of a rule or group that `biome.json{,c}` (or the dotted
+  name) sets `off` and no `overrides` entry may turn on; `extends` is not followed. Svelte:
+  `svelte-ignore` of a code that `svelte.config.{js,mjs,cjs}` drops in
+  `compilerOptions.warningFilter`. `onwarn` does not count: `svelte-check` and the editor ignore
+  it, so the directive is still needed there.
+  TypeScript configs (`eslint.config.ts`, `svelte.config.ts`), `.eslintrc.{js,cjs,yaml,yml}`,
+  `package.json` `eslintConfig` and `vite.config.*` are not read.
+  Type checker directives (`@ts-ignore`, `@ts-expect-error`, `# type: ignore`) are not checked, and
+  neither is a directive on an enabled rule that no finding needs: both take the tool's own result.
 - `suppression-expiry`: a suppression comment (Go `//nolint`; `eslint-disable*`, `biome-ignore`,
   `@ts-ignore`, `@ts-expect-error`, `svelte-ignore`; Python `# noqa`, `# type: ignore`; Dart
   `// ignore:`, `// ignore_for_file:`; any `pulsarules:` marker) that carries `until: YYYY-MM-DD`.
