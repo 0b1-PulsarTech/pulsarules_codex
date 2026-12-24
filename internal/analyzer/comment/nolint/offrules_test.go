@@ -25,7 +25,32 @@ func TestSuppressedRules(t *testing.T) {
 		{"dart file wide", language.Dart, "ignore_for_file: a", "ignore", []string{"a"}},
 		{"noqa after prose", language.Python, "x # noqa: E501 # why", "noqa", []string{"E501"}},
 		{"bare noqa", language.Python, "noqa", "", nil},
-		{"other language", language.TypeScript, "eslint-disable a", "", nil},
+		{"other language", language.Java, "eslint-disable a", "", nil},
+		{
+			"eslint list", language.TypeScript, "eslint-disable a,\n b/c -- why, d",
+			"eslint-disable",
+			[]string{"a", "b/c"},
+		},
+		{
+			"eslint without reason",
+			language.Svelte,
+			"eslint-disable-line a",
+			"eslint-disable-line",
+			[]string{"a"},
+		},
+		{
+			"biome",
+			language.JavaScript,
+			"biome-ignore lint/a/b: c",
+			"biome-ignore",
+			[]string{"lint/a/b"},
+		},
+		{"longer word", language.JavaScript, "eslint-disabled a", "", nil},
+		{
+			"svelte codes and prose", language.Svelte, "svelte-ignore a_b c-d, e_f because g_h",
+			"svelte-ignore",
+			[]string{"a_b", "c-d", "e_f"},
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -116,9 +141,129 @@ func TestRulesTurnedOff(t *testing.T) {
 				writeFile(t, filepath.Join(dir, name), content)
 			}
 			files := source.NewProvider(dir, source.SkipSet{})
-			got := rulesTurnedOff(files, dir, language.Python, "pkg/a.py")
-			if got.path != testCase.want {
-				t.Errorf("path = %q, want %q", got.path, testCase.want)
+			got := rulesTurnedOff(files, dir, language.Python, "pkg/a.py")("A1")
+			if got != testCase.want {
+				t.Errorf("path = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestAnalyzer_Analyze_JSTools(t *testing.T) {
+	t.Parallel()
+
+	const (
+		biomeOff  = `{"linter":{"rules":{"suspicious":{"noDebugger":"off"}}}}`
+		eslintOff = "export default [{ rules: { 'no-console': 'off' } }];\n"
+		svelteOff = "export default { compilerOptions: { " +
+			"warningFilter: (w) => !w.code.startsWith('a11y_') } };\n"
+	)
+	biomeLine := func(line string) sourceFile {
+		return sourceFile{"a.ts", line + "\ndebugger;\n"}
+	}
+	testCases := []struct {
+		name  string
+		files []sourceFile
+		want  []string
+	}{
+		{
+			"biome rule off",
+			[]sourceFile{
+				{"biome.json", biomeOff},
+				biomeLine("// biome-ignore lint/suspicious/noDebugger: probe"),
+			},
+			[]string{
+				"biome-ignore lint/suspicious/noDebugger silences nothing: " +
+					"lint/suspicious/noDebugger is turned off in biome.json",
+			},
+		},
+		{
+			"biome ignore of a whole file and of an argument",
+			[]sourceFile{
+				{"biome.json", biomeOff},
+				biomeLine(
+					"// biome-ignore-all lint/suspicious/noDebugger(x) lint/style/useConst: probe",
+				),
+			},
+			[]string{
+				"biome-ignore-all lint/suspicious/noDebugger silences nothing: " +
+					"lint/suspicious/noDebugger is turned off in biome.json",
+			},
+		},
+		{
+			"biome rule named after the reason",
+			[]sourceFile{
+				{"biome.json", biomeOff},
+				biomeLine("// biome-ignore format: unlike lint/suspicious/noDebugger"),
+			},
+			nil,
+		},
+		{
+			"eslint rules off, each form of the directive",
+			[]sourceFile{
+				{"eslint.config.js", eslintOff},
+				{"a.js", "// eslint-disable-next-line no-console, eqeqeq -- probe\nrun();\n" +
+					"run(); // eslint-disable-line no-console -- probe\n" +
+					"/* eslint-disable no-console, no-console -- probe */\n"},
+			},
+			[]string{
+				"eslint-disable-next-line no-console silences nothing: " +
+					"no-console is turned off in eslint.config.js",
+				"eslint-disable-line no-console silences nothing: " +
+					"no-console is turned off in eslint.config.js",
+				"eslint-disable no-console silences nothing: " +
+					"no-console is turned off in eslint.config.js",
+			},
+		},
+		{
+			"eslint rule turned on by a comment of the file",
+			[]sourceFile{
+				{"eslint.config.js", eslintOff},
+				{"a.js", "/* eslint no-console: error */\n" +
+					"// eslint-disable-next-line no-console -- probe\nrun();\n"},
+			},
+			nil,
+		},
+		{
+			"svelte code the config drops, in markup and in script",
+			[]sourceFile{
+				{"svelte.config.js", svelteOff},
+				{"A.svelte", "<script>\n\t// probe\n\t// svelte-ignore state_referenced_locally\n" +
+					"\tlet a = b;\n</script>\n" +
+					"<!-- probe -->\n" +
+					"<!-- svelte-ignore a11y_autofocus, a11y-media_x (unlike a11y_kept) -->\n<input />\n"},
+			},
+			[]string{
+				"svelte-ignore a11y_autofocus silences nothing: " +
+					"a11y_autofocus is turned off in svelte.config.js",
+				"svelte-ignore a11y-media_x silences nothing: " +
+					"a11y-media_x is turned off in svelte.config.js",
+			},
+		},
+		{
+			"svelte without a filter",
+			[]sourceFile{
+				{"svelte.config.js", "export default {};\n"},
+				{"A.svelte", "<!-- probe -->\n<!-- svelte-ignore a11y_autofocus -->\n<input />\n"},
+			},
+			nil,
+		},
+		{
+			"biome without config",
+			[]sourceFile{biomeLine("// biome-ignore lint/suspicious/noDebugger: probe")},
+			nil,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var got []string
+			for _, hit := range NewAnalyzer().Analyze(projectContext(t, testCase.files...)) {
+				got = append(got, hit.Message)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("got %q, want %q", got, testCase.want)
 			}
 		})
 	}

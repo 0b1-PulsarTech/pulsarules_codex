@@ -48,7 +48,7 @@ func blockCommentLen(rest string) int {
 	return len(rest)
 }
 
-func decodeJSONC(text string) (map[string]any, error) {
+func DecodeJSONC(text string) (map[string]any, error) {
 	var doc map[string]any
 	if strings.TrimSpace(text) == "" {
 		return doc, nil

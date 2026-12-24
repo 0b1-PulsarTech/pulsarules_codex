@@ -36,7 +36,7 @@ func projectContext(t *testing.T, files ...sourceFile) *pass.Context {
 	for _, file := range files {
 		writeFile(t, filepath.Join(dir, file.path), file.content)
 		switch ext := filepath.Ext(file.path); ext {
-		case ".go", ".py", ".dart":
+		case ".go", ".py", ".dart", ".ts", ".js", ".svelte":
 			changed = append(changed, pass.FileChange{Path: file.path, Extension: ext})
 			corpus = append(corpus, syntax.Source{Path: file.path})
 		}

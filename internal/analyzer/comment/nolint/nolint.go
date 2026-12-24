@@ -42,6 +42,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			}
 			findings = append(findings, silenced.judge(analyzer.reporter, located{
 				path: fc.Path, lang: file.Language, spec: spec, comment: comment,
+				file: file.Comments,
 			})...)
 		}
 		return findings

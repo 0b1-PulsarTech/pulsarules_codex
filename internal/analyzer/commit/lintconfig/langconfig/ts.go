@@ -4,7 +4,7 @@ import "slices"
 
 func tsconfigWeakened(before, after string) (weakened, narrow []string, err error) {
 	var old, now map[string]any
-	if old, now, err = decodePair(decodeJSONC, before, after); err != nil {
+	if old, now, err = decodePair(DecodeJSONC, before, after); err != nil {
 		return nil, nil, err
 	}
 	oldOpts, newOpts := tableAt(old, "compilerOptions"), tableAt(now, "compilerOptions")
