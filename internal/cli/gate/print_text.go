@@ -8,6 +8,7 @@ import (
 	"text/tabwriter"
 
 	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/hookset"
 )
 
@@ -22,6 +23,9 @@ func (plan printedPlan) text() (string, error) {
 		fmt.Fprintf(&out, ", scope %s (%s)", plan.Scope, plan.ScopeOrigin)
 	}
 	out.WriteString("\n")
+	if plan.Deferred != "" {
+		out.WriteString(report.DeferredLabel + plan.Deferred + "\n")
+	}
 	var rows strings.Builder
 	rows.WriteString("id\tkind\tstatus\torigin\tcommand\n")
 	for _, step := range plan.Steps {

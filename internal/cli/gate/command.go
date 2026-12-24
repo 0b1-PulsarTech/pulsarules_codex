@@ -25,7 +25,8 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		&cmd.scope,
 		"scope",
 		"",
-		"what the built-in governance step judges `changed|full` (default: changed)",
+		"what the built-in governance step judges `changed|full` "+
+			"(default: changed, which leaves the delegated linters to merge or full)",
 	)
 	fs.StringVar(
 		&cmd.rng,

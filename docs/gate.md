@@ -22,7 +22,7 @@ wins, then `gate.runner` with a `gate.targets` map, then the per language defaul
 | --- | --- |
 | build | Go `go build ./...`, Dart `dart analyze`, TypeScript `tsgo --noEmit`, Python `compileall` |
 | test | Go `go test -p N -json ./...`, Dart `dart test`, Python `pytest -q` |
-| lint | Go `go-lint` for modules governance does not lint; golangci-lint, ruff and biome run inside governance |
+| lint | Go `go-lint` for modules governance does not lint, and governance runs golangci-lint; the [delegated linters](#delegated-linters) (ruff, biome and others) run only under the full scope |
 | governance | built in: this binary's `governance`, over the [governance scope](#governance-scope) |
 | history | built in: `governance --scope history --range BASE..HEAD` |
 | leak | built in: the `history-leak` findings of that run, with a scanned-line count |
@@ -93,6 +93,15 @@ built-in governance step runs.
 A changed run can also meet a change it cannot judge, such as an edited `.golangci.yml`. The
 governance step is then UNAVAILABLE, `not judged`, the gate exits 2, and `gate --scope full` judges
 it.
+
+### Delegated linters
+
+A changed run does not run the delegated linters: ruff, biome, squawk, shellcheck, the other
+external tools governance drives, and the commands under `delegated:` in the config. `gate` stays
+light and says so: the report and `--print` carry one line,
+`delegated linters left for merge or --scope full: ...` (`deferred_linters` in JSON), naming those
+a full run would use in this repository. `merge` and `gate --scope full` run them.
+[light-check.md](light-check.md) lists what else a changed run leaves out.
 
 ## Overrides
 

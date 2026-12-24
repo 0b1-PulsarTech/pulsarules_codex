@@ -17,6 +17,7 @@ type repoRoots struct {
 	roots   map[language.ID][]string
 	flutter map[string]bool
 	goWork  []string
+	has     func(language.ID) bool
 }
 
 func detectRoots(repo *vcs.Repository) repoRoots {
@@ -25,6 +26,7 @@ func detectRoots(repo *vcs.Repository) repoRoots {
 	})
 	roots, flutter := map[language.ID][]string{}, map[string]bool{}
 	if err != nil {
+		// Nil hides no tool, as governance does when it cannot probe.
 		return repoRoots{roots: roots, flutter: flutter}
 	}
 	for _, lang := range []language.ID{
@@ -42,7 +44,7 @@ func detectRoots(repo *vcs.Repository) repoRoots {
 			flutter[dir] = true
 		}
 	}
-	found := repoRoots{roots: roots, flutter: flutter}
+	found := repoRoots{roots: roots, flutter: flutter, has: result.Set.Has}
 	if found.goWork = workspaceUses(repo.Root()); len(found.goWork) > 0 {
 		found.roots[language.Go] = workspaceRoots(found.goWork, roots[language.Go])
 	}

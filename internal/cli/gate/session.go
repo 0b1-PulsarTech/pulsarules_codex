@@ -108,5 +108,6 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 		return session{}, err
 	}
 	sess.opts = sess.options(deps, rng)
-	return sess, nil
+	err = sess.deferLinters(file, repo, found.has)
+	return sess, err
 }

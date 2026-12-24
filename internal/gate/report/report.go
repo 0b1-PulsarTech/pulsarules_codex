@@ -32,7 +32,10 @@ type Meta struct {
 	Head      string
 	MemoryCap string
 	Scope     string
+	Deferred  string
 }
+
+const DeferredLabel = "delegated linters left for merge or --scope full: "
 
 type Step struct {
 	ID       string
@@ -98,6 +101,9 @@ func (rep Report) Text() string {
 	if rep.Scope != "" {
 		fmt.Fprintf(&out, "governance scope: %s\n", rep.Scope)
 	}
+	if rep.Deferred != "" {
+		fmt.Fprintf(&out, "%s%s\n", DeferredLabel, rep.Deferred)
+	}
 	fmt.Fprintf(&out, "verdict: %s\n", rep.Verdict())
 	return out.String()
 }
@@ -136,6 +142,7 @@ type jsonReport struct {
 	Head      string     `json:"head"`
 	MemoryCap string     `json:"memory_cap"`
 	Scope     string     `json:"scope,omitempty"`
+	Deferred  string     `json:"deferred_linters,omitempty"`
 	Steps     []jsonStep `json:"steps"`
 	Verdict   string     `json:"verdict"`
 }
@@ -154,7 +161,8 @@ func (rep Report) JSON() ([]byte, error) {
 	out, err := json.MarshalIndent(jsonReport{
 		Version: schemaVersion, Project: rep.Project, Branch: rep.Branch,
 		Target: rep.Target, Range: rep.Range, Base: rep.Base, Head: rep.Head,
-		MemoryCap: rep.MemoryCap, Scope: rep.Scope, Steps: steps, Verdict: rep.Verdict(),
+		MemoryCap: rep.MemoryCap, Scope: rep.Scope, Deferred: rep.Deferred,
+		Steps: steps, Verdict: rep.Verdict(),
 	}, "", "  ")
 	if err != nil {
 		return nil, fmt.Errorf("encode gate report: %w", err)
