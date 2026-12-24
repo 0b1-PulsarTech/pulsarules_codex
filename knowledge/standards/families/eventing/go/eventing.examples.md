@@ -27,7 +27,11 @@ func (usecase Create) Execute(ctx context.Context, input Input) (err error) {
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
 	}
-	defer func() { err = errors.Join(err, tx.Rollback()) }()
+	defer func() {
+		if undoErr := tx.Rollback(); !errors.Is(undoErr, sql.ErrTxDone) {
+			err = errors.Join(err, undoErr)
+		}
+	}()
 	if err = usecase.repo.InsertTx(ctx, tx, input); err != nil {
 		return fmt.Errorf("insert thing: %w", err)
 	}

@@ -254,8 +254,8 @@ skill/errors-logging	block	c3cbb881fa59102a	type Relay struct{ logger *slog.Logg
 skill/errors-logging	block	d9ebadbb9dcae50d	func Save(thing Thing) error {
 skill/errors-logging	block	e5e47be8ea9e99f4	func Save(thing Thing) error {
 skill/errors-logging	checked	73cb0fe6b2fb7bb2	Checked by: empty-wrap.
-skill/eventing-outbox	block	158255ae2d1c272b	type thingCreated struct {
 skill/eventing-outbox	block	2d66e0a07f779295	export type Topic<Payload> = Readonly<{ name: string; payload?: Payload }>;
+skill/eventing-outbox	block	4cec8f4a75d07a19	type thingCreated struct {
 skill/eventing-outbox	block	54d925a65fb93c1a	func Supervise(ctx context.Context, run func(context.Context) error) error {
 skill/eventing-outbox	block	563ffd2f1cd0c56d	type NotifierSink struct {
 skill/eventing-outbox	block	9d257cefbb5b11fb	type Topic[Payload any] struct{ name string }
@@ -307,9 +307,9 @@ skill/go-style	block	6ef99faa7100ef05	func Send(message Message, urgent bool) er
 skill/go-style	block	7dcfc43c7d7ec1e9	package invoice
 skill/go-style	block	82679bbdb4ec0b66	// good: golines wrapped it at the configured length
 skill/go-style	block	a3ecece69584327b	package util
+skill/go-style	block	a526bdf76f8175fc	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
 skill/go-style	block	b626f3532b85645a	func label(count int) string {
 skill/go-style	block	c7360aa410656084	func find(id string) error {
-skill/go-style	block	df3bd96cf5542f58	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
 skill/go-style	block	eaf6be341a156852	package thing
 skill/go-style	block	f2b81f78e893a9cb	type Priority string
 skill/go-style	block	f4a40d21b20c8ca4	type Address struct{ Name, City, Postal string }
@@ -374,6 +374,7 @@ skill/go-style@strict	block	82679bbdb4ec0b66	// good: golines wrapped it at the 
 skill/go-style@strict	block	916f6d113a32737f	const maxRetries = 3
 skill/go-style@strict	block	92b46b2608f87d2f	import "errors"
 skill/go-style@strict	block	a3ecece69584327b	package util
+skill/go-style@strict	block	a526bdf76f8175fc	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
 skill/go-style@strict	block	a7744cdf71c6b6c7	import "io"
 skill/go-style@strict	block	b626f3532b85645a	func label(count int) string {
 skill/go-style@strict	block	b6c99a74c7eabe2e	import "strconv"
@@ -382,7 +383,6 @@ skill/go-style@strict	block	c0bd22607a9feb5e	type Deps struct{ Repo, Mail, Clock
 skill/go-style@strict	block	c7360aa410656084	func find(id string) error {
 skill/go-style@strict	block	c89b7f8163e89285	func commonName(tt struct{ Name string }) string {
 skill/go-style@strict	block	cf8d65469b8613d9	import "regexp"
-skill/go-style@strict	block	df3bd96cf5542f58	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
 skill/go-style@strict	block	eaf6be341a156852	package thing
 skill/go-style@strict	block	f2b81f78e893a9cb	type Priority string
 skill/go-style@strict	block	f4a40d21b20c8ca4	type Address struct{ Name, City, Postal string }
