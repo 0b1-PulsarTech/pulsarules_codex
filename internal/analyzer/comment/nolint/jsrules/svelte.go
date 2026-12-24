@@ -9,11 +9,7 @@ import (
 )
 
 func readSvelte(files source.Provider, filePath string) Lookup {
-	names := []string{
-		"svelte.config.js", "svelte.config.mjs", "svelte.config.cjs",
-		"svelte.config.ts", "svelte.config.mts", "svelte.config.cts",
-	}
-	found, isFound := nearest(files, filePath, names)
+	found, isFound := svelteConfig(files, filePath)
 	if !isFound || slices.Contains([]string{".ts", ".mts", ".cts"}, path.Ext(found.path)) {
 		return unproven
 	}

@@ -779,10 +779,12 @@ Analyzers in the tooling group.
   `biome-ignore`, `-all` and `-start` of a rule or group that `biome.json{,c}` (or the dotted
   name) sets `off` and no `overrides` entry may turn on; a config with `extends` proves nothing. Svelte:
   `svelte-ignore` of a code that `svelte.config.{js,mjs,cjs}` drops in
-  `compilerOptions.warningFilter`. `onwarn` does not count: `svelte-check` and the editor ignore
+  `compilerOptions.warningFilter`. A `vite.config.*` in the same or a nearer directory comes
+  first, as in `svelte-check`: `svelte.config` counts only beside one that calls `sveltekit()` or
+  `svelte()` with no options. `onwarn` does not count: `svelte-check` and the editor ignore
   it, so the directive is still needed there.
   TypeScript configs (`eslint.config.ts`, `svelte.config.ts`), `.eslintrc.{js,cjs,yaml,yml}`,
-  `package.json` `eslintConfig` and `vite.config.*` are not read.
+  `package.json` `eslintConfig` and options passed in `vite.config.*` are not read.
   Type checker directives (`@ts-ignore`, `@ts-expect-error`, `# type: ignore`) are not checked, and
   neither is a directive on an enabled rule that no finding needs: both take the tool's own result.
 - `suppression-expiry`: a suppression comment (Go `//nolint`; `eslint-disable*`, `biome-ignore`,

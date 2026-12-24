@@ -18,6 +18,18 @@ func TestRead_Svelte(t *testing.T) {
 	silent := func(name string, files map[string]string) lookupCase {
 		return lookupCase{name, files, rule, ""}
 	}
+	const drop = "export default { compilerOptions: " +
+		"{ warningFilter: (w) => w.code !== 'a11y_autofocus' } };"
+	const kit = "import { sveltekit } from '@sveltejs/kit/vite';\n"
+	beside := func(vite string) map[string]string {
+		return map[string]string{"web/svelte.config.js": drop, "web/vite.config.ts": vite}
+	}
+	above := func(vite string) map[string]string {
+		return map[string]string{"svelte.config.js": drop, "web/vite.config.ts": vite}
+	}
+	bare := func(name, vite string) lookupCase {
+		return lookupCase{name, beside(vite), rule, "web/svelte.config.js"}
+	}
 	runLookupCases(t, Svelte, "web/src/A.svelte", []lookupCase{
 		proven("filter drops the code", filter(`(w) => w.code !== 'a11y_autofocus'`)),
 		proven("filter drops a prefix", filter(`w => !w.code.startsWith('a11y')`)),
@@ -67,5 +79,27 @@ export default config;`)),
 			"a11y-autofocus",
 			"svelte.config.js",
 		},
+		silent("nearer vite config passing options", above(
+			kit+`export default { plugins: [sveltekit({ compilerOptions: { runes: true } })] };`,
+		)),
+		silent("nearer vite config without the plugin", above(`export default {};`)),
+		silent("vite config passing options beside it", beside(
+			kit+`export default { plugins: [sveltekit({ compilerOptions: {} })] };`,
+		)),
+		silent("vite config reaching the plugin through a preset", beside(
+			`import preset from 'x'; export default { plugins: [preset()] };`,
+		)),
+		silent("vite config using the plugin another way", beside(
+			kit+`const other = sveltekit; export default { plugins: [sveltekit(), other({})] };`,
+		)),
+		silent(
+			"vite config with a syntax error",
+			beside(kit+`export default { plugins: [sveltekit()`),
+		),
+		bare("vite config calling the kit plugin bare", `import tailwind from 'x';
+`+kit+`export default defineConfig(({ mode }) => ({ plugins: [tailwind(), sveltekit()] }));`),
+		bare("vite config calling the svelte plugin bare",
+			`import { svelte as compile, vitePreprocess } from '@sveltejs/vite-plugin-svelte';
+export default { plugins: [compile()] };`),
 	})
 }
