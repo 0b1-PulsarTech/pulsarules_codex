@@ -38,7 +38,10 @@ func (run *walker) function(fn *ast.FuncDecl) {
 	// Package scope: the function's own name is not part of its block.
 	run.builder.Enter(line)
 	defer run.builder.Leave()
-	run.builder.Declare(fn.Name.Name, run.line(fn.Name.Pos()))
+	// A method is reached only through its receiver, so its name hides nothing.
+	if fn.Recv == nil {
+		run.builder.Declare(fn.Name.Name, run.line(fn.Name.Pos()))
+	}
 
 	// Go puts the receiver, the parameters, the named results and the body's
 	// top-level statements in one block, so the body runs here without a block of its own.
