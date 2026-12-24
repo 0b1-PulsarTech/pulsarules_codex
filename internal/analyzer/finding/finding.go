@@ -13,6 +13,8 @@ type Finding struct {
 	Skills      string
 	Symbol      string
 	Tool        string
+	// The code does not compile, so no filter may hide the finding.
+	IsBuildError bool
 }
 
 type Reporter struct {

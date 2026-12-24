@@ -48,29 +48,30 @@ type repoView struct {
 }
 
 type Context struct {
-	ProjectDir     string
-	Modules        ModuleScope
-	Origin         Origin
-	ChangedFiles   []FileChange
-	StagedRenames  []Rename
-	CommitMsg      string
-	GitHistory     []GitCommitEntry
-	Config         *AnalysisConfig
-	TestClassifier testfile.Classifier
-	Syntax         *syntax.Cache
-	RepoSyntax     func() *syntax.Cache
-	Sources        source.Provider
-	Skips          source.SkipSet
-
-	NotRun         finding.NotRun
-	Waived         finding.Waived
-	Now            time.Time
-	HasLanguage    func(language.ID) bool
-	repo           repoView
-	goPackages     *gomod.Index
-	goPackagesOnce sync.Once
-	module         Module
-	moduleOnce     sync.Once
+	ProjectDir            string
+	Modules               ModuleScope
+	Origin                Origin
+	ChangedFiles, Outside []FileChange
+	StagedRenames         []Rename
+	CommitMsg             string
+	GitHistory            []GitCommitEntry
+	Config                *AnalysisConfig
+	TestClassifier        testfile.Classifier
+	Syntax                *syntax.Cache
+	RepoSyntax            func() *syntax.Cache
+	Sources               source.Provider
+	Workspace             source.Provider
+	Skips                 source.SkipSet
+	NotRun                finding.NotRun
+	Gaps                  finding.Gaps
+	Waived                finding.Waived
+	Now                   time.Time
+	HasLanguage           func(language.ID) bool
+	repo                  repoView
+	goPackages            *gomod.Index
+	goPackagesOnce        sync.Once
+	module                Module
+	moduleOnce            sync.Once
 }
 
 func (ctx *Context) GoPackages() *gomod.Index {

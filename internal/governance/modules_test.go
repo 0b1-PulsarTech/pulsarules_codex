@@ -52,6 +52,7 @@ func TestOutsideModules(t *testing.T) {
 		{AnalyzerID: "nested", File: "b/sub/w.go"},
 		{AnalyzerID: "root", File: "go.work"},
 		{AnalyzerID: "commit"},
+		{AnalyzerID: "build", File: "a/x.go", IsBuildError: true},
 	}
 	testCases := []struct {
 		name  string
@@ -60,12 +61,12 @@ func TestOutsideModules(t *testing.T) {
 	}{
 		{
 			name: "no selection keeps every finding",
-			want: []string{"kept", "dropped", "nested", "root", "commit"},
+			want: []string{"kept", "dropped", "nested", "root", "commit", "build"},
 		},
 		{
 			name:  "selection drops other modules only",
 			scope: ModuleScope{Selected: []string{"b"}, Others: []string{"a", "b/sub"}},
-			want:  []string{"kept", "root", "commit"},
+			want:  []string{"kept", "root", "commit", "build"},
 		},
 	}
 	for _, testCase := range testCases {

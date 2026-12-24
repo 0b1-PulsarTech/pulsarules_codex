@@ -30,4 +30,5 @@ type Request struct {
 	Modules   ModuleScope
 	Lines     *vcs.ChangedLines
 	Origin    Origin
+	Gaps      []string
 }

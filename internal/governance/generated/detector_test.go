@@ -204,6 +204,11 @@ func TestDetector_Split(t *testing.T) {
 			wantKept:       []string{""},
 			wantSuppressed: 1,
 		},
+		{
+			name:     "a compile error in a generated file is kept",
+			findings: []finding.Finding{{File: "gen.go", IsBuildError: true}},
+			wantKept: []string{"gen.go"},
+		},
 		{name: "no findings", wantKept: nil, wantSuppressed: 0},
 		{
 			name:           "an unreadable path is kept",

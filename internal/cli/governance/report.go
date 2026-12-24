@@ -42,6 +42,9 @@ func (cmd *Command) requireToolsErr(out io.Writer, report findings.Report) error
 }
 
 func writeNotRun(out io.Writer, report findings.Report) {
+	for _, gap := range report.Gaps {
+		_, _ = fmt.Fprintf(out, "governance: not checked: %s\n", gap)
+	}
 	if line := finding.NotRunLine(report.NotRun); line != "" {
 		_, _ = fmt.Fprintf(out, "governance: %s\n", line)
 	}

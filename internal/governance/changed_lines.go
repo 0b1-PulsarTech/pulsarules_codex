@@ -12,7 +12,7 @@ func onlyChanged(hits []finding.Finding, lines *vcs.ChangedLines) []finding.Find
 		return hits
 	}
 	return slices.DeleteFunc(slices.Clone(hits), func(hit finding.Finding) bool {
-		return !lines.Keeps(hit.File, hit.Line)
+		return !hit.IsBuildError && !lines.Keeps(hit.File, hit.Line)
 	})
 }
 

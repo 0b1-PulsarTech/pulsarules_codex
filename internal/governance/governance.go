@@ -83,13 +83,15 @@ func (sess *Session) Analyze(req Request) findings.Report {
 	pipe := newPipeline(sess.cfgAnalysis, analyzers, sess.transforms())
 	reported := keepReported(pipe.run(ctx, slices.Clone(sess.seed)), req)
 
-	notRun := ctx.NotRun.Items()
-	waived := ctx.Waived.Count()
-	if sess.cfgAnalysis.IncludeGenerated {
-		return findings.Report{Findings: reported, NotRun: notRun, Waived: waived}
+	report := findings.Report{
+		Findings: reported, NotRun: ctx.NotRun.Items(), Waived: ctx.Waived.Count(),
+		Gaps: slices.Concat(req.Gaps, ctx.Gaps.Items()),
 	}
-	kept, suppressed := detector.Split(reported)
-	return findings.Report{Findings: kept, Suppressed: suppressed, NotRun: notRun, Waived: waived}
+	if sess.cfgAnalysis.IncludeGenerated {
+		return report
+	}
+	report.Findings, report.Suppressed = detector.Split(reported)
+	return report
 }
 
 func (sess *Session) load(req Request) *pass.Context {

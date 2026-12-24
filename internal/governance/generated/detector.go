@@ -66,7 +66,7 @@ func (detector *Detector) Split(findings []finding.Finding) ([]finding.Finding, 
 	for _, hit := range findings {
 		// A finding with no file (a commit-message rule) belongs to no file and is never
 		// suppressed; a generated file's are, because the next codegen run undoes any edit.
-		if hit.File != "" && detector.isGenerated(hit.File) {
+		if hit.File != "" && !hit.IsBuildError && detector.isGenerated(hit.File) {
 			suppressed++
 			continue
 		}
