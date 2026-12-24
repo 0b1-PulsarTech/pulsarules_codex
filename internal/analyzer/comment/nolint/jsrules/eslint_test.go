@@ -133,6 +133,15 @@ export default [{ rules: { 'no-console': 'off' } }, globalIgnores(['dist'])];`),
 			"off only for some files",
 			`export default [{ files: ['a'], rules: { 'no-console': 'off' } }];`,
 		),
+		proven("off beside keys that narrow nothing", `export default [{ name: 'x', plugins: {},
+	settings: {}, language: 'js/js', languageOptions: {}, linterOptions: {}, processor: 'x',
+	rules: { 'no-console': 'off' } }];`),
+		silent("off only under a base path", `export default [{ rules: { 'no-console': 'error' } },
+{ basePath: 'packages/cli', rules: { 'no-console': 'off' } }];`),
+		silent(
+			"off beside a key that may narrow the entry",
+			`export default [{ someNewScope: 'x', rules: { 'no-console': 'off' } }];`,
+		),
 		silent("imported config after the rule", `import shared from 'x';
 export default [{ rules: { 'no-console': 'off' } }, shared];`),
 		silent(

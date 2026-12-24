@@ -774,7 +774,7 @@ Analyzers in the tooling group.
   tool proves the rule off, read without running it. ESLint: `eslint-disable`, `-line` and
   `-next-line` of a rule set `off` or `0` by `eslint.config.{js,mjs,cjs}` or, with no flat config,
   by `.eslintrc.json` or `.eslintrc`, parents included. A flat config counts only an entry with no
-  `files` or `ignores`, with nothing unreadable after it, and no `/* eslint rule: level */` comment
+  `files`, `ignores`, `basePath` or unknown key, with nothing unreadable after it, and no `/* eslint rule: level */` comment
   in the file. A rule no plugin defines is left to ESLint, which reports it. Biome:
   `biome-ignore`, `-all` and `-start` of a rule or group that `biome.json{,c}` (or the dotted
   name) sets `off` and no `overrides` entry may turn on; `extends` is not followed. Svelte:

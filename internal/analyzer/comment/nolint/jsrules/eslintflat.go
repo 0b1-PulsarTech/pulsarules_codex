@@ -98,17 +98,22 @@ func (reader *flatReader) entry(object *ast.Node) flatEntry {
 	entry := flatEntry{isOff: map[string]bool{}}
 	for _, property := range object.AsObjectLiteralExpression().Properties.Nodes {
 		name, isNamed := propertyName(property)
-		switch {
-		case !isNamed:
+		if !isNamed {
 			// A spread may bring rules, and a files list that narrows the entry.
 			entry.resets, entry.isScoped = true, true
 			clear(entry.isOff)
-		case name == "files" || name == "ignores":
-			entry.isScoped = true
-		case name == "extends":
+			continue
+		}
+		switch name {
+		case "extends":
 			entry.resets = true
-		case name == "rules":
+		case "rules":
 			reader.addRules(&entry, propertyValue(property))
+		case "name", "plugins", "settings", "language", "languageOptions",
+			"linterOptions", "processor":
+		default:
+			// files, ignores, basePath or a key not known here may narrow the entry.
+			entry.isScoped = true
 		}
 	}
 	return entry
