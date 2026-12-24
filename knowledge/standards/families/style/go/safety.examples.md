@@ -44,7 +44,8 @@ func processAll(paths []string) error {
 }
 
 func processOne(path string) (err error) {
-	file, err := os.Open(path)
+	var file *os.File
+	file, err = os.Open(path)
 	if err != nil {
 		return fmt.Errorf("open file: %w", err)
 	}

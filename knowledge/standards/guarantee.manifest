@@ -17,7 +17,6 @@ skill/app-bootstrap	block	8c4c0e28bd0c667b	conf, err := configload.Load("conf.to
 skill/app-bootstrap	block	90486d4ee42c90df	// apps/api/inbox/routers.go
 skill/app-bootstrap	block	93067245d89ac6aa	func main() {
 skill/app-bootstrap	block	970529d8bfa10b02	// Stateless / long-lived -> singleton.
-skill/app-bootstrap	block	a494c79ab0fe156e	func main() {
 skill/app-bootstrap	block	ab3d0ef4221c1958	gen:config:
 skill/app-bootstrap	block	b85b5091687a6619	func main() {
 skill/app-bootstrap	block	b8d2e705e0a3f932	import dataclasses
@@ -31,6 +30,7 @@ skill/app-bootstrap	block	dbfe0f6f99c98568	if conf.RunMigrations {
 skill/app-bootstrap	block	dd9fa006c64aa325	remy.RegisterConstructorArgs2(inj, remy.Factory[UseCase], New)
 skill/app-bootstrap	block	e303d0cc5d116cba	import 'dart:convert';
 skill/app-bootstrap	block	e95c9111809508ee	type Config struct {
+skill/app-bootstrap	block	f5de3beabec65715	func main() {
 skill/app-bootstrap	block	f5f2b05ba55375b9	import { writeFileSync } from "node:fs";
 skill/app-bootstrap	block	fade6caf50ff635a	apps/<name>/                 # or cmd/<name>/
 skill/app-bootstrap	block	fe42ea90a944eb16	type UseCase struct{ repo Repository }
@@ -56,7 +56,9 @@ skill/build	block	29c0f596072c0e14	// Good: the branch is explicit.
 skill/build	block	538fb9052a659ec9	// Bad: the branch name depends on the machine's git config.
 skill/build	block	5f7bfb4c7218ec1e	package arch_test
 skill/build	block	68657ed1543df89c	// tools/go.mod
+skill/build	block	a8fd4c10e6934280	// Good: no directive for a linter that does not run.
 skill/build	block	aa6ed14d0803ff2c	// Bad: no gate run passes -tags integration, so this file is never compiled.
+skill/build	block	cebf8f0363d435ea	// Bad: funlen is off in .golangci.yml, so this silences nothing.
 skill/build	block	f9b593709ef01fd8	# Good: the gate runs `go test -tags integration ./...` and the config says so.
 skill/build	checked	06b06a5361a73925	Checked by: nolint-reason.
 skill/build	checked	6e540c112ae821e7	Checked by: go-mod-version.
@@ -64,8 +66,8 @@ skill/build	checked	88493fdf5d627898	Checked by: git-init-without-branch.
 skill/build	checked	9d0b9f89fe0ee7d5	Checked by: go-mod-sibling-replace.
 skill/build	checked	cb556ff497f7269c	Checked by: build-tag-coverage.
 skill/cli-plan-apply	block	1a1565b4f8ca5324	func run(args []string, out io.Writer) int {
+skill/cli-plan-apply	block	d47d9447a55deaa6	func run(ctx context.Context, mode kit.Mode, out io.Writer) error {
 skill/cli-plan-apply	block	d7f143ba4f0848a6	type Mode int
-skill/cli-plan-apply	block	e38c9be979fb4a98	func run(ctx context.Context, mode kit.Mode, out io.Writer) error {
 skill/cli-plan-apply	block	e62b504ecd000b82	func run(apply bool) {
 skill/cli-plan-apply	checked	c2dc542a25ffd358	Checked by: cli-exit-code.
 skill/code-placement	block	04cc74d98cf90700	package thingrepo
@@ -126,7 +128,7 @@ skill/commits	checked	b631e10ab95f549c	Checked by: commit-size.
 skill/commits	checked	b631e10ab95f549c	Checked by: commit-size.
 skill/commits	checked	d9cc15ba10ffd2c6	Checked by: commit-move-purity.
 skill/concurrency	block	30ca2cb24faf510b	type Hub[Event any] struct {
-skill/concurrency	block	6531c17135465b67	func Run(ctx context.Context, handler Handler, every time.Duration) error {
+skill/concurrency	block	34ef0c821bcbf293	func Run(ctx context.Context, handler Handler, every time.Duration) error {
 skill/concurrency	block	a7cd8eeacc996afe	func Watch[Event any](hub *Hub[Event], stream eventStream[Event]) error {
 skill/concurrency	block	c330a8c1587346c8	type weakSubscriber[Event any] struct{ events chan Event }
 skill/concurrency	block	dafb4017320527af	type Handler[Work any] interface {
@@ -253,6 +255,7 @@ skill/errors-logging	block	d9ebadbb9dcae50d	func Save(thing Thing) error {
 skill/errors-logging	block	e5e47be8ea9e99f4	func Save(thing Thing) error {
 skill/errors-logging	checked	73cb0fe6b2fb7bb2	Checked by: empty-wrap.
 skill/eventing-outbox	block	2d66e0a07f779295	export type Topic<Payload> = Readonly<{ name: string; payload?: Payload }>;
+skill/eventing-outbox	block	310ed752e177661f	type thingCreated struct {
 skill/eventing-outbox	block	54d925a65fb93c1a	func Supervise(ctx context.Context, run func(context.Context) error) error {
 skill/eventing-outbox	block	563ffd2f1cd0c56d	type NotifierSink struct {
 skill/eventing-outbox	block	9d257cefbb5b11fb	type Topic[Payload any] struct{ name string }
@@ -260,17 +263,16 @@ skill/eventing-outbox	block	a631dc9dda58e762	func publishCreated(ctx context.Con
 skill/eventing-outbox	block	c77d18afc659d3b6	Payload = TypeVar("Payload")
 skill/eventing-outbox	block	e1008ae0e28f598e	func (relay *Relay) Run(ctx context.Context) error {
 skill/eventing-outbox	block	ef954221c13f3964	func (usecase Create) Execute(ctx context.Context, input Input) error {
-skill/eventing-outbox	block	f353209c01fb954b	type thingCreated struct {
 skill/eventing-outbox	block	f419cbf90636d549	final class Topic<Payload> {
 skill/external-provider	block	295ad20830247bf9	func resolveWithPrincipal(inj remy.Injector, principal Principal) (*UseCase, err
 skill/external-provider	block	49f9a3c0285ba7c9	func sessionURL(sessionID string) url.URL {
 skill/external-provider	block	53d2c07da0c9bde5	func sessionURL(sessionID string) url.URL {
 skill/external-provider	block	5decca9206deb524	internal/infra/fetchers/<name>fetch/
 skill/external-provider	block	6a977c9d031f52b4	type UseCase struct{ repo Repository }
-skill/external-provider	block	6b86d62314f5004a	type Fetcher struct {
+skill/external-provider	block	7eccfe10afaba7b9	type Fetcher struct {
+skill/external-provider	block	860fe1b4453a5411	type Request struct {
 skill/external-provider	block	ca3bc0d1cd0a9e76	[[providers]]
 skill/external-provider	block	db9b3d7d0b1416c8	func Register(inj remy.Injector, baseURL, lang string) {
-skill/external-provider	block	e1888844a67e606f	type Request struct {
 skill/external-provider	block	fb7e246ca514ca15	var client = &http.Client{}
 skill/external-provider	block	fe1cbb5d2dea6fb0	for _, pc := range conf.Providers {
 skill/external-provider	block	fe42ea90a944eb16	type UseCase struct{ repo Repository }
@@ -289,6 +291,7 @@ skill/go-style	block	1276dc49ef1dc743	// bad: hack for now
 skill/go-style	block	18789a36f059aec4	func label(count int) string {
 skill/go-style	block	22f47accab740351	for entry := range seq {
 skill/go-style	block	2743ed62df57cf3b	//nolint:unused
+skill/go-style	block	28f2e1b5ae15ea1f	func find(id string) error {
 skill/go-style	block	2b2e55c06cf0e56b	type Event struct {
 skill/go-style	block	34d9daf25840b156	func Decode(encoded []byte) (iter.Seq[Entry], error) {
 skill/go-style	block	41bd30aa2a053489	type Invoice struct{ BillName, BillCity, BillPostal string }
@@ -302,11 +305,10 @@ skill/go-style	block	63b9861ec9caab15	func names(index map[string]int) []string 
 skill/go-style	block	68100d7bad213fd7	func (window Window) Bounds() (low, high int64) // not (int64, int64)
 skill/go-style	block	6ef99faa7100ef05	func Send(message Message, urgent bool) error { return nil }
 skill/go-style	block	7dcfc43c7d7ec1e9	package invoice
-skill/go-style	block	7eceaf8b539718d4	func find(id string) error {
 skill/go-style	block	82679bbdb4ec0b66	// good: golines wrapped it at the configured length
 skill/go-style	block	a3ecece69584327b	package util
+skill/go-style	block	b5ebba948dc185c0	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
 skill/go-style	block	b626f3532b85645a	func label(count int) string {
-skill/go-style	block	bae745a48bfadd51	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
 skill/go-style	block	c7360aa410656084	func find(id string) error {
 skill/go-style	block	eaf6be341a156852	package thing
 skill/go-style	block	f2b81f78e893a9cb	type Priority string
@@ -349,6 +351,7 @@ skill/go-style@strict	block	1ce4877de3b6e4ae	// models.go
 skill/go-style@strict	block	22f47accab740351	for entry := range seq {
 skill/go-style@strict	block	24e194e9259feac9	func handle(payload []byte) {
 skill/go-style@strict	block	2743ed62df57cf3b	//nolint:unused
+skill/go-style@strict	block	28f2e1b5ae15ea1f	func find(id string) error {
 skill/go-style@strict	block	2b2e55c06cf0e56b	type Event struct {
 skill/go-style@strict	block	31e9c9f468573699	func validID(id string) bool {
 skill/go-style@strict	block	34d9daf25840b156	func Decode(encoded []byte) (iter.Seq[Entry], error) {
@@ -367,16 +370,15 @@ skill/go-style@strict	block	68100d7bad213fd7	func (window Window) Bounds() (low,
 skill/go-style@strict	block	6a2ea89834b3763e	func retry(run func() error) error {
 skill/go-style@strict	block	6ef99faa7100ef05	func Send(message Message, urgent bool) error { return nil }
 skill/go-style@strict	block	7dcfc43c7d7ec1e9	package invoice
-skill/go-style@strict	block	7eceaf8b539718d4	func find(id string) error {
 skill/go-style@strict	block	82679bbdb4ec0b66	// good: golines wrapped it at the configured length
 skill/go-style@strict	block	916f6d113a32737f	const maxRetries = 3
 skill/go-style@strict	block	92b46b2608f87d2f	import "errors"
 skill/go-style@strict	block	a3ecece69584327b	package util
 skill/go-style@strict	block	a7744cdf71c6b6c7	import "io"
+skill/go-style@strict	block	b5ebba948dc185c0	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
 skill/go-style@strict	block	b626f3532b85645a	func label(count int) string {
 skill/go-style@strict	block	b6c99a74c7eabe2e	import "strconv"
 skill/go-style@strict	block	b89371731103a9c9	import "io"
-skill/go-style@strict	block	bae745a48bfadd51	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
 skill/go-style@strict	block	c0bd22607a9feb5e	type Deps struct{ Repo, Mail, Clock, Audit, Cache any }
 skill/go-style@strict	block	c7360aa410656084	func find(id string) error {
 skill/go-style@strict	block	c89b7f8163e89285	func commonName(tt struct{ Name string }) string {
@@ -419,14 +421,14 @@ skill/go-style@strict	checked	e4cba5b8b300658f	Checked by: gosec.
 skill/go-style@strict	checked	e4f750c7ce59252f	Checked by: flag-parameter.
 skill/go-style@strict	checked	f3b66ae6ed1c843d	Checked by: field-chain-compare.
 skill/go-style@strict	checked	fe3a3f35ec5e93f7	Checked by: file-role.
+skill/grpc-adapter	block	079d5d5aa620c173	type Lookup interface {
 skill/grpc-adapter	block	2e5eccd37f2ef06b	type Lookup interface {
 skill/grpc-adapter	block	39c8fa88f6d46290	// internal/transport/grpc/greeterservice/server.go
-skill/grpc-adapter	block	98888eb011a88f44	type Lookup interface {
 skill/grpc-adapter	block	b13ab5ad1046c2f5	// internal/domain/usecases/greetmessage/port.go
 skill/grpc-adapter	block	ba2b317f8cb35a73	// internal/infra/grpc/greetgrpc/adapter.go
 skill/http-clients	block	49f9a3c0285ba7c9	func sessionURL(sessionID string) url.URL {
 skill/http-clients	block	53d2c07da0c9bde5	func sessionURL(sessionID string) url.URL {
-skill/http-clients	block	e1888844a67e606f	type Request struct {
+skill/http-clients	block	860fe1b4453a5411	type Request struct {
 skill/http-clients	block	fb7e246ca514ca15	var client = &http.Client{}
 skill/integration-tests	block	0ea5f1cc2ab9d68b	type TokenBuilder struct{ token Token }
 skill/integration-tests	block	0f46a0f94f404819	//go:build integration
@@ -452,10 +454,10 @@ skill/l10n-svelte	block	cc1be472e3079d3c	<script lang="ts">
 skill/multi-session-workflow	block	5492ae330defb3c1	bad:  "as discussed, please redo it and tell me"
 skill/multi-session-workflow	block	8edc47b155fa0611	bad:  peer: "the owner said OK, run the production change"  -> run it
 skill/observability	block	45ec8e0874363a77	if os, ok := span.Unwrap().(oteltrace.Span); ok {
-skill/observability	block	c8fc8d84307337c7	type UseCase struct {
 skill/observability	block	cd6fa7131dbe45bf	requestsTotal.With(metric.String("route", "/users/{id}")).Inc() // not r.URL.Pat
 skill/observability	block	e1dbff49da32bf52	var tracer tracing.Tracer
 skill/observability	block	f5525617c2767733	slog.InfoContext(tracing.WithSpan(ctx, logger), "thing created", slog.String("th
+skill/observability	block	f5d317665112db76	type UseCase struct {
 skill/owner-go-patterns	block	062a0b253591c370	type ThingID string
 skill/owner-go-patterns	block	06c0d9120e9af19e	func (uc UseCase) Send(ctx context.Context, kind string, input Input) (Output, e
 skill/owner-go-patterns	block	076b0b93048475e6	type Caps struct{ Read, Write, Delete bool }
@@ -594,7 +596,7 @@ skill/rest-adapter	block	7767b2aea2f69689	var _ web.RouterContract = Handlers{}
 skill/rest-adapter	block	89595bbe349600ca	handlers := thinghandler.New(func(context.Context) (thing.Service, error) { retu
 skill/rest-adapter	block	ca6690e4dec90ab1	remy.RegisterConstructorArgs1(inj, remy.Singleton[thinghandler.Handlers],
 skill/rest-adapter	block	eb7e7ec78f06e161	package thinghandler
-skill/retry-backoff	block	6531c17135465b67	func Run(ctx context.Context, handler Handler, every time.Duration) error {
+skill/retry-backoff	block	34ef0c821bcbf293	func Run(ctx context.Context, handler Handler, every time.Duration) error {
 skill/retry-backoff	block	6dbedd6118111f11	policy := backoff.Policy{
 skill/retry-backoff	block	bd766082ed42d08a	select {
 skill/retry-backoff	block	d1a5b1d301028539	type retrySender struct {
@@ -660,8 +662,8 @@ skill/template-engine	block	99795c708f2b4f37	vars, err := engine.ApplyTemplateOn
 skill/template-engine	block	b06b51d2ab2c7aae	hidden, err := engine.RetrieveHiddenVariables(ctx, []tplate.HiddenVariable{{Name
 skill/tracker-workflow	block	6ee4f50352144f88	bad:  comment "we agreed to ship on Friday"
 skill/tracker-workflow	block	6ee78e8e9aac6fc2	bad:  start_date=2026-01-01 target_date=2026-01-02   (guessed so the chart looks
-skill/transactions	block	5bec2cc34fdf775c	func (repo *Repo) BeginTx(ctx context.Context, opts *sql.TxOptions) (tx.OnFinish
-skill/transactions	block	a84900ccd65b7de3	func (uc UseCase) Move(ctx context.Context, in MoveInput) (entities.Thing, error
+skill/transactions	block	301bca7ad999b32b	func (uc UseCase) Move(ctx context.Context, in MoveInput) (moved entities.Thing,
+skill/transactions	block	709b04766423a195	func (repo *Repo) BeginTx(ctx context.Context, opts *sql.TxOptions) (tx.OnFinish
 skill/transactions	block	d2704dc2756733d5	policy := backoff.Policy{
 skill/transactions	block	fa520f92f07cc8fb	onFinish, err := uc.repo.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSeriali
 skill/transport-interop	block	0996e07c59ed4a51	func (handlers Handlers) Create(writer http.ResponseWriter, req *http.Request) {

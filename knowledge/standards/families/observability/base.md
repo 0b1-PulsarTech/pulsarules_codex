@@ -13,7 +13,7 @@ Reference tools: a tracer abstraction package; OpenTelemetry wired only at the i
 
 ### inject-tracer
 
-Inject the `Tracer` (never a global or package-level tracer, nor an `init()`-registered exporter); start spans in use cases with `ctx, span := uc.tracer.Start(ctx, "name", attrs)` and always `defer span.End()`.
+Inject the `Tracer` (never a global or package-level tracer, nor an `init()`-registered exporter); start spans in use cases with `ctx, span = uc.tracer.Start(ctx, "name", attrs)` (`var span` declared above, so `ctx` is reassigned in sight) and always `defer span.End()`.
 
 ### record-error-on-span
 

@@ -22,7 +22,8 @@ type thingCreated struct {
 }
 
 func (usecase Create) Execute(ctx context.Context, input Input) (err error) {
-	tx, err := usecase.db.Begin(ctx)
+	var tx Tx
+	tx, err = usecase.db.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
 	}
@@ -30,7 +31,8 @@ func (usecase Create) Execute(ctx context.Context, input Input) (err error) {
 	if err = usecase.repo.InsertTx(ctx, tx, input); err != nil {
 		return fmt.Errorf("insert thing: %w", err)
 	}
-	payload, err := json.Marshal(thingCreated{ID: input.ID, Name: input.Name})
+	var payload []byte
+	payload, err = json.Marshal(thingCreated{ID: input.ID, Name: input.Name})
 	if err != nil {
 		return fmt.Errorf("encode payload: %w", err)
 	}

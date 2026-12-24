@@ -14,8 +14,8 @@ func (repo *Repo) BeginTx(ctx context.Context, opts *sql.TxOptions) (tx.OnFinish
         if commit {
             return tx.Commit()
         }
-        if err := tx.Rollback(); err != nil && !errors.Is(err, sql.ErrTxDone) {
-            return err
+        if undoErr := tx.Rollback(); undoErr != nil && !errors.Is(undoErr, sql.ErrTxDone) {
+            return undoErr
         }
         return nil
     }, nil
@@ -27,18 +27,19 @@ var _ tx.Transactioner = (*Repo)(nil)
 Use case (defer keyed on the named return error):
 
 ```go
-func (uc UseCase) Move(ctx context.Context, in MoveInput) (entities.Thing, error) {
-    onFinish, err := uc.repo.BeginTx(ctx, nil)
+func (uc UseCase) Move(ctx context.Context, in MoveInput) (moved entities.Thing, err error) {
+    var onFinish tx.OnFinishFunc
+    onFinish, err = uc.repo.BeginTx(ctx, nil)
     if err != nil {
         return entities.Thing{}, fmt.Errorf("begin tx: %w", err)
     }
     defer func() { err = errors.Join(err, onFinish(err == nil)) }()
 
-    moved, err := uc.repo.UpdateStage(ctx, in.ID, in.Stage)
+    moved, err = uc.repo.UpdateStage(ctx, in.ID, in.Stage)
     if err != nil {
         return entities.Thing{}, fmt.Errorf("update stage: %w", err)
     }
-    if err := uc.events.Publish(ctx, thing.Moved(in.ID, in.Stage)); err != nil {
+    if err = uc.events.Publish(ctx, thing.Moved(in.ID, in.Stage)); err != nil {
         return entities.Thing{}, fmt.Errorf("publish event: %w", err)
     }
     return moved, nil

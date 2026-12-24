@@ -2,7 +2,8 @@ A `defer` needs the name to do its job:
 
 ```go
 func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
-    tx, err := repo.base.BeginTx(ctx)
+    var tx Tx
+    tx, err = repo.base.BeginTx(ctx)
     if err != nil {
         return Lead{}, fmt.Errorf("begin: %w", err)
     }

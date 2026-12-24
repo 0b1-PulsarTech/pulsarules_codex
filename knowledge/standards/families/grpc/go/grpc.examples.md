@@ -17,9 +17,9 @@ type Lookup interface {
 }
 
 func (adapter Adapter) Find(ctx context.Context, id string) (entities.Foo, error) {
-	ctx, cancel := context.WithTimeout(ctx, adapter.timeout)
+	callCtx, cancel := context.WithTimeout(ctx, adapter.timeout)
 	defer cancel()
-	reply, err := adapter.client.Find(ctx, &foov1.FindRequest{Id: id})
+	reply, err := adapter.client.Find(callCtx, &foov1.FindRequest{Id: id})
 	if err != nil {
 		return entities.Foo{}, fmt.Errorf("find foo: %w", err)
 	}
