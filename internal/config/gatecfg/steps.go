@@ -10,10 +10,43 @@ import (
 
 type Steps []Step
 
+func Names(target, stepID string) bool {
+	return stepID == target || strings.HasPrefix(stepID, target+"@")
+}
+
+func (steps Steps) Split() (declared, adjustments Steps) {
+	for _, step := range steps {
+		if step.Kind == "" {
+			adjustments = append(adjustments, step)
+			continue
+		}
+		declared = append(declared, step)
+	}
+	return declared, adjustments
+}
+
+func (steps Steps) firstAdjusted() string {
+	_, adjustments := steps.Split()
+	if len(adjustments) == 0 {
+		return ""
+	}
+	return adjustments[0].ID
+}
+
 func (steps Steps) Overlaid(private Steps) Steps {
 	merged := slices.Clone(steps)
 	for _, step := range private {
-		at := slices.IndexFunc(merged, func(kept Step) bool { return kept.ID == step.ID })
+		if step.Kind == "" {
+			merged = append(merged, step)
+			continue
+		}
+		// A replacement takes the whole step, so what lower layers adjusted goes with it.
+		merged = slices.DeleteFunc(merged, func(kept Step) bool {
+			return kept.Kind == "" && Names(step.ID, kept.ID)
+		})
+		at := slices.IndexFunc(merged, func(kept Step) bool {
+			return kept.Kind != "" && kept.ID == step.ID
+		})
 		if at < 0 {
 			merged = append(merged, step)
 			continue

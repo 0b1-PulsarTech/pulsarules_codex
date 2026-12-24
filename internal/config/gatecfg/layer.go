@@ -33,6 +33,13 @@ const (
 	KeySkip           Key = "skip"
 	KeyGateEnv        Key = "gate.env"
 	KeyDisable        Key = "disable"
+	KeyRun            Key = "run"
+	KeyArgs           Key = "args"
+	KeyEnv            Key = "env"
+	KeyDir            Key = "dir"
+	KeyDecoder        Key = "decoder"
+	KeyTimeout        Key = "timeout"
+	KeyOptional       Key = "optional"
 )
 
 func TargetKey(name string) Key {

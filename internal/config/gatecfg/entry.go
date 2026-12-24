@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"maps"
 	"slices"
+	"strconv"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
@@ -45,6 +46,7 @@ type Step struct {
 	ID       string   `yaml:"id"`
 	Kind     string   `yaml:"kind"`
 	Run      []string `yaml:"run"`
+	Args     []string `yaml:"args"`
 	Env      []string `yaml:"env"`
 	Dir      string   `yaml:"dir"`
 	Decoder  string   `yaml:"decoder"`
@@ -114,6 +116,8 @@ func (entry Entry) PolicyKey() string {
 		return "gate.env"
 	case len(entry.Disable) > 0:
 		return "gate.disable"
+	case entry.Steps.firstAdjusted() != "":
+		return "gate.steps " + strconv.Quote(entry.Steps.firstAdjusted()) + " without a kind"
 	}
 	return ""
 }

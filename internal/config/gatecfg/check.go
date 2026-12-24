@@ -74,13 +74,10 @@ func (steps Steps) check(field *strictyaml.Field, problems *strictyaml.Problems)
 	seen := make(map[string]bool, len(steps))
 	for idx, step := range steps {
 		at := field.Item(idx)
-		checkStepID(problems, at.Key("id"), step.ID, seen)
-		checkChoice(problems, at.Key("kind"), "kind", step.Kind, kinds())
 		if step.Kind == "" {
-			problems.Report(at.Key("kind"), "required")
-		}
-		if len(step.Run) == 0 {
-			problems.Report(at.Key("run"), "required")
+			step.checkAdjustment(problems, at, seen)
+		} else {
+			step.checkDeclaration(problems, at, seen)
 		}
 		if step.Dir != "" && !filepath.IsLocal(step.Dir) {
 			problems.Report(at.Key("dir"), "%q must be a relative path inside the project",
@@ -89,6 +86,20 @@ func (steps Steps) check(field *strictyaml.Field, problems *strictyaml.Problems)
 		checkEnv(problems, at.Key("env"), step.Env)
 		checkChoice(problems, at.Key("decoder"), "decoder", step.Decoder, []string{"go-test-json"})
 		checkDuration(problems, at.Key("timeout"), step.Timeout)
+	}
+}
+
+func (step Step) checkDeclaration(
+	problems *strictyaml.Problems, at *strictyaml.Field, seen map[string]bool,
+) {
+	checkStepID(problems, at.Key("id"), step.ID, seen)
+	checkChoice(problems, at.Key("kind"), "kind", step.Kind, kinds())
+	if len(step.Run) == 0 {
+		problems.Report(at.Key("run"), "required")
+	}
+	// A declaration's command is what a trust grant covers, so it stays in one list.
+	if len(step.Args) > 0 {
+		problems.Report(at.Key("args"), "only a step without kind takes args; put them in run")
 	}
 }
 

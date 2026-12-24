@@ -256,3 +256,55 @@ func TestCheckOverrides(t *testing.T) {
 		})
 	}
 }
+
+func TestCheckOverrides_Adjustments(t *testing.T) {
+	t.Parallel()
+	const known = "(steps: rust-build, rust-test, rust-lint, governance, history, leak)"
+	testCases := []struct {
+		name  string
+		layer gatecfg.Layer
+		step  gatecfg.Step
+		want  string
+	}{
+		{
+			name: "a planned step", layer: gatecfg.LayerPrivate,
+			step: gatecfg.Step{ID: "rust-test", Args: []string{"-v"}},
+		},
+		{
+			name: "the user file may adjust a step this repository lacks", layer: gatecfg.LayerUser,
+			step: gatecfg.Step{ID: "go-test", Args: []string{"-race"}},
+		},
+		{
+			name: "an unknown id lists the valid ones", layer: gatecfg.LayerPrivate,
+			step: gatecfg.Step{ID: "rust-tset", Args: []string{"-v"}},
+			want: `unconfigured: gate.steps in the private file names no step "rust-tset" ` +
+				known + ": a new step needs a kind",
+		},
+		{
+			name: "a built-in takes no command", layer: gatecfg.LayerPrivate,
+			step: gatecfg.Step{ID: "governance", Run: []string{"true"}},
+			want: `unconfigured: gate.steps in the private file: built-in step "governance" ` +
+				`takes only env and timeout`,
+		},
+		{
+			name: "a built-in takes a timeout", layer: gatecfg.LayerPrivate,
+			step: gatecfg.Step{ID: "governance", Timeout: "1h"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			input := baseInput()
+			input.Roots = map[language.ID][]string{language.Rust: {"."}}
+			adjusting(testCase.layer, testCase.step)(&input)
+			var got string
+			err := CheckOverrides(input, Build(input))
+			if err != nil {
+				got = err.Error()
+			}
+			if got != testCase.want || (err != nil) != errors.Is(err, ErrUnconfigured) {
+				t.Errorf("CheckOverrides() = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}

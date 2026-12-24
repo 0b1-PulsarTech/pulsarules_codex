@@ -24,6 +24,18 @@ func checkDisabled(problems *strictyaml.Problems, field *strictyaml.Field, disab
 	}
 }
 
+func (step Step) checkAdjustment(
+	problems *strictyaml.Problems, at *strictyaml.Field, seen map[string]bool,
+) {
+	checkTargetID(problems, at.Key("id"), step.ID, step.Layer, seen)
+	changes := len(step.Run) + len(step.Args) + len(step.Env) +
+		len(step.Dir+step.Decoder+step.Timeout)
+	if changes == 0 && !step.Optional {
+		problems.Report(at,
+			"a step without kind must set run, args, env, dir, decoder, timeout or optional")
+	}
+}
+
 func checkTargetID(
 	problems *strictyaml.Problems, field *strictyaml.Field,
 	id string, layer Layer, seen map[string]bool,

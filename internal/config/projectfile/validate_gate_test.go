@@ -92,6 +92,38 @@ func TestValidateGateSteps(t *testing.T) {
 			"step without id kind or run", head + "  steps:\n    - dir: .\n",
 			"gate.steps[0].id: required",
 		},
+		{"an adjustment", head + "  steps:\n    - {id: go-test, args: [-race]}\n", ""},
+		{
+			"an adjustment of one root",
+			head + "  steps:\n    - {id: go-test@apps/x, env: [A=b]}\n",
+			"",
+		},
+		{"an adjustment of optional", head + "  steps:\n    - {id: go-lint, optional: true}\n", ""},
+		{
+			"an adjustment that changes nothing", head + "  steps:\n    - {id: go-test}\n",
+			"gate.steps[0]: a step without kind must set run, args, env, dir, decoder, " +
+				"timeout or optional",
+		},
+		{
+			"args beside a kind",
+			head + "  steps:\n    - {id: one, kind: test, run: [x], args: [-v]}\n",
+			"gate.steps[0].args: only a step without kind takes args; put them in run",
+		},
+		{
+			"a declaration cannot name a root",
+			head + "  steps:\n    - {id: one@a, kind: test, run: [x]}\n",
+			`gate.steps[0].id: "one@a" is not a valid id`,
+		},
+		{
+			"an adjustment dir outside the project",
+			head + "  steps:\n    - {id: go-test, dir: ../up}\n",
+			"gate.steps[0].dir: \"../up\" must be a relative path inside the project",
+		},
+		{
+			"one id adjusted twice",
+			head + "  steps:\n    - {id: a, args: [-v]}\n    - {id: a, args: [-x]}\n",
+			`gate.steps[1].id: duplicate id "a"`,
+		},
 		{
 			"step kind", head + "  steps:\n    - {id: one, kind: deploy, run: [x]}\n",
 			`gate.steps[0].kind: unknown kind "deploy"`,

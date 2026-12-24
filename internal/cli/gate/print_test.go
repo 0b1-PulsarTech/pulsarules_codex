@@ -252,6 +252,28 @@ func TestCommand_Run_PrintAppliesTheOverrides(t *testing.T) {
 			},
 		},
 		{
+			name: "steps without a kind adjust the profile from both files",
+			user: header + "  steps:\n    - {id: go-test, args: [-race]}\n",
+			private: header + "  steps:\n" +
+				"    - {id: go-test, args: [-count=1], env: [DATABASE_PORT=1]}\n",
+			ids: []string{"go-test"},
+			want: []string{
+				`go-test ready ["go" "test" "-p" "4" "-json" "-race" "-count=1" "./..."] ` +
+					`["DATABASE_PORT=1"] ` +
+					`[{profile } {user args} {private args} {private env}] ""`,
+			},
+		},
+		{
+			name: "a step with a kind replaces the profile and drops the lower adjustment",
+			user: header + "  steps:\n    - {id: go-test, args: [-race]}\n",
+			private: header + "  steps:\n" +
+				"    - {id: go-test, kind: test, run: [go, test, ./...]}\n",
+			ids: []string{"go-test"},
+			want: []string{
+				`go-test ready ["go" "test" "./..."] [] [{private }] ""`,
+			},
+		},
+		{
 			name:    "both files disable one step and the private reason shows",
 			user:    header + "  disable: [{id: go-build, reason: slow here}]\n",
 			private: header + "  disable: [{id: go-build, reason: tests compile it}]\n",
@@ -259,6 +281,15 @@ func TestCommand_Run_PrintAppliesTheOverrides(t *testing.T) {
 			want: []string{
 				`go-build skipped ["go" "build" "-o" "` + os.DevNull + `" "./..."] [] ` +
 					`[{profile } {user disable} {private disable}] "disabled: tests compile it"`,
+			},
+		},
+		{
+			name:    "the private file adjusts a step the user file declares",
+			user:    header + "  steps:\n    - {id: smoke, kind: test, run: [go, version]}\n",
+			private: header + "  steps:\n    - {id: smoke, env: [A=1]}\n",
+			ids:     []string{"smoke"},
+			want: []string{
+				`smoke ready ["go" "version"] ["A=1"] [{user } {private env}] ""`,
 			},
 		},
 		{

@@ -22,10 +22,10 @@ func goProfile() profile {
 	const lintNoGoFiles = 5
 	return profile{lang: language.Go, steps: []profileStep{
 		// -o keeps a lone main package from writing a binary into the repo.
-		{kind: KindBuild, run: []string{"go", "build", "-o", os.DevNull, "./..."}},
+		{kind: KindBuild, run: []string{"go", "build", "-o", os.DevNull, argsSlot, "./..."}},
 		{
 			kind: KindTest, decoder: "go-test-json",
-			run: []string{"go", "test", "-p", "{parallel}", "-json", "./..."},
+			run: []string{"go", "test", "-p", "{parallel}", "-json", argsSlot, "./..."},
 		},
 		// Both linters exit 5 for a module with no go files.
 		{kind: KindLint, skip: []int{lintNoGoFiles}},
