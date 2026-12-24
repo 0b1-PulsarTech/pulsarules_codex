@@ -78,6 +78,7 @@ The built-in governance step judges what the command is for:
 | --- | --- | --- |
 | `gate` | `governance --scope changed --base BASE` | the files changed since `BASE`, the worktree included |
 | `gate --scope full` | `governance --scope full --all-files` | the whole repository |
+| `gate --stage release` | `governance --scope full --all-files` | the whole repository |
 | `merge` | `governance --scope full --all-files` | the whole repository |
 
 `BASE` is the start of `--range`, else the target branch. A changed run skips the checks that need
@@ -102,6 +103,38 @@ light and says so: the report and `--print` carry one line,
 `delegated linters left for merge or --scope full: ...` (`deferred_linters` in JSON), naming those
 a full run would use in this repository. `merge` and `gate --scope full` run them.
 [light-check.md](light-check.md) lists what else a changed run leaves out.
+
+## Release stage
+
+`pulsarules_cli gate --stage release` is the uncached run to make before a tag. Run it before each
+tag, on the commit you are about to tag, by hand or from your release script (for example
+`commit.sh FULL=1`). `--stage merge` is the default, and `merge` takes no `--stage`.
+
+| Step | `merge` stage | `release` stage |
+| --- | --- | --- |
+| Go `go-test` from the profile | `go test -p N -json ./...` | adds `-race -count=1` |
+| every other test, build and lint step | as planned | as planned |
+| built-in governance under `gate` | `--scope changed` | `--scope full --all-files` |
+
+The overrides still apply, and the stage adds its arguments after them. A `-race` the repository
+already adds through `args` or `GOFLAGS` is not repeated, and a `-count` it sets is kept, since any
+`-count` skips the test cache.
+
+Only the profile's test step takes these arguments. A `go-test` the repository replaces with a
+`kind` or a runner target, or adjusts with its own `run`, runs as written: it has to carry
+`-race -count=1` itself, or be written as an [`args` adjustment](#add-arguments) instead. When it
+does not, the report and `--print` name the step and the missing flags,
+`stage lacks, step replaced by the repo: go-test -race -count=1` (`stage_lacks` in JSON), and the
+verdict does not change. A flag counts wherever the command or the step's `GOFLAGS` spells it. One
+that a task or script sets inside itself is not seen, so the line still shows.
+
+A governance step the config declares also runs as written. `--scope changed` with `--stage release`
+is refused.
+
+The report names the stage, `stage: merge (profile)` or `stage: release (flag)`, and what it added,
+`stage adds: go-test -race -count=1` (`stage`, `stage_origin` and `stage_args` in JSON). `--print`
+names the stage only when `--stage` is given: it ends the first line with `stage release (flag)`,
+prints the `stage adds:` line, and shows `flag (stage)` in the origin of each step the stage shaped.
 
 ## Overrides
 
@@ -146,7 +179,8 @@ value wins where both set one. An adjustment grants nothing: a project step wait
 UNTRUSTED. To clear a `decoder` or set `optional: false`, replace the step instead.
 
 Some profile commands have exit codes that report SKIP, meaning nothing to run: 5 for `pytest` and
-`go-lint`, 65 and 79 for `dart test`. A new `run` drops them, so any non-zero exit of it fails.
+`go-lint`, 65 and 79 for `dart test`. A new `run` drops them, so any non-zero exit of it fails. It
+also drops what the [release stage](#release-stage) would add.
 
 The built-in steps (`governance`, `history`, `leak`, `validate`) take only `env` and `timeout`.
 

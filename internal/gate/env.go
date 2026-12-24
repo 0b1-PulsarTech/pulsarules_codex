@@ -5,6 +5,8 @@ import (
 	"strings"
 )
 
+const goFlagsName = "GOFLAGS"
+
 func JoinGoFlags(base, added string) string {
 	extra := strings.Fields(added)
 	kept := slices.DeleteFunc(strings.Fields(base), func(flag string) bool {
@@ -19,7 +21,6 @@ func mergeEnv(base, over []string) []string {
 	if len(over) == 0 {
 		return base
 	}
-	const goFlagsName = "GOFLAGS"
 	merged := slices.Clone(base)
 	for _, pair := range over {
 		name, value, _ := strings.Cut(pair, "=")

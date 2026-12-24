@@ -22,7 +22,16 @@ func (plan printedPlan) text() (string, error) {
 	if plan.Scope != "" {
 		fmt.Fprintf(&out, ", scope %s (%s)", plan.Scope, plan.ScopeOrigin)
 	}
+	if plan.Stage != "" {
+		fmt.Fprintf(&out, ", stage %s (%s)", plan.Stage, plan.StageOrigin)
+	}
 	out.WriteString("\n")
+	if plan.StageArgs != "" {
+		out.WriteString(report.StageArgsLabel + plan.StageArgs + "\n")
+	}
+	if plan.StageLacks != "" {
+		out.WriteString(report.StageLacksLabel + plan.StageLacks + "\n")
+	}
 	if plan.Deferred != "" {
 		out.WriteString(report.DeferredLabel + plan.Deferred + "\n")
 	}

@@ -23,6 +23,7 @@ type judgement struct {
 	steps     []string
 	skips     []string
 	scope     string
+	stage     string
 	byDefault gateplan.Scope
 }
 
@@ -66,6 +67,7 @@ func (judge judgement) layers(
 		gatecfg.KeyTarget: judge.target != "",
 		gatecfg.KeyRange:  rng != "",
 		gatecfg.KeyScope:  judge.scope != "",
+		gatecfg.KeyStage:  judge.stage != "",
 	} {
 		if isFlagged {
 			layers[key] = gatecfg.LayerFlag

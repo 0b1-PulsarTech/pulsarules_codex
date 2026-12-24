@@ -18,7 +18,7 @@ func gateEntries() []entry {
 			terms: []command.Term{
 				command.Opt("project"), command.Opt("target"), command.Opt("range"),
 				command.Opt("format"), command.Opt("print"), command.Opt("scope"),
-				command.Opt("fail-on"),
+				command.Opt("stage"), command.Opt("fail-on"),
 				command.Opt("step"),
 				command.Opt("skip"),
 			},

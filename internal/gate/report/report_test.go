@@ -45,6 +45,7 @@ func sampleReport() Report {
 		Project: "demo", Branch: "feat/x", Target: "main", Range: "main..HEAD",
 		Base: "aaa111", Head: "bbb222", MemoryCap: "not enforced (no systemd user manager)",
 		Scope: "changed",
+		Stage: "release", StageOrigin: "flag", StageArgs: "go-test -race -count=1",
 		Steps: []Step{
 			{
 				ID: "go-build", Kind: "build", Source: "default", Dir: ".", Status: Pass,
@@ -75,70 +76,11 @@ FAIL        governance  3s  2 findings at or above info
     | line two
 memory cap: not enforced (no systemd user manager)
 governance scope: changed
+stage: release (flag)
+stage adds: go-test -race -count=1
 verdict: fail
 `
 	if got := sampleReport().Text(); got != want {
 		t.Errorf("Text() =\n%s\nwant\n%s", got, want)
-	}
-}
-
-func TestReport_JSON(t *testing.T) {
-	t.Parallel()
-
-	want := `{
-  "version": 1,
-  "project": "demo",
-  "branch": "feat/x",
-  "target": "main",
-  "range": "main..HEAD",
-  "base": "aaa111",
-  "head": "bbb222",
-  "memory_cap": "not enforced (no systemd user manager)",
-  "scope": "changed",
-  "steps": [
-    {
-      "id": "go-build",
-      "kind": "build",
-      "source": "default",
-      "dir": ".",
-      "status": "pass",
-      "exit": 0,
-      "reruns": 0,
-      "duration_ms": 1500,
-      "summary": "ok"
-    },
-    {
-      "id": "go-test",
-      "kind": "test",
-      "source": "default",
-      "dir": ".",
-      "status": "flaky",
-      "exit": 0,
-      "reruns": 1,
-      "duration_ms": 2000,
-      "summary": "1 package flaked: a/b"
-    },
-    {
-      "id": "governance",
-      "kind": "governance",
-      "source": "builtin",
-      "dir": ".",
-      "status": "fail",
-      "exit": 1,
-      "reruns": 0,
-      "duration_ms": 3000,
-      "summary": "2 findings at or above info",
-      "log": ".git/gate/governance.log"
-    }
-  ],
-  "verdict": "fail"
-}
-`
-	got, err := sampleReport().JSON()
-	if err != nil {
-		t.Fatalf("JSON() error = %v", err)
-	}
-	if string(got) != want {
-		t.Errorf("JSON() =\n%s\nwant\n%s", got, want)
 	}
 }

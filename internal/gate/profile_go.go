@@ -26,10 +26,25 @@ func goProfile() profile {
 		{
 			kind: KindTest, decoder: "go-test-json",
 			run: []string{"go", "test", "-p", "{parallel}", "-json", argsSlot, "./..."},
+			// A cached pass proves nothing about the tree that gets tagged.
+			releaseArgs: []string{"-race", "-count=1"},
 		},
 		// Both linters exit 5 for a module with no go files.
 		{kind: KindLint, skip: []int{lintNoGoFiles}},
 	}}
+}
+
+func standForGo(plan Plan, kind Kind) {
+	steps := goProfile().steps
+	at := slices.IndexFunc(steps, func(spec profileStep) bool { return spec.kind == kind })
+	for idx, step := range plan {
+		base, _, _ := strings.Cut(step.ID, "@")
+		// A step named for another stack's profile step stands for that stack alone.
+		if isProfileID(base) && base != string(kind) && base != "go-"+string(kind) {
+			continue
+		}
+		plan[idx].releaseArgs, plan[idx].isReplaced = steps[at].releaseArgs, true
+	}
 }
 
 func (input Input) goLintStep(step Step) Step {

@@ -35,6 +35,7 @@ type (
 		root      string
 		commonDir string
 		branch    string
+		stage     gateplan.Stage
 		settings  gatecfg.Settings
 		layers    map[gatecfg.Key]gatecfg.Layer
 		plan      gateplan.Plan
@@ -51,7 +52,7 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 	if err != nil {
 		return session{}, unjudged("open repository", err)
 	}
-	sess := session{root: repo.Root(), branch: branch}
+	sess := session{root: repo.Root(), branch: branch, stage: gateplan.Stage(judge.stage)}
 	if sess.commonDir, err = vcs.CommonDir(sess.root); err != nil {
 		return session{}, unjudged("find the git directory", err)
 	}
@@ -100,6 +101,7 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 		Roots: found.roots, Flutter: found.flutter, GoWork: found.goWork, Range: rng,
 		Delegated:  delegatedIDs(file),
 		Scope:      cmp.Or(gateplan.Scope(judge.scope), judge.byDefault),
+		Stage:      sess.stage,
 		HasOverlay: len(overlay.Specs(nil, deps.Overlays)) > 0,
 		GoLint:     lint,
 		Layers:     sess.layers,

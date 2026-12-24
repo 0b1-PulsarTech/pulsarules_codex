@@ -35,8 +35,9 @@ type (
 		MemoryMax   string         `json:"memory_max,omitempty"`
 		Scope       gateplan.Scope `json:"scope,omitempty"`
 		ScopeOrigin gatecfg.Layer  `json:"scope_origin,omitempty"`
-		Deferred    string         `json:"deferred_linters,omitempty"`
-		Steps       []printedStep  `json:"steps"`
+		report.StageNote
+		Deferred string        `json:"deferred_linters,omitempty"`
+		Steps    []printedStep `json:"steps"`
 	}
 )
 
@@ -51,6 +52,13 @@ func (sess session) printed(name string) printedPlan {
 	if scope := ranScope(sess.plan); scope != "" {
 		plan.Scope = scope
 		plan.ScopeOrigin = cmp.Or(sess.layers[gatecfg.KeyScope], gatecfg.LayerProfile)
+		if sess.stage == gateplan.StageRelease {
+			plan.ScopeOrigin = sess.layers[gatecfg.KeyStage]
+		}
+	}
+	// Named only when asked, so a plan printed without --stage reads as it always did.
+	if sess.stage != "" {
+		plan.StageNote = sess.opts.Meta.StageNote
 	}
 	for _, step := range sess.plan {
 		row := printedStep{

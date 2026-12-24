@@ -20,11 +20,12 @@ type (
 	}
 
 	profileStep struct {
-		kind    Kind
-		run     []string
-		env     []string
-		decoder string
-		skip    []int
+		kind        Kind
+		run         []string
+		env         []string
+		decoder     string
+		skip        []int
+		releaseArgs []string
 	}
 )
 
@@ -153,7 +154,7 @@ func (input Input) profileStep(lang language.ID, dir string, spec profileStep) S
 	step := Step{
 		ID: id, Kind: spec.kind, Source: SourceDefault, Lang: lang, Dir: cmp.Or(dir, "."),
 		Run: run, Env: env, Decoder: spec.decoder, Timeout: input.Settings.Timeout,
-		SkipExits: spec.skip, argsAt: argsAt,
+		SkipExits: spec.skip, argsAt: argsAt, releaseArgs: spec.releaseArgs,
 		Origin: OriginsOf(input.Layers, gatecfg.LayerProfile, shown...),
 	}
 	if lang == language.Go && spec.kind == KindLint {
