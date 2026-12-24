@@ -31,7 +31,8 @@ The test and the code it proves go in the same commit.
 ### proof-after-the-fact
 
 Undoing code to watch a test fail proves only code that existed before the change, such as a test added for old behavior.
-Code written in this change needs its red run first; when the code came first, report the red run as skipped.
+Code written in this change needs its red run first.
+When the code came first, the delivery is incomplete: report it as incomplete with the red run missing, never as done; saying so records the gap and does not excuse it.
 
 - Forbidden: Presenting a run with the new code undone as the red output.
 
