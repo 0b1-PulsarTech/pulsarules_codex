@@ -35,7 +35,6 @@ func analyze(
 	}
 	change.Extension = ".go"
 	return NewAnalyzer().Analyze(&pass.Context{
-		ASTCache:     cache,
 		Syntax:       summaries(cache, change.Path, []byte(source)),
 		ChangedFiles: []pass.FileChange{change},
 		Config: &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
@@ -295,7 +294,6 @@ func TestAnalyze_PathOverride(t *testing.T) {
 				t.Fatal(err)
 			}
 			got := NewAnalyzer().Analyze(&pass.Context{
-				ASTCache:     cache,
 				Syntax:       summaries(cache, testCase.path, []byte(source)),
 				ChangedFiles: []pass.FileChange{{Path: testCase.path, Extension: ".go"}},
 				Config:       &pass.AnalysisConfig{Overrides: []pass.Override{overridden}},

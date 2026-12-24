@@ -28,12 +28,14 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	if !cfg.isEnabled {
 		return nil
 	}
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
+	return ctx.EachGoFile(func(
+		fc pass.FileChange, fset *token.FileSet, file *ast.File,
+	) []finding.Finding {
 		fc = fc.WithTestSupport(cfg.testSupport)
 		if fc.IsTest || fc.Generated {
 			return nil
 		}
-		return analyzer.checkFile(ctx.ASTCache.FileSet(), fc, file)
+		return analyzer.checkFile(fset, fc, file)
 	})
 }
 

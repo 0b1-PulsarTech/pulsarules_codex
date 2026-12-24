@@ -85,7 +85,6 @@ func TestAnalyze(t *testing.T) {
 				t.Fatalf("parse: %v", err)
 			}
 			ctx := &pass.Context{
-				ASTCache:     cache,
 				Syntax:       summaries(cache),
 				ChangedFiles: []pass.FileChange{testCase.change},
 			}
@@ -127,7 +126,6 @@ func allowedMessages(t *testing.T, params map[string]any) []string {
 		t.Fatalf("parse: %v", err)
 	}
 	ctx := &pass.Context{
-		ASTCache:     cache,
 		Syntax:       summaries(cache),
 		ChangedFiles: []pass.FileChange{{Path: "pkg.go", Extension: ".go"}},
 		Config: &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{

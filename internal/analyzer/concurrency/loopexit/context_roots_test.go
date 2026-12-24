@@ -24,7 +24,6 @@ func goRootContext(t *testing.T, path, text string) *pass.Context {
 	contents := fstest.MapFS{path: &fstest.MapFile{Data: []byte(text)}}
 	provider := source.NewFSProvider(contents, "", source.SkipSet{})
 	return &pass.Context{
-		ASTCache:     cache,
 		ChangedFiles: []pass.FileChange{{Path: path, Extension: filepath.Ext(path)}},
 		Sources:      provider,
 		Syntax: syntax.NewCache(

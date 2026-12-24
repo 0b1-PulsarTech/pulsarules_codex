@@ -34,7 +34,6 @@ func TestAnalyze(t *testing.T) {
 		{
 			name: "non-go file skipped",
 			ctx: &pass.Context{
-				ASTCache:     astcache.New(),
 				ChangedFiles: []pass.FileChange{{Path: "foo.md", Extension: ".md"}},
 			},
 		},
@@ -121,7 +120,6 @@ func TestAnalyze_HonoursConfiguredThresholds(t *testing.T) {
 	cache, path := fourLineFixture(t)
 
 	ctx := &pass.Context{
-		ASTCache:     cache,
 		Syntax:       summaries(cache, path),
 		ChangedFiles: []pass.FileChange{{Path: path, Extension: ".go"}},
 	}
@@ -162,7 +160,6 @@ func TestAnalyze_HonoursConfiguredSeverity(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			got := analyzer.Analyze(&pass.Context{
-				ASTCache:     cache,
 				Syntax:       summaries(cache, path),
 				ChangedFiles: changedFiles,
 				Config:       testCase.config,
@@ -202,7 +199,6 @@ func TestAnalyze_BoolParameterIsNotReported(t *testing.T) {
 				t.Fatalf("parse source: %v", err)
 			}
 			got := NewAnalyzer().Analyze(&pass.Context{
-				ASTCache:     cache,
 				Syntax:       summaries(cache, path),
 				ChangedFiles: []pass.FileChange{{Path: path, Extension: ".go"}},
 			})

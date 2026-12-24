@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
@@ -29,7 +28,7 @@ func repoUnitsSession(t *testing.T, scope Scope) (*recordingProvider, *Session, 
 	}
 	recorder := &recordingProvider{}
 	sess := NewSession(repo, nil, testCatalog(t), nil)
-	sess.providers = func(*astcache.Cache) []syntax.Provider { return []syntax.Provider{recorder} }
+	sess.providers = func() []syntax.Provider { return []syntax.Provider{recorder} }
 	return recorder, sess, Request{Scope: scope}
 }
 

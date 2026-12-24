@@ -29,7 +29,7 @@ func TestSession_WithSummaries(t *testing.T) {
 			store := summarycache.Open(testCase.limit, slog.New(slog.DiscardHandler))
 			sess := (&Session{providers: defaultProviders}).WithSummaries(store)
 			var got []language.ID
-			for _, provider := range sess.providers(nil) {
+			for _, provider := range sess.providers() {
 				if _, isPlain := provider.(summarycache.KeyedProvider); isPlain {
 					continue
 				}

@@ -36,8 +36,7 @@ func buildCtx(t *testing.T, files map[string]string, changed []string) *pass.Con
 	}
 
 	return &pass.Context{
-		ASTCache: cache,
-		Sources:  source.NewFSProvider(mapFS, "", source.SkipSet{}),
+		Sources: source.NewFSProvider(mapFS, "", source.SkipSet{}),
 		Syntax: syntax.NewCache(
 			[]syntax.Provider{gosyntax.New(cache)},
 			syntax.Corpus{
@@ -246,7 +245,7 @@ func TestAnalyze_NoContext(t *testing.T) {
 				Sources: source.NewFSProvider(fstest.MapFS{}, "", source.SkipSet{}),
 			},
 		},
-		{name: "no sources", ctx: &pass.Context{ASTCache: astcache.New()}},
+		{name: "no sources", ctx: &pass.Context{}},
 		{name: "zero value", ctx: &pass.Context{}},
 	}
 	for _, testCase := range testCases {

@@ -9,7 +9,6 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
@@ -91,7 +90,7 @@ func TestSession_Load_BuildsSyntaxCache(t *testing.T) {
 				fileName = ""
 			}
 			_, ctx := loadSession(t, fileName, "package x\n", func(sess *Session) {
-				sess.providers = func(*astcache.Cache) []syntax.Provider {
+				sess.providers = func() []syntax.Provider {
 					if testCase.withFake {
 						return []syntax.Provider{recorder}
 					}
@@ -121,8 +120,8 @@ func TestSession_Load_DropsSkippedFiles(t *testing.T) {
 		file string
 		want bool
 	}{
-		{name: "testdata file dropped from AST and syntax only", file: "pkg/testdata/x.go"},
-		{name: "vendor file dropped from AST and syntax only", file: "vendor/m/x.go"},
+		{name: "testdata file dropped from syntax only", file: "pkg/testdata/x.go"},
+		{name: "vendor file dropped from syntax only", file: "vendor/m/x.go"},
 		{name: "ordinary file kept", file: "pkg/x.go", want: true},
 	}
 	for _, testCase := range testCases {
@@ -130,13 +129,10 @@ func TestSession_Load_DropsSkippedFiles(t *testing.T) {
 			t.Parallel()
 
 			_, ctx := loadSession(t, testCase.file, "package x\n", func(sess *Session) {
-				sess.providers = func(*astcache.Cache) []syntax.Provider { return nil }
+				sess.providers = func() []syntax.Provider { return nil }
 			})
 			if len(ctx.ChangedFiles) != 1 || ctx.ChangedFiles[0].Path != testCase.file {
 				t.Fatalf("ChangedFiles = %v, want unfiltered %s", ctx.ChangedFiles, testCase.file)
-			}
-			if got := ctx.ASTCache != nil; got != testCase.want {
-				t.Fatalf("ASTCache non-nil = %v, want %v", got, testCase.want)
 			}
 			if got := ctx.Syntax != nil; got != testCase.want {
 				t.Fatalf("Syntax non-nil = %v, want %v", got, testCase.want)
@@ -162,17 +158,12 @@ func TestSession_Load_ProviderInputs(t *testing.T) {
 			t.Parallel()
 
 			recorder := &recordingProvider{}
-			var gotCache *astcache.Cache
 			root, ctx := loadSession(t, testCase.file, testCase.body, func(sess *Session) {
-				sess.providers = func(cache *astcache.Cache) []syntax.Provider {
-					gotCache = cache
+				sess.providers = func() []syntax.Provider {
 					return []syntax.Provider{recorder}
 				}
 			})
 			assertLazyOnce(t, ctx, recorder)
-			if gotCache == nil || gotCache != ctx.ASTCache {
-				t.Fatalf("factory got cache %v, want the context's", gotCache)
-			}
 			assertProviderInputs(t, recorder, providerInputs{
 				root: root, body: testCase.body, want: syntax.Source{
 					Path: testCase.file, IsTest: testCase.wantTest,
@@ -242,7 +233,7 @@ func TestSession_Load_ProviderModule(t *testing.T) {
 						t.Fatalf("write go.mod: %v", err)
 					}
 				}
-				sess.providers = func(*astcache.Cache) []syntax.Provider {
+				sess.providers = func() []syntax.Provider {
 					return []syntax.Provider{recorder}
 				}
 			})

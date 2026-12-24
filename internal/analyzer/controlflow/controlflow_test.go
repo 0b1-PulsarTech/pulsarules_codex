@@ -28,7 +28,6 @@ func TestAnalyze(t *testing.T) {
 		{
 			name: "non-go file skipped",
 			ctx: &pass.Context{
-				ASTCache:     astcache.New(),
 				ChangedFiles: []pass.FileChange{{Path: "foo.md", Extension: ".md"}},
 			},
 		},
@@ -53,7 +52,6 @@ func goContext(t *testing.T, source string) *pass.Context {
 	}
 	read := func(string) ([]byte, bool) { return []byte(source), true }
 	return &pass.Context{
-		ASTCache:     cache,
 		ChangedFiles: []pass.FileChange{{Path: "foo.go", Extension: ".go"}},
 		Syntax: syntax.NewCache(
 			[]syntax.Provider{gosyntax.New(cache)},

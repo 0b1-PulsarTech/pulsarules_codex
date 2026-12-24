@@ -347,7 +347,7 @@ func TestAnalyze_GeneratedTestFiles(t *testing.T) {
 	}
 }
 
-func TestAnalyze_NoASTCache(t *testing.T) {
+func TestAnalyze_EmptyContext(t *testing.T) {
 	t.Parallel()
 
 	if got := NewAnalyzer().Analyze(&pass.Context{}); len(got) != 0 {

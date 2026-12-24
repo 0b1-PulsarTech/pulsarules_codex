@@ -36,8 +36,7 @@ func buildCtx(t *testing.T, files, unchanged map[string]string) *pass.Context {
 		changed = append(changed, pass.FileChange{Path: path, Extension: ".go"})
 	}
 	return &pass.Context{
-		ASTCache: cache,
-		Sources:  source.NewFSProvider(mapFS, "", source.SkipSet{}),
+		Sources: source.NewFSProvider(mapFS, "", source.SkipSet{}),
 		Syntax: syntax.NewCache(
 			[]syntax.Provider{gosyntax.New(cache)},
 			syntax.Corpus{

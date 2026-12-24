@@ -27,7 +27,6 @@ func TestAnalyze(t *testing.T) {
 		{
 			name: "non-go file skipped",
 			ctx: &pass.Context{
-				ASTCache:     astcache.New(),
 				ChangedFiles: []pass.FileChange{{Path: "foo.md", Extension: ".md"}},
 			},
 		},
@@ -195,8 +194,7 @@ func TestAnalyze_EndToEnd(t *testing.T) {
 				t.Fatal(err)
 			}
 			ctx := &pass.Context{
-				ASTCache: cache,
-				Syntax:   summaries(cache, "foo.go", []byte(src)),
+				Syntax: summaries(cache, "foo.go", []byte(src)),
 				Sources: source.NewFSProvider(fstest.MapFS{
 					"foo.go": &fstest.MapFile{Data: []byte(src)},
 				}, "", source.SkipSet{}),

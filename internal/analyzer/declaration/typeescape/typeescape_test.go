@@ -33,7 +33,6 @@ func goContext(t *testing.T, files map[string]string) *pass.Context {
 		return strings.Compare(left.Path, right.Path)
 	})
 	return &pass.Context{
-		ASTCache: cache,
 		Syntax: syntax.NewCache(
 			[]syntax.Provider{gosyntax.New(cache)},
 			syntax.Corpus{

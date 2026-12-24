@@ -2,6 +2,7 @@ package governance
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -10,10 +11,12 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/batched"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntaxreport"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
 func TestSessionTransformsSortAndDedupe(t *testing.T) {
@@ -142,7 +145,7 @@ func TestDefaultProviders(t *testing.T) {
 	t.Parallel()
 
 	var got []language.ID
-	for _, provider := range defaultProviders(astcache.New()) {
+	for _, provider := range defaultProviders() {
 		got = append(got, provider.Languages()...)
 	}
 	want := syntaxreport.Languages()
@@ -227,6 +230,67 @@ func TestSession_PythonChildParser(t *testing.T) {
 			}
 			if !slices.Equal(got, []string{testCase.wantID}) {
 				t.Fatalf("findings for mod.py = %v, want [%s]", got, testCase.wantID)
+			}
+		})
+	}
+}
+
+func TestSession_BatchBudgetKeepsFindings(t *testing.T) {
+	t.Parallel()
+
+	files := map[string]string{
+		"go.mod":      "module app\n\ngo 1.25\n",
+		"a/a.go":      "package a\n\nimport \"app/errs\"\n\nvar ErrMissing = errs.Build(\"x\")\n",
+		"a/b.go":      "package a\n\nvar registry = map[string]int{}\n",
+		"errs/e.go":   "package errs\n\nfunc Build(msg string) error { return nil }\n",
+		"other/o.go":  "package other\n\nfunc Run(isOn bool) {\n\tif isOn {\n\t}\n}\n",
+		"other/p.go":  "package other\n\nfunc use() { Run(true) }\n",
+		"other2/q.go": "package other2\n\ntype A interface{ F() }\n\ntype B interface{ G() }\n",
+	}
+	dir := t.TempDir()
+	gitInitRepo(t, dir)
+	for name, content := range files {
+		writeFileAtDir(t, dir, name, content)
+	}
+	repo, err := vcs.Open(dir)
+	if err != nil {
+		t.Fatalf("vcs.Open: %v", err)
+	}
+
+	testCases := []struct {
+		name   string
+		budget uint64
+	}{
+		{name: "one directory a batch"},
+		{name: "a few directories a batch", budget: 100},
+	}
+	findings := func(t *testing.T, budget uint64) string {
+		t.Helper()
+		sess := NewSession(repo, nil, testCatalog(t), nil)
+		sess.providers = func() []syntax.Provider {
+			return []syntax.Provider{batched.New(budget)}
+		}
+		report := sess.Analyze(Request{Scope: ScopeFull, Files: FileSetAll})
+		lines := make([]string, 0, len(report.Findings))
+		for _, hit := range report.Findings {
+			lines = append(
+				lines, fmt.Sprintf("%s %s:%d %s", hit.AnalyzerID, hit.File, hit.Line, hit.Message),
+			)
+		}
+		return strings.Join(lines, "\n")
+	}
+	want := findings(t, 1<<30)
+	for _, analyzer := range []string{"ungrouped-interfaces", "package-level-var", "flag-parameter"} {
+		if !strings.Contains(want, analyzer) {
+			t.Fatalf("fixture reaches no %s finding:\n%s", analyzer, want)
+		}
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := findings(t, testCase.budget); got != want {
+				t.Fatalf("findings =\n%s\nwant\n%s", got, want)
 			}
 		})
 	}

@@ -59,6 +59,6 @@ func (corpus Corpus) Changes() []pass.FileChange {
 
 func (corpus Corpus) Context() *pass.Context {
 	return &pass.Context{
-		ASTCache: corpus.Cache, Syntax: corpus.Summary, ChangedFiles: corpus.Changes(),
+		Syntax: corpus.Summary, ChangedFiles: corpus.Changes(),
 	}
 }

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -56,7 +55,7 @@ func TestSession_Load_RepoUnitsBudget(t *testing.T) {
 
 			_, sess, req := repoUnitsSession(t, ScopeChanged)
 			provider := &bothProvider{}
-			sess.providers = func(*astcache.Cache) []syntax.Provider {
+			sess.providers = func() []syntax.Provider {
 				return []syntax.Provider{provider}
 			}
 			sess.repoBudget = testCase.budget

@@ -2,6 +2,8 @@ package pass
 
 import (
 	"go/ast"
+	"go/parser"
+	"go/token"
 	"iter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -31,13 +33,18 @@ func (ctx *Context) EachSource(
 }
 
 func (ctx *Context) EachGoFile(
-	check func(fc FileChange, file *ast.File) []finding.Finding,
+	check func(fc FileChange, fset *token.FileSet, file *ast.File) []finding.Finding,
 ) []finding.Finding {
-	var findings []finding.Finding
-	for fc, file := range ctx.ChangedGoASTs() {
-		findings = append(findings, check(fc, file)...)
-	}
-	return findings
+	isGo := func(fc FileChange) bool { return fc.Extension == ".go" }
+	// Each tree is parsed for one check and dropped, so no run holds the trees of every file.
+	return ctx.EachSource(isGo, func(fc FileChange, src []byte) []finding.Finding {
+		fset := token.NewFileSet()
+		file, err := parser.ParseFile(fset, fc.Path, src, parser.ParseComments)
+		if err != nil {
+			return nil
+		}
+		return check(fc, fset, file)
+	})
 }
 
 func (ctx *Context) EachSyntaxFile(

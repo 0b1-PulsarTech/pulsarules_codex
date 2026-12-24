@@ -20,11 +20,13 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	return ctx.EachGoFile(func(fc pass.FileChange, file *ast.File) []finding.Finding {
+	return ctx.EachGoFile(func(
+		fc pass.FileChange, fset *token.FileSet, file *ast.File,
+	) []finding.Finding {
 		if fc.Generated {
 			return nil
 		}
-		return checkFile(ctx.ASTCache.FileSet(), fc, file, analyzer.reporter)
+		return checkFile(fset, fc, file, analyzer.reporter)
 	})
 }
 
