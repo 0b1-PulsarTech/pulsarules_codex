@@ -9,7 +9,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/summarycache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
@@ -39,6 +38,7 @@ type Command struct {
 	requireTools     bool
 	maxLocations     int
 	baseline         baselineOpts
+	prePush          string
 	env              flags.Environment
 	command.Apply
 }
@@ -52,35 +52,6 @@ func (cmd *Command) ProjectDir() string {
 		return cmd.env.ProjectDir
 	}
 	return cmd.project
-}
-
-type governanceRun struct {
-	repo    *vcs.Repository
-	cfg     *config.GovernanceConfig
-	idx     *knowledge.Index
-	catalog *emoji.Catalog
-}
-
-func (cmd *Command) loadGovernance(
-	openRepository func() (*vcs.Repository, error),
-	index *knowledge.Index,
-	loadCatalog func() (*emoji.Catalog, error),
-	newLayered func() *loader.Layered,
-) (governanceRun, error) {
-	repo, err := openRepository()
-	if err != nil {
-		return governanceRun{}, fmt.Errorf("open repository: %w", err)
-	}
-	cfg, err := cmd.governanceConfig(newLayered(), repo.Root())
-	if err != nil {
-		return governanceRun{}, err
-	}
-
-	catalog, err := loadCatalog()
-	if err != nil {
-		return governanceRun{}, fmt.Errorf("get emoji catalog: %w", err)
-	}
-	return governanceRun{repo: repo, cfg: cfg, idx: index, catalog: catalog}, nil
 }
 
 func (cmd *Command) Run(
@@ -112,8 +83,11 @@ func (cmd *Command) Run(
 		return err
 	}
 
-	if err = cmd.checkBase(scope); err != nil {
+	if err = errors.Join(cmd.checkBase(scope), cmd.checkPrePush(scope)); err != nil {
 		return err
+	}
+	if cmd.prePush != "" {
+		return cmd.judgePush(os.Stdin, run, modules)
 	}
 	req, base, err := cmd.withChanges(cmd.request(scope), run.repo)
 	if err != nil {
@@ -121,7 +95,13 @@ func (cmd *Command) Run(
 	}
 	writeBase(os.Stderr, base)
 	req.Modules = modules
-	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg).
+	return cmd.judge(run, run.repo, req)
+}
+
+func (cmd *Command) judge(
+	run governanceRun, repo governance.Repository, req governance.Request,
+) error {
+	sess := governance.NewSession(repo, run.idx, run.catalog, run.cfg).
 		WithInstalledSkills(cmd.installedSkills(run.repo.Root())).
 		WithLinter(cmd.env.Linter).
 		WithSummaries(summarycache.Open(cmd.env.SummaryLimit, slog.Default()))
@@ -129,7 +109,7 @@ func (cmd *Command) Run(
 	if cmd.baseline.mode == baselineWrite {
 		return cmd.writeBaseline(os.Stderr, run.repo.Root(), report)
 	}
-	report, err = cmd.settle(os.Stderr, run.repo.Root(), report)
+	report, err := cmd.settle(os.Stderr, run.repo.Root(), report)
 	if err != nil {
 		return err
 	}

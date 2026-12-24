@@ -1,6 +1,7 @@
 package governance
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
@@ -24,6 +25,8 @@ type baselineOpts struct {
 	mode       string
 	file       string
 	includeNew bool
+	// Where the judged files are read when that is not the root holding the baseline.
+	tree string
 }
 
 func (cmd *Command) bindBaseline(fs *flag.FlagSet) {
@@ -119,7 +122,7 @@ func (cmd *Command) useBaseline(
 	verdict := baseline.Judge(
 		file.Entries,
 		report.Findings,
-		baseline.NewDirSource(root, report.Staged),
+		baseline.NewDirSource(cmp.Or(cmd.baseline.tree, root), report.Staged),
 	)
 	report.Findings = verdict.New
 	report.FailOnAny = true

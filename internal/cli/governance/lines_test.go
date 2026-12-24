@@ -156,3 +156,44 @@ func TestCommand_checkBase(t *testing.T) {
 		})
 	}
 }
+
+func TestCommand_checkPrePush(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		cmd     Command
+		scope   governance.Scope
+		wantErr bool
+	}{
+		{name: "the hook's own flags", cmd: Command{prePush: "origin"}},
+		{name: "without the flag anything goes", cmd: Command{rng: "a..b"}},
+		{
+			name: "a scope", cmd: Command{prePush: "origin"},
+			scope: governance.ScopeChanged, wantErr: true,
+		},
+		{name: "a range", cmd: Command{prePush: "origin", rng: "a..b"}, wantErr: true},
+		{name: "every file", cmd: Command{prePush: "origin", allFiles: true}, wantErr: true},
+		{
+			name:    "changed lines",
+			cmd:     Command{prePush: "origin", changedLines: true},
+			wantErr: true,
+		},
+		{
+			name:    "a baseline rewrite",
+			cmd:     Command{prePush: "origin", baseline: baselineOpts{mode: baselineWrite}},
+			wantErr: true,
+		},
+		{name: "sarif", cmd: Command{prePush: "origin", format: formatSARIF}, wantErr: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := testCase.cmd.checkPrePush(testCase.scope)
+			if errors.Is(err, command.ErrUsage) != testCase.wantErr {
+				t.Fatalf("checkPrePush() = %v, want usage error %v", err, testCase.wantErr)
+			}
+		})
+	}
+}

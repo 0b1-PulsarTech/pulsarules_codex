@@ -104,7 +104,7 @@ func contentSpecs() []entry {
 		}),
 		plain(narration.Describe(), GateStatic, narration.NewAnalyzer),
 		plain(workaround.Describe(), GateStatic, workaround.NewAnalyzer),
-		// Full-only gate, which is where the pre-push hook runs. A branch name is not a
+		// Full-only gate, which the pre-push hook's history run includes. A branch name is not a
 		// property of a staged change, so gating a commit on it would block work that a
 		// rename before pushing fixes.
 		viaDeps(branch.Describe(), GateFullOnly, func(deps Deps) pass.Analyzer {

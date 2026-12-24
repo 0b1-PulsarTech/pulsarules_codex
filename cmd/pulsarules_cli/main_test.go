@@ -92,10 +92,10 @@ type commitInput struct{ env, args []string }
 func assertBlock(t *testing.T, out string, err error, want string) {
 	t.Helper()
 	if want == "" && err != nil {
-		t.Fatalf("commit was blocked: %s%v", out, err)
+		t.Fatalf("git was blocked: %s%v", out, err)
 	}
 	if want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
-		t.Fatalf("commit = %q, %v; want a block naming %s", out, err, want)
+		t.Fatalf("git = %q, %v; want a block naming %s", out, err, want)
 	}
 }
 

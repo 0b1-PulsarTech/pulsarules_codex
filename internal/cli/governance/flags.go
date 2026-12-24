@@ -3,12 +3,20 @@ package governance
 import (
 	"errors"
 	"flag"
+	"fmt"
+	"maps"
 	"strings"
 
+	delegated "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/formatdrift"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
 func (cmd *Command) Bind(fs *flag.FlagSet) {
@@ -72,6 +80,7 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		"list every finding with its rule instead of the grouped summary",
 	)
 	cmd.bindLines(fs)
+	cmd.bindPrePush(fs)
 	fs.BoolVar(
 		&cmd.requireTools,
 		"require-tools",
@@ -84,6 +93,48 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		defaultMaxLocations,
 		"locations `N` listed per analyzer in the grouped summary",
 	)
+}
+
+type governanceRun struct {
+	repo    *vcs.Repository
+	cfg     *config.GovernanceConfig
+	idx     *knowledge.Index
+	catalog *emoji.Catalog
+}
+
+func (cmd *Command) loadGovernance(
+	openRepository func() (*vcs.Repository, error),
+	index *knowledge.Index,
+	loadCatalog func() (*emoji.Catalog, error),
+	newLayered func() *loader.Layered,
+) (governanceRun, error) {
+	repo, err := openRepository()
+	if err != nil {
+		return governanceRun{}, fmt.Errorf("open repository: %w", err)
+	}
+	cfg, err := cmd.governanceConfig(newLayered(), repo.Root())
+	if err != nil {
+		return governanceRun{}, err
+	}
+
+	catalog, err := loadCatalog()
+	if err != nil {
+		return governanceRun{}, fmt.Errorf("get emoji catalog: %w", err)
+	}
+	return governanceRun{repo: repo, cfg: cfg, idx: index, catalog: catalog}, nil
+}
+
+func withoutWorktreeTools(cfg *config.GovernanceConfig) *config.GovernanceConfig {
+	// These run project commands that need installed dependencies, which a checkout lacks.
+	narrowed := *cfg
+	narrowed.Analyzers = map[string]pass.AnalyzerConfig{}
+	maps.Copy(narrowed.Analyzers, cfg.Analyzers)
+	for _, id := range []string{delegated.ID, formatdrift.ID} {
+		setting := narrowed.Analyzers[id]
+		setting.Enabled = false
+		narrowed.Analyzers[id] = setting
+	}
+	return &narrowed
 }
 
 func (cmd *Command) projectConfig(

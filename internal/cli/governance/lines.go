@@ -5,10 +5,13 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/prepush"
 )
 
 func (cmd *Command) bindLines(fs *flag.FlagSet) {
@@ -107,4 +110,56 @@ func writeBase(out io.Writer, base vcs.Base) {
 		out, "governance: judging %d commit(s) since %s (%.12s) and the worktree\n",
 		base.Commits, base.Ref, base.Commit,
 	)
+}
+
+func (cmd *Command) bindPrePush(fs *flag.FlagSet) {
+	fs.StringVar(
+		&cmd.prePush,
+		"pre-push",
+		"",
+		"judge the commits git's pre-push hook lists on stdin for `REMOTE`, instead of a "+
+			"--scope or --range",
+	)
+}
+
+func (cmd *Command) checkPrePush(scope governance.Scope) error {
+	isNarrowed := scope != governance.ScopeFull || cmd.rng != "" || cmd.allFiles ||
+		cmd.changedLines
+	isOtherOutput := cmd.baseline.mode == baselineWrite || cmd.format == formatSARIF
+	if cmd.prePush != "" && (isNarrowed || isOtherOutput) {
+		return fmt.Errorf(
+			"%w: --pre-push sets its own scope, range and files and only reports text",
+			command.ErrUsage,
+		)
+	}
+	return nil
+}
+
+func (cmd *Command) judgePush(
+	refs io.Reader, run governanceRun, modules governance.ModuleScope,
+) error {
+	home := run.repo.Root()
+	return prepush.Each(run.repo, cmd.prePush, refs, func(pushed prepush.Pushed) error {
+		judged := run
+		_, _ = fmt.Fprintf(os.Stderr,
+			"governance: judging %d commit(s) the remote lacks, up to %.12s %s\n",
+			pushed.Span.Commits, pushed.Span.Tip, pushed.Span.Branch)
+		if pushed.Root() != home {
+			judged.cfg = withoutWorktreeTools(run.cfg)
+			lint := run.cfg.Analyzers[golangcilint.ID].Params
+			configured, _ := lint[golangcilint.ParamConfigPath].(string)
+			if err := pushed.Adopt(golangcilint.ConfigPath(home, configured)); err != nil {
+				return fmt.Errorf("carry the linter config: %w", err)
+			}
+			_, _ = fmt.Fprintf(os.Stderr,
+				"governance: the worktree differs from %.12s, so a temporary checkout of it is "+
+					"judged: no delegated commands or format-drift, and no ignored or generated "+
+					"files for golangci-lint\n", pushed.Span.Tip)
+		}
+		cmd.baseline.tree = pushed.Root()
+		req := governance.Request{
+			Scope: governance.ScopeHistory, Range: pushed.Span.Range(), Modules: modules,
+		}
+		return cmd.judge(judged, pushed, req)
+	})
 }

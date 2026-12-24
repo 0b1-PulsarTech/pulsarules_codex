@@ -13,6 +13,7 @@ var ErrNoRepository = errors.New("vcs: not a git repository")
 type Repository struct {
 	root  string
 	index string
+	set   revSet
 }
 
 func (repo *Repository) Root() string {
@@ -74,11 +75,15 @@ func (repo *Repository) RangeCommits(rng string) ([]Commit, error) {
 	if strings.TrimSpace(rng) == "" {
 		return nil, errBlankRange
 	}
+	revs, isSet := repo.setFor(rng)
+	if !isSet {
+		revs = []string{"--end-of-options", rng}
+	}
 	// A merge shows no stats without -m, so it carries no files of its own.
-	out, err := repo.gitWithin(rangeTimeout, "log", "--reverse", "--numstat", "-z",
-		"--no-color", "--no-ext-diff", "--no-textconv", "--find-renames",
-		"--format=%x01%H%x1f%P%x1f%s", "--end-of-options", rng,
-	)
+	out, err := repo.gitWithin(rangeTimeout, append([]string{
+		"log", "--reverse", "--numstat", "-z", "--no-color", "--no-ext-diff", "--no-textconv",
+		"--find-renames", "--format=%x01%H%x1f%P%x1f%s",
+	}, revs...)...)
 	if err != nil {
 		return nil, fmt.Errorf("read commits in %q: %s", rng, gitReason(err))
 	}
