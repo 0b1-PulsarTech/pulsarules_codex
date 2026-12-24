@@ -1,6 +1,9 @@
 package facts
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 type callbackCase struct {
 	name   string
@@ -55,6 +58,45 @@ func TestIsTestCallback(t *testing.T) {
 			}
 			if got != testCase.want {
 				t.Fatalf("test container %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestSource_identify(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		text string
+		want []string
+	}{
+		{
+			name: "computed class method is named by its bracketed source",
+			text: "class A { [Symbol.iterator]() {} }",
+			want: []string{"[Symbol.iterator]"},
+		},
+		{
+			name: "computed accessors are named by their bracketed source",
+			text: "class A { get [k]() { return 1 } set [k](v) {} }",
+			want: []string{"[k]", "[k]"},
+		},
+		{
+			name: "computed object method and getter are named by their bracketed source",
+			text: "const a = { [m]() {}, get [k]() { return 1 } };",
+			want: []string{"[m]", "[k]"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var got []string
+			for _, fn := range functionsOf(t, testCase.text, Options{}).out {
+				got = append(got, fn.Name)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("names %q, want %q", got, testCase.want)
 			}
 		})
 	}

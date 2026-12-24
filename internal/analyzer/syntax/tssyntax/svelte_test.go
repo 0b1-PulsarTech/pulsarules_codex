@@ -110,10 +110,36 @@ func svelteBraceCases() []svelteScriptCase {
 	}
 }
 
+func svelteComputedKeyCases() []svelteScriptCase {
+	return []svelteScriptCase{
+		{
+			name:    "a computed key in an object passed to a call",
+			text:    "<script>function a() { f({ [k]: v }) }</script>",
+			wantFns: []string{"a"},
+		},
+		{
+			name: "a computed key beside null result fields",
+			text: "<script>const a = { [k]: null };</script>",
+		},
+		{
+			name:    "a computed object method passed to a call",
+			text:    "<script>f({ [Symbol.iterator]() {} });</script>",
+			wantFns: []string{"[Symbol.iterator]"},
+		},
+		{
+			name:    "computed class members",
+			text:    "<script>class A { [Symbol.iterator]() {} get [k]() { return 1 } }</script>",
+			wantFns: []string{"[Symbol.iterator]", "[k]"},
+		},
+	}
+}
+
 func TestSummarizeSvelteScripts(t *testing.T) {
 	t.Parallel()
 
-	testCases := slices.Concat(svelteScriptCases(), svelteRecoveryCases(), svelteBraceCases())
+	testCases := slices.Concat(
+		svelteScriptCases(), svelteRecoveryCases(), svelteBraceCases(), svelteComputedKeyCases(),
+	)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()

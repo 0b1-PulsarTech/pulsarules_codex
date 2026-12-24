@@ -16,9 +16,17 @@ func objectKeys(args []*ast.Node) []string {
 				found = append(found, "...")
 			case ast.KindPropertyAssignment, ast.KindShorthandPropertyAssignment,
 				ast.KindMethodDeclaration:
-				found = append(found, property.Name().Text())
+				found = append(found, keyName(property.Name()))
 			}
 		}
 	}
 	return found
+}
+
+func keyName(name *ast.Node) string {
+	// A computed key is only known at run time, so rules read it as opaque, like Go's unnamed key.
+	if name.Kind == ast.KindComputedPropertyName {
+		return "*"
+	}
+	return name.Text()
 }

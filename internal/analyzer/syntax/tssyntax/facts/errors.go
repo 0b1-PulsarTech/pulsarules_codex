@@ -81,7 +81,8 @@ func (errs *errorFacts) object(node *ast.Node) {
 
 	nulls := make(map[string]bool)
 	for _, property := range node.AsObjectLiteralExpression().Properties.Nodes {
-		if property.Kind != ast.KindPropertyAssignment {
+		if property.Kind != ast.KindPropertyAssignment ||
+			property.Name().Kind == ast.KindComputedPropertyName {
 			continue
 		}
 		if property.AsPropertyAssignment().Initializer.Kind == ast.KindNullKeyword {
