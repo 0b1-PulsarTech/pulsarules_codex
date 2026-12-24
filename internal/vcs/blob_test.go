@@ -2,8 +2,11 @@ package vcs
 
 import (
 	"bytes"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestBlobs(t *testing.T) {
@@ -191,5 +194,27 @@ func TestBlobHeads_NotARepository(t *testing.T) {
 	refs := []BlobRef{{Commit: "HEAD", Path: "a.go"}}
 	if _, err := repo.BlobHeads(refs); err == nil {
 		t.Fatal("BlobHeads() err = nil, want a read failure")
+	}
+}
+
+func TestRepository_BlobHeads_ReadsTheInheritedIndex(t *testing.T) {
+	dir := t.TempDir()
+	initRepo(t, dir)
+	writeAndCommit(t, dir, "seed", map[string]string{"a.txt": "a\n"})
+	index := filepath.Join(dir, ".git", "next-index-1.lock")
+	env := []string{"GIT_INDEX_FILE=" + index}
+	vcstest.GitWithEnv(t, dir, env, "read-tree", "HEAD")
+	writeFile(t, dir, "extra.txt", "extra\n")
+	vcstest.GitWithEnv(t, dir, env, "add", "extra.txt")
+	t.Setenv("GIT_INDEX_FILE", index)
+
+	repo, err := Open(dir)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	ref := BlobRef{Path: "extra.txt"}
+	got, err := repo.BlobHeads([]BlobRef{ref})
+	if err != nil || string(got[ref]) != "extra\n" {
+		t.Fatalf("BlobHeads = %q, %v; want the staged extra.txt", got[ref], err)
 	}
 }

@@ -38,7 +38,7 @@ func (repo *Repository) WorktreeStatus() (Status, error) {
 	const statusTimeout = 30 * time.Second
 	// --no-optional-locks keeps a background run from rewriting the user's index.
 	// A whole-tree untracked listing on a large repo outlasts the 2s default.
-	out, err := runGitWithin(statusTimeout, repo.root, "--no-optional-locks",
+	out, err := repo.gitWithin(statusTimeout, "--no-optional-locks",
 		"status", "--porcelain", "-z", "--untracked-files=all")
 	if err != nil {
 		return Status{}, fmt.Errorf("read worktree status: %w", err)
@@ -67,7 +67,7 @@ func (repo *Repository) StatusSince(base string) (Status, error) {
 }
 
 func (repo *Repository) IsShallow() (bool, error) {
-	out, err := runGit(repo.root, "rev-parse", "--is-shallow-repository")
+	out, err := repo.git("rev-parse", "--is-shallow-repository")
 	if err != nil {
 		return false, fmt.Errorf("read shallow state: %s", gitReason(err))
 	}
@@ -81,9 +81,14 @@ func (repo *Repository) RootSubjects() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	out, err := runGitWithin(
-		rootTimeout, repo.root, "log", "--max-parents=0", "--root", "--no-show-signature",
-		"--format=%H %s", "HEAD",
+	out, err := repo.gitWithin(
+		rootTimeout,
+		"log",
+		"--max-parents=0",
+		"--root",
+		"--no-show-signature",
+		"--format=%H %s",
+		"HEAD",
 	)
 	if err != nil {
 		if isEmptyRepoError(err) {
@@ -102,7 +107,7 @@ func (repo *Repository) RootSubjects() ([]string, error) {
 }
 
 func (repo *Repository) shallowBoundary() (map[string]bool, error) {
-	where, err := runGit(repo.root, "rev-parse", "--git-path", "shallow")
+	where, err := repo.git("rev-parse", "--git-path", "shallow")
 	if err != nil {
 		return nil, fmt.Errorf("locate shallow file: %s", gitReason(err))
 	}
@@ -133,7 +138,7 @@ func (repo *Repository) CommitterEmail() (string, error) {
 }
 
 func (repo *Repository) identityEmail(variable string) (string, error) {
-	out, err := runGit(repo.root, "var", variable)
+	out, err := repo.git("var", variable)
 	if err != nil {
 		return "", fmt.Errorf("read %s: %s", variable, gitReason(err))
 	}

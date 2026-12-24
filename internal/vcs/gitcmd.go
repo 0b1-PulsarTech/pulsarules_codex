@@ -8,16 +8,14 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitrun"
 )
 
-func runGit(dir string, args ...string) (string, error) {
-	const gitTimeout = 2 * time.Second
-	// A hung git (e.g. a credential prompt) must not block the pipeline.
-	return runGitWithin(gitTimeout, dir, args...)
-}
+const gitTimeout = 2 * time.Second
 
-func runGitWithin(timeout time.Duration, dir string, args ...string) (string, error) {
-	return RunGit(context.Background(), timeout, dir, args...)
+func runGit(dir string, args ...string) (string, error) {
+	// A hung git (e.g. a credential prompt) must not block the pipeline.
+	return RunGit(context.Background(), gitTimeout, dir, args...)
 }
 
 func RunGit(
@@ -26,25 +24,16 @@ func RunGit(
 	dir string,
 	args ...string,
 ) (string, error) {
-	full := append([]string{"-C", dir}, args...)
-	// Shell out to git: this package must match git's own status, rename and listing output.
-	result, err := process.Run(ctx, process.Command{
-		Name:    "git",
-		Args:    full,
-		Timeout: timeout,
-		// Git translates diagnostics per locale; LC_ALL=C keeps stderr in
-		// the language isEmptyRepoError's match was written against.
-		// A replace ref must not hide what a push would publish.
-		Env: []string{"LC_ALL=C", "GIT_NO_REPLACE_OBJECTS=1"},
-		// An inherited repository selector would point git at another repository.
-		DropEnv: []string{
-			"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY",
-		},
-	})
-	if err != nil {
-		return "", err
-	}
-	return strings.TrimRight(result.Stdout, "\n"), nil
+	return gitrun.Call{Dir: dir, Timeout: timeout, Args: args}.Run(ctx)
+}
+
+func (repo *Repository) git(args ...string) (string, error) {
+	return repo.gitWithin(gitTimeout, args...)
+}
+
+func (repo *Repository) gitWithin(timeout time.Duration, args ...string) (string, error) {
+	call := gitrun.Call{Dir: repo.root, Index: repo.index, Timeout: timeout, Args: args}
+	return call.Run(context.Background())
 }
 
 func isEmptyRepoError(err error) bool {
@@ -61,7 +50,7 @@ func (repo *Repository) revArgs(rng string) (revs []string, note string) {
 		return explicit, ""
 	}
 	// A local upstream (git branch --track main) is not published, so it bounds nothing.
-	upstream, err := runGit(repo.root, "rev-parse", "--symbolic-full-name", "@{upstream}")
+	upstream, err := repo.git("rev-parse", "--symbolic-full-name", "@{upstream}")
 	if err == nil && strings.HasPrefix(upstream, "refs/remotes/") {
 		return explicit, ""
 	}
@@ -72,9 +61,7 @@ func (repo *Repository) revArgs(rng string) (revs []string, note string) {
 }
 
 func (repo *Repository) unpublished(note string) (revs []string, text string) {
-	remotes, err := runGit(
-		repo.root,
-		"for-each-ref",
+	remotes, err := repo.git("for-each-ref",
 		"--count=1",
 		"--format=%(refname)",
 		"refs/remotes",

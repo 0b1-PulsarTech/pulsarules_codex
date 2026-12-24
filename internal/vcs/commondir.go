@@ -64,7 +64,7 @@ func (repo *Repository) MergeBase(other *Repository) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("read other head: %w", err)
 	}
-	base, err := runGit(repo.root, "merge-base", "HEAD", head)
+	base, err := repo.git("merge-base", "HEAD", head)
 	if err != nil {
 		return "", fmt.Errorf("read merge base: %w", err)
 	}
@@ -98,14 +98,14 @@ func (repo *Repository) NearestBase(other *Repository) (string, error) {
 }
 
 func (repo *Repository) refBases(ref string) []string {
-	_, err := runGit(repo.root, "rev-parse", "--verify", "--quiet", ref+"^{commit}")
+	_, err := repo.git("rev-parse", "--verify", "--quiet", ref+"^{commit}")
 	if err != nil {
 		return nil
 	}
 	var bases []string
 	// The fork point reads the reflog, so it can be absent where the plain merge base is not.
 	for _, args := range [][]string{{"--fork-point", ref}, {ref, "HEAD"}} {
-		base, baseErr := runGit(repo.root, append([]string{"merge-base"}, args...)...)
+		base, baseErr := repo.git(append([]string{"merge-base"}, args...)...)
 		if baseErr == nil && base != "" {
 			bases = append(bases, base)
 		}
@@ -114,7 +114,7 @@ func (repo *Repository) refBases(ref string) []string {
 }
 
 func (repo *Repository) commitsSince(base string) (int, error) {
-	out, err := runGitWithin(baseTimeout, repo.root, "rev-list", "--count", base+"..HEAD")
+	out, err := repo.gitWithin(baseTimeout, "rev-list", "--count", base+"..HEAD")
 	if err != nil {
 		return 0, fmt.Errorf("count commits since %s: %w", base, err)
 	}
@@ -129,7 +129,7 @@ func (repo *Repository) commitsSince(base string) (int, error) {
 const baseTimeout = 30 * time.Second
 
 func (repo *Repository) readBase(args ...string) (string, error) {
-	out, err := runGitWithin(baseTimeout, repo.root, args...)
+	out, err := repo.gitWithin(baseTimeout, args...)
 	// Both commands exit 1 for "there is none"; any other failure is git's own.
 	if exit, ok := errors.AsType[*exec.ExitError](err); ok && exit.ExitCode() == 1 {
 		return "", ErrNoBase

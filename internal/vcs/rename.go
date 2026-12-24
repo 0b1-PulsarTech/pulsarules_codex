@@ -18,8 +18,7 @@ type Rename struct {
 
 func (repo *Repository) StagedRenames(minScore int) ([]Rename, error) {
 	// -z keeps non-ASCII paths unquoted; the --no-* flags keep user diff config out of the parse.
-	out, err := runGit(
-		repo.root, "diff", "--cached", "--name-status", "-z",
+	out, err := repo.git("diff", "--cached", "--name-status", "-z",
 		"--no-color", "--no-ext-diff", "--no-textconv",
 		fmt.Sprintf("--find-renames=%d%%", minScore),
 	)
@@ -70,8 +69,7 @@ type NumstatEntry struct {
 
 func (repo *Repository) StagedNumstat() ([]NumstatEntry, error) {
 	// -z keeps non-ASCII paths unquoted; the --no-* flags keep user diff config out of the parse.
-	out, err := runGit(
-		repo.root, "diff", "--cached", "--numstat", "-z",
+	out, err := repo.git("diff", "--cached", "--numstat", "-z",
 		"--no-color", "--no-ext-diff", "--no-textconv", "--find-renames",
 	)
 	if err != nil {
@@ -124,7 +122,7 @@ func numstatRecord(fields []string) (entry NumstatEntry, width int, ok bool) {
 
 func (repo *Repository) IsMerging() (bool, error) {
 	// Asking git keeps this right in a linked worktree, where MERGE_HEAD is not under the main .git.
-	_, err := runGit(repo.root, "rev-parse", "-q", "--verify", "MERGE_HEAD")
+	_, err := repo.git("rev-parse", "-q", "--verify", "MERGE_HEAD")
 	if err == nil {
 		return true, nil
 	}

@@ -22,8 +22,7 @@ func (repo *Repository) RangeChanges(rng string) ([]Change, error) {
 		return nil, errNotASpan
 	}
 	// Deletions are filtered out: no file is left to analyze.
-	out, err := runGitWithin(
-		diffTimeout, repo.root, "diff", "--name-only", "-z", "--diff-filter=d",
+	out, err := repo.gitWithin(diffTimeout, "diff", "--name-only", "-z", "--diff-filter=d",
 		"--no-color", "--no-ext-diff", "--no-textconv", "--end-of-options", rng,
 	)
 	if err != nil {
@@ -46,7 +45,7 @@ func (repo *Repository) Entry(side Side, file string) (mode, id string, err erro
 		idField = 1
 	}
 	var out string
-	out, err = runGit(repo.root, args...)
+	out, err = repo.git(args...)
 	if err != nil {
 		return "", "", fmt.Errorf("read %s entry %s: %w", side, file, err)
 	}
@@ -81,7 +80,7 @@ func (repo *Repository) list(side Side, dir string, headFlags ...string) ([]stri
 	if dir != "." {
 		args = append(args, "--", dir+"/")
 	}
-	out, err := runGit(repo.root, args...)
+	out, err := repo.git(args...)
 	if err != nil {
 		return nil, fmt.Errorf("list %s dir %s: %w", side, dir, err)
 	}
@@ -128,7 +127,7 @@ func (repo *Repository) AddedBlobs(rng string) ([]AddedBlob, error) {
 		"--diff-merges=first-parent", "--diff-filter=AMT", "--no-color", "--no-ext-diff",
 		"--no-textconv", "--no-show-signature", "--format=%x01%H",
 	}, revs...)
-	out, err := runGitWithin(rangeTimeout, repo.root, args...)
+	out, err := repo.gitWithin(rangeTimeout, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read added blobs in %q: %s", rng, gitReason(err))
 	}

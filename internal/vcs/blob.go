@@ -5,11 +5,12 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"os"
 	"os/exec"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitrun"
 )
 
 func (repo *Repository) Blob(side Side, path string) (string, error) {
@@ -17,7 +18,7 @@ func (repo *Repository) Blob(side Side, path string) (string, error) {
 	if side == Staged {
 		ref = ":" + path
 	}
-	out, err := runGit(repo.root, "show", ref)
+	out, err := repo.git("show", ref)
 	if err != nil {
 		return "", fmt.Errorf("read %s blob %s: %w", side, path, err)
 	}
@@ -48,7 +49,7 @@ func (repo *Repository) BlobHeads(refs []BlobRef) (map[BlobRef][]byte, error) {
 	// One cat-file process serves the whole list; a git call per file would not scale.
 	//nolint:gosec // G204: fixed subcommand, no shell.
 	cmd := exec.CommandContext(ctx, "git", "-C", repo.root, "cat-file", "--batch")
-	cmd.Env = append(os.Environ(), "LC_ALL=C", "GIT_NO_REPLACE_OBJECTS=1")
+	cmd.Env = gitrun.Call{Index: repo.index}.Environ()
 	stdin, stdout, err := startBatch(cmd)
 	if err != nil {
 		return nil, err
@@ -138,7 +139,7 @@ func (repo *Repository) batchWithin(
 	defer cancel()
 	//nolint:gosec // G204: fixed subcommand, no shell.
 	cmd := exec.CommandContext(ctx, "git", "-C", repo.root, "cat-file", "--batch")
-	cmd.Env = append(os.Environ(), "LC_ALL=C", "GIT_NO_REPLACE_OBJECTS=1")
+	cmd.Env = gitrun.Call{Index: repo.index}.Environ()
 	stdin, stdout, err := startBatch(cmd)
 	if err != nil {
 		return err
