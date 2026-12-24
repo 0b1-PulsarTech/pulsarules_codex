@@ -8,7 +8,7 @@ import (
 
 func eslintLegacyWeakened(before, after string) (weakened, narrow []string, err error) {
 	var old, now map[string]any
-	if old, now, err = decodePair(decodeESLint, before, after); err != nil {
+	if old, now, err = decodePair(DecodeESLint, before, after); err != nil {
 		return nil, nil, err
 	}
 	oldRules := eslintSeverities(tableAt(old, "rules"))
@@ -21,8 +21,8 @@ func eslintLegacyWeakened(before, after string) (weakened, narrow []string, err 
 	return weakened, nil, nil
 }
 
-func decodeESLint(text string) (map[string]any, error) {
-	if doc, err := decodeJSONC(text); err == nil {
+func DecodeESLint(text string) (map[string]any, error) {
+	if doc, err := DecodeJSONC(text); err == nil {
 		return doc, nil
 	}
 	return DecodeMap(text)
@@ -34,12 +34,12 @@ func eslintSeverities(rules map[string]any) map[string]any {
 		if list, isList := value.([]any); isList && len(list) > 0 {
 			value = list[0]
 		}
-		names[rule] = eslintSeverityName(value)
+		names[rule] = ESLintSeverityName(value)
 	}
 	return names
 }
 
-func eslintSeverityName(value any) string {
+func ESLintSeverityName(value any) string {
 	switch fmt.Sprint(value) {
 	case "0", "off":
 		return "off"
