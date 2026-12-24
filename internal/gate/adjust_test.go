@@ -286,6 +286,62 @@ func TestBuild_Adjust(t *testing.T) {
 	}
 }
 
+func TestBuild_AdjustSkipExits(t *testing.T) {
+	t.Parallel()
+	testCases := []struct {
+		name   string
+		lang   language.ID
+		change gatecfg.Step
+		want   []int
+	}{
+		{
+			name:   "a new pytest command fails on any exit",
+			lang:   language.Python,
+			change: gatecfg.Step{ID: "python-test", Run: []string{"./checks.sh"}},
+		},
+		{
+			name:   "a new dart command fails on any exit",
+			lang:   language.Dart,
+			change: gatecfg.Step{ID: "dart-test", Run: []string{"./checks.sh"}},
+		},
+		{
+			name:   "a new lint command fails on any exit",
+			lang:   language.Go,
+			change: gatecfg.Step{ID: "go-lint", Run: []string{"./checks.sh"}},
+		},
+		{
+			name:   "added arguments keep the exits of the profile command",
+			lang:   language.Python,
+			change: gatecfg.Step{ID: "python-test", Args: []string{"-x"}},
+			want:   []int{5},
+		},
+		{
+			name:   "an added env keeps the exits of the profile command",
+			lang:   language.Dart,
+			change: gatecfg.Step{ID: "dart-test", Env: []string{"A=1"}},
+			want:   []int{65, 79},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			input := baseInput()
+			input.Roots = map[language.ID][]string{testCase.lang: {"."}}
+			input.GoLint = GoLint{Run: []string{"vxc", "lint"}}
+			adjusting(gatecfg.LayerPrivate, testCase.change)(&input)
+
+			plan := Build(input)
+
+			at := slices.IndexFunc(plan, func(step Step) bool {
+				return step.ID == testCase.change.ID
+			})
+			if got := plan[at].SkipExits; !slices.Equal(got, testCase.want) {
+				t.Errorf("SkipExits = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
+
 func TestBuild_AdjustOtherFields(t *testing.T) {
 	t.Parallel()
 	input := baseInput()

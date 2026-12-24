@@ -111,6 +111,9 @@ may not also adjust `x@dir`. The user file applies first and the private file la
 value wins where both set one. An adjustment grants nothing: a project step waiting for `trust` stays
 UNTRUSTED. To clear a `decoder` or set `optional: false`, replace the step instead.
 
+Some profile commands have exit codes that report SKIP, meaning nothing to run: 5 for `pytest` and
+`go-lint`, 65 and 79 for `dart test`. A new `run` drops them, so any non-zero exit of it fails.
+
 The built-in steps (`governance`, `history`, `leak`, `validate`) take only `env` and `timeout`.
 
 ### Add arguments

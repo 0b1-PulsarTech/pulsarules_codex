@@ -35,6 +35,8 @@ func (input Input) adjusted(step Step, change gatecfg.Step) Step {
 func (step Step) withCommand(change gatecfg.Step) Step {
 	if len(change.Run) > 0 {
 		step.Run, step.argsAt = slices.Clone(change.Run), 0
+		// The "nothing to run" exits belong to the replaced command; on another one they pass a failure.
+		step.SkipExits = nil
 		// What shaped the replaced command no longer shows in this one.
 		step.Origin = slices.DeleteFunc(step.Origin, func(origin Origin) bool {
 			return origin.Key == gatecfg.KeyRun || origin.Key == gatecfg.KeyArgs
