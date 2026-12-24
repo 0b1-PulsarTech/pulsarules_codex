@@ -42,7 +42,10 @@ func (cfg golangciConfig) linterSet(path string) linterSet {
 	}
 	mark(set.known, allLinters())
 	mark(set.known, formatters())
-	mark(set.known, cfg.customLinters())
+	// Under fast a custom linter stays unlisted, as its load mode is not in the config.
+	if cfg.defaultName() != "fast" {
+		mark(set.known, cfg.customLinters())
+	}
 	mark(set.enabled, cfg.defaultLinters())
 	mark(set.enabled, golangcilint.ForcedLinters())
 	mark(set.enabled, cfg.Linters.Enable)

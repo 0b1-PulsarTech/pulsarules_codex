@@ -80,6 +80,11 @@ func TestLinterSet_verdict(t *testing.T) {
 			"linters:\n  disable-all: true\nlinters-settings:\n  custom:\n    mine: {}\n",
 			"mine", verdictOff,
 		},
+		{
+			"custom under fast may run",
+			"linters:\n  default: fast\n  settings:\n    custom:\n      mine: {}\n",
+			"mine", verdictRuns,
+		},
 		{"v1 preset hides what runs", "linters:\n  presets: [bugs]\n", "funlen", verdictRuns},
 		{"v1 preset keeps unlisted", "linters:\n  presets: [bugs]\n", newer, verdictUnlisted},
 	}
