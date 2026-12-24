@@ -279,7 +279,8 @@ the first one.
 checks the emoji against recent history.
 
 `governance` analyzes the files `git status` reports as changed, or every file git lists with
-`--all-files`; `--scope changed` adds the files the branch committed since its trunk base.
+`--all-files`; `--scope changed` adds the files the branch committed since its trunk base, or since
+`--base REV`.
 `--scope commit` runs the fast static checks over staged files, `--scope changed` adds the architecture
 analyzers and lints the Go packages that hold a changed file, and `--scope full` (the default) lints
 every module and adds the delegated commands and `branch-name`. The fast per-slice form is in

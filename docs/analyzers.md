@@ -7,8 +7,8 @@ that id is the key under `analyzers:` and `overrides:` in `.pulsarules.yaml`.
 - Scope is the narrowest `--scope` that runs the analyzer: `commit` analyzers run in every scope,
   `changed` ones in `changed` and `full`, `full` ones only in a full run (the default, and the
   `pre-push` hook), `history` ones only in `--scope history`, which runs everything else too.
-- `golangci-lint` (vxc or golangci-lint) judges only the Go packages with a changed file in
-  `--scope changed`, and every module in `full`. The hooks and `--scope changed --all-files` skip it.
+- `golangci-lint` (vxc or golangci-lint) judges the Go packages with a changed file in
+  `--scope changed`, plus whether their direct importers compile, and every module in `full`. The hooks and `--scope changed --all-files` skip it.
 - Rule is the knowledge rule the finding cites, from `knowledge/standards/rules/`.
 - Severity is the default. `analyzers.<id>.severity` or an override changes it.
 - Params are set under `analyzers.<id>.params`. A param of the wrong type, or a number of zero or
