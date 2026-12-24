@@ -758,7 +758,7 @@ skills:
       - adding a feature or changing a behavior
       - about to write code for a fix or a feature
     always_load: true
-    order: 45
+    order: 9
     compose_rules:
       - tdd
   - id: verification-before-done
