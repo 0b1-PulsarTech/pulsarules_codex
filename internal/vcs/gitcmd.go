@@ -44,6 +44,9 @@ func isEmptyRepoError(err error) bool {
 const DefaultRange = "@{upstream}..HEAD"
 
 func (repo *Repository) revArgs(rng string) (revs []string, note string) {
+	if listed, isSet := repo.setFor(rng); isSet {
+		return listed, ""
+	}
 	// Only the default range may fall back: a branch not yet published has no upstream.
 	explicit := []string{"--end-of-options", rng}
 	if rng != DefaultRange {
