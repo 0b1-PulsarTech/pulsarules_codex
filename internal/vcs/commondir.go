@@ -102,7 +102,7 @@ func (repo *Repository) NearestBase(other *Repository) (string, error) {
 	}
 	best, fewest := "", -1
 	for _, base := range bases {
-		count, err := repo.commitsSince(base)
+		count, err := repo.commitsSince(base, headRef)
 		if err == nil && (fewest < 0 || count < fewest) {
 			best, fewest = base, count
 		}
@@ -129,8 +129,8 @@ func (repo *Repository) refBases(ref string) []string {
 	return bases
 }
 
-func (repo *Repository) commitsSince(base string) (int, error) {
-	out, err := repo.gitWithin(baseTimeout, "rev-list", "--count", base+"..HEAD")
+func (repo *Repository) commitsSince(base, head string) (int, error) {
+	out, err := repo.gitWithin(baseTimeout, "rev-list", "--count", base+".."+head)
 	if err != nil {
 		return 0, fmt.Errorf("count commits since %s: %w", base, err)
 	}
