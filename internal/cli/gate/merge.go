@@ -17,6 +17,8 @@ type MergeCommand struct {
 	judgement
 	worktree     string
 	keepWorktree bool
+	format       string
+	isPrint      bool
 }
 
 func (cmd *MergeCommand) ProjectDir() string {
@@ -41,6 +43,23 @@ func (cmd *MergeCommand) Bind(fs *flag.FlagSet) {
 		false,
 		"keep the branch's worktree after the merge",
 	)
+	fs.BoolVar(
+		&cmd.isPrint,
+		"print",
+		false,
+		"print the merge plan and where each step comes from; run nothing",
+	)
+	fs.StringVar(&cmd.format, "format", "text", "format of --print `text|json`")
+}
+
+func (cmd *MergeCommand) checkPrint(isApply bool) error {
+	switch {
+	case cmd.isPrint && isApply:
+		return fmt.Errorf("%w: --print and --apply are mutually exclusive", command.ErrUsage)
+	case !cmd.isPrint && cmd.format != "text":
+		return fmt.Errorf("%w: --format needs --print", command.ErrUsage)
+	}
+	return checkFormat(cmd.format)
 }
 
 func (cmd *MergeCommand) Run(
@@ -51,6 +70,9 @@ func (cmd *MergeCommand) Run(
 ) error {
 	isApply, err := cmd.Enabled()
 	if err != nil {
+		return err
+	}
+	if err = cmd.checkPrint(isApply); err != nil {
 		return err
 	}
 	if len(args) != 1 {
@@ -68,6 +90,9 @@ func (cmd *MergeCommand) Run(
 		return fmt.Errorf("%w: the worktree is on %q, not %q", command.ErrUsage, current, branch)
 	}
 	req := cmd.request(sess, branch)
+	if cmd.isPrint {
+		return sess.printedMerge(integrate.Steps(req)).write(out, cmd.format)
+	}
 	if err = integrate.Preflight(ctx, req); err != nil {
 		return fmt.Errorf("merge %s into %s: %w", branch, req.Target, err)
 	}

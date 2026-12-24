@@ -326,3 +326,55 @@ func writeUntracked(tb testing.TB, dir, name string) {
 		tb.Fatalf("write %s: %v", name, err)
 	}
 }
+
+func TestMergeCommand_Run_PrintShowsTheMergePlanAndRunsNothing(t *testing.T) {
+	t.Parallel()
+	fix := newFixture(t)
+	if err := os.WriteFile(filepath.Join(fix.featDir, "dirty.txt"), nil, 0o600); err != nil {
+		t.Fatalf("dirty the worktree: %v", err)
+	}
+	entry := gatecfg.Entry{Merge: gatecfg.MergeEntry{Strategy: "rebase"}}
+	entry.MarkLayer(gatecfg.LayerPrivate)
+	rec := &recorder{}
+	before := tip(t, fix.mainDir, "main")
+
+	out, err := runMergeRaw(t, fix, rec, entry, "--print", "--into", "main", "feat")
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	root, err := filepath.EvalSymlinks(fix.featDir)
+	if err != nil {
+		t.Fatalf("resolve the root: %v", err)
+	}
+	got := strings.ReplaceAll(out, root, "<root>")
+	if want := golden(t, "print_merge.txt"); got != want {
+		t.Errorf("output =\n%s\nwant\n%s", got, want)
+	}
+	if rec.called != 0 || tip(t, fix.mainDir, "main") != before || backups(t, fix.mainDir) != "" {
+		t.Errorf("runs = %d, main moved or backups written by a printed plan", rec.called)
+	}
+}
+
+func TestMergeCommand_Run_PrintRefusals(t *testing.T) {
+	t.Parallel()
+	testCases := []struct {
+		name string
+		args []string
+	}{
+		{name: "print with apply", args: []string{"--print", "--apply", "feat"}},
+		{name: "a format without print", args: []string{"--format", "json", "feat"}},
+		{name: "an unknown format", args: []string{"--print", "--format", "yaml", "feat"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			fix := newFixture(t)
+			rec := &recorder{}
+			_, err := runMergeRaw(t, fix, rec, gatecfg.Entry{}, testCase.args...)
+			if !errors.Is(err, command.ErrUsage) || rec.called != 0 {
+				t.Errorf("err = %v, runs = %d, want a usage error and no run", err, rec.called)
+			}
+		})
+	}
+}

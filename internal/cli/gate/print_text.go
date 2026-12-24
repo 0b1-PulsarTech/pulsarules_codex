@@ -57,7 +57,7 @@ func (step printedStep) commandText() string {
 	for _, arg := range step.Command {
 		words = append(words, shellWord(arg))
 	}
-	text := cmp.Or(strings.Join(words, " "), "-")
+	text := cmp.Or(strings.Join(words, " "), step.Action, "-")
 	if step.Dir != "" {
 		text = "cd " + shellWord(step.Dir) + " && " + text
 	}

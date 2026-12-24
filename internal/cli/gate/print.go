@@ -7,7 +7,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/integrate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/run"
 )
 
@@ -20,6 +22,7 @@ type (
 		Dir     string            `json:"dir,omitempty"`
 		Command []string          `json:"command,omitempty"`
 		Env     []string          `json:"env,omitempty"`
+		Action  string            `json:"action,omitempty"`
 		Origin  []gateplan.Origin `json:"origin"`
 	}
 
@@ -51,6 +54,24 @@ func (sess session) printed(name string) printedPlan {
 			row.Dir = step.Dir
 		}
 		plan.Steps = append(plan.Steps, row)
+	}
+	return plan
+}
+
+func (sess session) printedMerge(actions []integrate.Action) printedPlan {
+	const kindIntegrate gateplan.Kind = "integrate"
+	keys := map[string][]gatecfg.Key{
+		"backup-target":   {gatecfg.KeyTarget},
+		"rebase":          {gatecfg.KeyStrategy, gatecfg.KeyTarget},
+		"merge":           {gatecfg.KeyTarget},
+		"remove-worktree": {gatecfg.KeyRemoveWorktree},
+	}
+	plan := sess.printed("merge")
+	for _, action := range actions {
+		plan.Steps = append(plan.Steps, printedStep{
+			ID: action.ID, Kind: kindIntegrate, Status: gateplan.StatusReady, Action: action.Text,
+			Origin: gateplan.OriginsOf(sess.layers, gatecfg.LayerProfile, keys[action.ID]...),
+		})
 	}
 	return plan
 }

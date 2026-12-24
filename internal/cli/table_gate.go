@@ -28,6 +28,7 @@ func gateEntries() []entry {
 			terms: []command.Term{
 				command.Opt("into"), command.Opt("apply"), command.Opt("dry-run"),
 				command.Opt("worktree"), command.Opt("keep-worktree"),
+				command.Opt("print"), command.Opt("format"),
 				command.Opt("fail-on"), command.Opt("step"), command.Opt("skip"),
 				command.Lit("<branch>"),
 			},

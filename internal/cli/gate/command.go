@@ -35,6 +35,13 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 	)
 }
 
+func checkFormat(format string) error {
+	if format != "text" && format != "json" {
+		return fmt.Errorf("%w: --format must be text or json", command.ErrUsage)
+	}
+	return nil
+}
+
 func (cmd *Command) Run(
 	ctx context.Context,
 	out io.Writer,
@@ -44,8 +51,8 @@ func (cmd *Command) Run(
 	if len(args) > 0 {
 		return fmt.Errorf("%w: gate takes no arguments", command.ErrUsage)
 	}
-	if cmd.format != "text" && cmd.format != "json" {
-		return fmt.Errorf("%w: --format must be text or json", command.ErrUsage)
+	if err := checkFormat(cmd.format); err != nil {
+		return err
 	}
 	if err := cmd.check(); err != nil {
 		return err

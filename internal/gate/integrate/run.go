@@ -18,17 +18,30 @@ func Preflight(ctx context.Context, req Request) error {
 	return err
 }
 
-func Steps(req Request) []string {
-	steps := []string{
-		"backup refs/heads/" + req.Branch,
-		"backup refs/heads/" + req.Target,
+type Action struct {
+	ID   string
+	Text string
+}
+
+func Steps(req Request) []Action {
+	steps := []Action{
+		{ID: "backup-branch", Text: "backup refs/heads/" + req.Branch},
+		{ID: "backup-target", Text: "backup refs/heads/" + req.Target},
 	}
 	if cmp.Or(req.Strategy, StrategyRebase) == StrategyRebase {
-		steps = append(steps, "rebase "+req.Branch+" onto "+req.Target)
+		steps = append(
+			steps,
+			Action{ID: "rebase", Text: "rebase " + req.Branch + " onto " + req.Target},
+		)
 	}
-	steps = append(steps, "merge --no-ff "+req.Branch+" into "+req.Target)
+	steps = append(
+		steps,
+		Action{ID: "merge", Text: "merge --no-ff " + req.Branch + " into " + req.Target},
+	)
 	if req.RemoveWorktree {
-		steps = append(steps, "remove the worktree of "+req.Branch)
+		steps = append(
+			steps, Action{ID: "remove-worktree", Text: "remove the worktree of " + req.Branch},
+		)
 	}
 	return steps
 }

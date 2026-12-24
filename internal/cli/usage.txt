@@ -450,3 +450,6 @@ with its backup refs. Hooks run; --no-verify, --force and any push are never use
 worktree is then removed, without --force, unless gate.merge.remove_worktree is false or
 --keep-worktree is given; a worktree git refuses to remove is reported as a warning and the merge
 stands. The branch itself is kept. --fail-on, --step and --skip behave as for gate.
+--print prints the merge plan, the gate steps and then the integration steps, in the same columns
+and formats as gate --print. It skips the clean-tree checks, runs nothing and exits 0; it cannot be
+combined with --apply.
