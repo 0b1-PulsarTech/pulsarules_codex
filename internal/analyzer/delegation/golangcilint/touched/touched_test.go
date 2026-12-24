@@ -65,6 +65,7 @@ func describe(modules []Module) []string {
 type selectCase struct {
 	name    string
 	uses    []string
+	above   []string
 	extra   map[string]string
 	changed []string
 	outside []string
@@ -87,7 +88,9 @@ func (testCase selectCase) context(t *testing.T) *pass.Context {
 
 func (testCase selectCase) run(ctx *pass.Context) Selection {
 	return Select(ctx, Workspace{
-		Uses: testCase.uses, ConfigPath: filepath.Join(ctx.ProjectDir, ".golangci.yml"),
+		Uses:       testCase.uses,
+		Above:      testCase.above,
+		ConfigPath: filepath.Join(ctx.ProjectDir, ".golangci.yml"),
 	})
 }
 

@@ -43,7 +43,7 @@ func (found *survey) tagBuilds(tag string, packages, affected nameSet) []Build {
 	planned := make([]Build, 0, len(patterns))
 	for _, root := range sortedKeys(patterns) {
 		planned = append(planned, Build{
-			Dir: root, IsIsolated: root != workspaceDir, Patterns: patterns[root],
+			Dir: root, IsIsolated: found.isAlone(root), Patterns: patterns[root],
 			Tags: append(slices.Clone(found.build.BuildTags), tag),
 		})
 	}
@@ -52,7 +52,7 @@ func (found *survey) tagBuilds(tag string, packages, affected nameSet) []Build {
 
 func (found *survey) moduleBuild(root string) Build {
 	build := Build{
-		Dir: root, IsIsolated: root != workspaceDir, Patterns: []string{"./..."},
+		Dir: root, IsIsolated: found.isAlone(root), Patterns: []string{"./..."},
 		Tags: found.build.BuildTags,
 	}
 	if root == workspaceDir && len(found.workspace.Uses) > 0 {
@@ -64,6 +64,10 @@ func (found *survey) moduleBuild(root string) Build {
 		}
 	}
 	return build
+}
+
+func (found *survey) isAlone(root string) bool {
+	return root != workspaceDir && found.workspace.Isolates(root)
 }
 
 func relativePattern(root, pkg string) string {

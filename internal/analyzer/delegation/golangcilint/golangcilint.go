@@ -58,7 +58,7 @@ func (analyzer *Analyzer) lintOnce(target lintTarget, configFlag string) []findi
 	call := analyzer.lint.invocation(target, configFlag)
 	result, runErr := analyzer.run(call)
 	_, code := command.Classify(runErr, analyzer.lint.exitCodes())
-	isPartial := target.isIsolated || analyzer.selection.Extent == ExtentChangedPackages
+	isPartial := target.isDiscovered || analyzer.selection.Extent == ExtentChangedPackages
 	if code == noGoFiles && isPartial {
 		return nil
 	}

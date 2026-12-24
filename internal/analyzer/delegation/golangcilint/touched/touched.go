@@ -25,7 +25,9 @@ type Selection struct {
 }
 
 type Workspace struct {
-	Uses       []string
+	Uses []string
+	// The modules a go.work outside the project lists, when the project has none.
+	Above      []string
 	ConfigPath string
 	GoFlags    string
 }
@@ -132,7 +134,7 @@ func (found *survey) modules() []Module {
 	owned := make([]Module, 0, len(byDir))
 	for _, dir := range sortedKeys(byDir) {
 		owned = append(owned, Module{
-			Dir: dir, IsIsolated: !found.workspace.Lists(dir), Packages: byDir[dir],
+			Dir: dir, IsIsolated: found.workspace.Isolates(dir), Packages: byDir[dir],
 		})
 	}
 	return owned

@@ -32,11 +32,12 @@ func parseGoWorkModules(projectDir string) []string {
 }
 
 type lintTarget struct {
-	project    string
-	module     string
-	packages   []string
-	changed    []string
-	isIsolated bool
+	project      string
+	module       string
+	packages     []string
+	changed      []string
+	isIsolated   bool
+	isDiscovered bool
 }
 
 func (target lintTarget) packageDirs(from string) []string {
@@ -113,19 +114,21 @@ func fullTargets(projectDir string, selected []string, sources source.Provider) 
 	if sources == nil || len(selected) > 0 {
 		return listed
 	}
-	hasWork := hasGoWork(projectDir)
-	workspace := touched.Workspace{Uses: parseGoWorkModules(projectDir)}
-	alone := touched.Selection{}
+	hasWork, workspace := hasGoWork(projectDir), projectWorkspace(projectDir)
+	var found []lintTarget
 	for _, dir := range touched.ModuleDirs(sources) {
 		if !hasWork || !workspace.Lists(dir) {
-			alone.Modules = append(alone.Modules, touched.Module{Dir: dir, IsIsolated: true})
+			found = append(found, lintTarget{
+				project: projectDir, module: filepath.Join(projectDir, dir),
+				isIsolated: workspace.Isolates(dir), isDiscovered: true,
+			})
 		}
 	}
 	// Without a go.work the modules found replace the single call at the root.
-	if !hasWork && len(alone.Modules) > 0 {
-		return packageTargets(projectDir, alone)
+	if !hasWork && len(found) > 0 {
+		return found
 	}
-	return append(listed, packageTargets(projectDir, alone)...)
+	return append(listed, found...)
 }
 
 func LintedDirs(projectDir string, sources source.Provider) []string {

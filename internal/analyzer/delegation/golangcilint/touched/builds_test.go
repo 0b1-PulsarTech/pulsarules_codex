@@ -67,6 +67,12 @@ func TestSelect_Builds(t *testing.T) {
 			changed: []string{"mod/in/in.go"}, want: []string{nestedModule},
 		},
 		{
+			name:    "a module the go.work above lists compiles with it",
+			above:   []string{"mod"},
+			changed: []string{"mod/in/in.go"},
+			want:    []string{`"mod" [./...] tags=[] isolated=false`},
+		},
+		{
 			name: "files behind a tag compile with it", uses: workspace,
 			extra: map[string]string{
 				"far/int_test.go": integrationFile,

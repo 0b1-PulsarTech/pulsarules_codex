@@ -42,6 +42,7 @@ func recordingVXC(t *testing.T, record string) string {
 
 	stub := filepath.Join(t.TempDir(), "vxc")
 	script := "#!/bin/sh\nfor arg do last=$arg; done\n" +
+		"[ \"$GOWORK\" = off ] && last=\"$last off\"\n" +
 		"printf '%s %s\\n' \"$(pwd)\" \"$last\" >> '" + record + "'\nprintf '[]\\n'\n"
 	syscall.ForkLock.Lock()
 	defer syscall.ForkLock.Unlock()
@@ -151,7 +152,80 @@ func TestSession_AnalyzeLintsNestedModulesGitDoesNotIgnore(t *testing.T) {
 	}
 	got := strings.ReplaceAll(strings.TrimSpace(string(calls)), repo.Root()+"/", "")
 	got = strings.ReplaceAll(got, repo.Root(), ".")
-	if want := ". ./...\nbuild ./..."; got != want {
+	if want := ". ./...\nbuild ./... off"; got != want {
 		t.Fatalf("vxc calls = %q, want %q", got, want)
+	}
+}
+
+func TestSession_AnalyzeUsesTheGoWorkAboveTheProject(t *testing.T) {
+	t.Parallel()
+
+	const imports = "package main\n\nimport \"example.test/lib\"\n\nfunc main() { lib.Do() }\n"
+	parent := t.TempDir()
+	files := map[string]string{
+		"go.work":           "go 1.25\n\nuse (\n\t./app\n\t./app/tools\n\t./lib\n)\n",
+		"lib/go.mod":        "module example.test/lib\n\ngo 1.25\n",
+		"lib/lib.go":        "package lib\n\nfunc Do() {}\n",
+		"app/go.mod":        "module example.test/app\n\ngo 1.25\n",
+		"app/main.go":       imports,
+		"app/tools/go.mod":  "module example.test/app/tools\n\ngo 1.25\n",
+		"app/tools/main.go": imports,
+	}
+	for name, content := range files {
+		path := filepath.Join(parent, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	project := filepath.Join(parent, "app")
+	vcstest.Init(t, project)
+	repo, err := vcs.Open(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	status := &vcs.Status{Changes: []vcs.Change{
+		{Path: "main.go", Extension: ".go"}, {Path: "tools/main.go", Extension: ".go"},
+	}}
+	testCases := []struct {
+		name string
+		req  Request
+		want string
+	}{
+		{name: "full", req: Request{Scope: ScopeFull}, want: ". ./...\ntools ./..."},
+		{
+			name: "changed", req: Request{Scope: ScopeChanged, Status: status},
+			want: ". ./.\ntools ./.",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			record := filepath.Join(t.TempDir(), "calls")
+			linter := golangcilint.Selection{
+				Runner: golangcilint.RunnerVXC, VXCPath: recordingVXC(t, record),
+			}
+
+			report := NewSession(repo, nil, testCatalog(t), config.Defaults()).
+				WithLinter(linter).Analyze(testCase.req)
+
+			for _, hit := range report.Findings {
+				if hit.IsBuildError {
+					t.Errorf("build error = %+v", hit)
+				}
+			}
+			calls, readErr := os.ReadFile(record)
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			got := strings.ReplaceAll(strings.TrimSpace(string(calls)), repo.Root()+"/", "")
+			got = strings.ReplaceAll(got, repo.Root(), ".")
+			if got != testCase.want {
+				t.Fatalf("vxc calls = %q, want %q", got, testCase.want)
+			}
+		})
 	}
 }

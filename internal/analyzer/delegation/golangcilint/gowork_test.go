@@ -147,10 +147,17 @@ func TestLintTarget_keep(t *testing.T) {
 	}
 }
 
-func nestedProject(t *testing.T, files ...string) string {
+func nestedProject(t *testing.T, above []string, files ...string) string {
 	t.Helper()
 
-	project := t.TempDir()
+	project := filepath.Join(t.TempDir(), "app")
+	if len(above) > 0 {
+		work := "go 1.27\n\nuse (\n" + strings.Join(above, "\n") + "\n)\n"
+		path := filepath.Join(filepath.Dir(project), "go.work")
+		if err := os.WriteFile(path, []byte(work), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, name := range files {
 		content := "package main\n"
 		switch filepath.Base(name) {
@@ -177,26 +184,67 @@ func moduleStub(t *testing.T, record string) string {
 	writeStub(t, stub, "#!/bin/sh\nfor arg do last=$arg; done\n"+
 		"work=-\n[ \"$GOWORK\" = off ] && work=off\n"+
 		"printf '%s %s %s\\n' \"$(pwd)\" \"$work\" \"$last\" >> '"+record+"'\n"+
-		"case \"$(pwd)\" in */empty) exit 5 ;; esac\n"+
+		"[ -e nogo ] && exit 5\ncase \"$(pwd)\" in */empty) exit 5 ;; esac\n"+
+		"dir=${last%/...}\ndir=${dir#\"$(pwd)\"}\ndir=${dir#/}\n[ \"$dir\" = . ] && dir=\n"+
 		"printf '{\"Issues\":[{\"FromLinter\":\"errcheck\",\"Text\":\"m\","+
-		"\"Pos\":{\"Filename\":\"main.go\",\"Line\":1}}]}\\n'\nexit 1\n")
+		"\"Pos\":{\"Filename\":\"%smain.go\",\"Line\":1}}]}\\n' \"${dir:+$dir/}\"\nexit 1\n")
 	return stub
+}
+
+type fullRunCase struct {
+	name      string
+	above     []string
+	files     []string
+	selected  []string
+	wantCalls []string
+	wantFiles []string
+}
+
+func (testCase fullRunCase) assert(t *testing.T) {
+	t.Helper()
+
+	project := nestedProject(t, testCase.above, testCase.files...)
+	record := filepath.Join(t.TempDir(), "calls")
+	ctx := &pass.Context{
+		ProjectDir: project,
+		Modules:    pass.ModuleScope{Selected: testCase.selected},
+		Workspace: source.NewProvider(
+			project, source.NewSkipSet(source.DefaultSkipDirs()),
+		),
+	}
+
+	hits := NewAnalyzer(moduleStub(t, record), withoutVXC()).Analyze(ctx)
+
+	files := make([]string, 0, len(hits))
+	for _, hit := range hits {
+		files = append(files, hit.File)
+	}
+	if !slices.Equal(files, testCase.wantFiles) {
+		t.Errorf("files = %q, want %q", files, testCase.wantFiles)
+	}
+	content, err := os.ReadFile(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := strings.Split(strings.TrimSpace(string(content)), "\n")
+	for idx, call := range calls {
+		call = strings.Replace(call, project+" ", ". ", 1)
+		call = strings.TrimPrefix(call, project+"/")
+		calls[idx] = strings.ReplaceAll(call, project+"/", "<root>/")
+	}
+	if !slices.Equal(calls, testCase.wantCalls) {
+		t.Errorf("calls = %q, want %q", calls, testCase.wantCalls)
+	}
 }
 
 func TestAnalyzer_LintsEveryModuleOfAFullRun(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
-		name      string
-		files     []string
-		selected  []string
-		wantCalls []string
-		wantFiles []string
-	}{
+	testCases := []fullRunCase{
 		{
 			name:      "root and nested module without a go.work",
 			files:     []string{"go.mod", "main.go", "tools/go.mod", "tools/main.go"},
-			wantCalls: []string{". off ./...", "tools off ./..."},
+			wantCalls: []string{". - ./...", "tools off ./..."},
 			wantFiles: []string{"main.go", "tools/main.go"},
 		},
 		{
@@ -211,13 +259,13 @@ func TestAnalyzer_LintsEveryModuleOfAFullRun(t *testing.T) {
 				"go.mod", "main.go", "vendor/a/go.mod", "testdata/b/go.mod",
 				"node_modules/c/go.mod", ".cache/d/go.mod", "_old/e/go.mod",
 			},
-			wantCalls: []string{". off ./..."},
+			wantCalls: []string{". - ./..."},
 			wantFiles: []string{"main.go"},
 		},
 		{
 			name:      "a module with no go file is not a failure",
 			files:     []string{"go.mod", "main.go", "empty/go.mod"},
-			wantCalls: []string{". off ./...", "empty off ./..."},
+			wantCalls: []string{". - ./...", "empty off ./..."},
 			wantFiles: []string{"main.go"},
 		},
 		{
@@ -226,7 +274,7 @@ func TestAnalyzer_LintsEveryModuleOfAFullRun(t *testing.T) {
 				"go.work", "main.go", "one/go.mod", "one/main.go", "two/go.mod", "two/main.go",
 			},
 			wantCalls: []string{". - <root>/one/...", ". - <root>/two/..."},
-			wantFiles: []string{"main.go", "main.go"},
+			wantFiles: []string{"one/main.go", "two/main.go"},
 		},
 		{
 			name: "a module the go.work leaves out is linted alone",
@@ -236,52 +284,50 @@ func TestAnalyzer_LintsEveryModuleOfAFullRun(t *testing.T) {
 			wantCalls: []string{
 				". - <root>/one/...", ". - <root>/two/...", "tools off ./...",
 			},
-			wantFiles: []string{"main.go", "main.go", "tools/main.go"},
+			wantFiles: []string{"one/main.go", "two/main.go", "tools/main.go"},
 		},
 		{
 			name:      "a module selection lints only what it names",
 			files:     []string{"go.work", "one/go.mod", "two/go.mod", "tools/go.mod"},
 			selected:  []string{"one"},
 			wantCalls: []string{". - <root>/one/..."},
+			wantFiles: []string{"one/main.go"},
+		},
+		{
+			name:  "a go.work above the project that lists modules is used for them",
+			above: []string{"./app", "./app/tools"},
+			files: []string{
+				"go.mod",
+				"main.go",
+				"lib/go.mod",
+				"lib/main.go",
+				"tools/go.mod",
+				"tools/main.go",
+			},
+			wantCalls: []string{
+				". - ./...", "lib off ./...", ". - <root>/tools/...",
+			},
+			wantFiles: []string{"main.go", "lib/main.go", "tools/main.go"},
+		},
+		{
+			name:      "a go.work above that leaves the project out keeps the root as it was",
+			above:     []string{"./other"},
+			files:     []string{"go.mod", "main.go"},
+			wantCalls: []string{". - ./..."},
 			wantFiles: []string{"main.go"},
+		},
+		{
+			name:      "a root module with no go file beside nested ones is not a failure",
+			files:     []string{"go.mod", "nogo", "tools/go.mod", "tools/main.go"},
+			wantCalls: []string{". - ./...", "tools off ./..."},
+			wantFiles: []string{"tools/main.go"},
 		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			project := nestedProject(t, testCase.files...)
-			record := filepath.Join(t.TempDir(), "calls")
-			ctx := &pass.Context{
-				ProjectDir: project,
-				Modules:    pass.ModuleScope{Selected: testCase.selected},
-				Workspace: source.NewProvider(
-					project, source.NewSkipSet(source.DefaultSkipDirs()),
-				),
-			}
-
-			hits := NewAnalyzer(moduleStub(t, record), withoutVXC()).Analyze(ctx)
-
-			files := make([]string, 0, len(hits))
-			for _, hit := range hits {
-				files = append(files, hit.File)
-			}
-			if !slices.Equal(files, testCase.wantFiles) {
-				t.Errorf("files = %q, want %q", files, testCase.wantFiles)
-			}
-			content, err := os.ReadFile(record)
-			if err != nil {
-				t.Fatal(err)
-			}
-			calls := strings.Split(strings.TrimSpace(string(content)), "\n")
-			for idx, call := range calls {
-				call = strings.Replace(call, project+" ", ". ", 1)
-				call = strings.TrimPrefix(call, project+"/")
-				calls[idx] = strings.ReplaceAll(call, project+"/", "<root>/")
-			}
-			if !slices.Equal(calls, testCase.wantCalls) {
-				t.Errorf("calls = %q, want %q", calls, testCase.wantCalls)
-			}
+			testCase.assert(t)
 		})
 	}
 }
