@@ -56,6 +56,7 @@ type Step struct {
 	Trust    pass.CommandTrust
 	// SkipExits lists exit codes that mean "nothing to run" and report as skipped.
 	SkipExits []int
+	Origin    []Origin
 }
 
 func (step Step) IsRunnable() bool {
@@ -75,6 +76,7 @@ type Input struct {
 	HasOverlay bool
 	GoLint     GoLint
 	HasTool    func(name string) bool
+	Layers     map[gatecfg.Key]gatecfg.Layer
 }
 
 type Plan []Step

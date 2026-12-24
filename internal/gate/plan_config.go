@@ -74,6 +74,7 @@ func (input Input) configStep(declared gatecfg.Step, kind Kind) Step {
 		Env: slices.Clone(declared.Env), Decoder: declared.Decoder,
 		Optional: declared.Optional, Trust: declared.Trust,
 		Timeout: stepTimeout(declared.Timeout, input.Settings.Timeout),
+		Origin:  OriginsOf(nil, declared.Layer),
 	}
 	if !declared.Trust.IsRunnable() {
 		step.Status = StatusUntrusted
