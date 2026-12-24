@@ -74,7 +74,7 @@ func (repo *Repository) readBlobs(refs []BlobRef, limit int) (map[BlobRef][]byte
 	// One cat-file process serves the whole list; a git call per file would not scale.
 	//nolint:gosec // G204: fixed subcommand, no shell.
 	cmd := exec.CommandContext(ctx, "git", "-C", repo.root, "cat-file", "--batch")
-	cmd.Env = gitrun.Call{Index: repo.index}.Environ()
+	cmd.Env = gitrun.Call{Dir: repo.root, Index: repo.index}.Environ()
 	stdin, stdout, err := startBatch(cmd)
 	if err != nil {
 		return nil, err
@@ -166,7 +166,7 @@ func (repo *Repository) batchWithin(
 	defer cancel()
 	//nolint:gosec // G204: fixed subcommand, no shell.
 	cmd := exec.CommandContext(ctx, "git", "-C", repo.root, "cat-file", "--batch")
-	cmd.Env = gitrun.Call{Index: repo.index}.Environ()
+	cmd.Env = gitrun.Call{Dir: repo.root, Index: repo.index}.Environ()
 	stdin, stdout, err := startBatch(cmd)
 	if err != nil {
 		return err
