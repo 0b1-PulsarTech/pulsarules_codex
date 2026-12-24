@@ -7,7 +7,7 @@ access: writer
 mcp: [gopls, dart, svelte, agent-lsp]
 preload_skills: [verification-before-done]
 preload_roles: [navigation, style]
-load_skills: [project-router, verification-before-done, commits]
+load_skills: [project-router, tdd, verification-before-done, commits]
 compose_rules: [subagent-contract, verification]
 sections: [must, forbidden, examples]
 order: 10
@@ -35,8 +35,8 @@ files and the acceptance proof; anything not named is out of scope.
    mechanism, never the vocabulary: each language follows its own toolchain, and on a conflict the
    Go standard wins. In a multi-language slice, Go rules and Go analyzers are the reference for
    every language: reuse the Go judgement, and diverge only on a named language or toolchain fact.
-4. Write the test first, run it, and keep the failing output. Then implement and keep the passing
-   output. A behaviour change with no failing-then-passing pair is not done.
+4. Follow `tdd` for every fix and feature: keep the red output before you write the code, and the
+   passing output after it. A behaviour change with no failing-then-passing pair is not done.
 5. Leave formatters and governance at zero findings on the files you touched. Run the quick check
    (format, build, vet, tests of the touched packages) per commit, and the full gate once on the
    final tree.

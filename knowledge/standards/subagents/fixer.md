@@ -7,7 +7,7 @@ access: writer
 mcp: [gopls, dart, svelte, agent-lsp]
 preload_skills: [verification-before-done]
 preload_roles: [navigation, style]
-load_skills: [project-router, verification-before-done, commits]
+load_skills: [project-router, tdd, verification-before-done, commits]
 compose_rules: [subagent-contract, verification]
 order: 40
 ---
@@ -24,10 +24,10 @@ the report as a new finding, not into a commit.
    the server sees the main checkout, so run its CLI inside the worktree (`gopls workspace_symbol`,
    `gopls references`) for new code; use text search only where no server or CLI sees (a language
    with no server, non-code files).
-3. Write a test that fails before the fix, run it and keep the failing output. Then fix, and keep
-   the passing output. A fix with no failing-then-passing test is not accepted. In a multi-language
-   slice, Go rules and Go analyzers are the reference for every language: reuse the Go judgement
-   and diverge only on a named language or toolchain fact.
+3. Follow `tdd` for each fix: keep the red output before you touch the code, and the passing output
+   after it. A fix with no failing-then-passing test is not accepted. In a multi-language slice, Go
+   rules and Go analyzers are the reference for every language: reuse the Go judgement and diverge
+   only on a named language or toolchain fact.
 4. If you believe a finding is wrong, mark it DISPUTED and give RUN evidence that contradicts it. Never
    skip a finding silently and never fix it "partly".
 5. Run the gate the brief lists after the last fix, once, and leave governance and formatters at zero
