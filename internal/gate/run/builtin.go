@@ -21,8 +21,9 @@ const (
 
 func (runner *Runner) runBuiltin(ctx context.Context, step gate.Step) report.Step {
 	const maxSarifBytes = 64 << 20
+	argv := runner.Argv(step)
 	cmd := process.Command{
-		Name: runner.opts.Binary, Args: runner.builtinArgs(step), Dir: runner.opts.Project,
+		Name: argv[0], Args: argv[1:], Dir: runner.opts.Project,
 		Timeout: step.Timeout, Env: runner.env(ctx, step), MaxOutput: maxSarifBytes,
 		MemoryMax: runner.memoryMax, AllowUncapped: true,
 	}
@@ -60,6 +61,13 @@ func (runner *Runner) runBuiltin(ctx context.Context, step gate.Step) report.Ste
 	out.Exit = exit
 	out.Log = runner.writeLog(step, diags, res.Stderr)
 	return out
+}
+
+func (runner *Runner) Argv(step gate.Step) []string {
+	if step.Source != gate.SourceBuiltin {
+		return step.Run
+	}
+	return append([]string{runner.opts.Binary}, runner.builtinArgs(step)...)
 }
 
 func (runner *Runner) builtinArgs(step gate.Step) []string {

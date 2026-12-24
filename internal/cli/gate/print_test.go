@@ -1,0 +1,156 @@
+package gate
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/report"
+)
+
+func writeConfig(tb testing.TB, path, body string) {
+	tb.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		tb.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		tb.Fatalf("write %s: %v", path, err)
+	}
+}
+
+func layeredFixture(tb testing.TB) (fixture, Collaborators) {
+	tb.Helper()
+	const (
+		printUserConfig = "version: 1\ngate:\n  steps:\n" +
+			"    - {id: check-tools, kind: validate, run: [go, version]}\n"
+		printProjectConfig = "version: 1\ngate:\n  target: main\n"
+		printPrivateConfig = "version: 1\ngate:\n  parallel: 2\n  memory_max: 6G\n  steps:\n" +
+			"    - id: extra-lint\n      kind: lint\n      run: [go, vet, ./...]\n" +
+			"      env: [\"GOFLAGS=-trimpath -tags=demo\", \"API_TOKEN=abc123\"]\n"
+	)
+	fix := newFixture(tb)
+	commitFile(tb, fix.featDir, "go.mod", "module example.test/demo\n\ngo 1.27\n")
+	userDir := tb.TempDir()
+	writeConfig(tb, loader.UserFile(userDir), printUserConfig)
+	writeConfig(tb, filepath.Join(fix.featDir, ".pulsarules.yaml"), printProjectConfig)
+	writeConfig(tb, filepath.Join(fix.mainDir, ".git", "pulsarules.yaml"), printPrivateConfig)
+	collab := deps(&recorder{}, gatecfg.Entry{}, tb.TempDir())
+	collab.OpenRepository = openAt(fix.featDir)
+	collab.LoadConfig = realLoad(userDir)
+	collab.Execute = refuseToExecute(tb)
+	return fix, collab
+}
+
+func refuseToExecute(tb testing.TB) Executor {
+	tb.Helper()
+	rec := &recorder{}
+	rec.decide = func(*recorder) report.Report {
+		tb.Error("a printed plan must not execute anything")
+		return report.Report{}
+	}
+	return rec.execute
+}
+
+func assertNothingWritten(tb testing.TB, fix fixture, collab Collaborators) {
+	tb.Helper()
+	logs := filepath.Join(fix.mainDir, ".git", "pulsarules")
+	if _, err := os.Stat(logs); !errors.Is(err, os.ErrNotExist) {
+		tb.Errorf("stat %s = %v, want no gate log directory", logs, err)
+	}
+	entries, err := os.ReadDir(collab.ScratchRoot)
+	if err != nil || len(entries) != 0 {
+		tb.Errorf("scratch = %v (%v), want it empty", entries, err)
+	}
+}
+
+func golden(tb testing.TB, name string) string {
+	tb.Helper()
+	body, err := os.ReadFile(filepath.Join("testdata", name))
+	if err != nil {
+		tb.Fatalf("read golden: %v", err)
+	}
+	return string(body)
+}
+
+func compactJSON(tb testing.TB, doc string) string {
+	tb.Helper()
+	var out bytes.Buffer
+	if err := json.Compact(&out, []byte(doc)); err != nil {
+		tb.Fatalf("not json: %v\n%s", err, doc)
+	}
+	return out.String()
+}
+
+func TestCommand_Run_PrintShowsThePlanAndItsOrigins(t *testing.T) {
+	t.Parallel()
+	testCases := []struct {
+		name   string
+		format string
+		want   string
+	}{
+		{name: "as text", format: "text", want: "print_gate.txt"},
+		{name: "as json", format: "json", want: "print_gate.json"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			fix, collab := layeredFixture(t)
+			cmd := &Command{}
+			rest := parse(
+				t, cmd, "--project", fix.featDir, "--print", "--format", testCase.format,
+				"--skip", "leak", "--fail-on", "warning",
+			)
+			var out bytes.Buffer
+			if err := cmd.Run(context.Background(), &out, collab, rest); err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			root, err := filepath.EvalSymlinks(fix.featDir)
+			if err != nil {
+				t.Fatalf("resolve the root: %v", err)
+			}
+			got := strings.ReplaceAll(out.String(), root, "<root>")
+			want := golden(t, testCase.want)
+			if testCase.format == "json" {
+				got, want = compactJSON(t, got), compactJSON(t, want)
+			}
+			if got != want {
+				t.Errorf("output =\n%s\nwant\n%s", got, want)
+			}
+			assertNothingWritten(t, fix, collab)
+		})
+	}
+}
+
+func TestCommand_Run_PrintExitsCleanWhenAStepCouldNotRun(t *testing.T) {
+	t.Parallel()
+	fix := newFixture(t)
+	entry := gatecfg.Entry{Steps: gatecfg.Steps{
+		{ID: "missing", Kind: "lint", Run: []string{"no-such-tool-for-the-gate"}},
+	}}
+	rec := &recorder{}
+	out, err := runGate(t, fix.featDir, rec, entry, "--print")
+	if err != nil || rec.called != 0 {
+		t.Fatalf("Run: err = %v, runs = %d, want no error and no run", err, rec.called)
+	}
+	if !strings.Contains(out, "tool missing: no-such-tool-for-the-gate") {
+		t.Errorf("output lacks the reason:\n%s", out)
+	}
+}
+
+func TestCommand_Run_PrintRefusesAnUnknownStep(t *testing.T) {
+	t.Parallel()
+	fix := newFixture(t)
+	rec := &recorder{}
+	_, err := runGate(t, fix.featDir, rec, gatecfg.Entry{}, "--print", "--skip", "nosuch")
+	if !errors.Is(err, command.ErrUsage) || rec.called != 0 {
+		t.Errorf("err = %v, runs = %d, want a usage error and no run", err, rec.called)
+	}
+}

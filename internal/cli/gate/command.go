@@ -12,8 +12,9 @@ import (
 type Command struct {
 	command.Project
 	judgement
-	rng    string
-	format string
+	rng     string
+	format  string
+	isPrint bool
 }
 
 func (cmd *Command) Bind(fs *flag.FlagSet) {
@@ -26,6 +27,12 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		"commit range `BASE..HEAD` to judge (default: <target>..HEAD)",
 	)
 	fs.StringVar(&cmd.format, "format", "text", "report format `text|json`")
+	fs.BoolVar(
+		&cmd.isPrint,
+		"print",
+		false,
+		"print the plan and where each step comes from; run nothing",
+	)
 }
 
 func (cmd *Command) Run(
@@ -46,6 +53,9 @@ func (cmd *Command) Run(
 	sess, err := prepare(deps, cmd.judgement, "", cmd.rng)
 	if err != nil {
 		return err
+	}
+	if cmd.isPrint {
+		return sess.printed("gate").write(out, cmd.format)
 	}
 	rep, err := sess.execute(ctx, deps)
 	if err != nil {

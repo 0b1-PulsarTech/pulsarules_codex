@@ -17,7 +17,8 @@ func gateEntries() []entry {
 			build: gateRunner,
 			terms: []command.Term{
 				command.Opt("project"), command.Opt("target"), command.Opt("range"),
-				command.Opt("format"), command.Opt("fail-on"), command.Opt("step"),
+				command.Opt("format"), command.Opt("print"), command.Opt("fail-on"),
+				command.Opt("step"),
 				command.Opt("skip"),
 			},
 		},

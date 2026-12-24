@@ -432,6 +432,10 @@ A failed go test reruns only its failed packages once, and a pass on rerun is re
 --step ID runs only that step and --skip ID skips it; both repeat, and an unknown id exits 2.
 Exit 0 means pass, 1 a step failed, 2 the gate could not judge: a tool is missing, a step awaits
 trust (pulsarules_cli trust), or the config or the repository could not be read.
+--print prints that plan, runs nothing and exits 0: per step the id, kind, status (with the reason
+when it would not run), command and origin. The origin names what shaped the step, with the setting
+in parentheses: profile (built in), user, project (.pulsarules.yaml), private
+(<git-common-dir>/pulsarules.yaml) and flag. --format json prints the same as one document.
 
 merge BRANCH is dry by default: it checks that the branch worktree (--worktree DIR, default the
 working directory, which must be on BRANCH) and the target checkout (--into REF, default as for

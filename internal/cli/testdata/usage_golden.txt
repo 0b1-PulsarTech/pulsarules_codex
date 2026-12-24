@@ -19,6 +19,6 @@ Usage:
   pulsarules_cli hook <mode>
   pulsarules_cli spend [--project DIR] [--since DATE] [--by session|agent|skill|tool|command] [--top N] [--format text|json] [--cost] [--compliance] [--all-projects]
   pulsarules_cli tools [--project DIR] [--since DATE] report
-  pulsarules_cli gate [--project DIR] [--target REF] [--range BASE..HEAD] [--format text|json] [--fail-on info|warning|error] [--step ID] [--skip ID]
+  pulsarules_cli gate [--project DIR] [--target REF] [--range BASE..HEAD] [--format text|json] [--print] [--fail-on info|warning|error] [--step ID] [--skip ID]
   pulsarules_cli merge [--into REF] [--apply] [--dry-run] [--worktree DIR] [--keep-worktree] [--fail-on info|warning|error] [--step ID] [--skip ID] <branch>
   pulsarules_cli version

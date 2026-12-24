@@ -1,0 +1,9 @@
+gate plan: branch feat, target main, range main..HEAD, parallel 2, memory_max 6G
+id           kind        status   origin                                                  command
+go-build     build       ready    profile                                                 go build -o /dev/null ./...
+go-test      test        ready    profile + private (parallel)                            go test -p 2 -json ./...
+extra-lint   lint        ready    private                                                 GOFLAGS='-trimpath -tags=demo' API_TOKEN='<redacted>' go vet ./...
+governance   governance  ready    profile + flag (governance.fail_on)                     pulsarules_cli governance --project <root> --scope full --all-files --format sarif --require-tools
+history      history     ready    profile + flag (governance.fail_on) + project (target)  pulsarules_cli governance --project <root> --scope history --range main..HEAD --format sarif --require-tools
+leak         leak        skipped  profile + project (target) + flag (skip)                pulsarules_cli governance --project <root> --scope history --range main..HEAD --format sarif  # skipped by flag
+check-tools  validate    ready    user                                                    go version
