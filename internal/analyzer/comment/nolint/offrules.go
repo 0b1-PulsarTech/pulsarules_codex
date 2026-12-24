@@ -6,18 +6,16 @@ import (
 
 	"github.com/BurntSushi/toml"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/nolint/jsrules"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
-type offRules struct {
-	path  string
-	names map[string]bool
-}
+func unproven(string) string { return "" }
 
 func rulesTurnedOff(
 	files source.Provider, projectDir string, lang language.ID, filePath string,
-) offRules {
+) jsrules.Lookup {
 	var configs []string
 	var decode func(candidate string, raw []byte) (map[string]bool, bool)
 	switch lang {
@@ -30,7 +28,7 @@ func rulesTurnedOff(
 		configs, decode = []string{".ruff.toml", "ruff.toml", "pyproject.toml"}, ruffOff
 	}
 	if files == nil || decode == nil {
-		return offRules{}
+		return unproven
 	}
 	for dir := path.Dir(filePath); ; dir = path.Dir(dir) {
 		for _, name := range configs {
@@ -40,11 +38,16 @@ func rulesTurnedOff(
 				continue
 			}
 			if names, isConfig := decode(candidate, raw); isConfig {
-				return offRules{path: candidate, names: names}
+				return func(rule string) string {
+					if names[rule] {
+						return candidate
+					}
+					return ""
+				}
 			}
 		}
 		if dir == "." || dir == "/" {
-			return offRules{}
+			return unproven
 		}
 	}
 }
@@ -98,6 +101,8 @@ func suppressedRules(lang language.ID, body string) (directive string, rules []s
 	segment := strings.TrimSpace(body)
 	var prefixes []string
 	switch lang {
+	case language.TypeScript, language.JavaScript, language.Svelte:
+		return jsSuppression(body)
 	case language.Dart:
 		prefixes = []string{"ignore_for_file:", "ignore:"}
 	case language.Python:

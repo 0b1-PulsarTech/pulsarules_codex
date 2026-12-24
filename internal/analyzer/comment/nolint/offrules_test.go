@@ -116,9 +116,74 @@ func TestRulesTurnedOff(t *testing.T) {
 				writeFile(t, filepath.Join(dir, name), content)
 			}
 			files := source.NewProvider(dir, source.SkipSet{})
-			got := rulesTurnedOff(files, dir, language.Python, "pkg/a.py")
-			if got.path != testCase.want {
-				t.Errorf("path = %q, want %q", got.path, testCase.want)
+			got := rulesTurnedOff(files, dir, language.Python, "pkg/a.py")("A1")
+			if got != testCase.want {
+				t.Errorf("path = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestAnalyzer_Analyze_JSTools(t *testing.T) {
+	t.Parallel()
+
+	const biomeOff = `{"linter":{"rules":{"suspicious":{"noDebugger":"off"}}}}`
+	biomeLine := func(line string) sourceFile {
+		return sourceFile{"a.ts", line + "\ndebugger;\n"}
+	}
+	testCases := []struct {
+		name  string
+		files []sourceFile
+		want  []string
+	}{
+		{
+			"biome rule off",
+			[]sourceFile{
+				{"biome.json", biomeOff},
+				biomeLine("// biome-ignore lint/suspicious/noDebugger: probe"),
+			},
+			[]string{
+				"biome-ignore lint/suspicious/noDebugger silences nothing: " +
+					"lint/suspicious/noDebugger is turned off in biome.json",
+			},
+		},
+		{
+			"biome ignore of a whole file and of an argument",
+			[]sourceFile{
+				{"biome.json", biomeOff},
+				biomeLine(
+					"// biome-ignore-all lint/suspicious/noDebugger(x) lint/style/useConst: probe",
+				),
+			},
+			[]string{
+				"biome-ignore-all lint/suspicious/noDebugger silences nothing: " +
+					"lint/suspicious/noDebugger is turned off in biome.json",
+			},
+		},
+		{
+			"biome rule named after the reason",
+			[]sourceFile{
+				{"biome.json", biomeOff},
+				biomeLine("// biome-ignore format: unlike lint/suspicious/noDebugger"),
+			},
+			nil,
+		},
+		{
+			"biome without config",
+			[]sourceFile{biomeLine("// biome-ignore lint/suspicious/noDebugger: probe")},
+			nil,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var got []string
+			for _, hit := range NewAnalyzer().Analyze(projectContext(t, testCase.files...)) {
+				got = append(got, hit.Message)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("got %q, want %q", got, testCase.want)
 			}
 		})
 	}

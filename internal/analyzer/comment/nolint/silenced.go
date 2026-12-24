@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/nolint/jsrules"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/controlflow"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -84,18 +85,26 @@ func (check *silenceCheck) judgeForeign(
 	if len(rules) == 0 {
 		return nil
 	}
-	off := rulesTurnedOff(check.ctx.Sources, check.ctx.ProjectDir, at.lang, at.path)
+	off := check.offLookup(directive, at)
 	var findings []finding.Finding
 	for _, rule := range rules {
-		if !off.names[rule] {
+		config := off(rule)
+		if config == "" {
 			continue
 		}
 		message := fmt.Sprintf(
-			"%s %s silences nothing: %s is turned off in %s", directive, rule, rule, off.path,
+			"%s %s silences nothing: %s is turned off in %s", directive, rule, rule, config,
 		)
 		findings = append(findings, reporter.At(at.path, at.comment.Line, message, silencedHint))
 	}
 	return findings
+}
+
+func (check *silenceCheck) offLookup(directive string, at located) jsrules.Lookup {
+	if tool, isJS := jsrules.ToolFor(directive); isJS {
+		return jsrules.Read(check.ctx.Sources, tool, at.path)
+	}
+	return rulesTurnedOff(check.ctx.Sources, check.ctx.ProjectDir, at.lang, at.path)
 }
 
 func (check *silenceCheck) unchecked(
