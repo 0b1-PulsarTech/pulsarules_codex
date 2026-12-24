@@ -19,6 +19,11 @@ const (
 	exitUnknownErr = 1
 )
 
+type exitCoder interface {
+	error
+	ExitCode() int
+}
+
 func (runner *Runner) runBuiltin(ctx context.Context, step gate.Step) report.Step {
 	const maxSarifBytes = 64 << 20
 	argv := runner.Argv(step)
@@ -99,7 +104,7 @@ func exitOf(err error) int {
 	if err == nil {
 		return 0
 	}
-	if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
+	if exitErr, ok := errors.AsType[exitCoder](err); ok {
 		return exitErr.ExitCode()
 	}
 	return exitUnknownErr

@@ -11,7 +11,7 @@ optional worktree removal. `merge` is dry by default; neither command pushes.
 | --- | --- |
 | 0 | pass (for `merge`: merged) |
 | 1 | a step failed, or an integration preflight refused, or a rebase conflicted |
-| 2 | the gate could not judge: bad usage, unreadable config, a tool is missing, a step awaits trust |
+| 2 | the gate could not judge: bad usage, unreadable config, a tool is missing, a step awaits trust, governance left part of the change unchecked |
 
 ## Steps
 
@@ -89,6 +89,10 @@ either scope.
 The report ends with `governance scope: changed|full` (`scope` in JSON), and `--print` shows
 `scope changed (profile)` or `scope full (flag)` in its first line. Neither names a scope when no
 built-in governance step runs.
+
+A changed run can also meet a change it cannot judge, such as an edited `.golangci.yml`. The
+governance step is then UNAVAILABLE, `not judged`, the gate exits 2, and `gate --scope full` judges
+it.
 
 ## Overrides
 

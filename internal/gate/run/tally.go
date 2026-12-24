@@ -26,13 +26,16 @@ func (runner *Runner) judge(
 			failing = append(failing, diagLine(diag))
 		}
 	}
-	notRun := notRunLine(stderr)
+	notRun, gaps := notRunLine(stderr), gapLines(stderr)
+	const exitUnjudged = 2
 	switch {
 	case len(failing) > 0:
 		return report.Step{
 			Status: report.Fail, Tail: lastLines(strings.Join(failing, "\n")),
 			Summary: fmt.Sprintf("%d findings at or above %s", len(failing), threshold),
 		}
+	case len(gaps) > 0 && exitOf(runErr) == exitUnjudged:
+		return notJudged(step, gaps, notRun)
 	case notRun != "" && runErr != nil:
 		return report.Step{Status: report.Unavailable, Summary: notRun}
 	case runErr != nil:
@@ -60,6 +63,30 @@ func notRunLine(stderr string) string {
 		}
 	}
 	return ""
+}
+
+func gapLines(stderr string) []string {
+	var gaps []string
+	for line := range strings.SplitSeq(stderr, "\n") {
+		if strings.HasPrefix(line, "governance: not checked: ") {
+			gaps = append(gaps, strings.TrimSpace(line))
+		}
+	}
+	return gaps
+}
+
+func notJudged(step gate.Step, gaps []string, notRun string) report.Step {
+	summary := "not judged: governance did not check part of the change"
+	if step.Options["scope"] == string(gate.ScopeChanged) {
+		summary += "; run the gate with --scope full"
+	}
+	if notRun != "" {
+		gaps = append(gaps, notRun)
+	}
+	return report.Step{
+		Status: report.Unavailable, Summary: summary,
+		Tail: lastLines(strings.Join(gaps, "\n")),
+	}
 }
 
 type scanCount struct {

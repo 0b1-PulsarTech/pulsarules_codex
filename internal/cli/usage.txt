@@ -433,7 +433,8 @@ same as one document. Any governance finding fails the gate unless --fail-on war
 A failed go test reruns only its failed packages once, and a pass on rerun is reported FLAKY.
 --step ID runs only that step and --skip ID skips it; both repeat, and an unknown id exits 2.
 Exit 0 means pass, 1 a step failed, 2 the gate could not judge: a tool is missing, a step awaits
-trust (pulsarules_cli trust), or the config or the repository could not be read.
+trust (pulsarules_cli trust), governance left part of a changed run unchecked (the step is
+UNAVAILABLE, not judged), or the config or the repository could not be read.
 --print prints that plan, runs nothing and exits 0: per step the id, kind, status (with the reason
 when it would not run), command and origin. The origin names what shaped the step, with the setting
 in parentheses: profile (built in), user, project (.pulsarules.yaml), private
