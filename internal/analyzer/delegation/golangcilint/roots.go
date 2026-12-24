@@ -17,6 +17,10 @@ type lintRoots struct {
 
 func newLintRoots(target lintTarget, configFlag string) lintRoots {
 	bases := []string{target.project, target.module}
+	if target.isIsolated {
+		// The call runs in the module, so with no config the report is relative to it.
+		slices.Reverse(bases)
+	}
 	if configFlag != "" {
 		// The default relative-path-mode reports against the config dir.
 		bases = slices.Insert(bases, 0, filepath.Dir(configFlag))

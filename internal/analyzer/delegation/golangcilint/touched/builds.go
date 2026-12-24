@@ -75,7 +75,7 @@ func relativePattern(root, pkg string) string {
 }
 
 func (found *survey) buildRoot(module string) string {
-	if found.isListed(module) {
+	if found.workspace.Lists(module) {
 		return workspaceDir
 	}
 	return module

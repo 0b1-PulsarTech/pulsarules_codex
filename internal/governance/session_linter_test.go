@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func linterWorkspace(t *testing.T) string {
@@ -102,5 +103,55 @@ func TestSession_AnalyzeLintsOnlyTheChangedPackages(t *testing.T) {
 				t.Fatalf("vxc calls = %q, want %q", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestSession_AnalyzeLintsNestedModulesGitDoesNotIgnore(t *testing.T) {
+	t.Parallel()
+
+	project := t.TempDir()
+	vcstest.Init(t, project)
+	files := map[string]string{
+		".gitignore":     "scratch/\n",
+		"go.mod":         "module example.test/root\n",
+		"main.go":        "package main\n",
+		"build/go.mod":   "module example.test/build\n",
+		"build/main.go":  "package main\n",
+		"scratch/go.mod": "module example.test/scratch\n",
+		"gone/go.mod":    "module example.test/gone\n",
+	}
+	for name, content := range files {
+		path := filepath.Join(project, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	vcstest.Git(t, project, "add", "--all")
+	if err := os.Remove(filepath.Join(project, "gone", "go.mod")); err != nil {
+		t.Fatal(err)
+	}
+	repo, err := vcs.Open(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	record := filepath.Join(t.TempDir(), "calls")
+	linter := golangcilint.Selection{
+		Runner: golangcilint.RunnerVXC, VXCPath: recordingVXC(t, record),
+	}
+
+	NewSession(repo, nil, testCatalog(t), config.Defaults()).
+		WithLinter(linter).Analyze(Request{Scope: ScopeFull})
+
+	calls, err := os.ReadFile(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.ReplaceAll(strings.TrimSpace(string(calls)), repo.Root()+"/", "")
+	got = strings.ReplaceAll(got, repo.Root(), ".")
+	if want := ". ./...\nbuild ./..."; got != want {
+		t.Fatalf("vxc calls = %q, want %q", got, want)
 	}
 }

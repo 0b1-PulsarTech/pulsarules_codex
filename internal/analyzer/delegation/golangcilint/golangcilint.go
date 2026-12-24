@@ -53,12 +53,13 @@ func (analyzer *Analyzer) runLint(
 }
 
 func (analyzer *Analyzer) lintOnce(target lintTarget, configFlag string) []finding.Finding {
-	// Both linters exit 5 when build tags leave a named package without a file; the compile check adds those tags.
+	// Both linters exit 5 for no file to read: a module without Go, or a package behind build tags.
 	const noGoFiles = 5
 	call := analyzer.lint.invocation(target, configFlag)
 	result, runErr := analyzer.run(call)
 	_, code := command.Classify(runErr, analyzer.lint.exitCodes())
-	if code == noGoFiles && analyzer.selection.Extent == ExtentChangedPackages {
+	isPartial := target.isIsolated || analyzer.selection.Extent == ExtentChangedPackages
+	if code == noGoFiles && isPartial {
 		return nil
 	}
 	return analyzer.parseOutput(result, runErr, call.roots)

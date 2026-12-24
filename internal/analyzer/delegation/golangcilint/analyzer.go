@@ -51,7 +51,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	cfg, _ := schema().Decode(ctx.Params(ID))
 	configFlag := ConfigPath(ctx.ProjectDir, cfg.configPath)
 	if analyzer.selection.Extent != ExtentChangedPackages {
-		return analyzer.lintTargets(ctx, cfg, moduleTargets(ctx.ProjectDir, ctx.Modules.Selected))
+		targets := fullTargets(ctx.ProjectDir, ctx.Modules.Selected, ctx.Workspace)
+		return analyzer.lintTargets(ctx, cfg, targets)
 	}
 	selection := touched.Select(ctx, touched.Workspace{
 		Uses: parseGoWorkModules(ctx.ProjectDir), ConfigPath: configFlag,

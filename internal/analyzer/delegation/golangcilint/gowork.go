@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint/touched"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 func hasGoWork(projectDir string) bool {
@@ -105,6 +106,37 @@ func moduleTargets(projectDir string, selected []string) []lintTarget {
 		)
 	}
 	return targets
+}
+
+func fullTargets(projectDir string, selected []string, sources source.Provider) []lintTarget {
+	listed := moduleTargets(projectDir, selected)
+	if sources == nil || len(selected) > 0 {
+		return listed
+	}
+	hasWork := hasGoWork(projectDir)
+	workspace := touched.Workspace{Uses: parseGoWorkModules(projectDir)}
+	alone := touched.Selection{}
+	for _, dir := range touched.ModuleDirs(sources) {
+		if !hasWork || !workspace.Lists(dir) {
+			alone.Modules = append(alone.Modules, touched.Module{Dir: dir, IsIsolated: true})
+		}
+	}
+	// Without a go.work the modules found replace the single call at the root.
+	if !hasWork && len(alone.Modules) > 0 {
+		return packageTargets(projectDir, alone)
+	}
+	return append(listed, packageTargets(projectDir, alone)...)
+}
+
+func LintedDirs(projectDir string, sources source.Provider) []string {
+	targets := fullTargets(projectDir, nil, sources)
+	dirs := make([]string, 0, len(targets))
+	for _, target := range targets {
+		if rel, err := filepath.Rel(projectDir, target.module); err == nil {
+			dirs = append(dirs, filepath.ToSlash(rel))
+		}
+	}
+	return dirs
 }
 
 func packageTargets(projectDir string, selection touched.Selection) []lintTarget {

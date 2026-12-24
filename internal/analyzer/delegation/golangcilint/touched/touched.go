@@ -132,19 +132,10 @@ func (found *survey) modules() []Module {
 	owned := make([]Module, 0, len(byDir))
 	for _, dir := range sortedKeys(byDir) {
 		owned = append(owned, Module{
-			Dir: dir, IsIsolated: !found.isListed(dir), Packages: byDir[dir],
+			Dir: dir, IsIsolated: !found.workspace.Lists(dir), Packages: byDir[dir],
 		})
 	}
 	return owned
-}
-
-func (found *survey) isListed(module string) bool {
-	if len(found.workspace.Uses) == 0 {
-		return module == "."
-	}
-	return slices.ContainsFunc(found.workspace.Uses, func(use string) bool {
-		return path.Clean(filepath.ToSlash(use)) == module
-	})
 }
 
 func (found *survey) gap(what string, names nameSet) {

@@ -9,6 +9,8 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint/touched"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 func TestParseGoWorkModules(t *testing.T) {
@@ -142,5 +144,144 @@ func TestLintTarget_keep(t *testing.T) {
 
 	if want := []finding.Finding{inside, fileless, misplaced, broken}; !slices.Equal(got, want) {
 		t.Fatalf("keep() = %+v, want %+v", got, want)
+	}
+}
+
+func nestedProject(t *testing.T, files ...string) string {
+	t.Helper()
+
+	project := t.TempDir()
+	for _, name := range files {
+		content := "package main\n"
+		switch filepath.Base(name) {
+		case "go.mod":
+			content = "module example.test/m\n"
+		case "go.work":
+			content = "go 1.27\n\nuse ./one\nuse ./two\n"
+		}
+		target := filepath.Join(project, name)
+		if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(target, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return project
+}
+
+func moduleStub(t *testing.T, record string) string {
+	t.Helper()
+
+	stub := filepath.Join(t.TempDir(), "golangci-lint")
+	writeStub(t, stub, "#!/bin/sh\nfor arg do last=$arg; done\n"+
+		"work=-\n[ \"$GOWORK\" = off ] && work=off\n"+
+		"printf '%s %s %s\\n' \"$(pwd)\" \"$work\" \"$last\" >> '"+record+"'\n"+
+		"case \"$(pwd)\" in */empty) exit 5 ;; esac\n"+
+		"printf '{\"Issues\":[{\"FromLinter\":\"errcheck\",\"Text\":\"m\","+
+		"\"Pos\":{\"Filename\":\"main.go\",\"Line\":1}}]}\\n'\nexit 1\n")
+	return stub
+}
+
+func TestAnalyzer_LintsEveryModuleOfAFullRun(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		files     []string
+		selected  []string
+		wantCalls []string
+		wantFiles []string
+	}{
+		{
+			name:      "root and nested module without a go.work",
+			files:     []string{"go.mod", "main.go", "tools/go.mod", "tools/main.go"},
+			wantCalls: []string{". off ./...", "tools off ./..."},
+			wantFiles: []string{"main.go", "tools/main.go"},
+		},
+		{
+			name:      "only nested modules and no root go.mod",
+			files:     []string{"one/go.mod", "one/main.go", "two/deep/go.mod", "two/deep/main.go"},
+			wantCalls: []string{"one off ./...", "two/deep off ./..."},
+			wantFiles: []string{"one/main.go", "two/deep/main.go"},
+		},
+		{
+			name: "vendor, testdata, node_modules and hidden modules are not linted",
+			files: []string{
+				"go.mod", "main.go", "vendor/a/go.mod", "testdata/b/go.mod",
+				"node_modules/c/go.mod", ".cache/d/go.mod", "_old/e/go.mod",
+			},
+			wantCalls: []string{". off ./..."},
+			wantFiles: []string{"main.go"},
+		},
+		{
+			name:      "a module with no go file is not a failure",
+			files:     []string{"go.mod", "main.go", "empty/go.mod"},
+			wantCalls: []string{". off ./...", "empty off ./..."},
+			wantFiles: []string{"main.go"},
+		},
+		{
+			name: "a go.work listing every module runs as before",
+			files: []string{
+				"go.work", "main.go", "one/go.mod", "one/main.go", "two/go.mod", "two/main.go",
+			},
+			wantCalls: []string{". - <root>/one/...", ". - <root>/two/..."},
+			wantFiles: []string{"main.go", "main.go"},
+		},
+		{
+			name: "a module the go.work leaves out is linted alone",
+			files: []string{
+				"go.work", "main.go", "one/go.mod", "two/go.mod", "tools/go.mod", "tools/main.go",
+			},
+			wantCalls: []string{
+				". - <root>/one/...", ". - <root>/two/...", "tools off ./...",
+			},
+			wantFiles: []string{"main.go", "main.go", "tools/main.go"},
+		},
+		{
+			name:      "a module selection lints only what it names",
+			files:     []string{"go.work", "one/go.mod", "two/go.mod", "tools/go.mod"},
+			selected:  []string{"one"},
+			wantCalls: []string{". - <root>/one/..."},
+			wantFiles: []string{"main.go"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			project := nestedProject(t, testCase.files...)
+			record := filepath.Join(t.TempDir(), "calls")
+			ctx := &pass.Context{
+				ProjectDir: project,
+				Modules:    pass.ModuleScope{Selected: testCase.selected},
+				Workspace: source.NewProvider(
+					project, source.NewSkipSet(source.DefaultSkipDirs()),
+				),
+			}
+
+			hits := NewAnalyzer(moduleStub(t, record), withoutVXC()).Analyze(ctx)
+
+			files := make([]string, 0, len(hits))
+			for _, hit := range hits {
+				files = append(files, hit.File)
+			}
+			if !slices.Equal(files, testCase.wantFiles) {
+				t.Errorf("files = %q, want %q", files, testCase.wantFiles)
+			}
+			content, err := os.ReadFile(record)
+			if err != nil {
+				t.Fatal(err)
+			}
+			calls := strings.Split(strings.TrimSpace(string(content)), "\n")
+			for idx, call := range calls {
+				call = strings.Replace(call, project+" ", ". ", 1)
+				call = strings.TrimPrefix(call, project+"/")
+				calls[idx] = strings.ReplaceAll(call, project+"/", "<root>/")
+			}
+			if !slices.Equal(calls, testCase.wantCalls) {
+				t.Errorf("calls = %q, want %q", calls, testCase.wantCalls)
+			}
+		})
 	}
 }
