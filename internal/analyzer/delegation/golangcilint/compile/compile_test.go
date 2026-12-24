@@ -127,3 +127,39 @@ func TestParse_KeepsWhatHasNoPlace(t *testing.T) {
 		t.Fatalf("parse() = %+v, want %+v", got, want)
 	}
 }
+
+func TestGoFlags(t *testing.T) {
+	testCases := []struct {
+		name    string
+		written string
+		env     string
+		path    string
+		want    string
+	}{
+		{
+			name: "what go env -w wrote", written: "-tags=acme", path: os.Getenv("PATH"),
+			want: "-tags=acme",
+		},
+		{
+			name: "the environment replaces it", written: "-tags=acme", env: "-tags=other",
+			path: os.Getenv("PATH"), want: "-tags=other",
+		},
+		{name: "without go the environment answers", env: "-tags=other", want: "-tags=other"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			written := filepath.Join(t.TempDir(), "env")
+			content := []byte("GOFLAGS=" + testCase.written + "\n")
+			if err := os.WriteFile(written, content, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			t.Setenv("GOENV", written)
+			t.Setenv("GOFLAGS", testCase.env)
+			t.Setenv("PATH", testCase.path)
+
+			if got := GoFlags(t.TempDir()); got != testCase.want {
+				t.Fatalf("GoFlags() = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}

@@ -3,6 +3,7 @@ package compile
 import (
 	"cmp"
 	"fmt"
+	"os"
 	"path"
 	"path/filepath"
 	"strconv"
@@ -34,6 +35,18 @@ func Run(ctx *pass.Context, analyzerID string, builds []touched.Build) []finding
 		}
 	}
 	return hits
+}
+
+func GoFlags(project string) string {
+	const lookupTimeout = time.Minute
+	// go env also knows what go env -w wrote, which the environment does not show.
+	result, err := command.Execute(process.Command{
+		Name: "go", Args: []string{"env", "GOFLAGS"}, Dir: project, Timeout: lookupTimeout,
+	})
+	if err != nil {
+		return os.Getenv("GOFLAGS")
+	}
+	return strings.TrimSpace(result.Stdout)
 }
 
 func commandFor(project string, build touched.Build) process.Command {

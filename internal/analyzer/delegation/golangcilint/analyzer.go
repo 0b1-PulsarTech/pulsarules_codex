@@ -3,7 +3,6 @@ package golangcilint
 import (
 	"errors"
 	"fmt"
-	"os"
 	"slices"
 	"time"
 
@@ -56,7 +55,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	}
 	selection := touched.Select(ctx, touched.Workspace{
 		Uses: parseGoWorkModules(ctx.ProjectDir), ConfigPath: configFlag,
-		GoFlags: os.Getenv("GOFLAGS"),
+		GoFlags: compile.GoFlags(ctx.ProjectDir),
 	})
 	hits := analyzer.lintTargets(ctx, cfg, packageTargets(ctx.ProjectDir, selection))
 	broken := compile.Run(ctx, ID+"/typecheck", selection.Builds)
