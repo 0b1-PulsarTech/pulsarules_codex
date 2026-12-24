@@ -29,7 +29,7 @@ func (analyzer *Analyzer) forcedBaselineFindings(configPath string) []finding.Fi
 	if err != nil {
 		return nil
 	}
-	forcedLinters := forcedLinters()
+	forcedLinters := ForcedLinters()
 	var cfg disabledLinters
 	if err = safeyaml.Unmarshal(raw, &cfg); err != nil {
 		return []finding.Finding{analyzer.warning.At(configPath, 0, fmt.Sprintf(
@@ -78,7 +78,7 @@ func ensureEnabledLinters(root *yaml.Node) error {
 	if err != nil {
 		return err
 	}
-	for _, name := range forcedLinters() {
+	for _, name := range ForcedLinters() {
 		if !hasScalar(enabled, name) {
 			enabled.Content = append(
 				enabled.Content,

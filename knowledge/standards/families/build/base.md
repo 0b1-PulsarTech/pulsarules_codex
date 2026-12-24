@@ -123,8 +123,10 @@ out; the delegation runner reads the target's config and warns when it finds a f
 disabled. This is how the testing rule's `t.Parallel()`/`t.Helper()` obligations become
 machine-checked in every consumer, not just here.
 `nolintlint` is not forced: the `nolint-reason` analyzer enforces that a `//nolint` names its
-linter, is never `nolint:all`, and carries a reason after a second `//`. It does not report an
-unused `//nolint`, which `nolintlint` did. The `complexity` analyzer owns the cyclomatic and line
+linter, is never `nolint:all`, and carries a reason after a second `//`. It also reports a
+`//nolint` naming a linter the project's golangci config does not have or leaves off. It does not
+report a `//nolint` on an enabled linter that hides no finding, which `nolintlint` did.
+The `complexity` analyzer owns the cyclomatic and line
 limits, so `cyclop` and `funlen` are not forced or recommended either.
 `bodyclose` and `sqlclosecheck` are recommended, not forced: forcing them can flood a legacy
 project that never ran them, and a gate that floods is a gate people switch off. `revive` is
@@ -135,7 +137,8 @@ revive would list a guard that catches nothing. Enable it locally to get that cl
 If revive is enabled, disable its `exported` and `package-comments` rules; likewise staticcheck
 ST1000 and ST1020-ST1022: they demand the doc comments [[comments]] forbids.
 
-- Forbidden: A bare, `nolint:all` or reasonless `//nolint`.
+- Forbidden: A bare, `nolint:all` or reasonless `//nolint`, or one naming a linter that is not
+  enabled.
 
 - Check: The golangci-lint delegation runner forces `paralleltest`, `tparallel`,
   `thelper`, `forcetypeassert`, `nilerr` via `-E` on every target project, and warns when the

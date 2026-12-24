@@ -42,7 +42,7 @@ func selectedLintModules(available, selected []string) []string {
 	return modules
 }
 
-func resolvedConfigFlag(projectDir, configPath string) string {
+func ConfigPath(projectDir, configPath string) string {
 	if configPath != "" {
 		// Absolute, because each runner resolves it from its own working dir.
 		if filepath.IsAbs(configPath) {

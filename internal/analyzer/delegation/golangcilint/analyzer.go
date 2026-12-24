@@ -48,7 +48,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	cfg, _ := schema().Decode(ctx.Params(ID))
 	lint, err := analyzer.selectRunner(
 		cfg.linter,
-		resolvedConfigFlag(ctx.ProjectDir, cfg.configPath),
+		ConfigPath(ctx.ProjectDir, cfg.configPath),
 	)
 	if errors.Is(err, errNoLinter) {
 		// A missing binary in auto mode is an environment fact, reported as not run.
@@ -68,7 +68,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 
 func (analyzer *Analyzer) Command(projectDir string, params map[string]any) ([]string, error) {
 	cfg, _ := schema().Decode(params)
-	configFlag := resolvedConfigFlag(projectDir, cfg.configPath)
+	configFlag := ConfigPath(projectDir, cfg.configPath)
 	lint, err := analyzer.selectRunner(cfg.linter, configFlag)
 	if err != nil {
 		return nil, err

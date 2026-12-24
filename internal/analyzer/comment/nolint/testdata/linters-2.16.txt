@@ -1,0 +1,121 @@
+linter arangolint
+linter asasalint
+linter asciicheck fast
+linter bidichk fast
+linter bodyclose
+linter canonicalheader
+linter clickhouselint
+linter containedctx
+linter contextcheck
+linter copyloopvar fast
+linter cyclop fast
+linter decorder fast
+linter depguard fast
+linter dogsled fast
+linter dupl fast
+linter dupword fast
+linter durationcheck
+linter embeddedstructfieldcheck fast
+linter errcheck
+linter errchkjson
+linter errname
+linter errorlint
+linter exhaustive
+linter exhaustruct
+linter exhaustruct_v5
+linter exptostd
+linter forbidigo
+linter forcetypeassert
+linter funcorder fast
+linter fatcontext
+linter funlen fast
+linter ginkgolinter
+linter gocheckcompilerdirectives fast
+linter gochecknoglobals
+linter gochecknoinits fast
+linter gochecksumtype
+linter gocognit fast
+linter goconst
+linter gocritic
+linter gocyclo fast
+linter godoclint fast
+linter godot fast
+linter godox fast
+linter err113
+linter goheader fast
+linter mnd fast
+linter modernize
+linter gomoddirectives fast
+linter gomodguard fast
+linter gomodguard_v2 fast
+linter goprintffuncname fast
+linter gosec
+linter gosmopolitan
+linter govet
+linter grouper fast
+linter iface
+linter importas
+linter inamedparam fast
+linter ineffassign fast
+linter interfacebloat fast
+linter intrange
+linter iotamixing fast
+linter ireturn
+linter lll fast
+linter loggercheck
+linter maintidx fast
+linter makezero
+linter mirror
+linter misspell fast
+linter musttag
+linter nakedret fast
+linter nestif fast
+linter nilerr
+linter nilnesserr
+linter nilnil
+linter nlreturn fast
+linter noctx
+linter noinlineerr
+linter nonamedreturns
+linter nosprintfhostport fast
+linter paralleltest
+linter perfsprint
+linter prealloc
+linter predeclared
+linter promlinter fast
+linter protogetter
+linter reassign
+linter recvcheck
+linter revive
+linter rowserrcheck
+linter sloglint
+linter sqlclosecheck
+linter spancheck
+linter staticcheck
+linter tagalign fast
+linter tagliatelle
+linter testableexamples fast
+linter testifylint
+linter testpackage fast
+linter thelper
+linter tparallel
+linter unconvert
+linter unparam
+linter unqueryvet fast
+linter unused
+linter usestdlibvars fast
+linter usetesting
+linter varnamelen
+linter wastedassign
+linter whitespace fast
+linter wrapcheck
+linter wsl fast
+linter wsl_v5
+linter zerologlint
+linter nolintlint fast
+formatter gci
+formatter gofmt
+formatter gofumpt
+formatter golines
+formatter goimports
+formatter swaggo

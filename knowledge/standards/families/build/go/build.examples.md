@@ -20,6 +20,19 @@ module example.test/acme/tools
 tool github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 ```
 
+{{clauses "enforced-by-analyzer"}} - a directive names a linter the config turns on.
+
+```go
+// Bad: funlen is off in .golangci.yml, so this silences nothing.
+//nolint:funlen // long table of cases
+func route() {}
+```
+
+```go
+// Good: no directive for a linter that does not run.
+func route() {}
+```
+
 {{clauses "build-tag-coverage"}} - a tag no gate run sets leaves the file uncompiled.
 
 ```go
