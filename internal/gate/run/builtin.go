@@ -82,6 +82,9 @@ func (runner *Runner) builtinArgs(step gate.Step) []string {
 	if step.Options["all_files"] == "true" {
 		args = append(args, "--all-files")
 	}
+	if base := step.Options["base"]; base != "" {
+		args = append(args, "--base", base)
+	}
 	if rng := step.Options["range"]; rng != "" {
 		args = append(args, "--range", rng)
 	}

@@ -9,18 +9,8 @@ import (
 
 func builtinSteps(input Input) Plan {
 	settings := input.Settings
-	governance := map[string]string{
-		"scope": "full", "all_files": "true", "fail_on": settings.FailOn,
-		"require_tools": boolOption(settings.RequireTools),
-	}
-	if len(input.Delegated) > 0 {
-		governance["delegated"] = strings.Join(slices.Sorted(slices.Values(input.Delegated)), ",")
-	}
 	plan := Plan{
-		newBuiltin(
-			input, "governance", KindGovernance, governance,
-			gatecfg.KeyFailOn, gatecfg.KeyRequireTools,
-		),
+		input.governanceStep(),
 		newBuiltin(input, "history", KindHistory, map[string]string{
 			"scope": "history", "range": input.Range, "fail_on": settings.FailOn,
 		}, gatecfg.KeyFailOn, gatecfg.KeyRequireTools, input.rangeKey()),
@@ -38,6 +28,31 @@ func builtinSteps(input Input) Plan {
 		}, gatecfg.KeyLeak, input.rangeKey()))
 	}
 	return plan
+}
+
+func (input Input) governanceStep() Step {
+	options := map[string]string{
+		"scope": string(ScopeFull), "all_files": "true", "fail_on": input.Settings.FailOn,
+		"require_tools": boolOption(input.Settings.RequireTools),
+	}
+	keys := []gatecfg.Key{gatecfg.KeyFailOn, gatecfg.KeyRequireTools, gatecfg.KeyScope}
+	if input.Scope == ScopeChanged {
+		options["scope"], options["base"] = string(ScopeChanged), input.rangeStart()
+		delete(options, "all_files")
+		keys = append(keys, input.rangeKey())
+	}
+	if len(input.Delegated) > 0 {
+		options["delegated"] = strings.Join(slices.Sorted(slices.Values(input.Delegated)), ",")
+	}
+	return newBuiltin(input, "governance", KindGovernance, options, keys...)
+}
+
+func (input Input) rangeStart() string {
+	start, _, isSpan := strings.Cut(input.Range, "..")
+	if isSpan && start != "" {
+		return start
+	}
+	return input.Settings.Target
 }
 
 func boolOption(value bool) string {

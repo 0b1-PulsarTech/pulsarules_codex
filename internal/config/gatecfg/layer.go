@@ -29,6 +29,7 @@ const (
 	KeyStrategy       Key = "merge.strategy"
 	KeyRemoveWorktree Key = "merge.remove_worktree"
 	KeyRange          Key = "range"
+	KeyScope          Key = "scope"
 	KeyStep           Key = "step"
 	KeySkip           Key = "skip"
 	KeyGateEnv        Key = "gate.env"

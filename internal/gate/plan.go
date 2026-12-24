@@ -12,6 +12,12 @@ type (
 	Kind   string
 	Source string
 	Status string
+	Scope  string
+)
+
+const (
+	ScopeChanged Scope = "changed"
+	ScopeFull    Scope = "full"
 )
 
 const (
@@ -77,6 +83,7 @@ type Input struct {
 	GoWork     []string
 	Delegated  []string
 	Range      string
+	Scope      Scope
 	HasOverlay bool
 	GoLint     GoLint
 	HasTool    func(name string) bool

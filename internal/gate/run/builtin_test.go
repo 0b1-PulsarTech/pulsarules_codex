@@ -213,6 +213,17 @@ func TestRunner_Argv(t *testing.T) {
 				"--range", "main..HEAD", "--format", "sarif",
 			},
 		},
+		{
+			name: "a changed governance names its base",
+			step: gate.Step{
+				Source: gate.SourceBuiltin, Kind: gate.KindGovernance,
+				Options: map[string]string{"scope": "changed", "base": "main"},
+			},
+			want: []string{
+				"pulsarules_cli", "governance", "--project", "/repo", "--scope", "changed",
+				"--base", "main", "--format", "sarif",
+			},
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
