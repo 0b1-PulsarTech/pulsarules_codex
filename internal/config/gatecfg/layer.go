@@ -32,6 +32,7 @@ const (
 	KeyStep           Key = "step"
 	KeySkip           Key = "skip"
 	KeyGateEnv        Key = "gate.env"
+	KeyDisable        Key = "disable"
 )
 
 func TargetKey(name string) Key {
@@ -61,6 +62,9 @@ func (entry *Entry) MarkLayer(layer Layer) {
 	}
 	for idx := range entry.Steps {
 		entry.Steps[idx].Layer = layer
+	}
+	for idx := range entry.Disable {
+		entry.Disable[idx].Layer = layer
 	}
 	if len(entry.Env) > 0 {
 		entry.LayerEnvs = []LayerEnv{{Layer: layer, Env: entry.Env}}

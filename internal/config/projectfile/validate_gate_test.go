@@ -53,6 +53,29 @@ func TestValidateGate(t *testing.T) {
 			"gate env without equals", head + "  env: [GOFLAGS]\n",
 			`gate.env[0]: "GOFLAGS" is not NAME=value`,
 		},
+		{"disable", head + "  disable: [{id: go-lint, reason: slow}]\n", ""},
+		{"disable one root", head + "  disable: [{id: go-test@apps/x, reason: slow}]\n", ""},
+		{
+			"disable without a reason", head + "  disable: [{id: go-lint}]\n",
+			"gate.disable[0].reason: required",
+		},
+		{
+			"disable with a blank reason", head + "  disable: [{id: go-lint, reason: \"  \"}]\n",
+			"gate.disable[0].reason: required",
+		},
+		{
+			"disable without an id", head + "  disable: [{reason: slow}]\n",
+			"gate.disable[0].id: required",
+		},
+		{
+			"disable an invalid id", head + "  disable: [{id: Go_Lint, reason: slow}]\n",
+			`gate.disable[0].id: "Go_Lint" is not a valid id`,
+		},
+		{
+			"disable one id twice",
+			head + "  disable: [{id: a, reason: x}, {id: a, reason: y}]\n",
+			`gate.disable[1].id: duplicate id "a"`,
+		},
 		{
 			"message without the branch", head + "  merge: {message: merged}\n",
 			"gate.merge.message: must contain {branch}",

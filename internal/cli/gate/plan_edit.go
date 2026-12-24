@@ -13,6 +13,14 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
+func (judge judgement) planned(input gateplan.Input) (gateplan.Plan, error) {
+	plan := gateplan.Build(input)
+	if err := gateplan.CheckOverrides(input, plan); err != nil {
+		return nil, unjudged("apply the gate overrides", err)
+	}
+	return narrow(plan, judge.steps, judge.skips)
+}
+
 func narrow(plan gateplan.Plan, only, skip []string) (gateplan.Plan, error) {
 	known := make([]string, 0, len(plan))
 	for _, step := range plan {

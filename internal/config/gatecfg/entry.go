@@ -23,6 +23,7 @@ type Entry struct {
 	Targets     map[string]string `yaml:"targets"`
 	Env         []string          `yaml:"env"`
 	Steps       Steps             `yaml:"steps"`
+	Disable     []Disabled        `yaml:"disable"`
 	Merge       MergeEntry        `yaml:"merge"`
 	// Never read from a file; the loader records which layer set each value.
 	Layers    map[Key]Layer `yaml:"-"`
@@ -72,6 +73,7 @@ func (entry Entry) Overlaid(private Entry) Entry {
 		Targets:  overlaid(entry.Targets, private.Targets),
 		Env:      slices.Concat(entry.Env, private.Env),
 		Steps:    entry.Steps.Overlaid(private.Steps),
+		Disable:  slices.Concat(entry.Disable, private.Disable),
 		Merge: MergeEntry{
 			Strategy: cmp.Or(private.Merge.Strategy, entry.Merge.Strategy),
 			Message:  cmp.Or(private.Merge.Message, entry.Merge.Message),
@@ -110,6 +112,8 @@ func (entry Entry) PolicyKey() string {
 		return "gate.merge.message"
 	case len(entry.Env) > 0:
 		return "gate.env"
+	case len(entry.Disable) > 0:
+		return "gate.disable"
 	}
 	return ""
 }

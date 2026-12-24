@@ -68,6 +68,7 @@ type Input struct {
 	Steps      gatecfg.Steps
 	Targets    map[string]string
 	Env        []gatecfg.LayerEnv
+	Disable    []gatecfg.Disabled
 	Declared   []string
 	Roots      map[language.ID][]string
 	Flutter    map[string]bool
@@ -83,6 +84,7 @@ type Input struct {
 type Plan []Step
 
 func Build(input Input) Plan {
+	input = input.withoutDisabledGovernance()
 	var plan Plan
 	for _, kind := range []Kind{KindBuild, KindTest, KindLint} {
 		plan = append(plan, resolveKind(input, kind)...)
@@ -100,5 +102,6 @@ func Build(input Input) Plan {
 		}
 	}
 	input.addGateEnv(plan)
+	input.disable(plan)
 	return plan
 }

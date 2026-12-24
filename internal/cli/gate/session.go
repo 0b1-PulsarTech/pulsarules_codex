@@ -155,19 +155,21 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 		}
 		if !judge.selects("governance") && lint.CoveredBy != "" {
 			lint.CoveredBy, lint.Covered = "", nil
-			lint.Uncovered = judge.dropKey("governance")
+			lint.Uncovered = gateplan.Origin{
+				Layer: gatecfg.LayerFlag, Key: judge.dropKey("governance"),
+			}
 		}
 	}
-	sess.plan = gateplan.Build(gateplan.Input{
+	input := gateplan.Input{
 		Settings: sess.settings, Steps: file.Gate.Steps, Targets: file.Gate.Targets,
-		Env:   file.Gate.LayerEnvs,
+		Env: file.Gate.LayerEnvs, Disable: file.Gate.Disable,
 		Roots: found.roots, Flutter: found.flutter, GoWork: found.goWork, Range: rng,
 		Delegated:  delegatedIDs(file),
 		HasOverlay: len(overlay.Specs(nil, deps.Overlays)) > 0,
 		GoLint:     lint,
 		Layers:     sess.layers,
-	})
-	if sess.plan, err = narrow(sess.plan, judge.steps, judge.skips); err != nil {
+	}
+	if sess.plan, err = judge.planned(input); err != nil {
 		return session{}, err
 	}
 	sess.opts = sess.options(deps, rng)

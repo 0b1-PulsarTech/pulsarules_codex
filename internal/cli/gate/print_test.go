@@ -15,6 +15,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
+	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/report"
 )
 
@@ -169,7 +170,7 @@ func TestCommand_Run_PrintMasksSecrets(t *testing.T) {
 			"SIGNING_KEY=hush-key", "SERVICE_DSN=hush-dsn", "SENHA=hush-senha", "GH_PAT=hush-pat",
 			"PATH_HINT=visible",
 		},
-	}}}
+	}}, Disable: []gatecfg.Disabled{{ID: "deploy-check", Reason: "PGPASS=hush-reason"}}}
 	testCases := []struct {
 		name   string
 		format string
@@ -250,6 +251,26 @@ func TestCommand_Run_PrintAppliesTheOverrides(t *testing.T) {
 					`[{profile } {user gate.env} {private gate.env}] ""`,
 			},
 		},
+		{
+			name:    "both files disable one step and the private reason shows",
+			user:    header + "  disable: [{id: go-build, reason: slow here}]\n",
+			private: header + "  disable: [{id: go-build, reason: tests compile it}]\n",
+			ids:     []string{"go-build"},
+			want: []string{
+				`go-build skipped ["go" "build" "-o" "` + os.DevNull + `" "./..."] [] ` +
+					`[{profile } {user disable} {private disable}] "disabled: tests compile it"`,
+			},
+		},
+		{
+			name:    "a disabled step shows its reason",
+			user:    header + "  disable: [{id: go-build, reason: tests compile it}]\n",
+			private: header,
+			ids:     []string{"go-build"},
+			want: []string{
+				`go-build skipped ["go" "build" "-o" "` + os.DevNull + `" "./..."] [] ` +
+					`[{profile } {user disable}] "disabled: tests compile it"`,
+			},
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -263,5 +284,19 @@ func TestCommand_Run_PrintAppliesTheOverrides(t *testing.T) {
 					strings.Join(got, "\n"), strings.Join(testCase.want, "\n"))
 			}
 		})
+	}
+}
+
+func TestCommand_Run_RefusesAnOverrideOfAnUnknownStep(t *testing.T) {
+	t.Parallel()
+	const private = "version: 1\ngate:\n  disable: [{id: go-tset, reason: typo}]\n"
+	_, err := overrideRows(t, "version: 1\n", private)
+	if !errors.Is(err, command.ErrUnjudged) || !errors.Is(err, gateplan.ErrUnconfigured) {
+		t.Fatalf("err = %v, want an unjudged unconfigured override", err)
+	}
+	if want := `no step "go-tset" (steps: go-build, go-test, go-lint, `; !strings.Contains(
+		err.Error(), want,
+	) {
+		t.Errorf("err = %v, want it to list the valid ids", err)
 	}
 }

@@ -115,3 +115,22 @@ func TestEntry_OverlaidKeepsEveryLayerEnv(t *testing.T) {
 		})
 	}
 }
+
+func TestEntry_OverlaidKeepsEveryLayerDisable(t *testing.T) {
+	t.Parallel()
+
+	base := Entry{Disable: []Disabled{{ID: "go-lint", Reason: "user"}}}
+	private := Entry{Disable: []Disabled{{ID: "go-build", Reason: "private"}}}
+	base.MarkLayer(LayerUser)
+	private.MarkLayer(LayerPrivate)
+
+	got := base.Overlaid(private).Disable
+
+	want := []Disabled{
+		{ID: "go-lint", Reason: "user", Layer: LayerUser},
+		{ID: "go-build", Reason: "private", Layer: LayerPrivate},
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("Disable = %+v, want %+v", got, want)
+	}
+}

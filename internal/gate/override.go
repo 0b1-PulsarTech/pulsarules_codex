@@ -1,10 +1,79 @@
 package gate
 
 import (
+	"errors"
+	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 )
+
+var ErrUnconfigured = errors.New("unconfigured")
+
+func (input Input) withoutDisabledGovernance() Input {
+	for _, off := range input.Disable {
+		if off.ID == string(KindGovernance) && input.GoLint.CoveredBy != "" {
+			input.GoLint.CoveredBy, input.GoLint.Covered = "", nil
+			input.GoLint.Uncovered = Origin{Layer: off.Layer, Key: gatecfg.KeyDisable}
+		}
+	}
+	return input
+}
+
+func (input Input) disable(plan Plan) {
+	for _, off := range input.Disable {
+		for idx, step := range plan {
+			if !isNamedBy(step, off.ID) {
+				continue
+			}
+			plan[idx].Status, plan[idx].Reason = StatusSkipped, "disabled: "+off.Reason
+			plan[idx].Origin = append(
+				step.Origin,
+				Origin{Layer: off.Layer, Key: gatecfg.KeyDisable},
+			)
+		}
+	}
+}
+
+func isNamedBy(step Step, id string) bool {
+	return step.ID == id || strings.HasPrefix(step.ID, id+"@")
+}
+
+func CheckOverrides(input Input, plan Plan) error {
+	for _, off := range input.Disable {
+		if err := checkTarget(plan, "gate.disable", off.ID, off.Layer); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func checkTarget(plan Plan, field, id string, layer gatecfg.Layer) error {
+	isPlanned := slices.ContainsFunc(plan, func(step Step) bool { return isNamedBy(step, id) })
+	// These two built-ins come and go with a setting, and a user file speaks for every repository.
+	isOptional := id == string(KindValidate) || id == string(KindLeak)
+	if isPlanned || isOptional || layer == gatecfg.LayerUser && isProfileID(id) {
+		return nil
+	}
+	ids := make([]string, 0, len(plan))
+	for _, step := range plan {
+		ids = append(ids, step.ID)
+	}
+	return fmt.Errorf("%w: %s in the %s file names no step %q (steps: %s)",
+		ErrUnconfigured, field, layer, id, strings.Join(ids, ", "))
+}
+
+func isProfileID(id string) bool {
+	base, _, _ := strings.Cut(id, "@")
+	for _, kind := range []Kind{KindBuild, KindTest, KindLint} {
+		isOfKind := func(entry profile) bool { return base == string(entry.lang)+"-"+string(kind) }
+		if base == string(kind) || slices.ContainsFunc(profiles(), isOfKind) {
+			return true
+		}
+	}
+	return false
+}
 
 func (input Input) addGateEnv(plan Plan) {
 	var gateEnv []string

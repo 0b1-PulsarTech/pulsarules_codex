@@ -1,0 +1,44 @@
+package gatecfg
+
+import (
+	"path/filepath"
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile/strictyaml"
+)
+
+type Disabled struct {
+	ID     string `yaml:"id"`
+	Reason string `yaml:"reason"`
+	Layer  Layer  `yaml:"-"`
+}
+
+func checkDisabled(problems *strictyaml.Problems, field *strictyaml.Field, disabled []Disabled) {
+	seen := make(map[string]bool, len(disabled))
+	for idx, off := range disabled {
+		at := field.Item(idx)
+		checkTargetID(problems, at.Key("id"), off.ID, off.Layer, seen)
+		if strings.TrimSpace(off.Reason) == "" {
+			problems.Report(at.Key("reason"), "required")
+		}
+	}
+}
+
+func checkTargetID(
+	problems *strictyaml.Problems, field *strictyaml.Field,
+	id string, layer Layer, seen map[string]bool,
+) {
+	// Each file may name an id once; the merged list holds what every file names.
+	named := string(layer) + " " + id
+	// A planned step of one root is named id@dir, so a target may name it that way.
+	base, dir, isRooted := strings.Cut(id, "@")
+	switch {
+	case id == "":
+		problems.Report(field, "required")
+	case !isStepID(base), isRooted && !filepath.IsLocal(dir):
+		reportID(problems, field, id)
+	case seen[named]:
+		problems.Report(field, "duplicate id %q", strictyaml.ClipValue(id))
+	}
+	seen[named] = true
+}

@@ -67,6 +67,7 @@ func (entry Entry) Check(root *strictyaml.Field, problems *strictyaml.Problems) 
 	}
 	checkEnv(problems, gate.Key("env"), entry.Env)
 	entry.Steps.check(gate.Key("steps"), problems)
+	checkDisabled(problems, gate.Key("disable"), entry.Disable)
 }
 
 func (steps Steps) check(field *strictyaml.Field, problems *strictyaml.Problems) {
@@ -102,19 +103,27 @@ func checkEnv(problems *strictyaml.Problems, field *strictyaml.Field, pairs []st
 func checkStepID(
 	problems *strictyaml.Problems, field *strictyaml.Field, id string, seen map[string]bool,
 ) {
-	const maxIDBytes = 64
-	const idAlnum = "abcdefghijklmnopqrstuvwxyz0123456789"
 	switch {
 	case id == "":
 		problems.Report(field, "required")
-	case len(id) > maxIDBytes, strings.Trim(id, idAlnum+"_-") != "",
-		!strings.Contains(idAlnum, id[:1]):
-		problems.Report(field, "%q is not a valid id (want [a-z0-9][a-z0-9_-]*, at most %d bytes)",
-			strictyaml.ClipValue(id), maxIDBytes)
+	case !isStepID(id):
+		reportID(problems, field, id)
 	case seen[id]:
 		problems.Report(field, "duplicate id %q", strictyaml.ClipValue(id))
 	}
 	seen[id] = true
+}
+
+func isStepID(id string) bool {
+	const maxIDBytes = 64
+	const idAlnum = "abcdefghijklmnopqrstuvwxyz0123456789"
+	return id != "" && len(id) <= maxIDBytes && strings.Trim(id, idAlnum+"_-") == "" &&
+		strings.Contains(idAlnum, id[:1])
+}
+
+func reportID(problems *strictyaml.Problems, field *strictyaml.Field, id string) {
+	problems.Report(field, "%q is not a valid id (want [a-z0-9][a-z0-9_-]*, at most 64 bytes)",
+		strictyaml.ClipValue(id))
 }
 
 func checkChoice(
