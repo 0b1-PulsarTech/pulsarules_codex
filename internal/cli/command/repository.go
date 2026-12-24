@@ -17,7 +17,7 @@ func OptionalRepository(open func() (*vcs.Repository, error)) (governance.Reposi
 	// The one place an absent repository becomes a true nil interface: a nil
 	// *vcs.Repository stored in the port would not compare equal to nil.
 	if opened == nil {
-		return nil, nil //nolint:nilnil // an absent repository is a valid, explicit nil
+		return nil, nil
 	}
 	return opened, nil
 }
