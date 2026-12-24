@@ -3,11 +3,12 @@ package nolint
 import (
 	"encoding/json"
 	"net/url"
-	"os"
 	"path"
 	"path/filepath"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/budget"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/safeyaml"
 )
 
@@ -84,9 +85,8 @@ func (rules *dartRules) follow(from, include string) {
 	if rules.visiting[target] {
 		return
 	}
-	//nolint:gosec // G304: the include chain of the analyzed project's own options.
-	raw, err := os.ReadFile(target)
-	if err != nil {
+	raw, isRead := readRegular(target)
+	if !isRead {
 		// What cannot be read may turn an earlier setting back on.
 		clear(rules.lintOff)
 		clear(rules.errorIgnore)
@@ -114,9 +114,8 @@ func stringList(value any) []string {
 func dartPackages(projectDir, dir string) map[string]string {
 	for ; ; dir = path.Dir(dir) {
 		toolDir := filepath.Join(projectDir, dir, ".dart_tool")
-		//nolint:gosec // G304: pub's package map inside the analyzed project.
-		raw, err := os.ReadFile(filepath.Join(toolDir, "package_config.json"))
-		if err == nil {
+		raw, isRead := readRegular(filepath.Join(toolDir, "package_config.json"))
+		if isRead {
 			return packageRoots(toolDir, raw)
 		}
 		if dir == "." || dir == "/" {
@@ -149,4 +148,10 @@ func packageRoots(toolDir string, raw []byte) map[string]string {
 		roots[pkg.Name] = filepath.Join(root, pkg.PackageURI)
 	}
 	return roots
+}
+
+func readRegular(file string) ([]byte, bool) {
+	// The analyzed tree picks these paths, so no pipe, device or huge file is read.
+	raw, err := disk.ReadBounded(file, budget.MaxFileBytes)
+	return raw, err == nil && len(raw) <= budget.MaxFileBytes
 }
