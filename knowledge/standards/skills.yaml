@@ -749,8 +749,10 @@ skills:
     digest:
       - tdd#red-before-code
       - tdd#unit-first-coverage:2
+      - tdd#one-layer-per-unit-test
+      - tdd#integrated-proves-wiring
     name: Test-driven development
-    description: Red test first in every bug fix and feature, any language - write the test, run it and keep the red output, only then write the code; test and code in one commit; most coverage from unit tests.
+    description: Red test first in every bug fix and feature, any language - write the test, run it and keep the red output, only then write the code; one commit; unit tests cover one layer each, integrated cases prove the wiring.
     triggers:
       - fixing a bug
       - adding a feature or changing a behavior

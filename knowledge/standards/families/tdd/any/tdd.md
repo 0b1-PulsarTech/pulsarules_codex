@@ -1,7 +1,7 @@
 ---
 id: tdd
 name: Test-driven development
-description: Red test first in every bug fix and feature - write the test, run it and keep the red output, only then write the code; test and code in one commit; most coverage from unit tests.
+description: Red test first in every bug fix and feature - write the test, run it and keep the red output, only then write the code; one commit; unit tests cover one layer each, integrated cases prove the wiring.
 tags:
     - process
     - testing
@@ -28,3 +28,7 @@ target: rules/process/tdd.md
 ### proof-after-the-fact
 
 ### unit-first-coverage
+
+### one-layer-per-unit-test
+
+### integrated-proves-wiring

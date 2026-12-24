@@ -40,8 +40,25 @@ Code written in this change needs its red run first; when the code came first, r
 ### unit-first-coverage
 
 Most of the coverage comes from unit tests.
-For a route, a unit test on the in-process HTTP test kit (`httptest` in Go) covers the status and the response shape, a unit test of its own covers the business rule, and an integrated test covers only the whole route put together.
+For a route, a unit test on the in-process HTTP test kit (`httptest` in Go) covers the status and the response shape, a unit test of its own covers the business rule, and an integrated test covers the whole route put together.
 
 - Forbidden: An integrated test as the only cover for a status, a response shape or a rule branch that a unit test reaches.
 
-- Check: Status, shape and rule cases are unit tests; the integrated test covers the assembled route.
+- Check: Status, shape and rule cases are unit tests.
+
+### one-layer-per-unit-test
+
+A unit test covers one layer, and the layer below comes in through an interface, as a mock or a fake.
+The HTTP test does not run the real rule and the rule test does not touch a database: build on SOLID and small ports so each can be replaced, as `usecase-layout`, `rest-adapter` and `integration-tests` lay them out.
+
+- Forbidden: A handler test that runs the real rule, or a rule test that runs a database.
+
+- Check: Each unit test replaces the layer below it with a mock or a fake.
+
+### integrated-proves-wiring
+
+Write integrated cases as well: they prove that the dependency injection, the route assembly and the rest of the wiring are right as a whole.
+
+- Forbidden: A route shipped with unit tests only.
+
+- Check: The assembled route has at least one integrated case.
