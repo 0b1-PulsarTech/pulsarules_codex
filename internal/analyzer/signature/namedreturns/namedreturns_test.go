@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
 
 func TestAnalyze(t *testing.T) {
@@ -24,7 +23,6 @@ func TestAnalyze(t *testing.T) {
 		{
 			name: "non-go file skipped",
 			ctx: &pass.Context{
-				ASTCache:     astcache.New(),
 				ChangedFiles: []pass.FileChange{{Path: "foo.md", Extension: ".md"}},
 			},
 		},

@@ -3,12 +3,12 @@ package pass
 import (
 	"context"
 	"go/ast"
+	"go/token"
 	"slices"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
@@ -131,58 +131,55 @@ func TestContext_EachSource(t *testing.T) {
 func TestContext_EachGoFile(t *testing.T) {
 	t.Parallel()
 
-	newCache := func() *astcache.Cache {
-		cache := astcache.New()
-		for _, path := range []string{"a.go", "b.go", "testdata/x.go"} {
-			if _, err := cache.Parse(path, []byte("package p\n")); err != nil {
-				t.Fatalf("parse %s: %v", path, err)
-			}
-		}
-		return cache
-	}
 	skips := source.NewSkipSet([]string{"testdata"})
+	readable := fakeProvider{contents: map[string][]byte{
+		"a.go":          []byte("package p\n"),
+		"b_test.go":     []byte("package p\n"),
+		"broken.go":     []byte("package\n"),
+		"testdata/x.go": []byte("package p\n"),
+	}}
 	testCases := []struct {
 		name string
 		ctx  *Context
 		want []string
 	}{
 		{
-			name: "nil ASTCache yields nothing",
+			name: "nil Sources yields nothing",
 			ctx:  &Context{ChangedFiles: changedGo("a.go")},
 		},
 		{
-			name: "skipped and unparsed paths are not visited",
+			name: "skipped, unreadable and unparsable files are not visited",
 			ctx: &Context{
-				ASTCache: newCache(), Skips: skips,
-				ChangedFiles: changedGo("testdata/x.go", "missing.go", "a.go"),
+				Sources: readable, Skips: skips,
+				ChangedFiles: changedGo("testdata/x.go", "missing.go", "broken.go", "a.go"),
 			},
 			want: []string{"a.go"},
 		},
 		{
 			name: "non-Go extension is ineligible",
 			ctx: &Context{
-				ASTCache:     newCache(),
+				Sources:      readable,
 				ChangedFiles: []FileChange{{Path: "a.go", Extension: ".txt"}},
 			},
 		},
 		{
-			name: "order of ChangedFiles is preserved",
-			ctx: &Context{
-				ASTCache: newCache(), ChangedFiles: changedGo("b.go", "a.go"),
-			},
-			want: []string{"b.go", "a.go"},
+			name: "test files are visited in the order of ChangedFiles",
+			ctx:  &Context{Sources: readable, ChangedFiles: changedGo("b_test.go", "a.go")},
+			want: []string{"b_test.go", "a.go"},
 		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := testCase.ctx.EachGoFile(func(fc FileChange, file *ast.File) []finding.Finding {
-				if file == nil {
-					t.Fatalf("nil *ast.File for %s", fc.Path)
-				}
-				return echoSource(fc, nil)
-			})
+			got := testCase.ctx.EachGoFile(
+				func(fc FileChange, fset *token.FileSet, file *ast.File) []finding.Finding {
+					if fset.Position(file.Package).Filename != fc.Path {
+						t.Fatalf("file set does not hold %s", fc.Path)
+					}
+					return echoSource(fc, nil)
+				},
+			)
 			if !slices.Equal(findingFiles(got), testCase.want) {
 				t.Fatalf("EachGoFile() files = %v, want %v", findingFiles(got), testCase.want)
 			}

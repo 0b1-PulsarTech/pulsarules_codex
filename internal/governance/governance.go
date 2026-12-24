@@ -116,9 +116,8 @@ func (sess *Session) load(req Request) *pass.Context {
 		func(file pass.FileChange) bool { return ctx.Skips.SkipsPath(file.Path) },
 	)
 	if len(analyzable) > 0 && ctx.Sources != nil {
-		ctx.ASTCache = populateASTCache(analyzable, ctx.Sources)
 		ctx.Syntax = syntax.NewCache(
-			sess.providers(ctx.ASTCache),
+			sess.providers(),
 			syntax.Corpus{
 				Root:    ctx.ProjectDir,
 				Sources: changedSources(analyzable),

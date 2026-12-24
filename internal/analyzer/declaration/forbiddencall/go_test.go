@@ -19,7 +19,6 @@ func TestAnalyze_Go(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := &pass.Context{
-		ASTCache: cache,
 		Syntax: syntax.NewCache(
 			[]syntax.Provider{gosyntax.New(cache)},
 			syntax.Corpus{

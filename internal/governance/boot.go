@@ -6,8 +6,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/dartsyntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/batched"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/sqlsyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax"
@@ -15,6 +14,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/memorybudget"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
@@ -34,11 +34,12 @@ func maxGateFor(scope Scope) registry.Gate {
 	}
 }
 
-type providerFactory func(*astcache.Cache) []syntax.Provider
+type providerFactory func() []syntax.Provider
 
-func defaultProviders(cache *astcache.Cache) []syntax.Provider {
+func defaultProviders() []syntax.Provider {
 	return []syntax.Provider{
-		gosyntax.New(cache), dartsyntax.New(), tssyntax.New(), treesyntax.New(), sqlsyntax.New(),
+		batched.New(memorybudget.ParseBatch()), dartsyntax.New(), tssyntax.New(),
+		treesyntax.New(), sqlsyntax.New(),
 	}
 }
 

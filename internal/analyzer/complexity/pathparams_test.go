@@ -58,7 +58,6 @@ func TestAnalyze_PerPathParams(t *testing.T) {
 				}
 				ctx := &pass.Context{
 					Config:       cfg,
-					ASTCache:     cache,
 					Syntax:       summaries(cache, path),
 					ChangedFiles: []pass.FileChange{{Path: path, Extension: ".go"}},
 				}

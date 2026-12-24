@@ -1,15 +1,12 @@
 package pass
 
 import (
-	"go/ast"
-	"iter"
 	"slices"
 	"sync"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/glob"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
@@ -60,7 +57,6 @@ type Context struct {
 	GitHistory     []GitCommitEntry
 	Config         *AnalysisConfig
 	TestClassifier testfile.Classifier
-	ASTCache       *astcache.Cache
 	Syntax         *syntax.Cache
 	RepoSyntax     func() *syntax.Cache
 	Sources        source.Provider
@@ -92,27 +88,6 @@ func (ctx *Context) GoModule() Module {
 		ctx.module = Module{Path: path, Err: err}
 	})
 	return ctx.module
-}
-
-func (ctx *Context) ChangedGoASTs() iter.Seq2[FileChange, *ast.File] {
-	return func(yield func(FileChange, *ast.File) bool) {
-		if ctx.ASTCache == nil {
-			return
-		}
-		// _test.go files stay in so the AST analyzers see tests as well.
-		for _, fc := range ctx.ChangedFiles {
-			if fc.Extension != ".go" || ctx.Skips.SkipsPath(fc.Path) {
-				continue
-			}
-			file := ctx.ASTCache.Get(fc.Path)
-			if file == nil {
-				continue
-			}
-			if !yield(fc, file) {
-				return
-			}
-		}
-	}
 }
 
 type AnalysisConfig struct {

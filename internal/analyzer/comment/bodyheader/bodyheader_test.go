@@ -93,7 +93,6 @@ func TestAnalyze(t *testing.T) {
 				t.Fatalf("parse: %v", err)
 			}
 			ctx := &pass.Context{
-				ASTCache:     cache,
 				Syntax:       summaries(cache, "p.go", source),
 				ChangedFiles: []pass.FileChange{testCase.change},
 			}

@@ -24,7 +24,6 @@ func TestAnalyze(t *testing.T) {
 		{
 			name: "non-go file skipped",
 			ctx: &pass.Context{
-				ASTCache:     astcache.New(),
 				ChangedFiles: []pass.FileChange{{Path: "foo.md", Extension: ".md"}},
 			},
 		},

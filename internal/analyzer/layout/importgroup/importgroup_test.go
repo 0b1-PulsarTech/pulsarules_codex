@@ -26,12 +26,11 @@ func TestAnalyze(t *testing.T) {
 	}{
 		{
 			name: "no changed files",
-			ctx:  &pass.Context{ASTCache: astcache.New()},
+			ctx:  &pass.Context{},
 		},
 		{
 			name: "non-go file skipped",
 			ctx: &pass.Context{
-				ASTCache:     astcache.New(),
 				ChangedFiles: []pass.FileChange{{Path: "foo.md", Extension: ".md"}},
 			},
 		},
@@ -148,7 +147,6 @@ func TestAnalyze_ForeignModule(t *testing.T) {
 
 	got := NewAnalyzer().Analyze(&pass.Context{
 		ProjectDir:   projectDir,
-		ASTCache:     cache,
 		Syntax:       summaries(cache, projectDir, path),
 		ChangedFiles: []pass.FileChange{{Path: path, Extension: ".go"}},
 	})

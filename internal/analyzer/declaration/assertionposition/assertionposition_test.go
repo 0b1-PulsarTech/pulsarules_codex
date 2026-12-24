@@ -2,21 +2,20 @@ package assertionposition
 
 import (
 	"testing"
+	"testing/fstest"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 func analyzeSource(t *testing.T, change pass.FileChange, src string, params pass.ParamSet) int {
 	t.Helper()
 
-	cache := astcache.New()
-	if _, err := cache.Parse(change.Path, []byte(src)); err != nil {
-		t.Fatal(err)
-	}
 	change.Extension = ".go"
 	return len(NewAnalyzer().Analyze(&pass.Context{
-		ASTCache:     cache,
+		Sources: source.NewFSProvider(fstest.MapFS{
+			change.Path: &fstest.MapFile{Data: []byte(src)},
+		}, "", source.SkipSet{}),
 		ChangedFiles: []pass.FileChange{change},
 		Config: &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
 			ID: {Enabled: true, Params: params},
