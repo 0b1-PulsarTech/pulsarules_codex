@@ -15,7 +15,7 @@ func main() {
     }
 
     if conf.RunMigrations {
-        if err := bootstrap.ApplyMigrations(db); err != nil {
+        if err = bootstrap.ApplyMigrations(db); err != nil {
             panic(fmt.Errorf("apply migrations: %w", err))
         }
     }
@@ -27,7 +27,7 @@ func main() {
     bootstrap.DoInjections(inj, conf)
 
     srv := bootstrap.NewWebServer(conf, inj)
-    if err := srv.Run(); err != nil {
+    if err = srv.Run(); err != nil {
         panic(fmt.Errorf("run server: %w", err))
     }
 }

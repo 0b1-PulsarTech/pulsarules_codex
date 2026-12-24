@@ -105,6 +105,51 @@ func typescriptShadowCases() []scriptCase {
 `,
 			want: []int{4},
 		},
+		{
+			name: "typescript method parameter counts, unlike a literal parameter",
+			path: "src/e.ts",
+			source: `export function outer(err: Error) {
+  const box = {
+    run(err: number) {
+      return err;
+    },
+  };
+  return box;
+}
+`,
+			want: []int{3},
+		},
+		{
+			name: "typescript names are visible inside their own initializer",
+			path: "src/f.ts",
+			source: `export function outer(items: number[]) {
+  const run = () => {
+    const run = 1;
+    return run;
+  };
+  let total = items.reduce(function (sum) {
+    const total = sum;
+    return total;
+  }, 0);
+  const item = items.map((item) => item);
+  return [run, total, item];
+}
+`,
+			want: []int{3, 7},
+		},
+		{
+			name: "javascript name declared by the closure that redeclares it",
+			path: "src/f.js",
+			source: `export function outer() {
+  const run = () => {
+    const run = 1;
+    return run;
+  };
+  return run;
+}
+`,
+			want: []int{3},
+		},
 	}
 }
 

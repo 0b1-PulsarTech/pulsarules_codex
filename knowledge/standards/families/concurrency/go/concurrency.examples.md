@@ -34,9 +34,9 @@ func Run(ctx context.Context, handler Handler, every time.Duration) error {
 }
 
 func FanOut(ctx context.Context, jobs []Job) error {
-	group, ctx := errgroup.WithContext(ctx)
+	group, groupCtx := errgroup.WithContext(ctx)
 	for _, job := range jobs {
-		group.Go(func() error { return job.Do(ctx) })
+		group.Go(func() error { return job.Do(groupCtx) })
 	}
 	return group.Wait()
 }

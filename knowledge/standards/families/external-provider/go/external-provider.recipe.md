@@ -32,7 +32,7 @@ func (fetcher *Fetcher) SyncByDate(ctx context.Context, day time.Time) (domain.S
         return domain.SyncDelta{}, err
     }
     var dto apiResponse
-    if err := json.Unmarshal(raw, &dto); err != nil {
+    if err = json.Unmarshal(raw, &dto); err != nil {
         return domain.SyncDelta{}, fmt.Errorf("<name>fetch: decode: %w", err)
     }
     return mapResponse(dto), nil

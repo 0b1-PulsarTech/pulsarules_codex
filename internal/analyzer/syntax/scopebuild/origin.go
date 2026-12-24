@@ -14,6 +14,10 @@ func (builder *Builder) DeclareLiteralParam(name string, line int) {
 	builder.declare(syntax.ScopeName{Name: name, Line: line, LiteralParam: true})
 }
 
+func (builder *Builder) DeclareSelfCopy(name string, line int) {
+	builder.declare(syntax.ScopeName{Name: name, Line: line, SelfCopy: true})
+}
+
 func (builder *Builder) DeclareBuiltin(name string, line int) {
 	builder.declare(syntax.ScopeName{Name: name, Line: line, Builtin: true})
 }

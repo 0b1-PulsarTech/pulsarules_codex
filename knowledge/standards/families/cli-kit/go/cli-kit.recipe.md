@@ -36,7 +36,7 @@ func run(ctx context.Context, mode kit.Mode, out io.Writer) error {
         return fmt.Errorf("plan: %w", err)
     }
     if mode == kit.ModeApply {
-        if err := plan.Apply(ctx); err != nil {
+        if err = plan.Apply(ctx); err != nil {
             return fmt.Errorf("apply: %w", err)
         }
     }

@@ -7,7 +7,8 @@ type UseCase struct {
 }
 
 func (uc UseCase) Create(ctx context.Context, in CreateInput) (entities.Thing, error) {
-    ctx, span := uc.tracer.Start(ctx, "thing.Create", tracing.String("owner", in.Owner))
+    var span tracing.Span
+    ctx, span = uc.tracer.Start(ctx, "thing.Create", tracing.String("owner", in.Owner))
     defer span.End()
 
     created, err := uc.repo.Insert(ctx, entities.Thing{Name: in.Name, Owner: in.Owner})

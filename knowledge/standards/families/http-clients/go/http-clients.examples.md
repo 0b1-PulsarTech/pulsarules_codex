@@ -26,9 +26,9 @@ type Client interface {
 }
 
 func (gateway Gateway) Do(ctx context.Context, request Request) (Response, error) {
-	ctx, cancel := context.WithTimeout(ctx, cmp.Or(request.Timeout, defaultTimeout))
+	callCtx, cancel := context.WithTimeout(ctx, cmp.Or(request.Timeout, defaultTimeout))
 	defer cancel()
-	httpReq, err := http.NewRequestWithContext(ctx, request.Method, request.URL, bytes.NewReader(request.Body))
+	httpReq, err := http.NewRequestWithContext(callCtx, request.Method, request.URL, bytes.NewReader(request.Body))
 	if err != nil {
 		return Response{}, fmt.Errorf("build request: %w", err)
 	}
