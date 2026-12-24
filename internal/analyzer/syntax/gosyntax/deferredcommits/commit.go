@@ -67,7 +67,10 @@ func (walk *walker) scan(root ast.Node, isNilPath bool) {
 			return
 		}
 		if isNilPath && isCommitMethod(call) || walk.isFinish(call, isNilPath) {
-			walk.commits = append(walk.commits, call.Pos())
+			walk.commits = append(walk.commits, commitSite{
+				pos:         call.Pos(),
+				passesError: slices.ContainsFunc(call.Args, walk.isError),
+			})
 		}
 	})
 }

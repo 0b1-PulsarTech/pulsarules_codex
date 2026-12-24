@@ -32,11 +32,20 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 				fc.Path,
 				commit.Line,
 				"a deferred commit keyed on the error also runs on a panic, while the error is still nil",
-				"defer the rollback and commit explicitly as the last step of the success path",
+				advice(commit),
 			))
 		}
 		return findings
 	})
+}
+
+func advice(commit syntax.DeferredCommit) string {
+	// A second call on such a finisher is rarely safe, so "rollback first" would break it.
+	if commit.PassesError {
+		return "settle it in a function deferred directly, as in defer scope.Settle(&err), " +
+			"that recovers, rolls back and panics again"
+	}
+	return "defer the rollback and commit explicitly as the last step of the success path"
 }
 
 func Describe() pass.Descriptor {

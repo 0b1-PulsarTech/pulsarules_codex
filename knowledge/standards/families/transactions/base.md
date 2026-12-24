@@ -30,9 +30,12 @@ Assert `var _ tx.Transactioner = (*Repo)(nil)`.
 In the use case, `defer` the rollback as soon as the transaction begins: `defer func() { err = errors.Join(err, onFinish(false)) }()`.
 Commit explicitly as the last step of the success path, `err = onFinish(true)`; after a commit the deferred rollback does nothing.
 A panic leaves the named error nil, so a `defer` that commits on `err == nil` commits a half-done transaction.
+A finisher that takes the error and commits on nil (`func(error) error`) MUST NOT be split into a commit call and a deferred rollback call: the deferred call still runs after the commit, and on a joined scope it dooms the owner's transaction.
+Settle it in one function deferred directly with the error's address (`defer scope.Settle(&err)`): it recovers, rolls back and panics again, and otherwise finishes with the error.
 
-- Forbidden: A commit inside a `defer` that the named error alone selects (`onFinish(err == nil)`, or `tx.Commit()` under `if err == nil`).
-- Check: Every transaction defers its rollback and commits explicitly on the success path.
+- Forbidden: A commit inside a `defer` that the named error alone selects (`onFinish(err == nil)`, `onFinish(err)`, or `tx.Commit()` under `if err == nil`).
+- Forbidden: A deferred rollback call plus a commit call on a finisher that takes the error.
+- Check: Every transaction defers its rollback and commits on the success path, or settles in a directly deferred function that recovers.
 
 ### unit-of-work-tx-port
 

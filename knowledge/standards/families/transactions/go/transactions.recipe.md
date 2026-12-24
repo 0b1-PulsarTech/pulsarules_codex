@@ -51,6 +51,11 @@ func (uc UseCase) Move(ctx context.Context, in MoveInput) (moved entities.Thing,
 }
 ```
 
+A finisher that takes the error instead (`func(outcome error) error`, commit on nil) is not safe to
+call twice: the deferred rollback call runs after the commit, and in a joined scope it dooms the
+owner's transaction, so a success fails. Settle it once, in a function deferred directly with `&err` that
+recovers, rolls back and panics again (see the `Settle` example below).
+
 Form B - unit-of-work `Tx` port for multi-step flows: the repo's `Begin(ctx)` returns a domain `Tx`
 interface (declared by the consuming use case) exposing only the writes it performs plus
 `Commit`/`Rollback`. Register a tx-carrying repo as a `Factory`, never a singleton.

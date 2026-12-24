@@ -35,7 +35,11 @@ type (
 
 	Block struct{ Line, Depth int }
 
-	DeferredCommit struct{ Line int }
+	DeferredCommit struct {
+		Line int
+		// The commit is chosen by a finisher that takes the error itself.
+		PassesError bool
+	}
 
 	Else struct {
 		Line      int

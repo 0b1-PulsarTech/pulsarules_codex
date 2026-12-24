@@ -313,6 +313,46 @@ func TestAnalyzer_AnalyzeBeginShapes(t *testing.T) {
 	}
 }
 
+func TestAnalyzer_AnalyzeAdvice(t *testing.T) {
+	t.Parallel()
+
+	const (
+		commitLast = "defer the rollback and commit explicitly as the last step of the success path"
+		settle     = "settle it in a function deferred directly, as in defer scope.Settle(&err), " +
+			"that recovers, rolls back and panics again"
+	)
+	testCases := []struct {
+		name string
+		body string
+		line int
+		want string
+	}{
+		{"a commit flag", `defer func() { err = onFinish(err == nil) }()`, 6, commitLast},
+		{"a commit call", `defer func() { if err == nil { err = db.Commit() } }()`, 6, commitLast},
+		{"a finisher that takes the error", `defer func() { err = onFinish(err) }()`, 6, settle},
+		{
+			"a finish method that takes the error",
+			"scope, _, err := repo.BeginScope(ctx)\ndefer func() { err = scope.Finish(err) }()",
+			7, settle,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			want := finding.Finding{
+				AnalyzerID: ID, Severity: finding.SeverityWarning, Category: finding.CatAST,
+				File: "acme.go", Line: testCase.line, Suggestion: testCase.want,
+				Message: "a deferred commit keyed on the error also runs on a panic, " +
+					"while the error is still nil",
+			}
+			got := analyzeAt(t, "acme.go", sourceOf(named, testCase.body))
+			if len(got) != 1 || got[0] != want {
+				t.Fatalf("got %+v, want %+v", got, want)
+			}
+		})
+	}
+}
+
 func TestAnalyzer_AnalyzeTestFile(t *testing.T) {
 	t.Parallel()
 

@@ -14,8 +14,10 @@ func Collect(fset *token.FileSet, file *ast.File) []syntax.DeferredCommit {
 	var found []syntax.DeferredCommit
 	ast.Inspect(file, func(node ast.Node) bool {
 		funcType, body := funcParts(node)
-		for _, pos := range inFunction(funcType, body) {
-			found = append(found, syntax.DeferredCommit{Line: fset.Position(pos).Line})
+		for _, site := range inFunction(funcType, body) {
+			found = append(found, syntax.DeferredCommit{
+				Line: fset.Position(site.pos).Line, PassesError: site.passesError,
+			})
 		}
 		return true
 	})
@@ -33,7 +35,7 @@ func funcParts(target ast.Node) (*ast.FuncType, *ast.BlockStmt) {
 	}
 }
 
-func inFunction(funcType *ast.FuncType, body *ast.BlockStmt) []token.Pos {
+func inFunction(funcType *ast.FuncType, body *ast.BlockStmt) []commitSite {
 	errName := namedError(funcType)
 	if body == nil || errName == "" {
 		return nil

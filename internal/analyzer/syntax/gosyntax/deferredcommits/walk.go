@@ -6,11 +6,18 @@ import (
 	"slices"
 )
 
-type walker struct {
-	errName   string
-	finishers map[string]bool
-	commits   []token.Pos
-}
+type (
+	commitSite struct {
+		pos         token.Pos
+		passesError bool
+	}
+
+	walker struct {
+		errName   string
+		finishers map[string]bool
+		commits   []commitSite
+	}
+)
 
 func (walk *walker) follow(statements []ast.Stmt, isNilPath bool) {
 	for _, statement := range statements {

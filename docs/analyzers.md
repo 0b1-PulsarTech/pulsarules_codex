@@ -422,10 +422,11 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   takes `err` or `err == nil`. A finisher is a result, other than the trailing error, of a call
   named `Begin` or `Begin...` with `Tx`, `Transaction`, `Scope`, `Savepoint` or `Write` in it; a
   `Finish` or `NewScope` value built over one of those; or a variable declared as `OnFinishFunc`. A
-  wrapper not named `Begin...` whose finisher lands in an untyped variable is not seen. It stays
-  silent when the condition has another part (a done flag), when the closure or the function
-  recovers, when a deferred call takes `&err`, and for a commit reached through a helper it cannot
-  see into.
+  finisher that takes the error gets the advice to settle it in a directly deferred function; the
+  other shapes get rollback deferred and commit last. A wrapper not named `Begin...` whose finisher
+  lands in an untyped variable is not seen. It stays silent when the condition has another part (a
+  done flag), when the closure or the function recovers, when a deferred call takes `&err`, and for
+  a commit reached through a helper it cannot see into.
 
 ## Dart tests
 

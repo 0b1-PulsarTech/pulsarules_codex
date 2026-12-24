@@ -663,10 +663,12 @@ skill/template-engine	block	b06b51d2ab2c7aae	hidden, err := engine.RetrieveHidde
 skill/tracker-workflow	block	6ee4f50352144f88	bad:  comment "we agreed to ship on Friday"
 skill/tracker-workflow	block	6ee78e8e9aac6fc2	bad:  start_date=2026-01-01 target_date=2026-01-02   (guessed so the chart looks
 skill/transactions	block	0738a95019866ad8	func (unit unitOfWork) Rollback() error { return unit.sqlTx.Rollback() }
+skill/transactions	block	23a0db0a04494f1a	var errPanicked = fmt.Errorf("abandoned by a panic: %w", errRollback)
 skill/transactions	block	5b9dbfe9981e7421	func (uc UseCase) Move(ctx context.Context, in MoveInput) (moved entities.Thing,
 skill/transactions	block	709b04766423a195	func (repo *Repo) BeginTx(ctx context.Context, opts *sql.TxOptions) (tx.OnFinish
 skill/transactions	block	83ac820665319941	func (uc UseCase) Move(ctx context.Context, in MoveInput) (err error) {
 skill/transactions	block	89cbf0f938ebda90	func (unit unitOfWork) Rollback() error {
+skill/transactions	block	9fd4051bbb74eff6	func (uc UseCase) Move(ctx context.Context, in MoveInput) (err error) {
 skill/transactions	block	afa999c110055d96	policy := backoff.Policy{
 skill/transactions	block	d1d50b464ed3ad8d	func (uc UseCase) Move(ctx context.Context, in MoveInput) (err error) {
 skill/transactions	block	fa520f92f07cc8fb	onFinish, err := uc.repo.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSeriali
