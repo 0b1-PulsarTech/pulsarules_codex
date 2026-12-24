@@ -33,10 +33,12 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		for idx, comment := range file.Comments {
 			above := precedingReason(file.Comments[:idx], comment, spec)
 			message, hint := judge(file.Language, spec, comment, above)
+			// One problem per directive: what it silences is judged once its form is right.
 			if message != "" {
 				findings = append(
 					findings, analyzer.reporter.At(fc.Path, comment.Line, message, hint),
 				)
+				continue
 			}
 			findings = append(findings, silenced.judge(analyzer.reporter, located{
 				path: fc.Path, lang: file.Language, spec: spec, comment: comment,

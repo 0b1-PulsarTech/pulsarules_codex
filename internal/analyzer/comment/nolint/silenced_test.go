@@ -173,3 +173,116 @@ func TestAnalyzer_Analyze_Silenced(t *testing.T) {
 		})
 	}
 }
+
+func TestAnalyzer_Analyze_SilencedCorners(t *testing.T) {
+	t.Parallel()
+
+	const (
+		standard = "version: \"2\"\n"
+		every    = "version: \"2\"\nlinters:\n  default: all\n"
+	)
+	goLine := func(line string) sourceFile {
+		return sourceFile{"a.go", "package a\n\n" + line + "\nfunc run() {}\n"}
+	}
+	pyLine := sourceFile{"a.py", "x = 1  # noqa: F401 E501  # why\n"}
+	ruff := func(content string) sourceFile { return sourceFile{"ruff.toml", content} }
+	testCases := []struct {
+		name  string
+		files []sourceFile
+		want  []string
+	}{
+		{
+			"custom linter under standard",
+			[]sourceFile{
+				{
+					".golangci.yml",
+					standard + "linters:\n  settings:\n    custom:\n      mine: {}\n",
+				},
+				goLine("//nolint:mine // why"),
+			},
+			nil,
+		},
+		{
+			"newer linter under all",
+			[]sourceFile{{".golangci.yml", every}, goLine("//nolint:linter217 // why")},
+			nil,
+		},
+		{
+			"rule turned off by an included file",
+			[]sourceFile{
+				{"analysis_options.yaml", "include: base.yaml\n"},
+				{"base.yaml", "linter:\n  rules:\n    avoid_print: false\n"},
+				{"a.dart", "// cli\n// ignore: avoid_print\nvoid run() {}\n"},
+			},
+			[]string{
+				"ignore avoid_print silences nothing: avoid_print is turned off in analysis_options.yaml",
+			},
+		},
+		{
+			"old alias in a v2 config",
+			[]sourceFile{{".golangci.yml", every}, goLine("//nolint:gosimple // why")},
+			[]string{
+				"//nolint:gosimple silences nothing: gosimple is not enabled in .golangci.yml",
+			},
+		},
+		{
+			"old alias in a v1 config",
+			[]sourceFile{
+				{".golangci.yml", "linters:\n  enable: [gosec]\n"},
+				goLine("//nolint:gas // why"),
+			},
+			nil,
+		},
+		{
+			"formatter is not part of default all",
+			[]sourceFile{{".golangci.yml", every}, goLine("//nolint:gofumpt // why")},
+			[]string{"//nolint:gofumpt silences nothing: gofumpt is not enabled in .golangci.yml"},
+		},
+		{
+			"vxc lint section is not checked",
+			[]sourceFile{
+				{".golangci.yml", "lint:\n  enable: [lll]\n"},
+				goLine("//nolint:lll // why"),
+			},
+			[]string{
+				"//nolint linter names are not checked: .golangci.yml holds a vxc.yml lint section",
+			},
+		},
+		{
+			"ruff lint ignore replaces the top level one",
+			[]sourceFile{
+				ruff("ignore = [\"E501\"]\n[lint]\nignore = [\"W291\"]\n"),
+				{"a.py", "x = 1  # noqa: E501  # why\n"},
+			},
+			nil,
+		},
+		{
+			"second noqa code without a comma",
+			[]sourceFile{ruff("[lint]\nignore = [\"E501\"]\n"), pyLine},
+			[]string{"noqa E501 silences nothing: E501 is turned off in ruff.toml"},
+		},
+		{
+			"first problem of a directive only",
+			[]sourceFile{{".golangci.yml", standard}, goLine("//nolint:funlen")},
+			[]string{"//nolint:funlen has no reason after a second //"},
+		},
+		{
+			"repeated name once",
+			[]sourceFile{{".golangci.yml", standard}, goLine("//nolint:lll,lll // why")},
+			[]string{"//nolint:lll silences nothing: lll is not enabled in .golangci.yml"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var got []string
+			for _, hit := range NewAnalyzer().Analyze(projectContext(t, testCase.files...)) {
+				got = append(got, hit.Message)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("got %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}

@@ -1,6 +1,7 @@
 package nolint
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,6 +11,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/safeyaml"
 )
+
+var errVXCSection = errors.New("holds a vxc.yml lint section")
 
 type customLinters struct {
 	Custom map[string]any `toml:"custom" yaml:"custom"`
@@ -30,6 +33,8 @@ type golangciFormatters struct {
 }
 
 type golangciConfig struct {
+	Version         string             `toml:"version"          yaml:"version"`
+	Lint            any                `toml:"lint"             yaml:"lint"`
 	Linters         golangciLinters    `toml:"linters"          yaml:"linters"`
 	Formatters      golangciFormatters `toml:"formatters"       yaml:"formatters"`
 	LintersSettings customLinters      `toml:"linters-settings" yaml:"linters-settings"`
@@ -59,6 +64,9 @@ func readLinterSet(projectDir, configured string) (linterSet, error) {
 	}
 	if relative, relErr := filepath.Rel(projectDir, path); relErr == nil {
 		path = relative
+	}
+	if cfg.Lint != nil {
+		return linterSet{}, fmt.Errorf("%s %w", filepath.ToSlash(path), errVXCSection)
 	}
 	return cfg.linterSet(filepath.ToSlash(path)), nil
 }

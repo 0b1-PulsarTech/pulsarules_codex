@@ -29,7 +29,7 @@ func allLinters() []string {
 		protogetter reassign recvcheck revive rowserrcheck sloglint spancheck sqlclosecheck
 		tagliatelle testifylint thelper tparallel unconvert unparam usetesting varnamelen
 		wastedassign wrapcheck wsl_v5 zerologlint`)
-	return slices.Concat(standardLinters(), fastLinters(), rest, formatters())
+	return slices.Concat(standardLinters(), fastLinters(), rest)
 }
 
 func formatters() []string {

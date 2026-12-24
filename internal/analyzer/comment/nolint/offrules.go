@@ -76,10 +76,16 @@ func ruffOff(candidate string, raw []byte) (map[string]bool, bool) {
 	if err != nil || table == nil {
 		return nil, false
 	}
+	ignore, extend := table.Ignore, table.ExtendIgnore
+	// A list under [lint] replaces the deprecated top-level one.
+	if table.Lint.Ignore != nil {
+		ignore = table.Lint.Ignore
+	}
+	if table.Lint.ExtendIgnore != nil {
+		extend = table.Lint.ExtendIgnore
+	}
 	off := map[string]bool{}
-	for _, list := range [][]string{
-		table.Ignore, table.ExtendIgnore, table.Lint.Ignore, table.Lint.ExtendIgnore,
-	} {
+	for _, list := range [][]string{ignore, extend} {
 		for _, code := range list {
 			// Exact codes only: ruff prefix selectors do not map onto code prefixes.
 			off[strings.TrimSpace(code)] = true
@@ -109,11 +115,24 @@ func suppressedRules(lang language.ID, body string) (directive string, rules []s
 			continue
 		}
 		for item := range strings.SplitSeq(list, ",") {
-			if words := strings.Fields(item); len(words) > 0 {
-				rules = append(rules, words[0])
+			words := strings.Fields(item)
+			if len(words) == 0 {
+				continue
+			}
+			rules = append(rules, words[0])
+			// Ruff also takes codes split by spaces; other words are prose.
+			for _, word := range words[1:] {
+				if lang != language.Python || !isRuleCode(word) {
+					break
+				}
+				rules = append(rules, word)
 			}
 		}
 		return strings.TrimSuffix(strings.TrimSuffix(prefix, ":"), "_for_file"), rules
 	}
 	return "", nil
+}
+
+func isRuleCode(word string) bool {
+	return word[0] >= 'A' && word[0] <= 'Z' && word[len(word)-1] >= '0' && word[len(word)-1] <= '9'
 }

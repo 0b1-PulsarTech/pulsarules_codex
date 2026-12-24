@@ -2,6 +2,7 @@ package nolint
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -105,7 +106,7 @@ func (check *silenceCheck) unchecked(
 		"",
 		0,
 		message,
-		"add a golangci-lint config, or name it with --golangci-config",
+		"name a golangci-lint config with --golangci-config; vxc.yml is not read",
 	)
 	hit.Severity = finding.SeverityInfo
 	return []finding.Finding{hit}
@@ -119,7 +120,7 @@ func nolintNames(comment string) []string {
 	list, _, _ := strings.Cut(rest, "//")
 	var names []string
 	for name := range strings.SplitSeq(list, ",") {
-		if name = strings.TrimSpace(name); name != "" && !strings.EqualFold(name, "all") {
+		if name = strings.TrimSpace(name); name != "" && !slices.Contains(names, name) {
 			names = append(names, name)
 		}
 	}

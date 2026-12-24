@@ -21,7 +21,7 @@ type linterSet struct {
 	path                 string
 	enabled, known       map[string]bool
 	disabled             map[string]bool
-	isOpenEnded          bool
+	isOpenEnded, isV1    bool
 	hasUnreadableEnabled bool
 }
 
@@ -29,6 +29,7 @@ func (cfg golangciConfig) linterSet(path string) linterSet {
 	set := linterSet{
 		path: path, enabled: map[string]bool{}, known: map[string]bool{},
 		disabled: map[string]bool{},
+		isV1:     cfg.Version == "",
 		// Under these presets a linter newer than the table may run without being named.
 		isOpenEnded: cfg.defaultName() == "all" || cfg.defaultName() == "fast",
 		// A v1 preset names a group this table does not carry.
@@ -36,10 +37,11 @@ func (cfg golangciConfig) linterSet(path string) linterSet {
 	}
 	mark := func(into map[string]bool, names []string) {
 		for _, name := range names {
-			into[canonicalLinter(strings.ToLower(name))] = true
+			into[set.canonical(name)] = true
 		}
 	}
 	mark(set.known, allLinters())
+	mark(set.known, formatters())
 	mark(set.known, cfg.customLinters())
 	mark(set.enabled, cfg.defaultLinters())
 	mark(set.enabled, golangcilint.ForcedLinters())
@@ -52,12 +54,21 @@ func (cfg golangciConfig) linterSet(path string) linterSet {
 	return set
 }
 
+func (set linterSet) canonical(name string) string {
+	// Only v1 takes an old name; golangci-lint v2 reports it as unknown and silences nothing.
+	if set.isV1 {
+		return canonicalLinter(strings.ToLower(name))
+	}
+	return strings.ToLower(name)
+}
+
 func (set linterSet) verdict(name string) nameVerdict {
-	canonical := canonicalLinter(strings.ToLower(name))
+	canonical := set.canonical(name)
+	isRetiredAlias := !set.isV1 && canonical != canonicalLinter(canonical)
 	switch {
 	case set.enabled[canonical]:
 		return verdictRuns
-	case set.disabled[canonical]:
+	case set.disabled[canonical], isRetiredAlias:
 		return verdictOff
 	case set.known[canonical]:
 		if set.hasUnreadableEnabled {
