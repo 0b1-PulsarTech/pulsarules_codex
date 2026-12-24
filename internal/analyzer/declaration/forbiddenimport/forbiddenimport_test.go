@@ -161,6 +161,8 @@ func TestCheckFile_Languages(t *testing.T) {
 		{"dart double quotes", language.Dart, "\"requests\"", 1},
 		{"go backquotes", language.Go, "`requests`", 1},
 		{"other module", language.Python, "os", 0},
+		{"python submodule of a ban", language.Python, "requests.adapters", 1},
+		{"python lookalike of a ban", language.Python, "requestsx", 0},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -252,7 +254,11 @@ func TestIsListed_Languages(t *testing.T) {
 		{"relative dart subdirectory", language.Dart, "models/c.dart", true},
 		{"unlisted dart package", language.Dart, "package:other/other.dart", false},
 		{"unlisted dart library", language.Dart, "dart:io", false},
+		{"python submodule", language.Python, "google.cloud", true},
+		{"python deep submodule", language.Python, "google.cloud.storage", true},
+		{"python lookalike", language.Python, "googlex", false},
 		{"python relative", language.Python, "..models", true},
+		{"dot is not a separator in typescript", language.TypeScript, "google.cloud", false},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

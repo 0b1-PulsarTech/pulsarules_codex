@@ -55,7 +55,7 @@ func (analyzer *Analyzer) checkFile(
 	for _, spec := range file.Imports {
 		got := strings.Trim(spec.Literal, quotes)
 		idx := slices.IndexFunc(cfg.imports, func(entry banlist.Entry) bool {
-			return !entry.Allows(fc.Path) && isWithin(got, entry.Name)
+			return !entry.Allows(fc.Path) && isWithin(got, entry.Name, file.Language)
 		})
 		var message, suggestion string
 		switch {
@@ -73,8 +73,12 @@ func (analyzer *Analyzer) checkFile(
 	return findings
 }
 
-func isWithin(path, root string) bool {
-	return path == root || strings.HasPrefix(path, root+"/")
+func isWithin(path, root string, lang language.ID) bool {
+	separator := "/"
+	if lang == language.Python {
+		separator = "."
+	}
+	return path == root || strings.HasPrefix(path, root+separator)
 }
 
 func isRelative(path string, lang language.ID) bool {
@@ -88,7 +92,7 @@ func isListed(path string, lang language.ID, allowed []string) bool {
 	}
 	return slices.ContainsFunc(allowed, func(root string) bool {
 		if root != goStandardLibrary {
-			return isWithin(path, root)
+			return isWithin(path, root, lang)
 		}
 		// Go keeps dotless first path elements for the standard library.
 		first, _, _ := strings.Cut(path, "/")
