@@ -23,6 +23,8 @@ type scan struct {
 	source  []byte
 	builder scopebuild.Builder
 	outer   map[string]bool
+
+	isLiteralParam bool
 }
 
 func Collect(root *ts.Node, lang *ts.Language, source []byte) []syntax.Scope {
@@ -41,7 +43,11 @@ func (run *scan) walk(node *ts.Node) {
 	case "function_definition":
 		run.function(node)
 	case "lambda":
-		run.scoped(node, func() { run.bindParams(run.field(node, fieldParameters)) })
+		run.scoped(node, func() {
+			run.isLiteralParam = true
+			run.bindParams(run.field(node, fieldParameters))
+			run.isLiteralParam = false
+		})
 	case "class_definition":
 		run.class(node)
 	case "assignment":

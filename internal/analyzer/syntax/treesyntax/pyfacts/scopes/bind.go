@@ -45,6 +45,10 @@ func (run *scan) declare(name *ts.Node) {
 	if run.outer[text] {
 		return
 	}
+	if run.isLiteralParam {
+		run.builder.DeclareLiteralParam(text, run.line(name))
+		return
+	}
 	run.builder.Declare(text, run.line(name))
 }
 

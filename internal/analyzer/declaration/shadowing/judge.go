@@ -33,7 +33,7 @@ func (analyzer *Analyzer) judgeScopes(path string, scopes []syntax.Scope) []find
 
 func hiddenKind(byID map[int]syntax.Scope, parent int, name syntax.ScopeName) (string, bool) {
 	// A comma-ok idiom rebinds ok on purpose.
-	if name.Name == "ok" || name.Signature {
+	if name.Name == "ok" || name.Signature || name.LiteralParam {
 		return "", false
 	}
 	if name.Builtin {

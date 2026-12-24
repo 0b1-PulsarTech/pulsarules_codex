@@ -61,7 +61,7 @@ void closures(Function each) {
 		ChangedFiles: []pass.FileChange{{Path: path, Extension: ".dart"}},
 	}
 	got := NewAnalyzer().Analyze(ctx)
-	wantLines := []int{4, 7, 25}
+	wantLines := []int{4, 25}
 	if len(got) != len(wantLines) {
 		t.Fatalf("findings = %+v, want lines %v", got, wantLines)
 	}

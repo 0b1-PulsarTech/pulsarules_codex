@@ -82,6 +82,8 @@ type (
 		Line, Seq int
 		Signature bool
 		Builtin   bool
+		// A function literal's parameter shadows nothing, but inner names can shadow it.
+		LiteralParam bool
 	}
 )
 
