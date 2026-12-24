@@ -37,6 +37,7 @@ func Read(files source.Provider, tool Tool, filePath string) Lookup {
 	case ESLint:
 		return readESLint(files, filePath)
 	case Svelte:
+		return readSvelte(files, filePath)
 	}
 	return unproven
 }

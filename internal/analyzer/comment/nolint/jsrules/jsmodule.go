@@ -10,16 +10,16 @@ import (
 const maxDepth = 16
 
 type jsModule struct {
-	text     string
 	exported *ast.Node
 	bindings map[string]*ast.Node
 }
 
 func parseModule(raw []byte) (module jsModule, isReadable bool) {
 	// The config is never run, so any statement that could change the export makes it unreadable.
-	module = jsModule{text: string(raw), bindings: map[string]*ast.Node{}}
-	root := tsparse.Parse(module.text, core.ScriptKindTS)
-	if tsparse.FirstError(root, module.text) != "" {
+	text := string(raw)
+	module = jsModule{bindings: map[string]*ast.Node{}}
+	root := tsparse.Parse(text, core.ScriptKindTS)
+	if tsparse.FirstError(root, text) != "" {
 		return module, false
 	}
 	for _, statement := range root.Statements.Nodes {
@@ -92,6 +92,26 @@ func (module *jsModule) resolve(node *ast.Node) *ast.Node {
 		}
 	}
 	return nil
+}
+
+func (module *jsModule) member(object *ast.Node, name string) *ast.Node {
+	object = module.resolve(object)
+	if object == nil || object.Kind != ast.KindObjectLiteralExpression {
+		return nil
+	}
+	var value *ast.Node
+	for _, property := range object.AsObjectLiteralExpression().Properties.Nodes {
+		key, isNamed := propertyName(property)
+		// A spread or a computed key may replace any property written before it.
+		if !isNamed {
+			value = nil
+			continue
+		}
+		if key == name {
+			value = propertyValue(property)
+		}
+	}
+	return module.resolve(value)
 }
 
 func propertyName(property *ast.Node) (name string, isNamed bool) {

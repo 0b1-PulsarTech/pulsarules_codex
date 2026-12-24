@@ -23,7 +23,25 @@ func jsSuppression(body string) (directive string, rules []string) {
 			return prefix, eslintRules(rest)
 		}
 	}
+	if rest, found := cutDirective(segment, "svelte-ignore"); found {
+		return "svelte-ignore", svelteCodes(rest)
+	}
 	return "", nil
+}
+
+func svelteCodes(rest string) []string {
+	words := strings.FieldsFunc(rest, func(char rune) bool {
+		return char == ',' || unicode.IsSpace(char)
+	})
+	var codes []string
+	for idx, word := range words {
+		// Past the first word only a code-shaped one counts; the rest is prose.
+		if strings.ContainsAny(word, "()") || (idx > 0 && !strings.ContainsAny(word, "_-")) {
+			break
+		}
+		codes = appendNew(codes, word)
+	}
+	return codes
 }
 
 func eslintRules(rest string) []string {

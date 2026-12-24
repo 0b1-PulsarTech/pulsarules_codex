@@ -46,6 +46,11 @@ func TestSuppressedRules(t *testing.T) {
 			[]string{"lint/a/b"},
 		},
 		{"longer word", language.JavaScript, "eslint-disabled a", "", nil},
+		{
+			"svelte codes and prose", language.Svelte, "svelte-ignore a_b c-d, e_f because g_h",
+			"svelte-ignore",
+			[]string{"a_b", "c-d", "e_f"},
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -150,6 +155,8 @@ func TestAnalyzer_Analyze_JSTools(t *testing.T) {
 	const (
 		biomeOff  = `{"linter":{"rules":{"suspicious":{"noDebugger":"off"}}}}`
 		eslintOff = "export default [{ rules: { 'no-console': 'off' } }];\n"
+		svelteOff = "export default { compilerOptions: { " +
+			"warningFilter: (w) => !w.code.startsWith('a11y_') } };\n"
 	)
 	biomeLine := func(line string) sourceFile {
 		return sourceFile{"a.ts", line + "\ndebugger;\n"}
@@ -214,6 +221,30 @@ func TestAnalyzer_Analyze_JSTools(t *testing.T) {
 				{"eslint.config.js", eslintOff},
 				{"a.js", "/* eslint no-console: error */\n" +
 					"// eslint-disable-next-line no-console -- probe\nrun();\n"},
+			},
+			nil,
+		},
+		{
+			"svelte code the config drops, in markup and in script",
+			[]sourceFile{
+				{"svelte.config.js", svelteOff},
+				{"A.svelte", "<script>\n\t// probe\n\t// svelte-ignore state_referenced_locally\n" +
+					"\tlet a = b;\n</script>\n" +
+					"<!-- probe -->\n" +
+					"<!-- svelte-ignore a11y_autofocus, a11y-media_x (unlike a11y_kept) -->\n<input />\n"},
+			},
+			[]string{
+				"svelte-ignore a11y_autofocus silences nothing: " +
+					"a11y_autofocus is turned off in svelte.config.js",
+				"svelte-ignore a11y-media_x silences nothing: " +
+					"a11y-media_x is turned off in svelte.config.js",
+			},
+		},
+		{
+			"svelte without a filter",
+			[]sourceFile{
+				{"svelte.config.js", "export default {};\n"},
+				{"A.svelte", "<!-- probe -->\n<!-- svelte-ignore a11y_autofocus -->\n<input />\n"},
 			},
 			nil,
 		},
