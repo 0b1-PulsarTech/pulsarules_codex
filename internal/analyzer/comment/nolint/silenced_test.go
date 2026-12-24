@@ -4,8 +4,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -14,6 +16,17 @@ import (
 
 type sourceFile struct{ path, content string }
 
+func writeFile(t *testing.T, full, content string) {
+	t.Helper()
+
+	if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(full, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func projectContext(t *testing.T, files ...sourceFile) *pass.Context {
 	t.Helper()
 
@@ -21,13 +34,7 @@ func projectContext(t *testing.T, files ...sourceFile) *pass.Context {
 	var changed []pass.FileChange
 	var corpus []syntax.Source
 	for _, file := range files {
-		full := filepath.Join(dir, file.path)
-		if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(full, []byte(file.content), 0o600); err != nil {
-			t.Fatal(err)
-		}
+		writeFile(t, filepath.Join(dir, file.path), file.content)
 		switch ext := filepath.Ext(file.path); ext {
 		case ".go", ".py", ".dart":
 			changed = append(changed, pass.FileChange{Path: file.path, Extension: ext})
@@ -282,6 +289,53 @@ func TestAnalyzer_Analyze_SilencedCorners(t *testing.T) {
 			}
 			if !slices.Equal(got, testCase.want) {
 				t.Fatalf("got %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestAnalyzer_Analyze_ConfigPath(t *testing.T) {
+	t.Parallel()
+
+	const goSource = "package a\n\n//nolint:lll // why\nfunc run() {}\n"
+	testCases := []struct {
+		name, configured, content, wantPrefix string
+	}{
+		{
+			"configured file is read", "ci/lint.yml", "linters:\n  enable: [gosec]\n",
+			"//nolint:lll silences nothing: lll is not enabled in ci/lint.yml",
+		},
+		{
+			"configured file is absent", "ci/absent.yml", "",
+			"no golangci-lint config found",
+		},
+		{
+			"unreadable config", "ci", "",
+			"//nolint linter names are not checked: read golangci-lint config",
+		},
+		{
+			"broken config", "ci/lint.yml", "linters: [",
+			"//nolint linter names are not checked: decode golangci-lint config",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := projectContext(t,
+				sourceFile{"a.go", goSource},
+				sourceFile{"ci/lint.yml", testCase.content},
+				sourceFile{".golangci.yml", "linters:\n  enable: [lll]\n"},
+			)
+			ctx.Config = &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
+				golangcilint.ID: {
+					Enabled: true,
+					Params:  map[string]any{golangcilint.ParamConfigPath: testCase.configured},
+				},
+			}}
+			got := NewAnalyzer().Analyze(ctx)
+			if len(got) != 1 || !strings.HasPrefix(got[0].Message, testCase.wantPrefix) {
+				t.Fatalf("got %+v, want one finding starting %q", got, testCase.wantPrefix)
 			}
 		})
 	}

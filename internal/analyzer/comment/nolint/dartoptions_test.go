@@ -2,7 +2,6 @@ package nolint
 
 import (
 	"maps"
-	"os"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -85,13 +84,7 @@ func TestDartOff(t *testing.T) {
 			files := map[string]string{"pkg/analysis_options.yaml": testCase.options}
 			maps.Copy(files, testCase.files)
 			for name, content := range files {
-				full := filepath.Join(dir, name)
-				if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(full, []byte(content), 0o600); err != nil {
-					t.Fatal(err)
-				}
+				writeFile(t, filepath.Join(dir, name), content)
 			}
 			var got []string
 			names := dartOff(dir, "pkg/analysis_options.yaml", []byte(testCase.options))

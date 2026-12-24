@@ -70,6 +70,16 @@ func TestLinterSet_verdict(t *testing.T) {
 			"disabled newer linter under all",
 			"linters:\n  default: all\n  disable: [linter217]\n", newer, verdictOff,
 		},
+		{
+			"custom under none is off, not unlisted",
+			"linters:\n  default: none\n  settings:\n    custom:\n      mine: {}\n",
+			"mine", verdictOff,
+		},
+		{
+			"v1 custom under disable-all is off, not unlisted",
+			"linters:\n  disable-all: true\nlinters-settings:\n  custom:\n    mine: {}\n",
+			"mine", verdictOff,
+		},
 		{"v1 preset hides what runs", "linters:\n  presets: [bugs]\n", "funlen", verdictRuns},
 		{"v1 preset keeps unlisted", "linters:\n  presets: [bugs]\n", newer, verdictUnlisted},
 	}
