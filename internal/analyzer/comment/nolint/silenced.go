@@ -77,7 +77,7 @@ func (check *silenceCheck) judgeForeign(
 	if len(rules) == 0 {
 		return nil
 	}
-	off := rulesTurnedOff(check.ctx.Sources, at.lang, at.path)
+	off := rulesTurnedOff(check.ctx.Sources, check.ctx.ProjectDir, at.lang, at.path)
 	var findings []finding.Finding
 	for _, rule := range rules {
 		if !off.names[rule] {

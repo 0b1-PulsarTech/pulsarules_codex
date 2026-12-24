@@ -7,7 +7,6 @@ import (
 	"github.com/BurntSushi/toml"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/safeyaml"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
@@ -16,12 +15,17 @@ type offRules struct {
 	names map[string]bool
 }
 
-func rulesTurnedOff(files source.Provider, lang language.ID, filePath string) offRules {
+func rulesTurnedOff(
+	files source.Provider, projectDir string, lang language.ID, filePath string,
+) offRules {
 	var configs []string
-	var decode func(name string, raw []byte) (map[string]bool, bool)
+	var decode func(candidate string, raw []byte) (map[string]bool, bool)
 	switch lang {
 	case language.Dart:
-		configs, decode = []string{"analysis_options.yaml"}, dartOff
+		configs = []string{"analysis_options.yaml"}
+		decode = func(candidate string, raw []byte) (map[string]bool, bool) {
+			return dartOff(projectDir, candidate, raw), true
+		}
 	case language.Python:
 		configs, decode = []string{".ruff.toml", "ruff.toml", "pyproject.toml"}, ruffOff
 	}
@@ -35,7 +39,7 @@ func rulesTurnedOff(files source.Provider, lang language.ID, filePath string) of
 			if !found {
 				continue
 			}
-			if names, isConfig := decode(name, raw); isConfig {
+			if names, isConfig := decode(candidate, raw); isConfig {
 				return offRules{path: candidate, names: names}
 			}
 		}
@@ -43,30 +47,6 @@ func rulesTurnedOff(files source.Provider, lang language.ID, filePath string) of
 			return offRules{}
 		}
 	}
-}
-
-func dartOff(_ string, raw []byte) (map[string]bool, bool) {
-	var cfg struct {
-		Analyzer struct {
-			Errors map[string]string `yaml:"errors"`
-		} `yaml:"analyzer"`
-		Linter struct {
-			Rules any `yaml:"rules"`
-		} `yaml:"linter"`
-	}
-	if safeyaml.Unmarshal(raw, &cfg) != nil {
-		return nil, true
-	}
-	off := map[string]bool{}
-	// The list form of linter.rules only enables, so only the map form turns a rule off.
-	rules, _ := cfg.Linter.Rules.(map[string]any)
-	for name, isOn := range rules {
-		off[name] = isOn == false
-	}
-	for name, level := range cfg.Analyzer.Errors {
-		off[name] = level == "ignore"
-	}
-	return off, true
 }
 
 type ruffLists struct {
@@ -79,7 +59,7 @@ type ruffTable struct {
 	Lint ruffLists `toml:"lint"`
 }
 
-func ruffOff(name string, raw []byte) (map[string]bool, bool) {
+func ruffOff(candidate string, raw []byte) (map[string]bool, bool) {
 	var doc struct {
 		Tool struct {
 			Ruff *ruffTable `toml:"ruff"`
@@ -87,7 +67,7 @@ func ruffOff(name string, raw []byte) (map[string]bool, bool) {
 	}
 	table := &ruffTable{}
 	var err error
-	if name == "pyproject.toml" {
+	if path.Base(candidate) == "pyproject.toml" {
 		_, err = toml.Decode(string(raw), &doc)
 		table = doc.Tool.Ruff
 	} else {

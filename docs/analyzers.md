@@ -749,7 +749,8 @@ Analyzers in the tooling group.
   golangci-lint 2.16 list is reported under `default: none` or `standard` and not under `all` or
   `fast`, where a newer linter may run unnamed. The delegation's
   forced linters count as on, and with no config it says so once (info). A Dart `ignore:` of a rule
-  the nearest `analysis_options.yaml` turns off, and a Python `noqa:` of a code the nearest ruff
+  the nearest `analysis_options.yaml`, or a file it includes, turns off (a `package:` include needs
+  `.dart_tool/package_config.json`), and a Python `noqa:` of a code the nearest ruff
   config ignores, are reported too. ESLint, Biome, Svelte and type checker directives are not
   checked, and neither is a directive on an enabled rule that no finding needs: that takes the
   linter's own result.
