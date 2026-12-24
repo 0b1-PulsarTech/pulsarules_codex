@@ -7,6 +7,7 @@ import (
 	"io"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
+	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
 )
 
 type Command struct {
@@ -20,6 +21,13 @@ type Command struct {
 func (cmd *Command) Bind(fs *flag.FlagSet) {
 	cmd.BindProject(fs, "project `DIR` to judge (default: the working directory)")
 	cmd.bind(fs, "target")
+	fs.StringVar(
+		&cmd.scope,
+		"scope",
+		"",
+		"what the built-in governance step judges `changed|full` "+
+			"(default: changed, which leaves the delegated linters to merge or full)",
+	)
 	fs.StringVar(
 		&cmd.rng,
 		"range",
@@ -57,6 +65,7 @@ func (cmd *Command) Run(
 	if err := cmd.check(); err != nil {
 		return err
 	}
+	cmd.byDefault = gateplan.ScopeChanged
 	sess, err := prepare(deps, cmd.judgement, "", cmd.rng)
 	if err != nil {
 		return err

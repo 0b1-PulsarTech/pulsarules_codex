@@ -6,11 +6,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 type entryTarget struct {
@@ -93,6 +95,29 @@ func Tools() []tools.Tool {
 		})
 	}
 	return known
+}
+
+func WholeRepoIDs(
+	cfg *pass.AnalysisConfig, sources source.Provider, applies func(...language.ID) bool,
+) []string {
+	if cfg == nil || !cfg.Enabled(ID) {
+		return nil
+	}
+	listed := listingOf(sources)
+	// A whole repository run counts every listed file as changed.
+	changed := make([]pass.FileChange, 0, len(listed))
+	for file := range listed {
+		changed = append(changed, pass.FileChange{Path: file, Extension: language.Extension(file)})
+	}
+	entries := slices.Concat(cfg.Delegated, builtinEntries(
+		cfg, changed, func() listing { return listed }, applies,
+	))
+	ids := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		ids = append(ids, entry.ID)
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids)
 }
 
 func resolveInDir(dir, name string) string {

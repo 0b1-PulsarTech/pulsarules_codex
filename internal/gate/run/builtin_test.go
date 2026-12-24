@@ -59,6 +59,66 @@ func errExitOne() error {
 	return &process.Error{Name: "pulsarules", Err: errors.New("exit status 1")}
 }
 
+type exitStatus int
+
+func (status exitStatus) Error() string { return fmt.Sprintf("exit status %d", int(status)) }
+
+func (status exitStatus) ExitCode() int { return int(status) }
+
+func TestRunner_UncheckedPartIsNotJudged(t *testing.T) {
+	t.Parallel()
+
+	const (
+		gap     = "governance: not checked: the lint of packages (.golangci.yml changed)"
+		summary = "not judged: governance did not check part of the change"
+		hinted  = summary + "; run the gate with --scope full"
+	)
+	testCases := []struct {
+		name   string
+		scope  string
+		output string
+		exit   exitStatus
+		want   report.Step
+	}{
+		{
+			"a changed run suggests the full scope", "changed", sarif(), 2,
+			report.Step{Status: report.Unavailable, Summary: hinted, Tail: gap},
+		},
+		{
+			"a full run has no wider scope to suggest", "full", sarif(), 2,
+			report.Step{Status: report.Unavailable, Summary: summary, Tail: gap},
+		},
+		{
+			"findings outrank the gap", "changed", sarif(result("a", "error", "e")), 1,
+			report.Step{Status: report.Fail, Summary: "1 findings at or above info"},
+		},
+		{
+			"a failed run stays a failure", "changed", sarif(), 1,
+			report.Step{Status: report.Fail, Summary: "governance exited with an error"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			fake := &fakeExec{
+				result: process.Result{Stdout: testCase.output, Stderr: gap + "\n"},
+				err:    &process.Error{Name: "pulsarules", Err: testCase.exit},
+			}
+			step := builtinStep("governance", gate.KindGovernance, map[string]string{
+				"scope": testCase.scope,
+			})
+			got := runBuiltinStep(t, fake, gatecfg.Settings{FailOn: "info"}, step)
+			if got.Status != testCase.want.Status || got.Summary != testCase.want.Summary {
+				t.Errorf("step = %+v, want %+v", got, testCase.want)
+			}
+			if testCase.want.Tail != "" && got.Tail != testCase.want.Tail {
+				t.Errorf("tail = %q, want %q", got.Tail, testCase.want.Tail)
+			}
+		})
+	}
+}
+
 func TestRunner_GovernanceTallyHonorsFailOn(t *testing.T) {
 	t.Parallel()
 
@@ -211,6 +271,17 @@ func TestRunner_Argv(t *testing.T) {
 			want: []string{
 				"pulsarules_cli", "governance", "--project", "/repo", "--scope", "history",
 				"--range", "main..HEAD", "--format", "sarif",
+			},
+		},
+		{
+			name: "a changed governance names its base",
+			step: gate.Step{
+				Source: gate.SourceBuiltin, Kind: gate.KindGovernance,
+				Options: map[string]string{"scope": "changed", "base": "main"},
+			},
+			want: []string{
+				"pulsarules_cli", "governance", "--project", "/repo", "--scope", "changed",
+				"--base", "main", "--format", "sarif",
 			},
 		},
 	}

@@ -5,21 +5,30 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
+	delegated "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
+	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/run"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/discovery"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 )
 
 func (sess session) options(deps Collaborators, rng string) run.Options {
 	meta := report.Meta{
 		Project: ".", Branch: sess.branch, Target: sess.settings.Target, Range: rng,
-		Base: gitValue(sess.root, "merge-base", sess.settings.Target, "HEAD"),
-		Head: gitValue(sess.root, "rev-parse", "HEAD"),
+		Base:  gitValue(sess.root, "merge-base", sess.settings.Target, "HEAD"),
+		Head:  gitValue(sess.root, "rev-parse", "HEAD"),
+		Scope: string(ranScope(sess.plan)),
 	}
 	logs := filepath.Join(sess.commonDir, "pulsarules", "gate")
 	return run.Options{
@@ -56,6 +65,27 @@ func delegatedIDs(file *projectfile.File) []string {
 		ids = append(ids, entry.ID)
 	}
 	return ids
+}
+
+func (sess *session) deferLinters(
+	file *projectfile.File, repo discovery.Lister, has func(language.ID) bool,
+) error {
+	if ranScope(sess.plan) != gateplan.ScopeChanged {
+		return nil
+	}
+	cfg, err := loader.Build(file, "")
+	if err != nil {
+		return unjudged("list the delegated linters", err)
+	}
+	walkSkips, gitSkips := projectfacts.SkipSets(cfg.SkipDirs)
+	sources, _ := discovery.Listed(repo, walkSkips, gitSkips, slog.Default())
+	var applies func(...language.ID) bool
+	if has != nil {
+		applies = func(langs ...language.ID) bool { return slices.ContainsFunc(langs, has) }
+	}
+	ids := delegated.WholeRepoIDs(cfg.Analysis(), sources, applies)
+	sess.opts.Meta.Deferred = strings.Join(ids, ", ")
+	return nil
 }
 
 func verdictError(rep report.Report) error {

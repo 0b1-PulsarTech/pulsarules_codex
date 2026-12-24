@@ -63,7 +63,7 @@ func TestCommand_Run_BuildsThePlanFromTheBranch(t *testing.T) {
 	}
 	wantMeta := report.Meta{
 		Project: ".", Branch: "feat", Target: "main", Range: "main..HEAD",
-		Base: rec.opts.Meta.Base, Head: rec.opts.Meta.Head,
+		Base: rec.opts.Meta.Base, Head: rec.opts.Meta.Head, Scope: "changed",
 	}
 	if rec.opts.Meta != wantMeta || rec.opts.Meta.Base == "" || rec.opts.Meta.Head == "" {
 		t.Errorf("meta = %+v, want %+v with a base and a head", rec.opts.Meta, wantMeta)

@@ -19,6 +19,11 @@ const (
 	exitUnknownErr = 1
 )
 
+type exitCoder interface {
+	error
+	ExitCode() int
+}
+
 func (runner *Runner) runBuiltin(ctx context.Context, step gate.Step) report.Step {
 	const maxSarifBytes = 64 << 20
 	argv := runner.Argv(step)
@@ -82,6 +87,9 @@ func (runner *Runner) builtinArgs(step gate.Step) []string {
 	if step.Options["all_files"] == "true" {
 		args = append(args, "--all-files")
 	}
+	if base := step.Options["base"]; base != "" {
+		args = append(args, "--base", base)
+	}
 	if rng := step.Options["range"]; rng != "" {
 		args = append(args, "--range", rng)
 	}
@@ -96,7 +104,7 @@ func exitOf(err error) int {
 	if err == nil {
 		return 0
 	}
-	if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
+	if exitErr, ok := errors.AsType[exitCoder](err); ok {
 		return exitErr.ExitCode()
 	}
 	return exitUnknownErr

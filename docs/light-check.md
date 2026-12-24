@@ -122,4 +122,4 @@ Then run:
 - `pulsarules_cli governance --project . --scope full`: lint of every module, nested ones
   included, the delegated commands and `branch-name`.
 - `go build`, `go vet`, `go test`, `-race` and the integration tests; the Dart and web test suites.
-- `pulsarules_cli gate`, which runs all of it, described in [gate.md](gate.md).
+- `pulsarules_cli gate --scope full`, which runs all of it, described in [gate.md](gate.md).

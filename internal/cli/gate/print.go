@@ -1,6 +1,7 @@
 package gate
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -26,13 +27,16 @@ type (
 	}
 
 	printedPlan struct {
-		Command   string        `json:"command"`
-		Branch    string        `json:"branch"`
-		Target    string        `json:"target"`
-		Range     string        `json:"range"`
-		Parallel  int           `json:"parallel"`
-		MemoryMax string        `json:"memory_max,omitempty"`
-		Steps     []printedStep `json:"steps"`
+		Command     string         `json:"command"`
+		Branch      string         `json:"branch"`
+		Target      string         `json:"target"`
+		Range       string         `json:"range"`
+		Parallel    int            `json:"parallel"`
+		MemoryMax   string         `json:"memory_max,omitempty"`
+		Scope       gateplan.Scope `json:"scope,omitempty"`
+		ScopeOrigin gatecfg.Layer  `json:"scope_origin,omitempty"`
+		Deferred    string         `json:"deferred_linters,omitempty"`
+		Steps       []printedStep  `json:"steps"`
 	}
 )
 
@@ -42,6 +46,11 @@ func (sess session) printed(name string) printedPlan {
 		Command: name, Branch: sess.branch, Target: sess.settings.Target,
 		Range: sess.opts.Meta.Range, Parallel: sess.settings.Parallel,
 		MemoryMax: sess.settings.MemoryMax, Steps: []printedStep{},
+		Deferred: sess.opts.Meta.Deferred,
+	}
+	if scope := ranScope(sess.plan); scope != "" {
+		plan.Scope = scope
+		plan.ScopeOrigin = cmp.Or(sess.layers[gatecfg.KeyScope], gatecfg.LayerProfile)
 	}
 	for _, step := range sess.plan {
 		row := printedStep{
