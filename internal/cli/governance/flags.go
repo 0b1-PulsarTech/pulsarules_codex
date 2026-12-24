@@ -3,12 +3,16 @@ package governance
 import (
 	"errors"
 	"flag"
+	"fmt"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
 func (cmd *Command) Bind(fs *flag.FlagSet) {
@@ -84,6 +88,35 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		defaultMaxLocations,
 		"locations `N` listed per analyzer in the grouped summary",
 	)
+}
+
+type governanceRun struct {
+	repo    *vcs.Repository
+	cfg     *config.GovernanceConfig
+	idx     *knowledge.Index
+	catalog *emoji.Catalog
+}
+
+func (cmd *Command) loadGovernance(
+	openRepository func() (*vcs.Repository, error),
+	index *knowledge.Index,
+	loadCatalog func() (*emoji.Catalog, error),
+	newLayered func() *loader.Layered,
+) (governanceRun, error) {
+	repo, err := openRepository()
+	if err != nil {
+		return governanceRun{}, fmt.Errorf("open repository: %w", err)
+	}
+	cfg, err := cmd.governanceConfig(newLayered(), repo.Root())
+	if err != nil {
+		return governanceRun{}, err
+	}
+
+	catalog, err := loadCatalog()
+	if err != nil {
+		return governanceRun{}, fmt.Errorf("get emoji catalog: %w", err)
+	}
+	return governanceRun{repo: repo, cfg: cfg, idx: index, catalog: catalog}, nil
 }
 
 func (cmd *Command) projectConfig(
