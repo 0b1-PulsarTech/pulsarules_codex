@@ -1,0 +1,174 @@
+package nolint
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
+)
+
+type sourceFile struct{ path, content string }
+
+func projectContext(t *testing.T, files ...sourceFile) *pass.Context {
+	t.Helper()
+
+	dir := t.TempDir()
+	var changed []pass.FileChange
+	var corpus []syntax.Source
+	for _, file := range files {
+		full := filepath.Join(dir, file.path)
+		if err := os.MkdirAll(filepath.Dir(full), 0o750); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(file.content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		switch ext := filepath.Ext(file.path); ext {
+		case ".go", ".py", ".dart":
+			changed = append(changed, pass.FileChange{Path: file.path, Extension: ext})
+			corpus = append(corpus, syntax.Source{Path: file.path})
+		}
+	}
+	read := func(path string) ([]byte, bool) {
+		content, err := os.ReadFile(filepath.Join(dir, path))
+		return content, err == nil
+	}
+	return &pass.Context{
+		ProjectDir:   dir,
+		Sources:      source.NewProvider(dir, source.SkipSet{}),
+		Syntax:       syntax.NewCache(nil, syntax.Corpus{Sources: corpus, Read: read}),
+		ChangedFiles: changed,
+	}
+}
+
+type reported struct {
+	path     string
+	line     int
+	severity finding.Severity
+	message  string
+}
+
+func TestAnalyzer_Analyze_Silenced(t *testing.T) {
+	t.Parallel()
+
+	const config = "version: \"2\"\nlinters:\n  default: none\n  enable: [gosec, lll]\n  disable: [lll]\n"
+	goFile := func(names string) sourceFile {
+		return sourceFile{"a.go", "package a\n\n//nolint:" + names + " // why\nfunc run() {}\n"}
+	}
+	warn := func(message string) []reported {
+		return []reported{{"a.go", 3, finding.SeverityWarning, message}}
+	}
+	testCases := []struct {
+		name  string
+		files []sourceFile
+		want  []reported
+	}{
+		{
+			"linter left out of the config",
+			[]sourceFile{{".golangci.yml", config}, goFile("funlen")},
+			warn("//nolint:funlen silences nothing: funlen is not enabled in .golangci.yml"),
+		},
+		{
+			"linter disabled by the config",
+			[]sourceFile{{".golangci.yml", config}, goFile("lll")},
+			warn("//nolint:lll silences nothing: lll is not enabled in .golangci.yml"),
+		},
+		{
+			"linter that does not exist, config under tools",
+			[]sourceFile{{"tools/.golangci.yml", config}, goFile("gosek")},
+			warn(
+				"//nolint:gosek silences nothing: golangci-lint has no linter gosek (config tools/.golangci.yml)",
+			),
+		},
+		{
+			"one of two linters is off",
+			[]sourceFile{{".golangci.yml", config}, goFile("gosec,funlen")},
+			warn("//nolint:funlen silences nothing: funlen is not enabled in .golangci.yml"),
+		},
+		{"enabled linter", []sourceFile{{".golangci.yml", config}, goFile("GoSec")}, nil},
+		{"forced linter", []sourceFile{{".golangci.yml", config}, goFile("thelper")}, nil},
+		{
+			"bare directive keeps its own finding only",
+			[]sourceFile{
+				{".golangci.yml", config},
+				{"a.go", "package a\n\n//nolint\nfunc run() {}\n"},
+			},
+			warn("bare //nolint names no linter"),
+		},
+		{
+			"no config warns once",
+			[]sourceFile{
+				goFile("funlen"),
+				{"b.go", "package a\n\n//nolint:gosek // why\nfunc walk() {}\n"},
+			},
+			[]reported{{
+				"", 0, finding.SeverityInfo,
+				"no golangci-lint config found, so //nolint linter names are not checked",
+			}},
+		},
+		{"no config and no named directive", []sourceFile{{"a.go", "package a\n"}}, nil},
+		{
+			"dart rule turned off",
+			[]sourceFile{
+				{"analysis_options.yaml", "linter:\n  rules:\n    avoid_print: false\n"},
+				{"a.dart", "// cli output\n// ignore: avoid_print, unused_local\nvoid run() {}\n"},
+			},
+			[]reported{
+				{
+					"a.dart",
+					2,
+					finding.SeverityWarning,
+					"ignore avoid_print silences nothing: avoid_print is turned off in analysis_options.yaml",
+				},
+			},
+		},
+		{
+			"dart diagnostic ignored by the nearest options",
+			[]sourceFile{
+				{"pkg/analysis_options.yaml", "analyzer:\n  errors:\n    todo: ignore\n"},
+				{"pkg/lib/a.dart", "// tracked\n// ignore_for_file: todo\nvoid run() {}\n"},
+			},
+			[]reported{{
+				"pkg/lib/a.dart", 2, finding.SeverityWarning,
+				"ignore todo silences nothing: todo is turned off in pkg/analysis_options.yaml",
+			}},
+		},
+		{
+			"ruff ignored code",
+			[]sourceFile{
+				{"pyproject.toml", "[tool.ruff.lint]\nignore = [\"E501\"]\n"},
+				{"a.py", "x = 1  # noqa: E501, F401  # why\n"},
+			},
+			[]reported{{
+				"a.py", 1, finding.SeverityWarning,
+				"noqa E501 silences nothing: E501 is turned off in pyproject.toml",
+			}},
+		},
+		{
+			"ruff code not ignored",
+			[]sourceFile{
+				{"ruff.toml", "ignore = [\"E5\"]\n"},
+				{"a.py", "x = 1  # noqa: E501  # why\n"},
+			},
+			nil,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var got []reported
+			for _, hit := range NewAnalyzer().Analyze(projectContext(t, testCase.files...)) {
+				got = append(got, reported{hit.File, hit.Line, hit.Severity, hit.Message})
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("got %+v, want %+v", got, testCase.want)
+			}
+		})
+	}
+}

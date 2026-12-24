@@ -26,16 +26,21 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
+	silenced := newSilenceCheck(ctx)
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		spec := language.ForExtension(fc.Extension).Comments
 		var findings []finding.Finding
 		for idx, comment := range file.Comments {
 			above := precedingReason(file.Comments[:idx], comment, spec)
 			message, hint := judge(file.Language, spec, comment, above)
-			if message == "" {
-				continue
+			if message != "" {
+				findings = append(
+					findings, analyzer.reporter.At(fc.Path, comment.Line, message, hint),
+				)
 			}
-			findings = append(findings, analyzer.reporter.At(fc.Path, comment.Line, message, hint))
+			findings = append(findings, silenced.judge(analyzer.reporter, located{
+				path: fc.Path, lang: file.Language, spec: spec, comment: comment,
+			})...)
 		}
 		return findings
 	})
@@ -110,7 +115,7 @@ func badName(spec string) string {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "build", Needs: needs,
-		Summary:  "a nolint directive with no linter or no reason",
+		Summary:  "a suppression with no rule or reason, or for a rule that is off",
 		Severity: "warning",
 	}
 }
