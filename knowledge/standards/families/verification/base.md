@@ -39,9 +39,9 @@ golden and api-surface tests on the integrated tree.
 
 ### prove-behavior-changes
 
-Prove behavior changes with a test that fails against the old code; a green suite that never
-touched the change proves nothing. Run that test against the code without the fix first and keep
-the literal failure output verbatim before touching the fix. Anchoring the test to the actual,
+Prove behavior changes with a test that failed before the code was written, in the order
+`[[tdd#red-before-code]]` sets; a green suite that never touched the change proves nothing. Keep
+the literal failure output verbatim. Anchoring the test to the actual,
 observed wrong behaviour - not the behaviour you expect it to have - is what stops a different
 failure (a container dying, a stale base, a flaky dependency) from disguising itself as the wrong
 expectation and getting "fixed" by loosening the assert.

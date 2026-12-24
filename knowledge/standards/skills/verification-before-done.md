@@ -10,5 +10,6 @@ The router loads this last, alongside `commits`, before you report a task comple
 
 The gate - a quick check (build, vet, touched tests) and one review per slice, the full battery
 (`-race`, `gofmt`, lint, governance) once on the release candidate with 0 findings and gate fixes
-folded into the commits they belong to, a failing-then-passing test for behavior, a screenshot for UI,
-faithful reporting of failures and skips - is the composed verification rule.
+folded into the commits they belong to, a failing-then-passing test for behavior (red before the code,
+see `tdd`), a screenshot for UI, faithful reporting of failures and skips - is the composed
+verification rule.
