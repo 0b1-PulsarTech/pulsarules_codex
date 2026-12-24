@@ -1,6 +1,7 @@
 package governance
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -43,8 +44,5 @@ func (cmd *Command) finishSARIF(stdout, stderr io.Writer, report findings.Report
 	}
 	_, _ = fmt.Fprintf(stderr, "governance: %s\n", report.Summary())
 	writeNotRun(stderr, report)
-	if report.HasErrors() {
-		return command.ErrFindings
-	}
-	return cmd.requireToolsErr(stderr, report)
+	return errors.Join(verdict(report), cmd.requireToolsErr(stderr, report))
 }

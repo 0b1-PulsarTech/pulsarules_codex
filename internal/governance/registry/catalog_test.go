@@ -97,6 +97,7 @@ func TestGate_Scope(t *testing.T) {
 	}{
 		{name: "static", gate: GateStatic, want: "commit"},
 		{name: "arch", gate: GateArch, want: "changed"},
+		{name: "lint", gate: GateLint, want: "changed"},
 		{name: "full only", gate: GateFullOnly, want: "full"},
 		{name: "history", gate: GateHistory, want: "history"},
 	}

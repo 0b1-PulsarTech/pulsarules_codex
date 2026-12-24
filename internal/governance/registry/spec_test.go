@@ -54,6 +54,7 @@ func TestBuild_GatesAreOrdered(t *testing.T) {
 	}
 	table := []entry{
 		spec("full", GateFullOnly), spec("static", GateStatic), spec("arch", GateArch),
+		spec("lint", GateLint),
 	}
 	testCases := []struct {
 		name    string
@@ -62,7 +63,8 @@ func TestBuild_GatesAreOrdered(t *testing.T) {
 	}{
 		{name: "static", maxGate: GateStatic, want: []string{"static"}},
 		{name: "arch", maxGate: GateArch, want: []string{"static", "arch"}},
-		{name: "full", maxGate: GateFullOnly, want: []string{"full", "static", "arch"}},
+		{name: "lint", maxGate: GateLint, want: []string{"static", "arch", "lint"}},
+		{name: "full", maxGate: GateFullOnly, want: []string{"full", "static", "arch", "lint"}},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

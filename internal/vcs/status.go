@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -43,6 +44,26 @@ func (repo *Repository) WorktreeStatus() (Status, error) {
 		return Status{}, fmt.Errorf("read worktree status: %w", err)
 	}
 	return parseStatus(out), nil
+}
+
+func (repo *Repository) StatusSince(base string) (Status, error) {
+	status, err := repo.WorktreeStatus()
+	if err != nil || base == headRef {
+		return status, err
+	}
+	committed, err := repo.ChangesSince(base)
+	if err != nil {
+		return Status{}, err
+	}
+	for _, change := range committed {
+		isListed := slices.ContainsFunc(status.Changes, func(have Change) bool {
+			return have.Path == change.Path
+		})
+		if !isListed {
+			status.Changes = append(status.Changes, change)
+		}
+	}
+	return status, nil
 }
 
 func (repo *Repository) IsShallow() (bool, error) {

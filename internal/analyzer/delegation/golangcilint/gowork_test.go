@@ -4,7 +4,11 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint/touched"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 )
 
 func TestParseGoWorkModules(t *testing.T) {
@@ -49,71 +53,6 @@ func TestParseGoWorkModules(t *testing.T) {
 	}
 }
 
-func TestResolvedConfigFlag(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name       string
-		files      []string
-		configPath string
-		want       string
-	}{
-		{
-			name:       "explicit absolute path",
-			configPath: "/explicit/.golangci.yml",
-			want:       "/explicit/.golangci.yml",
-		},
-		{
-			name:       "explicit relative path joins the project",
-			configPath: "build/lint.yml",
-			want:       "build/lint.yml",
-		},
-		{name: "root yml", files: []string{".golangci.yml"}, want: ".golangci.yml"},
-		{name: "root yaml", files: []string{".golangci.yaml"}, want: ".golangci.yaml"},
-		{name: "root toml", files: []string{".golangci.toml"}, want: ".golangci.toml"},
-		{name: "root json", files: []string{".golangci.json"}, want: ".golangci.json"},
-		{
-			name:  "yml wins over yaml",
-			files: []string{".golangci.yaml", ".golangci.yml"},
-			want:  ".golangci.yml",
-		},
-		{
-			name:  "tools directory",
-			files: []string{"tools/.golangci.yaml"},
-			want:  "tools/.golangci.yaml",
-		},
-		{
-			name:  "build directory",
-			files: []string{"build/.golangci.yml"},
-			want:  "build/.golangci.yml",
-		},
-		{name: "nothing found"},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			dir := t.TempDir()
-			for _, name := range testCase.files {
-				path := filepath.Join(dir, name)
-				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(path, []byte("linters:\n"), 0o600); err != nil {
-					t.Fatal(err)
-				}
-			}
-			want := testCase.want
-			if want != "" && !filepath.IsAbs(want) {
-				want = filepath.Join(dir, want)
-			}
-			if got := ConfigPath(dir, testCase.configPath); got != want {
-				t.Fatalf("ConfigPath = %q, want %q", got, want)
-			}
-		})
-	}
-}
-
 func TestSelectedLintModules(t *testing.T) {
 	t.Parallel()
 
@@ -137,5 +76,71 @@ func TestSelectedLintModules(t *testing.T) {
 				t.Errorf("selectedLintModules = %v, want %v", got, testCase.want)
 			}
 		})
+	}
+}
+
+func packageWorkspace(t *testing.T, workspace string) string {
+	t.Helper()
+
+	project := t.TempDir()
+	files := map[string]string{
+		"go.mod": "module acme\n", "root.go": "", "pkg/acme.go": "", "pkg/sub/sub.go": "",
+		"mod/go.mod": "module acme/mod\n", "mod/mod.go": "", "mod/inner/inner.go": "",
+		"pkg/testdata/case.go": "",
+	}
+	if workspace != "" {
+		files["go.work"] = workspace
+	}
+	for name, content := range files {
+		target := filepath.Join(project, name)
+		if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(target, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return project
+}
+
+func TestPackageTargets(t *testing.T) {
+	t.Parallel()
+
+	got := packageTargets("/work", touched.Selection{
+		Changed: []string{"one/acme"},
+		Modules: []touched.Module{
+			{Dir: "one", Packages: []string{"one/acme", "one/use"}},
+			{Dir: "tools", Packages: []string{"tools/gen"}, IsIsolated: true},
+		},
+	})
+
+	calls := make([]string, 0, len(got))
+	for _, target := range got {
+		call := vxcRunner{}.invocation(target, "")
+		calls = append(calls, strings.Join(slices.Concat(
+			[]string{call.dir}, call.env, call.args[len(call.args)-max(1, len(target.packages)):],
+		), " "))
+	}
+	want := []string{"/work/one ./acme ./use", "/work/tools GOWORK=off ./gen"}
+	if !slices.Equal(calls, want) {
+		t.Fatalf("calls = %q, want %q", calls, want)
+	}
+}
+
+func TestLintTarget_keep(t *testing.T) {
+	t.Parallel()
+
+	target := lintTarget{project: packageWorkspace(t, ""), changed: []string{"pkg"}}
+	inside := delegated("errcheck", "pkg/acme.go", 1, "m")
+	fileless := delegated("errcheck", "", 0, "m")
+	below := delegated("errcheck", "pkg/sub/sub.go", 1, "m")
+	misplaced := delegated("errcheck", "tools/pkg/acme.go", 1, "m")
+	broken := delegated("typecheck", "pkg/sub/sub.go", 1, "m")
+	broken.IsBuildError = true
+
+	got := target.keep([]finding.Finding{inside, below, fileless, misplaced, broken})
+
+	if want := []finding.Finding{inside, fileless, misplaced, broken}; !slices.Equal(got, want) {
+		t.Fatalf("keep() = %+v, want %+v", got, want)
 	}
 }

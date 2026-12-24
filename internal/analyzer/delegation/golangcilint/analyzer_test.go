@@ -12,6 +12,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 func TestAnalyzer_ReportsUnavailableWithoutBinary(t *testing.T) {
@@ -144,5 +145,52 @@ func TestAnalyzer_Command(t *testing.T) {
 				t.Fatalf("command = %q, want %q", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestNewErrors_DropsWhatTheLinterReported(t *testing.T) {
+	t.Parallel()
+
+	linted := []finding.Finding{
+		{AnalyzerID: "vet", File: "a.go", Line: 3, IsBuildError: true},
+		{AnalyzerID: "errcheck", File: "b.go", Line: 5},
+	}
+	same := finding.Finding{AnalyzerID: "build", File: "a.go", Line: 3}
+	other := finding.Finding{AnalyzerID: "build", File: "b.go", Line: 5}
+
+	got := newErrors(linted, []finding.Finding{same, other})
+
+	if !slices.Equal(got, []finding.Finding{other}) {
+		t.Fatalf("newErrors() = %+v, want only %+v", got, other)
+	}
+}
+
+func TestAnalyzer_KeepsTheUserTagsBesideItsOwn(t *testing.T) {
+	project := t.TempDir()
+	for name, content := range map[string]string{
+		"go.mod":       "module acme.test\n\ngo 1.24\n",
+		"goenv":        "GOFLAGS=-tags=acme\n",
+		"size.go":      "//go:build acme\n\npackage acme\n\nconst size = 1\n",
+		"size_test.go": "//go:build integration\n\npackage acme\n\nvar _ = size\n",
+	} {
+		if err := os.WriteFile(filepath.Join(project, name), []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("GOENV", filepath.Join(project, "goenv"))
+	t.Setenv("GOFLAGS", "")
+	ctx := &pass.Context{
+		ProjectDir:   project,
+		ChangedFiles: []pass.FileChange{{Path: "size.go", Extension: ".go"}},
+		Workspace:    source.NewProvider(project, source.SkipSet{}),
+	}
+	analyzer := NewAnalyzer("", Selection{
+		Extent: ExtentChangedPackages, VXCPath: "/nonexistent/vxc", Runner: RunnerGolangci,
+	})
+
+	for _, hit := range analyzer.Analyze(ctx) {
+		if hit.IsBuildError {
+			t.Errorf("finding = %+v, want the integration build to keep the acme tag", hit)
+		}
 	}
 }

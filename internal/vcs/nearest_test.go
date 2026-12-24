@@ -1,6 +1,7 @@
 package vcs
 
 import (
+	"errors"
 	"path/filepath"
 	"testing"
 )
@@ -62,6 +63,9 @@ func TestRepository_NearestBase_NoBase(t *testing.T) {
 
 	if got, baseErr := repo.NearestBase(repo); baseErr == nil {
 		t.Errorf("NearestBase() = %q, want an error without a commit", got)
+	}
+	if got, baseErr := repo.TrunkBase(); !errors.Is(baseErr, ErrNoBase) {
+		t.Errorf("TrunkBase() = %+v (%v), want ErrNoBase", got, baseErr)
 	}
 }
 

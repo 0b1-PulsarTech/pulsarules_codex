@@ -123,7 +123,7 @@ func checkEntries() []entry {
 				command.Opt("config"),
 				command.Opt("golangci-config"),
 				command.Opt("all-files"), command.Opt("include-generated"),
-				command.Opt("full"), command.Opt("changed-lines"),
+				command.Opt("full"), command.Opt("changed-lines"), command.Opt("base"),
 				command.Opt("require-tools"), command.Opt("max-locations"),
 				command.Opt("format"), command.Opt("baseline"),
 				command.Opt("baseline-file"), command.Opt("include-new"),

@@ -261,7 +261,7 @@ summary to stderr, and the exit codes do not change.
 | `list [skills\|rules\|patterns\|workflows]` | print a catalog table |
 | `package [--out FILE]` | zip every skill into `build/standards-skills.zip` |
 | `commitlint [--msg MSG \| --file FILE] [--project DIR]` | check a commit message |
-| `governance` | run the analyzers; exit 1 on any error finding |
+| `governance` | run the analyzers; exit 1 on any error finding, 2 when `--scope changed` could not check part of the change |
 | `gate [--project DIR] [--range A..B] [--format text\|json] [--fail-on warning]` | judge a branch: build, test, governance, history and leak steps with one report; writes no git state; exit 0 pass, 1 fail, 2 could not judge |
 | `merge BRANCH [--into REF] [--apply] [--dry-run] [--worktree DIR] [--keep-worktree]` | print the plan; with `--apply` back up, rebase, run the gate on the rebased BRANCH and on a pass `--no-ff` merge it; never pushes |
 | `prune-user-mcp [--apply]` | show, then with `--apply` remove, IDE-bound user-scope MCP servers |
@@ -279,13 +279,16 @@ the first one.
 checks the emoji against recent history.
 
 `governance` analyzes the files `git status` reports as changed, or every file git lists with
-`--all-files`. `--scope commit` runs the fast static checks over staged files, `--scope changed`
-adds the architecture analyzers, and `--scope full` (the default) adds golangci-lint, the
-delegated commands and `branch-name`. `--scope history` adds the analyzers that read a commit
+`--all-files`; `--scope changed` adds the files the branch committed since its trunk base, or since
+`--base REV`.
+`--scope commit` runs the fast static checks over staged files, `--scope changed` adds the architecture
+analyzers and lints the Go packages that hold a changed file, and `--scope full` (the default) lints
+every module and adds the delegated commands and `branch-name`. The fast per-slice form is in
+[docs/light-check.md](docs/light-check.md). `--scope history` adds the analyzers that read a commit
 range (`commit-size` per commit, `commit-order`); `--range a..b` picks the range, and a range git
 cannot read is an error finding. Findings in generated files are dropped unless
-`--include-generated` is given. The analyzers, their default severities and their params are
-listed in [docs/analyzers.md](docs/analyzers.md).
+`--include-generated` is given. The analyzers, their default severities and their params are listed
+in [docs/analyzers.md](docs/analyzers.md).
 
 `gate` and `merge` are described in [docs/gate.md](docs/gate.md), with a private config that
 replaces a hand-written merge script: declared build, test and lint steps, `fail_on`, and the

@@ -48,6 +48,15 @@ type lintPos struct {
 	Line     int    `json:"Line"`
 }
 
+func (issue lintIssue) isBuildError() bool { return issue.FromLinter == "typecheck" }
+
+func (issue lintIssue) severity() finding.Severity {
+	if issue.isBuildError() || strings.Contains(issue.Severity, "error") {
+		return finding.SeverityError
+	}
+	return finding.SeverityWarning
+}
+
 func (analyzer *Analyzer) parseOutput(
 	result process.Result, cmdErr error, roots lintRoots,
 ) []finding.Finding {
@@ -100,6 +109,7 @@ func (analyzer *Analyzer) issueFindings(
 ) []finding.Finding {
 	var findings []finding.Finding
 	for _, issue := range issues {
+		issue = issue.atBuildError()
 		if issue.Pos.Filename == "" {
 			findings = append(findings, positionless(issue))
 			continue
@@ -109,17 +119,14 @@ func (analyzer *Analyzer) issueFindings(
 			findings = append(findings, analyzer.escapedFinding(issue))
 			continue
 		}
-		severity := finding.SeverityWarning
-		if strings.Contains(issue.Severity, "error") {
-			severity = finding.SeverityError
-		}
 		findings = append(findings, finding.Finding{
-			AnalyzerID: fmt.Sprintf("golangci-lint/%s", issue.FromLinter),
-			Tool:       "golangci-lint",
-			Severity:   severity,
-			Category:   finding.CatSyntax,
-			File:       name,
-			Line:       issue.Pos.Line,
+			AnalyzerID:   fmt.Sprintf("golangci-lint/%s", issue.FromLinter),
+			Tool:         "golangci-lint",
+			Severity:     issue.severity(),
+			Category:     finding.CatSyntax,
+			IsBuildError: issue.isBuildError(),
+			File:         name,
+			Line:         issue.Pos.Line,
 			// golangci-lint ends some texts (paralleltest) with a newline that vxc trims.
 			Message: strings.TrimSpace(issue.Text),
 		})
@@ -142,16 +149,13 @@ func (analyzer *Analyzer) escapedFinding(issue lintIssue) finding.Finding {
 }
 
 func positionless(issue lintIssue) finding.Finding {
-	severity := finding.SeverityWarning
-	if strings.Contains(issue.Severity, "error") {
-		severity = finding.SeverityError
-	}
 	return finding.Finding{
-		AnalyzerID: fmt.Sprintf("golangci-lint/%s", issue.FromLinter),
-		Tool:       "golangci-lint",
-		Severity:   severity,
-		Category:   finding.CatSyntax,
-		Message:    "no position (package load failure?): " + namedPackage(issue.Text),
+		AnalyzerID:   fmt.Sprintf("golangci-lint/%s", issue.FromLinter),
+		Tool:         "golangci-lint",
+		Severity:     issue.severity(),
+		Category:     finding.CatSyntax,
+		IsBuildError: issue.isBuildError(),
+		Message:      "no position (package load failure?): " + namedPackage(issue.Text),
 	}
 }
 

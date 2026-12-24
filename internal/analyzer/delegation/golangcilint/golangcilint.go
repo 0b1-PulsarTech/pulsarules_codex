@@ -3,11 +3,11 @@ package golangcilint
 import (
 	"encoding/json"
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
 
@@ -23,10 +23,12 @@ func ForcedLinters() []string {
 }
 
 func (analyzer *Analyzer) runLint(
-	projectDir, configPath string,
-	selected []string,
+	ctx *pass.Context, configPath string, targets []lintTarget,
 ) []finding.Finding {
-	configFlag := ConfigPath(projectDir, configPath)
+	if len(targets) == 0 {
+		return nil
+	}
+	configFlag := ConfigPath(ctx.ProjectDir, configPath)
 	allFindings := analyzer.forcedBaselineFindings(configFlag)
 	prepared, err := analyzer.lint.prepareConfig(configFlag)
 	if err != nil {
@@ -35,25 +37,31 @@ func (analyzer *Analyzer) runLint(
 	}
 	defer prepared.remove()
 	allFindings = append(allFindings, analyzer.unhonoredFindings(configFlag, prepared)...)
-	moduleDirs := []string{projectDir}
-	if hasGoWork(projectDir) {
-		modules := selectedLintModules(parseGoWorkModules(projectDir), selected)
-		if len(modules) == 0 && len(selected) > 0 {
-			return nil
+	for _, target := range targets {
+		if analyzer.selection.Extent != ExtentChangedPackages {
+			allFindings = append(allFindings, analyzer.lintOnce(target, prepared.path)...)
+			continue
 		}
-		if len(modules) > 0 {
-			moduleDirs = make([]string, 0, len(modules))
+		for _, batch := range analyzer.lint.batches(target.packages) {
+			call := target
+			call.packages = batch
+			found := analyzer.lintOnce(call, prepared.path)
+			allFindings = append(allFindings, target.keep(found)...)
 		}
-		for _, mod := range modules {
-			moduleDirs = append(moduleDirs, filepath.Join(projectDir, mod))
-		}
-	}
-	for _, moduleDir := range moduleDirs {
-		call := analyzer.lint.invocation(projectDir, moduleDir, prepared.path)
-		result, runErr := analyzer.run(call.dir, call.args)
-		allFindings = append(allFindings, analyzer.parseOutput(result, runErr, call.roots)...)
 	}
 	return allFindings
+}
+
+func (analyzer *Analyzer) lintOnce(target lintTarget, configFlag string) []finding.Finding {
+	// Both linters exit 5 when build tags leave a named package without a file; the compile check adds those tags.
+	const noGoFiles = 5
+	call := analyzer.lint.invocation(target, configFlag)
+	result, runErr := analyzer.run(call)
+	_, code := command.Classify(runErr, analyzer.lint.exitCodes())
+	if code == noGoFiles && analyzer.selection.Extent == ExtentChangedPackages {
+		return nil
+	}
+	return analyzer.parseOutput(result, runErr, call.roots)
 }
 
 func (analyzer *Analyzer) unhonoredFindings(
@@ -69,11 +77,12 @@ func (analyzer *Analyzer) unhonoredFindings(
 	), "force golangci-lint with linter: golangci where those severities matter")}
 }
 
-func (analyzer *Analyzer) runOnce(projectDir string, args []string) (process.Result, error) {
+func (analyzer *Analyzer) runOnce(call invocation) (process.Result, error) {
 	result, err := command.Execute(process.Command{
 		Name:    analyzer.lint.binary(),
-		Args:    args,
-		Dir:     projectDir,
+		Args:    call.args,
+		Dir:     call.dir,
+		Env:     call.env,
 		Timeout: analyzer.timeout,
 	})
 	if err != nil {
@@ -84,7 +93,7 @@ func (analyzer *Analyzer) runOnce(projectDir string, args []string) (process.Res
 	return result, nil
 }
 
-func lintArgs(target, configFlag string) []string {
+func lintArgs(configFlag string, targets ...string) []string {
 	// Waiting for the lock runs inside the analyzer timeout; only a timed-out wait is "busy".
 	args := []string{"run", "--allow-serial-runners", "--output.json.path=stdout"}
 	// The default caps keep an arbitrary few rows per linter and text, so rows vary per run.
@@ -96,7 +105,7 @@ func lintArgs(target, configFlag string) []string {
 	if configFlag != "" {
 		args = append(args, "--config", configFlag)
 	}
-	return append(args, target)
+	return append(args, targets...)
 }
 
 var _ lintRunner = golangciRunner{}
@@ -113,15 +122,23 @@ func (golangciRunner) prepareConfig(configFlag string) (runConfig, error) {
 	return runConfig{path: configFlag, remove: func() {}}, nil
 }
 
-func (golangciRunner) invocation(projectDir, moduleDir, configFlag string) invocation {
-	target := "./..."
-	if moduleDir != projectDir {
-		target = moduleDir + "/..."
+func (golangciRunner) batches(packages []string) [][]string { return [][]string{packages} }
+
+func (golangciRunner) invocation(target lintTarget, configFlag string) invocation {
+	dir := target.project
+	if target.isIsolated {
+		dir = target.module
+	}
+	paths := []string{"./..."}
+	if target.module != dir {
+		paths = []string{target.module + "/..."}
+	}
+	if len(target.packages) > 0 {
+		paths = target.packageDirs(dir)
 	}
 	return invocation{
-		dir:   projectDir,
-		args:  lintArgs(target, configFlag),
-		roots: newLintRoots(projectDir, configFlag),
+		dir: dir, env: target.env(), args: lintArgs(configFlag, paths...),
+		roots: newLintRoots(target, configFlag),
 	}
 }
 

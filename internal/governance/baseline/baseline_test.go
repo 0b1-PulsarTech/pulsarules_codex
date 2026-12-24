@@ -78,6 +78,8 @@ func TestJudge(t *testing.T) {
 	known := ctxHit("a.go", 1)
 	fresh := ctxHit("a.go", 3)
 	gone := ctxHit("a.go", 2)
+	broken := known
+	broken.IsBuildError = true
 	base := Build([]finding.Finding{known, gone}, src)
 	testCases := []struct {
 		name      string
@@ -87,6 +89,10 @@ func TestJudge(t *testing.T) {
 		wantStale int
 	}{
 		{name: "all known", hits: []finding.Finding{known, gone}, wantKept: 2},
+		{
+			name: "a compile error is never known",
+			hits: []finding.Finding{broken, gone}, wantNew: 1, wantKept: 1, wantStale: 1,
+		},
 		{name: "one new", hits: []finding.Finding{known, gone, fresh}, wantNew: 1, wantKept: 2},
 		{name: "one fixed", hits: []finding.Finding{known}, wantKept: 1, wantStale: 1},
 		{name: "fixed and new", hits: []finding.Finding{fresh}, wantNew: 1, wantStale: 2},

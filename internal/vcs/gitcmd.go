@@ -4,75 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
-
-func (repo *Repository) MergeBase(other *Repository) (string, error) {
-	head, err := runGit(other.root, "rev-parse", "--verify", "HEAD")
-	if err != nil {
-		return "", fmt.Errorf("read other head: %w", err)
-	}
-	base, err := runGit(repo.root, "merge-base", "HEAD", head)
-	if err != nil {
-		return "", fmt.Errorf("read merge base: %w", err)
-	}
-	return base, nil
-}
-
-var ErrNoBase = errors.New("vcs: no base commit found")
-
-func (repo *Repository) NearestBase(other *Repository) (string, error) {
-	var bases []string
-	if shared, err := repo.MergeBase(other); err == nil {
-		bases = append(bases, shared)
-	}
-	for _, ref := range []string{"origin/HEAD", "origin/main", "origin/master", "main", "master"} {
-		bases = append(bases, repo.refBases(ref)...)
-	}
-	best, fewest := "", -1
-	for _, base := range bases {
-		count, err := repo.commitsSince(base)
-		if err == nil && (fewest < 0 || count < fewest) {
-			best, fewest = base, count
-		}
-	}
-	if best == "" {
-		return "", fmt.Errorf("read nearest base: %w", ErrNoBase)
-	}
-	return best, nil
-}
-
-func (repo *Repository) refBases(ref string) []string {
-	_, err := runGit(repo.root, "rev-parse", "--verify", "--quiet", ref+"^{commit}")
-	if err != nil {
-		return nil
-	}
-	var bases []string
-	// The fork point reads the reflog, so it can be absent where the plain merge base is not.
-	for _, args := range [][]string{{"--fork-point", ref}, {ref, "HEAD"}} {
-		base, baseErr := runGit(repo.root, append([]string{"merge-base"}, args...)...)
-		if baseErr == nil && base != "" {
-			bases = append(bases, base)
-		}
-	}
-	return bases
-}
-
-func (repo *Repository) commitsSince(base string) (int, error) {
-	out, err := runGit(repo.root, "rev-list", "--count", base+"..HEAD")
-	if err != nil {
-		return 0, fmt.Errorf("count commits since %s: %w", base, err)
-	}
-	count, err := strconv.Atoi(out)
-	if err != nil {
-		return 0, fmt.Errorf("parse commit count %q: %w", out, err)
-	}
-	return count, nil
-}
 
 func runGit(dir string, args ...string) (string, error) {
 	const gitTimeout = 2 * time.Second
@@ -170,4 +106,73 @@ func gitReason(err error) string {
 		return execErr.Err.Error()
 	}
 	return strings.Join(reasons, "; ")
+}
+
+type Base struct {
+	Ref     string
+	Commit  string
+	Commits int
+}
+
+func (repo *Repository) TrunkBase() (Base, error) {
+	branch, err := repo.CurrentBranch()
+	if err != nil {
+		return Base{}, err
+	}
+	var best Base
+	for _, ref := range []string{
+		"remotes/origin/HEAD", "remotes/origin/main", "remotes/origin/master",
+		"remotes/origin/develop",
+		"heads/main", "heads/master", "heads/develop",
+	} {
+		// The checked-out trunk is its own base, which would hide what origin does not have yet.
+		if best.Commit != "" && ref == "heads/"+branch {
+			continue
+		}
+		base, baseErr := repo.BaseOf("refs/" + ref)
+		if errors.Is(baseErr, errUnrelated) && repo.isShallow() {
+			// The trunk is there but the clone cut its history, so another ref cannot stand in.
+			return Base{}, baseErr
+		}
+		if errors.Is(baseErr, ErrNoBase) {
+			continue
+		}
+		if baseErr != nil {
+			return Base{}, baseErr
+		}
+		if best.Commit == "" || base.Commits < best.Commits {
+			best = base
+		}
+	}
+	if best.Commit == "" {
+		return Base{}, fmt.Errorf("read trunk base: %w", ErrNoBase)
+	}
+	return best, nil
+}
+
+func (repo *Repository) BaseOf(rev string) (Base, error) {
+	name := strings.TrimPrefix(strings.TrimPrefix(rev, "refs/heads/"), "refs/remotes/")
+	tip, err := repo.readBase(
+		"rev-parse",
+		"--verify",
+		"--quiet",
+		"--end-of-options",
+		rev+"^{commit}",
+	)
+	if err != nil {
+		return Base{}, fmt.Errorf("resolve %s: %w", name, err)
+	}
+	// Not --fork-point: a commit the reflog says the trunk once held would count as merged.
+	commit, err := repo.readBase("merge-base", tip, headRef)
+	if errors.Is(err, ErrNoBase) {
+		err = errUnrelated
+	}
+	if err != nil {
+		return Base{}, fmt.Errorf("find the merge base with %s: %w", name, err)
+	}
+	commits, err := repo.commitsSince(commit)
+	if err != nil {
+		return Base{}, err
+	}
+	return Base{Ref: name, Commit: commit, Commits: commits}, nil
 }

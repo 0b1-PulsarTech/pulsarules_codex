@@ -80,7 +80,7 @@ func TestMaxGateFor_ScopeNamesTheScope(t *testing.T) {
 		t.Run(listed.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := maxGateFor(listed.scope).Scope(); got != listed.name {
+			if got := maxGateFor(Request{Scope: listed.scope}).Scope(); got != listed.name {
 				t.Errorf("maxGateFor(%q).Scope() = %q, want %q", listed.name, got, listed.name)
 			}
 		})

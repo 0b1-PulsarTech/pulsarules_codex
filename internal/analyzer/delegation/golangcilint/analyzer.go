@@ -3,8 +3,11 @@ package golangcilint
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint/compile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint/touched"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -46,13 +49,46 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	}
 	cfg, _ := schema().Decode(ctx.Params(ID))
-	lint, err := analyzer.selectRunner(
-		cfg.linter,
-		ConfigPath(ctx.ProjectDir, cfg.configPath),
-	)
+	configFlag := ConfigPath(ctx.ProjectDir, cfg.configPath)
+	if analyzer.selection.Extent != ExtentChangedPackages {
+		return analyzer.lintTargets(ctx, cfg, moduleTargets(ctx.ProjectDir, ctx.Modules.Selected))
+	}
+	selection := touched.Select(ctx, touched.Workspace{
+		Uses: parseGoWorkModules(ctx.ProjectDir), ConfigPath: configFlag,
+		GoFlags: compile.GoFlags(ctx.ProjectDir),
+	})
+	hits := analyzer.lintTargets(ctx, cfg, packageTargets(ctx.ProjectDir, selection))
+	broken := compile.Run(ctx, ID+"/typecheck", selection.Builds)
+	return append(hits, newErrors(hits, broken)...)
+}
+
+func newErrors(linted, broken []finding.Finding) []finding.Finding {
+	type place struct {
+		file string
+		line int
+	}
+	known := map[place]bool{}
+	for _, hit := range linted {
+		if hit.IsBuildError {
+			known[place{file: hit.File, line: hit.Line}] = true
+		}
+	}
+	return slices.DeleteFunc(broken, func(hit finding.Finding) bool {
+		return known[place{file: hit.File, line: hit.Line}]
+	})
+}
+
+func (analyzer *Analyzer) lintTargets(
+	ctx *pass.Context, cfg settings, targets []lintTarget,
+) []finding.Finding {
+	configFlag := ConfigPath(ctx.ProjectDir, cfg.configPath)
+	lint, err := analyzer.selectRunner(cfg.linter, configFlag)
 	if errors.Is(err, errNoLinter) {
 		// A missing binary in auto mode is an environment fact, reported as not run.
 		ctx.NotRun.Report(ID, "binary not found")
+		if analyzer.selection.Extent == ExtentChangedPackages {
+			ctx.Gaps.Report("the Go lint: no linter was found")
+		}
 		return nil
 	}
 	if err != nil {
@@ -63,7 +99,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	}
 	delegate := *analyzer
 	delegate.lint = lint
-	return delegate.runLint(ctx.ProjectDir, cfg.configPath, ctx.Modules.Selected)
+	return delegate.runLint(ctx, cfg.configPath, targets)
 }
 
 func (analyzer *Analyzer) Command(projectDir string, params map[string]any) ([]string, error) {

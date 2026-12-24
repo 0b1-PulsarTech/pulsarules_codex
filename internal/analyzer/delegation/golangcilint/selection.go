@@ -23,9 +23,17 @@ const (
 
 var errNoLinter = errors.New("no linter binary found")
 
+type Extent string
+
+const (
+	ExtentModules         Extent = ""
+	ExtentChangedPackages Extent = "changed-packages"
+)
+
 type Selection struct {
 	Runner  Runner
 	VXCPath string
+	Extent  Extent
 }
 
 func ParseRunner(raw string) (Runner, bool) {
@@ -49,9 +57,9 @@ func (analyzer *Analyzer) selectRunner(configured Runner, configFlag string) (li
 	vxcPath := cmp.Or(analyzer.selection.VXCPath, defaultVXCBinary)
 	switch forced {
 	case RunnerVXC:
-		return forcedRunner(RunnerVXC, vxcPath)
+		return analyzer.forcedRunner(RunnerVXC, vxcPath)
 	case RunnerGolangci:
-		return forcedRunner(RunnerGolangci, analyzer.path)
+		return analyzer.forcedRunner(RunnerGolangci, analyzer.path)
 	case RunnerAuto:
 	}
 	return analyzer.autoRunner(vxcPath, configFlag)
@@ -59,7 +67,11 @@ func (analyzer *Analyzer) selectRunner(configured Runner, configFlag string) (li
 
 //nolint:ireturn // the runner is a Strategy chosen once per Analyze.
 func (analyzer *Analyzer) autoRunner(vxcPath, configFlag string) (lintRunner, error) {
-	vxcFound, vxcErr := exec.LookPath(vxcPath)
+	vxcFound, vxcErr := analyzer.selection.Extent.lookVXC(vxcPath)
+	if vxcErr != nil && analyzer.selection.VXCPath != "" &&
+		analyzer.selection.Extent == ExtentChangedPackages {
+		return nil, fmt.Errorf("the vxc PULSARULES_VXC names: %w", vxcErr)
+	}
 	_, golangciErr := exec.LookPath(analyzer.path)
 	hasGolangci := analyzer.path != "" && golangciErr == nil
 	// Auto never changes the gate's outcome: a config vxc cannot honor stays on golangci-lint.
@@ -76,8 +88,12 @@ func (analyzer *Analyzer) autoRunner(vxcPath, configFlag string) (lintRunner, er
 }
 
 //nolint:ireturn // the runner is a Strategy chosen once per Analyze.
-func forcedRunner(runner Runner, path string) (lintRunner, error) {
-	found, err := exec.LookPath(path)
+func (analyzer *Analyzer) forcedRunner(runner Runner, path string) (lintRunner, error) {
+	look := exec.LookPath
+	if runner == RunnerVXC {
+		look = analyzer.selection.Extent.lookVXC
+	}
+	found, err := look(path)
 	if path == "" || err != nil {
 		return nil, fmt.Errorf(
 			"linter %s is forced (config linter: or PULSARULES_LINTER) but its binary %q was not found",
@@ -95,7 +111,8 @@ type lintRunner interface {
 	name() string
 	binary() string
 	prepareConfig(configFlag string) (runConfig, error)
-	invocation(projectDir, moduleDir, configFlag string) invocation
+	batches(packages []string) [][]string
+	invocation(target lintTarget, configFlag string) invocation
 	gateArgs(configFlag string) []string
 	exitCodes() []int
 	hasLock() bool
@@ -110,6 +127,7 @@ type runConfig struct {
 
 type invocation struct {
 	dir   string
+	env   []string
 	args  []string
 	roots lintRoots
 }

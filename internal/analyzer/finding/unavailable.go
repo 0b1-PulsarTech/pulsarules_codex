@@ -32,6 +32,25 @@ func (notRun *NotRun) Items() []Unavailable {
 	return slices.Clone(notRun.items)
 }
 
+type Gaps struct {
+	mu    sync.Mutex
+	items []string
+}
+
+func (gaps *Gaps) Report(reason string) {
+	gaps.mu.Lock()
+	defer gaps.mu.Unlock()
+	if !slices.Contains(gaps.items, reason) {
+		gaps.items = append(gaps.items, reason)
+	}
+}
+
+func (gaps *Gaps) Items() []string {
+	gaps.mu.Lock()
+	defer gaps.mu.Unlock()
+	return slices.Clone(gaps.items)
+}
+
 func NotRunLine(missing []Unavailable) string {
 	if len(missing) == 0 {
 		return ""

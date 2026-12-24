@@ -12,12 +12,17 @@ import (
 )
 
 func scopeToModules(ctx *pass.Context, root string) {
+	ctx.Workspace = ctx.Sources
 	if !ctx.Modules.Active() {
 		return
 	}
 	ctx.Sources = moduleProvider{root: root, scope: ctx.Modules, next: ctx.Sources}
 	ctx.ChangedFiles = slices.DeleteFunc(ctx.ChangedFiles, func(file pass.FileChange) bool {
-		return !ctx.Modules.Owns(file.Path)
+		isOwned := ctx.Modules.Owns(file.Path)
+		if !isOwned {
+			ctx.Outside = append(ctx.Outside, file)
+		}
+		return !isOwned
 	})
 }
 
@@ -34,7 +39,7 @@ func outsideModules(hits []finding.Finding, scope ModuleScope) []finding.Finding
 		return hits
 	}
 	return slices.DeleteFunc(hits, func(hit finding.Finding) bool {
-		return hit.File != "" && scope.Excludes(hit.File)
+		return hit.File != "" && !hit.IsBuildError && scope.Excludes(hit.File)
 	})
 }
 

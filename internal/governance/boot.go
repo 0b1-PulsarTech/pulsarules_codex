@@ -18,8 +18,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
-func maxGateFor(scope Scope) registry.Gate {
-	switch scope {
+func maxGateFor(req Request) registry.Gate {
+	switch req.Scope {
 	case ScopeHistory:
 		// Only a rewrite or publish check reads the range, so it alone runs every gate.
 		return registry.GateHistory
@@ -27,8 +27,11 @@ func maxGateFor(scope Scope) registry.Gate {
 		// The pre-commit and commit-msg hooks run it, so only the fast static gate may.
 		return registry.GateStatic
 	case ScopeChanged:
-		// golangci-lint and delegated commands need the whole project; branch-name guards a push.
-		return registry.GateArch
+		// The hook answers every turn, and a run over every file has no changed package to lint.
+		if req.Origin == OriginHook || req.Files == FileSetAll {
+			return registry.GateArch
+		}
+		return registry.GateLint
 	default:
 		return registry.GateFullOnly
 	}

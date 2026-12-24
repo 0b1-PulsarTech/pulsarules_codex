@@ -21,3 +21,17 @@ func WorkUses(src []byte) ([]string, error) {
 	}
 	return paths, nil
 }
+
+func LocalReplaces(src []byte) []string {
+	file, err := modfile.Parse("go.mod", src, nil)
+	if err != nil {
+		return nil
+	}
+	var dirs []string
+	for _, replace := range file.Replace {
+		if modfile.IsDirectoryPath(replace.New.Path) {
+			dirs = append(dirs, replace.New.Path)
+		}
+	}
+	return dirs
+}

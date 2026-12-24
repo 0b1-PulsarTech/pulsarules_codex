@@ -1,6 +1,7 @@
 package governance
 
 import (
+	"errors"
 	"fmt"
 	"io"
 
@@ -13,24 +14,30 @@ func reportGovernance(out io.Writer, report findings.Report, form findings.Layou
 	if len(report.Findings) == 0 {
 		_, _ = fmt.Fprintf(out, "governance: %s\n", report.Summary())
 		writeNotRun(out, report)
-		return nil
+		return verdict(report)
 	}
 
 	_, _ = fmt.Fprint(out, report.Text(form, ""))
 	_, _ = fmt.Fprintf(out, "\n%s\n", report.Summary())
 	writeNotRun(out, report)
 
-	if report.HasErrors() {
+	return verdict(report)
+}
+
+func verdict(report findings.Report) error {
+	switch {
+	case report.HasErrors():
 		return command.ErrFindings
+	case len(report.Gaps) > 0:
+		return fmt.Errorf("%w: part of the change was not checked", command.ErrUnjudged)
 	}
 	return nil
 }
 
 func (cmd *Command) finish(out io.Writer, report findings.Report) error {
-	if err := reportGovernance(out, report, cmd.layout()); err != nil {
-		return err
-	}
-	return cmd.requireToolsErr(out, report)
+	return errors.Join(
+		reportGovernance(out, report, cmd.layout()), cmd.requireToolsErr(out, report),
+	)
 }
 
 func (cmd *Command) requireToolsErr(out io.Writer, report findings.Report) error {
@@ -42,6 +49,9 @@ func (cmd *Command) requireToolsErr(out io.Writer, report findings.Report) error
 }
 
 func writeNotRun(out io.Writer, report findings.Report) {
+	for _, gap := range report.Gaps {
+		_, _ = fmt.Fprintf(out, "governance: not checked: %s\n", gap)
+	}
 	if line := finding.NotRunLine(report.NotRun); line != "" {
 		_, _ = fmt.Fprintf(out, "governance: %s\n", line)
 	}

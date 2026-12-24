@@ -11,6 +11,7 @@ type Report struct {
 	Suppressed int
 	Waived     int
 	NotRun     []finding.Unavailable
+	Gaps       []string
 	FailOnAny  bool
 }
 
@@ -20,6 +21,10 @@ func (report Report) HasErrors() bool {
 }
 
 func (report Report) Summary() string {
+	if len(report.Findings) == 0 && len(report.Gaps) > 0 {
+		// Never the words a caller reads as a clean run: part of the change was not judged.
+		return "incomplete, nothing found in the part that was checked" + report.suppressedTail()
+	}
 	if len(report.Findings) == 0 {
 		return "no findings" + report.suppressedTail()
 	}
