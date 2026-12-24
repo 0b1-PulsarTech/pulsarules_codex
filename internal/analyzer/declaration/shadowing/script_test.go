@@ -7,15 +7,35 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/scriptfixture"
 )
 
+type scriptCase struct {
+	name   string
+	path   string
+	source string
+	want   []int
+}
+
 func TestAnalyzeScriptLanguages(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
-		name   string
-		path   string
-		source string
-		want   []int
-	}{
+	testCases := append(typescriptShadowCases(), pythonShadowCases()...)
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := scriptfixture.Context(t, map[string]string{testCase.path: testCase.source})
+			got := make([]int, 0, len(testCase.want))
+			for _, hit := range NewAnalyzer().Analyze(ctx) {
+				got = append(got, hit.Line)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("lines = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
+
+func typescriptShadowCases() []scriptCase {
+	return []scriptCase{
 		{
 			name: "typescript block, closure and catch names",
 			path: "src/a.ts",
@@ -26,6 +46,7 @@ func TestAnalyzeScriptLanguages(t *testing.T) {
     count += total;
   }
   items.forEach((count) => print(count));
+  items.forEach(function ({ total }) { print(total); });
   items.forEach((ok) => print(ok));
   try {
     count++;
@@ -35,7 +56,7 @@ func TestAnalyzeScriptLanguages(t *testing.T) {
   return count;
 }
 `,
-			want: []int{4, 7, 11},
+			want: []int{4, 12},
 		},
 		{
 			name: "javascript sibling closures do not shadow each other",
@@ -47,6 +68,49 @@ func TestAnalyzeScriptLanguages(t *testing.T) {
 `,
 		},
 		{
+			name: "typescript function literals redeclaring an outer const",
+			path: "src/c.ts",
+			source: `export const run = () => {
+  const err = make();
+  const dial = () => {
+    const err = make();
+    return err;
+  };
+  setTimeout(function () {
+    const err = make();
+    print(err);
+  });
+  queue.defer(async () => {
+    if (dial()) {
+      const err = make();
+      print(err);
+    }
+  });
+  return err;
+};
+`,
+			want: []int{4, 8, 13},
+		},
+		{
+			name: "typescript literal parameter is quiet and still hides inner declarations",
+			path: "src/d.ts",
+			source: `export function run(items: number[], err: Error) {
+  items.forEach((err) => {
+    if (err) {
+      const err = 1;
+      print(err);
+    }
+  });
+}
+`,
+			want: []int{4},
+		},
+	}
+}
+
+func pythonShadowCases() []scriptCase {
+	return []scriptCase{
+		{
 			name: "python comprehension, lambda and nested def names",
 			path: "app/a.py",
 			source: `def run(total, items):
@@ -57,7 +121,7 @@ func TestAnalyzeScriptLanguages(t *testing.T) {
         return items
     return count
 `,
-			want: []int{3, 4, 5},
+			want: []int{3, 5},
 		},
 		{
 			name: "python sibling functions and module names stay quiet",
@@ -69,19 +133,22 @@ def second(count):
     return [count for item in range(3)]
 `,
 		},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			ctx := scriptfixture.Context(t, map[string]string{testCase.path: testCase.source})
-			var got []int
-			for _, hit := range NewAnalyzer().Analyze(ctx) {
-				got = append(got, hit.Line)
-			}
-			if !slices.Equal(got, testCase.want) {
-				t.Fatalf("lines = %v, want %v", got, testCase.want)
-			}
-		})
+		{
+			name: "python nested functions redeclaring an outer name",
+			path: "app/c.py",
+			source: `def run(make):
+    err = make()
+    def dial():
+        err = make()
+        return err
+    def later():
+        def deeper():
+            err = make()
+            return err
+        return deeper
+    return err
+`,
+			want: []int{4, 8},
+		},
 	}
 }

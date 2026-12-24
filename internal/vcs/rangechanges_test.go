@@ -43,12 +43,12 @@ func TestRangeChanges(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			changes, err := repo.RangeChanges(testCase.rng)
-			if (err != nil) != testCase.wantErr {
+			changes, rangeErr := repo.RangeChanges(testCase.rng)
+			if (rangeErr != nil) != testCase.wantErr {
 				t.Fatalf(
 					"RangeChanges(%q) err = %v, wantErr %v",
 					testCase.rng,
-					err,
+					rangeErr,
 					testCase.wantErr,
 				)
 			}

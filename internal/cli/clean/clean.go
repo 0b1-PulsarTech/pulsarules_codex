@@ -31,9 +31,9 @@ func sweep(
 			return true
 		}
 		// Walk yields a path relative to root; Abs would anchor it to the working directory.
-		found, err := how.apply(scrub, filepath.Join(root, rel))
-		if err != nil {
-			walkErr = err
+		found, applyErr := how.apply(scrub, filepath.Join(root, rel))
+		if applyErr != nil {
+			walkErr = applyErr
 			return false
 		}
 		if found.Skipped() && len(found.Remaining) == 0 {

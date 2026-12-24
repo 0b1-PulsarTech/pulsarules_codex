@@ -62,10 +62,10 @@ func TestForSkills(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			got, err := ForSkills(idx, Selection{IDs: testCase.ids, First: testCase.first},
+			got, buildErr := ForSkills(idx, Selection{IDs: testCase.ids, First: testCase.first},
 				testCase.budget)
-			if err != nil {
-				t.Fatalf("ForSkills() error = %v", err)
+			if buildErr != nil {
+				t.Fatalf("ForSkills() error = %v", buildErr)
 			}
 			if !strings.HasPrefix(got, testCase.wantLead) {
 				t.Errorf("digest opens with %.60q, want %q", got, testCase.wantLead)

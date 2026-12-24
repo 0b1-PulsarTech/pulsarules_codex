@@ -44,9 +44,9 @@ func TestRunAsyncCheck(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			dir := t.TempDir()
-			err := runAsyncCheck(testCase.encoded, dir, report)
-			if (err != nil) != testCase.wantErr {
-				t.Fatalf("runAsyncCheck() error = %v, want error %v", err, testCase.wantErr)
+			runErr := runAsyncCheck(testCase.encoded, dir, report)
+			if (runErr != nil) != testCase.wantErr {
+				t.Fatalf("runAsyncCheck() error = %v, want error %v", runErr, testCase.wantErr)
 			}
 			got := eventlog.Log{Dir: dir}.Read("s1", "")
 			if !slices.Equal(got, testCase.want) {

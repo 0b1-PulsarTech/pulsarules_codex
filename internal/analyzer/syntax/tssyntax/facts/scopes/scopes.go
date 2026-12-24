@@ -11,6 +11,8 @@ import (
 
 const Caps = syntax.CapScopes
 
+type declarer func(name string, line int)
+
 type scan struct {
 	text    string
 	lines   tsparse.Lines
@@ -37,10 +39,12 @@ func (run *scan) visit(node *ast.Node) {
 	switch node.Kind {
 	case ast.KindFunctionDeclaration:
 		run.declare(node.Name())
-		run.function(node)
-	case ast.KindFunctionExpression, ast.KindArrowFunction, ast.KindMethodDeclaration,
-		ast.KindConstructor, ast.KindGetAccessor, ast.KindSetAccessor:
-		run.function(node)
+		run.function(node, run.builder.Declare)
+	case ast.KindFunctionExpression, ast.KindArrowFunction:
+		run.function(node, run.builder.DeclareLiteralParam)
+	case ast.KindMethodDeclaration, ast.KindConstructor, ast.KindGetAccessor,
+		ast.KindSetAccessor:
+		run.function(node, run.builder.Declare)
 	case ast.KindClassDeclaration:
 		run.declare(node.Name())
 		node.ForEachChild(run.each)
@@ -50,7 +54,7 @@ func (run *scan) visit(node *ast.Node) {
 		run.scoped(node)
 	case ast.KindVariableDeclaration:
 		run.visit(node.Initializer())
-		run.bind(node.Name())
+		run.bind(node.Name(), run.builder.Declare)
 	default:
 		node.ForEachChild(run.each)
 	}
@@ -62,15 +66,15 @@ func (run *scan) scoped(node *ast.Node) {
 	run.builder.Leave()
 }
 
-func (run *scan) function(node *ast.Node) {
+func (run *scan) function(node *ast.Node, param declarer) {
 	body := node.Body()
 	if body == nil {
 		return
 	}
 	run.builder.Enter(run.lineOf(node))
-	for _, param := range node.Parameters() {
-		run.bind(param.Name())
-		run.visit(param.Initializer())
+	for _, parameter := range node.Parameters() {
+		run.bind(parameter.Name(), param)
+		run.visit(parameter.Initializer())
 	}
 	run.body(body)
 	run.builder.Leave()
@@ -87,28 +91,32 @@ func (run *scan) body(body *ast.Node) {
 	}
 }
 
-func (run *scan) bind(name *ast.Node) {
+func (run *scan) bind(name *ast.Node, into declarer) {
 	if name == nil {
 		return
 	}
 	switch name.Kind {
 	case ast.KindIdentifier:
-		run.declare(name)
+		run.declareInto(name, into)
 	case ast.KindObjectBindingPattern, ast.KindArrayBindingPattern:
 		for _, element := range name.Elements() {
 			if element.Kind == ast.KindBindingElement {
 				run.visit(element.Initializer())
-				run.bind(element.Name())
+				run.bind(element.Name(), into)
 			}
 		}
 	}
 }
 
 func (run *scan) declare(name *ast.Node) {
+	run.declareInto(name, run.builder.Declare)
+}
+
+func (run *scan) declareInto(name *ast.Node, into declarer) {
 	if name == nil || name.Kind != ast.KindIdentifier || name.Text() == "this" {
 		return
 	}
-	run.builder.Declare(name.Text(), run.lineOf(name))
+	into(name.Text(), run.lineOf(name))
 }
 
 func (run *scan) lineOf(node *ast.Node) int {

@@ -70,11 +70,11 @@ func TestAnalyzer_AnalyzeParityOnRealBinaries(t *testing.T) {
 			t.Parallel()
 
 			project := t.TempDir()
-			if err := os.CopyFS(
+			if copyErr := os.CopyFS(
 				project,
 				os.DirFS(filepath.Join("testdata", "vxcparity")),
-			); err != nil {
-				t.Fatal(err)
+			); copyErr != nil {
+				t.Fatal(copyErr)
 			}
 			analyzer := NewAnalyzer(golangci, Selection{Runner: testCase.runner, VXCPath: vxc})
 			ctx := &pass.Context{ProjectDir: project}

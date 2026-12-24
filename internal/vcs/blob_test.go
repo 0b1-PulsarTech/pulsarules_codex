@@ -37,9 +37,9 @@ func TestBlobs(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := repo.Blob(testCase.side, testCase.path)
-			if (err != nil) != testCase.wantErr {
-				t.Fatalf("err = %v, wantErr %v", err, testCase.wantErr)
+			got, blobErr := repo.Blob(testCase.side, testCase.path)
+			if (blobErr != nil) != testCase.wantErr {
+				t.Fatalf("err = %v, wantErr %v", blobErr, testCase.wantErr)
 			}
 			if got != testCase.want {
 				t.Fatalf("got %q, want %q", got, testCase.want)
@@ -71,9 +71,9 @@ func TestBlob_ErrorNamesTheSide(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			_, err := repo.Blob(testCase.side, "none.go")
-			if err == nil || !strings.HasPrefix(err.Error(), testCase.want) {
-				t.Fatalf("err = %v, want prefix %q", err, testCase.want)
+			_, blobErr := repo.Blob(testCase.side, "none.go")
+			if blobErr == nil || !strings.HasPrefix(blobErr.Error(), testCase.want) {
+				t.Fatalf("err = %v, want prefix %q", blobErr, testCase.want)
 			}
 		})
 	}
@@ -168,9 +168,9 @@ func TestBlobHeads(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := repo.BlobHeads(testCase.refs)
-			if err != nil {
-				t.Fatalf("BlobHeads() err = %v", err)
+			got, headsErr := repo.BlobHeads(testCase.refs)
+			if headsErr != nil {
+				t.Fatalf("BlobHeads() err = %v", headsErr)
 			}
 			if len(got) != len(testCase.wantHead) {
 				t.Fatalf("BlobHeads() = %d heads, want %d", len(got), len(testCase.wantHead))

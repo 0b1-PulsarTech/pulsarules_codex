@@ -77,9 +77,9 @@ func TestEntriesAndDirs(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			mode, id, err := repo.Entry(testCase.side, testCase.path)
-			if (err != nil) != testCase.wantErr {
-				t.Fatalf("err = %v, wantErr %v", err, testCase.wantErr)
+			mode, id, entryErr := repo.Entry(testCase.side, testCase.path)
+			if (entryErr != nil) != testCase.wantErr {
+				t.Fatalf("err = %v, wantErr %v", entryErr, testCase.wantErr)
 			}
 			if mode != testCase.wantMode || (!testCase.wantErr && id == "") {
 				t.Fatalf("mode %q id %q, want mode %q and an id", mode, id, testCase.wantMode)
@@ -128,9 +128,9 @@ func TestListDirs(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := repo.Dir(testCase.side, testCase.dir)
-			if err != nil {
-				t.Fatalf("read %s: %v", testCase.dir, err)
+			got, dirErr := repo.Dir(testCase.side, testCase.dir)
+			if dirErr != nil {
+				t.Fatalf("read %s: %v", testCase.dir, dirErr)
 			}
 			if !slices.Equal(got, testCase.want) {
 				t.Fatalf("got %q, want %q", got, testCase.want)
@@ -182,9 +182,9 @@ func TestListFiles(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := repo.Files(testCase.side, testCase.dir)
-			if err != nil {
-				t.Fatalf("Files(%s, %s): %v", testCase.side, testCase.dir, err)
+			got, filesErr := repo.Files(testCase.side, testCase.dir)
+			if filesErr != nil {
+				t.Fatalf("Files(%s, %s): %v", testCase.side, testCase.dir, filesErr)
 			}
 			if !slices.Equal(got, testCase.want) {
 				t.Fatalf("got %q, want %q", got, testCase.want)
@@ -231,9 +231,9 @@ func TestEntry_ErrorNamesTheSide(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			_, _, err := repo.Entry(testCase.side, "none.go")
-			if err == nil || !strings.HasPrefix(err.Error(), testCase.want) {
-				t.Fatalf("err = %v, want prefix %q", err, testCase.want)
+			_, _, entryErr := repo.Entry(testCase.side, "none.go")
+			if entryErr == nil || !strings.HasPrefix(entryErr.Error(), testCase.want) {
+				t.Fatalf("err = %v, want prefix %q", entryErr, testCase.want)
 			}
 		})
 	}

@@ -73,8 +73,9 @@ func TestDispatchSkillGate_AsyncCheckAfterSlowAnalyses(t *testing.T) {
 			Rule:     "naming",
 			Skill:    "go-style",
 		}
-		if err := (eventlog.Log{Dir: os.TempDir()}).Append(session, "", child); err != nil {
-			t.Fatalf("Append() error = %v", err)
+		appendErr := (eventlog.Log{Dir: os.TempDir()}).Append(session, "", child)
+		if appendErr != nil {
+			t.Fatalf("Append() error = %v", appendErr)
 		}
 		got := send("pre-edit", `"tool_name":"Edit","tool_input":{"file_path":"b.go"}`)
 		if !strings.Contains(got, `"permissionDecision":"deny"`) ||

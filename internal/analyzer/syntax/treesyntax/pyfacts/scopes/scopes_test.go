@@ -49,7 +49,10 @@ def run(total, items):
 			{Name: "inner", Line: 9, Seq: 9},
 		}},
 		{ID: 2, Parent: 1, Line: 7, Names: []syntax.ScopeName{{Name: "count", Line: 7, Seq: 5}}},
-		{ID: 3, Parent: 1, Line: 8, Names: []syntax.ScopeName{{Name: "count", Line: 8, Seq: 7}}},
+		{
+			ID: 3, Parent: 1, Line: 8,
+			Names: []syntax.ScopeName{{Name: "count", Line: 8, Seq: 7, LiteralParam: true}},
+		},
 		{ID: 4, Parent: 1, Line: 9, Names: []syntax.ScopeName{
 			{Name: "item", Line: 9, Seq: 10}, {Name: "count", Line: 10, Seq: 11},
 		}},

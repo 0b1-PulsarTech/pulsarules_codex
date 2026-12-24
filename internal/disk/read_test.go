@@ -213,10 +213,10 @@ func TestReadBoundedIn(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			content, err := ReadBoundedIn(root, testCase.file, testLimit)
-			if (err != nil) != testCase.wantErr || len(content) != testCase.want {
+			content, readErr := ReadBoundedIn(root, testCase.file, testLimit)
+			if (readErr != nil) != testCase.wantErr || len(content) != testCase.want {
 				t.Fatalf("ReadBoundedIn() = %d bytes, %v; want %d, error %v",
-					len(content), err, testCase.want, testCase.wantErr)
+					len(content), readErr, testCase.want, testCase.wantErr)
 			}
 		})
 	}

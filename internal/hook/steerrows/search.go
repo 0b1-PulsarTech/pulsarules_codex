@@ -95,8 +95,8 @@ func (spec Spec[Input]) text(
 		if !ok {
 			return trigger.Emission{}, nil
 		}
-		text, err := render(spec.Steer, dec)
-		return trigger.Emission{Text: text}, err
+		rendered, err := render(spec.Steer, dec)
+		return trigger.Emission{Text: rendered}, err
 	}
 }
 

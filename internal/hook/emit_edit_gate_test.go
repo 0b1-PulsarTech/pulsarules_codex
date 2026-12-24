@@ -85,7 +85,7 @@ func TestDispatchSkillGate(t *testing.T) {
 			})
 			disp.facts = digestFacts{skills: []string{"integration-tests", "commits", "go-style"}}
 			session := uniqueSessionID(t)
-			for idx, step := range testCase.steps {
+			for turn, step := range testCase.steps {
 				out.Reset()
 				payload := strings.Replace(step.payload, "{", fmt.Sprintf(
 					`{"session_id":%q,"cwd":%q,`, session, root), 1)
@@ -94,7 +94,7 @@ func TestDispatchSkillGate(t *testing.T) {
 				denied := strings.Contains(text, `"permissionDecision":"deny"`)
 				if denied != (step.wantDeny != "") || !strings.Contains(text, step.wantDeny) {
 					t.Fatalf("step %d (%s) output = %s, want deny naming %q",
-						idx, step.mode, text, step.wantDeny)
+						turn, step.mode, text, step.wantDeny)
 				}
 			}
 		})

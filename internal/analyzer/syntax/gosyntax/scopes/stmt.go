@@ -22,7 +22,10 @@ func (run *walker) stmt(stmt ast.Stmt) {
 	case *ast.LabeledStmt:
 		run.stmt(typed.Stmt)
 	case *ast.CaseClause:
-		run.scoped(typed.Pos(), func() { run.stmts(typed.Body) })
+		run.scoped(typed.Pos(), func() {
+			run.exprs(typed.List)
+			run.stmts(typed.Body)
+		})
 	case *ast.CommClause:
 		run.scoped(typed.Pos(), func() { run.comm(typed) })
 	default:
@@ -45,7 +48,9 @@ func (run *walker) block(block *ast.BlockStmt) {
 }
 
 func (run *walker) assign(assign *ast.AssignStmt) {
+	run.exprs(assign.Rhs)
 	if assign.Tok != token.DEFINE {
+		run.exprs(assign.Lhs)
 		return
 	}
 	for _, lhs := range assign.Lhs {
@@ -61,6 +66,7 @@ func (run *walker) decl(decl ast.Decl) {
 	for _, spec := range gen.Specs {
 		switch typed := spec.(type) {
 		case *ast.ValueSpec:
+			run.exprs(typed.Values)
 			for _, id := range typed.Names {
 				run.declare(id)
 			}

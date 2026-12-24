@@ -350,10 +350,13 @@ func TestRangeCommits(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			commits, err := repo.RangeCommits(testCase.rng)
-			if (err != nil) != testCase.wantErr {
+			commits, rangeErr := repo.RangeCommits(testCase.rng)
+			if (rangeErr != nil) != testCase.wantErr {
 				t.Fatalf(
-					"RangeCommits(%q) err = %v, want error=%v", testCase.rng, err, testCase.wantErr,
+					"RangeCommits(%q) err = %v, want error=%v",
+					testCase.rng,
+					rangeErr,
+					testCase.wantErr,
 				)
 			}
 			var got []string

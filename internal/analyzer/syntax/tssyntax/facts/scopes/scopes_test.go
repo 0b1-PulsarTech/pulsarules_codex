@@ -41,7 +41,10 @@ function run(total: number, items: number[]) {
 		}},
 		{ID: 2, Parent: 1, Line: 4, Names: []syntax.ScopeName{{Name: "item", Line: 4, Seq: 4}}},
 		{ID: 3, Parent: 2, Line: 4, Names: []syntax.ScopeName{{Name: "total", Line: 5, Seq: 5}}},
-		{ID: 4, Parent: 1, Line: 8, Names: []syntax.ScopeName{{Name: "count", Line: 8, Seq: 6}}},
+		{
+			ID: 4, Parent: 1, Line: 8,
+			Names: []syntax.ScopeName{{Name: "count", Line: 8, Seq: 6, LiteralParam: true}},
+		},
 		{ID: 5, Parent: 1, Line: 11, Names: []syntax.ScopeName{{Name: "error", Line: 11, Seq: 7}}},
 	}
 	if got := collectOf(source); !reflect.DeepEqual(got, want) {

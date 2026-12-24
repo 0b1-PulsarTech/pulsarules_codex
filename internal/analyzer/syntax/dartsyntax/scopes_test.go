@@ -32,7 +32,10 @@ func TestSummarizeScopes(t *testing.T) {
 		{ID: 2, Parent: 1, Line: 1, Names: []syntax.ScopeName{{Name: "count", Line: 2, Seq: 3}}},
 		{ID: 3, Parent: 2, Line: 3, Names: []syntax.ScopeName{{Name: "item", Line: 3, Seq: 4}}},
 		{ID: 4, Parent: 3, Line: 3, Names: []syntax.ScopeName{{Name: "total", Line: 4, Seq: 5}}},
-		{ID: 5, Parent: 2, Line: 7, Names: []syntax.ScopeName{{Name: "count", Line: 7, Seq: 6}}},
+		{
+			ID: 5, Parent: 2, Line: 7,
+			Names: []syntax.ScopeName{{Name: "count", Line: 7, Seq: 6, LiteralParam: true}},
+		},
 		{ID: 6, Parent: 2, Line: 10, Names: []syntax.ScopeName{{Name: "error", Line: 10, Seq: 7}}},
 	}
 	if !reflect.DeepEqual(file.Scopes, want) {

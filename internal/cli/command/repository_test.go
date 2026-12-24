@@ -36,9 +36,9 @@ func TestOptionalRepository(t *testing.T) {
 
 			open := func() (*vcs.Repository, error) { return testCase.repo, testCase.repoErr }
 
-			repo, err := OptionalRepository(open)
-			if !errors.Is(err, testCase.wantErr) {
-				t.Fatalf("OptionalRepository() error = %v, want %v", err, testCase.wantErr)
+			repo, openErr := OptionalRepository(open)
+			if !errors.Is(openErr, testCase.wantErr) {
+				t.Fatalf("OptionalRepository() error = %v, want %v", openErr, testCase.wantErr)
 			}
 			if (repo == nil) != testCase.wantNil {
 				t.Fatalf("repo == nil is %v, want %v (typed nil?)", repo == nil, testCase.wantNil)

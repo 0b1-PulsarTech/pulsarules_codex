@@ -279,14 +279,15 @@ func TestWrite_RendersTheDigestOfInstalledSkills(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			projectDir := t.TempDir()
-			if _, _, err := Write(fakeTemplates(), projectDir, idx, digest.Selection{
+			if _, _, writeErr := Write(fakeTemplates(), projectDir, idx, digest.Selection{
 				IDs: testCase.ids, First: testCase.first,
-			}); err != nil {
-				t.Fatalf("Write: %v", err)
+			}); writeErr != nil {
+				t.Fatalf("Write: %v", writeErr)
 			}
-			raw, err := os.ReadFile(filepath.Join(projectDir, FileName)) //nolint:gosec // temp dir.
-			if err != nil {
-				t.Fatalf("read AGENTS.md: %v", err)
+			path := filepath.Join(projectDir, FileName)
+			raw, readErr := os.ReadFile(path) //nolint:gosec // temp dir.
+			if readErr != nil {
+				t.Fatalf("read AGENTS.md: %v", readErr)
 			}
 			for _, want := range testCase.want {
 				if !strings.Contains(string(raw), want) {

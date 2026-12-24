@@ -32,7 +32,7 @@ class _ScopeCollector extends RecursiveAstVisitor<void> {
     _stack.removeLast();
   }
 
-  void _declare(Token? name) {
+  void _declare(Token? name, {bool isLiteralParam = false}) {
     if (name == null || isBlankName(name.lexeme)) return;
     final frame = _stack.last;
     if (frame.id == 0) {
@@ -54,19 +54,24 @@ class _ScopeCollector extends RecursiveAstVisitor<void> {
       'name': name.lexeme,
       'line': lines.of(name),
       'seq': ++_seq,
+      if (isLiteralParam) 'literalParam': true,
     });
   }
 
-  void _declareParams(FormalParameterList? params) {
+  void _declareParams(
+    FormalParameterList? params, {
+    bool isLiteral = false,
+  }) {
     for (final param in params?.parameters ?? const <FormalParameter>[]) {
-      _declare(param.name);
+      _declare(param.name, isLiteralParam: isLiteral);
     }
   }
 
   @override
   void visitFunctionExpression(FunctionExpression node) {
+    final isLiteral = node.parent is! FunctionDeclaration;
     _within(node, () {
-      _declareParams(node.parameters);
+      _declareParams(node.parameters, isLiteral: isLiteral);
       node.body.accept(this);
     });
   }
