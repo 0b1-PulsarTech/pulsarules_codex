@@ -82,7 +82,8 @@ func TestAnalyzer_Analyze_Silenced(t *testing.T) {
 			"linter that does not exist, config under tools",
 			[]sourceFile{{"tools/.golangci.yml", config}, goFile("gosek")},
 			warn(
-				"//nolint:gosek silences nothing: golangci-lint has no linter gosek (config tools/.golangci.yml)",
+				"//nolint:gosek silences nothing: gosek is not enabled in tools/.golangci.yml, " +
+					"and is not in the golangci-lint 2.16 list",
 			),
 		},
 		{

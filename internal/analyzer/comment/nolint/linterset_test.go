@@ -50,3 +50,37 @@ func TestGolangciConfig_linterSet(t *testing.T) {
 		})
 	}
 }
+
+func TestLinterSet_verdict(t *testing.T) {
+	t.Parallel()
+
+	const newer = "linter217"
+	testCases := []struct {
+		name, content, linter string
+		want                  nameVerdict
+	}{
+		{"enabled", "version: \"2\"\n", "errcheck", verdictRuns},
+		{"known but off", "version: \"2\"\n", "funlen", verdictOff},
+		{"newer linter under none", "linters:\n  default: none\n", newer, verdictUnlisted},
+		{"newer linter under standard", "version: \"2\"\n", newer, verdictUnlisted},
+		{"newer linter under all", "linters:\n  default: all\n", newer, verdictRuns},
+		{"newer linter under fast", "linters:\n  default: fast\n", newer, verdictRuns},
+		{"newer linter under v1 enable-all", "linters:\n  enable-all: true\n", newer, verdictRuns},
+		{
+			"disabled newer linter under all",
+			"linters:\n  default: all\n  disable: [linter217]\n", newer, verdictOff,
+		},
+		{"v1 preset hides what runs", "linters:\n  presets: [bugs]\n", "funlen", verdictRuns},
+		{"v1 preset keeps unlisted", "linters:\n  presets: [bugs]\n", newer, verdictUnlisted},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			set := configFrom(t, testCase.content).linterSet(".golangci.yml")
+			if got := set.verdict(testCase.linter); got != testCase.want {
+				t.Errorf("verdict(%q) = %q, want %q", testCase.linter, got, testCase.want)
+			}
+		})
+	}
+}

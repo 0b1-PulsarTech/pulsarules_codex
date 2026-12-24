@@ -743,9 +743,11 @@ Analyzers in the tooling group.
   `@ts-ignore: why` and `@ts-expect-error: why`, and for Dart `// ignore: rule` and
   Svelte `<!-- svelte-ignore rule -->` a plain comment on the line above (neither tool documents
   an inline reason).
-  It also reports a suppression that silences nothing: a `//nolint:<name>` whose linter golangci-lint
-  does not have, or that the project's config (`config_path` of `golangci-lint`, else the discovered
-  `.golangci.{yml,yaml,toml,json}` at the root, `tools/` or `build/`) leaves off. The delegation's
+  It also reports a suppression that silences nothing: a `//nolint:<name>` whose linter the
+  project's config (`config_path` of `golangci-lint`, else the discovered
+  `.golangci.{yml,yaml,toml,json}` at the root, `tools/` or `build/`) leaves off. A name outside the
+  golangci-lint 2.16 list is reported under `default: none` or `standard` and not under `all` or
+  `fast`, where a newer linter may run unnamed. The delegation's
   forced linters count as on, and with no config it says so once (info). A Dart `ignore:` of a rule
   the nearest `analysis_options.yaml` turns off, and a Python `noqa:` of a code the nearest ruff
   config ignores, are reported too. ESLint, Biome, Svelte and type checker directives are not

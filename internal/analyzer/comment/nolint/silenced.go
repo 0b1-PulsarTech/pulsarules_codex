@@ -50,21 +50,19 @@ func (check *silenceCheck) judge(reporter finding.Reporter, at located) []findin
 	}
 	var findings []finding.Finding
 	for _, name := range names {
-		canonical := canonicalLinter(strings.ToLower(name))
 		var message string
-		switch {
-		case set.enabled[canonical]:
+		switch set.verdict(name) {
+		case verdictRuns:
 			continue
-		case !set.known[canonical]:
-			message = fmt.Sprintf(
-				"//nolint:%s silences nothing: golangci-lint has no linter %s (config %s)",
-				name, name, set.path,
-			)
-		case set.hasUnreadableEnabled:
-			continue
-		default:
+		case verdictOff:
 			message = fmt.Sprintf(
 				"//nolint:%s silences nothing: %s is not enabled in %s", name, name, set.path,
+			)
+		case verdictUnlisted:
+			message = fmt.Sprintf(
+				"//nolint:%s silences nothing: %s is not enabled in %s, "+
+					"and is not in the golangci-lint 2.16 list",
+				name, name, set.path,
 			)
 		}
 		findings = append(findings, reporter.At(at.path, at.comment.Line, message, silencedHint))
