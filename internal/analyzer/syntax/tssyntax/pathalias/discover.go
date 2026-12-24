@@ -132,18 +132,20 @@ func nextString(decoder *json.Decoder) (string, bool) {
 
 func firstInContainer(decoder *json.Decoder, open json.Delim) (string, bool) {
 	for decoder.More() {
+		// An array has no keys, so key stays nil there.
+		var key json.Token
 		if open == '{' {
-			key, err := decoder.Token()
-			if err != nil {
+			var err error
+			if key, err = decoder.Token(); err != nil {
 				return "", false
 			}
-			if key == "types" {
-				var skipped json.RawMessage
-				if decoder.Decode(&skipped) != nil {
-					return "", false
-				}
-				continue
+		}
+		if key == "types" {
+			var skipped json.RawMessage
+			if decoder.Decode(&skipped) != nil {
+				return "", false
 			}
+			continue
 		}
 		if found, ok := nextString(decoder); ok {
 			return found, true
