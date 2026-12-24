@@ -35,6 +35,8 @@ type (
 
 	Block struct{ Line, Depth int }
 
+	DeferredCommit struct{ Line int }
+
 	Else struct {
 		Line      int
 		AfterExit bool

@@ -1,0 +1,242 @@
+package deferredcommit
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
+)
+
+func analyzeAt(t *testing.T, name, source string) []finding.Finding {
+	t.Helper()
+
+	cache := astcache.New()
+	if _, err := cache.Parse(name, []byte(source)); err != nil {
+		t.Fatal(err)
+	}
+	read := func(string) ([]byte, bool) { return nil, true }
+	units := syntax.NewCache(
+		[]syntax.Provider{gosyntax.New(cache)},
+		syntax.Corpus{
+			Sources: []syntax.Source{{Path: name}}, Read: read,
+			Module: func() string { return "" },
+		},
+	)
+	return NewAnalyzer().Analyze(&pass.Context{
+		Syntax: units,
+		ChangedFiles: []pass.FileChange{{
+			Path: name, Extension: ".go", IsTest: strings.HasSuffix(name, "_test.go"),
+		}},
+	})
+}
+
+func sourceOf(signature, body string) string {
+	return "package acme\n\nfunc run" + signature + " {\n" +
+		"\tvar onFinish tx.OnFinishFunc\n\tonFinish, err = repo.BeginTx(ctx, nil)\n" +
+		body + "\n}\n"
+}
+
+const named = "() (err error)"
+
+func TestAnalyzer_Analyze(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		signature string
+		body      string
+	}{
+		{
+			"finisher takes the nil check",
+			named,
+			`defer func() { err = errors.Join(err, onFinish(err == nil)) }()`,
+		},
+		{"reversed nil check", named, `defer func() { _ = onFinish(nil == err) }()`},
+		{"finisher takes the error", named, `defer func() { err = onFinish(err) }()`},
+		{
+			"finisher commits under the nil branch",
+			named,
+			`defer func() { if err == nil { err = onFinish(true) } }()`,
+		},
+		{
+			"commit under the nil branch",
+			named,
+			`defer func() { if err == nil { err = db.Commit() } else { _ = db.Rollback() } }()`,
+		},
+		{
+			"commit in a nested if header",
+			named,
+			`defer func() { if err == nil { if cause := db.Commit(); cause != nil { err = cause } } }()`,
+		},
+		{
+			"commit after the error returns early",
+			named,
+			`defer func() {
+				if err != nil {
+					_ = db.Rollback()
+					return
+				}
+				err = db.Commit()
+			}()`,
+		},
+		{
+			"commit in the else of the error branch",
+			named,
+			`defer func() { if err != nil { _ = db.Rollback() } else { err = db.Commit(ctx) } }()`,
+		},
+		{
+			"finish on the begun transaction",
+			named,
+			`sqlTx, err := db.BeginTx(ctx, nil)
+			defer func() { err = sqlTx.Finish(err) }()`,
+		},
+		{
+			"function literal with its own result",
+			"()",
+			`run := func() (err error) {
+				finish, err := repo.BeginTx(ctx, nil)
+				defer func() { err = finish(err == nil) }()
+				return nil
+			}
+			_ = run`,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got := analyzeAt(t, "acme.go", sourceOf(testCase.signature, testCase.body))
+			if len(got) != 1 {
+				t.Fatalf("got %d findings, want 1: %v", len(got), got)
+			}
+		})
+	}
+}
+
+func TestAnalyzer_AnalyzeSilent(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		signature string
+		body      string
+	}{
+		{
+			"deferred rollback with a last commit",
+			named,
+			`defer func() { err = errors.Join(err, onFinish(false)) }()
+			return onFinish(true)`,
+		},
+		{
+			"rollback on error only",
+			named,
+			`defer func() { if err != nil { _ = db.Rollback() } }()
+			return db.Commit()`,
+		},
+		{"unconditional commit", named, `defer func() { _ = db.Commit() }()`},
+		{
+			"a done flag joins the condition",
+			named,
+			`defer func() { if done && err == nil { err = db.Commit() } }()`,
+		},
+		{
+			"a done flag joins the argument",
+			named,
+			`defer func() { _ = onFinish(done && err == nil) }()`,
+		},
+		{
+			"a done flag returns first",
+			named,
+			`defer func() {
+				if !done {
+					_ = db.Rollback()
+					return
+				}
+				if err == nil {
+					err = db.Commit()
+				}
+			}()`,
+		},
+		{
+			"a done flag sets the error first",
+			named,
+			`defer func() {
+				if !done {
+					err = errAborted
+				}
+				err = onFinish(err == nil)
+			}()`,
+		},
+		{
+			"another condition guards the commit",
+			named,
+			`defer func() { if done { err = onFinish(err == nil) } }()`,
+		},
+		{
+			"recover in the same defer",
+			named,
+			`defer func() {
+				if cause := recover(); cause != nil {
+					_ = onFinish(false)
+					panic(cause)
+				}
+				err = onFinish(err == nil)
+			}()`,
+		},
+		{
+			"recover in another defer",
+			named,
+			`defer func() { err = onFinish(err == nil) }()
+			defer func() { if cause := recover(); cause != nil { err = asError(cause) } }()`,
+		},
+		{
+			"a helper takes the error address",
+			named,
+			`defer func() { err = onFinish(err == nil) }()
+			defer capture(&err)`,
+		},
+		{
+			"the error is a local, not a result",
+			"() error",
+			`defer func() { _ = onFinish(err == nil) }()`,
+		},
+		{
+			"the defer declares its own error",
+			named,
+			`defer func() { err := flush(); if err == nil { _ = db.Commit() } }()`,
+		},
+		{
+			"an if header declares its own error",
+			named,
+			`defer func() { if err := flush(); err == nil { _ = db.Commit() } }()`,
+		},
+		{"the nil check reaches a logger", named, `defer func() { report(err == nil) }()`},
+		{
+			"finish on a trace span",
+			named,
+			`span := tracer.Begin(ctx)
+			defer func() { span.Finish(err) }()`,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got := analyzeAt(t, "acme.go", sourceOf(testCase.signature, testCase.body))
+			if len(got) != 0 {
+				t.Fatalf("got %d findings, want 0: %v", len(got), got)
+			}
+		})
+	}
+}
+
+func TestAnalyzer_AnalyzeTestFile(t *testing.T) {
+	t.Parallel()
+
+	source := sourceOf("() (err error)", `defer func() { err = onFinish(err == nil) }()`)
+	if got := analyzeAt(t, "acme_test.go", source); len(got) != 0 {
+		t.Fatalf("got %v, want no finding in a test file", got)
+	}
+}

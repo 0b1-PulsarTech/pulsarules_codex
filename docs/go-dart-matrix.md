@@ -304,6 +304,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | `formatter-drift` | NEUTRAL (READ, `settings.go` maps the `dart` name to `dart format --output=none --show=changed`; `.dart` files are judged) |
 | `git-init-without-branch` | NEUTRAL (RUN, Dart `calls` with the string items of a list literal argument; `_test.dart` only) |
 | `empty-wrap` | NEUTRAL (RUN, Dart `calls`; a capitalised constructor with a blank message and the cause as its only content; Go reads a `fmt.Errorf` format that is just the wrap verb) |
+| `deferred-commit` | N/A (Go `defer` runs during a panic while the named error is still nil; the transactions rule is Go only) |
 | `variadic-index`, `ungrouped-interfaces` | N/A (Dart has no variadics and no interface grouping) |
 | `override-reason` | NEUTRAL (RUN, reads `.pulsarules.yaml` overrides, not source) |
 | `pprof-labels`, `go-mod-*`, `build-tag-coverage`, `golangci-lint`, `lint-config-change`, `assertion-position` | N/A (Go toolchain, Go module files and `var _ I` assertions; `dart-analyze` is the lint delegate) |

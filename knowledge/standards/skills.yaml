@@ -580,7 +580,7 @@ skills:
       - testing commit vs rollback paths
     always_load: false
     order: 67
-    compose_patterns:
+    compose_rules:
       - transactions
   - id: transport-interop
     name: Transport & interop

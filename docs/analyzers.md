@@ -84,6 +84,7 @@ group, then their params with defaults.
 | `git-init-without-branch` | commit | `build` | warning |
 | `error-flow` | commit | `dart-errors` | warning |
 | `empty-wrap` | commit | `errors` | warning |
+| `deferred-commit` | commit | `transactions` | warning |
 | `tool-reference` | commit | `source-files` | warning |
 | `directory-name` | commit | `dart-style` | warning |
 | `cross-package-src` | commit | `dart-placement` | warning |
@@ -174,6 +175,7 @@ group, then their params with defaults.
 | `error-flow` | `extensions` | .dart,.ts,.js,.svelte,.py,.go | file extensions the analyzer reads |
 | `error-flow` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `empty-wrap` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `deferred-commit` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `tool-reference` | `terms` | - | tool names no file may reference; empty is off |
 | `tool-reference` | `exempt` | - | globs of files that may name the tool |
 | `directory-name` | `include` | - | globs of files whose directories are judged; empty is off |
@@ -414,6 +416,12 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   substrings of the throw line and the line above. Scope a project to its own paths with
   `overrides`; `extensions`: `.dart .ts .svelte`. The analyzer is idle until `edges` is set; an
   empty list `[]` turns it on with no catch allowed anywhere.
+- `deferred-commit` (Go only, outside test and generated files): a commit inside a `defer` closure
+  that the named error alone selects, which a panic also reaches because the error is still nil. It
+  reads a `.Commit(...)` call on the `err == nil` path, and a `BeginTx` finisher (or `.Finish` on
+  that value) that takes `err` or `err == nil`. It stays silent when the condition has another part
+  (a done flag), when the closure or the function recovers, when a deferred call takes `&err`, and
+  for a commit reached through a helper it cannot see into.
 
 ## Dart tests
 

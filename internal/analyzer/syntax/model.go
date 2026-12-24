@@ -92,6 +92,7 @@ type File struct {
 	TypeEscapes      []TypeEscape
 	Lifetimes        []Lifetime
 	Statements       []Statement
+	DeferredCommits  []DeferredCommit
 	WithoutLogic     bool
 	Entry            bool
 	BuildIgnored     bool

@@ -8,7 +8,11 @@ tags:
 dependencies:
     - database
     - eventing
-target: patterns/infra/transactions.md
+target: rules/infra/transactions.md
+analyzers:
+    - deferred-commit
+enforced_by:
+    "defer-rollback": [deferred-commit]
 ---
 
 # Transactions
@@ -34,6 +38,8 @@ target: patterns/infra/transactions.md
 ### simple-transactioner
 
 ### defer-rollback
+
+Fact: The `deferred-commit` analyzer reports a deferred commit that the named error alone selects.
 
 ### unit-of-work-tx-port
 
