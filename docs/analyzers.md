@@ -262,10 +262,19 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   exempt. A file name is checked without its extension, and each directory on a path is reported
   once, as `forbidden-token/dir`. `allowed_names` (default none) exempts exact names, file base
   names and directory names.
-- `shadowing`: a Go identifier that shadows an outer one, or a `:=` that redeclares a name in the
-  block that declared it. Dart, TS, JS, Svelte and Python read a `scopes` fact: a function,
-  block, loop, catch or closure scope for the first four, and a function, lambda or comprehension
-  scope for Python; `ok` is exempt and module-level names are not outer scopes.
+- `shadowing`: an inner name that hides an outer one or a Go built-in, and a Go `:=` that
+  redeclares a parameter, receiver or named result in the block that declares it
+  (`short-decl-reuse`). Every language reads a `scopes` fact: function, block, loop, catch and
+  closure scopes for Go, Dart, TS, JS and Svelte, and function, lambda and comprehension scopes for
+  Python. The body of a function literal is read against the scope around it, so a name it declares
+  again is reported, in goroutines, `defer`, arguments and callbacks alike. Not reported:
+  - `ok`, the comma-ok idiom;
+  - module-level and package names, which are not outer scopes (in Go, a function's own name
+    still counts inside its body);
+  - a method's name, which is reached only through its receiver;
+  - a parameter of a function literal (arrow, function expression, lambda or closure);
+  - in Go, any parameter, receiver or named result, literal or not. In the other languages a
+    parameter of a named function or method counts, nested ones included.
 - `single-use-declaration`: a Go declaration referenced only inside one function; move it there.
 - `package-level-var`: a package-level Go `var`. Sentinel errors, `//go:embed` variables,
   interface assertions and constant enum groups are exempt.
