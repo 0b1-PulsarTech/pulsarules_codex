@@ -77,9 +77,13 @@ func isWithin(path, root string) bool {
 	return path == root || strings.HasPrefix(path, root+"/")
 }
 
+func isRelative(path string, lang language.ID) bool {
+	// Dart writes a relative URI with no scheme: every other one is dart: or package:.
+	return strings.HasPrefix(path, ".") || lang == language.Dart && !strings.Contains(path, ":")
+}
+
 func isListed(path string, lang language.ID, allowed []string) bool {
-	// A relative import stays inside the project.
-	if strings.HasPrefix(path, ".") {
+	if isRelative(path, lang) {
 		return true
 	}
 	return slices.ContainsFunc(allowed, func(root string) bool {

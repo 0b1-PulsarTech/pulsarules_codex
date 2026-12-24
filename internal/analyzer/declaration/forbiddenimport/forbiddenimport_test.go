@@ -194,6 +194,9 @@ func TestAnalyze_AllowOnly(t *testing.T) {
 		want   int
 	}{
 		{"standard library", "package a\n\nimport \"net/http\"\n", allowOnly, 0},
+		{"aliased unlisted", "package a\n\nimport t \"golang.org/x/term\"\n", allowOnly, 1},
+		{"dot unlisted", "package a\n\nimport . \"golang.org/x/term\"\n", allowOnly, 1},
+		{"blank unlisted", "package a\n\nimport _ \"golang.org/x/term\"\n", allowOnly, 1},
 		{"listed path", "package a\n\nimport \"gopkg.in/yaml.v3\"\n", allowOnly, 0},
 		{"listed subpath", "package a\n\nimport \"acme.io/app/x\"\n", allowOnly, 0},
 		{"lookalike of a listed path", "package a\n\nimport \"acme.io/apps\"\n", allowOnly, 1},
@@ -234,7 +237,7 @@ func TestAnalyze_AllowOnly(t *testing.T) {
 func TestIsListed_Languages(t *testing.T) {
 	t.Parallel()
 
-	allowed := []string{goStandardLibrary, "package:acme"}
+	allowed := []string{goStandardLibrary, "package:acme", "google"}
 	testCases := []struct {
 		name string
 		lang language.ID
@@ -245,6 +248,11 @@ func TestIsListed_Languages(t *testing.T) {
 		{"token does not cover python", language.Python, "os", false},
 		{"relative typescript", language.TypeScript, "./store", true},
 		{"listed dart package", language.Dart, "package:acme/acme.dart", true},
+		{"relative dart sibling", language.Dart, "b.dart", true},
+		{"relative dart subdirectory", language.Dart, "models/c.dart", true},
+		{"unlisted dart package", language.Dart, "package:other/other.dart", false},
+		{"unlisted dart library", language.Dart, "dart:io", false},
+		{"python relative", language.Python, "..models", true},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -286,6 +294,35 @@ func TestAnalyze_PathOverride(t *testing.T) {
 				ChangedFiles: []pass.FileChange{{Path: testCase.path, Extension: ".go"}},
 				Config:       &pass.AnalysisConfig{Overrides: []pass.Override{overridden}},
 			})
+			if len(got) != testCase.want {
+				t.Fatalf("got %d findings, want %d: %v", len(got), testCase.want, got)
+			}
+		})
+	}
+}
+
+func TestAnalyze_AllowOnlyInTests(t *testing.T) {
+	t.Parallel()
+
+	const source = "package a\n\nimport \"golang.org/x/term\"\n"
+	testCases := []struct {
+		name       string
+		allowTests bool
+		want       int
+	}{
+		{"test file skipped", true, 0},
+		{"test file judged", false, 1},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := analyze(
+				t,
+				pass.FileChange{Path: "a_test.go", IsTest: true},
+				source,
+				pass.ParamSet{"allow_only": []any{"$gostd"}, "allow_tests": testCase.allowTests},
+			)
 			if len(got) != testCase.want {
 				t.Fatalf("got %d findings, want %d: %v", len(got), testCase.want, got)
 			}
