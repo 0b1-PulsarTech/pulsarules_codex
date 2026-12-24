@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
@@ -70,30 +71,19 @@ func (repo *Repository) MergeBase(other *Repository) (string, error) {
 	return base, nil
 }
 
-var ErrNoBase = errors.New("vcs: no base commit found")
+var (
+	ErrNoBase    = errors.New("vcs: no base commit found")
+	errUnrelated = fmt.Errorf("%w: the histories share no commit", ErrNoBase)
+)
 
 func (repo *Repository) NearestBase(other *Repository) (string, error) {
-	bases := repo.trunkBases()
+	var bases []string
 	if shared, err := repo.MergeBase(other); err == nil {
 		bases = append(bases, shared)
 	}
-	return repo.nearest(bases)
-}
-
-func (repo *Repository) TrunkBase() (string, error) {
-	return repo.nearest(repo.trunkBases())
-}
-
-func (repo *Repository) trunkBases() []string {
-	refs := []string{"origin/HEAD", "origin/main", "origin/master", "main", "master"}
-	bases := make([]string, 0, len(refs))
-	for _, ref := range refs {
+	for _, ref := range []string{"origin/HEAD", "origin/main", "origin/master", "main", "master"} {
 		bases = append(bases, repo.refBases(ref)...)
 	}
-	return bases
-}
-
-func (repo *Repository) nearest(bases []string) (string, error) {
 	best, fewest := "", -1
 	for _, base := range bases {
 		count, err := repo.commitsSince(base)
@@ -124,7 +114,7 @@ func (repo *Repository) refBases(ref string) []string {
 }
 
 func (repo *Repository) commitsSince(base string) (int, error) {
-	out, err := runGit(repo.root, "rev-list", "--count", base+"..HEAD")
+	out, err := runGitWithin(baseTimeout, repo.root, "rev-list", "--count", base+"..HEAD")
 	if err != nil {
 		return 0, fmt.Errorf("count commits since %s: %w", base, err)
 	}
@@ -133,4 +123,21 @@ func (repo *Repository) commitsSince(base string) (int, error) {
 		return 0, fmt.Errorf("parse commit count %q: %w", out, err)
 	}
 	return count, nil
+}
+
+// A machine busy with other sessions outlasts the 2s default, and a lost base hides commits.
+const baseTimeout = 30 * time.Second
+
+func (repo *Repository) readBase(args ...string) (string, error) {
+	out, err := runGitWithin(baseTimeout, repo.root, args...)
+	// Both commands exit 1 for "there is none"; any other failure is git's own.
+	if exit, ok := errors.AsType[*exec.ExitError](err); ok && exit.ExitCode() == 1 {
+		return "", ErrNoBase
+	}
+	return out, err
+}
+
+func (repo *Repository) isShallow() bool {
+	shallow, err := repo.IsShallow()
+	return err != nil || shallow
 }

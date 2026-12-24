@@ -35,6 +35,7 @@ type Command struct {
 	includeGenerated bool
 	full             bool
 	changedLines     bool
+	base             string
 	requireTools     bool
 	maxLocations     int
 	baseline         baselineOpts
@@ -111,10 +112,14 @@ func (cmd *Command) Run(
 		return err
 	}
 
-	req, err := cmd.withChanges(cmd.request(scope), run.repo)
+	if err = cmd.checkBase(scope); err != nil {
+		return err
+	}
+	req, base, err := cmd.withChanges(cmd.request(scope), run.repo)
 	if err != nil {
 		return err
 	}
+	writeBase(os.Stderr, base)
 	req.Modules = modules
 	sess := governance.NewSession(run.repo, run.idx, run.catalog, run.cfg).
 		WithInstalledSkills(cmd.installedSkills(run.repo.Root())).

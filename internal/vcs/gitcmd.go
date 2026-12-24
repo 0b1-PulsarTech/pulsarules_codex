@@ -3,6 +3,7 @@ package vcs
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -105,4 +106,73 @@ func gitReason(err error) string {
 		return execErr.Err.Error()
 	}
 	return strings.Join(reasons, "; ")
+}
+
+type Base struct {
+	Ref     string
+	Commit  string
+	Commits int
+}
+
+func (repo *Repository) TrunkBase() (Base, error) {
+	branch, err := repo.CurrentBranch()
+	if err != nil {
+		return Base{}, err
+	}
+	var best Base
+	for _, ref := range []string{
+		"remotes/origin/HEAD", "remotes/origin/main", "remotes/origin/master",
+		"remotes/origin/develop",
+		"heads/main", "heads/master", "heads/develop",
+	} {
+		// The checked-out trunk is its own base, which would hide what origin does not have yet.
+		if best.Commit != "" && ref == "heads/"+branch {
+			continue
+		}
+		base, baseErr := repo.BaseOf("refs/" + ref)
+		if errors.Is(baseErr, errUnrelated) && repo.isShallow() {
+			// The trunk is there but the clone cut its history, so another ref cannot stand in.
+			return Base{}, baseErr
+		}
+		if errors.Is(baseErr, ErrNoBase) {
+			continue
+		}
+		if baseErr != nil {
+			return Base{}, baseErr
+		}
+		if best.Commit == "" || base.Commits < best.Commits {
+			best = base
+		}
+	}
+	if best.Commit == "" {
+		return Base{}, fmt.Errorf("read trunk base: %w", ErrNoBase)
+	}
+	return best, nil
+}
+
+func (repo *Repository) BaseOf(rev string) (Base, error) {
+	name := strings.TrimPrefix(strings.TrimPrefix(rev, "refs/heads/"), "refs/remotes/")
+	tip, err := repo.readBase(
+		"rev-parse",
+		"--verify",
+		"--quiet",
+		"--end-of-options",
+		rev+"^{commit}",
+	)
+	if err != nil {
+		return Base{}, fmt.Errorf("resolve %s: %w", name, err)
+	}
+	// Not --fork-point: a commit the reflog says the trunk once held would count as merged.
+	commit, err := repo.readBase("merge-base", tip, headRef)
+	if errors.Is(err, ErrNoBase) {
+		err = errUnrelated
+	}
+	if err != nil {
+		return Base{}, fmt.Errorf("find the merge base with %s: %w", name, err)
+	}
+	commits, err := repo.commitsSince(commit)
+	if err != nil {
+		return Base{}, err
+	}
+	return Base{Ref: name, Commit: commit, Commits: commits}, nil
 }

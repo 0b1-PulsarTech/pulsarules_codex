@@ -3,6 +3,7 @@ package vcs
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -231,5 +232,137 @@ func TestRunGit_IgnoresInheritedRepositoryVariables(t *testing.T) {
 				t.Fatalf("RunGit = %q, %v; want %q", got, err, testCase.want)
 			}
 		})
+	}
+}
+
+func trunkCheckout(t *testing.T) *Repository {
+	t.Helper()
+
+	dir := filepath.Join(t.TempDir(), "acme")
+	runGitOrFatal(t, t.TempDir(), "init", "-q", "-b", "main", dir)
+	runGitOrFatal(t, dir, "config", "user.email", "test@example.com")
+	runGitOrFatal(t, dir, "config", "user.name", "Test")
+	writeAndCommit(t, dir, "first", map[string]string{"acme.txt": "a\n"})
+	repo, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return repo
+}
+
+func trunkClone(t *testing.T, origin *Repository, flags ...string) *Repository {
+	t.Helper()
+
+	dir := filepath.Join(t.TempDir(), "clone")
+	args := append([]string{"clone", "-q"}, flags...)
+	runGitOrFatal(t, t.TempDir(), append(args, "file://"+origin.Root(), dir)...)
+	runGitOrFatal(t, dir, "config", "user.email", "test@example.com")
+	runGitOrFatal(t, dir, "config", "user.name", "Test")
+	repo, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return repo
+}
+
+func TestRepository_TrunkBase(t *testing.T) {
+	t.Parallel()
+
+	type base struct {
+		ref     string
+		commits int
+	}
+	testCases := []struct {
+		name string
+		open func(t *testing.T) *Repository
+		want base
+	}{
+		{
+			name: "a branch counts from the trunk",
+			want: base{ref: "main", commits: 1},
+			open: func(t *testing.T) *Repository {
+				t.Helper()
+				repo := trunkCheckout(t)
+				runGitOrFatal(t, repo.Root(), "checkout", "-q", "-b", "feat")
+				writeAndCommit(t, repo.Root(), "work", map[string]string{"work.txt": "w\n"})
+				return repo
+			},
+		},
+		{
+			name: "a commit the trunk dropped still counts",
+			want: base{ref: "main", commits: 1},
+			open: func(t *testing.T) *Repository {
+				t.Helper()
+				repo := trunkCheckout(t)
+				writeAndCommit(t, repo.Root(), "by mistake", map[string]string{"work.txt": "w\n"})
+				runGitOrFatal(t, repo.Root(), "branch", "feat")
+				runGitOrFatal(t, repo.Root(), "reset", "-q", "--hard", "HEAD~1")
+				runGitOrFatal(t, repo.Root(), "checkout", "-q", "feat")
+				return repo
+			},
+		},
+		{
+			name: "a commit on the trunk itself counts from origin",
+			want: base{ref: "origin/HEAD", commits: 1},
+			open: func(t *testing.T) *Repository {
+				t.Helper()
+				repo := trunkClone(t, trunkCheckout(t))
+				writeAndCommit(t, repo.Root(), "unpushed", map[string]string{"work.txt": "w\n"})
+				return repo
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			found, err := testCase.open(t).TrunkBase()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := (base{ref: found.Ref, commits: found.Commits}); got != testCase.want {
+				t.Fatalf("TrunkBase() = %+v, want %+v", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestRepository_TrunkBase_CutHistory(t *testing.T) {
+	t.Parallel()
+
+	origin := trunkCheckout(t)
+	runGitOrFatal(t, origin.Root(), "checkout", "-q", "-b", "feat")
+	writeAndCommit(t, origin.Root(), "one", map[string]string{"one.txt": "1\n"})
+	writeAndCommit(t, origin.Root(), "two", map[string]string{"two.txt": "2\n"})
+	shallow := trunkClone(t, origin, "--depth", "1", "--no-single-branch")
+
+	if got, err := shallow.TrunkBase(); !errors.Is(err, ErrNoBase) {
+		t.Fatalf("TrunkBase() = %+v (%v), want ErrNoBase", got, err)
+	}
+}
+
+func TestRepository_TrunkBase_GitFails(t *testing.T) {
+	t.Parallel()
+
+	repo := trunkCheckout(t)
+	runGitOrFatal(t, repo.Root(), "checkout", "-q", "--orphan", "empty")
+
+	if got, err := repo.TrunkBase(); err == nil || errors.Is(err, ErrNoBase) {
+		t.Fatalf("TrunkBase() = %+v (%v), want git's own failure", got, err)
+	}
+}
+
+func TestRepository_BaseOf(t *testing.T) {
+	t.Parallel()
+
+	repo := trunkCheckout(t)
+	writeAndCommit(t, repo.Root(), "second", map[string]string{"b.txt": "b\n"})
+
+	got, err := repo.BaseOf("HEAD~1")
+	if err != nil || got.Ref != "HEAD~1" || got.Commits != 1 {
+		t.Fatalf("BaseOf() = %+v (%v), want one commit since HEAD~1", got, err)
+	}
+	if got, err = repo.BaseOf("no-such-ref"); !errors.Is(err, ErrNoBase) {
+		t.Fatalf("BaseOf() = %+v (%v), want ErrNoBase", got, err)
 	}
 }

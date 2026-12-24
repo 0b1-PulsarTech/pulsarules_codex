@@ -51,18 +51,6 @@ func TestRepository_NearestBase(t *testing.T) {
 	}
 }
 
-func TestRepository_TrunkBase(t *testing.T) {
-	t.Parallel()
-
-	_, agent, history := staleCheckouts(t)
-
-	got, err := agent.TrunkBase()
-
-	if err != nil || got != history {
-		t.Errorf("TrunkBase() = %q (%v), want the trunk tip %q", got, err, history)
-	}
-}
-
 func TestRepository_NearestBase_NoBase(t *testing.T) {
 	t.Parallel()
 
@@ -77,7 +65,7 @@ func TestRepository_NearestBase_NoBase(t *testing.T) {
 		t.Errorf("NearestBase() = %q, want an error without a commit", got)
 	}
 	if got, baseErr := repo.TrunkBase(); !errors.Is(baseErr, ErrNoBase) {
-		t.Errorf("TrunkBase() = %q (%v), want ErrNoBase", got, baseErr)
+		t.Errorf("TrunkBase() = %+v (%v), want ErrNoBase", got, baseErr)
 	}
 }
 

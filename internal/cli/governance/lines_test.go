@@ -1,11 +1,13 @@
 package governance
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
@@ -51,8 +53,10 @@ func TestCommand_withChanges(t *testing.T) {
 	testCases := []struct {
 		name  string
 		trunk string
+		base  string
 		req   governance.Request
 		want  []string
+		gaps  int
 	}{
 		{
 			name: "changed reads the branch commits and the worktree", trunk: "main",
@@ -60,8 +64,14 @@ func TestCommand_withChanges(t *testing.T) {
 			want: []string{"committed.go", "dirty.go"},
 		},
 		{
-			name: "without a trunk the session reads the worktree itself", trunk: "work",
-			req: governance.Request{Scope: governance.ScopeChanged},
+			name: "without a trunk the unread commits are named", trunk: "work",
+			req:  governance.Request{Scope: governance.ScopeChanged},
+			want: []string{"dirty.go"}, gaps: 1,
+		},
+		{
+			name: "an explicit base stands in for the trunk", trunk: "work", base: "work",
+			req:  governance.Request{Scope: governance.ScopeChanged},
+			want: []string{"committed.go", "dirty.go"},
 		},
 		{
 			name: "full keeps its own file set", trunk: "main",
@@ -76,8 +86,8 @@ func TestCommand_withChanges(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			cmd := Command{changedLines: true}
-			req, err := cmd.withChanges(testCase.req, branchCheckout(t, testCase.trunk))
+			cmd := Command{changedLines: true, base: testCase.base}
+			req, _, err := cmd.withChanges(testCase.req, branchCheckout(t, testCase.trunk))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -91,9 +101,57 @@ func TestCommand_withChanges(t *testing.T) {
 			if !slices.Equal(got, testCase.want) {
 				t.Errorf("changed files = %v, want %v", got, testCase.want)
 			}
+			if len(req.Gaps) != testCase.gaps {
+				t.Errorf("gaps = %q, want %d", req.Gaps, testCase.gaps)
+			}
 			_, hasCommitted := (*req.Lines)["committed.go"]
-			if hasCommitted != (len(testCase.want) > 0) {
+			if hasCommitted != slices.Contains(testCase.want, "committed.go") {
 				t.Errorf("lines = %v, want the branch commit only with a base", *req.Lines)
+			}
+		})
+	}
+}
+
+func TestCommand_withChanges_UnknownBase(t *testing.T) {
+	t.Parallel()
+
+	cmd := Command{base: "no-such-ref"}
+	req := governance.Request{Scope: governance.ScopeChanged}
+	_, _, err := cmd.withChanges(req, branchCheckout(t, "main"))
+	if !errors.Is(err, command.ErrUsage) || !errors.Is(err, vcs.ErrNoBase) {
+		t.Fatalf("withChanges() err = %v, want a usage error for an unknown base", err)
+	}
+}
+
+func TestCommand_checkBase(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		cmd     Command
+		scope   governance.Scope
+		wantErr bool
+	}{
+		{name: "changed takes a base", cmd: Command{base: "main"}, scope: governance.ScopeChanged},
+		{name: "no base", scope: governance.ScopeFull},
+		{
+			name:    "full has no base",
+			cmd:     Command{base: "main"},
+			scope:   governance.ScopeFull,
+			wantErr: true,
+		},
+		{
+			name: "every file has no base", cmd: Command{base: "main", allFiles: true},
+			scope: governance.ScopeChanged, wantErr: true,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := testCase.cmd.checkBase(testCase.scope)
+			if errors.Is(err, command.ErrUsage) != testCase.wantErr {
+				t.Fatalf("checkBase() = %v, want usage error %v", err, testCase.wantErr)
 			}
 		})
 	}
