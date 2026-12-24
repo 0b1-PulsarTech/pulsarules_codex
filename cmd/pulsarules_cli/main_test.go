@@ -26,6 +26,7 @@ func TestMain(m *testing.M) {
 const (
 	cleanSource     = "package acme\n"
 	violationSource = "package acme\n\nimport _ \"net/http\"\n"
+	changedSource   = "package acme\n\nconst Name = 1\n"
 )
 
 type hookRepo struct {
@@ -87,13 +88,23 @@ func (repo hookRepo) commit(
 
 type commitInput struct{ env, args []string }
 
+func assertBlock(t *testing.T, out string, err error, want string) {
+	t.Helper()
+	if want == "" && err != nil {
+		t.Fatalf("commit was blocked: %s%v", out, err)
+	}
+	if want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
+		t.Fatalf("commit = %q, %v; want a block naming %s", out, err, want)
+	}
+}
+
 func TestMain_PreCommitHookJudgesWhatIsCommitted(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name        string
-		prepare     func(t *testing.T, dir string) commitInput
-		wantBlocked bool
+		name      string
+		prepare   func(t *testing.T, dir string) commitInput
+		wantBlock string
 	}{
 		{
 			name: "staged violation",
@@ -103,7 +114,7 @@ func TestMain_PreCommitHookJudgesWhatIsCommitted(t *testing.T) {
 				vcstest.Git(t, dir, "add", "acme.go")
 				return commitInput{}
 			},
-			wantBlocked: true,
+			wantBlock: "forbidden-import",
 		},
 		{
 			name: "commit all",
@@ -112,7 +123,7 @@ func TestMain_PreCommitHookJudgesWhatIsCommitted(t *testing.T) {
 				writeRepoFile(t, dir, "acme.go", violationSource)
 				return commitInput{args: []string{"-a"}}
 			},
-			wantBlocked: true,
+			wantBlock: "forbidden-import",
 		},
 		{
 			name: "commit of a named path",
@@ -121,7 +132,7 @@ func TestMain_PreCommitHookJudgesWhatIsCommitted(t *testing.T) {
 				writeRepoFile(t, dir, "acme.go", violationSource)
 				return commitInput{args: []string{"--", "acme.go"}}
 			},
-			wantBlocked: true,
+			wantBlock: "forbidden-import",
 		},
 		{
 			name: "violation only in the index",
@@ -132,7 +143,7 @@ func TestMain_PreCommitHookJudgesWhatIsCommitted(t *testing.T) {
 				writeRepoFile(t, dir, "acme.go", cleanSource)
 				return commitInput{}
 			},
-			wantBlocked: true,
+			wantBlock: "forbidden-import",
 		},
 		{
 			name: "new file in the index and deleted from disk",
@@ -145,7 +156,7 @@ func TestMain_PreCommitHookJudgesWhatIsCommitted(t *testing.T) {
 				}
 				return commitInput{}
 			},
-			wantBlocked: true,
+			wantBlock: "forbidden-import",
 		},
 		{
 			name: "violation only in a caller supplied index",
@@ -158,13 +169,13 @@ func TestMain_PreCommitHookJudgesWhatIsCommitted(t *testing.T) {
 				writeRepoFile(t, dir, "acme.go", cleanSource)
 				return commitInput{env: env}
 			},
-			wantBlocked: true,
+			wantBlock: "forbidden-import",
 		},
 		{
 			name: "violation only in the worktree",
 			prepare: func(t *testing.T, dir string) commitInput {
 				t.Helper()
-				writeRepoFile(t, dir, "acme.go", "package acme\n\nconst Name = 1\n")
+				writeRepoFile(t, dir, "acme.go", changedSource)
 				vcstest.Git(t, dir, "add", "acme.go")
 				writeRepoFile(t, dir, "acme.go", violationSource)
 				return commitInput{}
@@ -174,7 +185,7 @@ func TestMain_PreCommitHookJudgesWhatIsCommitted(t *testing.T) {
 			name: "clean commit all",
 			prepare: func(t *testing.T, dir string) commitInput {
 				t.Helper()
-				writeRepoFile(t, dir, "acme.go", "package acme\n\nconst Name = 1\n")
+				writeRepoFile(t, dir, "acme.go", changedSource)
 				return commitInput{args: []string{"-a"}}
 			},
 		},
@@ -186,10 +197,7 @@ func TestMain_PreCommitHookJudgesWhatIsCommitted(t *testing.T) {
 			repo := newHookRepo(t, "pre-commit")
 			input := testCase.prepare(t, repo.dir)
 			out, err := repo.commit(t, repo.dir, input.env, input.args...)
-			isBlocked := err != nil && strings.Contains(err.Error(), "forbidden-import")
-			if isBlocked != testCase.wantBlocked || (err != nil) != testCase.wantBlocked {
-				t.Fatalf("blocked = %v, want %v: %s%v", isBlocked, testCase.wantBlocked, out, err)
-			}
+			assertBlock(t, out, err, testCase.wantBlock)
 		})
 	}
 }
@@ -217,5 +225,72 @@ func TestMain_CommitMsgHookReadsTheCommitIndex(t *testing.T) {
 	out, err := repo.commit(t, repo.dir, nil, "-a")
 	if err == nil || !strings.Contains(err.Error(), "commit-size") {
 		t.Fatalf("commit = %q, %v; want a commit-size block", out, err)
+	}
+}
+
+func addLinkedCheckout(t *testing.T, parent string) string {
+	t.Helper()
+	linked := filepath.Join(t.TempDir(), "linked")
+	vcstest.Git(t, parent, "worktree", "add", "-q", "-b", "feat/linked", linked)
+	return linked
+}
+
+func addSubmodule(t *testing.T, parent string) string {
+	t.Helper()
+	source := newHookRepo(t, "pre-commit").dir
+	vcstest.Git(t, parent, "-c", "protocol.file.allow=always", "submodule", "add", "-q",
+		source, "sub")
+	return filepath.Join(parent, "sub")
+}
+
+func replaceHook(t *testing.T, dir, script string) {
+	t.Helper()
+	hook := filepath.Join(dir, ".git", "hooks", "pre-commit")
+	if err := os.Remove(hook); err != nil {
+		t.Fatalf("remove hook: %v", err)
+	}
+	//nolint:gosec // G306: git only runs an executable hook.
+	if err := os.WriteFile(hook, []byte(script), 0o700); err != nil {
+		t.Fatalf("write hook: %v", err)
+	}
+}
+
+func TestMain_ParentHookJudgesAnotherCheckoutByItsOwnIndex(t *testing.T) {
+	t.Parallel()
+
+	const script = "#!/bin/sh\nexec .git/hooks/" + selfbin.Name +
+		" governance --project \"$TARGET\" --scope commit\n"
+	testCases := []struct {
+		name      string
+		checkout  func(t *testing.T, parent string) string
+		source    string
+		wantBlock string
+	}{
+		{name: "clean linked worktree", checkout: addLinkedCheckout, source: changedSource},
+		{name: "clean submodule", checkout: addSubmodule, source: changedSource},
+		{
+			name: "linked worktree with a violation", checkout: addLinkedCheckout,
+			source: violationSource, wantBlock: "forbidden-import",
+		},
+		{
+			name: "submodule with a violation", checkout: addSubmodule,
+			source: violationSource, wantBlock: "forbidden-import",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := newHookRepo(t, "pre-commit")
+			target := testCase.checkout(t, repo.dir)
+			writeRepoFile(t, target, "acme.go", testCase.source)
+			vcstest.Git(t, target, "add", "acme.go")
+			replaceHook(t, repo.dir, script)
+			writeRepoFile(t, repo.dir, "note.txt", "note\n")
+			vcstest.Git(t, repo.dir, "add", "note.txt")
+
+			out, err := repo.commit(t, repo.dir, []string{"TARGET=" + target})
+			assertBlock(t, out, err, testCase.wantBlock)
+		})
 	}
 }

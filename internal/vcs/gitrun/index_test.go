@@ -1,6 +1,7 @@
 package gitrun
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
 	"testing"
@@ -20,7 +21,14 @@ func newRepo(t *testing.T) string {
 	return dir
 }
 
-type inherited struct{ value, want string }
+func addWorktree(t *testing.T, repo string) string {
+	t.Helper()
+	linked := filepath.Join(t.TempDir(), "linked")
+	vcstest.Git(t, repo, "worktree", "add", "-q", "-b", "feat/linked", linked)
+	return linked
+}
+
+type inherited struct{ value, root, cwd, want string }
 
 func TestInheritedIndex(t *testing.T) {
 	testCases := []struct {
@@ -68,9 +76,23 @@ func TestInheritedIndex(t *testing.T) {
 			name: "index of a linked worktree is dropped by the main checkout",
 			index: func(t *testing.T, repo string) inherited {
 				t.Helper()
-				linked := filepath.Join(t.TempDir(), "linked")
-				vcstest.Git(t, repo, "worktree", "add", "-q", "-b", "feat/linked", linked)
+				addWorktree(t, repo)
 				return inherited{value: filepath.Join(repo, ".git", "worktrees", "linked", "index")}
+			},
+		},
+		{
+			name: "relative index of the hook's repository is dropped by a linked worktree",
+			index: func(t *testing.T, repo string) inherited {
+				t.Helper()
+				return inherited{value: ".git/index", root: addWorktree(t, repo)}
+			},
+		},
+		{
+			name: "relative index behind a gitfile is dropped",
+			index: func(t *testing.T, repo string) inherited {
+				t.Helper()
+				linked := addWorktree(t, repo)
+				return inherited{value: ".git/index", root: linked, cwd: linked}
 			},
 		},
 	}
@@ -79,8 +101,9 @@ func TestInheritedIndex(t *testing.T) {
 			repo := newRepo(t)
 			given := testCase.index(t, repo)
 			t.Setenv(indexVariable, given.value)
+			t.Chdir(cmp.Or(given.cwd, repo))
 
-			if got := InheritedIndex(repo); got != given.want {
+			if got := InheritedIndex(cmp.Or(given.root, repo)); got != given.want {
 				t.Fatalf("InheritedIndex = %q, want %q", got, given.want)
 			}
 		})

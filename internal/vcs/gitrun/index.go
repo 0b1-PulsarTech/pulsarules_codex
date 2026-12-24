@@ -22,13 +22,20 @@ func InheritedIndex(root string) string {
 	if index == "" {
 		return ""
 	}
-	if !filepath.IsAbs(index) {
-		index = filepath.Join(root, index)
+	// Git sets a relative path against the hook's directory, which is not always the project.
+	index, err := filepath.Abs(index)
+	if err != nil {
+		return ""
+	}
+	parent := filepath.Dir(index)
+	// Nothing can be read behind an absent directory or a .git that is a file.
+	//nolint:gosec // G703: the path is git's own variable and is only stat'ed.
+	if stat, statErr := os.Stat(parent); statErr != nil || !stat.IsDir() {
+		return ""
 	}
 	// A git dir holds HEAD, so an index beside no HEAD is one the caller placed itself.
-	parent := filepath.Dir(index)
 	//nolint:gosec // G703: the path is git's own variable and is only stat'ed.
-	if _, err := os.Stat(filepath.Join(parent, "HEAD")); err != nil {
+	if _, headErr := os.Stat(filepath.Join(parent, "HEAD")); headErr != nil {
 		return index
 	}
 	const timeout = 2 * time.Second
