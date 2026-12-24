@@ -12,14 +12,14 @@ const (
 	lockRetryWait = 3 * time.Second
 )
 
-func (analyzer *Analyzer) run(projectDir string, args []string) (process.Result, error) {
-	result, err := analyzer.runOnce(projectDir, args)
+func (analyzer *Analyzer) run(call invocation) (process.Result, error) {
+	result, err := analyzer.runOnce(call)
 	for range lockRetries {
 		if !analyzer.isBusy(result, err) {
 			break
 		}
 		analyzer.pause(lockRetryWait)
-		result, err = analyzer.runOnce(projectDir, args)
+		result, err = analyzer.runOnce(call)
 	}
 	return result, err
 }

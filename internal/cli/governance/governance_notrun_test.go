@@ -32,6 +32,12 @@ func TestReportGovernance_NamesAnalyzersThatDidNotRun(t *testing.T) {
 				"svelte-check (binary not found)\n",
 		},
 		{
+			name:   "an unchecked part is never a clean run",
+			report: findings.Report{Gaps: []string{"go.work"}},
+			want: "governance: incomplete, nothing found in the part that was checked\n" +
+				"governance: not checked: go.work\n",
+		},
+		{
 			name:   "findings",
 			report: findings.Report{Findings: []finding.Finding{warning}, NotRun: missing[:1]},
 			want: "[WARNING] file-size: too long (a.go:3)\n" +

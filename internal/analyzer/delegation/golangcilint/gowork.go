@@ -5,9 +5,10 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
+	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint/touched"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
 )
 
@@ -30,9 +31,11 @@ func parseGoWorkModules(projectDir string) []string {
 }
 
 type lintTarget struct {
-	project  string
-	module   string
-	packages []string
+	project    string
+	module     string
+	packages   []string
+	changed    []string
+	isIsolated bool
 }
 
 func (target lintTarget) packageDirs(from string) []string {
@@ -47,11 +50,43 @@ func (target lintTarget) packageDirs(from string) []string {
 	return dirs
 }
 
+func (target lintTarget) env() []string {
+	if !target.isIsolated {
+		return nil
+	}
+	// Go refuses to load a module the enclosing go.work does not list.
+	return []string{"GOWORK=off"}
+}
+
 func (target lintTarget) keep(hits []finding.Finding) []finding.Finding {
 	return slices.DeleteFunc(hits, func(hit finding.Finding) bool {
-		return hit.File != "" && !filepath.IsAbs(hit.File) &&
-			!slices.Contains(target.packages, path.Dir(hit.File))
+		if hit.IsBuildError || hit.File == "" ||
+			slices.Contains(target.changed, path.Dir(hit.File)) {
+			return false
+		}
+		// Only a file known to be elsewhere is dropped; one that cannot be placed stays.
+		_, err := os.Stat(filepath.Join(target.project, hit.File))
+		return err == nil
 	})
+}
+
+func vxcBatches(packages []string) [][]string {
+	const wholeModuleIsCheaper = 8
+	var calls [][]string
+	for _, dir := range packages {
+		// vxc v0.5.1 lints a directory with everything below it, so an ancestor covers it.
+		isCovered := slices.ContainsFunc(calls, func(batch []string) bool {
+			return batch[0] == "." || strings.HasPrefix(dir, batch[0]+"/")
+		})
+		if !isCovered {
+			// One call each: vxc loads the whole tree below the common parent of its arguments.
+			calls = append(calls, []string{dir})
+		}
+	}
+	if len(calls) == 0 || len(calls) > wholeModuleIsCheaper {
+		return [][]string{nil}
+	}
+	return calls
 }
 
 func moduleTargets(projectDir string, selected []string) []lintTarget {
@@ -72,47 +107,19 @@ func moduleTargets(projectDir string, selected []string) []lintTarget {
 	return targets
 }
 
-func packageTargets(projectDir string, packages []string) []lintTarget {
-	// The modules the full gate lints, so this run never reports what the gate would not.
-	targets := moduleTargets(projectDir, nil)
-	for _, dir := range packages {
-		module := owningModule(projectDir, dir)
-		for idx := range targets {
-			if targets[idx].module == module {
-				targets[idx].packages = append(targets[idx].packages, dir)
-			}
+func packageTargets(projectDir string, selection touched.Selection) []lintTarget {
+	targets := make([]lintTarget, 0, len(selection.Modules))
+	for _, module := range selection.Modules {
+		target := lintTarget{
+			project: projectDir, module: filepath.Join(projectDir, module.Dir),
+			packages: module.Packages, changed: selection.Changed, isIsolated: module.IsIsolated,
 		}
-	}
-	return slices.DeleteFunc(targets, func(target lintTarget) bool {
-		return len(target.packages) == 0
-	})
-}
-
-func owningModule(projectDir, dir string) string {
-	for ; dir != "."; dir = path.Dir(dir) {
-		candidate := filepath.Join(projectDir, dir)
-		if _, err := os.Stat(filepath.Join(candidate, "go.mod")); err == nil {
-			return candidate
+		if module.IsWhole {
+			target.packages = nil
 		}
+		targets = append(targets, target)
 	}
-	return filepath.Clean(projectDir)
-}
-
-func changedPackages(ctx *pass.Context) []string {
-	var dirs []string
-	for _, file := range ctx.ChangedFiles {
-		dir := path.Dir(filepath.ToSlash(file.Path))
-		if file.Extension != ".go" || ctx.Skips.SkipsPath(file.Path) || !gomod.IsPackageDir(dir) {
-			continue
-		}
-		dirs = append(dirs, dir)
-	}
-	slices.Sort(dirs)
-	return slices.DeleteFunc(slices.Compact(dirs), func(dir string) bool {
-		// A deleted file still names its package, unless it was the last one there.
-		left, err := filepath.Glob(filepath.Join(ctx.ProjectDir, dir, "*.go"))
-		return err == nil && len(left) == 0
-	})
+	return targets
 }
 
 func selectedLintModules(available, selected []string) []string {

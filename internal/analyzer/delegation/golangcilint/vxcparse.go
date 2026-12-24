@@ -8,8 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
-	"strings"
 )
 
 var (
@@ -125,20 +123,7 @@ func (vxcRunner) prepareConfig(configFlag string) (runConfig, error) {
 	return forcedVXCConfig(configFlag)
 }
 
-func (vxcRunner) batches(packages []string) [][]string {
-	var calls [][]string
-	for _, dir := range packages {
-		// vxc v0.5.1 lints a directory with everything below it, so an ancestor covers it.
-		isCovered := slices.ContainsFunc(calls, func(batch []string) bool {
-			return batch[0] == "." || strings.HasPrefix(dir, batch[0]+"/")
-		})
-		if !isCovered {
-			// One call each: vxc loads the whole tree below the common parent of its arguments.
-			calls = append(calls, []string{dir})
-		}
-	}
-	return calls
-}
+func (vxcRunner) batches(packages []string) [][]string { return vxcBatches(packages) }
 
 func (vxcRunner) invocation(target lintTarget, configFlag string) invocation {
 	paths := []string{"./..."}
@@ -147,9 +132,11 @@ func (vxcRunner) invocation(target lintTarget, configFlag string) invocation {
 	}
 	// vxc refuses a go.work root that is not a module, and reports paths relative to its cwd.
 	return invocation{
-		dir:   target.module,
-		args:  vxcArgs(configFlag, paths...),
-		roots: lintRoots{project: target.project, anchor: filepath.Clean(target.module)},
+		dir: target.module, env: target.env(), args: vxcArgs(configFlag, paths...),
+		roots: lintRoots{
+			project: target.project, bases: []string{filepath.Clean(target.module)},
+			changed: target.changed,
+		},
 	}
 }
 

@@ -123,6 +123,7 @@ type runConfig struct {
 
 type invocation struct {
 	dir   string
+	env   []string
 	args  []string
 	roots lintRoots
 }

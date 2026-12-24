@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint/touched"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
 
 func TestParseGoWorkModules(t *testing.T) {
@@ -106,77 +106,44 @@ func packageWorkspace(t *testing.T, workspace string) string {
 func TestPackageTargets(t *testing.T) {
 	t.Parallel()
 
-	testCases := []struct {
-		name      string
-		workspace string
-		changed   []string
-		want      []string
-	}{
-		{
-			name:    "a file selects its package once",
-			changed: []string{"pkg/acme.go", "pkg/acme_test.go"}, want: []string{".: pkg"},
+	got := packageTargets("/work", touched.Selection{
+		Changed: []string{"one/acme"},
+		Modules: []touched.Module{
+			{Dir: "one", Packages: []string{"one/acme", "one/use"}},
+			{Dir: "tools", Packages: []string{"tools/gen"}, IsIsolated: true},
+			{Dir: "two", Packages: []string{"two/use"}, IsWhole: true},
 		},
-		{name: "a root file selects the root package", changed: []string{"root.go"}, want: []string{
-			".: .",
-		}},
-		{name: "a deleted package has nothing to lint", changed: []string{"gone/gone.go"}},
-		{name: "testdata and other languages are not packages", changed: []string{
-			"pkg/testdata/case.go", "pkg/readme.md",
-		}},
-		{
-			name:    "a nested module outside a workspace stays out, as in the full gate",
-			changed: []string{"mod/mod.go"},
-		},
-		{
-			name:      "each package goes to its deepest workspace module",
-			workspace: "go 1.27\n\nuse (\n .\n ./mod\n)\n",
-			changed:   []string{"mod/inner/inner.go", "pkg/sub/sub.go", "mod/mod.go"},
-			want:      []string{".: pkg/sub", "mod: mod mod/inner"},
-		},
-		{
-			name:      "a module the workspace does not list stays out",
-			workspace: "go 1.27\n\nuse ./mod\n",
-			changed:   []string{"pkg/acme.go", "mod/mod.go"}, want: []string{"mod: mod"},
-		},
+	})
+
+	calls := make([]string, 0, len(got))
+	for _, target := range got {
+		call := vxcRunner{}.invocation(target, "")
+		calls = append(calls, strings.Join(slices.Concat(
+			[]string{call.dir}, call.env, call.args[len(call.args)-max(1, len(target.packages)):],
+		), " "))
 	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			project := packageWorkspace(t, testCase.workspace)
-			ctx := &pass.Context{ProjectDir: project}
-			for _, name := range testCase.changed {
-				ctx.ChangedFiles = append(
-					ctx.ChangedFiles, pass.FileChange{Path: name, Extension: filepath.Ext(name)},
-				)
-			}
-
-			var got []string
-			for _, target := range packageTargets(project, changedPackages(ctx)) {
-				module, err := filepath.Rel(project, target.module)
-				if err != nil {
-					t.Fatal(err)
-				}
-				got = append(got, module+": "+strings.Join(target.packages, " "))
-			}
-			if !slices.Equal(got, testCase.want) {
-				t.Fatalf("targets = %q, want %q", got, testCase.want)
-			}
-		})
+	want := []string{
+		"/work/one ./acme ./use", "/work/tools GOWORK=off ./gen", "/work/two ./...",
+	}
+	if !slices.Equal(calls, want) {
+		t.Fatalf("calls = %q, want %q", calls, want)
 	}
 }
 
 func TestLintTarget_keep(t *testing.T) {
 	t.Parallel()
 
-	target := lintTarget{packages: []string{"pkg"}}
+	target := lintTarget{project: packageWorkspace(t, ""), changed: []string{"pkg"}}
 	inside := delegated("errcheck", "pkg/acme.go", 1, "m")
 	fileless := delegated("errcheck", "", 0, "m")
 	below := delegated("errcheck", "pkg/sub/sub.go", 1, "m")
+	misplaced := delegated("errcheck", "tools/pkg/acme.go", 1, "m")
+	broken := delegated("typecheck", "pkg/sub/sub.go", 1, "m")
+	broken.IsBuildError = true
 
-	got := target.keep([]finding.Finding{inside, below, fileless})
+	got := target.keep([]finding.Finding{inside, below, fileless, misplaced, broken})
 
-	if want := []finding.Finding{inside, fileless}; !slices.Equal(got, want) {
+	if want := []finding.Finding{inside, fileless, misplaced, broken}; !slices.Equal(got, want) {
 		t.Fatalf("keep() = %+v, want %+v", got, want)
 	}
 }

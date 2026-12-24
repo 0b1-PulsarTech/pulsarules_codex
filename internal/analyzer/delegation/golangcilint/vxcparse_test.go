@@ -137,7 +137,7 @@ func TestVXCRunner_parseOutput(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			roots := lintRoots{project: "/work", anchor: "/work"}
+			roots := lintRoots{project: "/work", bases: []string{"/work"}}
 			got := analyzer.parseOutput(testCase.result, testCase.cmdErr, roots)
 			if !slices.Equal(got, testCase.want) {
 				t.Fatalf("findings = %+v, want %+v", got, testCase.want)
@@ -163,7 +163,9 @@ func TestVXCRunner_decodeMatchesGolangciOnRealOutput(t *testing.T) {
 		)...)
 		golangciOut := readGolden(t, filepath.Join(golden, "golangci_"+module+".json"))
 		golangciFindings = append(golangciFindings, NewAnalyzer("", withoutVXC()).parseOutput(
-			process.Result{Stdout: golangciOut}, failedExit("1"), newLintRoots(project, ""),
+			process.Result{Stdout: golangciOut}, failedExit("1"), newLintRoots(
+				lintTarget{project: project, module: project}, "",
+			),
 		)...)
 	}
 	if !slices.Equal(vxcFindings, parityFindings()) {
@@ -203,19 +205,14 @@ func TestDisabledVXCLinters(t *testing.T) {
 func TestVXCRunner_invocation(t *testing.T) {
 	t.Parallel()
 
-	type place struct {
-		dir   string
-		roots lintRoots
-	}
 	got := vxcRunner{path: "vxc"}.invocation(
 		lintTarget{project: "/work", module: "/work/alpha"}, "/work/.pulsarules-vxc-1.yml",
 	)
-	wantPlace := place{
-		dir:   "/work/alpha",
-		roots: lintRoots{project: "/work", anchor: "/work/alpha"},
+	if got.dir != "/work/alpha" {
+		t.Fatalf("dir = %q, want the module", got.dir)
 	}
-	if gotPlace := (place{dir: got.dir, roots: got.roots}); gotPlace != wantPlace {
-		t.Fatalf("place = %+v, want %+v", gotPlace, wantPlace)
+	if file, _ := got.roots.place("acme.go"); file != "alpha/acme.go" {
+		t.Fatalf("place() = %q, want it under the module", file)
 	}
 	wantArgs := []string{
 		"lint", "-delegate=false", "-format", "json",
@@ -244,13 +241,22 @@ func TestVXCRunner_batches(t *testing.T) {
 			name:     "a package below a listed one is covered by it",
 			packages: []string{"one", "one-more", "one/sub"}, want: []string{"one", "one-more"},
 		},
+		{name: "a whole module is one call"},
+		{
+			name:     "many packages cost less as one module",
+			packages: []string{"p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"},
+		},
 		{name: "the root covers all", packages: []string{".", "one"}, want: []string{"."}},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := slices.Concat(vxcRunner{}.batches(testCase.packages)...)
+			batches := vxcRunner{}.batches(testCase.packages)
+			if len(batches) == 0 {
+				t.Fatal("batches() is empty, so nothing would be linted")
+			}
+			got := slices.Concat(batches...)
 			if !slices.Equal(got, testCase.want) {
 				t.Fatalf("batches() = %v, want %v", got, testCase.want)
 			}

@@ -386,15 +386,19 @@ func TestAnalyzer_runLintChangedPackages(t *testing.T) {
 	project := vxcWorkspace(t, "")
 	target := lintTarget{
 		project: project, module: filepath.Join(project, "one"), packages: []string{"one"},
+		changed: []string{"one"},
 	}
 	below := target
-	below.packages = []string{"one/sub"}
+	if err := os.WriteFile(filepath.Join(project, "one", "x.go"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	below.packages, below.changed = []string{"one/sub"}, []string{"one/sub"}
 	testCases := []struct {
-		name       string
-		target     lintTarget
-		exitCode   string
-		want       []finding.Finding
-		wantNotRun int
+		name     string
+		target   lintTarget
+		exitCode string
+		want     []finding.Finding
+		wantGaps int
 	}{
 		{
 			name: "a finding in the package", target: target, exitCode: "1",
@@ -402,14 +406,14 @@ func TestAnalyzer_runLintChangedPackages(t *testing.T) {
 		},
 		{name: "a finding outside the package is dropped", target: below, exitCode: "1"},
 		{
-			name: "build tags leave no file", target: target, exitCode: "5", wantNotRun: 1,
+			name: "build tags leave no file", target: target, exitCode: "5", wantGaps: 1,
 		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			analyzer := NewAnalyzer("", withoutVXC())
+			analyzer := NewAnalyzer("", Selection{Extent: ExtentChangedPackages})
 			record := filepath.Join(t.TempDir(), "calls")
 			analyzer.lint = vxcRunner{path: vxcStub(t, record, testCase.exitCode)}
 			ctx := &pass.Context{ProjectDir: project}
@@ -419,8 +423,8 @@ func TestAnalyzer_runLintChangedPackages(t *testing.T) {
 			if !slices.Equal(got, testCase.want) {
 				t.Errorf("findings = %+v, want %+v", got, testCase.want)
 			}
-			if notRun := ctx.NotRun.Items(); len(notRun) != testCase.wantNotRun {
-				t.Errorf("NotRun = %v, want %d item(s)", notRun, testCase.wantNotRun)
+			if gaps := ctx.Gaps.Items(); len(gaps) != testCase.wantGaps {
+				t.Errorf("Gaps = %v, want %d item(s)", gaps, testCase.wantGaps)
 			}
 		})
 	}

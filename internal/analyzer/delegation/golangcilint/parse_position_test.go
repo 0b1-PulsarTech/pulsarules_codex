@@ -17,6 +17,7 @@ func TestParseOutput_Positionless(t *testing.T) {
 		severity     string
 		filename     string
 		wantFile     string
+		wantLine     int
 		wantMessage  string
 		wantSeverity finding.Severity
 	}{
@@ -48,10 +49,25 @@ func TestParseOutput_Positionless(t *testing.T) {
 			wantSeverity: finding.SeverityError,
 		},
 		{
-			name: "an empty severity is a warning", text: "could not load export data",
+			name: "a compile error is an error even with no severity",
+			text: "could not load export data",
 			wantMessage: "no position (package load failure?): " +
 				"could not load export data",
-			wantSeverity: finding.SeverityWarning,
+			wantSeverity: finding.SeverityError,
+		},
+		{
+			name:     "a package error moves to the file that breaks",
+			text:     ": # acme/dep\ndep/broke.go:3:29: cannot use 1",
+			filename: "dep/a_gen.go", wantFile: "dep/broke.go", wantLine: 3,
+			wantMessage:  ": # acme/dep\ndep/broke.go:3:29: cannot use 1",
+			wantSeverity: finding.SeverityError,
+		},
+		{
+			name:     "a package error without a place stays on its file",
+			text:     ": # acme/dep\nimport cycle not allowed",
+			filename: "dep/a.go", wantFile: "dep/a.go",
+			wantMessage:  ": # acme/dep\nimport cycle not allowed",
+			wantSeverity: finding.SeverityError,
 		},
 		{
 			name: "a positioned issue is unchanged", text: "pkg: not a location",
@@ -68,7 +84,7 @@ func TestParseOutput_Positionless(t *testing.T) {
 					`"Pos":{"Filename":%q,"Line":0}}]}`,
 				testCase.text, testCase.severity, testCase.filename,
 			)
-			roots := newLintRoots("/work/acme", "")
+			roots := newLintRoots(lintTarget{project: "/work/acme", module: "/work/acme"}, "")
 
 			got := NewAnalyzer(
 				"",
@@ -81,6 +97,10 @@ func TestParseOutput_Positionless(t *testing.T) {
 			if got[0].File != testCase.wantFile || got[0].Message != testCase.wantMessage {
 				t.Errorf("File, Message = %q, %q; want %q, %q",
 					got[0].File, got[0].Message, testCase.wantFile, testCase.wantMessage)
+			}
+			if got[0].Line != testCase.wantLine || !got[0].IsBuildError {
+				t.Errorf("Line, IsBuildError = %d, %v; want %d, true",
+					got[0].Line, got[0].IsBuildError, testCase.wantLine)
 			}
 			if got[0].Severity != testCase.wantSeverity {
 				t.Errorf("Severity = %v, want %v", got[0].Severity, testCase.wantSeverity)

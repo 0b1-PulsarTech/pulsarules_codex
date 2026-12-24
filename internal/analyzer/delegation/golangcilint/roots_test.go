@@ -55,7 +55,9 @@ func TestParseOutput_ConfigInTools(t *testing.T) {
 
 			stdout := `{"Issues":[{"FromLinter":"a","Text":"x",` +
 				`"Pos":{"Filename":"` + testCase.filename + `","Line":7}}]}`
-			roots := newLintRoots(project, testCase.config)
+			roots := newLintRoots(
+				lintTarget{project: project, module: project}, testCase.config,
+			)
 			got := NewAnalyzer(
 				"",
 				withoutVXC(),
@@ -66,6 +68,43 @@ func TestParseOutput_ConfigInTools(t *testing.T) {
 			if got[0].File != testCase.wantFile || got[0].Severity != testCase.wantSeverity {
 				t.Fatalf("got %s %v, want %s %v",
 					got[0].File, got[0].Severity, testCase.wantFile, testCase.wantSeverity)
+			}
+		})
+	}
+}
+
+func TestLintRoots_place(t *testing.T) {
+	t.Parallel()
+
+	project := packageWorkspace(t, "")
+	module := filepath.Join(project, "mod")
+	testCases := []struct {
+		name     string
+		filename string
+		changed  []string
+		want     string
+	}{
+		{name: "relative to the config dir", filename: "../pkg/acme.go", want: "pkg/acme.go"},
+		{name: "relative to the project", filename: "pkg/acme.go", want: "pkg/acme.go"},
+		{name: "relative to the module", filename: "inner/inner.go", want: "mod/inner/inner.go"},
+		{
+			name:     "a file nowhere keeps the first reading",
+			filename: "gone.go",
+			want:     "tools/gone.go",
+		},
+		{
+			name: "a changed package wins over a namesake", filename: "go.mod",
+			changed: []string{"mod"}, want: "mod/go.mod",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			target := lintTarget{project: project, module: module, changed: testCase.changed}
+			roots := newLintRoots(target, filepath.Join(project, "tools", ".golangci.yml"))
+			if got, inside := roots.place(testCase.filename); !inside || got != testCase.want {
+				t.Fatalf("place() = %q (%v), want %q", got, inside, testCase.want)
 			}
 		})
 	}

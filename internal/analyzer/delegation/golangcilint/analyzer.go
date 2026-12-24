@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint/touched"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -46,13 +47,15 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	}
 	cfg, _ := schema().Decode(ctx.Params(ID))
-	lint, err := analyzer.selectRunner(
-		cfg.linter,
-		ConfigPath(ctx.ProjectDir, cfg.configPath),
-	)
+	configFlag := ConfigPath(ctx.ProjectDir, cfg.configPath)
+	isPackageRun := analyzer.selection.Extent == ExtentChangedPackages
+	lint, err := analyzer.selectRunner(cfg.linter, configFlag)
 	if errors.Is(err, errNoLinter) {
 		// A missing binary in auto mode is an environment fact, reported as not run.
 		ctx.NotRun.Report(ID, "binary not found")
+		if isPackageRun {
+			ctx.Gaps.Report("the Go lint and compile errors: no linter was found")
+		}
 		return nil
 	}
 	if err != nil {
@@ -64,8 +67,10 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	delegate := *analyzer
 	delegate.lint = lint
 	targets := moduleTargets(ctx.ProjectDir, ctx.Modules.Selected)
-	if analyzer.selection.Extent == ExtentChangedPackages {
-		targets = packageTargets(ctx.ProjectDir, changedPackages(ctx))
+	if isPackageRun {
+		targets = packageTargets(ctx.ProjectDir, touched.Select(ctx, touched.Workspace{
+			Uses: parseGoWorkModules(ctx.ProjectDir), ConfigPath: configFlag,
+		}))
 	}
 	return delegate.runLint(ctx, cfg.configPath, targets)
 }

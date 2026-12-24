@@ -1,6 +1,7 @@
 package golangcilint
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -38,7 +39,7 @@ func (analyzer *Analyzer) runLint(
 	defer prepared.remove()
 	allFindings = append(allFindings, analyzer.unhonoredFindings(configFlag, prepared)...)
 	for _, target := range targets {
-		if len(target.packages) == 0 {
+		if analyzer.selection.Extent != ExtentChangedPackages {
 			allFindings = append(allFindings, analyzer.lintOnce(ctx, target, prepared.path)...)
 			continue
 		}
@@ -58,10 +59,11 @@ func (analyzer *Analyzer) lintOnce(
 	// Both linters exit 5 when build tags leave a named package without a file to judge.
 	const noGoFiles = 5
 	call := analyzer.lint.invocation(target, configFlag)
-	result, runErr := analyzer.run(call.dir, call.args)
+	result, runErr := analyzer.run(call)
 	_, code := command.Classify(runErr, analyzer.lint.exitCodes())
-	if code == noGoFiles && len(target.packages) > 0 {
-		ctx.NotRun.Report(ID, "no go file builds in "+strings.Join(target.packages, ", "))
+	if code == noGoFiles && analyzer.selection.Extent == ExtentChangedPackages {
+		names := strings.Join(target.packageDirs(target.project), ", ")
+		ctx.Gaps.Report("no Go file builds in " + cmp.Or(names, target.module))
 		return nil
 	}
 	return analyzer.parseOutput(result, runErr, call.roots)
@@ -80,11 +82,12 @@ func (analyzer *Analyzer) unhonoredFindings(
 	), "force golangci-lint with linter: golangci where those severities matter")}
 }
 
-func (analyzer *Analyzer) runOnce(projectDir string, args []string) (process.Result, error) {
+func (analyzer *Analyzer) runOnce(call invocation) (process.Result, error) {
 	result, err := command.Execute(process.Command{
 		Name:    analyzer.lint.binary(),
-		Args:    args,
-		Dir:     projectDir,
+		Args:    call.args,
+		Dir:     call.dir,
+		Env:     call.env,
 		Timeout: analyzer.timeout,
 	})
 	if err != nil {
@@ -127,17 +130,20 @@ func (golangciRunner) prepareConfig(configFlag string) (runConfig, error) {
 func (golangciRunner) batches(packages []string) [][]string { return [][]string{packages} }
 
 func (golangciRunner) invocation(target lintTarget, configFlag string) invocation {
+	dir := target.project
+	if target.isIsolated {
+		dir = target.module
+	}
 	paths := []string{"./..."}
-	if target.module != target.project {
+	if target.module != dir {
 		paths = []string{target.module + "/..."}
 	}
 	if len(target.packages) > 0 {
-		paths = target.packageDirs(target.project)
+		paths = target.packageDirs(dir)
 	}
 	return invocation{
-		dir:   target.project,
-		args:  lintArgs(configFlag, paths...),
-		roots: newLintRoots(target.project, configFlag),
+		dir: dir, env: target.env(), args: lintArgs(configFlag, paths...),
+		roots: newLintRoots(target, configFlag),
 	}
 }
 
