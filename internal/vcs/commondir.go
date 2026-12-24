@@ -10,9 +10,25 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitrun"
 )
 
 var ErrGitNotFound = errors.New("vcs: git executable not found")
+
+func Open(dir string) (*Repository, error) {
+	root, err := runGit(dir, "rev-parse", "--show-toplevel")
+	if err != nil {
+		return nil, fmt.Errorf("open repository: %w: %w", ErrNoRepository, err)
+	}
+	if root == "" {
+		return nil, fmt.Errorf("open repository: %w: empty toplevel", ErrNoRepository)
+	}
+	index, err := gitrun.InheritedIndex(root)
+	if err != nil {
+		return nil, fmt.Errorf("open repository: %w", err)
+	}
+	return &Repository{root: root, index: index}, nil
+}
 
 func CommonDir(dir string) (string, error) {
 	out, err := runGit(dir, "rev-parse", "--git-common-dir")

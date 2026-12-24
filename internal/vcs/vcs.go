@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitrun"
 )
 
 var ErrNoRepository = errors.New("vcs: not a git repository")
@@ -15,17 +13,6 @@ var ErrNoRepository = errors.New("vcs: not a git repository")
 type Repository struct {
 	root  string
 	index string
-}
-
-func Open(dir string) (*Repository, error) {
-	root, err := runGit(dir, "rev-parse", "--show-toplevel")
-	if err != nil {
-		return nil, fmt.Errorf("open repository: %w: %w", ErrNoRepository, err)
-	}
-	if root == "" {
-		return nil, fmt.Errorf("open repository: %w: empty toplevel", ErrNoRepository)
-	}
-	return &Repository{root: root, index: gitrun.InheritedIndex(root)}, nil
 }
 
 func (repo *Repository) Root() string {

@@ -2,6 +2,7 @@ package gitrun
 
 import (
 	"cmp"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -28,7 +29,10 @@ func addWorktree(t *testing.T, repo string) string {
 	return linked
 }
 
-type inherited struct{ value, root, cwd, want string }
+type inherited struct {
+	value, root, cwd, want string
+	wantErr                error
+}
 
 func TestInheritedIndex(t *testing.T) {
 	testCases := []struct {
@@ -58,11 +62,36 @@ func TestInheritedIndex(t *testing.T) {
 			},
 		},
 		{
-			name: "index the caller placed outside any git dir is kept",
+			name: "index the caller placed outside any git dir is refused",
 			index: func(t *testing.T, _ string) inherited {
 				t.Helper()
-				index := filepath.Join(t.TempDir(), "index")
-				return inherited{value: index, want: index}
+				return inherited{value: filepath.Join(t.TempDir(), "index"), wantErr: ErrLooseIndex}
+			},
+		},
+		{
+			name: "copy of another repository's index is refused",
+			index: func(t *testing.T, _ string) inherited {
+				t.Helper()
+				foreign, err := os.ReadFile(filepath.Join(newRepo(t), ".git", "index"))
+				if err != nil {
+					t.Fatalf("read index: %v", err)
+				}
+				copied := filepath.Join(t.TempDir(), "index")
+				if err = os.WriteFile(copied, foreign, 0o600); err != nil {
+					t.Fatalf("write index: %v", err)
+				}
+				return inherited{value: copied, wantErr: ErrLooseIndex}
+			},
+		},
+		{
+			name: "link to another repository's index is refused",
+			index: func(t *testing.T, _ string) inherited {
+				t.Helper()
+				link := filepath.Join(t.TempDir(), "index")
+				if err := os.Symlink(filepath.Join(newRepo(t), ".git", "index"), link); err != nil {
+					t.Fatalf("link index: %v", err)
+				}
+				return inherited{value: link, wantErr: ErrLooseIndex}
 			},
 		},
 		{
@@ -103,8 +132,9 @@ func TestInheritedIndex(t *testing.T) {
 			t.Setenv(indexVariable, given.value)
 			t.Chdir(cmp.Or(given.cwd, repo))
 
-			if got := InheritedIndex(cmp.Or(given.root, repo)); got != given.want {
-				t.Fatalf("InheritedIndex = %q, want %q", got, given.want)
+			got, err := InheritedIndex(cmp.Or(given.root, repo))
+			if got != given.want || !errors.Is(err, given.wantErr) {
+				t.Fatalf("got %q, %v; want %q, %v", got, err, given.want, given.wantErr)
 			}
 		})
 	}

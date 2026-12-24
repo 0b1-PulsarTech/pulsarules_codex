@@ -159,7 +159,7 @@ func TestMain_PreCommitHookJudgesWhatIsCommitted(t *testing.T) {
 			wantBlock: "forbidden-import",
 		},
 		{
-			name: "violation only in a caller supplied index",
+			name: "index the caller placed outside the git dir",
 			prepare: func(t *testing.T, dir string) commitInput {
 				t.Helper()
 				env := []string{"GIT_INDEX_FILE=" + filepath.Join(t.TempDir(), "index")}
@@ -169,7 +169,7 @@ func TestMain_PreCommitHookJudgesWhatIsCommitted(t *testing.T) {
 				writeRepoFile(t, dir, "acme.go", cleanSource)
 				return commitInput{env: env}
 			},
-			wantBlock: "forbidden-import",
+			wantBlock: "unset GIT_INDEX_FILE",
 		},
 		{
 			name: "violation only in the worktree",
