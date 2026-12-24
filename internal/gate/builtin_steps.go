@@ -36,7 +36,10 @@ func (input Input) governanceStep() Step {
 		"require_tools": boolOption(input.Settings.RequireTools),
 	}
 	keys := []gatecfg.Key{gatecfg.KeyFailOn, gatecfg.KeyRequireTools, gatecfg.KeyScope}
-	if input.Scope == ScopeChanged {
+	switch {
+	case input.Stage == StageRelease:
+		keys = append(keys, gatecfg.KeyStage)
+	case input.Scope == ScopeChanged:
 		options["scope"], options["base"] = string(ScopeChanged), input.rangeStart()
 		delete(options, "all_files")
 		keys = append(keys, input.rangeKey())

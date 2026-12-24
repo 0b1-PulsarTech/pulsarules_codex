@@ -13,6 +13,12 @@ type (
 	Source string
 	Status string
 	Scope  string
+	Stage  string
+)
+
+const (
+	StageMerge   Stage = "merge"
+	StageRelease Stage = "release"
 )
 
 const (
@@ -63,8 +69,10 @@ type Step struct {
 	// SkipExits lists exit codes that mean "nothing to run" and report as skipped.
 	SkipExits []int
 	Origin    []Origin
+	StageArgs []string
 	// argsAt is where an added argument goes in Run; zero appends it.
-	argsAt int
+	argsAt      int
+	releaseArgs []string
 }
 
 func (step Step) IsRunnable() bool {
@@ -84,6 +92,7 @@ type Input struct {
 	Delegated  []string
 	Range      string
 	Scope      Scope
+	Stage      Stage
 	HasOverlay bool
 	GoLint     GoLint
 	HasTool    func(name string) bool
@@ -114,6 +123,10 @@ func Build(input Input) Plan {
 	}
 	input.addGateEnv(plan, changes)
 	input.adjust(plan, changes)
+	// After the overrides, so a flag the repository already adds is not doubled.
+	if input.Stage == StageRelease {
+		release(plan)
+	}
 	input.disable(plan)
 	return plan
 }

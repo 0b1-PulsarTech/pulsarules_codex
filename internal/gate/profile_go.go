@@ -26,6 +26,8 @@ func goProfile() profile {
 		{
 			kind: KindTest, decoder: "go-test-json",
 			run: []string{"go", "test", "-p", "{parallel}", "-json", argsSlot, "./..."},
+			// A cached pass proves nothing about the tree that gets tagged.
+			releaseArgs: []string{"-race", "-count=1"},
 		},
 		// Both linters exit 5 for a module with no go files.
 		{kind: KindLint, skip: []int{lintNoGoFiles}},

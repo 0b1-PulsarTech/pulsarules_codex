@@ -214,3 +214,144 @@ func TestGoProfile_LintSkipExits(t *testing.T) {
 		t.Fatalf("skip exits = %v, want %v", got, want)
 	}
 }
+
+func stageLines(plan Plan) []string {
+	var lines []string
+	for _, step := range plan {
+		if step.Source == SourceBuiltin && step.Kind != KindGovernance {
+			continue
+		}
+		lines = append(lines, fmt.Sprintf(
+			"%s|%q|%q|%s|%s", step.ID, step.Run, step.StageArgs, step.Options["scope"],
+			keysFrom(step.Origin, gatecfg.LayerFlag),
+		))
+	}
+	return lines
+}
+
+func keysFrom(origins []Origin, layer gatecfg.Layer) (keys string) {
+	for _, origin := range origins {
+		if origin.Layer == layer {
+			keys += string(origin.Key) + ";"
+		}
+	}
+	return keys
+}
+
+func TestGoProfile_Stage(t *testing.T) {
+	t.Parallel()
+	const (
+		build      = `go-build|["go" "build" "-o" "/dev/null" "./..."]|[]||`
+		lint       = `go-lint|[]|[]||`
+		changed    = `governance|[]|[]|changed|`
+		full       = `governance|[]|[]|full|stage;`
+		mergeTest  = `go-test|["go" "test" "-p" "4" "-json" "./..."]|[]||`
+		releasedAt = `go-test|["go" "test" "-p" "4" "-json" "-race" "-count=1" "./..."]|` +
+			`["-race" "-count=1"]||stage;`
+	)
+	adjusted := func(change gatecfg.Step) gatecfg.Steps {
+		change.ID, change.Layer = "go-test", gatecfg.LayerPrivate
+		return gatecfg.Steps{change}
+	}
+	testCases := []struct {
+		name  string
+		stage Stage
+		steps gatecfg.Steps
+		want  []string
+	}{
+		{name: "no stage plans the merge run", want: []string{build, mergeTest, lint, changed}},
+		{
+			name: "the merge stage plans the same", stage: StageMerge,
+			want: []string{build, mergeTest, lint, changed},
+		},
+		{
+			name: "release races uncached and judges everything", stage: StageRelease,
+			want: []string{build, releasedAt, lint, full},
+		},
+		{
+			name: "a race flag the repository adds is not doubled", stage: StageRelease,
+			steps: adjusted(gatecfg.Step{Args: []string{"-race"}}),
+			want: []string{
+				build,
+				`go-test|["go" "test" "-p" "4" "-json" "-race" "-count=1" "./..."]|` +
+					`["-count=1"]||stage;`,
+				lint, full,
+			},
+		},
+		{
+			name: "a count the repository sets already skips the cache", stage: StageRelease,
+			steps: adjusted(gatecfg.Step{Args: []string{"-count", "3"}}),
+			want: []string{
+				build,
+				`go-test|["go" "test" "-p" "4" "-json" "-count" "3" "-race" "./..."]|` +
+					`["-race"]||stage;`,
+				lint, full,
+			},
+		},
+		{
+			name: "a switched off race is switched on", stage: StageRelease,
+			steps: adjusted(gatecfg.Step{Args: []string{"-race=false"}}),
+			want: []string{
+				build,
+				`go-test|["go" "test" "-p" "4" "-json" "-race=false" "-race" "-count=1" "./..."]|` +
+					`["-race" "-count=1"]||stage;`,
+				lint, full,
+			},
+		},
+		{
+			name: "a value spelled like a flag name is no flag", stage: StageRelease,
+			steps: adjusted(gatecfg.Step{Args: []string{"-run", "race"}}),
+			want: []string{
+				build,
+				`go-test|["go" "test" "-p" "4" "-json" "-run" "race" "-race" "-count=1" "./..."]|` +
+					`["-race" "-count=1"]||stage;`,
+				lint, full,
+			},
+		},
+		{
+			name: "a race flag in GOFLAGS is not doubled", stage: StageRelease,
+			steps: adjusted(gatecfg.Step{Env: []string{"GOFLAGS=-trimpath -race"}}),
+			want: []string{
+				build,
+				`go-test|["go" "test" "-p" "4" "-json" "-count=1" "./..."]|["-count=1"]||stage;`,
+				lint, full,
+			},
+		},
+		{
+			name: "a command the repository rewrites takes no stage args", stage: StageRelease,
+			steps: adjusted(gatecfg.Step{Run: []string{"make", "test"}}),
+			want:  []string{build, `go-test|["make" "test"]|[]||`, lint, full},
+		},
+		{
+			name: "a replaced test step runs as written", stage: StageRelease,
+			steps: adjusted(gatecfg.Step{Kind: "test", Run: []string{"go", "test", "./..."}}),
+			want:  []string{build, `go-test|["go" "test" "./..."]|[]||`, lint, full},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			input := baseInput()
+			input.Roots = map[language.ID][]string{language.Go: {"."}}
+			input.GoLint = GoLint{CoveredBy: "governance", Covered: []string{"."}}
+			input.Scope, input.Stage, input.Steps = ScopeChanged, testCase.stage, testCase.steps
+			input.Layers = map[gatecfg.Key]gatecfg.Layer{gatecfg.KeyStage: gatecfg.LayerFlag}
+			if got := stageLines(Build(input)); !slices.Equal(got, testCase.want) {
+				t.Fatalf("plan = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestGoProfile_ReleaseLeavesOtherStacksAlone(t *testing.T) {
+	t.Parallel()
+	input := baseInput()
+	input.Roots = map[language.ID][]string{
+		language.Dart: {"."}, language.Python: {"."}, language.Rust: {"."},
+	}
+	merged := stageLines(Build(input))
+	input.Stage = StageRelease
+	if got := stageLines(Build(input)); !slices.Equal(got, merged) {
+		t.Fatalf("plan = %q, want the merge plan %q", got, merged)
+	}
+}
