@@ -18,7 +18,7 @@ import (
 func TestForcedVXCConfig(t *testing.T) {
 	t.Parallel()
 
-	forced := forcedLinters()
+	forced := ForcedLinters()
 	testCases := []struct {
 		name          string
 		content       string
@@ -125,8 +125,8 @@ func TestForcedVXCConfig_NoConfig(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := enabledLinters(t, prepared.path); !slices.Equal(got, forcedLinters()) {
-		t.Errorf("enabled = %v, want %v", got, forcedLinters())
+	if got := enabledLinters(t, prepared.path); !slices.Equal(got, ForcedLinters()) {
+		t.Errorf("enabled = %v, want %v", got, ForcedLinters())
 	}
 	prepared.remove()
 	if _, err = os.Stat(prepared.path); !errors.Is(err, fs.ErrNotExist) {

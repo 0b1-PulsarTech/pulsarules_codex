@@ -120,7 +120,7 @@ func TestLintArgs(t *testing.T) {
 			if args[len(args)-1] != testCase.target {
 				t.Errorf("last arg = %q, want target %q", args[len(args)-1], testCase.target)
 			}
-			for _, linter := range forcedLinters() {
+			for _, linter := range ForcedLinters() {
 				if !containsPair(args, "-E", linter) {
 					t.Errorf("args %v missing forced -E %s", args, linter)
 				}
@@ -241,9 +241,9 @@ func TestLintArgs_ReportsEveryIssue(t *testing.T) {
 func TestForcedLinters_LeavesNolintlintToNolintReason(t *testing.T) {
 	t.Parallel()
 
-	for _, linter := range forcedLinters() {
+	for _, linter := range ForcedLinters() {
 		if linter == "nolintlint" {
-			t.Errorf("forcedLinters() = %v, want nolintlint left out", forcedLinters())
+			t.Errorf("ForcedLinters() = %v, want nolintlint left out", ForcedLinters())
 		}
 	}
 	if containsPair(lintArgs("./...", ""), "-E", "nolintlint") {

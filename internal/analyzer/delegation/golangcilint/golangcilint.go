@@ -11,7 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
 
-func forcedLinters() []string {
+func ForcedLinters() []string {
 	// Forced on every run (-E, or the vxc copy's enable list): against silence, not an opt-out.
 	return []string{
 		"paralleltest",
@@ -26,7 +26,7 @@ func (analyzer *Analyzer) runLint(
 	projectDir, configPath string,
 	selected []string,
 ) []finding.Finding {
-	configFlag := resolvedConfigFlag(projectDir, configPath)
+	configFlag := ConfigPath(projectDir, configPath)
 	allFindings := analyzer.forcedBaselineFindings(configFlag)
 	prepared, err := analyzer.lint.prepareConfig(configFlag)
 	if err != nil {
@@ -90,7 +90,7 @@ func lintArgs(target, configFlag string) []string {
 	// The default caps keep an arbitrary few rows per linter and text, so rows vary per run.
 	args = append(args, "--max-issues-per-linter=0", "--max-same-issues=0")
 	// -E adds the forced linters on top of the target's own config; it never replaces it.
-	for _, linter := range forcedLinters() {
+	for _, linter := range ForcedLinters() {
 		args = append(args, "-E", linter)
 	}
 	if configFlag != "" {

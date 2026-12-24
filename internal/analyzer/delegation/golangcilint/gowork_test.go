@@ -107,8 +107,8 @@ func TestResolvedConfigFlag(t *testing.T) {
 			if want != "" && !filepath.IsAbs(want) {
 				want = filepath.Join(dir, want)
 			}
-			if got := resolvedConfigFlag(dir, testCase.configPath); got != want {
-				t.Fatalf("resolvedConfigFlag = %q, want %q", got, want)
+			if got := ConfigPath(dir, testCase.configPath); got != want {
+				t.Fatalf("ConfigPath = %q, want %q", got, want)
 			}
 		})
 	}
