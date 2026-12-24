@@ -17,7 +17,6 @@ const (
 	KeyTarget         Key = "target"
 	KeyParallel       Key = "parallel"
 	KeyRunner         Key = "runner"
-	KeyTargets        Key = "targets"
 	KeyLeak           Key = "leak"
 	KeyValidate       Key = "validate"
 	KeyFailOn         Key = "governance.fail_on"
@@ -29,12 +28,15 @@ const (
 	KeySkip           Key = "skip"
 )
 
+func TargetKey(name string) Key {
+	return Key("targets." + name)
+}
+
 func (entry *Entry) MarkLayer(layer Layer) {
 	isSet := map[Key]bool{
 		KeyTarget:         entry.Target != "",
 		KeyParallel:       entry.Parallel != 0,
 		KeyRunner:         entry.Runner != "",
-		KeyTargets:        len(entry.Targets) > 0,
 		KeyLeak:           entry.Leak != "",
 		KeyValidate:       entry.Validate != "",
 		KeyFailOn:         entry.Governance.FailOn != "",
@@ -47,6 +49,9 @@ func (entry *Entry) MarkLayer(layer Layer) {
 		if ok {
 			entry.Layers[key] = layer
 		}
+	}
+	for name := range entry.Targets {
+		entry.Layers[TargetKey(name)] = layer
 	}
 	for idx := range entry.Steps {
 		entry.Steps[idx].Layer = layer

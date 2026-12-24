@@ -100,15 +100,15 @@ func TestBuild_Origin(t *testing.T) {
 				in.Settings.Runner = "task"
 				in.Targets = map[string]string{"test": "test"}
 				in.Layers = map[gatecfg.Key]gatecfg.Layer{
-					gatecfg.KeyRunner:  gatecfg.LayerProject,
-					gatecfg.KeyTargets: gatecfg.LayerPrivate,
+					gatecfg.KeyRunner:         gatecfg.LayerProject,
+					gatecfg.TargetKey("test"): gatecfg.LayerPrivate,
 				}
 			},
 			want: map[string][]Origin{
 				"go-build": {profile},
 				"test": {
 					from(gatecfg.LayerProject, gatecfg.KeyRunner),
-					from(gatecfg.LayerPrivate, gatecfg.KeyTargets),
+					from(gatecfg.LayerPrivate, "targets.test"),
 				},
 				"go-lint": {profile}, "governance": {profile}, "history": {profile},
 				"leak": {profile},

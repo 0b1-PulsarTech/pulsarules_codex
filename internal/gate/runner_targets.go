@@ -22,7 +22,7 @@ func runnerStep(input Input, kind Kind) (Step, bool) {
 		ID: string(kind), Kind: kind, Source: SourceRunner, Dir: ".",
 		Run:     []string{runner, target},
 		Timeout: input.Settings.Timeout,
-		Origin:  OriginsOf(input.Layers, "", gatecfg.KeyRunner, gatecfg.KeyTargets),
+		Origin:  OriginsOf(input.Layers, "", gatecfg.KeyRunner, gatecfg.TargetKey(string(kind))),
 	}
 	return input.checked(step), true
 }

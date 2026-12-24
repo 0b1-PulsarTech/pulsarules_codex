@@ -26,7 +26,7 @@ func TestEntry_MarkLayer(t *testing.T) {
 			},
 			want: map[Key]Layer{
 				KeyTarget: LayerPrivate, KeyParallel: LayerPrivate, KeyRunner: LayerPrivate,
-				KeyTargets: LayerPrivate, KeyLeak: LayerPrivate, KeyValidate: LayerPrivate,
+				"targets.test": LayerPrivate, KeyLeak: LayerPrivate, KeyValidate: LayerPrivate,
 				KeyFailOn: LayerPrivate, KeyRequireTools: LayerPrivate,
 				KeyStrategy: LayerPrivate, KeyRemoveWorktree: LayerPrivate,
 			},

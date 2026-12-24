@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -196,5 +197,42 @@ func TestPrepare_GoLintShowsTheFlagThatUncoveredIt(t *testing.T) {
 				t.Errorf("plan = %+v, want go-lint with origin %v", sess.plan, testCase.want)
 			}
 		})
+	}
+}
+
+func TestPrepare_EachRunnerTargetShowsItsOwnLayer(t *testing.T) {
+	t.Parallel()
+	fix := newFixture(t)
+	commitFile(t, fix.featDir, "go.mod", "module example.test/demo\n\ngo 1.27\n")
+	userDir := t.TempDir()
+	writeConfig(t, loader.UserFile(userDir),
+		"version: 1\ngate:\n  runner: task\n  targets: {test: user-test, build: user-build}\n")
+	writeConfig(t, filepath.Join(fix.featDir, ".pulsarules.yaml"),
+		"version: 1\ngate:\n  targets: {lint: project-lint}\n")
+	writeConfig(t, filepath.Join(fix.mainDir, ".git", "pulsarules.yaml"),
+		"version: 1\ngate:\n  targets: {build: private-build}\n")
+	collab := deps(&recorder{}, gatecfg.Entry{}, t.TempDir())
+	collab.OpenRepository = openAt(fix.featDir)
+	collab.LoadConfig = realLoad(userDir)
+
+	sess, err := prepare(collab, judgement{target: "main"}, "", "")
+	if err != nil {
+		t.Fatalf("prepare: %v", err)
+	}
+
+	got := map[string][]gateplan.Origin{}
+	for _, step := range sess.plan {
+		got[step.ID] = step.Origin
+	}
+	runner := gateplan.Origin{Layer: gatecfg.LayerUser, Key: gatecfg.KeyRunner}
+	want := map[string][]gateplan.Origin{
+		"build": {runner, {Layer: gatecfg.LayerPrivate, Key: "targets.build"}},
+		"test":  {runner, {Layer: gatecfg.LayerUser, Key: "targets.test"}},
+		"lint":  {runner, {Layer: gatecfg.LayerProject, Key: "targets.lint"}},
+	}
+	for id, origin := range want {
+		if !slices.Equal(got[id], origin) {
+			t.Errorf("origin of %s = %v, want %v", id, got[id], origin)
+		}
 	}
 }
