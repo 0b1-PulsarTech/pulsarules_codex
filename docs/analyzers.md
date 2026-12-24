@@ -267,7 +267,9 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   (`short-decl-reuse`). Every language reads a `scopes` fact: function, block, loop, catch and
   closure scopes for Go, Dart, TS, JS and Svelte, and function, lambda and comprehension scopes for
   Python. The body of a function literal is read against the scope around it, so a name it declares
-  again is reported, in goroutines, `defer`, arguments and callbacks alike. Not reported:
+  again is reported, in goroutines, `defer`, arguments and callbacks alike. In TS, JS and Svelte a
+  `const` or `let` name is already visible inside its own initializer, so
+  `const run = () => { const run = 1 }` is reported; in Go the same form is not. Not reported:
   - `ok`, the comma-ok idiom;
   - module-level and package names, which are not outer scopes (in Go, a function's own name
     still counts inside its body);

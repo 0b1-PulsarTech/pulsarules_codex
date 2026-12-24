@@ -53,8 +53,9 @@ func (run *scan) visit(node *ast.Node) {
 		ast.KindClassStaticBlockDeclaration:
 		run.scoped(node)
 	case ast.KindVariableDeclaration:
-		run.visit(node.Initializer())
+		// Unlike in Go, the name is already visible inside its own initializer.
 		run.bind(node.Name(), run.builder.Declare)
+		run.visit(node.Initializer())
 	default:
 		node.ForEachChild(run.each)
 	}
