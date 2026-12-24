@@ -1,9 +1,13 @@
 package loader
 
 import (
+	"maps"
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
@@ -73,5 +77,41 @@ func TestMergeFacts(t *testing.T) {
 				t.Fatalf("merge() = %+v, want %+v", *got, want)
 			}
 		})
+	}
+}
+
+func TestLayered_Load_GateValuesCarryTheirLayer(t *testing.T) {
+	t.Parallel()
+	root, userDir := t.TempDir(), t.TempDir()
+	gitRun(t, root, "init", "-q")
+	if err := os.MkdirAll(filepath.Dir(UserFile(userDir)), 0o750); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	write(t, UserFile(userDir), "version: 1\ngate:\n  parallel: 2\n"+
+		"  steps:\n    - {id: check, kind: validate, run: [go, version]}\n")
+	write(t, filepath.Join(root, projectfile.Name), "version: 1\ngate:\n  target: main\n")
+	write(t, filepath.Join(root, ".git", privateFileName), "version: 1\ngate:\n"+
+		"  steps:\n    - {id: extra, kind: lint, run: [go, vet]}\n")
+
+	file, err := New(projectfile.Rules{}, userDir).Load(root, "", "")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+
+	want := map[gatecfg.Key]gatecfg.Layer{
+		gatecfg.KeyParallel: gatecfg.LayerUser, gatecfg.KeyTarget: gatecfg.LayerProject,
+	}
+	if !maps.Equal(file.Gate.Layers, want) {
+		t.Errorf("Layers = %v, want %v", file.Gate.Layers, want)
+	}
+	steps := map[string]gatecfg.Layer{}
+	for _, step := range file.Gate.Steps {
+		steps[step.ID] = step.Layer
+	}
+	wantSteps := map[string]gatecfg.Layer{
+		"check": gatecfg.LayerUser, "extra": gatecfg.LayerPrivate,
+	}
+	if !maps.Equal(steps, wantSteps) {
+		t.Errorf("step layers = %v, want %v", steps, wantSteps)
 	}
 }
