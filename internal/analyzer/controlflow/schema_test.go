@@ -16,7 +16,7 @@ func TestSchema_Decode(t *testing.T) {
 		want         settings
 		wantProblems int
 	}{
-		{name: "defaults", want: settings{minIfComplexity: 4}},
+		{name: "defaults", want: settings{minIfComplexity: 5}},
 		{
 			name: "forbidden else and a tighter limit",
 			raw:  pass.ParamSet{paramForbidElse: true, paramMinIfComplexity: 3},
@@ -25,7 +25,7 @@ func TestSchema_Decode(t *testing.T) {
 		{
 			name:         "wrong types",
 			raw:          pass.ParamSet{paramForbidElse: "maybe", paramMinIfComplexity: "low"},
-			want:         settings{minIfComplexity: 4},
+			want:         settings{minIfComplexity: 5},
 			wantProblems: 2,
 		},
 	}

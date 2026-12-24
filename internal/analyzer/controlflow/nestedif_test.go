@@ -257,18 +257,18 @@ func TestAnalyze_NestedIfDefaultLimit(t *testing.T) {
 		want []string
 	}{
 		{
-			name: "three stays under the default limit",
-			body: "if a {\n\tif b {\n\t}\n\tif b {\n\t}\n\tif b {\n\t}\n}",
+			name: "four stays under the default limit",
+			body: "if a {\n\tif b {\n\t}\n\tif b {\n\t}\n\tif b {\n\t}\n\tif b {\n\t}\n}",
 		},
 		{
-			name: "four reaches the default limit",
-			body: "if a {\n\tif b {\n\t\tif c {\n\t\t} else {\n\t\t}\n\t}\n}",
-			want: []string{"3:nested if complexity 4, limit 4"},
+			name: "five reaches the default limit",
+			body: "if a {\n\tif b {\n\t\tif c {\n\t\t} else {\n\t\t}\n\t}\n\tif b {\n\t}\n}",
+			want: []string{"3:nested if complexity 5, limit 5"},
 		},
 		{
 			name: "else if costs one and no depth",
-			body: "if a {\n\tif b {\n\t} else if c {\n\t} else if d {\n\t} else {\n\t}\n}",
-			want: []string{"3:nested if complexity 4, limit 4"},
+			body: "if a {\n\tif b {\n\t} else if c {\n\t} else if d {\n\t} else if e {\n\t} else {\n\t}\n}",
+			want: []string{"3:nested if complexity 5, limit 5"},
 		},
 		{
 			name: "loops and switches add no weight",
@@ -316,17 +316,17 @@ func TestAnalyze_NestedIfAcrossLanguages(t *testing.T) {
 		{
 			name: "typescript", path: "subject.ts", content: script,
 			context: scriptfixture.Context,
-			want:    []string{"3:nested if complexity 5, limit 4"},
+			want:    []string{"3:nested if complexity 5, limit 5"},
 		},
 		{
 			name: "python", path: "subject.py", content: python,
 			context: scriptfixture.Context,
-			want:    []string{"3:nested if complexity 5, limit 4"},
+			want:    []string{"3:nested if complexity 5, limit 5"},
 		},
 		{
 			name: "dart", path: "subject.dart", content: dart,
 			context: dartfixture.Context,
-			want:    []string{"3:nested if complexity 5, limit 4"},
+			want:    []string{"3:nested if complexity 5, limit 5"},
 		},
 	}
 	for _, testCase := range testCases {

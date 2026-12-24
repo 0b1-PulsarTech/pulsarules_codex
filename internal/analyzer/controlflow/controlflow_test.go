@@ -78,7 +78,7 @@ func TestAnalyze_OrdersFindingsFromTheSyntaxCache(t *testing.T) {
 				"\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n",
 			want: []string{
 				"7:nesting depth 5 exceeds max 4",
-				"3:nested if complexity 10, limit 4",
+				"3:nested if complexity 10, limit 5",
 			},
 		},
 		{
@@ -91,7 +91,7 @@ func TestAnalyze_OrdersFindingsFromTheSyntaxCache(t *testing.T) {
 				"7:nesting depth 5 exceeds max 4",
 				"8:else block contains return; use early return instead",
 				"8:nesting depth 5 exceeds max 4",
-				"3:nested if complexity 11, limit 4",
+				"3:nested if complexity 11, limit 5",
 			},
 		},
 	}

@@ -8,7 +8,7 @@ type settings struct {
 }
 
 func schema() pass.Schema[settings] {
-	const defaultMinIfComplexity = 4
+	const defaultMinIfComplexity = 5
 	return pass.NewSchema(
 		pass.Bool(
 			paramForbidElse, "flag every else, not only the one after a returning branch", false,
