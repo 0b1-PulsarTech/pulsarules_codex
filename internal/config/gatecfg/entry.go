@@ -3,6 +3,7 @@ package gatecfg
 import (
 	"cmp"
 	"maps"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
@@ -20,10 +21,12 @@ type Entry struct {
 	Validate    string            `yaml:"validate"`
 	Runner      string            `yaml:"runner"`
 	Targets     map[string]string `yaml:"targets"`
+	Env         []string          `yaml:"env"`
 	Steps       Steps             `yaml:"steps"`
 	Merge       MergeEntry        `yaml:"merge"`
 	// Never read from a file; the loader records which layer set each value.
-	Layers map[Key]Layer `yaml:"-"`
+	Layers    map[Key]Layer `yaml:"-"`
+	LayerEnvs []LayerEnv    `yaml:"-"`
 }
 
 type GovernanceEntry struct {
@@ -67,6 +70,7 @@ func (entry Entry) Overlaid(private Entry) Entry {
 		Validate: cmp.Or(private.Validate, entry.Validate),
 		Runner:   cmp.Or(private.Runner, entry.Runner),
 		Targets:  overlaid(entry.Targets, private.Targets),
+		Env:      slices.Concat(entry.Env, private.Env),
 		Steps:    entry.Steps.Overlaid(private.Steps),
 		Merge: MergeEntry{
 			Strategy: cmp.Or(private.Merge.Strategy, entry.Merge.Strategy),
@@ -75,7 +79,8 @@ func (entry Entry) Overlaid(private Entry) Entry {
 				private.Merge.RemoveWorktree, entry.Merge.RemoveWorktree,
 			),
 		},
-		Layers: overlaid(entry.Layers, private.Layers),
+		Layers:    overlaid(entry.Layers, private.Layers),
+		LayerEnvs: slices.Concat(entry.LayerEnvs, private.LayerEnvs),
 	}
 }
 
@@ -103,6 +108,8 @@ func (entry Entry) PolicyKey() string {
 		return "gate.validate"
 	case entry.Merge.Message != "":
 		return "gate.merge.message"
+	case len(entry.Env) > 0:
+		return "gate.env"
 	}
 	return ""
 }

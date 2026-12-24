@@ -48,6 +48,11 @@ func TestValidateGate(t *testing.T) {
 			"unknown strategy", head + "  merge: {strategy: squash}\n",
 			`gate.merge.strategy: unknown strategy "squash" (want rebase|merge)`,
 		},
+		{"gate env", head + "  env: [GOFLAGS=-tags=acme]\n", ""},
+		{
+			"gate env without equals", head + "  env: [GOFLAGS]\n",
+			`gate.env[0]: "GOFLAGS" is not NAME=value`,
+		},
 		{
 			"message without the branch", head + "  merge: {message: merged}\n",
 			"gate.merge.message: must contain {branch}",

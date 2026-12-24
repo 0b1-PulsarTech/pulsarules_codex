@@ -65,6 +65,7 @@ func (entry Entry) Check(root *strictyaml.Field, problems *strictyaml.Problems) 
 	for _, kind := range slices.Sorted(maps.Keys(entry.Targets)) {
 		checkChoice(problems, gate.Key("targets").Key(kind), "kind", kind, kinds())
 	}
+	checkEnv(problems, gate.Key("env"), entry.Env)
 	entry.Steps.check(gate.Key("steps"), problems)
 }
 
@@ -84,14 +85,17 @@ func (steps Steps) check(field *strictyaml.Field, problems *strictyaml.Problems)
 			problems.Report(at.Key("dir"), "%q must be a relative path inside the project",
 				strictyaml.ClipValue(step.Dir))
 		}
-		for envIdx, pair := range step.Env {
-			if name, _, found := strings.Cut(pair, "="); !found || name == "" {
-				problems.Report(at.Key("env").Item(envIdx), "%q is not NAME=value",
-					strictyaml.ClipValue(pair))
-			}
-		}
+		checkEnv(problems, at.Key("env"), step.Env)
 		checkChoice(problems, at.Key("decoder"), "decoder", step.Decoder, []string{"go-test-json"})
 		checkDuration(problems, at.Key("timeout"), step.Timeout)
+	}
+}
+
+func checkEnv(problems *strictyaml.Problems, field *strictyaml.Field, pairs []string) {
+	for idx, pair := range pairs {
+		if name, _, found := strings.Cut(pair, "="); !found || name == "" {
+			problems.Report(field.Item(idx), "%q is not NAME=value", strictyaml.ClipValue(pair))
+		}
 	}
 }
 

@@ -160,6 +160,7 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 	}
 	sess.plan = gateplan.Build(gateplan.Input{
 		Settings: sess.settings, Steps: file.Gate.Steps, Targets: file.Gate.Targets,
+		Env:   file.Gate.LayerEnvs,
 		Roots: found.roots, Flutter: found.flutter, GoWork: found.goWork, Range: rng,
 		Delegated:  delegatedIDs(file),
 		HasOverlay: len(overlay.Specs(nil, deps.Overlays)) > 0,

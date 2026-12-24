@@ -67,6 +67,7 @@ type Input struct {
 	Settings   gatecfg.Settings
 	Steps      gatecfg.Steps
 	Targets    map[string]string
+	Env        []gatecfg.LayerEnv
 	Declared   []string
 	Roots      map[language.ID][]string
 	Flutter    map[string]bool
@@ -98,5 +99,6 @@ func Build(input Input) Plan {
 			plan = append(plan, input.configStep(step, kind))
 		}
 	}
+	input.addGateEnv(plan)
 	return plan
 }

@@ -5,8 +5,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -192,6 +194,73 @@ func TestCommand_Run_PrintMasksSecrets(t *testing.T) {
 				if !strings.Contains(out, shown) {
 					t.Errorf("output lacks %q:\n%s", shown, out)
 				}
+			}
+		})
+	}
+}
+
+func overrideRows(tb testing.TB, user, private string, ids ...string) ([]string, error) {
+	tb.Helper()
+	fix, collab := layeredFixture(tb)
+	userDir := tb.TempDir()
+	writeConfig(tb, loader.UserFile(userDir), user)
+	writeConfig(tb, filepath.Join(fix.mainDir, ".git", "pulsarules.yaml"), private)
+	collab.LoadConfig = realLoad(userDir)
+	cmd := &Command{}
+	rest := parse(tb, cmd, "--project", fix.featDir, "--print", "--format", "json")
+	var out bytes.Buffer
+	if err := cmd.Run(context.Background(), &out, collab, rest); err != nil {
+		return nil, err
+	}
+	var plan printedPlan
+	if err := json.Unmarshal(out.Bytes(), &plan); err != nil {
+		tb.Fatalf("decode the printed plan: %v", err)
+	}
+	var rows []string
+	for _, id := range ids {
+		for _, step := range plan.Steps {
+			if step.ID == id {
+				rows = append(rows, fmt.Sprintf(
+					"%s %s %q %q %v %q",
+					step.ID, step.Status, step.Command, step.Env, step.Origin, step.Reason,
+				))
+			}
+		}
+	}
+	return rows, nil
+}
+
+func TestCommand_Run_PrintAppliesTheOverrides(t *testing.T) {
+	t.Parallel()
+	const header = "version: 1\ngate:\n"
+	testCases := []struct {
+		name    string
+		user    string
+		private string
+		ids     []string
+		want    []string
+	}{
+		{
+			name:    "a gate env reaches the steps from both files",
+			user:    header + "  env: [A=user]\n",
+			private: header + "  env: [B=private]\n",
+			ids:     []string{"go-test"},
+			want: []string{
+				`go-test ready ["go" "test" "-p" "4" "-json" "./..."] ["A=user" "B=private"] ` +
+					`[{profile } {user gate.env} {private gate.env}] ""`,
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got, err := overrideRows(t, testCase.user, testCase.private, testCase.ids...)
+			if err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Errorf("rows =\n%s\nwant\n%s",
+					strings.Join(got, "\n"), strings.Join(testCase.want, "\n"))
 			}
 		})
 	}

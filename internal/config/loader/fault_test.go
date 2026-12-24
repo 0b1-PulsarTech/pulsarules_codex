@@ -401,6 +401,7 @@ func TestTrackedFault_RefusesGatePolicyKeys(t *testing.T) {
 			"gate.governance.fail_on",
 		},
 		{"leak", gatecfg.Entry{Leak: "off"}, "gate.leak"},
+		{"env", gatecfg.Entry{Env: []string{"GOFLAGS=-exec=x"}}, "gate.env"},
 		{"validate", gatecfg.Entry{Validate: "off"}, "gate.validate"},
 		{"message", gatecfg.Entry{Merge: gatecfg.MergeEntry{Message: "x"}}, "gate.merge.message"},
 	}
