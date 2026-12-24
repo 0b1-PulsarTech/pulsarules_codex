@@ -65,6 +65,7 @@ type File struct {
 	Names            []Name
 	DocSites         []DocSite
 	Elses            []Else
+	Ifs              []IfTree
 	Numbers          []Number
 	Throws           []Throw
 	Catches          []Catch
@@ -93,14 +94,6 @@ type File struct {
 	WithoutLogic     bool
 	Entry            bool
 	BuildIgnored     bool
-}
-
-type Block struct{ Line, Depth int }
-
-type Else struct {
-	Line      int
-	AfterExit bool
-	Exit      Exit
 }
 
 type Number struct {

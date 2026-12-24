@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/comparisons"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/declarations"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/fingerprint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/iftrees"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/roles"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/scopes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/shapes"
@@ -80,6 +81,7 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 		Imports:       imports.out,
 		DocSites:      docs.out,
 		Elses:         elses.out,
+		Ifs:           iftrees.Collect(root, text),
 		Throws:        errs.throws,
 		Catches:       errs.catches,
 		NullResults:   errs.nulls,

@@ -33,6 +33,20 @@ type (
 		Line         int
 	}
 
+	Block struct{ Line, Depth int }
+
+	Else struct {
+		Line      int
+		AfterExit bool
+		Exit      Exit
+	}
+
+	IfTree struct {
+		Line         int
+		NestedDepths []int
+		ElseArms     int
+	}
+
 	Exit struct {
 		Line  int
 		Kind  ExitKind
