@@ -3,6 +3,7 @@ package gate
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
@@ -353,5 +354,72 @@ func TestGoProfile_ReleaseLeavesOtherStacksAlone(t *testing.T) {
 	input.Stage = StageRelease
 	if got := stageLines(Build(input)); !slices.Equal(got, merged) {
 		t.Fatalf("plan = %q, want the merge plan %q", got, merged)
+	}
+}
+
+func TestGoProfile_ReleaseNamesWhatAReplacedStepLacks(t *testing.T) {
+	t.Parallel()
+	replaced := func(id, kind string, run ...string) gatecfg.Step {
+		return gatecfg.Step{ID: id, Kind: kind, Run: run, Layer: gatecfg.LayerPrivate}
+	}
+	bare := []string{"go", "test", "./..."}
+	raced := []string{"go", "test", "-race", "-count=1", "./..."}
+	withFlags := replaced("go-test", "test", bare...)
+	withFlags.Env = []string{"GOFLAGS=-race -count=1"}
+	lacked := []string{"go-test -race -count=1"}
+	testCases := []struct {
+		name   string
+		runner string
+		steps  gatecfg.Steps
+		want   []string
+	}{
+		{name: "a step replaced by kind", steps: gatecfg.Steps{
+			replaced("go-test", "test", bare...),
+		}, want: lacked},
+		{name: "a command rewritten by run", steps: gatecfg.Steps{
+			replaced("go-test", "", bare...),
+		}, want: lacked},
+		{name: "a replaced step that carries both flags", steps: gatecfg.Steps{
+			replaced("go-test", "test", raced...),
+		}},
+		{name: "a rewritten command that carries both flags", steps: gatecfg.Steps{
+			replaced("go-test", "", raced...),
+		}},
+		{name: "flags written inside a shell command", steps: gatecfg.Steps{
+			replaced("go-test", "test", "sh", "-c", "go test -race -count=1 ./..."),
+		}},
+		{name: "flags given through GOFLAGS", steps: gatecfg.Steps{withFlags}},
+		{name: "only the missing flag is named", steps: gatecfg.Steps{
+			replaced("go-test", "test", "go", "test", "-count=1", "./..."),
+		}, want: []string{"go-test -race"}},
+		{name: "a step of the repository's own name", steps: gatecfg.Steps{
+			replaced("unit", "test", bare...),
+		}, want: []string{"unit -race -count=1"}},
+		{name: "another stack's step beside it is not asked", steps: gatecfg.Steps{
+			replaced("python-test", "test", "pytest"), replaced("unit", "test", bare...),
+		}, want: []string{"unit -race -count=1"}},
+		{name: "another stack's step alone keeps the Go profile", steps: gatecfg.Steps{
+			replaced("python-test", "test", "pytest"),
+		}},
+		{name: "a runner target", runner: "task", want: []string{"test -race -count=1"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			input := baseInput()
+			input.Roots = map[language.ID][]string{language.Go: {"."}, language.Python: {"."}}
+			input.Stage, input.Steps = StageRelease, testCase.steps
+			input.Settings.Runner = testCase.runner
+			input.Targets = map[string]string{"test": "test"}
+			var got []string
+			for _, step := range Build(input) {
+				if len(step.StageLacks) > 0 {
+					got = append(got, step.ID+" "+strings.Join(step.StageLacks, " "))
+				}
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("lacks = %q, want %q", got, testCase.want)
+			}
+		})
 	}
 }

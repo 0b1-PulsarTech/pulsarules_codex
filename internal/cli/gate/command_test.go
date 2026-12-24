@@ -341,21 +341,90 @@ func TestCommand_Run_Stage(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			fix := goFixture(t)
-			out, err := runGate(
-				t, fix.featDir, &recorder{result: passing()}, testCase.entry, testCase.args...,
-			)
-			if err != nil {
-				t.Fatalf("Run: %v\n%s", err, out)
-			}
-			for _, shown := range testCase.want {
-				if !strings.Contains(out, shown) {
-					t.Errorf("output lacks %q:\n%s", shown, out)
-				}
-			}
-			if testCase.deny != "" && strings.Contains(out, testCase.deny) {
-				t.Errorf("output has %q:\n%s", testCase.deny, out)
-			}
+			assertGateShows(t, testCase.entry, testCase.args, testCase.want, testCase.deny)
 		})
+	}
+}
+
+func TestCommand_Run_StageOnAReplacedStep(t *testing.T) {
+	t.Parallel()
+	const lacks = "stage lacks, step replaced by the repo: go-test -race -count=1\n"
+	replaced := func(kind string, run ...string) gatecfg.Entry {
+		return gatecfg.Entry{Steps: gatecfg.Steps{
+			{ID: "go-test", Kind: kind, Run: run, Layer: gatecfg.LayerPrivate},
+		}}
+	}
+	replacedAndSkipped := replaced("test", "go", "test", "./...")
+	replacedAndSkipped.Disable = []gatecfg.Disabled{{ID: "go-test", Reason: "no tests"}}
+	testCases := []struct {
+		name  string
+		entry gatecfg.Entry
+		args  []string
+		want  []string
+		deny  string
+	}{
+		{
+			name:  "a release run names what a replaced step lacks",
+			entry: replaced("test", "go", "test", "./..."), args: []string{"--stage", "release"},
+			want: []string{"stage: release (flag)\n", lacks}, deny: "stage adds:",
+		},
+		{
+			name:  "the json report names what a rewritten command lacks",
+			entry: replaced("", "go", "test", "./..."),
+			args:  []string{"--stage", "release", "--format", "json"},
+			want:  []string{`"stage_lacks": "go-test -race -count=1"`},
+		},
+		{
+			name:  "the printed release names what a replaced step lacks",
+			entry: replaced("test", "go", "test", "./..."),
+			args:  []string{"--print", "--stage", "release"},
+			want:  []string{", stage release (flag)\n", lacks},
+		},
+		{
+			name:  "the printed json names what a replaced step lacks",
+			entry: replaced("", "make", "test"),
+			args:  []string{"--print", "--format", "json", "--stage", "release"},
+			want:  []string{`"stage_lacks": "go-test -race -count=1"`},
+		},
+		{
+			name:  "a replaced step that carries the flags lacks nothing",
+			entry: replaced("test", "go", "test", "-race", "-count=1", "./..."),
+			args:  []string{"--print", "--stage", "release"},
+			want:  []string{", stage release (flag)\n"}, deny: "stage lacks",
+		},
+		{
+			name:  "the merge stage asks no flag of a replaced step",
+			entry: replaced("test", "go", "test", "./..."),
+			args:  []string{"--print", "--stage", "merge"},
+			want:  []string{", stage merge (flag)\n"}, deny: "stage lacks",
+		},
+		{
+			name: "a replaced step that does not run lacks nothing", entry: replacedAndSkipped,
+			args: []string{"--stage", "release"},
+			want: []string{"stage: release (flag)\n"}, deny: "stage lacks",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			assertGateShows(t, testCase.entry, testCase.args, testCase.want, testCase.deny)
+		})
+	}
+}
+
+func assertGateShows(tb testing.TB, entry gatecfg.Entry, args, want []string, deny string) {
+	tb.Helper()
+	fix := goFixture(tb)
+	out, err := runGate(tb, fix.featDir, &recorder{result: passing()}, entry, args...)
+	if err != nil {
+		tb.Fatalf("Run: %v\n%s", err, out)
+	}
+	for _, shown := range want {
+		if !strings.Contains(out, shown) {
+			tb.Errorf("output lacks %q:\n%s", shown, out)
+		}
+	}
+	if deny != "" && strings.Contains(out, deny) {
+		tb.Errorf("output has %q:\n%s", deny, out)
 	}
 }

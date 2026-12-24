@@ -29,6 +29,9 @@ func (plan printedPlan) text() (string, error) {
 	if plan.StageArgs != "" {
 		out.WriteString(report.StageArgsLabel + plan.StageArgs + "\n")
 	}
+	if plan.StageLacks != "" {
+		out.WriteString(report.StageLacksLabel + plan.StageLacks + "\n")
+	}
 	if plan.Deferred != "" {
 		out.WriteString(report.DeferredLabel + plan.Deferred + "\n")
 	}

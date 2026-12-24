@@ -22,11 +22,19 @@ func resolveKind(input Input, kind Kind) Plan {
 	configured := configSteps(input, kind)
 	rest := input
 	rest.Roots = uncoveredRoots(input, kind, configured)
+	isGoLeft := len(rest.Roots[language.Go]) > 0
+	if len(input.Roots[language.Go]) > 0 && !isGoLeft {
+		standForGo(configured, kind)
+	}
 	if len(configured) > 0 && len(rest.Roots) == 0 {
 		return configured
 	}
 	if step, ok := runnerStep(input, kind); ok {
-		return append(configured, step)
+		target := Plan{step}
+		if isGoLeft {
+			standForGo(target, kind)
+		}
+		return append(configured, target...)
 	}
 	return append(configured, defaultSteps(rest, kind)...)
 }

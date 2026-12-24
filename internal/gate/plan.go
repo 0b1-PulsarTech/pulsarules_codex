@@ -67,12 +67,15 @@ type Step struct {
 	Options  map[string]string
 	Trust    pass.CommandTrust
 	// SkipExits lists exit codes that mean "nothing to run" and report as skipped.
-	SkipExits []int
-	Origin    []Origin
-	StageArgs []string
+	SkipExits  []int
+	Origin     []Origin
+	StageArgs  []string
+	StageLacks []string
 	// argsAt is where an added argument goes in Run; zero appends it.
 	argsAt      int
 	releaseArgs []string
+	// isReplaced marks a command of the repository, which a stage reads and never extends.
+	isReplaced bool
 }
 
 func (step Step) IsRunnable() bool {

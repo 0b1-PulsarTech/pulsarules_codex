@@ -121,9 +121,15 @@ already adds through `args` or `GOFLAGS` is not repeated, and a `-count` it sets
 `-count` skips the test cache.
 
 Only the profile's test step takes these arguments. A `go-test` the repository replaces with a
-`kind`, or adjusts with its own `run`, runs as written: it has to carry `-race -count=1` itself, or
-be written as an [`args` adjustment](#add-arguments) instead. A governance step the config declares
-also runs as written. `--scope changed` with `--stage release` is refused.
+`kind` or a runner target, or adjusts with its own `run`, runs as written: it has to carry
+`-race -count=1` itself, or be written as an [`args` adjustment](#add-arguments) instead. When it
+does not, the report and `--print` name the step and the missing flags,
+`stage lacks, step replaced by the repo: go-test -race -count=1` (`stage_lacks` in JSON), and the
+verdict does not change. A flag counts wherever the command or the step's `GOFLAGS` spells it. One
+that a task or script sets inside itself is not seen, so the line still shows.
+
+A governance step the config declares also runs as written. `--scope changed` with `--stage release`
+is refused.
 
 The report names the stage, `stage: merge (profile)` or `stage: release (flag)`, and what it added,
 `stage adds: go-test -race -count=1` (`stage`, `stage_origin` and `stage_args` in JSON). `--print`

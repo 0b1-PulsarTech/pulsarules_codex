@@ -26,6 +26,7 @@ type StageNote struct {
 	Stage       string `json:"stage,omitempty"`
 	StageOrigin string `json:"stage_origin,omitempty"`
 	StageArgs   string `json:"stage_args,omitempty"`
+	StageLacks  string `json:"stage_lacks,omitempty"`
 }
 
 type Meta struct {
@@ -42,8 +43,9 @@ type Meta struct {
 }
 
 const (
-	DeferredLabel  = "delegated linters left for merge or --scope full: "
-	StageArgsLabel = "stage adds: "
+	DeferredLabel   = "delegated linters left for merge or --scope full: "
+	StageArgsLabel  = "stage adds: "
+	StageLacksLabel = "stage lacks, step replaced by the repo: "
 )
 
 type Step struct {
@@ -115,6 +117,9 @@ func (rep Report) Text() string {
 	}
 	if rep.StageArgs != "" {
 		fmt.Fprintf(&out, "%s%s\n", StageArgsLabel, rep.StageArgs)
+	}
+	if rep.StageLacks != "" {
+		fmt.Fprintf(&out, "%s%s\n", StageLacksLabel, rep.StageLacks)
 	}
 	if rep.Deferred != "" {
 		fmt.Fprintf(&out, "%s%s\n", DeferredLabel, rep.Deferred)

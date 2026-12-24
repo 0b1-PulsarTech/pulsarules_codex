@@ -37,7 +37,7 @@ func (step Step) withCommand(change gatecfg.Step) Step {
 	if len(change.Run) > 0 {
 		step.Run, step.argsAt = slices.Clone(change.Run), 0
 		// The "nothing to run" exits belong to the replaced command; on another one they pass a failure.
-		step.SkipExits, step.releaseArgs = nil, nil
+		step.SkipExits, step.isReplaced = nil, true
 		// What shaped the replaced command no longer shows in this one.
 		step.Origin = slices.DeleteFunc(step.Origin, func(origin Origin) bool {
 			return origin.Key == gatecfg.KeyRun || origin.Key == gatecfg.KeyArgs
@@ -67,6 +67,10 @@ func (step Step) withArgs(args []string) Step {
 func release(plan Plan) {
 	for idx, step := range plan {
 		held := step.Run
+		if step.isReplaced {
+			// A replaced command is only read, so a flag inside a shell line counts.
+			held = strings.Fields(strings.Join(step.Run, " "))
+		}
 		if at := lastNamed(step.Env, goFlagsName); at >= 0 {
 			_, flags, _ := strings.Cut(step.Env[at], "=")
 			held = slices.Concat(strings.Fields(flags), held)
@@ -74,11 +78,14 @@ func release(plan Plan) {
 		missing := slices.DeleteFunc(slices.Clone(step.releaseArgs), func(wanted string) bool {
 			return holdsFlag(held, wanted)
 		})
-		if len(missing) == 0 || len(step.Run) == 0 {
-			continue
+		switch {
+		case len(missing) == 0 || len(step.Run) == 0:
+		case step.isReplaced:
+			plan[idx].StageLacks = missing
+		default:
+			plan[idx] = step.withArgs(missing).creditedTo(gatecfg.LayerFlag, gatecfg.KeyStage)
+			plan[idx].StageArgs = missing
 		}
-		plan[idx] = step.withArgs(missing).creditedTo(gatecfg.LayerFlag, gatecfg.KeyStage)
-		plan[idx].StageArgs = missing
 	}
 }
 

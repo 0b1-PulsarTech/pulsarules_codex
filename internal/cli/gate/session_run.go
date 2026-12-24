@@ -33,7 +33,12 @@ func (sess session) options(deps Collaborators, rng string) run.Options {
 		Scope:       string(ranScope(sess.plan)),
 		Stage:       string(cmp.Or(sess.stage, gateplan.StageMerge)),
 		StageOrigin: string(cmp.Or(sess.layers[gatecfg.KeyStage], gatecfg.LayerProfile)),
-		StageArgs:   stageArgs(sess.plan),
+		StageArgs: stageFlags(sess.plan, func(step gateplan.Step) []string {
+			return step.StageArgs
+		}),
+		StageLacks: stageFlags(sess.plan, func(step gateplan.Step) []string {
+			return step.StageLacks
+		}),
 	}
 	logs := filepath.Join(sess.commonDir, "pulsarules", "gate")
 	return run.Options{
@@ -43,14 +48,14 @@ func (sess session) options(deps Collaborators, rng string) run.Options {
 	}
 }
 
-func stageArgs(plan gateplan.Plan) string {
-	var added []string
+func stageFlags(plan gateplan.Plan, pick func(gateplan.Step) []string) string {
+	var named []string
 	for _, step := range plan {
-		if len(step.StageArgs) > 0 && step.Status != gateplan.StatusSkipped {
-			added = append(added, step.ID+" "+strings.Join(step.StageArgs, " "))
+		if flags := pick(step); len(flags) > 0 && step.Status != gateplan.StatusSkipped {
+			named = append(named, step.ID+" "+strings.Join(flags, " "))
 		}
 	}
-	return strings.Join(added, ", ")
+	return strings.Join(named, ", ")
 }
 
 func (sess session) tmpDir(scratchRoot, fallback string) string {
