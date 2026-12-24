@@ -9,14 +9,16 @@ import (
 )
 
 const (
-	ID              = "control-flow"
-	paramForbidElse = "forbid_else"
+	ID                   = "control-flow"
+	paramForbidElse      = "forbid_else"
+	paramMinIfComplexity = "min_if_complexity"
 )
 
 type Analyzer struct {
-	maxNesting   int
-	reporter     finding.Reporter
-	elseReporter finding.Reporter
+	maxNesting     int
+	reporter       finding.Reporter
+	elseReporter   finding.Reporter
+	nestedReporter finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
@@ -25,24 +27,35 @@ func NewAnalyzer() *Analyzer {
 		maxNesting:   defaultMaxNesting,
 		reporter:     finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
 		elseReporter: finding.NewReporter(ID+"/else", finding.SeverityWarning, finding.CatAST),
+		nestedReporter: finding.NewReporter(
+			ID+"/nested-if", finding.SeverityWarning, finding.CatAST,
+		),
 	}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	cfg, _ := schema().Decode(ctx.Params(ID))
-	forbid := cfg.isElseForbidden
 	return ctx.EachUnit(
 		syntax.CapBlocks,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-			if forbid {
-				findings := analyzer.checkBlocks(fc, file, nil, analyzer.reporter)
-				return append(findings, forbidSyntaxElses(fc, file, analyzer.elseReporter)...)
-			}
-			inline := bodyExitElses(fc, file, analyzer.elseReporter)
-			findings := analyzer.checkBlocks(fc, file, inline, analyzer.reporter)
-			return append(findings, exitSyntaxElses(fc, file, analyzer.elseReporter)...)
+			cfg, _ := schema().Decode(ctx.ParamsAt(ID, fc.Path))
+			nested := checkNestedIfs(fc, file, cfg.minIfComplexity, analyzer.nestedReporter)
+			return append(analyzer.checkElsesAndDepth(fc, file, cfg), nested...)
 		},
 	)
+}
+
+func (analyzer *Analyzer) checkElsesAndDepth(
+	fc pass.FileChange,
+	file *syntax.File,
+	cfg settings,
+) []finding.Finding {
+	if cfg.isElseForbidden {
+		findings := analyzer.checkBlocks(fc, file, nil, analyzer.reporter)
+		return append(findings, forbidSyntaxElses(fc, file, analyzer.elseReporter)...)
+	}
+	inline := bodyExitElses(fc, file, analyzer.elseReporter)
+	findings := analyzer.checkBlocks(fc, file, inline, analyzer.reporter)
+	return append(findings, exitSyntaxElses(fc, file, analyzer.elseReporter)...)
 }
 
 func (analyzer *Analyzer) checkBlocks(
@@ -78,7 +91,7 @@ func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:       ID,
 		Rule:     "code-smells",
-		Summary:  "a block nested past the depth limit, or an else after an exit",
+		Summary:  "a block nested too deep, a heavy nest of ifs, or an else after an exit",
 		Severity: "warning",
 		Schema:   schema(),
 		Needs:    syntax.CapBlocks,

@@ -113,6 +113,7 @@ group, then their params with defaults.
 | `golangci-lint` | `config_path` | - | golangci-lint config file; empty lets the tool find its own |
 | `golangci-lint` | `linter` | auto | linter runner: auto, vxc, or golangci |
 | `control-flow` | `forbid_else` | false | flag every else, not only the one after a returning branch |
+| `control-flow` | `min_if_complexity` | 4 | weight of a nest of ifs that is reported: an inner if costs its if depth, an else one (per path) |
 | `complexity` | `max_complexity` | 15 | cyclomatic complexity a function may reach (per path) |
 | `complexity` | `max_func_lines` | 80 | lines a function may hold; a test gets 1.5 times (per path) |
 | `complexity` | `max_params` | 5 | parameters a function may take (per path) |
@@ -348,6 +349,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   throws, breaks or continues (Go: an `else` block holding a return, a panic, a loop or a
   branch statement). The `else` findings carry the sub-id `control-flow/else`. With
   `forbid_else` (default false) every `else` is reported instead; the nesting check stays.
+  It also weighs each outermost `if` of a function body as golangci's `nestif` does: an `if`
+  costs the number of `if` arms around it, each `else` or `else if` costs one, and loops and
+  switches add nothing. A weight of `min_if_complexity` (default 4) or more is reported as
+  `control-flow/nested-if`, in Go, Python, TypeScript, JavaScript, Svelte and Dart.
 - `named-returns`: a Go function returning more than one unnamed result of the same type.
 - `too-many-results`: a Go function returning more than `max_results` (default 3) values.
 - `variadic-index`: positional indexing of a variadic parameter, such as `opts[0]`.
