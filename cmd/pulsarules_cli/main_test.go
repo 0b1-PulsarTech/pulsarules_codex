@@ -309,7 +309,11 @@ type separateRepo struct {
 
 func newSeparateRepo(t *testing.T, hook string) separateRepo {
 	t.Helper()
-	repo := newHookRepo(t, hook)
+	return moveGitDir(t, newHookRepo(t, hook))
+}
+
+func moveGitDir(t *testing.T, repo hookRepo) separateRepo {
+	t.Helper()
 	store := filepath.Join(t.TempDir(), "store")
 	if err := os.Rename(filepath.Join(repo.dir, ".git"), store); err != nil {
 		t.Fatalf("move the git dir: %v", err)
