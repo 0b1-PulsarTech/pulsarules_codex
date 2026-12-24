@@ -745,6 +745,20 @@ skills:
       - module-boundaries#functional-cohesion,route-through-facade,facade-contract-weak-connascence,facade-collapses-fan-out,split-module-out,stay-on-main-sequence,refactor-strong-connascence
     compose_patterns:
       - deep-modules
+  - id: tdd
+    digest:
+      - tdd#red-before-code
+      - tdd#unit-first-coverage:2
+    name: Test-driven development
+    description: Red test first in every bug fix and feature, any language - write the test, run it and keep the red output, only then write the code; test and code in one commit; most coverage from unit tests.
+    triggers:
+      - fixing a bug
+      - adding a feature or changing a behavior
+      - about to write code for a fix or a feature
+    always_load: true
+    order: 45
+    compose_rules:
+      - tdd
   - id: verification-before-done
     name: Verification before done
     description: Nothing is done on a claim - a quick check per slice, then build, race tests, formatting, linters, and governance green on the release candidate with 0 findings, all seen this session; every behavior change proven by a failing-then-passing test; status reported faithfully.
