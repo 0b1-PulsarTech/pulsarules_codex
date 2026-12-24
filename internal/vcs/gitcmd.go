@@ -141,10 +141,6 @@ func (repo *Repository) TrunkBase() (Base, error) {
 }
 
 func (repo *Repository) BaseOf(rev string) (Base, error) {
-	return repo.BaseBetween(rev, headRef)
-}
-
-func (repo *Repository) BaseBetween(rev, head string) (Base, error) {
 	name := strings.TrimPrefix(strings.TrimPrefix(rev, "refs/heads/"), "refs/remotes/")
 	tip, err := repo.readBase(
 		"rev-parse",
@@ -157,14 +153,14 @@ func (repo *Repository) BaseBetween(rev, head string) (Base, error) {
 		return Base{}, fmt.Errorf("resolve %s: %w", name, err)
 	}
 	// Not --fork-point: a commit the reflog says the trunk once held would count as merged.
-	commit, err := repo.readBase("merge-base", tip, head)
+	commit, err := repo.readBase("merge-base", tip, headRef)
 	if errors.Is(err, ErrNoBase) {
 		err = errUnrelated
 	}
 	if err != nil {
 		return Base{}, fmt.Errorf("find the merge base with %s: %w", name, err)
 	}
-	commits, err := repo.commitsSince(commit, head)
+	commits, err := repo.commitsSince(commit)
 	if err != nil {
 		return Base{}, err
 	}

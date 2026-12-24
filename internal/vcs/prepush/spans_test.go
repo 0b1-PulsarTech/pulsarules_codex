@@ -1,6 +1,7 @@
 package prepush
 
 import (
+	"cmp"
 	"errors"
 	"slices"
 	"strings"
@@ -20,7 +21,16 @@ func TestSpans(t *testing.T) {
 		return "refs/heads/feat/acme " + local + " " + remoteRef + " " + remote + "\n"
 	}
 	newBranch := line(repo.tip, "refs/heads/feat/acme", repo.zero)
-	whole := Span{Base: repo.published, Tip: repo.tip, Branch: "feat/acme"}
+	span := func(tip, branch string, commits int) Span {
+		return Span{Tip: tip, Branch: branch, Commits: commits, RemoteRefs: "--remotes=origin"}
+	}
+	whole := span(repo.tip, "feat/acme", 2)
+	published := whole
+	published.Commits, published.RemoteTip = 1, repo.middle
+	mirrored := whole
+	mirrored.Commits, mirrored.RemoteRefs = 3, "--remotes"
+	vcstest.Git(t, root, "remote", "add", "origin", "/srv/acme.git")
+	vcstest.Git(t, root, "remote", "add", "mirror", "/srv/mirror.git")
 
 	testCases := []struct {
 		name    string
@@ -30,28 +40,38 @@ func TestSpans(t *testing.T) {
 		wantErr error
 	}{
 		{name: "nothing to push"},
-		{name: "a new branch starts at the remote trunk", refs: newBranch, want: []Span{whole}},
+		{name: "a new branch sends what the remote lacks", refs: newBranch, want: []Span{whole}},
 		{
-			name: "a published branch starts at the remote commit",
+			name: "a published branch also excludes the remote commit",
 			refs: line(repo.tip, "refs/heads/feat/acme", repo.middle),
-			want: []Span{{Base: repo.middle, Tip: repo.tip, Branch: "feat/acme"}},
+			want: []Span{published},
 		},
 		{
-			name: "a remote commit this clone lacks falls back to the trunk",
+			name: "a remote commit this clone lacks leaves the refs to exclude",
 			refs: line(repo.tip, "refs/heads/feat/acme", repo.gone),
 			want: []Span{whole},
 		},
 		{
-			name:   "a remote with no trunk gets everything",
+			name:   "a remote with no ref gets everything",
 			remote: "mirror",
 			refs:   newBranch,
-			want:   []Span{{Base: repo.emptyTree, Tip: repo.tip, Branch: "feat/acme"}},
+			want: []Span{{
+				Tip: repo.tip, Branch: "feat/acme", Commits: 3, RemoteRefs: "--remotes=mirror",
+			}},
+		},
+		{
+			name:   "an unknown url excludes what any remote holds",
+			remote: "/srv/other.git",
+			refs:   newBranch,
+			want: []Span{
+				{Tip: repo.tip, Branch: "feat/acme", Commits: 2, RemoteRefs: "--remotes"},
+			},
 		},
 		{name: "a delete", refs: line(repo.zero, "refs/heads/feat/acme", repo.tip)},
 		{
 			name: "an annotated tag is read as its commit",
 			refs: line(annotated, "refs/tags/v1", repo.zero),
-			want: []Span{{Base: repo.published, Tip: repo.tip}},
+			want: []Span{span(repo.tip, "", 2)},
 		},
 		{name: "a tag of a blob", refs: line(repo.blob, "refs/tags/blob", repo.zero)},
 		{
@@ -61,7 +81,7 @@ func TestSpans(t *testing.T) {
 		{
 			name: "a new branch with no commit of its own keeps its name",
 			refs: line(repo.published, "refs/heads/feat/empty", repo.zero),
-			want: []Span{{Base: repo.published, Tip: repo.published, Branch: "feat/empty"}},
+			want: []Span{span(repo.published, "feat/empty", 0)},
 		},
 		{
 			name: "a tag beside its branch is judged once",
@@ -79,10 +99,7 @@ func TestSpans(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			remote := testCase.remote
-			if remote == "" {
-				remote = "origin"
-			}
+			remote := cmp.Or(testCase.remote, "origin")
 			got, err := Spans(repo.repo, remote, strings.NewReader(testCase.refs))
 			if !errors.Is(err, testCase.wantErr) {
 				t.Fatalf("Spans() err = %v, want %v", err, testCase.wantErr)

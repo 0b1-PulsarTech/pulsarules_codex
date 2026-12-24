@@ -6,9 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"os/exec"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,13 +20,24 @@ const gitTimeout = 30 * time.Second
 var ErrMalformedRef = errors.New("prepush: malformed ref update")
 
 type Span struct {
-	Base   string
-	Tip    string
-	Branch string
+	Tip     string
+	Branch  string
+	Commits int
+	// What the remote holds: its commit for this ref, and the rev-list option naming its refs.
+	RemoteTip  string
+	RemoteRefs string
 }
 
 func (span Span) Range() string {
-	return span.Base + ".." + span.Tip
+	return "pushed:" + span.Tip
+}
+
+func (span Span) Revs() []string {
+	revs := []string{span.Tip, "--not"}
+	if span.RemoteTip != "" {
+		revs = append(revs, span.RemoteTip)
+	}
+	return append(revs, strings.Fields(span.RemoteRefs)...)
 }
 
 type update struct {
@@ -36,22 +47,26 @@ type update struct {
 }
 
 func Spans(repo *vcs.Repository, remote string, refs io.Reader) ([]Span, error) {
+	held, err := remoteRefs(repo.Root(), remote)
+	if err != nil {
+		return nil, err
+	}
 	var spans []Span
 	lines := bufio.NewScanner(refs)
 	for lines.Scan() {
-		pushed, err := parseUpdate(lines.Text())
-		if err != nil {
-			return nil, err
+		pushed, parseErr := parseUpdate(lines.Text())
+		if parseErr != nil {
+			return nil, parseErr
 		}
-		span, isJudged, err := pushed.span(repo, remote)
-		if err != nil {
-			return nil, err
+		span, isJudged, spanErr := pushed.span(repo.Root(), held)
+		if spanErr != nil {
+			return nil, spanErr
 		}
 		if isJudged {
 			spans = append(spans, span)
 		}
 	}
-	if err := lines.Err(); err != nil {
+	if err = lines.Err(); err != nil {
 		return nil, fmt.Errorf("read ref updates: %w", err)
 	}
 	return distinct(spans), nil
@@ -68,58 +83,40 @@ func parseUpdate(line string) (update, error) {
 	return update{localSHA: tail[0], remoteRef: tail[1], remoteSHA: tail[2]}, nil
 }
 
-func (pushed update) span(repo *vcs.Repository, remote string) (Span, bool, error) {
+func (pushed update) span(root, held string) (Span, bool, error) {
 	if isZero(pushed.localSHA) {
 		return Span{}, false, nil
 	}
 	// A tag may name a tree or a blob, which holds no commit to judge.
-	tip, isCommit, err := commitOf(repo.Root(), pushed.localSHA)
+	tip, isCommit, err := commitOf(root, pushed.localSHA)
 	if err != nil || !isCommit {
-		return Span{}, false, err
-	}
-	base, err := pushed.base(repo, remote, tip)
-	if err != nil {
 		return Span{}, false, err
 	}
 	branch, isBranch := strings.CutPrefix(pushed.remoteRef, "refs/heads/")
 	if !isBranch {
 		branch = ""
 	}
-	// Only a branch name is left to judge when nothing new is sent.
-	return Span{Base: base, Tip: tip, Branch: branch}, isBranch || base != tip, nil
-}
-
-func (pushed update) base(repo *vcs.Repository, remote, tip string) (string, error) {
+	span := Span{Tip: tip, Branch: branch, RemoteRefs: held}
 	// A forced push may replace a commit this clone never fetched.
 	if !isZero(pushed.remoteSHA) {
-		commit, isKnown, err := commitOf(repo.Root(), pushed.remoteSHA)
-		if err != nil || isKnown {
-			return commit, err
+		commit, isKnown, remoteErr := commitOf(root, pushed.remoteSHA)
+		if remoteErr != nil {
+			return Span{}, false, remoteErr
+		}
+		if isKnown {
+			span.RemoteTip = commit
 		}
 	}
-	var best vcs.Base
-	for _, name := range []string{"HEAD", "main", "master", "develop"} {
-		base, err := repo.BaseBetween("refs/remotes/"+remote+"/"+name, tip)
-		if errors.Is(err, vcs.ErrNoBase) {
-			continue
-		}
-		if err != nil {
-			return "", fmt.Errorf("find the base on %s: %w", remote, err)
-		}
-		if best.Commit == "" || base.Commits < best.Commits {
-			best = base
-		}
-	}
-	if best.Commit != "" {
-		return best.Commit, nil
-	}
-	// With no trunk on the remote every commit is new to it, and the empty tree bounds them all.
-	empty, err := vcs.RunGit(context.Background(), gitTimeout, repo.Root(),
-		"hash-object", "-t", "tree", os.DevNull)
+	count, err := vcs.RunGit(context.Background(), gitTimeout, root,
+		append([]string{"rev-list", "--count"}, span.Revs()...)...)
 	if err != nil {
-		return "", fmt.Errorf("name the empty tree: %w", err)
+		return Span{}, false, fmt.Errorf("count the commits to push: %w", err)
 	}
-	return empty, nil
+	if span.Commits, err = strconv.Atoi(count); err != nil {
+		return Span{}, false, fmt.Errorf("read the commit count: %w", err)
+	}
+	// Only a branch name is left to judge when nothing new is sent.
+	return span, isBranch || span.Commits > 0, nil
 }
 
 func commitOf(root, rev string) (string, bool, error) {
@@ -143,7 +140,7 @@ func distinct(spans []Span) []Span {
 	for _, span := range spans {
 		// A tag pushed beside the branch that holds it adds nothing to judge.
 		isCovered := span.Branch == "" && slices.ContainsFunc(spans, func(other Span) bool {
-			return other.Branch != "" && other.Range() == span.Range()
+			return other.Branch != "" && other.Tip == span.Tip && other.Commits == span.Commits
 		})
 		if !isCovered && !slices.Contains(kept, span) {
 			kept = append(kept, span)

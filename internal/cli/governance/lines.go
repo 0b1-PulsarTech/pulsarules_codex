@@ -146,8 +146,9 @@ func (cmd *Command) judgePush(
 	home := run.repo.Root()
 	return prepush.Each(run.repo, cmd.prePush, refs, func(pushed prepush.Pushed) error {
 		judged := run
-		_, _ = fmt.Fprintf(os.Stderr, "governance: judging the pushed %.12s..%.12s %s\n",
-			pushed.Span.Base, pushed.Span.Tip, pushed.Span.Branch)
+		_, _ = fmt.Fprintf(os.Stderr,
+			"governance: judging %d commit(s) the remote lacks, up to %.12s %s\n",
+			pushed.Span.Commits, pushed.Span.Tip, pushed.Span.Branch)
 		if pushed.Root() != home {
 			judged.cfg = withoutBuildTools(run.cfg)
 			_, _ = fmt.Fprintf(os.Stderr,

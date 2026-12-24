@@ -15,9 +15,9 @@ func TestMain(m *testing.M) {
 }
 
 type fixture struct {
-	repo                        *vcs.Repository
-	published, middle, tip      string
-	emptyTree, blob, zero, gone string
+	repo                   *vcs.Repository
+	published, middle, tip string
+	blob, zero, gone       string
 }
 
 func commitFile(t *testing.T, dir, name, content string) string {
@@ -45,9 +45,8 @@ func newFixture(t *testing.T) fixture {
 	}
 	return fixture{
 		repo: repo, published: published, middle: middle, tip: tip,
-		emptyTree: vcstest.Git(t, dir, "hash-object", "-t", "tree", os.DevNull),
-		blob:      vcstest.Git(t, dir, "rev-parse", "HEAD:base.txt"),
-		zero:      "0000000000000000000000000000000000000000",
-		gone:      "1111111111111111111111111111111111111111",
+		blob: vcstest.Git(t, dir, "rev-parse", "HEAD:base.txt"),
+		zero: "0000000000000000000000000000000000000000",
+		gone: "1111111111111111111111111111111111111111",
 	}
 }

@@ -41,7 +41,7 @@ func visit(home *vcs.Repository, span Span, judge func(Pushed) error) error {
 		return err
 	}
 	if isAtTip {
-		return judge(Pushed{Repository: home, Span: span})
+		return judge(span.judging(home))
 	}
 	parent, err := os.MkdirTemp("", "pulsarules-push-*")
 	if err != nil {
@@ -64,7 +64,11 @@ func visitCheckout(root, dir string, span Span, judge func(Pushed) error) error 
 	if err != nil {
 		return fmt.Errorf("open the checkout: %w", err)
 	}
-	return judge(Pushed{Repository: checkout, Span: span})
+	return judge(span.judging(checkout))
+}
+
+func (span Span) judging(repo *vcs.Repository) Pushed {
+	return Pushed{Repository: repo.ReadingRange(span.Range(), span.Revs()...), Span: span}
 }
 
 func holds(home *vcs.Repository, tip string) (bool, error) {

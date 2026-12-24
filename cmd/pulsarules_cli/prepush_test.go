@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
@@ -206,6 +207,125 @@ func TestMain_PrePushHookLetsTheRestThrough(t *testing.T) {
 				vcstest.Git(t, dir, "push", "-q", "--no-verify", "origin", "main:feat/gone")
 				writeRepoFile(t, dir, "acme.go", violationSource)
 				return []string{"origin", ":feat/gone"}
+			},
+		},
+	})
+}
+
+func publish(t *testing.T, dir, branch, file, content string) {
+	t.Helper()
+	commitOn(t, dir, branch, file, content)
+	vcstest.Git(t, dir, "push", "-q", "--no-verify", "origin", branch)
+}
+
+func mergeTrunk(t *testing.T, dir, branch string) []string {
+	t.Helper()
+	vcstest.Git(t, dir, "switch", "-q", branch)
+	vcstest.Git(t, dir, "merge", "-q", "--no-ff", "-m", ":volcano: Merge main", "main")
+	return []string{"origin", branch}
+}
+
+func TestMain_PrePushHookJudgesOnlyWhatTheRemoteLacks(t *testing.T) {
+	t.Parallel()
+
+	big := "package acme\n\nconst (\n\tBig = iota\n" + strings.Repeat("\t_\n", 40) + ")\n"
+	published := func(t *testing.T, dir, file, content string) {
+		t.Helper()
+		publish(t, dir, "feat/a", "extra.go", cleanSource)
+		publish(t, dir, "main", file, content)
+	}
+	ownEmailOnly := func(t *testing.T, dir string) {
+		t.Helper()
+		email := vcstest.Git(t, dir, "log", "-1", "--format=%ae")
+		writeRepoFile(t, dir, ".git/pulsarules.yaml", "version: 1\nanalyzers:\n"+
+			"  commit-author:\n    params:\n      expected_email: "+email+"\n")
+	}
+	commitAsPeer := func(t *testing.T, dir, branch string) {
+		t.Helper()
+		vcstest.Git(t, dir, "switch", "-q", branch)
+		writeRepoFile(t, dir, "peer.go", cleanSource)
+		vcstest.Git(t, dir, "add", "peer.go")
+		peer := []string{"GIT_AUTHOR_EMAIL=peer@example.test"}
+		message := ":herb: feat(acme): Add peer"
+		if out, err := vcstest.TryWithEnv(t, dir, peer, "commit", "-qm", message); err != nil {
+			t.Fatalf("commit: %v: %s", err, out)
+		}
+	}
+	runPushCases(t, []pushCase{
+		{
+			name: "a new commit over the size cap on a published branch is still blocked",
+			prepare: func(t *testing.T, dir string) []string {
+				t.Helper()
+				published(t, dir, "peer.go", cleanSource)
+				commitOn(t, dir, "feat/a", "big.go", big)
+				return []string{"origin", "feat/a"}
+			},
+			wantBlock: "commit-size",
+		},
+		{
+			name: "a new commit by someone else is still blocked",
+			prepare: func(t *testing.T, dir string) []string {
+				t.Helper()
+				ownEmailOnly(t, dir)
+				publish(t, dir, "feat/a", "extra.go", cleanSource)
+				commitAsPeer(t, dir, "feat/a")
+				return []string{"origin", "feat/a"}
+			},
+			wantBlock: "commit-author",
+		},
+		{
+			name: "a merge of the trunk into a published branch",
+			prepare: func(t *testing.T, dir string) []string {
+				t.Helper()
+				published(t, dir, "big.go", big)
+				return mergeTrunk(t, dir, "feat/a")
+			},
+		},
+		{
+			name: "a published branch rebased on the trunk",
+			prepare: func(t *testing.T, dir string) []string {
+				t.Helper()
+				published(t, dir, "big.go", big)
+				vcstest.Git(t, dir, "switch", "-q", "feat/a")
+				vcstest.Git(t, dir, "rebase", "-q", "main")
+				return []string{"--force-with-lease", "origin", "feat/a"}
+			},
+		},
+		{
+			name: "a merge of a trunk that carries a violation",
+			prepare: func(t *testing.T, dir string) []string {
+				t.Helper()
+				published(t, dir, "acme.go", violationSource)
+				return mergeTrunk(t, dir, "feat/a")
+			},
+		},
+		{
+			name: "a branch stacked on a published one",
+			prepare: func(t *testing.T, dir string) []string {
+				t.Helper()
+				publish(t, dir, "feat/a", "big.go", big)
+				commitOn(t, dir, "feat/b", "extra.go", cleanSource)
+				return []string{"origin", "feat/b"}
+			},
+		},
+		{
+			name: "a trunk commit by someone else under an expected email",
+			prepare: func(t *testing.T, dir string) []string {
+				t.Helper()
+				ownEmailOnly(t, dir)
+				publish(t, dir, "feat/a", "extra.go", cleanSource)
+				commitAsPeer(t, dir, "main")
+				vcstest.Git(t, dir, "push", "-q", "--no-verify", "origin", "main")
+				return mergeTrunk(t, dir, "feat/a")
+			},
+		},
+		{
+			name: "a new ref pushed to the url of a remote",
+			prepare: func(t *testing.T, dir string) []string {
+				t.Helper()
+				publish(t, dir, "main", "big.go", big)
+				commitOn(t, dir, "feat/a", "extra.go", cleanSource)
+				return []string{vcstest.Git(t, dir, "remote", "get-url", "origin"), "feat/a"}
 			},
 		},
 	})

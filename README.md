@@ -216,11 +216,12 @@ flags are baked in at install time: `--typographic-severity error|warning|info` 
 `--branch-extra-types a,b` (pre-push only).
 
 The `pre-push` hook judges what is being pushed, not the worktree. git lists each ref on its stdin,
-and for each one the hook runs at history scope over the commits it sends: from the remote's old
-commit to the local one, or, for a new ref, from the merge base with the remote's trunk (`HEAD`,
-`main`, `master` or `develop`). A remote with no such branch gets every commit judged, and so does a
-push to a URL instead of a remote name. `branch-name` judges the name of the pushed branch, and a
-delete is not judged.
+and for each one the hook runs at history scope over the commits the remote lacks: those reachable
+from the pushed tip and from neither the remote's old commit nor any of its remote-tracking refs. So
+merging or rebasing on the trunk, or stacking a branch on a published one, judges only the new
+commits and the files they touch. A push to a URL reads the refs of the remote carrying that URL, or
+of every remote when none does. A remote with nothing fetched gets every commit judged; `git fetch`
+it first. `branch-name` judges the name of the pushed branch, and a delete is not judged.
 
 Files are read at the pushed commit. When that commit is checked out and the worktree is clean, the
 whole run happens in place. Otherwise a temporary checkout of it is judged without golangci-lint,
