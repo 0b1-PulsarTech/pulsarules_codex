@@ -6,6 +6,7 @@ import (
 )
 
 type hookSpec struct {
+	prelude      string
 	description  string
 	command      string
 	governed     bool
@@ -13,6 +14,19 @@ type hookSpec struct {
 }
 
 func hookSpecs() map[string]hookSpec {
+	// Only push hands its hook --git-dir and --work-tree as typed, against where git was run.
+	const reopenTypedPaths = `if [ -n "${GIT_WORK_TREE+set}" ]; then
+	cd -P "./${GIT_PREFIX-}" &&
+		GIT_DIR=$(git rev-parse --absolute-git-dir) &&
+		TREE=$(git rev-parse --show-toplevel) &&
+		cd -P "$TREE" || {
+		echo "pulsarules: cannot open the work tree '$GIT_WORK_TREE', push refused unchecked" >&2
+		exit 1
+	}
+	GIT_WORK_TREE=$TREE
+	export GIT_DIR GIT_WORK_TREE
+fi
+`
 	return map[string]hookSpec{
 		"commit-msg": {
 			description: "validates commit message format",
@@ -24,6 +38,7 @@ func hookSpecs() map[string]hookSpec {
 			governed:    true,
 		},
 		"pre-push": {
+			prelude:      reopenTypedPaths,
 			description:  "runs governance checks before pushing",
 			command:      `governance --project "$PROJECT_DIR" --pre-push "$1"`,
 			governed:     true,
@@ -81,5 +96,5 @@ BINARY="$COMMON_DIR/hooks/` + selfbin.Name + `"
 	return "#!/bin/sh\n" +
 		"# pulsarules_codex " + name + " hook - " + spec.description + ".\n" +
 		"# " + ownedfile.Marker + "; remove or edit this file to disable.\n" +
-		scriptPreamble + `exec "$BINARY" ` + command + "\n", true
+		spec.prelude + scriptPreamble + `exec "$BINARY" ` + command + "\n", true
 }
