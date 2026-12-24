@@ -4,9 +4,13 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"maps"
 	"strings"
 
+	delegated "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/formatdrift"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
@@ -118,6 +122,19 @@ func (cmd *Command) loadGovernance(
 		return governanceRun{}, fmt.Errorf("get emoji catalog: %w", err)
 	}
 	return governanceRun{repo: repo, cfg: cfg, idx: index, catalog: catalog}, nil
+}
+
+func withoutWorktreeTools(cfg *config.GovernanceConfig) *config.GovernanceConfig {
+	// These run project commands that need installed dependencies, which a checkout lacks.
+	narrowed := *cfg
+	narrowed.Analyzers = map[string]pass.AnalyzerConfig{}
+	maps.Copy(narrowed.Analyzers, cfg.Analyzers)
+	for _, id := range []string{delegated.ID, formatdrift.ID} {
+		setting := narrowed.Analyzers[id]
+		setting.Enabled = false
+		narrowed.Analyzers[id] = setting
+	}
+	return &narrowed
 }
 
 func (cmd *Command) projectConfig(

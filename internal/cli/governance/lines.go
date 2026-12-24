@@ -5,15 +5,10 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"maps"
 	"os"
 
-	delegated "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/formatdrift"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/prepush"
@@ -150,10 +145,16 @@ func (cmd *Command) judgePush(
 			"governance: judging %d commit(s) the remote lacks, up to %.12s %s\n",
 			pushed.Span.Commits, pushed.Span.Tip, pushed.Span.Branch)
 		if pushed.Root() != home {
-			judged.cfg = withoutBuildTools(run.cfg)
+			judged.cfg = withoutWorktreeTools(run.cfg)
+			lint := run.cfg.Analyzers[golangcilint.ID].Params
+			configured, _ := lint[golangcilint.ParamConfigPath].(string)
+			if err := pushed.Adopt(golangcilint.ConfigPath(home, configured)); err != nil {
+				return fmt.Errorf("carry the linter config: %w", err)
+			}
 			_, _ = fmt.Fprintf(os.Stderr,
-				"governance: golangci-lint, delegated commands and format-drift not run on "+
-					"%.12s: they read the worktree, which differs from it\n", pushed.Span.Tip)
+				"governance: the worktree differs from %.12s, so a temporary checkout of it is "+
+					"judged: no delegated commands or format-drift, and no ignored or generated "+
+					"files for golangci-lint\n", pushed.Span.Tip)
 		}
 		cmd.baseline.tree = pushed.Root()
 		req := governance.Request{
@@ -161,17 +162,4 @@ func (cmd *Command) judgePush(
 		}
 		return cmd.judge(judged, pushed, req)
 	})
-}
-
-func withoutBuildTools(cfg *config.GovernanceConfig) *config.GovernanceConfig {
-	// These three need the dependencies and generated files a scratch checkout does not have.
-	narrowed := *cfg
-	narrowed.Analyzers = map[string]pass.AnalyzerConfig{}
-	maps.Copy(narrowed.Analyzers, cfg.Analyzers)
-	for _, id := range []string{golangcilint.ID, delegated.ID, formatdrift.ID} {
-		setting := narrowed.Analyzers[id]
-		setting.Enabled = false
-		narrowed.Analyzers[id] = setting
-	}
-	return &narrowed
 }

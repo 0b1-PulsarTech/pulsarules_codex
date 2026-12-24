@@ -159,3 +159,54 @@ func TestEach_Failures(t *testing.T) {
 		})
 	}
 }
+
+func TestPushed_Adopt(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		file string
+		want string
+	}{
+		{name: "a file the commit lacks is carried", file: "tools/extra.cfg", want: "worktree\n"},
+		{name: "a file the commit holds is kept", file: "base.txt", want: "base\n"},
+		{name: "a file of neither is skipped", file: "none.cfg"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := newFixture(t)
+			home := repo.repo.Root()
+			if err := os.Mkdir(filepath.Join(home, "tools"), 0o700); err != nil {
+				t.Fatalf("mkdir: %v", err)
+			}
+			for _, name := range []string{"tools/extra.cfg", "base.txt"} {
+				path := filepath.Join(home, name)
+				if err := os.WriteFile(path, []byte("worktree\n"), 0o600); err != nil {
+					t.Fatalf("write: %v", err)
+				}
+			}
+			refs := "HEAD " + repo.tip + " refs/heads/feat/acme " + repo.zero + "\n"
+
+			var got []byte
+			err := Each(repo.repo, "origin", strings.NewReader(refs), func(pushed Pushed) error {
+				if err := pushed.Adopt(filepath.Join(home, testCase.file)); err != nil {
+					return err
+				}
+				var readErr error
+				got, readErr = os.ReadFile(filepath.Join(pushed.Root(), testCase.file))
+				if errors.Is(readErr, os.ErrNotExist) {
+					return nil
+				}
+				return readErr
+			})
+			if err != nil {
+				t.Fatalf("Each: %v", err)
+			}
+			if string(got) != testCase.want {
+				t.Fatalf("checkout holds %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}

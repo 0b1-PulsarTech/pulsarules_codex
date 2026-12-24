@@ -6,6 +6,10 @@ import (
 	"strings"
 	"testing"
 
+	delegated "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/formatdrift"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
@@ -150,6 +154,37 @@ func TestCommand_Bind_EnumUsageReadsTheTables(t *testing.T) {
 			}
 			if want := strings.Join(testCase.want, "|"); !strings.Contains(found.Usage, want) {
 				t.Errorf("usage %q does not list %q", found.Usage, want)
+			}
+		})
+	}
+}
+
+func TestWithoutWorktreeTools(t *testing.T) {
+	t.Parallel()
+
+	cfg := &config.GovernanceConfig{Analyzers: map[string]pass.AnalyzerConfig{
+		golangcilint.ID: {Enabled: true},
+		delegated.ID:    {Enabled: true},
+	}}
+	got := withoutWorktreeTools(cfg)
+
+	testCases := []struct {
+		name string
+		id   string
+		from *config.GovernanceConfig
+		want bool
+	}{
+		{name: "lint stays on in the copy", id: golangcilint.ID, from: got, want: true},
+		{name: "delegated commands are off in the copy", id: delegated.ID, from: got},
+		{name: "format drift is off in the copy", id: formatdrift.ID, from: got},
+		{name: "the run's own config is untouched", id: delegated.ID, from: cfg, want: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if isOn := testCase.from.Analyzers[testCase.id].Enabled; isOn != testCase.want {
+				t.Errorf("enabled = %v, want %v", isOn, testCase.want)
 			}
 		})
 	}

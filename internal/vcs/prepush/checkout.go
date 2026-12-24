@@ -17,10 +17,46 @@ const checkoutTimeout = 5 * time.Minute
 type Pushed struct {
 	*vcs.Repository
 	Span Span
+	home string
 }
 
 func (pushed Pushed) CurrentBranch() (string, error) {
 	return pushed.Span.Branch, nil
+}
+
+func (pushed Pushed) Adopt(file string) error {
+	// An untracked file of the worktree that the judging needs, such as a linter config.
+	local, err := filepath.Rel(pushed.home, file)
+	if file == "" || err != nil || !filepath.IsLocal(local) {
+		return nil
+	}
+	// A root keeps a symlink in the pushed commit from steering the write outside the checkout.
+	checkout, err := os.OpenRoot(pushed.Root())
+	if err != nil {
+		return fmt.Errorf("open the checkout: %w", err)
+	}
+	defer func() { _ = checkout.Close() }()
+	_, err = checkout.Lstat(local)
+	if err == nil {
+		return nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("check the checkout file: %w", err)
+	}
+	content, err := os.ReadFile(filepath.Clean(file))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("read the worktree file: %w", err)
+	}
+	if err = checkout.MkdirAll(filepath.Dir(local), 0o700); err != nil {
+		return fmt.Errorf("make the checkout dir: %w", err)
+	}
+	if err = checkout.WriteFile(local, content, 0o600); err != nil {
+		return fmt.Errorf("write the checkout file: %w", err)
+	}
+	return nil
 }
 
 func Each(home *vcs.Repository, remote string, refs io.Reader, judge func(Pushed) error) error {
@@ -41,7 +77,7 @@ func visit(home *vcs.Repository, span Span, judge func(Pushed) error) error {
 		return err
 	}
 	if isAtTip {
-		return judge(span.judging(home))
+		return judge(span.judging(home, home.Root()))
 	}
 	parent, err := os.MkdirTemp("", "pulsarules-push-*")
 	if err != nil {
@@ -64,11 +100,15 @@ func visitCheckout(root, dir string, span Span, judge func(Pushed) error) error 
 	if err != nil {
 		return fmt.Errorf("open the checkout: %w", err)
 	}
-	return judge(span.judging(checkout))
+	return judge(span.judging(checkout, root))
 }
 
-func (span Span) judging(repo *vcs.Repository) Pushed {
-	return Pushed{Repository: repo.ReadingRange(span.Range(), span.Revs()...), Span: span}
+func (span Span) judging(repo *vcs.Repository, home string) Pushed {
+	return Pushed{
+		Repository: repo.ReadingRange(span.Range(), span.Revs()...),
+		Span:       span,
+		home:       home,
+	}
 }
 
 func holds(home *vcs.Repository, tip string) (bool, error) {

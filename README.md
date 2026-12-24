@@ -224,11 +224,12 @@ of every remote when none does. A remote with nothing fetched gets every commit 
 it first. `branch-name` judges the name of the pushed branch, and a delete is not judged.
 
 Files are read at the pushed commit. When that commit is checked out and the worktree is clean, the
-whole run happens in place. Otherwise a temporary checkout of it is judged without golangci-lint,
-the delegated commands and `format-drift`, which need the project's dependencies, and the hook says
-so. A push killed midway can leave that checkout registered; `git worktree prune` drops it once its
-directory is gone. A hook installed by an earlier version keeps judging the worktree until `install`
-runs again.
+whole run happens in place. Otherwise a temporary checkout of it is judged, golangci-lint included,
+with the worktree's linter config when the commit has none. The delegated commands and
+`format-drift` do not run there, since they need the project's installed dependencies, and ignored or
+generated files are absent, so a package that needs them does not compile; the hook says so. A push
+killed midway can leave that checkout registered; `git worktree prune` drops it once its directory is
+gone. A hook installed by an earlier version keeps judging the worktree until `install` runs again.
 
 ## GitHub Action
 

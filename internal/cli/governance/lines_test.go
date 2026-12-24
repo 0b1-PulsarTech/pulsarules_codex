@@ -7,12 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	delegated "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/formatdrift"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
@@ -198,36 +193,6 @@ func TestCommand_checkPrePush(t *testing.T) {
 			err := testCase.cmd.checkPrePush(testCase.scope)
 			if errors.Is(err, command.ErrUsage) != testCase.wantErr {
 				t.Fatalf("checkPrePush() = %v, want usage error %v", err, testCase.wantErr)
-			}
-		})
-	}
-}
-
-func TestWithoutBuildTools(t *testing.T) {
-	t.Parallel()
-
-	cfg := &config.GovernanceConfig{Analyzers: map[string]pass.AnalyzerConfig{
-		golangcilint.ID: {Enabled: true},
-	}}
-	got := withoutBuildTools(cfg)
-
-	testCases := []struct {
-		name string
-		id   string
-		from *config.GovernanceConfig
-		want bool
-	}{
-		{name: "lint is off in the copy", id: golangcilint.ID, from: got},
-		{name: "delegated commands are off in the copy", id: delegated.ID, from: got},
-		{name: "format drift is off in the copy", id: formatdrift.ID, from: got},
-		{name: "the run's own config is untouched", id: golangcilint.ID, from: cfg, want: true},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			if isOn := testCase.from.Analyzers[testCase.id].Enabled; isOn != testCase.want {
-				t.Errorf("enabled = %v, want %v", isOn, testCase.want)
 			}
 		})
 	}

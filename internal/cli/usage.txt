@@ -79,8 +79,8 @@ hook runs it through --pre-push.
 writes on stdin and judges, at history scope, the commits of each one that the
 remote lacks (not reachable from its old commit nor from its remote-tracking
 refs). A delete is not judged. Files are read at the pushed commit; when the
-worktree differs from it, a temporary checkout is judged and golangci-lint,
-delegated commands and format-drift are left out.
+worktree differs from it, a temporary checkout is judged, and delegated commands
+and format-drift are left out.
 
 --range RANGE is the revision range (a..b) that commit-size judges commit by
 commit and commit-order orders. Without it commit-size judges the staged change

@@ -330,3 +330,50 @@ func TestMain_PrePushHookJudgesOnlyWhatTheRemoteLacks(t *testing.T) {
 		},
 	})
 }
+
+func TestMain_PrePushHookLintsTheCheckout(t *testing.T) {
+	t.Parallel()
+
+	if _, err := exec.LookPath("golangci-lint"); err != nil {
+		t.Skip("golangci-lint is not installed")
+	}
+	const (
+		broken    = "package acme\n\nfunc Broken() int { return missing }\n"
+		unchecked = "package acme\n\nimport \"os\"\n\nfunc Drop() { os.Remove(\"acme.tmp\") }\n"
+		strict    = "version: \"2\"\nseverity:\n  default: error\n" +
+			"linters:\n  default: none\n  enable: [errcheck]\n"
+	)
+	runPushCases(t, []pushCase{
+		{
+			name: "a commit that does not compile beside an untracked file",
+			prepare: func(t *testing.T, dir string) []string {
+				t.Helper()
+				commitOn(t, dir, "feat/bad", "broken.go", broken)
+				writeRepoFile(t, dir, "note.txt", "note\n")
+				return []string{"origin", "feat/bad"}
+			},
+			wantBlock: "golangci-lint/typecheck",
+		},
+		{
+			name: "a lint error on a branch that is not checked out",
+			prepare: func(t *testing.T, dir string) []string {
+				t.Helper()
+				publish(t, dir, "main", ".golangci.yml", strict)
+				commitOn(t, dir, "feat/bad", "drop.go", unchecked)
+				vcstest.Git(t, dir, "switch", "-q", "main")
+				return []string{"origin", "feat/bad"}
+			},
+			wantBlock: "golangci-lint/errcheck",
+		},
+		{
+			name: "a lint error under an untracked linter config",
+			prepare: func(t *testing.T, dir string) []string {
+				t.Helper()
+				commitOn(t, dir, "feat/bad", "drop.go", unchecked)
+				writeRepoFile(t, dir, ".golangci.yml", strict)
+				return []string{"origin", "feat/bad"}
+			},
+			wantBlock: "golangci-lint/errcheck",
+		},
+	})
+}
