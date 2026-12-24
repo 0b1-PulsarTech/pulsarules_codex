@@ -51,12 +51,12 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	cfg, _ := schema().Decode(ctx.Params(ID))
 	configFlag := ConfigPath(ctx.ProjectDir, cfg.configPath)
 	if analyzer.selection.Extent != ExtentChangedPackages {
-		return analyzer.lintTargets(ctx, cfg, moduleTargets(ctx.ProjectDir, ctx.Modules.Selected))
+		targets := fullTargets(ctx.ProjectDir, ctx.Modules.Selected, ctx.Workspace)
+		return analyzer.lintTargets(ctx, cfg, targets)
 	}
-	selection := touched.Select(ctx, touched.Workspace{
-		Uses: parseGoWorkModules(ctx.ProjectDir), ConfigPath: configFlag,
-		GoFlags: compile.GoFlags(ctx.ProjectDir),
-	})
+	workspace := projectWorkspace(ctx.ProjectDir)
+	workspace.ConfigPath, workspace.GoFlags = configFlag, compile.GoFlags(ctx.ProjectDir)
+	selection := touched.Select(ctx, workspace)
 	hits := analyzer.lintTargets(ctx, cfg, packageTargets(ctx.ProjectDir, selection))
 	broken := compile.Run(ctx, ID+"/typecheck", selection.Builds)
 	return append(hits, newErrors(hits, broken)...)
@@ -157,4 +157,13 @@ func schema() pass.Schema[settings] {
 		}
 		return ParamLinter + ": want auto, vxc, or golangci"
 	})
+}
+
+func projectWorkspace(projectDir string) touched.Workspace {
+	workspace := touched.Workspace{Uses: parseGoWorkModules(projectDir)}
+	if !hasGoWork(projectDir) {
+		// Go then takes the go.work of a parent directory, or the one GOWORK names.
+		workspace.Above = touched.ListedBy(projectDir, compile.GoWork(projectDir))
+	}
+	return workspace
 }

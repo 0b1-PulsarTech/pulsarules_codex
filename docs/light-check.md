@@ -57,7 +57,9 @@ in the full run.
   local path. It runs once more, with `-tags T` beside the tags of `GOFLAGS`, over the packages that
   hold a file behind a tag `T`. It stands in for `go build` because it reads the tests as well and
   links no binary.
-- A module missing from `go.work`, or nested with no `go.work`, is checked with `GOWORK=off`.
+- A module missing from `go.work` is checked with `GOWORK=off`. With no `go.work` at the project
+  root, so is a nested module, unless the `go.work` above the project (in a parent directory, or
+  named by `GOWORK`) lists it.
 
 vxc 0.5.1 always loads a directory with everything below it. A change in the root package of a
 module therefore costs the time of that module.
@@ -117,8 +119,7 @@ Even an exit 0 does not cover these:
 
 Then run:
 
-- `pulsarules_cli governance --project . --scope full`: lint of every module, the delegated
-  commands and `branch-name`. With no `go.work` it lints only the module at the root: in a
-  nested one run `GOWORK=off vxc lint ./...` by hand, since no flag reaches it.
+- `pulsarules_cli governance --project . --scope full`: lint of every module, nested ones
+  included, the delegated commands and `branch-name`.
 - `go build`, `go vet`, `go test`, `-race` and the integration tests; the Dart and web test suites.
 - `pulsarules_cli gate`, which runs all of it, described in [gate.md](gate.md).

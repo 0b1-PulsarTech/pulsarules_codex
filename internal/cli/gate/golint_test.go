@@ -15,6 +15,12 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
+type emptyRepo string
+
+func (repo emptyRepo) Root() string { return string(repo) }
+
+func (repo emptyRepo) ListFiles() ([]string, error) { return nil, nil }
+
 func TestGoLint(t *testing.T) {
 	t.Parallel()
 	vxc := filepath.Join(t.TempDir(), "vxc")
@@ -72,7 +78,7 @@ func TestGoLint(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			got, err := goLint(&testCase.file, testCase.selection, t.TempDir())
+			got, err := goLint(&testCase.file, testCase.selection, emptyRepo(t.TempDir()))
 			if err != nil {
 				t.Fatalf("err = %v", err)
 			}
@@ -97,8 +103,8 @@ func TestCommand_GoLintCoverage(t *testing.T) {
 		want []string
 	}{
 		{
-			name: "governance in the run covers the used modules only",
-			want: []string{"go-lint@tools/ready"},
+			name: "governance in the run covers every module",
+			want: []string{"go-lint/skipped"},
 		},
 		{
 			name: "skipping governance lints every module",

@@ -31,8 +31,9 @@ wins, then `gate.runner` with a `gate.targets` map, then the per language defaul
 A root `go.work` gets one Go build step and one test step, naming every `use` directory. A root
 `go.mod` that the workspace does not use keeps one step per module.
 
-`go-lint` is skipped where the governance step already runs golangci-lint: the `go.work` use
-directories, else the root module. Every other module, and every module when governance is disabled,
+`go-lint` is skipped where the governance step already runs golangci-lint: every module its
+`--scope full` run reaches, nested ones included (see `golangci-lint` in
+[analyzers.md](analyzers.md)). A module it leaves out, and every module when governance is disabled,
 declared by the repository or left out by `--step`/`--skip`, gets its own step running `vxc lint`, or
 `golangci-lint run` without vxc. It fails as unavailable when neither is installed.
 

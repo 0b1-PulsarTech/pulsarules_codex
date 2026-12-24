@@ -38,15 +38,32 @@ func Run(ctx *pass.Context, analyzerID string, builds []touched.Build) []finding
 }
 
 func GoFlags(project string) string {
-	const lookupTimeout = time.Minute
-	// go env also knows what go env -w wrote, which the environment does not show.
-	result, err := command.Execute(process.Command{
-		Name: "go", Args: []string{"env", "GOFLAGS"}, Dir: project, Timeout: lookupTimeout,
-	})
+	flags, err := goEnv(project, "GOFLAGS")
 	if err != nil {
 		return os.Getenv("GOFLAGS")
 	}
-	return strings.TrimSpace(result.Stdout)
+	return flags
+}
+
+func GoWork(project string) string {
+	// Without an answer no go.work applies, as when go is missing altogether.
+	work, err := goEnv(project, "GOWORK")
+	if err != nil {
+		return ""
+	}
+	return work
+}
+
+func goEnv(project, name string) (string, error) {
+	const lookupTimeout = time.Minute
+	// go env also knows what go env -w wrote, which the environment does not show.
+	result, err := command.Execute(process.Command{
+		Name: "go", Args: []string{"env", name}, Dir: project, Timeout: lookupTimeout,
+	})
+	if err != nil {
+		return "", fmt.Errorf("read %s: %w", name, err)
+	}
+	return strings.TrimSpace(result.Stdout), nil
 }
 
 func commandFor(project string, build touched.Build) process.Command {
