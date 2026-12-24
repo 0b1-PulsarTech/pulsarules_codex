@@ -1,6 +1,7 @@
 package gate
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"strings"
@@ -98,6 +99,7 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 		Env: file.Gate.LayerEnvs, Disable: file.Gate.Disable,
 		Roots: found.roots, Flutter: found.flutter, GoWork: found.goWork, Range: rng,
 		Delegated:  delegatedIDs(file),
+		Scope:      cmp.Or(gateplan.Scope(judge.scope), judge.byDefault),
 		HasOverlay: len(overlay.Specs(nil, deps.Overlays)) > 0,
 		GoLint:     lint,
 		Layers:     sess.layers,

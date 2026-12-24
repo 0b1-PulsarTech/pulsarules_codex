@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
+	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/integrate"
 )
 
@@ -30,6 +31,12 @@ func (cmd *MergeCommand) ProjectDir() string {
 
 func (cmd *MergeCommand) Bind(fs *flag.FlagSet) {
 	cmd.bind(fs, "into")
+	fs.StringVar(
+		&cmd.scope,
+		"scope",
+		"",
+		"merge always judges the whole repository, so it takes only `full`",
+	)
 	cmd.BindApply(fs)
 	fs.StringVar(
 		&cmd.worktree,
@@ -81,6 +88,13 @@ func (cmd *MergeCommand) Run(
 	if err = cmd.check(); err != nil {
 		return err
 	}
+	if gateplan.Scope(cmd.scope) == gateplan.ScopeChanged {
+		return fmt.Errorf(
+			"%w: merge judges the whole repository and refuses --scope changed; "+
+				"run gate to judge only what changed", command.ErrUsage,
+		)
+	}
+	cmd.byDefault = gateplan.ScopeFull
 	branch := args[0]
 	sess, err := prepare(deps, cmd.judgement, branch, "")
 	if err != nil {

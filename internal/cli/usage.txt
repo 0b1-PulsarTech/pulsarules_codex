@@ -420,14 +420,16 @@ output lists what was removed and what failed, and the exit code is 1. --dry-run
 is the default; passing both flags exits 2, as does a stray argument. Exit 0 on
 success or when nothing matches.
 
-gate judges a branch the way a merge would, and writes no git state. It builds a plan of steps
+gate judges what a branch changed, and writes no git state. It builds a plan of steps
 from the layered config (gate: in .pulsarules.yaml, the private <git-common-dir>/pulsarules.yaml,
 the user file) and runs them one at a time: per language build and test defaults, any steps you
 declare, then the built-in governance, history and leak steps, which run this same binary.
 --range picks the history range (default <target>..HEAD); --target picks the target branch
-(default gate.target, else main, else master). The report prints one line per step, PASS, FAIL,
-FLAKY, SKIP, UNAVAILABLE or UNTRUSTED, then a verdict; --format json prints the same as one
-document. Any governance finding fails the gate unless --fail-on warning or error raises the bar.
+(default gate.target, else main, else master). --scope sets what the built-in governance step
+judges: changed (the default) reads the files changed since the start of --range and the
+worktree, full reads the whole repository. The report prints one line per step, PASS, FAIL, FLAKY,
+SKIP, UNAVAILABLE or UNTRUSTED, then the governance scope and a verdict; --format json prints the
+same as one document. Any governance finding fails the gate unless --fail-on warning or error raises the bar.
 A failed go test reruns only its failed packages once, and a pass on rerun is reported FLAKY.
 --step ID runs only that step and --skip ID skips it; both repeat, and an unknown id exits 2.
 Exit 0 means pass, 1 a step failed, 2 the gate could not judge: a tool is missing, a step awaits
@@ -449,7 +451,8 @@ are replaced). A fail or an unjudged gate exits 1 or 2 and leaves the branch reb
 with its backup refs. Hooks run; --no-verify, --force and any push are never used. The branch
 worktree is then removed, without --force, unless gate.merge.remove_worktree is false or
 --keep-worktree is given; a worktree git refuses to remove is reported as a warning and the merge
-stands. The branch itself is kept. --fail-on, --step and --skip behave as for gate.
+stands. The branch itself is kept. --fail-on, --step and --skip behave as for gate. merge always
+judges the whole repository: --scope takes only full, and changed exits 2.
 --print prints the merge plan, the gate steps and then the integration steps, in the same columns
 and formats as gate --print. It skips the clean-tree checks, runs nothing and exits 0; it cannot be
 combined with --apply.

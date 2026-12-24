@@ -18,10 +18,12 @@ import (
 )
 
 type judgement struct {
-	target string
-	failOn string
-	steps  []string
-	skips  []string
+	target    string
+	failOn    string
+	steps     []string
+	skips     []string
+	scope     string
+	byDefault gateplan.Scope
 }
 
 func (judge *judgement) bind(fs *flag.FlagSet, targetFlag string) {
@@ -45,7 +47,11 @@ func (judge judgement) check() error {
 	if err := finding.ValidateSeverityName(judge.failOn); err != nil {
 		return fmt.Errorf("%w: --fail-on: %w", command.ErrUsage, err)
 	}
-	return nil
+	switch gateplan.Scope(judge.scope) {
+	case "", gateplan.ScopeChanged, gateplan.ScopeFull:
+		return nil
+	}
+	return fmt.Errorf("%w: --scope must be changed or full", command.ErrUsage)
 }
 
 func (judge judgement) layers(
@@ -59,6 +65,7 @@ func (judge judgement) layers(
 		gatecfg.KeyFailOn: judge.failOn != "",
 		gatecfg.KeyTarget: judge.target != "",
 		gatecfg.KeyRange:  rng != "",
+		gatecfg.KeyScope:  judge.scope != "",
 	} {
 		if isFlagged {
 			layers[key] = gatecfg.LayerFlag
@@ -84,7 +91,26 @@ func (judge judgement) planned(input gateplan.Input) (gateplan.Plan, error) {
 	if err := gateplan.CheckOverrides(input, plan); err != nil {
 		return nil, unjudged("apply the gate overrides", err)
 	}
+	if judge.scope != "" && !slices.ContainsFunc(plan, isBuiltinGovernance) {
+		return nil, fmt.Errorf(
+			"%w: --scope finds no built-in governance step: the config declares its own",
+			command.ErrUsage,
+		)
+	}
 	return narrow(plan, judge.steps, judge.skips)
+}
+
+func isBuiltinGovernance(step gateplan.Step) bool {
+	return step.Kind == gateplan.KindGovernance && step.Source == gateplan.SourceBuiltin
+}
+
+func ranScope(plan gateplan.Plan) gateplan.Scope {
+	for _, step := range plan {
+		if isBuiltinGovernance(step) && step.Status != gateplan.StatusSkipped {
+			return gateplan.Scope(step.Options["scope"])
+		}
+	}
+	return ""
 }
 
 func narrow(plan gateplan.Plan, only, skip []string) (gateplan.Plan, error) {

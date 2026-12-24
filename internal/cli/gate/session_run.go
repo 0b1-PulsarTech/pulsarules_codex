@@ -18,8 +18,9 @@ import (
 func (sess session) options(deps Collaborators, rng string) run.Options {
 	meta := report.Meta{
 		Project: ".", Branch: sess.branch, Target: sess.settings.Target, Range: rng,
-		Base: gitValue(sess.root, "merge-base", sess.settings.Target, "HEAD"),
-		Head: gitValue(sess.root, "rev-parse", "HEAD"),
+		Base:  gitValue(sess.root, "merge-base", sess.settings.Target, "HEAD"),
+		Head:  gitValue(sess.root, "rev-parse", "HEAD"),
+		Scope: string(ranScope(sess.plan)),
 	}
 	logs := filepath.Join(sess.commonDir, "pulsarules", "gate")
 	return run.Options{
