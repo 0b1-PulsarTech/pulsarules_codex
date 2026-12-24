@@ -14,7 +14,8 @@ func readBiome(files source.Provider, filePath string) Lookup {
 		return unproven
 	}
 	doc, err := langconfig.DecodeJSONC(string(found.raw))
-	if err != nil {
+	// An extended config's overrides still apply over these rules and may turn one on.
+	if err != nil || doc["extends"] != nil {
 		return unproven
 	}
 	return func(rule string) string {

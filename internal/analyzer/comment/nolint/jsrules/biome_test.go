@@ -47,6 +47,21 @@ func TestRead_Biome(t *testing.T) {
 			rule, "",
 		},
 		{
+			"extends the root, whose overrides may turn the rule on",
+			map[string]string{
+				"biome.json": `{"overrides":[{"includes":["**/test/**"],` +
+					`"linter":{"rules":{"suspicious":{"noDebugger":"error"}}}}]}`,
+				"web/biome.json": `{"root":false,"extends":"//",` +
+					`"linter":{"rules":{"suspicious":{"noDebugger":"off"}}}}`,
+			},
+			rule, "",
+		},
+		{
+			"extends a list of configs",
+			only(`{"extends":["./base.json"],"linter":{"rules":{"suspicious":"off"}}}`),
+			rule, "",
+		},
+		{
 			"override turns the rule on",
 			only(`{"linter":{"rules":{"suspicious":"off"}},"overrides":[{"includes":["**"],` +
 				`"linter":{"rules":{"suspicious":{"noDebugger":"error"}}}}]}`),

@@ -777,7 +777,7 @@ Analyzers in the tooling group.
   `files`, `ignores`, `basePath` or unknown key, with nothing unreadable after it, and no `/* eslint rule: level */` comment
   in the file. A rule no plugin defines is left to ESLint, which reports it. Biome:
   `biome-ignore`, `-all` and `-start` of a rule or group that `biome.json{,c}` (or the dotted
-  name) sets `off` and no `overrides` entry may turn on; `extends` is not followed. Svelte:
+  name) sets `off` and no `overrides` entry may turn on; a config with `extends` proves nothing. Svelte:
   `svelte-ignore` of a code that `svelte.config.{js,mjs,cjs}` drops in
   `compilerOptions.warningFilter`. `onwarn` does not count: `svelte-check` and the editor ignore
   it, so the directive is still needed there.
