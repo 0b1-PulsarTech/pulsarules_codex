@@ -658,7 +658,9 @@ skill/sveltekit-ssr-hydration	block	e8175bed1b656ac5	// good: lowered after reco
 skill/tdd	block	040fd722ff52b564	bad:  write the handler -> write its test -> green on the first run
 skill/tdd	block	73eb67b1feda9b0b	bad:  handler and rule tests green, no integrated case -> the route was never mo
 skill/tdd	block	7448a9e592e1184d	// good: the rule is a port of the handler, so the test asks only what HTTP does
+skill/tdd	block	80009c86b21e34d6	// bad: the commit keeps the empty function beside its test, and the body arrive
 skill/tdd	block	9351d4c5fa748188	// bad: the HTTP test builds the real rule and a database to learn that an empty
+skill/tdd	block	fbda9a0f7307bf90	// good: the empty function was local only, and the red it gave is kept
 skill/tdd	block	ff114e9cee31e71f	// good: the repository is a port of the rule, so the rule test needs no databas
 skill/template-engine	block	026f272a65fccdad	compiled := tplate.CompileToPositional(body, defs)
 skill/template-engine	block	2eb7ceab7d119f52	resolver := tplate.MapResolver(map[string]any{

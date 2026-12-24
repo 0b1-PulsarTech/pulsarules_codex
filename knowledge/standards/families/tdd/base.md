@@ -15,8 +15,13 @@ Applies to: every bug fix and every feature, in any language.
 
 In every bug fix and every feature, write the test, run it and keep the red output, and only then write the code.
 The red output fails for the behavior the change adds or fixes: read it, because a typo, a broken setup or a missing service is not a red.
+For a new function, write a temporary empty one that returns zero values, only to see the check fail and keep that output.
+The empty function never enters a commit: the implementation replaces it, and the test and the code go in one commit.
+When an empty function cannot be set up, the compile error counts as the red, and the report gives the reason.
 
 - Forbidden: Writing the code first and its test after it.
+
+- Forbidden: Committing the temporary empty function.
 
 - Check: Each fix and feature has a red output that was captured before its code was written.
 

@@ -7,6 +7,30 @@ good: write the test -> run it, keep "status = 201, want 400" -> write the check
       -> one commit holds the test and the check
 ```
 
+A new function gets its red from an empty one that stays out of history.
+
+```go
+// bad: the commit keeps the empty function beside its test, and the body arrives in a later commit
+package task
+
+func Slug(title string) string { return "" }
+```
+
+```go
+// good: the empty function was local only, and the red it gave is kept
+//   func Slug(title string) string { return "" }
+//   $ go test -run TestSlug ./task
+//   Slug("Ship It") = "", want "ship-it"
+// the body replaced it, and one commit holds slug.go and slug_test.go
+package task
+
+import "strings"
+
+func Slug(title string) string {
+	return strings.ReplaceAll(strings.ToLower(title), " ", "-")
+}
+```
+
 {{clauses "unit-first-coverage" "one-layer-per-unit-test"}} - the HTTP test stops at the rule, and the rule test stops at the
 repository.
 
