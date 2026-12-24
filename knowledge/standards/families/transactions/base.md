@@ -25,13 +25,19 @@ Publish the outbox event in the same transaction as the business write (see [[ev
 Form A (simple `Transactioner`, one repo, a couple of writes): the repo's `BeginTx` swaps its `*Queries` onto the tx and returns a finisher `func(commit bool) error` that restores the saved queries and commits or rolls back.
 Assert `var _ tx.Transactioner = (*Repo)(nil)`.
 
-### defer-finisher
+### defer-rollback
 
-In the use case, drive commit-on-success / rollback-on-error with `defer` keyed on the named return error: `defer func() { err = errors.Join(err, onFinish(err == nil)) }()`.
+In the use case, `defer` the rollback as soon as the transaction begins: `defer func() { err = errors.Join(err, onFinish(false)) }()`.
+Commit explicitly as the last step of the success path, `err = onFinish(true)`; after a commit the deferred rollback does nothing.
+A panic leaves the named error nil, so a `defer` that commits on `err == nil` commits a half-done transaction.
+
+- Forbidden: A commit inside a `defer` that the named error alone selects (`onFinish(err == nil)`, or `tx.Commit()` under `if err == nil`).
+- Check: Every transaction defers its rollback and commits explicitly on the success path.
 
 ### unit-of-work-tx-port
 
 Form B (multi-step flows): the repo's `Begin(ctx)` returns a domain `Tx` interface (declared by the consuming use case) exposing only the writes it performs plus `Commit`/`Rollback`.
+The use case defers `Rollback` and calls `Commit` last, so `Rollback` returns nil after a `Commit`.
 
 ### fold-rollback-error
 
@@ -43,7 +49,7 @@ Register a tx-carrying repo as a `Factory`, never a singleton (it holds swap-in-
 
 ### test-commit-and-rollback
 
-Cover commit and rollback paths with integration tests against a real DB.
+Cover commit and rollback paths, a panic in the middle of the transaction included, with integration tests against a real DB.
 
 ### isolation-and-retry
 

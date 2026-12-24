@@ -7,9 +7,13 @@ func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
     if err != nil {
         return Lead{}, fmt.Errorf("begin: %w", err)
     }
-    defer func() { err = tx.Finish(err) }() // only reachable because err is named
+    // Rollback does nothing after Commit; err is reachable here only because it is named.
+    defer func() { err = errors.Join(err, tx.Rollback()) }()
 
     // ...
+    if err = tx.Commit(); err != nil {
+        return Lead{}, fmt.Errorf("commit: %w", err)
+    }
     return out, nil
 }
 ```

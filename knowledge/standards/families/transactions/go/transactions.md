@@ -33,7 +33,7 @@ target: patterns/infra/transactions.md
 
 ### simple-transactioner
 
-### defer-finisher
+### defer-rollback
 
 ### unit-of-work-tx-port
 
