@@ -98,8 +98,8 @@ func runCases(t *testing.T, testCases []analyzeCase) {
 			ctx := contextOf(testCase.files, testCase.pubspecs, testCase.params)
 			found := NewAnalyzer().Analyze(ctx)
 			got := make([]string, 0, len(found))
-			for _, found := range found {
-				got = append(got, fmt.Sprintf("%s:%d: %s", found.File, found.Line, found.Message))
+			for _, hit := range found {
+				got = append(got, fmt.Sprintf("%s:%d: %s", hit.File, hit.Line, hit.Message))
 			}
 			slices.Sort(got)
 			if !slices.Equal(got, testCase.want) {

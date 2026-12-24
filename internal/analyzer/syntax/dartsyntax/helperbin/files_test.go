@@ -62,8 +62,8 @@ func TestMaterialise(t *testing.T) {
 			}
 			for _, name := range []string{"pubspec.yaml", "pubspec.lock", "bin/summary.dart"} {
 				full := filepath.Join(testCase.target, filepath.FromSlash(name))
-				if _, err := os.Stat(full); err != nil {
-					t.Errorf("missing %s: %v", name, err)
+				if _, statErr := os.Stat(full); statErr != nil {
+					t.Errorf("missing %s: %v", name, statErr)
 				}
 			}
 		})

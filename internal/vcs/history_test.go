@@ -47,9 +47,9 @@ func TestRangeMessages(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := repo.RangeMessages(testCase.rng)
-			if (err != nil) != testCase.wantErr {
-				t.Fatalf("err = %v, wantErr %v", err, testCase.wantErr)
+			got, rangeErr := repo.RangeMessages(testCase.rng)
+			if (rangeErr != nil) != testCase.wantErr {
+				t.Fatalf("err = %v, wantErr %v", rangeErr, testCase.wantErr)
 			}
 			var texts, emails []string
 			for _, msg := range got {

@@ -71,15 +71,15 @@ func TestContext_ChangedGoASTs_Skips(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			cache := cache
+			asts := cache
 			if testCase.parse {
-				cache = newChangedGoASTsCache(t)
-				if _, err := cache.Parse(testCase.fc.Path, []byte("package x\n")); err != nil {
+				asts = newChangedGoASTsCache(t)
+				if _, err := asts.Parse(testCase.fc.Path, []byte("package x\n")); err != nil {
 					t.Fatalf("parse %s: %v", testCase.fc.Path, err)
 				}
 			}
 			ctx := &Context{
-				ASTCache:     cache,
+				ASTCache:     asts,
 				Skips:        source.NewSkipSet([]string{"testdata", "vendor"}),
 				ChangedFiles: []FileChange{testCase.fc},
 			}

@@ -117,8 +117,8 @@ func (snap *snapshot) clause(file string) (name string, isIgnored bool) {
 		if err != nil {
 			return clauseResult{}
 		}
-		clause, ignored := gosrc.PackageClause(src)
-		return clauseResult{name: clause, isIgnored: ignored}
+		pkgName, ignored := gosrc.PackageClause(src)
+		return clauseResult{name: pkgName, isIgnored: ignored}
 	})
 	return got.name, got.isIgnored
 }

@@ -49,8 +49,8 @@ func resolve(inj remy.Injector, build builders, userConfigDir string) (Services,
 	svc.Loader = sync.OnceValue(func() *loader.Layered { return build.newLoader(userConfigDir) })
 	svc.OpenRepository = deferred[*vcs.Repository](inj)
 	svc.OpenLogger = func() (*slog.Logger, io.Closer, error) {
-		built, err := remy.Get[logging](inj)
-		return built.logger, built.closer, err
+		built, getErr := remy.Get[logging](inj)
+		return built.logger, built.closer, getErr
 	}
 	svc.LoadCatalog = deferred[*emoji.Catalog](inj)
 	return svc, nil

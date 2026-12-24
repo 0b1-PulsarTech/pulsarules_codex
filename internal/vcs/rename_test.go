@@ -73,9 +73,9 @@ func TestStagedRenames_PartialMatch(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			renames, err := repo.StagedRenames(testCase.minScore)
-			if err != nil {
-				t.Fatalf("StagedRenames: %v", err)
+			renames, renameErr := repo.StagedRenames(testCase.minScore)
+			if renameErr != nil {
+				t.Fatalf("StagedRenames: %v", renameErr)
 			}
 			if got := len(renames) > 0; got != testCase.wantAny {
 				t.Fatalf("StagedRenames(%d) = %+v, want present=%v",

@@ -100,8 +100,8 @@ func (moves *moveContext) dirKeepsLoad(dir string) bool {
 		if !isProductionGo(file) || gosrc.IsOutsidePackage(file) {
 			return false
 		}
-		parsed, err := moves.staged.parse(file)
-		return err != nil || (parsed.Loads && !parsed.IsIgnored)
+		parsed, parseErr := moves.staged.parse(file)
+		return parseErr != nil || (parsed.Loads && !parsed.IsIgnored)
 	})
 }
 

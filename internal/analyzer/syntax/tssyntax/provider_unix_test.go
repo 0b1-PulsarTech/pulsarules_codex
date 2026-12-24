@@ -34,12 +34,12 @@ func TestProviderSummarizeIgnoresFIFOConfig(t *testing.T) {
 	}
 	done := make(chan result, 1)
 	go func() {
-		files, err := New().Summarize(context.Background(), syntax.Corpus{
+		summaries, err := New().Summarize(context.Background(), syntax.Corpus{
 			Root:    root,
 			Sources: withContent([]syntax.Source{{Path: "src/a.ts"}}, read),
 			Read:    read,
 		})
-		done <- result{files, err}
+		done <- result{summaries, err}
 	}()
 	var got result
 	select {
