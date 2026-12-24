@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/integrate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/report"
 )
 
@@ -27,7 +28,7 @@ func write(out io.Writer, text string) error {
 	return nil
 }
 
-func planText(plan gateplan.Plan, steps []string) string {
+func planText(plan gateplan.Plan, steps []integrate.Action) string {
 	var text strings.Builder
 	for _, step := range plan {
 		fmt.Fprintf(&text, "gate %-12s %s", step.ID, step.Status)
@@ -37,7 +38,7 @@ func planText(plan gateplan.Plan, steps []string) string {
 		text.WriteString("\n")
 	}
 	for _, step := range steps {
-		fmt.Fprintf(&text, "merge: %s\n", step)
+		fmt.Fprintf(&text, "merge: %s\n", step.Text)
 	}
 	text.WriteString("dry run: pass --apply to run the gate and merge\n")
 	return text.String()

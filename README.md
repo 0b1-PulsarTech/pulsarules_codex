@@ -262,8 +262,8 @@ summary to stderr, and the exit codes do not change.
 | `package [--out FILE]` | zip every skill into `build/standards-skills.zip` |
 | `commitlint [--msg MSG \| --file FILE] [--project DIR]` | check a commit message |
 | `governance` | run the analyzers; exit 1 on any error finding, 2 when `--scope changed` could not check part of the change |
-| `gate [--project DIR] [--range A..B] [--format text\|json] [--fail-on warning]` | judge a branch: build, test, governance, history and leak steps with one report; writes no git state; exit 0 pass, 1 fail, 2 could not judge |
-| `merge BRANCH [--into REF] [--apply] [--dry-run] [--worktree DIR] [--keep-worktree]` | print the plan; with `--apply` back up, rebase, run the gate on the rebased BRANCH and on a pass `--no-ff` merge it; never pushes |
+| `gate [--project DIR] [--range A..B] [--format text\|json] [--print] [--fail-on warning]` | judge a branch: build, test, governance, history and leak steps with one report; writes no git state; exit 0 pass, 1 fail, 2 could not judge; `--print` shows the plan and each step's origin and runs nothing |
+| `merge BRANCH [--into REF] [--apply] [--dry-run] [--print] [--worktree DIR] [--keep-worktree]` | print the plan; with `--apply` back up, rebase, run the gate on the rebased BRANCH and on a pass `--no-ff` merge it; never pushes |
 | `prune-user-mcp [--apply]` | show, then with `--apply` remove, IDE-bound user-scope MCP servers |
 | `clean [--project DIR] [--apply] [--dry-run]` | report AI watermark characters; `--apply` removes some |
 | `facts [--project DIR]` | print the resolved languages, module roots, MCP servers, skills and skip dirs; read-only |

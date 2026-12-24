@@ -149,22 +149,26 @@ func TestSteps(t *testing.T) {
 	testCases := []struct {
 		name string
 		req  Request
-		want []string
+		want []Action
 	}{
 		{
 			name: "rebase strategy with worktree removal",
 			req:  Request{Branch: "feat", Target: "main", RemoveWorktree: true},
-			want: []string{
-				"backup refs/heads/feat", "backup refs/heads/main", "rebase feat onto main",
-				"merge --no-ff feat into main", "remove the worktree of feat",
+			want: []Action{
+				{"backup-branch", "backup refs/heads/feat"},
+				{"backup-target", "backup refs/heads/main"},
+				{"rebase", "rebase feat onto main"},
+				{"merge", "merge --no-ff feat into main"},
+				{"remove-worktree", "remove the worktree of feat"},
 			},
 		},
 		{
 			name: "merge strategy skips the rebase",
 			req:  Request{Branch: "feat", Target: "main", Strategy: StrategyMerge},
-			want: []string{
-				"backup refs/heads/feat", "backup refs/heads/main",
-				"merge --no-ff feat into main",
+			want: []Action{
+				{"backup-branch", "backup refs/heads/feat"},
+				{"backup-target", "backup refs/heads/main"},
+				{"merge", "merge --no-ff feat into main"},
 			},
 		},
 	}
@@ -172,7 +176,7 @@ func TestSteps(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			if got := Steps(testCase.req); !slices.Equal(got, testCase.want) {
-				t.Errorf("Steps = %q, want %q", got, testCase.want)
+				t.Errorf("Steps = %+v, want %+v", got, testCase.want)
 			}
 		})
 	}

@@ -86,7 +86,7 @@ func (rep Report) Text() string {
 	for _, step := range rep.Steps {
 		fmt.Fprintf(&out, "%-*s%-*s%s  %s\n",
 			statusWidth, strings.ToUpper(string(step.Status)),
-			idWidth+idGap, step.ID, step.Duration.Round(time.Millisecond), redact(step.Summary))
+			idWidth+idGap, step.ID, step.Duration.Round(time.Millisecond), Redact(step.Summary))
 		if step.Status == Fail || step.Status == Untrusted || step.Status == Unavailable {
 			writeDetail(&out, step)
 		}
@@ -102,7 +102,7 @@ func writeDetail(out *strings.Builder, step Step) {
 	if step.Log != "" {
 		fmt.Fprintf(out, "    log: %s\n", step.Log)
 	}
-	for line := range strings.SplitSeq(strings.TrimSpace(redact(step.Tail)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(Redact(step.Tail)), "\n") {
 		if line != "" {
 			fmt.Fprintf(out, "    | %s\n", line)
 		}
@@ -142,7 +142,7 @@ func (rep Report) JSON() ([]byte, error) {
 		steps = append(steps, jsonStep{
 			ID: step.ID, Kind: step.Kind, Source: step.Source, Dir: step.Dir,
 			Status: step.Status, Exit: step.Exit, Reruns: step.Reruns,
-			DurationMS: step.Duration.Milliseconds(), Summary: redact(step.Summary),
+			DurationMS: step.Duration.Milliseconds(), Summary: Redact(step.Summary),
 			Log: step.Log,
 		})
 	}

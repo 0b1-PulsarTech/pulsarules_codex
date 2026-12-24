@@ -12,8 +12,9 @@ import (
 type Command struct {
 	command.Project
 	judgement
-	rng    string
-	format string
+	rng     string
+	format  string
+	isPrint bool
 }
 
 func (cmd *Command) Bind(fs *flag.FlagSet) {
@@ -26,6 +27,19 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		"commit range `BASE..HEAD` to judge (default: <target>..HEAD)",
 	)
 	fs.StringVar(&cmd.format, "format", "text", "report format `text|json`")
+	fs.BoolVar(
+		&cmd.isPrint,
+		"print",
+		false,
+		"print the plan and where each step comes from; run nothing",
+	)
+}
+
+func checkFormat(format string) error {
+	if format != "text" && format != "json" {
+		return fmt.Errorf("%w: --format must be text or json", command.ErrUsage)
+	}
+	return nil
 }
 
 func (cmd *Command) Run(
@@ -37,8 +51,8 @@ func (cmd *Command) Run(
 	if len(args) > 0 {
 		return fmt.Errorf("%w: gate takes no arguments", command.ErrUsage)
 	}
-	if cmd.format != "text" && cmd.format != "json" {
-		return fmt.Errorf("%w: --format must be text or json", command.ErrUsage)
+	if err := checkFormat(cmd.format); err != nil {
+		return err
 	}
 	if err := cmd.check(); err != nil {
 		return err
@@ -46,6 +60,9 @@ func (cmd *Command) Run(
 	sess, err := prepare(deps, cmd.judgement, "", cmd.rng)
 	if err != nil {
 		return err
+	}
+	if cmd.isPrint {
+		return sess.printed("gate").write(out, cmd.format)
 	}
 	rep, err := sess.execute(ctx, deps)
 	if err != nil {

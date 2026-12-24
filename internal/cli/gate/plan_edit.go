@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
@@ -26,8 +27,16 @@ func narrow(plan gateplan.Plan, only, skip []string) (gateplan.Plan, error) {
 	}
 	for idx := range plan {
 		id := plan[idx].ID
-		if slices.Contains(skip, id) || len(only) > 0 && !slices.Contains(only, id) {
-			plan[idx].Status, plan[idx].Reason = gateplan.StatusSkipped, "skipped by flag"
+		flag := gateplan.Origin{Layer: gatecfg.LayerFlag, Key: gatecfg.KeyStep}
+		switch {
+		case slices.Contains(skip, id):
+			flag.Key = gatecfg.KeySkip
+		case len(only) == 0 || slices.Contains(only, id):
+			continue
+		}
+		plan[idx].Status, plan[idx].Reason = gateplan.StatusSkipped, "skipped by flag"
+		if !slices.Contains(plan[idx].Origin, flag) {
+			plan[idx].Origin = append(plan[idx].Origin, flag)
 		}
 	}
 	return plan, nil

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
@@ -45,6 +46,7 @@ func (layered *Layered) loadLayers(
 		},
 	}
 	rules := layered.rules
+	gateLayers := []gatecfg.Layer{gatecfg.LayerUser, gatecfg.LayerProject, gatecfg.LayerPrivate}
 	var user *projectfile.File
 	var files []*projectfile.File
 	var faults []error
@@ -64,6 +66,7 @@ func (layered *Layered) loadLayers(
 			continue
 		}
 		rules = privateRules(rules, file)
+		file.Gate.MarkLayer(gateLayers[at])
 		// The user and private files never travel with a clone, so their commands need no grant.
 		if at != trackedLayer {
 			file.MarkTrust(pass.TrustImplicit)

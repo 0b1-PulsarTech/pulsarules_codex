@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -46,6 +47,7 @@ type (
 		commonDir string
 		branch    string
 		settings  gatecfg.Settings
+		layers    map[gatecfg.Key]gatecfg.Layer
 		plan      gateplan.Plan
 		opts      run.Options
 	}
@@ -75,9 +77,35 @@ func (judge judgement) check() error {
 	return nil
 }
 
+func (judge judgement) layers(
+	recorded map[gatecfg.Key]gatecfg.Layer, rng string,
+) map[gatecfg.Key]gatecfg.Layer {
+	layers := maps.Clone(recorded)
+	if layers == nil {
+		layers = map[gatecfg.Key]gatecfg.Layer{}
+	}
+	for key, isFlagged := range map[gatecfg.Key]bool{
+		gatecfg.KeyFailOn: judge.failOn != "",
+		gatecfg.KeyTarget: judge.target != "",
+		gatecfg.KeyRange:  rng != "",
+	} {
+		if isFlagged {
+			layers[key] = gatecfg.LayerFlag
+		}
+	}
+	return layers
+}
+
 func (judge judgement) selects(id string) bool {
 	return !slices.Contains(judge.skips, id) &&
 		(len(judge.steps) == 0 || slices.Contains(judge.steps, id))
+}
+
+func (judge judgement) dropKey(id string) gatecfg.Key {
+	if slices.Contains(judge.skips, id) {
+		return gatecfg.KeySkip
+	}
+	return gatecfg.KeyStep
 }
 
 func unjudged(action string, err error) error {
@@ -115,6 +143,7 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 	}
 	sess.settings.Target = target
 	rng = strings.TrimSpace(rng)
+	sess.layers = judge.layers(file.Gate.Layers, rng)
 	if rng == "" {
 		rng = target + "..HEAD"
 	}
@@ -124,8 +153,9 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 		if lint, err = goLint(file, deps.Linter, repo); err != nil {
 			return session{}, unjudged("decide the go lint step", err)
 		}
-		if !judge.selects("governance") {
+		if !judge.selects("governance") && lint.CoveredBy != "" {
 			lint.CoveredBy, lint.Covered = "", nil
+			lint.Uncovered = judge.dropKey("governance")
 		}
 	}
 	sess.plan = gateplan.Build(gateplan.Input{
@@ -134,6 +164,7 @@ func prepare(deps Collaborators, judge judgement, branch, rng string) (session, 
 		Delegated:  delegatedIDs(file),
 		HasOverlay: len(overlay.Specs(nil, deps.Overlays)) > 0,
 		GoLint:     lint,
+		Layers:     sess.layers,
 	})
 	if sess.plan, err = narrow(sess.plan, judge.steps, judge.skips); err != nil {
 		return session{}, err

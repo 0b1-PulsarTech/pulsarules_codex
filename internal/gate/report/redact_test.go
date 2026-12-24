@@ -6,6 +6,34 @@ import (
 	"testing"
 )
 
+func TestRedactEnv(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		pair string
+		want string
+	}{
+		{"a spaced secret goes whole", "API_TOKEN=first second", "API_TOKEN=[redacted]"},
+		{
+			"words of a plain value are judged one by one",
+			"GOFLAGS=-trimpath --token=abc",
+			"GOFLAGS=-trimpath --token=[redacted]",
+		},
+		{"a url password", "PROXY=http://u:pw@h", "PROXY=http://u:[redacted]@h"},
+		{"not a pair", "exit", "exit"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := RedactEnv(testCase.pair); got != testCase.want {
+				t.Errorf("RedactEnv(%q) = %q, want %q", testCase.pair, got, testCase.want)
+			}
+		})
+	}
+}
+
 func TestRedact(t *testing.T) {
 	t.Parallel()
 
@@ -21,13 +49,39 @@ func TestRedact(t *testing.T) {
 		{"plain pair stays", "GOFLAGS=-race", "GOFLAGS=-race"},
 		{"no pair stays", "exit status 1", "exit status 1"},
 		{"keeps newlines", "a\nACME_KEY=z\nb", "a\nACME_KEY=[redacted]\nb"},
+		{
+			"url password under a plain name",
+			"DATABASE_URL=postgres://u:pw@h/db",
+			"DATABASE_URL=postgres://u:[redacted]@h/db",
+		},
+		{
+			"url password without a user",
+			"dial redis://:pw@h:6379 failed",
+			"dial redis://:[redacted]@h:6379 failed",
+		},
+		{"at sign inside a url password", "https://u:p@ss@h/x", "https://u:[redacted]@h/x"},
+		{"url without a password stays", "ssh://git@h/r", "ssh://git@h/r"},
+		{"port and query stay", "http://h:80/a?to=x@y", "http://h:80/a?to=x@y"},
+		{
+			"pass names",
+			"PGPASS=a SMTP_PASS=b SENHA=c",
+			"PGPASS=[redacted] SMTP_PASS=[redacted] SENHA=[redacted]",
+		},
+		{
+			"aws names",
+			"AWS_SESSION=a AWS_PROFILE=b",
+			"AWS_SESSION=[redacted] AWS_PROFILE=[redacted]",
+		},
+		{"pat as a whole segment", "GH_PAT=a PAT=b", "GH_PAT=[redacted] PAT=[redacted]"},
+		{"pat inside a word stays", "PATH=/bin GOPATH=/go", "PATH=/bin GOPATH=/go"},
+		{"dsn name", "SERVICE_DSN=x", "SERVICE_DSN=[redacted]"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := redact(testCase.text); got != testCase.want {
-				t.Errorf("redact(%q) = %q, want %q", testCase.text, got, testCase.want)
+			if got := Redact(testCase.text); got != testCase.want {
+				t.Errorf("Redact(%q) = %q, want %q", testCase.text, got, testCase.want)
 			}
 		})
 	}

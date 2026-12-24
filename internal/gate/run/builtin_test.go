@@ -189,3 +189,38 @@ func TestRunner_ValidateFollowsTheExitCode(t *testing.T) {
 		t.Errorf("status = %s, want fail", got.Status)
 	}
 }
+
+func TestRunner_Argv(t *testing.T) {
+	t.Parallel()
+	testCases := []struct {
+		name string
+		step gate.Step
+		want []string
+	}{
+		{
+			name: "an external step runs its own command",
+			step: gate.Step{Source: gate.SourceConfig, Run: []string{"go", "vet"}},
+			want: []string{"go", "vet"},
+		},
+		{
+			name: "a built-in step runs this binary",
+			step: gate.Step{
+				Source: gate.SourceBuiltin, Kind: gate.KindHistory,
+				Options: map[string]string{"scope": "history", "range": "main..HEAD"},
+			},
+			want: []string{
+				"pulsarules_cli", "governance", "--project", "/repo", "--scope", "history",
+				"--range", "main..HEAD", "--format", "sarif",
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			runner := New(Options{Binary: "pulsarules_cli", Project: "/repo"})
+			if got := runner.Argv(testCase.step); !slices.Equal(got, testCase.want) {
+				t.Errorf("Argv = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}

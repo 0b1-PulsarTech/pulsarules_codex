@@ -22,6 +22,8 @@ type Entry struct {
 	Targets     map[string]string `yaml:"targets"`
 	Steps       Steps             `yaml:"steps"`
 	Merge       MergeEntry        `yaml:"merge"`
+	// Never read from a file; the loader records which layer set each value.
+	Layers map[Key]Layer `yaml:"-"`
 }
 
 type GovernanceEntry struct {
@@ -47,6 +49,7 @@ type Step struct {
 	// Never read from a file; the loader lifts it for a layer the user owns.
 	Trust      pass.CommandTrust `yaml:"-"`
 	TrustFault string            `yaml:"-"`
+	Layer      Layer             `yaml:"-"`
 }
 
 func (entry Entry) Overlaid(private Entry) Entry {
@@ -63,7 +66,7 @@ func (entry Entry) Overlaid(private Entry) Entry {
 		Leak:     cmp.Or(private.Leak, entry.Leak),
 		Validate: cmp.Or(private.Validate, entry.Validate),
 		Runner:   cmp.Or(private.Runner, entry.Runner),
-		Targets:  overlaidTargets(entry.Targets, private.Targets),
+		Targets:  overlaid(entry.Targets, private.Targets),
 		Steps:    entry.Steps.Overlaid(private.Steps),
 		Merge: MergeEntry{
 			Strategy: cmp.Or(private.Merge.Strategy, entry.Merge.Strategy),
@@ -72,14 +75,15 @@ func (entry Entry) Overlaid(private Entry) Entry {
 				private.Merge.RemoveWorktree, entry.Merge.RemoveWorktree,
 			),
 		},
+		Layers: overlaid(entry.Layers, private.Layers),
 	}
 }
 
-func overlaidTargets(base, private map[string]string) map[string]string {
+func overlaid[Name comparable, Value any](base, private map[Name]Value) map[Name]Value {
 	if len(base)+len(private) == 0 {
 		return nil
 	}
-	merged := make(map[string]string, len(base)+len(private))
+	merged := make(map[Name]Value, len(base)+len(private))
 	maps.Copy(merged, base)
 	maps.Copy(merged, private)
 	return merged

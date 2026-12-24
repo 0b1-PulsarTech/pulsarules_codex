@@ -1,6 +1,10 @@
 package gate
 
-import "slices"
+import (
+	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
+)
 
 func runnerStep(input Input, kind Kind) (Step, bool) {
 	runner := input.Settings.Runner
@@ -18,6 +22,7 @@ func runnerStep(input Input, kind Kind) (Step, bool) {
 		ID: string(kind), Kind: kind, Source: SourceRunner, Dir: ".",
 		Run:     []string{runner, target},
 		Timeout: input.Settings.Timeout,
+		Origin:  OriginsOf(input.Layers, "", gatecfg.KeyRunner, gatecfg.TargetKey(string(kind))),
 	}
 	return input.checked(step), true
 }

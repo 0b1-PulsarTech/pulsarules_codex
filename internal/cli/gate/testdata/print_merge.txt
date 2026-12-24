@@ -1,0 +1,10 @@
+merge plan: branch feat, target main, range main..HEAD, parallel 4, memory_max none
+id               kind        status  origin                                              command
+governance       governance  ready   profile                                             pulsarules_cli governance --project <root> --scope full --all-files --format sarif --require-tools
+history          history     ready   profile + flag (target)                             pulsarules_cli governance --project <root> --scope history --range main..HEAD --format sarif --require-tools
+leak             leak        ready   profile + flag (target)                             pulsarules_cli governance --project <root> --scope history --range main..HEAD --format sarif
+backup-branch    integrate   ready   profile                                             backup refs/heads/feat
+backup-target    integrate   ready   profile + flag (target)                             backup refs/heads/main
+rebase           integrate   ready   profile + private (merge.strategy) + flag (target)  rebase feat onto main
+merge            integrate   ready   profile + flag (target)                             merge --no-ff feat into main
+remove-worktree  integrate   ready   profile                                             remove the worktree of feat

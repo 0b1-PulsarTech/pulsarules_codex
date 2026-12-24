@@ -69,6 +69,30 @@ once (`gate.flake_reruns`); a pass on rerun is reported FLAKY and exits 0. Each 
 (`gate.timeout`, default 20m) and, on Linux with a systemd user manager, a memory cap
 (`gate.memory_max`); the report says when the cap is not enforced.
 
+## Seeing the plan
+
+`gate --print` and `merge --print` build the plan the run would build, print it, run nothing and
+exit 0. `--format json` prints the same as one document. Each step shows its id, kind, status (with
+the reason when it would not run), final command and origin. `merge --print` adds the integration
+steps after the gate steps and skips the clean-tree checks.
+
+The origin starts with where the step came from, then adds each setting that shaped its command or
+status, named in parentheses, and the flag that left it out.
+
+| Origin | Meaning |
+| --- | --- |
+| `profile` | built in |
+| `user` | `pulsarules/pulsarules.yaml` under the user config directory |
+| `project` | the tracked `.pulsarules.yaml` |
+| `private` | `<git-common-dir>/pulsarules.yaml` |
+| `flag` | a command-line flag |
+
+The printed `env` and command arguments go through the masker of the gate report. A value whose
+name looks like a secret (`TOKEN`, `SECRET`, `PASS`, `SENHA`, `KEY`, `AUTH`, `CREDENTIAL`, `DSN`,
+`PAT`, `AWS_*`) and the password of a `scheme://user:password@host` URL print as `[redacted]`. A
+secret written any other way, such as a header argument, prints as written. The `env` shown is the
+step's own: the `GOFLAGS` already in force are added when the step runs.
+
 ## Merge
 
 `merge` needs the branch worktree on BRANCH and clean, and the target branch checked out and clean;

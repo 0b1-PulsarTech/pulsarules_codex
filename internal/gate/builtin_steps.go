@@ -3,6 +3,8 @@ package gate
 import (
 	"slices"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 )
 
 func builtinSteps(input Input) Plan {
@@ -15,22 +17,25 @@ func builtinSteps(input Input) Plan {
 		governance["delegated"] = strings.Join(slices.Sorted(slices.Values(input.Delegated)), ",")
 	}
 	plan := Plan{
-		newBuiltin(input, "governance", KindGovernance, governance),
+		newBuiltin(
+			input, "governance", KindGovernance, governance,
+			gatecfg.KeyFailOn, gatecfg.KeyRequireTools,
+		),
 		newBuiltin(input, "history", KindHistory, map[string]string{
 			"scope": "history", "range": input.Range, "fail_on": settings.FailOn,
-		}),
+		}, gatecfg.KeyFailOn, gatecfg.KeyRequireTools, input.rangeKey()),
 	}
 	if settings.Validate == "on" || settings.Validate == "auto" && input.HasOverlay {
-		plan = append(
-			plan,
-			newBuiltin(input, "validate", KindValidate, map[string]string{"overlay": "true"}),
-		)
+		plan = append(plan, newBuiltin(
+			input, "validate", KindValidate, map[string]string{"overlay": "true"},
+			gatecfg.KeyValidate,
+		))
 	}
 	if settings.Leak != "off" {
 		plan = append(plan, newBuiltin(input, "leak", KindLeak, map[string]string{
 			"analyzer": "history-leak", "range": input.Range,
 			"require_scanned": boolOption(settings.Leak == "required"),
-		}))
+		}, gatecfg.KeyLeak, input.rangeKey()))
 	}
 	return plan
 }
@@ -42,9 +47,12 @@ func boolOption(value bool) string {
 	return "false"
 }
 
-func newBuiltin(input Input, id string, kind Kind, options map[string]string) Step {
+func newBuiltin(
+	input Input, id string, kind Kind, options map[string]string, keys ...gatecfg.Key,
+) Step {
 	return Step{
 		ID: id, Kind: kind, Source: SourceBuiltin, Dir: ".", Status: StatusReady,
 		Timeout: input.Settings.Timeout, Options: options,
+		Origin: OriginsOf(input.Layers, gatecfg.LayerProfile, keys...),
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -118,9 +119,11 @@ func defaultSteps(input Input, kind Kind) Plan {
 
 func (input Input) profileStep(lang language.ID, dir string, spec profileStep) Step {
 	run := slices.Clone(spec.run)
+	var shown []gatecfg.Key
 	for idx, arg := range run {
 		if arg == "{parallel}" {
 			run[idx] = strconv.Itoa(input.Settings.Parallel)
+			shown = append(shown, gatecfg.KeyParallel)
 		}
 	}
 	env := slices.Clone(spec.env)
@@ -144,6 +147,7 @@ func (input Input) profileStep(lang language.ID, dir string, spec profileStep) S
 		ID: id, Kind: spec.kind, Source: SourceDefault, Lang: lang, Dir: cmp.Or(dir, "."),
 		Run: run, Env: env, Decoder: spec.decoder, Timeout: input.Settings.Timeout,
 		SkipExits: spec.skip,
+		Origin:    OriginsOf(input.Layers, gatecfg.LayerProfile, shown...),
 	}
 	if lang == language.Go && spec.kind == KindLint {
 		return input.goLintStep(step)
@@ -156,5 +160,6 @@ func unconfigured(input Input, lang language.ID, kind Kind) Step {
 		ID: string(lang) + "-" + string(kind), Kind: kind, Source: SourceDefault, Lang: lang,
 		Dir: ".", Timeout: input.Settings.Timeout, Status: StatusUnconfigured,
 		Reason: "not configured for " + string(lang),
+		Origin: OriginsOf(input.Layers, gatecfg.LayerProfile),
 	}
 }
