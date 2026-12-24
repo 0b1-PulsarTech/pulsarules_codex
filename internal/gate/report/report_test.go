@@ -44,6 +44,7 @@ func sampleReport() Report {
 	return Report{
 		Project: "demo", Branch: "feat/x", Target: "main", Range: "main..HEAD",
 		Base: "aaa111", Head: "bbb222", MemoryCap: "not enforced (no systemd user manager)",
+		Scope: "changed",
 		Steps: []Step{
 			{
 				ID: "go-build", Kind: "build", Source: "default", Dir: ".", Status: Pass,
@@ -73,6 +74,7 @@ FAIL        governance  3s  2 findings at or above info
     | line one
     | line two
 memory cap: not enforced (no systemd user manager)
+governance scope: changed
 verdict: fail
 `
 	if got := sampleReport().Text(); got != want {
@@ -92,6 +94,7 @@ func TestReport_JSON(t *testing.T) {
   "base": "aaa111",
   "head": "bbb222",
   "memory_cap": "not enforced (no systemd user manager)",
+  "scope": "changed",
   "steps": [
     {
       "id": "go-build",
