@@ -111,7 +111,6 @@ func TestPackageTargets(t *testing.T) {
 		Modules: []touched.Module{
 			{Dir: "one", Packages: []string{"one/acme", "one/use"}},
 			{Dir: "tools", Packages: []string{"tools/gen"}, IsIsolated: true},
-			{Dir: "two", Packages: []string{"two/use"}, IsWhole: true},
 		},
 	})
 
@@ -122,9 +121,7 @@ func TestPackageTargets(t *testing.T) {
 			[]string{call.dir}, call.env, call.args[len(call.args)-max(1, len(target.packages)):],
 		), " "))
 	}
-	want := []string{
-		"/work/one ./acme ./use", "/work/tools GOWORK=off ./gen", "/work/two ./...",
-	}
+	want := []string{"/work/one ./acme ./use", "/work/tools GOWORK=off ./gen"}
 	if !slices.Equal(calls, want) {
 		t.Fatalf("calls = %q, want %q", calls, want)
 	}

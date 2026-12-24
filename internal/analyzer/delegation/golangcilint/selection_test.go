@@ -331,3 +331,16 @@ func writeConfig(t *testing.T, name, content string) string {
 	}
 	return path
 }
+
+func TestAnalyzer_selectRunnerRefusesAMissingVXCPath(t *testing.T) {
+	t.Parallel()
+
+	missing := filepath.Join(t.TempDir(), "vxc")
+	lint, err := NewAnalyzer("go", Selection{
+		VXCPath: missing, Extent: ExtentChangedPackages,
+	}).selectRunner(RunnerAuto, "")
+
+	if lint != nil || err == nil || errors.Is(err, errNoLinter) {
+		t.Fatalf("selectRunner() = %v, %v, want the missing path named", lint, err)
+	}
+}

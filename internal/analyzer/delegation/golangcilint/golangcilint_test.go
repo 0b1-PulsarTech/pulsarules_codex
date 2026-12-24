@@ -398,16 +398,13 @@ func TestAnalyzer_runLintChangedPackages(t *testing.T) {
 		target   lintTarget
 		exitCode string
 		want     []finding.Finding
-		wantGaps int
 	}{
 		{
 			name: "a finding in the package", target: target, exitCode: "1",
 			want: []finding.Finding{delegated("errcheck", "one/x.go", 2, "m")},
 		},
 		{name: "a finding outside the package is dropped", target: below, exitCode: "1"},
-		{
-			name: "build tags leave no file", target: target, exitCode: "5", wantGaps: 1,
-		},
+		{name: "build tags leave no file", target: target, exitCode: "5"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -422,9 +419,6 @@ func TestAnalyzer_runLintChangedPackages(t *testing.T) {
 
 			if !slices.Equal(got, testCase.want) {
 				t.Errorf("findings = %+v, want %+v", got, testCase.want)
-			}
-			if gaps := ctx.Gaps.Items(); len(gaps) != testCase.wantGaps {
-				t.Errorf("Gaps = %v, want %d item(s)", gaps, testCase.wantGaps)
 			}
 		})
 	}

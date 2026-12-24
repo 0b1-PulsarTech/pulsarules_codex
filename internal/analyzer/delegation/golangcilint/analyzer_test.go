@@ -146,3 +146,20 @@ func TestAnalyzer_Command(t *testing.T) {
 		})
 	}
 }
+
+func TestNewErrors_DropsWhatTheLinterReported(t *testing.T) {
+	t.Parallel()
+
+	linted := []finding.Finding{
+		{AnalyzerID: "vet", File: "a.go", Line: 3, IsBuildError: true},
+		{AnalyzerID: "errcheck", File: "b.go", Line: 5},
+	}
+	same := finding.Finding{AnalyzerID: "build", File: "a.go", Line: 3}
+	other := finding.Finding{AnalyzerID: "build", File: "b.go", Line: 5}
+
+	got := newErrors(linted, []finding.Finding{same, other})
+
+	if !slices.Equal(got, []finding.Finding{other}) {
+		t.Fatalf("newErrors() = %+v, want only %+v", got, other)
+	}
+}

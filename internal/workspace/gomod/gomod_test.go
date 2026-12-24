@@ -78,3 +78,31 @@ func TestWorkUses(t *testing.T) {
 		})
 	}
 }
+
+func TestLocalReplaces(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		src  string
+		want []string
+	}{
+		{
+			name: "only directories are local",
+			src: "module acme\n\nreplace (\n\tone => ../one\n" +
+				"\ttwo => example.com/two v1.0.0\n)\n\nreplace three v1.0.0 => ./three\n",
+			want: []string{"../one", "./three"},
+		},
+		{name: "none", src: "module acme\n"},
+		{name: "a file that does not parse", src: "module acme\n\nreplace (\n"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := LocalReplaces([]byte(testCase.src)); !slices.Equal(got, testCase.want) {
+				t.Fatalf("LocalReplaces() = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}

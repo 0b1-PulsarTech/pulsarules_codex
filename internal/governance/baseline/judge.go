@@ -17,7 +17,7 @@ func Judge(base []Entry, hits []finding.Finding, src Source) Verdict {
 	var verdict Verdict
 	for _, hit := range hits {
 		entry := Fingerprint(hit, src)
-		if remaining[entry] > 0 {
+		if remaining[entry] > 0 && !hit.IsBuildError {
 			remaining[entry]--
 			verdict.Kept = append(verdict.Kept, entry)
 			continue

@@ -110,14 +110,10 @@ func moduleTargets(projectDir string, selected []string) []lintTarget {
 func packageTargets(projectDir string, selection touched.Selection) []lintTarget {
 	targets := make([]lintTarget, 0, len(selection.Modules))
 	for _, module := range selection.Modules {
-		target := lintTarget{
+		targets = append(targets, lintTarget{
 			project: projectDir, module: filepath.Join(projectDir, module.Dir),
 			packages: module.Packages, changed: selection.Changed, isIsolated: module.IsIsolated,
-		}
-		if module.IsWhole {
-			target.packages = nil
-		}
-		targets = append(targets, target)
+		})
 	}
 	return targets
 }

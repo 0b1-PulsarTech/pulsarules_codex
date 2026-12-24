@@ -68,6 +68,10 @@ func (analyzer *Analyzer) selectRunner(configured Runner, configFlag string) (li
 //nolint:ireturn // the runner is a Strategy chosen once per Analyze.
 func (analyzer *Analyzer) autoRunner(vxcPath, configFlag string) (lintRunner, error) {
 	vxcFound, vxcErr := analyzer.selection.Extent.lookVXC(vxcPath)
+	if vxcErr != nil && analyzer.selection.VXCPath != "" &&
+		analyzer.selection.Extent == ExtentChangedPackages {
+		return nil, fmt.Errorf("the vxc PULSARULES_VXC names: %w", vxcErr)
+	}
 	_, golangciErr := exec.LookPath(analyzer.path)
 	hasGolangci := analyzer.path != "" && golangciErr == nil
 	// Auto never changes the gate's outcome: a config vxc cannot honor stays on golangci-lint.

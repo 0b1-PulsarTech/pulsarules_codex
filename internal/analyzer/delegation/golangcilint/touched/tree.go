@@ -2,6 +2,10 @@ package touched
 
 import (
 	"go/build"
+	"go/build/constraint"
+	"go/parser"
+	"go/token"
+	"io"
 	"maps"
 	"os"
 	"path"
@@ -10,7 +14,6 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/safeyaml"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
 )
 
 type nameSet map[string]bool
@@ -23,17 +26,23 @@ func sortedKeys[Value any](index map[string]Value) []string {
 	return slices.Sorted(maps.Keys(index))
 }
 
-func buildContext(configPath string) build.Context {
+func buildContext(workspace Workspace) build.Context {
 	tagged := build.Default
 	var config struct {
 		Run struct {
 			BuildTags []string `yaml:"build-tags"`
 		} `yaml:"run"`
 	}
-	//nolint:gosec // configPath comes from the project's configured linter file.
-	content, err := os.ReadFile(configPath)
+	//nolint:gosec // ConfigPath comes from the project's configured linter file.
+	content, err := os.ReadFile(workspace.ConfigPath)
 	if err == nil && safeyaml.Unmarshal(content, &config) == nil {
 		tagged.BuildTags = config.Run.BuildTags
+	}
+	for flag := range strings.FieldsSeq(workspace.GoFlags) {
+		name, value, _ := strings.Cut(strings.TrimLeft(flag, "-"), "=")
+		if name == "tags" {
+			tagged.BuildTags = append(tagged.BuildTags, strings.Split(value, ",")...)
+		}
 	}
 	return tagged
 }
@@ -47,10 +56,57 @@ func (found *survey) exists(name string) bool {
 	return err == nil
 }
 
-func (found *survey) builds(name string) bool {
+func (found *survey) isBuilt(name string) bool {
 	matches, err := found.build.MatchFile(found.abs(path.Dir(name)), path.Base(name))
 	// A file too broken to read its header is left to the linter, which reports why.
 	return err != nil || matches
+}
+
+func (found *survey) missingTag(name string) string {
+	src, err := os.ReadFile(found.abs(name))
+	if err != nil {
+		return ""
+	}
+	parsed, _ := parser.ParseFile(
+		token.NewFileSet(), name, src, parser.PackageClauseOnly|parser.ParseComments,
+	)
+	if parsed == nil {
+		return ""
+	}
+	var tags []string
+	for _, group := range parsed.Comments {
+		for _, comment := range group.List {
+			if expr, parseErr := constraint.Parse(comment.Text); parseErr == nil {
+				expr.Eval(func(tag string) bool {
+					tags = append(tags, tag)
+					return true
+				})
+			}
+		}
+	}
+	for _, tag := range tags {
+		// These two mark files no package is meant to compile; the others are set by Go itself.
+		if slices.Contains([]string{"ignore", "tools", "unix", "cgo", "race"}, tag) ||
+			isPlatform(tag) {
+			continue
+		}
+		withTag := found.build
+		withTag.BuildTags = append(slices.Clone(withTag.BuildTags), tag)
+		matches, matchErr := withTag.MatchFile(found.abs(path.Dir(name)), path.Base(name))
+		if matchErr == nil && matches {
+			return tag
+		}
+	}
+	return ""
+}
+
+func isPlatform(tag string) bool {
+	// Go exports no list of its platform names, but only those keep a "_name.go" file out.
+	probe := build.Context{OpenFile: func(string) (io.ReadCloser, error) {
+		return io.NopCloser(strings.NewReader("package probe\n")), nil
+	}}
+	matches, err := probe.MatchFile("", "probe_"+tag+".go")
+	return err != nil || !matches
 }
 
 func (found *survey) owner(dir string) (string, bool) {
@@ -72,17 +128,4 @@ func (found *survey) nearestModule(dir string) string {
 		}
 		dir = path.Dir(dir)
 	}
-}
-
-func (found *survey) importPath(dir string) string {
-	owner, _ := found.owner(dir)
-	src, err := os.ReadFile(found.abs(owner, "go.mod"))
-	if err != nil {
-		return ""
-	}
-	module := gomod.ModulePath(src)
-	if module == "" || owner == dir {
-		return module
-	}
-	return path.Join(module, strings.TrimPrefix(dir, owner+"/"))
 }

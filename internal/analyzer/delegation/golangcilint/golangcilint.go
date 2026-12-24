@@ -1,7 +1,6 @@
 package golangcilint
 
 import (
-	"cmp"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -40,30 +39,26 @@ func (analyzer *Analyzer) runLint(
 	allFindings = append(allFindings, analyzer.unhonoredFindings(configFlag, prepared)...)
 	for _, target := range targets {
 		if analyzer.selection.Extent != ExtentChangedPackages {
-			allFindings = append(allFindings, analyzer.lintOnce(ctx, target, prepared.path)...)
+			allFindings = append(allFindings, analyzer.lintOnce(target, prepared.path)...)
 			continue
 		}
 		for _, batch := range analyzer.lint.batches(target.packages) {
 			call := target
 			call.packages = batch
-			found := analyzer.lintOnce(ctx, call, prepared.path)
+			found := analyzer.lintOnce(call, prepared.path)
 			allFindings = append(allFindings, target.keep(found)...)
 		}
 	}
 	return allFindings
 }
 
-func (analyzer *Analyzer) lintOnce(
-	ctx *pass.Context, target lintTarget, configFlag string,
-) []finding.Finding {
-	// Both linters exit 5 when build tags leave a named package without a file to judge.
+func (analyzer *Analyzer) lintOnce(target lintTarget, configFlag string) []finding.Finding {
+	// Both linters exit 5 when build tags leave a named package without a file; the compile check adds those tags.
 	const noGoFiles = 5
 	call := analyzer.lint.invocation(target, configFlag)
 	result, runErr := analyzer.run(call)
 	_, code := command.Classify(runErr, analyzer.lint.exitCodes())
 	if code == noGoFiles && analyzer.selection.Extent == ExtentChangedPackages {
-		names := strings.Join(target.packageDirs(target.project), ", ")
-		ctx.Gaps.Report("no Go file builds in " + cmp.Or(names, target.module))
 		return nil
 	}
 	return analyzer.parseOutput(result, runErr, call.roots)
