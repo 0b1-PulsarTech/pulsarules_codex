@@ -331,3 +331,59 @@ func TestCommand_Run_RefusesAnOverrideOfAnUnknownStep(t *testing.T) {
 		t.Errorf("err = %v, want it to list the valid ids", err)
 	}
 }
+
+func TestCommand_Run_PrintShowsTheScope(t *testing.T) {
+	t.Parallel()
+	declared := gatecfg.Entry{Steps: gatecfg.Steps{
+		{ID: "own-governance", Kind: "governance", Run: []string{"go", "version"}},
+	}}
+	testCases := []struct {
+		name  string
+		run   scopeRun
+		entry gatecfg.Entry
+		args  []string
+		want  []string
+		deny  string
+	}{
+		{
+			name: "gate by default", run: gateAt,
+			want: []string{", scope changed (profile)\n", "--scope changed --base main"},
+		},
+		{
+			name: "gate by flag", run: gateAt, args: []string{"--scope", "full"},
+			want: []string{", scope full (flag)\n", "--scope full --all-files"},
+		},
+		{
+			name: "gate as json", run: gateAt, args: []string{"--format", "json"},
+			want: []string{`"scope": "changed"`, `"scope_origin": "profile"`},
+		},
+		{
+			name: "merge by default", run: mergeAt,
+			want: []string{", scope full (profile)\n", "--scope full --all-files"},
+		},
+		{
+			name: "a skipped governance", run: gateAt,
+			args: []string{"--skip", "governance"}, deny: ", scope ",
+		},
+		{name: "a declared governance", run: gateAt, entry: declared, deny: ", scope "},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			fix := newFixture(t)
+			args := append([]string{"--print"}, testCase.args...)
+			out, err := testCase.run(t, fix, &recorder{}, testCase.entry, args...)
+			if err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			for _, shown := range testCase.want {
+				if !strings.Contains(out, shown) {
+					t.Errorf("output lacks %q:\n%s", shown, out)
+				}
+			}
+			if testCase.deny != "" && strings.Contains(out, testCase.deny) {
+				t.Errorf("output has %q:\n%s", testCase.deny, out)
+			}
+		})
+	}
+}

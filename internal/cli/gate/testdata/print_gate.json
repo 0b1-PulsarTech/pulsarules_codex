@@ -1,4 +1,4 @@
-{"command":"gate","branch":"feat","target":"main","range":"main..HEAD","parallel":2,"memory_max":"6G","steps":[
+{"command":"gate","branch":"feat","target":"main","range":"main..HEAD","parallel":2,"memory_max":"6G","scope":"changed","scope_origin":"profile","steps":[
 {"id":"go-build","kind":"build","status":"ready","command":["go","build","-o","/dev/null","./..."],"origin":[{"layer":"profile"}]},
 {"id":"go-test","kind":"test","status":"ready","command":["go","test","-p","2","-json","./..."],"origin":[{"layer":"profile"},{"layer":"private","key":"parallel"}]},
 {"id":"extra-lint","kind":"lint","status":"ready","command":["go","vet","./..."],"env":["GOFLAGS=-trimpath -tags=demo","API_TOKEN=[redacted]"],"origin":[{"layer":"private"}]},

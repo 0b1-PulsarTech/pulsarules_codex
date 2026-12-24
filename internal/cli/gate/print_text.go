@@ -14,10 +14,14 @@ import (
 func (plan printedPlan) text() (string, error) {
 	var out strings.Builder
 	fmt.Fprintf(
-		&out, "%s plan: branch %s, target %s, range %s, parallel %d, memory_max %s\n",
+		&out, "%s plan: branch %s, target %s, range %s, parallel %d, memory_max %s",
 		plan.Command, plan.Branch, plan.Target, plan.Range, plan.Parallel,
 		cmp.Or(plan.MemoryMax, "none"),
 	)
+	if plan.Scope != "" {
+		fmt.Fprintf(&out, ", scope %s (%s)", plan.Scope, plan.ScopeOrigin)
+	}
+	out.WriteString("\n")
 	var rows strings.Builder
 	rows.WriteString("id\tkind\tstatus\torigin\tcommand\n")
 	for _, step := range plan.Steps {
