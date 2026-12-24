@@ -27,11 +27,7 @@ func (cfg golangciConfig) linterSet(path string) linterSet {
 		}
 	}
 	mark(set.known, allLinters())
-	for _, custom := range []map[string]any{cfg.Linters.Settings.Custom, cfg.LintersSettings.Custom} {
-		for name := range custom {
-			set.known[strings.ToLower(name)] = true
-		}
-	}
+	mark(set.known, cfg.customLinters())
 	mark(set.enabled, cfg.defaultLinters())
 	mark(set.enabled, golangcilint.ForcedLinters())
 	mark(set.enabled, cfg.Linters.Enable)
@@ -54,11 +50,15 @@ func (cfg golangciConfig) defaultLinters() []string {
 	case "none":
 		return nil
 	case "fast":
+		// The config does not say a plugin's load mode, so fast leaves custom linters unknown.
 		return fastLinters()
 	case "all":
-		// Custom linters run under "all" too.
-		custom := slices.Collect(maps.Keys(cfg.Linters.Settings.Custom))
-		return append(allLinters(), custom...)
+		return append(allLinters(), cfg.customLinters()...)
 	}
-	return standardLinters()
+	return append(standardLinters(), cfg.customLinters()...)
+}
+
+func (cfg golangciConfig) customLinters() []string {
+	v1 := slices.Collect(maps.Keys(cfg.LintersSettings.Custom))
+	return append(slices.Collect(maps.Keys(cfg.Linters.Settings.Custom)), v1...)
 }
