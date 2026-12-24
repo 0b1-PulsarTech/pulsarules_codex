@@ -289,6 +289,53 @@ func TestCheckFileUniverse(t *testing.T) {
 	}
 }
 
+func TestCheckFileHint(t *testing.T) {
+	t.Parallel()
+
+	const (
+		rename = `rename the inner "num" to avoid shadowing`
+		keep   = `keep the copy and rename it to avoid shadowing, for example numSnapshot := num`
+	)
+	testCases := []struct {
+		name      string
+		statement string
+		want      string
+	}{
+		{name: "self copy", statement: "num := num", want: keep},
+		{name: "self copy beside another value", statement: "num, other := num, 2", want: keep},
+		{
+			name:      "self copy in an if initialiser",
+			statement: "if num := num; num > 0 {}",
+			want:      keep,
+		},
+		{name: "a derived value", statement: "num := num + 1", want: rename},
+		{name: "another variable", statement: "num := held", want: rename},
+		{name: "one call for two names", statement: "num, other := split(num)", want: rename},
+		{name: "swapped names", statement: "other, num := num, other", want: rename},
+		{
+			name:      "a self copy of a builtin stays a builtin shadow",
+			statement: "len := len",
+			want:      `rename the inner "len" to avoid shadowing`,
+		},
+	}
+	analyzer := NewAnalyzer()
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			source := "package foo\nfunc f() {\n\tnum := 1\n\t{\n\t\t" + testCase.statement +
+				"\n\t}\n}\n"
+			got := analyzer.Analyze(goContext(t, source))
+			if len(got) != 1 {
+				t.Fatalf("got %d findings, want 1: %v", len(got), got)
+			}
+			if got[0].Suggestion != testCase.want {
+				t.Fatalf("hint = %q, want %q", got[0].Suggestion, testCase.want)
+			}
+		})
+	}
+}
+
 func analyzeMessage(t *testing.T, analyzer *Analyzer, source string) string {
 	t.Helper()
 

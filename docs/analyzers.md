@@ -275,6 +275,8 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   - a parameter of a function literal (arrow, function expression, lambda or closure);
   - in Go, any parameter, receiver or named result, literal or not. In the other languages a
     parameter of a named function or method counts, nested ones included.
+  For a Go self-copy (`x := x`) the hint is to rename the copy (`xSnapshot := x`), not to delete it:
+  without the copy both names are one variable again.
 - `single-use-declaration`: a Go declaration referenced only inside one function; move it there.
 - `package-level-var`: a package-level Go `var`. Sentinel errors, `//go:embed` variables,
   interface assertions and constant enum groups are exempt.

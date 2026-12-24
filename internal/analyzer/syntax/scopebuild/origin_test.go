@@ -42,6 +42,19 @@ func TestBuilderOrigins(t *testing.T) {
 			},
 		},
 		{
+			name: "a self copy is marked",
+			run: func(builder *Builder) {
+				builder.Enter(1)
+				builder.DeclareSelfCopy("num", 2)
+				builder.Leave()
+			},
+			want: []syntax.Scope{
+				{ID: 1, Line: 1, Names: []syntax.ScopeName{
+					{Name: "num", Line: 2, Seq: 1, SelfCopy: true},
+				}},
+			},
+		},
+		{
 			name: "redeclaring a signature name records one reuse",
 			run: func(builder *Builder) {
 				builder.Enter(1)

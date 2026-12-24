@@ -23,12 +23,23 @@ func (analyzer *Analyzer) judgeScopes(path string, scopes []syntax.Scope) []find
 				path,
 				name.Line,
 				fmt.Sprintf("%q shadows an outer %s", name.Name, kind),
-				fmt.Sprintf("rename the inner %q to avoid shadowing", name.Name),
+				shadowHint(name),
 			))
 		}
 		findings = append(findings, analyzer.judgeReuse(path, scope)...)
 	}
 	return findings
+}
+
+func shadowHint(name syntax.ScopeName) string {
+	if name.SelfCopy {
+		// Deleting the copy would share the outer variable again, which the IR cannot prove safe.
+		return fmt.Sprintf(
+			"keep the copy and rename it to avoid shadowing, for example %sSnapshot := %s",
+			name.Name, name.Name,
+		)
+	}
+	return fmt.Sprintf("rename the inner %q to avoid shadowing", name.Name)
 }
 
 func hiddenKind(byID map[int]syntax.Scope, parent int, name syntax.ScopeName) (string, bool) {
