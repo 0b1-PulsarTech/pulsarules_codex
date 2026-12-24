@@ -29,6 +29,13 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 			"(default: changed, which leaves the delegated linters to merge or full)",
 	)
 	fs.StringVar(
+		&cmd.stage,
+		"stage",
+		"",
+		"what the run is for `merge|release` (default: merge); release runs go test with "+
+			"-race -count=1 and governance on the whole repository",
+	)
+	fs.StringVar(
 		&cmd.rng,
 		"range",
 		"",
@@ -50,6 +57,22 @@ func checkFormat(format string) error {
 	return nil
 }
 
+func (cmd *Command) defaultScope() (gateplan.Scope, error) {
+	switch gateplan.Stage(cmd.stage) {
+	case "", gateplan.StageMerge:
+		return gateplan.ScopeChanged, nil
+	case gateplan.StageRelease:
+		if gateplan.Scope(cmd.scope) == gateplan.ScopeChanged {
+			return "", fmt.Errorf(
+				"%w: release judges the whole repository and refuses --scope changed; "+
+					"drop --scope or use --stage merge", command.ErrUsage,
+			)
+		}
+		return gateplan.ScopeFull, nil
+	}
+	return "", fmt.Errorf("%w: --stage must be merge or release", command.ErrUsage)
+}
+
 func (cmd *Command) Run(
 	ctx context.Context,
 	out io.Writer,
@@ -65,7 +88,10 @@ func (cmd *Command) Run(
 	if err := cmd.check(); err != nil {
 		return err
 	}
-	cmd.byDefault = gateplan.ScopeChanged
+	var err error
+	if cmd.byDefault, err = cmd.defaultScope(); err != nil {
+		return err
+	}
 	sess, err := prepare(deps, cmd.judgement, "", cmd.rng)
 	if err != nil {
 		return err

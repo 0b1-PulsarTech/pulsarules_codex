@@ -1,6 +1,7 @@
 package gate
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -13,6 +14,7 @@ import (
 
 	delegated "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
@@ -26,9 +28,12 @@ import (
 func (sess session) options(deps Collaborators, rng string) run.Options {
 	meta := report.Meta{
 		Project: ".", Branch: sess.branch, Target: sess.settings.Target, Range: rng,
-		Base:  gitValue(sess.root, "merge-base", sess.settings.Target, "HEAD"),
-		Head:  gitValue(sess.root, "rev-parse", "HEAD"),
-		Scope: string(ranScope(sess.plan)),
+		Base:        gitValue(sess.root, "merge-base", sess.settings.Target, "HEAD"),
+		Head:        gitValue(sess.root, "rev-parse", "HEAD"),
+		Scope:       string(ranScope(sess.plan)),
+		Stage:       string(cmp.Or(sess.stage, gateplan.StageMerge)),
+		StageOrigin: string(cmp.Or(sess.layers[gatecfg.KeyStage], gatecfg.LayerProfile)),
+		StageArgs:   stageArgs(sess.plan),
 	}
 	logs := filepath.Join(sess.commonDir, "pulsarules", "gate")
 	return run.Options{
@@ -36,6 +41,16 @@ func (sess session) options(deps Collaborators, rng string) run.Options {
 		LogDir: filepath.Join(logs, strings.ReplaceAll(sess.branch, "/", "_")),
 		TmpDir: sess.tmpDir(deps.ScratchRoot, logs),
 	}
+}
+
+func stageArgs(plan gateplan.Plan) string {
+	var added []string
+	for _, step := range plan {
+		if len(step.StageArgs) > 0 && step.Status != gateplan.StatusSkipped {
+			added = append(added, step.ID+" "+strings.Join(step.StageArgs, " "))
+		}
+	}
+	return strings.Join(added, ", ")
 }
 
 func (sess session) tmpDir(scratchRoot, fallback string) string {
