@@ -8,7 +8,6 @@ linters:
     - ineffassign
     - staticcheck
     - unused
-    - depguard
     - gosec
     - importas
     - interfacebloat
@@ -36,6 +35,7 @@ linters:
     # cyclop, funlen and nolintlint stay off: the complexity and nolint-reason analyzers own them.
     # dupl and goconst stay off: goconst flags emoji and theme data tables, and dupl finds
     # nothing at its default threshold. gochecknoglobals stays off: package-level-var covers it.
+    # depguard stays off: the forbidden-import allow list in .pulsarules.yaml owns imports.
   settings:
     # ST1020-ST1022 demand a doc comment that opens with the symbol name, which contradicts
     # the doc-comment analyzer banning doc comments. Spell out the default exclusions: a bare
@@ -60,15 +60,6 @@ linters:
         - stdlib
         - generic
         - anon
-    depguard:
-      rules:
-        Main:
-          list-mode: lax
-          allow:
-            - $gostd
-            - github.com/0b1-PulsarTech/pulsarules_codex
-            - gopkg.in/yaml.v3
-            - github.com/wrapped-owls/goremy-di/remy
     wrapcheck:
       ignore-package-globs:
         - github.com/0b1-PulsarTech/pulsarules_codex/**

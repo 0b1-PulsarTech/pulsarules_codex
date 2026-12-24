@@ -1,0 +1,24 @@
+version: 1
+analyzers:
+  forbidden-import:
+    severity: error
+    params:
+      allow_tests: false
+overrides:
+  # The list is Go's module set; the Dart and TypeScript helpers have their own manifests.
+  - files: ["**/*.go"]
+    analyzers:
+      forbidden-import:
+        params:
+          allow_only:
+            - $gostd
+            - github.com/0b1-PulsarTech/pulsarules_codex
+            - github.com/BurntSushi/toml
+            - github.com/Zzzen/typescript-go
+            - github.com/blackwell-systems/agent-lsp
+            - github.com/odvcencio/gotreesitter
+            - github.com/wrapped-owls/goremy-di/remy
+            - golang.org/x/mod
+            - golang.org/x/sys
+            - golang.org/x/term
+            - gopkg.in/yaml.v3

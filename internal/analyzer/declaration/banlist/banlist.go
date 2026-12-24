@@ -12,16 +12,17 @@ type Entry struct {
 	Name    string
 	Message string
 	Allow   pass.Globs
+	Files   pass.Globs
 }
 
 func (entry Entry) Allows(path string) bool {
-	return entry.Allow.Match(path)
+	return entry.Allow.Match(path) || len(entry.Files) > 0 && !entry.Files.Match(path)
 }
 
 func Decode(raw any, nameKey string) (entries []Entry, problem string) {
 	items, ok := listOf(raw)
 	if !ok {
-		return nil, "want a list of names or of {" + nameKey + ", message, allow} maps"
+		return nil, "want a list of names or of {" + nameKey + ", message, allow, files} maps"
 	}
 	var problems []string
 	for idx, item := range items {
@@ -91,9 +92,10 @@ func decodeMap(item map[string]any, nameKey string) (Entry, string) {
 	const (
 		keyMessage = "message"
 		keyAllow   = "allow"
+		keyFiles   = "files"
 	)
 	for key := range item {
-		if !slices.Contains([]string{nameKey, keyMessage, keyAllow}, key) {
+		if !slices.Contains([]string{nameKey, keyMessage, keyAllow, keyFiles}, key) {
 			return Entry{}, fmt.Sprintf("unknown key %q", key)
 		}
 	}
@@ -103,6 +105,7 @@ func decodeMap(item map[string]any, nameKey string) (Entry, string) {
 	}
 	message, _ := item[keyMessage].(string)
 	allow, problems := pass.ParamSet{keyAllow: item[keyAllow]}.Globs(keyAllow)
-	return Entry{Name: strings.TrimSpace(name), Message: message, Allow: allow},
-		strings.Join(problems, "; ")
+	files, fileProblems := pass.ParamSet{keyFiles: item[keyFiles]}.Globs(keyFiles)
+	entry := Entry{Name: strings.TrimSpace(name), Message: message, Allow: allow, Files: files}
+	return entry, strings.Join(append(problems, fileProblems...), "; ")
 }
