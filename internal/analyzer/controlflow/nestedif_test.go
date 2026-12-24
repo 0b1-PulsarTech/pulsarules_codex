@@ -341,3 +341,59 @@ func TestAnalyze_NestedIfAcrossLanguages(t *testing.T) {
 		})
 	}
 }
+
+func TestAnalyze_NestedIfNolintAlias(t *testing.T) {
+	t.Parallel()
+
+	const nest = "if a {\n\t\tif b {\n\t\t}\n\t}\n"
+	testCases := []struct {
+		name   string
+		source string
+		want   []string
+	}{
+		{
+			name: "above a function covers every nest in it",
+			source: "//nolint:funlen,nestif // table-driven\nfunc subject() {\n\trun(func() {\n\t" +
+				nest + "\t})\n}\n",
+		},
+		{
+			name:   "on the if line covers that if",
+			source: "func subject() {\n\tif a { //nolint:nestif // why\n\t\tif b {\n\t\t}\n\t}\n}\n",
+		},
+		{
+			name:   "above an if covers it",
+			source: "func subject() {\n\t// nolint:NestIf\n\t" + nest + "}\n",
+		},
+		{
+			name:   "above an if leaves the next one",
+			source: "func subject() {\n\t//nolint:nestif // why\n\t" + nest + "\t" + nest + "}\n",
+			want:   []string{"8:nested if complexity 1, limit 1"},
+		},
+		{
+			name:   "on the func line covers only that line",
+			source: "func subject() { //nolint:nestif // why\n\t" + nest + "}\n",
+			want:   []string{"3:nested if complexity 1, limit 1"},
+		},
+		{
+			name:   "another linter keeps the finding",
+			source: "//nolint:funlen // why\nfunc subject() {\n\t" + nest + "}\n",
+			want:   []string{"4:nested if complexity 1, limit 1"},
+		},
+		{
+			name:   "a bare directive is not the alias",
+			source: "//nolint\nfunc subject() {\n\t" + nest + "}\n",
+			want:   []string{"4:nested if complexity 1, limit 1"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := goContext(t, "package foo\n"+testCase.source)
+			got := nestedIfLines(ctx, map[string]any{paramMinIfComplexity: 1})
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("findings = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}

@@ -17,7 +17,7 @@ func checkNestedIfs(
 	var findings []finding.Finding
 	for _, tree := range file.Ifs {
 		weight := weightOf(tree)
-		if weight < limit {
+		if weight < limit || file.IsWaived(tree.Line, NestifAlias) {
 			continue
 		}
 		findings = append(findings, reporter.At(

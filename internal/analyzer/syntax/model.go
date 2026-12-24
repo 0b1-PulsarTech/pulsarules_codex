@@ -66,6 +66,7 @@ type File struct {
 	DocSites         []DocSite
 	Elses            []Else
 	Ifs              []IfTree
+	Waivers          []Waiver
 	Numbers          []Number
 	Throws           []Throw
 	Catches          []Catch

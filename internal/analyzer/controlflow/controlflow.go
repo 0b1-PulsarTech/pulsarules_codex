@@ -12,6 +12,8 @@ const (
 	ID                   = "control-flow"
 	paramForbidElse      = "forbid_else"
 	paramMinIfComplexity = "min_if_complexity"
+	// golangci-lint's //nolint:nestif also silences the nested-if finding it covers.
+	NestifAlias = "nestif"
 )
 
 type Analyzer struct {

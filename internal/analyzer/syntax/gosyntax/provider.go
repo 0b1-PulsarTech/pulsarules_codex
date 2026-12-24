@@ -25,6 +25,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/typeescapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/typeflows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/valuedecls"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/waivers"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/gomod"
 )
@@ -119,6 +120,7 @@ func summarizeFile(
 		Blocks:        blocks(fset, file),
 		Elses:         elses(fset, file),
 		Ifs:           iftrees.Collect(fset, file),
+		Waivers:       waivers.Collect(fset, file),
 		Throws:        panics.Collect(fset, file),
 		Numbers:       numbers(fset, file),
 		Constants:     constants(file),

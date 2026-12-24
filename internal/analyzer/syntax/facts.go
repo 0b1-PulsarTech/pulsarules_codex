@@ -41,6 +41,11 @@ type (
 		Exit      Exit
 	}
 
+	Waiver struct {
+		Line, EndLine int
+		Rules         []string
+	}
+
 	IfTree struct {
 		Line         int
 		NestedDepths []int
@@ -68,6 +73,12 @@ type (
 		Own, Directive            bool
 	}
 )
+
+func (file *File) IsWaived(line int, rule string) bool {
+	return slices.ContainsFunc(file.Waivers, func(waiver Waiver) bool {
+		return waiver.Line <= line && line <= waiver.EndLine && slices.Contains(waiver.Rules, rule)
+	})
+}
 
 func InBinDir(path string) bool {
 	dirs := strings.Split(strings.ReplaceAll(path, `\`, "/"), "/")

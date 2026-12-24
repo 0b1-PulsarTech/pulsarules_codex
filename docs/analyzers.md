@@ -353,7 +353,9 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   costs the number of `if` arms around it, each `else` or `else if` costs one, and loops and
   switches add nothing. A weight of `min_if_complexity` or more is reported as
   `control-flow/nested-if`, in Go, Python, TypeScript, JavaScript, Svelte and Dart. The default,
-  5, is golangci-lint's own for `nestif`.
+  5, is golangci-lint's own for `nestif`. A `//nolint:nestif` silences that finding over the lines
+  golangci-lint would (its own line, or the declaration or statement right under it), and
+  `nolint-reason` accepts the name while `control-flow` is on, even with `nestif` off.
 - `named-returns`: a Go function returning more than one unnamed result of the same type.
 - `too-many-results`: a Go function returning more than `max_results` (default 3) values.
 - `variadic-index`: positional indexing of a variadic parameter, such as `opts[0]`.
