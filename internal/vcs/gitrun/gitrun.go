@@ -42,6 +42,7 @@ func (call Call) pinned() []string {
 		// A replace ref must not hide what a push would publish.
 		"GIT_NO_REPLACE_OBJECTS=1",
 	}
+	env = append(env, inheritedRepository(call.Dir)...)
 	if call.Index != "" {
 		env = append(env, indexVariable+"="+call.Index)
 	}

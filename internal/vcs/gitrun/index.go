@@ -47,12 +47,17 @@ func InheritedIndex(root string) (string, error) {
 		return index, nil
 	}
 	// A git dir holds HEAD: this index belongs to the repository whose commit ran the hook.
-	//nolint:gosec // G703: the path is git's own variable and is only stat'ed.
-	if _, headErr := os.Stat(filepath.Join(parent, "HEAD")); headErr == nil {
+	if hasHead(parent) {
 		return "", nil
 	}
 	// Judging the repository's own index instead would pass content it never read.
 	return "", fmt.Errorf("%w: %s", ErrLooseIndex, index)
+}
+
+func hasHead(gitDir string) bool {
+	//nolint:gosec // G703: the path is git's own variable and is only stat'ed.
+	_, err := os.Stat(filepath.Join(gitDir, "HEAD"))
+	return err == nil
 }
 
 func isDir(path string) bool {
