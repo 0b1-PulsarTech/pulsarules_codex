@@ -1,13 +1,9 @@
 package nolint
 
 import (
-	"cmp"
 	"fmt"
-	"maps"
 	"os"
 	"path/filepath"
-	"slices"
-	"strings"
 
 	"github.com/BurntSushi/toml"
 
@@ -39,12 +35,6 @@ type golangciConfig struct {
 	LintersSettings customLinters      `toml:"linters-settings" yaml:"linters-settings"`
 }
 
-type linterSet struct {
-	path                 string
-	enabled, known       map[string]bool
-	hasUnreadableEnabled bool
-}
-
 func readLinterSet(projectDir, configured string) (linterSet, error) {
 	path := golangcilint.ConfigPath(projectDir, configured)
 	if path == "" {
@@ -71,52 +61,4 @@ func readLinterSet(projectDir, configured string) (linterSet, error) {
 		path = relative
 	}
 	return cfg.linterSet(filepath.ToSlash(path)), nil
-}
-
-func (cfg golangciConfig) linterSet(path string) linterSet {
-	set := linterSet{
-		path: path, enabled: map[string]bool{}, known: map[string]bool{},
-		// A v1 preset names a group this table does not carry.
-		hasUnreadableEnabled: len(cfg.Linters.Presets) > 0,
-	}
-	mark := func(into map[string]bool, names []string) {
-		for _, name := range names {
-			into[canonicalLinter(strings.ToLower(name))] = true
-		}
-	}
-	mark(set.known, allLinters())
-	for _, custom := range []map[string]any{cfg.Linters.Settings.Custom, cfg.LintersSettings.Custom} {
-		for name := range custom {
-			set.known[strings.ToLower(name)] = true
-		}
-	}
-	mark(set.enabled, cfg.defaultLinters())
-	mark(set.enabled, golangcilint.ForcedLinters())
-	mark(set.enabled, cfg.Linters.Enable)
-	mark(set.enabled, cfg.Formatters.Enable)
-	for _, name := range cfg.Linters.Disable {
-		delete(set.enabled, canonicalLinter(strings.ToLower(name)))
-	}
-	return set
-}
-
-func (cfg golangciConfig) defaultLinters() []string {
-	fallback := "standard"
-	if cfg.Linters.DisableAll {
-		fallback = "none"
-	}
-	if cfg.Linters.EnableAll {
-		fallback = "all"
-	}
-	switch cmp.Or(cfg.Linters.Default, fallback) {
-	case "none":
-		return nil
-	case "fast":
-		return fastLinters()
-	case "all":
-		// Custom linters run under "all" too.
-		custom := slices.Collect(maps.Keys(cfg.Linters.Settings.Custom))
-		return append(allLinters(), custom...)
-	}
-	return standardLinters()
 }
