@@ -209,11 +209,25 @@ The git hooks are the gate. They go into the repository's shared hooks directory
 | --- | --- | --- |
 | `commit-msg` | `commitlint` | by default |
 | `pre-commit` | `governance --scope commit` | by default |
-| `pre-push` | `governance` (full scope) | with `--git-hooks commit-msg,pre-commit,pre-push` |
+| `pre-push` | `governance --pre-push REMOTE` (the pushed commits) | with `--git-hooks commit-msg,pre-commit,pre-push` |
 
 `--no-git-hooks` skips them. A hook gets no flags from the person committing, so two governance
 flags are baked in at install time: `--typographic-severity error|warning|info` and
 `--branch-extra-types a,b` (pre-push only).
+
+The `pre-push` hook judges what is being pushed, not the worktree. git lists each ref on its stdin,
+and for each one the hook runs at history scope over the commits it sends: from the remote's old
+commit to the local one, or, for a new ref, from the merge base with the remote's trunk (`HEAD`,
+`main`, `master` or `develop`). A remote with no such branch gets every commit judged, and so does a
+push to a URL instead of a remote name. `branch-name` judges the name of the pushed branch, and a
+delete is not judged.
+
+Files are read at the pushed commit. When that commit is checked out and the worktree is clean, the
+whole run happens in place. Otherwise a temporary checkout of it is judged without golangci-lint,
+the delegated commands and `format-drift`, which need the project's dependencies, and the hook says
+so. A push killed midway can leave that checkout registered; `git worktree prune` drops it once its
+directory is gone. A hook installed by an earlier version keeps judging the worktree until `install`
+runs again.
 
 ## GitHub Action
 
@@ -480,7 +494,8 @@ delegated:
   `ruff/<code>`, with no entry. Its own `ruff-check-json` entry replaces it, and `analyzers.ruff.enabled: false`
   turns it off. The `strict` preset also adds `ruff` to the formatter-drift formatters.
 - `run` is executed without a shell, and only once you grant it (see Trusting project commands).
-- Delegated commands run only at full scope: a plain `governance` run and the `pre-push` hook.
+- Delegated commands run only at full and history scope: a plain `governance` run, and the `pre-push`
+  hook when the pushed commit is checked out in a clean worktree.
 - A change to a `.ts` or `.tsx` file with `tsgo` on PATH runs `tsgo` by default in every
   directory holding a `tsconfig.json`, as findings `tsgo/<code>`. A `tsc-text` entry on that
   directory replaces it, a `svelte.config.*` beside it leaves it to svelte-check (tsgo cannot read

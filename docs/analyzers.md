@@ -5,11 +5,11 @@ that id is the key under `analyzers:` and `overrides:` in `.pulsarules.yaml`.
 
 - Which analyzers and rule clauses reach Dart is in [go-dart-matrix.md](go-dart-matrix.md).
 - Scope is the narrowest `--scope` that runs the analyzer: `commit` analyzers run in every scope,
-  `changed` ones in `changed` and `full`, `full` ones only in a full run (the default, and the
-  `pre-push` hook), `history` ones only in `--scope history`, which runs everything else too.
+  `changed` ones in `changed` and `full`, `full` ones only in a full run (the default), `history`
+  ones only in `--scope history` (which the `pre-push` hook runs), which runs everything else too.
 - `golangci-lint` (vxc or golangci-lint) judges the Go packages with a changed file in
-  `--scope changed`, plus whether the Go code compiles, and every module in `full`. The hooks and
-  `--scope changed --all-files` skip it.
+  `--scope changed`, plus whether the Go code compiles, and every module in `full` and `history`.
+  The pre-commit and agent hooks and `--scope changed --all-files` skip it.
 - Rule is the knowledge rule the finding cites, from `knowledge/standards/rules/`.
 - Severity is the default. `analyzers.<id>.severity` or an override changes it.
 - Params are set under `analyzers.<id>.params`. A param of the wrong type, or a number of zero or
@@ -552,8 +552,9 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   relative imports no longer resolve gets the relocation finding, as in Go. It is always an edit
   when two `pubspec.yaml` files claim one package name, a URI holds `%`, `?`, `#`, `\` or `$`, a
   `package:` path has an empty or dot segment, or the source does not parse.
-- `branch-name`: a checked-out branch without a type prefix (`<type>/<description>`, a
-  Conventional Commit type or a gitflow line). `main`, `master` and `develop` are exempt.
+- `branch-name`: a checked-out branch, or in the `pre-push` hook a pushed one, without a type
+  prefix (`<type>/<description>`, a Conventional Commit type or a gitflow line). `main`, `master`
+  and `develop` are exempt.
   `extra_types` adds prefixes; the `pre-push` hook can bake them with `--branch-extra-types`.
 - `agent-tooling-files`: a tracked path under `.claude/`, `.codex/`, `.opencode/`, `.agents/` or
   `.cursor/` (or a file named like one), or named `CLAUDE.md`, `AGENTS.md`, `.mcp.json` or
@@ -668,7 +669,8 @@ Analyzers in the history group.
   together. The range is `--range`, else the `range` param; one of those that git cannot read is
   an error finding naming the range and the git error. Only the default `@{upstream}..HEAD` stays
   silent, because a branch with no upstream has nothing to order. It is not part of the commit,
-  changed, full or pre-push runs. A malformed glob is a `config` finding.
+  changed or full runs; the `pre-push` hook runs it over the pushed commits. A malformed glob is a
+  `config` finding.
 
 - `history-leak`: runs only in `--scope history`. Every blob added in the range and every commit
   message is scanned, as whole words and case-insensitively, for the `tool-reference` `terms` and
