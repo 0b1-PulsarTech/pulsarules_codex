@@ -471,11 +471,15 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   `() => Date` property or parameter property. In a test file, a wait written inside a function that
   answers a request is the latency a fake server simulates: it is neither reported nor charged to a
   wait wrapper, and a wrapper that only such functions call is not reported. A function answers a
-  request when it calls `writeHead`, `write`, `end`, `send`, `status` or `json(body)` on its
-  `response`, `res` or `reply` parameter, calls its `reply` parameter, writes `request.response`,
-  takes `request` or `req` and builds a `...Response` (`new Response`, `HttpResponse.json`,
-  `json_response`), calls `send_response`, or, in Go, takes an `http.ResponseWriter`. A test body, a
-  `Promise` executor and a helper that only reads a response are still waits.
+  request when it calls `writeHead`, `write`, `end`, `send`, `status(code)` or `json(body)` on its
+  `response`, `res` or `reply` parameter, calls its `reply` parameter, writes or closes
+  `request.response`, takes only `request` or `req` and returns a `...Response` it builds
+  (`new Response`, `HttpResponse.json`, `json_response`), is a `do_` method calling
+  `self.send_response`, or, in Go, takes an `http.ResponseWriter`. Only that function is exempt, never
+  one around it: a write counts for the innermost function that declares the parameter it goes
+  through. When in doubt the wait stays reported: a test or fixture function is never a handler, and
+  a wait on a handler's first or last line stays reported when another function begins or ends there,
+  so a handler written on one line with its callback is still reported.
   In every language a wait wrapper (a function whose body is only one wait) is followed to its call sites, in its own file and in the files that import
   it, and weighed as the literal duration times the calls. Findings carry the estimated cost and are
   ordered by it: the ten costliest sites of at least one second are errors, the rest warnings. A file

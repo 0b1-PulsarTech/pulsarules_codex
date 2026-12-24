@@ -126,7 +126,7 @@ func (analyzer *Analyzer) usageOf(
 		}
 		gauge := measure{ctx: ctx, file: file}
 		before := spent.calls
-		var served latencySpans
+		var served latencyLines
 		if ctx.TestClassifier.IsTest(file.Path) {
 			served = latency(file)
 		}
@@ -134,7 +134,7 @@ func (analyzer *Analyzer) usageOf(
 			if !refs.refersTo(file, call, def, wrap.name) {
 				continue
 			}
-			if served.hold(call.Line) {
+			if served[call.Line] {
 				spent.simulated++
 				continue
 			}

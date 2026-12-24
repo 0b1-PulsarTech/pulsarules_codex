@@ -59,13 +59,13 @@ func (analyzer *Analyzer) sleeps(
 	gauge := measure{ctx: ctx, file: file}
 	wrappers := findWrappers(change, gauge, words)
 	// Only a test file holds a fake server; a real handler that sleeps is still a defect.
-	var simulated latencySpans
+	var simulated latencyLines
 	if change.IsTest {
 		simulated = latency(file)
 	}
 	for _, call := range file.Calls {
 		sleep, ok := matchSleep(change, words, call)
-		if !ok || words.isYield(call) || simulated.hold(call.Line) {
+		if !ok || words.isYield(call) || simulated[call.Line] {
 			continue
 		}
 		millis := sleep.waited(call, gauge)

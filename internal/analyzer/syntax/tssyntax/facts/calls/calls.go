@@ -70,6 +70,7 @@ func (run *scan) call(node *ast.Node) syntax.Call {
 		Targets: run.targets(node),
 
 		IsStatement: node.Parent != nil && node.Parent.Kind == ast.KindExpressionStatement,
+		IsReturned:  node.Parent != nil && node.Parent.Kind == ast.KindReturnStatement,
 	}
 	built.Package, built.Name, built.Receiver = run.callee(node.Expression())
 	built.Member = run.memberTarget(node)

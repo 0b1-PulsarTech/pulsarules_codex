@@ -11,13 +11,15 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
 
+const (
+	waitHarness = "export const sleep = (ms) => new Promise((done) => setTimeout(done, ms));\n"
+	importSleep = "import { sleep } from '../harness/wait.mjs';\n"
+	pause       = "  await new Promise((done) => setTimeout(done, 2000));\n"
+)
+
 func TestLatency(t *testing.T) {
 	t.Parallel()
 
-	const (
-		waitHarness = "export const sleep = (ms) => new Promise((done) => setTimeout(done, ms));\n"
-		importSleep = "import { sleep } from '../harness/wait.mjs';\n"
-	)
 	testCases := []costCase{
 		{
 			name: "a setTimeout that calls the reply parameter is latency",
@@ -125,6 +127,196 @@ func TestLatency(t *testing.T) {
 	runCostCases(t, testCases)
 }
 
+func TestLatencyOwner(t *testing.T) {
+	t.Parallel()
+
+	const pyImports = "import time\nfrom aiohttp import web\n\n"
+	testCases := []costCase{
+		{
+			name: "a server started on a test's first line leaves the test waiting",
+			files: map[string]string{"test/a.test.mjs": "test('a', async () => { " +
+				"http.createServer((request, response) => response.end('x'));\n" + pause + "});\n"},
+			want: []string{"test/a.test.mjs:2 error"},
+		},
+		{
+			name: "a handler passed beside a callback leaves the callback waiting",
+			files: map[string]string{"test/a.test.mjs": "test('a', () => withServer(" +
+				"(request, response) => {\n  response.end('x');\n}, async (url) => {\n" + pause + "}));\n"},
+			want: []string{"test/a.test.mjs:4 error"},
+		},
+		{
+			name: "a handler nested in a helper leaves the helper waiting",
+			files: map[string]string{"test/a.test.mjs": "async function scenario() {\n" +
+				"  serve((request, response) => {\n    response.end();\n  });\n" + pause + "}\n"},
+			want: []string{"test/a.test.mjs:5 error"},
+		},
+		{
+			name: "a wait on the line where a handler closes and a callback opens is a wait",
+			files: map[string]string{"test/a.test.mjs": "serve((request, response) => {\n" +
+				"  response.end();\n}, async () => { await new Promise((ok) => setTimeout(ok, 2000)); });\n"},
+			want: []string{"test/a.test.mjs:3 error"},
+		},
+		{
+			name: "a python handler nested in a function leaves the function waiting",
+			files: map[string]string{"tests/conftest.py": pyImports + "def poll(serve):\n" +
+				"    async def handler(request):\n        return web.json_response({})\n\n" +
+				"    serve(handler)\n    time.sleep(5)\n"},
+			want: []string{"tests/conftest.py:9 error"},
+		},
+		{
+			name: "a python handler class nested in a function leaves the function waiting",
+			files: map[string]string{"tests/conftest.py": "import time\n\ndef poll():\n" +
+				"    class Fake(Base):\n        def do_GET(self):\n" +
+				"            self.send_response(200)\n\n    start(Fake)\n    time.sleep(5)\n"},
+			want: []string{"tests/conftest.py:9 error"},
+		},
+		{
+			name: "a parameter on a function's first line belongs to the smaller function",
+			files: map[string]string{"test/a.test.mjs": "async function scenario() { " +
+				"serve((response) => response.ping());\n" + pause + "  response.end();\n}\n"},
+			want: []string{"test/a.test.mjs:2 error"},
+		},
+		{
+			name: "a parameter two functions of one size could own belongs to neither",
+			files: map[string]string{
+				"test/a.test.mjs": "const load = (request) => retry(async () => {\n" +
+					pause + "  return new Response(request);\n});\n",
+			},
+			want: []string{"test/a.test.mjs:2 error"},
+		},
+		{
+			name: "a wait on the line where a callback closes and a handler opens is a wait",
+			files: map[string]string{"test/a.test.mjs": "serve(async () => {\n" +
+				"  await sleep(2000); }, (request, response) => {\n  response.end();\n});\n"},
+			want: []string{"test/a.test.mjs:2 error"},
+		},
+		{
+			name: "a write outside the function declaring the parameter is not its answer",
+			files: map[string]string{
+				"test/a.test.mjs": "async function check(response) {\n" + pause +
+					"}\nresponse.end();\n",
+			},
+			want: []string{"test/a.test.mjs:2 error"},
+		},
+	}
+	runCostCases(t, testCases)
+}
+
+func TestLatencyAnswer(t *testing.T) {
+	t.Parallel()
+
+	testCases := []costCase{
+		{
+			name: "a status read without an argument is not an answer",
+			files: map[string]string{"test/a.test.mjs": "async function expectOk(response) {\n" +
+				"  expect(response.status()).toBe(200);\n" + pause + "}\n"},
+			want: []string{"test/a.test.mjs:3 error"},
+		},
+		{
+			name: "a response handed to a mock is not an answer",
+			files: map[string]string{"test/a.test.mjs": "async function scenario(request) {\n" +
+				"  vi.mocked(fetch).mockResolvedValue(new Response('x'));\n" + pause + "}\n"},
+			want: []string{"test/a.test.mjs:3 error"},
+		},
+		{
+			name: "a python response handed to a patch is not an answer",
+			files: map[string]string{"tests/conftest.py": "import time\n\n" +
+				"def poll(request, monkeypatch):\n" +
+				"    monkeypatch.setattr(client, 'get', lambda url: httpx.Response(200))\n" +
+				"    time.sleep(5)\n"},
+			want: []string{"tests/conftest.py:5 error"},
+		},
+		{
+			name: "a test that returns a response still waits",
+			files: map[string]string{"tests/test_a.py": "import time\n\ndef test_a(request):\n" +
+				"    time.sleep(5)\n    return Response()\n"},
+			want: []string{"tests/test_a.py:4 error"},
+		},
+		{
+			name: "a test callback that ends a response still waits",
+			files: map[string]string{"test/a.test.mjs": "test('a', async ({ response }) => {\n" +
+				pause + "  response.end();\n});\n"},
+			want: []string{"test/a.test.mjs:2 error"},
+		},
+		{
+			name: "a helper that builds a response from more than the request still waits",
+			files: map[string]string{
+				"test/a.test.mjs": "async function search(request, client) {\n" +
+					pause + "  return new SearchResponse(client.find(request));\n}\n",
+			},
+			want: []string{"test/a.test.mjs:2 error"},
+		},
+		{
+			name: "a send_response on another object is not an answer",
+			files: map[string]string{"tests/conftest.py": "import time\n\ndef do_poll(bot):\n" +
+				"    bot.send_response('hi')\n    time.sleep(5)\n"},
+			want: []string{"tests/conftest.py:5 error"},
+		},
+		{
+			name: "a send_response outside a do_ method is not an answer",
+			files: map[string]string{"tests/conftest.py": "import time\n\nclass Bot:\n" +
+				"    def greet(self):\n        self.send_response('hi')\n        time.sleep(5)\n"},
+			want: []string{"tests/conftest.py:6 error"},
+		},
+		{
+			name: "a response that is not a parameter is not an answer",
+			files: map[string]string{"test/a.test.mjs": "async function run(pool) {\n" + pause +
+				"  response.end();\n  reply(200);\n  request.response.write('x');\n}\n"},
+			want: []string{"test/a.test.mjs:2 error"},
+		},
+		{
+			name: "a helper that returns what a client call gives it still waits",
+			files: map[string]string{"test/a.test.mjs": "async function load(request) {\n" + pause +
+				"  return client.get(request);\n}\n"},
+			want: []string{"test/a.test.mjs:2 error"},
+		},
+		{
+			name: "a handler outside a test file is charged for its wait helper call",
+			files: map[string]string{
+				"test/harness/wait.mjs": waitHarness,
+				"src/server.mjs": "import { sleep } from '../test/harness/wait.mjs';\n" +
+					"async function serve(request, reply) {\n  await sleep(9000);\n  reply(200, {});\n}\n",
+				"test/a/a.test.mjs": importSleep + "test('a', async () => {\n  await sleep(2000);\n});\n",
+			},
+			want:     []string{"test/harness/wait.mjs:1 error"},
+			contains: []string{"2 calls,"},
+		},
+	}
+	runCostCases(t, testCases)
+}
+
+func TestLatencySignals(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct{ name, params, answer string }{
+		{"writeHead", "request, response", "response.writeHead(200);"},
+		{"write", "request, response", "response.write('x');"},
+		{"end", "request, response", "response.end();"},
+		{"send", "req, res", "res.send('x');"},
+		{"status with a code", "req, res", "res.status(500);"},
+		{"json with a body", "req, res", "res.json({});"},
+		{"a send on the reply", "request, reply", "reply.send({});"},
+		{"a call of the reply", "url, reply", "reply(200, url);"},
+		{"a constructed response", "request", "return new Response('x');"},
+		{"a response type's factory", "req", "return HttpResponse.json({});"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			runCostCases(t, []costCase{
+				{
+					name: "leaves its handler's wait alone",
+					files: map[string]string{
+						"test/a/backend.mjs": "async function serve(" + testCase.params +
+							") {\n  await new Promise((done) => setTimeout(done, 2000));\n  " +
+							testCase.answer + "\n}\n",
+					},
+				},
+			})
+		})
+	}
+}
+
 func TestLatencyGo(t *testing.T) {
 	t.Parallel()
 
@@ -186,10 +378,11 @@ func TestLatencyGo(t *testing.T) {
 	}
 }
 
+const delayed = "await Future<void>.delayed(const Duration(seconds: 2));\n"
+
 func TestLatencyDart(t *testing.T) {
 	t.Parallel()
 
-	const delayed = "await Future<void>.delayed(const Duration(seconds: 2));\n"
 	testCases := []struct {
 		name   string
 		source string
@@ -206,9 +399,32 @@ func TestLatencyDart(t *testing.T) {
 				"request.response.write('ok');\n});\n}\n",
 		},
 		{
+			name: "a server handler that closes the response is latency",
+			source: "void serve(HttpServer server) {\nserver.listen((req) async {\n" + delayed +
+				"req.response.close();\n});\n}\n",
+		},
+		{
 			name:   "a test body wait is a wait",
 			source: "void main() {\ntest('a', () async {\n" + delayed + "});\n}\n",
 			want:   1,
+		},
+		{
+			name: "a mock client built inside a test leaves the test waiting",
+			source: "void main() {\ntest('a', () async { final client = MockClient((request) async " +
+				"{ return http.Response('ok', 200); });\n" + delayed + "});\n}\n",
+			want: 1,
+		},
+		{
+			name: "a handler passed beside a callback leaves the callback waiting",
+			source: "void main() {\ntest('a', () => withServer((request) async {\n" +
+				"request.response.write('ok');\n}, () async {\n" + delayed + "}));\n}\n",
+			want: 1,
+		},
+		{
+			name: "a read of the request's response is not an answer",
+			source: "void probe(HttpRequest request) async {\n" + delayed +
+				"request.response.toString();\n}\n",
+			want: 1,
 		},
 	}
 	for _, testCase := range testCases {
@@ -217,6 +433,22 @@ func TestLatencyDart(t *testing.T) {
 			ctx := dartfixture.Context(t, map[string]string{"test/a_test.dart": testCase.source})
 			if got := NewAnalyzer().Analyze(ctx); len(got) != testCase.want {
 				t.Fatalf("findings = %v, want %d", costSpots(got), testCase.want)
+			}
+		})
+	}
+}
+
+func TestLatencyDartStreams(t *testing.T) {
+	t.Parallel()
+
+	for _, method := range []string{"write", "writeln", "writeAll", "add", "addStream"} {
+		t.Run(method+" on the request's response is latency", func(t *testing.T) {
+			t.Parallel()
+			source := "void serve(HttpRequest request) async {\n" + delayed +
+				"request.response." + method + "(body);\n}\n"
+			ctx := dartfixture.Context(t, map[string]string{"test/a_test.dart": source})
+			if got := NewAnalyzer().Analyze(ctx); len(got) != 0 {
+				t.Fatalf("findings = %v, want none", costSpots(got))
 			}
 		})
 	}

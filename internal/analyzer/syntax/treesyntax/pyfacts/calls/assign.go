@@ -45,3 +45,8 @@ func (run *scan) isStatement(call *ts.Node) bool {
 	}
 	return false
 }
+
+func (run *scan) isReturned(call *ts.Node) bool {
+	parent := call.Parent()
+	return parent != nil && parent.Type(run.lang) == "return_statement"
+}
