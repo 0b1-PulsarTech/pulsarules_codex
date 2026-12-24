@@ -76,6 +76,7 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		"list every finding with its rule instead of the grouped summary",
 	)
 	cmd.bindLines(fs)
+	cmd.bindPrePush(fs)
 	fs.BoolVar(
 		&cmd.requireTools,
 		"require-tools",

@@ -5,10 +5,18 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
+	"os"
 
+	delegated "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/formatdrift"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/prepush"
 )
 
 func (cmd *Command) bindLines(fs *flag.FlagSet) {
@@ -107,4 +115,62 @@ func writeBase(out io.Writer, base vcs.Base) {
 		out, "governance: judging %d commit(s) since %s (%.12s) and the worktree\n",
 		base.Commits, base.Ref, base.Commit,
 	)
+}
+
+func (cmd *Command) bindPrePush(fs *flag.FlagSet) {
+	fs.StringVar(
+		&cmd.prePush,
+		"pre-push",
+		"",
+		"judge the commits git's pre-push hook lists on stdin for `REMOTE`, instead of a "+
+			"--scope or --range",
+	)
+}
+
+func (cmd *Command) checkPrePush(scope governance.Scope) error {
+	isNarrowed := scope != governance.ScopeFull || cmd.rng != "" || cmd.allFiles ||
+		cmd.changedLines
+	isOtherOutput := cmd.baseline.mode == baselineWrite || cmd.format == formatSARIF
+	if cmd.prePush != "" && (isNarrowed || isOtherOutput) {
+		return fmt.Errorf(
+			"%w: --pre-push sets its own scope, range and files and only reports text",
+			command.ErrUsage,
+		)
+	}
+	return nil
+}
+
+func (cmd *Command) judgePush(
+	refs io.Reader, run governanceRun, modules governance.ModuleScope,
+) error {
+	home := run.repo.Root()
+	return prepush.Each(run.repo, cmd.prePush, refs, func(pushed prepush.Pushed) error {
+		judged := run
+		_, _ = fmt.Fprintf(os.Stderr, "governance: judging the pushed %.12s..%.12s %s\n",
+			pushed.Span.Base, pushed.Span.Tip, pushed.Span.Branch)
+		if pushed.Root() != home {
+			judged.cfg = withoutBuildTools(run.cfg)
+			_, _ = fmt.Fprintf(os.Stderr,
+				"governance: golangci-lint, delegated commands and format-drift not run on "+
+					"%.12s: they read the worktree, which differs from it\n", pushed.Span.Tip)
+		}
+		cmd.baseline.tree = pushed.Root()
+		req := governance.Request{
+			Scope: governance.ScopeHistory, Range: pushed.Span.Range(), Modules: modules,
+		}
+		return cmd.judge(judged, pushed, req)
+	})
+}
+
+func withoutBuildTools(cfg *config.GovernanceConfig) *config.GovernanceConfig {
+	// These three need the dependencies and generated files a scratch checkout does not have.
+	narrowed := *cfg
+	narrowed.Analyzers = map[string]pass.AnalyzerConfig{}
+	maps.Copy(narrowed.Analyzers, cfg.Analyzers)
+	for _, id := range []string{golangcilint.ID, delegated.ID, formatdrift.ID} {
+		setting := narrowed.Analyzers[id]
+		setting.Enabled = false
+		narrowed.Analyzers[id] = setting
+	}
+	return &narrowed
 }

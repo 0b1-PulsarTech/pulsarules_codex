@@ -6,10 +6,10 @@ import (
 )
 
 type hookSpec struct {
-	description string
-	command     string
-	governed    bool
-	isFullScope bool
+	description  string
+	command      string
+	governed     bool
+	judgesBranch bool
 }
 
 func hookSpecs() map[string]hookSpec {
@@ -24,10 +24,10 @@ func hookSpecs() map[string]hookSpec {
 			governed:    true,
 		},
 		"pre-push": {
-			description: "runs governance checks before pushing",
-			command:     `governance --project "$PROJECT_DIR"`,
-			governed:    true,
-			isFullScope: true,
+			description:  "runs governance checks before pushing",
+			command:      `governance --project "$PROJECT_DIR" --pre-push "$1"`,
+			governed:     true,
+			judgesBranch: true,
 		},
 	}
 }
@@ -61,8 +61,8 @@ func hookScript(name string, opts Options) (string, bool) {
 	if spec.governed {
 		command += opts.typographicFlag()
 	}
-	// Branch-name runs only at ScopeFull; pre-commit would carry a value no analyzer reads.
-	if spec.isFullScope {
+	// Branch-name runs from full scope up; pre-commit would carry a value no analyzer reads.
+	if spec.judgesBranch {
 		command += opts.branchFlag()
 	}
 	const scriptPreamble = `PROJECT_DIR=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0

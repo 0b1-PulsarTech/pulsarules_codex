@@ -38,6 +38,7 @@ type Command struct {
 	requireTools     bool
 	maxLocations     int
 	baseline         baselineOpts
+	prePush          string
 	env              flags.Environment
 	command.Apply
 }
@@ -82,8 +83,11 @@ func (cmd *Command) Run(
 		return err
 	}
 
-	if err = cmd.checkBase(scope); err != nil {
+	if err = errors.Join(cmd.checkBase(scope), cmd.checkPrePush(scope)); err != nil {
 		return err
+	}
+	if cmd.prePush != "" {
+		return cmd.judgePush(os.Stdin, run, modules)
 	}
 	req, base, err := cmd.withChanges(cmd.request(scope), run.repo)
 	if err != nil {

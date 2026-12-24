@@ -19,7 +19,7 @@ func TestHookScript_Rendering(t *testing.T) {
 	}{
 		{name: "commit-msg", hook: "commit-msg", wantOK: true, wantCommand: "commitlint"},
 		{name: "pre-commit", hook: "pre-commit", wantOK: true, wantCommand: "--scope commit"},
-		{name: "pre-push", hook: "pre-push", wantOK: true, wantCommand: "governance"},
+		{name: "pre-push", hook: "pre-push", wantOK: true, wantCommand: `--pre-push "$1"`},
 		{name: "unknown hook renders nothing", hook: "post-merge"},
 	}
 	for _, testCase := range testCases {
