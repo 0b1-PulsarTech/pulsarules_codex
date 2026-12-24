@@ -117,6 +117,10 @@ func sourceFilters() []factFilter {
 func analysisFilters() []factFilter {
 	return []factFilter{
 		lineFilter(
+			func(file *File) *[]IfTree { return &file.Ifs },
+			func(item IfTree) int { return item.Line },
+		),
+		lineFilter(
 			func(file *File) *[]Comparison { return &file.Comparisons },
 			func(item Comparison) int { return item.Line },
 		),

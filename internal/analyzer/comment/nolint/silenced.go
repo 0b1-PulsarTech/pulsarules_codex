@@ -7,6 +7,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/controlflow"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -51,6 +52,11 @@ func (check *silenceCheck) judge(reporter finding.Reporter, at located) []findin
 	}
 	var findings []finding.Finding
 	for _, name := range names {
+		// control-flow still reads this directive, so dropping it would raise a finding.
+		if strings.EqualFold(name, controlflow.NestifAlias) &&
+			check.ctx.Config.Enabled(controlflow.ID) {
+			continue
+		}
 		var message string
 		switch set.verdict(name) {
 		case verdictRuns:

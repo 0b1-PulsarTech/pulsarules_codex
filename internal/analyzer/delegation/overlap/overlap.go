@@ -15,6 +15,7 @@ func overlaps() map[string]string {
 		"ruff/c901":             "complexity:cyclomatic",
 		"ruff/plr0913":          "complexity:params",
 		// Early return and useless else are control-flow shapes we already judge.
+		"golangci-lint/nestif":               "control-flow",
 		"ruff/ret505":                        "control-flow",
 		"biome-lint/nouselesselse":           "control-flow",
 		"ruff/a001":                          "shadowing",

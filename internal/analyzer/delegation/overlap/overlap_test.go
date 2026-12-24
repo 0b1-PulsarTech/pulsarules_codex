@@ -114,6 +114,14 @@ func TestDrop(t *testing.T) {
 			},
 		},
 		{
+			name: "nestif is covered by the nested if finding on its line",
+			given: []finding.Finding{
+				delegated("golangci-lint/nestif", "golangci-lint", "a.go", 4),
+				own("control-flow/nested-if", "a.go", 4),
+			},
+			want: []finding.Finding{own("control-flow/nested-if", "a.go", 4)},
+		},
+		{
 			name: "findings with no line are never paired",
 			given: []finding.Finding{
 				delegated("ruff/c901", "ruff", "a.py", 0), own("complexity", "a.py", 0),

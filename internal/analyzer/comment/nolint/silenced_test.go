@@ -340,3 +340,41 @@ func TestAnalyzer_Analyze_ConfigPath(t *testing.T) {
 		})
 	}
 }
+
+func TestAnalyzer_Analyze_NestifAlias(t *testing.T) {
+	t.Parallel()
+
+	const config = "version: \"2\"\nlinters:\n  default: none\n  enable: [gosec]\n"
+	const code = "package a\n\n//nolint:nestif // why\nfunc run() {}\n"
+	testCases := []struct {
+		name          string
+		isControlFlow bool
+		want          []string
+	}{
+		{name: "control-flow reads the directive", isControlFlow: true},
+		{
+			name: "control-flow is off",
+			want: []string{
+				"//nolint:nestif silences nothing: nestif is not enabled in .golangci.yml",
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := projectContext(t, sourceFile{".golangci.yml", config}, sourceFile{"a.go", code})
+			ctx.Config = &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
+				"control-flow": {Enabled: testCase.isControlFlow},
+			}}
+			hits := NewAnalyzer().Analyze(ctx)
+			got := make([]string, 0, len(hits))
+			for _, hit := range hits {
+				got = append(got, hit.Message)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("findings = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
