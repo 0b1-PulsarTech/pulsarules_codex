@@ -50,6 +50,8 @@ func inFunction(funcType *ast.FuncType, body *ast.BlockStmt) []token.Pos {
 			}
 		case *ast.AssignStmt:
 			bindFinisher(finishers, typed.Lhs, typed.Rhs)
+		case *ast.ValueSpec:
+			bindDeclared(finishers, typed)
 		}
 	})
 	// A recover may set the error before the commit reads it, so nothing is proven.
@@ -102,12 +104,14 @@ func mayRecover(deferred *ast.CallExpr, errName string) bool {
 	return found
 }
 
-func calleeName(call *ast.CallExpr) string {
-	switch fun := call.Fun.(type) {
+func calleeName(call *ast.CallExpr) string { return lastName(call.Fun) }
+
+func lastName(expr ast.Expr) string {
+	switch named := expr.(type) {
 	case *ast.Ident:
-		return fun.Name
+		return named.Name
 	case *ast.SelectorExpr:
-		return fun.Sel.Name
+		return named.Sel.Name
 	default:
 		return ""
 	}

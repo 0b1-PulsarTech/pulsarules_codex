@@ -39,7 +39,7 @@ enforced_by:
 
 ### defer-rollback
 
-Fact: The `deferred-commit` analyzer reports a deferred commit that the named error alone selects.
+Fact: The `deferred-commit` analyzer reports a deferred commit that the named error alone selects, on the value any transaction begin call returns (`BeginTx`, `BeginScope`, `Begin`).
 
 ### unit-of-work-tx-port
 

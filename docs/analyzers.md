@@ -418,10 +418,14 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   empty list `[]` turns it on with no catch allowed anywhere.
 - `deferred-commit` (Go only, outside test and generated files): a commit inside a `defer` closure
   that the named error alone selects, which a panic also reaches because the error is still nil. It
-  reads a `.Commit(...)` call on the `err == nil` path, and a `BeginTx` finisher (or `.Finish` on
-  that value) that takes `err` or `err == nil`. It stays silent when the condition has another part
-  (a done flag), when the closure or the function recovers, when a deferred call takes `&err`, and
-  for a commit reached through a helper it cannot see into.
+  reads a `.Commit(...)` call on the `err == nil` path, and a finisher (or `.Finish` on it) that
+  takes `err` or `err == nil`. A finisher is a result, other than the trailing error, of a call
+  named `Begin` or `Begin...` with `Tx`, `Transaction`, `Scope`, `Savepoint` or `Write` in it; a
+  `Finish` or `NewScope` value built over one of those; or a variable declared as `OnFinishFunc`. A
+  wrapper not named `Begin...` whose finisher lands in an untyped variable is not seen. It stays
+  silent when the condition has another part (a done flag), when the closure or the function
+  recovers, when a deferred call takes `&err`, and for a commit reached through a helper it cannot
+  see into.
 
 ## Dart tests
 

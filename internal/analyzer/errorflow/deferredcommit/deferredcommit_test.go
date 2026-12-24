@@ -232,6 +232,87 @@ func TestAnalyzer_AnalyzeSilent(t *testing.T) {
 	}
 }
 
+func TestAnalyzer_AnalyzeOtherBegins(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		body string
+	}{
+		{
+			"a begin that opens no transaction",
+			"ctx, end, err := tracer.BeginSpan(ctx)\ndefer func() { end(err) }()",
+		},
+		{
+			"another value built from the transaction",
+			"sqlTx, err := db.BeginTx(ctx, nil)\nend := metrics.Track(ctx, sqlTx)\n" +
+				"defer func() { end(err) }()",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			if got := analyzeAt(t, "acme.go", sourceOf(named, testCase.body)); len(got) != 0 {
+				t.Fatalf("got %d findings, want 0: %v", len(got), got)
+			}
+		})
+	}
+}
+
+func TestAnalyzer_AnalyzeBeginShapes(t *testing.T) {
+	t.Parallel()
+
+	const deferred = "defer func() { err = finish(err) }()"
+	testCases := []struct {
+		name    string
+		begin   string
+		settled string
+	}{
+		{"context first", `ctx, finish, err = dbrock.BeginTx(ctx, uc.repo)`, deferred},
+		{
+			"context and scope first",
+			`ctx, scope, finish, err = dbrock.BeginScope(ctx, uc.repo)`,
+			deferred,
+		},
+		{"discarded scope", `ctx, _, finish, err = dbrock.BeginScope(ctx, uc.repo)`, deferred},
+		{"scope first", `scope, finish, err := uc.repo.BeginScope(ctx)`, deferred},
+		{"scope with options", `_, finish, err := repo.BeginScopeWith(ctx, options)`, deferred},
+		{"snapshot scope", `scope, finish, err = uc.runs.BeginSnapshotScope(ctx)`, deferred},
+		{"savepoint", `finish, err := repo.BeginSavepoint(ctx)`, deferred},
+		{"private write helper", `finish, err = repo.beginWrite(ctx)`, deferred},
+		{"plain begin", `finish, err := repo.Begin(ctx)`, deferred},
+		{
+			"finisher built from the begun transaction",
+			"sqlTx, err := dbscope.Begin(ctx, db)\nfinish := dbtx.Finish(ctx, sqlTx)",
+			deferred,
+		},
+		{
+			"scope built over the begun transaction",
+			"sqlTx, err := dbscope.Begin(ctx, db)\nscope := dbscope.NewScope(ctx, sqlTx)",
+			`defer func() { err = scope.Finish(err) }()`,
+		},
+		{
+			"finisher typed by its declaration",
+			"var finish dbrock.OnFinishFunc\nctx, finish, locked, err = thread.Open(ctx, repo, id)",
+			deferred,
+		},
+		{
+			"finish on the opened scope",
+			`scope, _, err := repo.BeginScope(ctx)`,
+			`defer func() { err = scope.Finish(err) }()`,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			source := sourceOf(named, testCase.begin+"\n"+testCase.settled)
+			if got := analyzeAt(t, "acme.go", source); len(got) != 1 {
+				t.Fatalf("got %d findings, want 1: %v", len(got), got)
+			}
+		})
+	}
+}
+
 func TestAnalyzer_AnalyzeTestFile(t *testing.T) {
 	t.Parallel()
 
