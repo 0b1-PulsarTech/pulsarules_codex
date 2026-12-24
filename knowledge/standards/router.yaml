@@ -11,6 +11,7 @@ router:
       - { skill: code-placement, note: "where the file/package belongs." }
       - { skill: dependency-rule, note: "dependencies point inward; cross a boundary via a consumer-declared port (language-neutral; composes with code-placement in Go)." }
       - { skill: code-minimalism, note: "the minimum that works at function scope (never trims mandated patterns)." }
+      - { skill: tdd, note: "every bug fix and feature, in any language: the red test comes before the code." }
       - { skill: dart-style, note: "the Dart analogue of go-style; a Dart project's baseline load in place of it." }
       - { skill: dart-errors, note: "the Dart analogue of errors-logging: return a (value, error) result record, positional or named, never throw for a recoverable failure; a Dart project's baseline load in place of it." }
       - { skill: ts-errors, note: "the TypeScript analogue of errors-logging: return a result (error last, or { value, error }), never throw or reject for a recoverable failure; a TypeScript, JavaScript or Svelte project's baseline load in place of it." }
@@ -32,6 +33,9 @@ router:
       - { skill: design-patterns, note: "architectural decision or review (DI vs singleton, new external dep, pattern)." }
       - { skill: owner-go-patterns, note: "Go in a project on the strict preset." }
   dispatch:
+    - signal: Bug fix or feature, in any language
+      skills: [ tdd ]
+      note: write the red test before the code
     - signal: New deployable app/service
       skills: [ app-bootstrap, code-placement, integration-tests ]
       note: plus the feature skills for the area
@@ -180,6 +184,7 @@ router:
       note: l10n-svelte composes with l10n above for the SvelteKit-specific server-resolution mechanics
   order:
     - { skills: [ code-placement, dart-placement, ts-placement, py-placement, dependency-rule ], note: "decide where it lives; keep dependencies pointing inward." }
+    - { skills: [ tdd ], note: "write the test and keep its red output before any code of the steps below." }
     - { skills: [ app-bootstrap ], note: "wiring/DI (if a new app or new registration)." }
     - { skills: [ usecase-layout ], note: "domain: the use case plus the relevant feature skill (the business invariants)." }
     - { skills: [ database-persistence, transactions ], note: "persistence, then transactions if multi-write." }
