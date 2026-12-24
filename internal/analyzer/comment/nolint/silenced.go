@@ -37,6 +37,7 @@ type located struct {
 	lang    language.ID
 	spec    lexer.CommentSyntax
 	comment syntax.Comment
+	file    []syntax.Comment
 }
 
 func (check *silenceCheck) judge(reporter finding.Reporter, at located) []finding.Finding {
@@ -89,7 +90,7 @@ func (check *silenceCheck) judgeForeign(
 	var findings []finding.Finding
 	for _, rule := range rules {
 		config := off(rule)
-		if config == "" {
+		if config == "" || isSetInline(at.file, at.spec, rule) {
 			continue
 		}
 		message := fmt.Sprintf(

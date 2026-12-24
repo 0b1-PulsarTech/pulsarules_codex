@@ -31,8 +31,12 @@ func Read(files source.Provider, tool Tool, filePath string) Lookup {
 	if files == nil {
 		return unproven
 	}
-	if tool == Biome {
+	switch tool {
+	case Biome:
 		return readBiome(files, filePath)
+	case ESLint:
+		return readESLint(files, filePath)
+	case Svelte:
 	}
 	return unproven
 }

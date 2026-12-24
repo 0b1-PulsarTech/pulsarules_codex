@@ -25,7 +25,27 @@ func TestSuppressedRules(t *testing.T) {
 		{"dart file wide", language.Dart, "ignore_for_file: a", "ignore", []string{"a"}},
 		{"noqa after prose", language.Python, "x # noqa: E501 # why", "noqa", []string{"E501"}},
 		{"bare noqa", language.Python, "noqa", "", nil},
-		{"other language", language.TypeScript, "eslint-disable a", "", nil},
+		{"other language", language.Java, "eslint-disable a", "", nil},
+		{
+			"eslint list", language.TypeScript, "eslint-disable a,\n b/c -- why, d",
+			"eslint-disable",
+			[]string{"a", "b/c"},
+		},
+		{
+			"eslint without reason",
+			language.Svelte,
+			"eslint-disable-line a",
+			"eslint-disable-line",
+			[]string{"a"},
+		},
+		{
+			"biome",
+			language.JavaScript,
+			"biome-ignore lint/a/b: c",
+			"biome-ignore",
+			[]string{"lint/a/b"},
+		},
+		{"longer word", language.JavaScript, "eslint-disabled a", "", nil},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -127,7 +147,10 @@ func TestRulesTurnedOff(t *testing.T) {
 func TestAnalyzer_Analyze_JSTools(t *testing.T) {
 	t.Parallel()
 
-	const biomeOff = `{"linter":{"rules":{"suspicious":{"noDebugger":"off"}}}}`
+	const (
+		biomeOff  = `{"linter":{"rules":{"suspicious":{"noDebugger":"off"}}}}`
+		eslintOff = "export default [{ rules: { 'no-console': 'off' } }];\n"
+	)
 	biomeLine := func(line string) sourceFile {
 		return sourceFile{"a.ts", line + "\ndebugger;\n"}
 	}
@@ -165,6 +188,32 @@ func TestAnalyzer_Analyze_JSTools(t *testing.T) {
 			[]sourceFile{
 				{"biome.json", biomeOff},
 				biomeLine("// biome-ignore format: unlike lint/suspicious/noDebugger"),
+			},
+			nil,
+		},
+		{
+			"eslint rules off, each form of the directive",
+			[]sourceFile{
+				{"eslint.config.js", eslintOff},
+				{"a.js", "// eslint-disable-next-line no-console, eqeqeq -- probe\nrun();\n" +
+					"run(); // eslint-disable-line no-console -- probe\n" +
+					"/* eslint-disable no-console, no-console -- probe */\n"},
+			},
+			[]string{
+				"eslint-disable-next-line no-console silences nothing: " +
+					"no-console is turned off in eslint.config.js",
+				"eslint-disable-line no-console silences nothing: " +
+					"no-console is turned off in eslint.config.js",
+				"eslint-disable no-console silences nothing: " +
+					"no-console is turned off in eslint.config.js",
+			},
+		},
+		{
+			"eslint rule turned on by a comment of the file",
+			[]sourceFile{
+				{"eslint.config.js", eslintOff},
+				{"a.js", "/* eslint no-console: error */\n" +
+					"// eslint-disable-next-line no-console -- probe\nrun();\n"},
 			},
 			nil,
 		},
