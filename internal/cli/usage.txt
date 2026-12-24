@@ -213,7 +213,9 @@ error-severity findings.
 
 governance runs the analyzer pipeline (static, AST, architecture, delegation,
 rule injection) against the project and prints findings to stderr. Exits
-non-zero on any error-severity finding. Use --scope commit in pre-commit hooks
+1 on any error-severity finding, and 2 when nothing failed but --scope changed
+could not check part of the change; docs/light-check.md lists what to run then.
+--base REV sets the commit --scope changed compares with. Use --scope commit in pre-commit hooks
 for a lightweight run over files with a staged change that omits delegation and
 architecture checks.
 
