@@ -77,6 +77,13 @@ func TestInheritedRepository(t *testing.T) {
 				gitDir: "../store", workTree: ".", dir: "pkg", cwd: layout.tree, isKept: true,
 			}
 		}},
+		{name: "relative work tree git left as typed is dropped", given: func(
+			_ *testing.T, layout separate,
+		) selected {
+			return selected{
+				gitDir: layout.store, workTree: "..", dir: layout.tree, cwd: layout.tree,
+			}
+		}},
 		{name: "link to the work tree is kept", given: func(
 			t *testing.T, layout separate,
 		) selected {

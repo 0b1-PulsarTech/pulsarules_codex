@@ -17,7 +17,12 @@ func inheritedRepository(dir string) []string {
 	if gitDir == "" || workTree == "" {
 		return nil
 	}
-	// Git hands its hooks GIT_WORK_TREE=. against their own directory, and -C would move it.
+	// Git rewrites it to "." for a commit, but push keeps it as typed and then moves into the
+	// work tree, where any other relative value names a different directory.
+	if workTree != "." && !filepath.IsAbs(workTree) {
+		return nil
+	}
+	// The "." is against the hook's own directory, and -C would move it.
 	gitDir, gitDirErr := filepath.Abs(gitDir)
 	workTree, workTreeErr := filepath.Abs(workTree)
 	if gitDirErr != nil || workTreeErr != nil {
