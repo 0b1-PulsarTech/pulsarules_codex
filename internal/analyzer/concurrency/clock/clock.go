@@ -58,15 +58,24 @@ func (analyzer *Analyzer) sleeps(
 	var sites []waitSite
 	gauge := measure{ctx: ctx, file: file}
 	wrappers := findWrappers(change, gauge, words)
+	// Only a test file holds a fake server; a real handler that sleeps is still a defect.
+	var simulated latencySpans
+	if change.IsTest {
+		simulated = latency(file)
+	}
 	for _, call := range file.Calls {
 		sleep, ok := matchSleep(change, words, call)
-		if !ok || words.isYield(call) {
+		if !ok || words.isYield(call) || simulated.hold(call.Line) {
 			continue
 		}
 		millis := sleep.waited(call, gauge)
 		message, browser := directMessage(sleep.label, millis), words.isBrowser(file)
 		if wrap, found := wrapperAt(wrappers, call.Line); found {
 			spent := analyzer.usageOf(ctx, file, wrap)
+			// A helper that only a fake server waits on costs the tests nothing.
+			if spent.calls == 0 && spent.simulated > 0 {
+				continue
+			}
 			if spent.calls > 0 {
 				message, millis = wrapperMessage(wrap, spent), spent.millis
 				browser = browser || spent.browser

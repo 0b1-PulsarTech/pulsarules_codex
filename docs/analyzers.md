@@ -468,8 +468,15 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   yields and is exempt) and a `Callable[[], datetime]` class attribute. TypeScript, JavaScript and
   Svelte judge a bare `sleep` call in every file, `setTimeout` in a test file only (it schedules
   rather than blocks in production code), a file that calls `useFakeTimers`, exempt, and a
-  `() => Date` property or parameter property. In every language a wait wrapper (a function whose
-  body is only one wait) is followed to its call sites, in its own file and in the files that import
+  `() => Date` property or parameter property. In a test file, a wait written inside a function that
+  answers a request is the latency a fake server simulates: it is neither reported nor charged to a
+  wait wrapper, and a wrapper that only such functions call is not reported. A function answers a
+  request when it calls `writeHead`, `write`, `end`, `send`, `status` or `json(body)` on its
+  `response`, `res` or `reply` parameter, calls its `reply` parameter, writes `request.response`,
+  takes `request` or `req` and builds a `...Response` (`new Response`, `HttpResponse.json`,
+  `json_response`), calls `send_response`, or, in Go, takes an `http.ResponseWriter`. A test body, a
+  `Promise` executor and a helper that only reads a response are still waits.
+  In every language a wait wrapper (a function whose body is only one wait) is followed to its call sites, in its own file and in the files that import
   it, and weighed as the literal duration times the calls. Findings carry the estimated cost and are
   ordered by it: the ten costliest sites of at least one second are errors, the rest warnings. A file
   that runs a controlled clock (imports `testing/synctest`, calls `useFakeTimers`, `page.clock.install`,
