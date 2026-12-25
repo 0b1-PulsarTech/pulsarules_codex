@@ -24,6 +24,9 @@ func (project Project) imported(file *syntax.File, call syntax.Call) bool {
 	if rebound(file, local) {
 		return false
 	}
+	if file.Language == language.Dart {
+		return project.dartPrefixed(file, local, name)
+	}
 	target, isFound := project.target(file, module)
 	return isFound && !isBound(target, name, false) &&
 		declarations(target, name) == 1 && onlyAsync(topLevel(target, name))
@@ -35,7 +38,7 @@ func (project Project) dartImport(file *syntax.File, name string) bool {
 	}
 	var found []syntax.Function
 	for _, imported := range file.Imports {
-		if !offers(imported, name) {
+		if !offers(imported, "", name) {
 			continue
 		}
 		if target, isFound := project.target(file, imported.Literal); isFound {
@@ -45,8 +48,22 @@ func (project Project) dartImport(file *syntax.File, name string) bool {
 	return onlyAsync(found)
 }
 
-func offers(imported syntax.Import, name string) bool {
-	if imported.Prefix != "" || slices.Contains(strings.Fields(imported.Hide), name) {
+func (project Project) dartPrefixed(file *syntax.File, prefix, name string) bool {
+	var shared []syntax.Import
+	for _, imported := range file.Imports {
+		if imported.Prefix == prefix {
+			shared = append(shared, imported)
+		}
+	}
+	if len(shared) != 1 || !offers(shared[0], prefix, name) {
+		return false
+	}
+	target, isFound := project.target(file, shared[0].Literal)
+	return isFound && declarations(target, name) == 1 && onlyAsync(topLevel(target, name))
+}
+
+func offers(imported syntax.Import, prefix, name string) bool {
+	if imported.Prefix != prefix || slices.Contains(strings.Fields(imported.Hide), name) {
 		return false
 	}
 	return imported.Show == "" || slices.Contains(strings.Fields(imported.Show), name)

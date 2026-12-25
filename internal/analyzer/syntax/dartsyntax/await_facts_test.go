@@ -112,3 +112,21 @@ import 'c.dart' as repo;
 		t.Fatalf("imports = %q, want %q", got, want)
 	}
 }
+
+func TestHelperAwaitFacts_Prefix(t *testing.T) {
+	t.Parallel()
+
+	const source = `import 'b.dart' as repo;
+void run() {
+  repo.save();
+}
+`
+	file := summarizeInline(t, map[string]string{"lib/a.dart": source})["lib/a.dart"]
+	got := make([]string, 0, len(file.Calls))
+	for _, call := range file.Calls {
+		got = append(got, call.Local+"."+call.Name)
+	}
+	if want := []string{"repo.save"}; !slices.Equal(got, want) {
+		t.Fatalf("calls = %q, want %q", got, want)
+	}
+}

@@ -55,6 +55,7 @@ class _CallCollector extends RecursiveAstVisitor<void> {
     };
     if (target is SimpleIdentifier && prefixes.containsKey(target.name)) {
       call['package'] = prefixes[target.name]!;
+      call['local'] = target.name;
     } else if (target != null) {
       call['receiver'] = target.toSource();
     }
