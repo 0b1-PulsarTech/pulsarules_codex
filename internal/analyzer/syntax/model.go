@@ -160,6 +160,8 @@ type (
 	Class struct {
 		Name   string
 		Supers []string
+		// Inherits marks a class whose unqualified calls may reach an inherited member.
+		Inherits bool
 	}
 )
 

@@ -1,3 +1,5 @@
+import 'package:analyzer/dart/ast/ast.dart';
+
 class Placement {
   const Placement({this.nested = false, this.testContainer = false});
 
@@ -19,6 +21,9 @@ class Frame {
     required this.nested,
     required this.testContainer,
     this.override = false,
+    this.isAsync = false,
+    this.owner = '',
+    this.topLevel = false,
   });
 
   final String name, kind;
@@ -26,7 +31,8 @@ class Frame {
   final List<Map<String, Object>> flags;
   final List<String> paramDefaults;
   final List<Map<String, Object>> paramTypes;
-  final bool nested, testContainer, override;
+  final bool nested, testContainer, override, isAsync, topLevel;
+  final String owner;
   int complexity = 1;
 
   bool get feedsParent => nested && !testContainer;
@@ -46,5 +52,31 @@ class Frame {
     'testContainer': testContainer,
     'nested': nested,
     'override': override,
+    'async': isAsync,
+    'class': owner,
+    'topLevel': topLevel,
+  };
+}
+
+bool isAwaitable(Declaration node) {
+  final (returned, body) = switch (node) {
+    FunctionDeclaration() => (node.returnType, node.functionExpression.body),
+    MethodDeclaration() => (node.returnType, node.body),
+    _ => (null, null),
+  };
+  if (body == null || body.isGenerator) return false;
+  return body.isAsynchronous ||
+      (returned is NamedType && returned.name.lexeme == 'Future');
+}
+
+String ownerOf(Declaration node) {
+  if (node is! MethodDeclaration) return '';
+  return switch (node.thisOrAncestorOfType<CompilationUnitMember>()) {
+    ClassDeclaration(:final namePart) => namePart.typeName.lexeme,
+    EnumDeclaration(:final namePart) => namePart.typeName.lexeme,
+    ExtensionTypeDeclaration(:final namePart) => namePart.typeName.lexeme,
+    MixinDeclaration(:final name) => name.lexeme,
+    // An extension member reaches the extended type, which this file does not list.
+    _ => '<extension>',
   };
 }

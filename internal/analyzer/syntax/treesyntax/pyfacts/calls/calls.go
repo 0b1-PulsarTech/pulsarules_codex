@@ -70,6 +70,10 @@ func (run *scan) call(node *ts.Node) syntax.Call {
 	}
 	if fun := node.ChildByFieldName(fieldFunction, run.lang); fun != nil {
 		built.Package, built.Name, built.Receiver = run.callee(fun)
+		if built.Package != "" {
+			chain, _ := run.chain(fun)
+			built.Local = chain[0]
+		}
 	}
 	if args := node.ChildByFieldName(fieldArgs, run.lang); args != nil {
 		built.Args = run.args(args)

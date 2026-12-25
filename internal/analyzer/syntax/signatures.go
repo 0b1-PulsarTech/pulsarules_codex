@@ -37,6 +37,10 @@ type (
 		ParamTypes            []ParamType
 		Anonymous             bool
 		Override              bool
+		// Async is set when the caller has something to await; generators are not.
+		Async    bool
+		Class    string
+		TopLevel bool
 	}
 
 	ParamType struct {

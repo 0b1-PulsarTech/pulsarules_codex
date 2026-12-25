@@ -5,6 +5,7 @@ type (
 		Line, EndLine int
 		Package, Name string
 		Receiver      string
+		Local         string
 		Assign        string
 		Member        string
 		IsStatement   bool
@@ -46,14 +47,6 @@ type (
 		Name string
 		Line int
 		Type string
-	}
-
-	ComparedField struct{ Root, Field string }
-
-	Comparison struct {
-		Line     int
-		Op       string
-		Operands []ComparedField
 	}
 
 	Declaration struct {

@@ -74,6 +74,10 @@ func (run *scan) call(node *ast.Node) syntax.Call {
 	}
 	built.Package, built.Name, built.Receiver = run.callee(node.Expression())
 	built.Member = run.memberTarget(node)
+	if built.Package != "" {
+		chain, _ := run.chain(node.Expression())
+		built.Local = chain[0]
+	}
 	for _, arg := range node.Arguments() {
 		built.Args = append(built.Args, run.arg(arg))
 	}

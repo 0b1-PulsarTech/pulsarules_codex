@@ -1,5 +1,12 @@
 package pyfacts
 
+import (
+	"slices"
+	"strings"
+
+	ts "github.com/odvcencio/gotreesitter"
+)
+
 const (
 	kindFunction    = "function_definition"
 	kindLambda      = "lambda"
@@ -99,4 +106,52 @@ func fields() []string {
 	return []string{
 		fieldBody, fieldName, fieldParams, fieldLeft, fieldRight, fieldType, fieldFunction,
 	}
+}
+
+func (run *collector) isCoroutine(node, body *ts.Node) bool {
+	head := node.Child(0)
+	if head == nil || run.kindOf(head) != "async" || run.yields(body) {
+		return false
+	}
+	// Any other decorator may replace the coroutine with something that is not awaited.
+	return !slices.ContainsFunc(run.decorators(node), func(text string) bool {
+		name := text[strings.LastIndex(text, ".")+1:]
+		return !slices.Contains(
+			[]string{"staticmethod", "classmethod", "abstractmethod", "override", "final"}, name,
+		)
+	})
+}
+
+func (run *collector) yields(node *ts.Node) bool {
+	switch run.kindOf(node) {
+	case "yield":
+		return true
+	case kindFunction, kindLambda:
+		return false
+	}
+	for idx := range node.NamedChildCount() {
+		if run.yields(node.NamedChild(idx)) {
+			return true
+		}
+	}
+	return false
+}
+
+func (run *collector) memberClass(node *ts.Node) string {
+	if !run.inClass(node) {
+		return ""
+	}
+	owner := node.Parent()
+	for owner != nil && run.kindOf(owner) != kindClass {
+		owner = owner.Parent()
+	}
+	return run.text(run.field(owner, fieldName))
+}
+
+func (run *collector) isModuleLevel(node *ts.Node) bool {
+	parent := node.Parent()
+	if parent != nil && run.kindOf(parent) == kindDecorated {
+		parent = parent.Parent()
+	}
+	return parent != nil && run.kindOf(parent) == "module"
 }

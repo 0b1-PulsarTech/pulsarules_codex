@@ -44,7 +44,7 @@ func TestCollectCalls(t *testing.T) {
 			want: []syntax.Call{
 				{
 					Line: 4, EndLine: 4, Package: "@grpc/grpc-js", Name: "credentials.create",
-					Receiver: "grpc.credentials", IsStatement: true,
+					Receiver: "grpc.credentials", IsStatement: true, Local: "grpc",
 				},
 				{
 					Line:        5,
@@ -52,6 +52,7 @@ func TestCollectCalls(t *testing.T) {
 					Package:     "@grpc/grpc-js",
 					Name:        "status.cancel",
 					Receiver:    "st",
+					Local:       "st",
 					IsStatement: true,
 				},
 				{
@@ -60,6 +61,7 @@ func TestCollectCalls(t *testing.T) {
 					Package:     "node:fs",
 					Name:        "readFileSync",
 					Receiver:    "fs",
+					Local:       "fs",
 					IsStatement: true,
 					Args: []syntax.Arg{
 						{Text: "path", Ident: "path", Idents: []string{"path"}},
