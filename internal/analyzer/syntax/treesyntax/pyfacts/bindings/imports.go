@@ -1,9 +1,13 @@
 package bindings
 
 import (
+	"maps"
+	"slices"
 	"strings"
 
 	ts "github.com/odvcencio/gotreesitter"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
 func (run *scan) imports(node *ts.Node) {
@@ -11,6 +15,13 @@ func (run *scan) imports(node *ts.Node) {
 	for idx := range node.NamedChildCount() {
 		child := node.NamedChild(idx)
 		if module != nil && child.StartByte() == module.StartByte() {
+			continue
+		}
+		if child.Type(run.lang) == "wildcard_import" {
+			// It may replace anything the module has defined or imported so far.
+			for _, name := range slices.Sorted(maps.Keys(run.sources)) {
+				run.add(syntax.Binding{Name: name})
+			}
 			continue
 		}
 		local, origin := run.imported(child)

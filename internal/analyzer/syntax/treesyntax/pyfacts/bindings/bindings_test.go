@@ -55,6 +55,20 @@ func TestCollect(t *testing.T) {
 			want:   []syntax.Binding{{Name: "save"}},
 		},
 		{
+			name:   "methods of a decorated class",
+			source: []string{"@wrap", "class Repo:", "    def save(self):", "        pass"},
+			want:   []syntax.Binding{{Name: "save", Member: true}},
+		},
+		{
+			name:   "wildcard after a def",
+			source: []string{"def save():", "    pass", "from slow import *"},
+			want:   []syntax.Binding{{Name: "save"}},
+		},
+		{
+			name:   "wildcard before a def",
+			source: []string{"from slow import *", "def save():", "    pass"},
+		},
+		{
 			name: "method does not rival an import",
 			source: []string{
 				"from repo import save", "class Repo:", "    def save(self):", "        pass",

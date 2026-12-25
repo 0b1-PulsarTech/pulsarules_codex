@@ -104,7 +104,7 @@ func (modules resolver) Resolve(importer string, lang language.ID, literal strin
 	}
 	target, isFound := modules.imports.Resolve(importer, lang, literal)
 	if lang == language.Python && !strings.HasPrefix(literal, ".") {
-		isFound = isFound && modules.read.rooted(target, literal)
+		isFound = isFound && modules.read.rooted(importer, target, literal)
 	}
 	return target, isFound
 }

@@ -36,7 +36,7 @@ func (run *scan) walk(node *ts.Node) {
 	case "except_clause":
 		run.targets(node.ChildByFieldName("alias", run.lang), false)
 	case "class_definition":
-		run.classBody(node.ChildByFieldName("body", run.lang))
+		run.classBody(node)
 	case "function_definition":
 		run.define(node)
 	case "import_statement", "import_from_statement":
@@ -78,18 +78,33 @@ func (run *scan) attribute(node *ts.Node) {
 	}
 }
 
-func (run *scan) classBody(body *ts.Node) {
+func (run *scan) classBody(class *ts.Node) {
+	body := class.ChildByFieldName("body", run.lang)
 	if body == nil {
 		return
 	}
+	// A class decorator may replace any method.
+	isDecorated := class.Parent() != nil && class.Parent().Type(run.lang) == "decorated_definition"
 	for idx := range body.NamedChildCount() {
 		statement := body.NamedChild(idx)
+		if isDecorated {
+			run.replaceable(statement)
+		}
 		if statement.Type(run.lang) == "expression_statement" {
 			statement = statement.NamedChild(0)
 		}
 		if statement != nil && statement.Type(run.lang) == "assignment" {
 			run.targets(statement.ChildByFieldName("left", run.lang), true)
 		}
+	}
+}
+
+func (run *scan) replaceable(statement *ts.Node) {
+	if statement.Type(run.lang) == "decorated_definition" {
+		statement = statement.ChildByFieldName("definition", run.lang)
+	}
+	if statement != nil && statement.Type(run.lang) == "function_definition" {
+		run.targets(statement.ChildByFieldName("name", run.lang), true)
 	}
 }
 

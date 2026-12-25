@@ -54,6 +54,7 @@ func TestAnalyzer_UnawaitedForms(t *testing.T) {
 	}{
 		{name: "py", build: langfixture.Context},
 		{name: "ts", build: langfixture.Context},
+		{name: "pyroots", build: langfixture.Context},
 		{name: "dart", build: dartfixture.Context},
 	}
 	for _, testCase := range testCases {
