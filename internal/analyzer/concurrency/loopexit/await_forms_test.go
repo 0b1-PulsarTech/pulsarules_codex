@@ -9,10 +9,12 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/dartfixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/langfixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 func tree(t *testing.T, root string) map[string]string {
@@ -67,7 +69,13 @@ func TestAnalyzer_UnawaitedForms(t *testing.T) {
 				files := map[string]string{name: content}
 				maps.Copy(files, shared)
 				want := marked(name, content)
-				got := langfixture.Spots(NewAnalyzer().Analyze(testCase.build(t, files)))
+				disk := fstest.MapFS{}
+				for file, text := range files {
+					disk[file] = &fstest.MapFile{Data: []byte(text)}
+				}
+				ctx := testCase.build(t, files)
+				ctx.Sources = source.NewFSProvider(disk, ".", source.SkipSet{})
+				got := langfixture.Spots(NewAnalyzer().Analyze(ctx))
 				if !slices.Equal(got, want) {
 					t.Fatalf("hits = %v, want %v", got, want)
 				}

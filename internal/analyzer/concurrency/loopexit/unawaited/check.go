@@ -86,20 +86,25 @@ func projectOf(ctx *pass.Context) Project {
 type resolver struct {
 	imports importresolve.Index
 	roots   dartsrc.Roots
+	read    reader
 }
 
 func newResolver(sources source.Provider, paths []string) resolver {
-	read := func(string) ([]byte, bool) { return nil, false }
+	read := reader(func(string) ([]byte, bool) { return nil, false })
 	var roots dartsrc.Roots
 	if sources != nil {
 		read, roots = sources.Read, dartsrc.WorkspaceRoots(sources)
 	}
-	return resolver{imports: importresolve.New(paths, read), roots: roots}
+	return resolver{imports: importresolve.New(paths, read), roots: roots, read: read}
 }
 
 func (modules resolver) Resolve(importer string, lang language.ID, literal string) (string, bool) {
 	if lang == language.Dart {
 		return dartsrc.Resolve(importer, strings.Trim(literal, `'"`), modules.roots)
 	}
-	return modules.imports.Resolve(importer, lang, literal)
+	target, isFound := modules.imports.Resolve(importer, lang, literal)
+	if lang == language.Python && !strings.HasPrefix(literal, ".") {
+		isFound = isFound && modules.read.rooted(target, literal)
+	}
+	return target, isFound
 }
