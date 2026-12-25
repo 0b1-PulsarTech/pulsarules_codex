@@ -12,7 +12,9 @@ linters:
     - modernize
 analyzers:
     - golangci-lint
+    - loop-defer
 enforced_by:
+    "loop-defer": [loop-defer]
     "narrowing": ["golangci-lint:gosec"]
 ---
 
