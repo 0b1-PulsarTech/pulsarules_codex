@@ -18,8 +18,7 @@ func roleSuffixes() []string {
 }
 
 func (found pair) excluded(cfg settings, interfaces map[string]bool, judge mirror.Judge) bool {
-	if found.kind == kindWhole &&
-		judge.Intended(found.left.side(), found.right.side(), found.shared) {
+	if found.mirrors(judge) {
 		return true
 	}
 	if cfg.skipSameName && found.left.owner.Name == found.right.owner.Name &&
@@ -37,6 +36,12 @@ func (found pair) excluded(cfg settings, interfaces map[string]bool, judge mirro
 		return true
 	}
 	return cfg.skipDependencies && found.onlyDependencies(interfaces)
+}
+
+func (found pair) mirrors(judge mirror.Judge) bool {
+	left, right := found.left.side(), found.right.side()
+	return judge.CrossesBoundary(left, right) ||
+		found.kind == kindWhole && judge.Intended(left, right, found.shared)
 }
 
 func projectionSuffixes() []string {

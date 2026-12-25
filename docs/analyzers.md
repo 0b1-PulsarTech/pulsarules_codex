@@ -140,6 +140,7 @@ group, then their params with defaults.
 | `field-shape` | `skip_converted_pairs` | true | skip pairs that some function converts one into the other |
 | `field-shape` | `skip_port_pairs` | true | skip pairs where one shape is a port type declared in its own package |
 | `field-shape` | `skip_layer_pairs` | true | skip pairs whose packages sit in different layers |
+| `field-shape` | `skip_boundary_pairs` | true | skip pairs of a domain shape and an infra or transport shape |
 | `field-shape` | `skip_bookkeeping_pairs` | true | skip pairs that share fewer than min_repeated non-bookkeeping fields |
 | `field-shape` | `skip_role_suffix_pairs` | true | skip pairs where one name is the other plus a role suffix |
 | `field-shape` | `skip_component_props_pairs` | true | skip pairs of Svelte component Props types |

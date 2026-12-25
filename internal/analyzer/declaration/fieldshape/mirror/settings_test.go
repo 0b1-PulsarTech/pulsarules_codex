@@ -22,7 +22,7 @@ func TestFields_Defaults(t *testing.T) {
 	}
 	got := cfg.mirror
 	if !got.SkipConverted || !got.SkipPort || !got.SkipLayer || !got.SkipBookkeeping ||
-		!got.SkipRoleSuffix {
+		!got.SkipRoleSuffix || !got.SkipBoundary {
 		t.Fatalf("every skip must default on, got %+v", got)
 	}
 	if len(got.Suffixes) == 0 || len(got.Bookkeeping) == 0 {

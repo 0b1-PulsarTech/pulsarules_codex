@@ -66,9 +66,25 @@ func (judge Judge) layersDiffer(left, right Side) bool {
 	return layered(first) && layered(second) && first != second
 }
 
-func layered(role layerrole.Role) bool {
+func (judge Judge) CrossesBoundary(left, right Side) bool {
+	if !judge.cfg.SkipBoundary {
+		return false
+	}
+	first, second := layerrole.Of(left.Path, judge.table), layerrole.Of(right.Path, judge.table)
+	return insideBoundary(first) && outsideBoundary(second) ||
+		insideBoundary(second) && outsideBoundary(first)
+}
+
+func insideBoundary(role layerrole.Role) bool {
+	return role == layerrole.RoleDomain || role == layerrole.RoleUsecase
+}
+
+func outsideBoundary(role layerrole.Role) bool {
 	return slices.Contains([]layerrole.Role{
-		layerrole.RoleDomain, layerrole.RoleUsecase, layerrole.RoleTransport,
-		layerrole.RolePersistence, layerrole.RoleProvider,
+		layerrole.RoleTransport, layerrole.RolePersistence, layerrole.RoleProvider,
 	}, role)
+}
+
+func layered(role layerrole.Role) bool {
+	return insideBoundary(role) || outsideBoundary(role)
 }

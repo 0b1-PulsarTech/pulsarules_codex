@@ -1,11 +1,14 @@
 package fieldshape
 
 import (
+	"maps"
+	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 const twinBody = "owner string; mode string; limit string; zone string"
@@ -174,4 +177,109 @@ func TestAnalyze_SameDirSubsetStaysReported(t *testing.T) {
 	want := "acme/run.go:3:AdvanceInput repeats the fields ID, CurrentNodeID, Answers of ParkInput" +
 		" (acme/run.go:9)"
 	assertFindings(t, scene, []string{want})
+}
+
+func TestAnalyze_BoundaryPairs(t *testing.T) {
+	t.Parallel()
+
+	const (
+		shared = "owner string; mode string; limit int; zone string"
+		names  = "owner, mode, limit, zone"
+	)
+	across := func(leftPath, rightPath string) scenario {
+		return scenario{shapes: map[string][]syntax.Shape{
+			leftPath:  {typed("Booking", 3, shared)},
+			rightPath: {typed("Appointment", 9, shared+"; extra string")},
+		}}
+	}
+	repeats := func(leftPath, rightPath string) []string {
+		return reported(leftPath, "Booking", rightPath, "Appointment", names)
+	}
+	const (
+		domain    = "acme/domain/a.go"
+		entities  = "acme/domain/b.go"
+		usecase   = "acme/domain/usecases/sync/a.go"
+		provider  = "acme/infra/providers/x/b.go"
+		repo      = "acme/infra/repositories/x/b.go"
+		transport = "acme/transport/rest/b.go"
+	)
+	total := scenario{shapes: map[string][]syntax.Shape{
+		domain: {typed("Price", 3, "amount int; currency string; scale int")},
+		provider: {typed(
+			"Invoice", 9, "totalAmount int; totalCurrency string; totalScale int; number string",
+		)},
+	}}
+	mixed := across(domain, provider)
+	mixed.shapes[entities] = []syntax.Shape{typed("Reservation", 15, shared)}
+	grouped := scenario{shapes: map[string][]syntax.Shape{
+		provider: {
+			typed("Client", 3, "trackerHost string; trackerPort int; trackerKey string; x int"),
+		},
+	}}
+	testCases := []struct {
+		name  string
+		scene scenario
+		want  []string
+	}{
+		{name: "domain against infra is silent", scene: across(domain, provider)},
+		{name: "domain against a repository is silent", scene: across(domain, repo)},
+		{name: "domain against transport is silent", scene: across(domain, transport)},
+		{name: "a usecase type is a domain type", scene: across(usecase, provider)},
+		{
+			name: "param off keeps the pair",
+			scene: withParams(
+				across(domain, provider),
+				pass.ParamSet{mirror.ParamSkipBoundary: false},
+			),
+			want: repeats(domain, provider),
+		},
+		{
+			name:  "domain against domain",
+			scene: across(domain, entities),
+			want:  repeats(domain, entities),
+		},
+		{name: "infra against infra", scene: across(provider, repo), want: repeats(provider, repo)},
+		{
+			name:  "a group repeated inside one infra struct",
+			scene: grouped,
+			want: []string{
+				provider + ":3:trackerHost, trackerPort, trackerKey share the prefix tracker",
+			},
+		},
+		{
+			name:  "a flattened domain type keeps only the group of its own struct",
+			scene: total,
+			want: []string{
+				provider + ":9:totalAmount, totalCurrency, totalScale share the prefix total",
+			},
+		},
+		{
+			name:  "a mixed cluster keeps the pairs of one layer",
+			scene: mixed,
+			want: []string{
+				domain + ":3:Booking repeats the fields " + names + " of Reservation (" +
+					entities + ":15)",
+			},
+		},
+	}
+	for _, dialect := range dialects() {
+		for _, testCase := range testCases {
+			if dialect.lang != language.Go && testCase.name != "domain against infra is silent" &&
+				testCase.name != "domain against domain" {
+				continue
+			}
+			t.Run(string(dialect.lang)+" "+testCase.name, func(t *testing.T) {
+				t.Parallel()
+
+				want := make([]string, 0, len(testCase.want))
+				for _, line := range testCase.want {
+					want = append(want, strings.ReplaceAll(line, ".go", dialect.ext))
+				}
+				params := pass.ParamSet{mirror.ParamSkipLayer: false}
+				maps.Copy(params, testCase.scene.params)
+				scene := withParams(testCase.scene, params)
+				assertFindings(t, inLanguage(scene, dialect.lang, dialect.ext), want)
+			})
+		}
+	}
 }
