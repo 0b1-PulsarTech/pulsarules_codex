@@ -110,6 +110,34 @@ func headerDecisionStagedCases() []stagedCase {
 	}
 }
 
+func deletedHeaderStagedCases() []stagedCase {
+	return []stagedCase{
+		{
+			name: "a deleted marked mock outside the lists is ignored",
+			repo: repoStub{
+				staged: []vcs.NumstatEntry{
+					{Path: "svc/port_mock.go", Deleted: 10}, edit("a.go", 5),
+				},
+				heads: map[vcs.BlobRef][]byte{
+					{Commit: "HEAD", Path: "svc/port_mock.go"}: []byte(generatedHead),
+				},
+			},
+		},
+		{
+			name: "a deleted marked mock beside a regenerated pb file is ignored",
+			repo: repoStub{
+				staged: []vcs.NumstatEntry{
+					{Path: "svc/port_mock.go", Deleted: 10}, edit("api/user.pb.go", 40),
+				},
+				heads: map[vcs.BlobRef][]byte{
+					{Commit: "HEAD", Path: "svc/port_mock.go"}: []byte(generatedHead),
+					{Path: "api/user.pb.go"}:                   []byte(generatedHead),
+				},
+			},
+		},
+	}
+}
+
 func headerDecisionRangeCases() []rangeCase {
 	hand := []byte("package confgen\n")
 	marked := []byte(generatedHead)
@@ -237,13 +265,42 @@ func deletedHeaderRangeCases() []rangeCase {
 			want: []string{"mixes 1 generated and 1 hand-written file(s)"},
 		},
 		{
+			name: "a deleted marked mock outside the lists is ignored",
+			repo: repoStub{
+				commits: []vcs.Commit{commitOf(
+					"refactor: drop mock",
+					vcs.NumstatEntry{Path: "svc/port_mock.go", Deleted: 10},
+					edit("a.go", 5),
+				)},
+				heads: map[vcs.BlobRef][]byte{
+					{Commit: hash + "^", Path: "svc/port_mock.go"}: marked,
+				},
+			},
+		},
+		{
+			name: "a deleted marked mock beside a regenerated pb file is ignored",
+			repo: repoStub{
+				commits: []vcs.Commit{commitOf(
+					"refactor: regenerate api",
+					vcs.NumstatEntry{Path: "svc/port_mock.go", Deleted: 10},
+					edit("api/user.pb.go", 40),
+				)},
+				heads: map[vcs.BlobRef][]byte{
+					{Commit: hash + "^", Path: "svc/port_mock.go"}: marked,
+					{Commit: hash, Path: "api/user.pb.go"}:         marked,
+				},
+			},
+		},
+		{
 			name: "a deleted gen file in a root commit falls back to the name",
 			repo: repoStub{
 				commits: []vcs.Commit{commitOf(
 					"feat: root",
 					vcs.NumstatEntry{Path: "cmd/confgen/config_gen.go", Deleted: 10},
+					edit("a.go", 5),
 				)},
 			},
+			want: []string{"mixes 1 generated and 1 hand-written file(s)"},
 		},
 	}
 }

@@ -188,7 +188,9 @@ func generatedCases() []stagedCase {
 func TestAnalyze_Staged(t *testing.T) {
 	t.Parallel()
 
-	testCases := slices.Concat(stagedCases(), generatedCases(), headerDecisionStagedCases())
+	testCases := slices.Concat(
+		stagedCases(), generatedCases(), headerDecisionStagedCases(), deletedHeaderStagedCases(),
+	)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()

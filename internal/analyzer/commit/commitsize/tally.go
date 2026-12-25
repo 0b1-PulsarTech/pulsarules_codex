@@ -18,6 +18,10 @@ func (cfg settings) measure(each unit) tally {
 		}
 		_, isRead := each.heads[file.Path]
 		isMarked := each.flagged[file.Path]
+		if isDeleted(file) && isMarked && !cfg.generated.Defaults.Match(file.Path) &&
+			!cfg.generated.Project.Match(file.Path) {
+			continue
+		}
 		if cfg.generated.IsGenerated(file.Path, isRead, isMarked) {
 			got.generated.lines += file.Added
 			got.generated.files = append(got.generated.files, file.Path)
