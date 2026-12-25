@@ -283,3 +283,125 @@ func TestAnalyze_BoundaryPairs(t *testing.T) {
 		}
 	}
 }
+
+type folderCase struct {
+	name  string
+	scene scenario
+	want  []string
+}
+
+func TestAnalyze_BoundaryFolders(t *testing.T) {
+	t.Parallel()
+
+	const (
+		shared = "owner string; mode string; limit int; zone string"
+		names  = "owner, mode, limit, zone"
+	)
+	across := func(leftDir, rightDir string) scenario {
+		return scenario{
+			shapes: map[string][]syntax.Shape{
+				leftDir + "/a.go":  {typed("Booking", 3, shared)},
+				rightDir + "/b.go": {typed("Appointment", 9, shared+"; extra string")},
+			},
+			params: pass.ParamSet{mirror.ParamSkipLayer: false},
+		}
+	}
+	kept := func(leftDir, rightDir string) []string {
+		return reported(leftDir+"/a.go", "Booking", rightDir+"/b.go", "Appointment", names)
+	}
+	configured := func(leftDir, rightDir string, roles ...string) scenario {
+		scene := across(leftDir, rightDir)
+		scene.params[mirror.ParamLayerRoles] = roles
+		return scene
+	}
+	prefixed := scenario{shapes: map[string][]syntax.Shape{
+		"internal/domain/client/a.go": {
+			typed("Price", 3, "amount int; currency string; scale int"),
+		},
+		"internal/domain/order/b.go": {typed(
+			"Invoice", 9, "totalAmount int; totalCurrency string; totalScale int; number string",
+		)},
+	}}
+	pair := func(name, leftDir, rightDir string) folderCase {
+		return folderCase{name, across(leftDir, rightDir), kept(leftDir, rightDir)}
+	}
+	silent := func(name, leftDir, rightDir string) folderCase {
+		return folderCase{name: name, scene: across(leftDir, rightDir)}
+	}
+	testCases := []folderCase{
+		pair(
+			"domain/client stays with domain/order",
+			"internal/domain/client", "internal/domain/order",
+		),
+		pair(
+			"domain/order stays with domain/store",
+			"internal/domain/order", "internal/domain/store",
+		),
+		pair(
+			"domain/contract stays with domain/order",
+			"internal/domain/contract", "internal/domain/order",
+		),
+		pair(
+			"domain/inbound/message stays with domain/order",
+			"internal/domain/inbound/message", "internal/domain/order",
+		),
+		pair(
+			"domain/usecases/order stays with domain/usecases/provider",
+			"internal/domain/usecases/order", "internal/domain/usecases/provider",
+		),
+		pair(
+			"infra/providers/uno stays with infra/workers/tick",
+			"internal/infra/providers/uno", "internal/infra/workers/tick",
+		),
+		pair(
+			"infra/postgres/models stays with infra/uno",
+			"internal/infra/postgres/models", "internal/infra/uno",
+		),
+		pair(
+			"infra/duo stays with infra/uno/service",
+			"internal/infra/duo", "internal/infra/uno/service",
+		),
+		pair(
+			"transport/rest/model stays with transport/rest/order",
+			"internal/transport/rest/model", "internal/transport/rest/order",
+		),
+		silent(
+			"domain/order crosses to infra/workers/tick",
+			"internal/domain/order", "internal/infra/workers/tick",
+		),
+		silent(
+			"domain/order crosses to infra/postgres/models",
+			"internal/domain/order", "internal/infra/postgres/models",
+		),
+		{
+			name:  "a flattened type between two domain folders stays",
+			scene: prefixed,
+			want: []string{
+				"internal/domain/order/b.go:9:total* in Invoice repeats the fields of Price " +
+					"(internal/domain/client/a.go:3)",
+				"internal/domain/order/b.go:9:totalAmount, totalCurrency, totalScale " +
+					"share the prefix total",
+			},
+		},
+		{
+			name: "configured layer_roles win over the folder name",
+			scene: configured(
+				"internal/domain/client", "internal/domain/order", "provider=domain/client",
+			),
+		},
+		{
+			name: "a folder outside layer_roles still reads its literal name",
+			scene: configured(
+				"internal/domain/client", "internal/domain/order", "provider=acme",
+			),
+			want: kept("internal/domain/client", "internal/domain/order"),
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			assertFindings(t, testCase.scene, testCase.want)
+		})
+	}
+}

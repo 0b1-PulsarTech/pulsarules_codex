@@ -137,6 +137,15 @@ func (cfg Settings) Table() layerrole.Table {
 	return table
 }
 
+func (cfg Settings) configuredTable() layerrole.Table {
+	empty := layerrole.Default()
+	for idx := range empty {
+		empty[idx].Patterns = nil
+	}
+	table, _ := layerrole.Override(empty, cfg.LayerRoles)
+	return table
+}
+
 func (cfg Settings) Problem() string {
 	_, problems := layerrole.Override(layerrole.Default(), cfg.LayerRoles)
 	if len(problems) == 0 {
