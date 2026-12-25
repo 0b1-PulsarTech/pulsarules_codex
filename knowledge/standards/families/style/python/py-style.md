@@ -11,6 +11,7 @@ analyzers:
     - map-order-leak
 judgment: [command-error-only]
 enforced_by:
+    "acronyms": [naming]
     "await-owned": [context-discipline]
     "deterministic-output": [map-order-leak]
     "early-return": [control-flow, complexity]
@@ -24,6 +25,7 @@ enforced_by:
     "no-single-letter": [single-letter-name]
     "no-top-level-state": [package-level-var]
     "no-variadic-index": [variadic-index]
+    "port-names": [naming]
     "same-type-results": [named-returns]
     "small-arity": [complexity]
     "three-blocks": [import-groups]
@@ -65,7 +67,7 @@ enforced_by:
 - casing: `snake_case` for modules, packages, functions and variables, `PascalCase` for classes and `UPPER_CASE` for constants
 - unit: module or package
 - unit_rule: for its role
-- acronyms: `ID`, `HTTP`, `URL`, `JWT`, `API` inside a class name (`HTTPClient`) and lowercase in a `snake_case` name (`user_id`, `parse_url`)
+- acronyms: `ID`, `HTTP`, `URL`, `JWT`, `RPC`, `API` inside a class name (`HTTPClient`) and lowercase in a `snake_case` name (`user_id`, `parse_url`)
 - bad_acronyms: `HttpClient`, `userId`
 - stutter_good: `invoice.Invoice`
 - stutter_bad: `invoice.InvoiceService`

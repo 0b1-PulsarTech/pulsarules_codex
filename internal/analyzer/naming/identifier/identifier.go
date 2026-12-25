@@ -13,18 +13,26 @@ const (
 )
 
 type Analyzer struct {
-	reporter finding.Reporter
+	reporter, acronym, port finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
-		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatSyntax),
+		reporter: newReporter(ID),
+		acronym:  newReporter(ID + "/acronym"),
+		port:     newReporter(ID + "/port"),
 	}
 }
 
+func newReporter(id string) finding.Reporter {
+	return finding.NewReporter(id, finding.SeverityWarning, finding.CatSyntax)
+}
+
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
+	cfg, _ := schema().Decode(ctx.Params(ID))
+	rules := analyzer.roleRules(cfg)
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-		return checkFile(fc, file, analyzer.reporter)
+		return append(checkFile(fc, file, analyzer.reporter), checkRoles(fc, file, rules)...)
 	})
 }
 
@@ -51,7 +59,8 @@ func Describe() pass.Descriptor {
 		ID:       ID,
 		Rule:     "naming",
 		Needs:    needs,
-		Summary:  "numbered names, Hungarian notation and noise words",
+		Summary:  "numbered names, Hungarian notation, noise words, acronyms and Port",
+		Schema:   schema(),
 		Severity: "warning",
 		Languages: []language.ID{
 			language.Go, language.Dart, language.TypeScript, language.JavaScript, language.Svelte,

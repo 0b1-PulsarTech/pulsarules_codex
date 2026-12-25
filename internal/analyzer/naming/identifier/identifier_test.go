@@ -1,10 +1,16 @@
 package identifier
 
 import (
+	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/dartfixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/scriptfixture"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
 
 func TestAnalyze(t *testing.T) {
@@ -184,4 +190,55 @@ func analyzeSource(t *testing.T, analyzer *Analyzer, source string) []finding.Fi
 
 	fc := pass.FileChange{Path: "foo.go", Extension: ".go"}
 	return checkFile(fc, summarize(t, "foo.go", source), analyzer.reporter)
+}
+
+type ruleCase struct {
+	name   string
+	path   string
+	source string
+	params pass.ParamSet
+	want   []string
+}
+
+func runRuleCases(t *testing.T, rule string, testCases []ruleCase) {
+	t.Helper()
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := ruleContext(t, testCase.path, testCase.source)
+			ctx.Config = &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
+				ID: {Enabled: true, Params: testCase.params},
+			}}
+			var got []string
+			for _, hit := range NewAnalyzer().Analyze(ctx) {
+				if hit.AnalyzerID == rule {
+					got = append(got, strconv.Itoa(hit.Line)+" "+hit.Message)
+				}
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("messages\n got %q\nwant %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func ruleContext(t *testing.T, path, source string) *pass.Context {
+	t.Helper()
+
+	switch {
+	case strings.HasSuffix(path, ".dart"):
+		return dartfixture.Context(t, map[string]string{path: source})
+	case !strings.HasSuffix(path, ".go"):
+		return scriptfixture.Context(t, map[string]string{path: source})
+	}
+	cache := astcache.New()
+	if _, err := cache.Parse(path, []byte(source)); err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	return &pass.Context{
+		Syntax:       summaries(cache, path, []byte(source)),
+		ChangedFiles: []pass.FileChange{{Path: path, Extension: ".go"}},
+	}
 }

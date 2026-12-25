@@ -184,3 +184,25 @@ async def save(order: str) -> None: ...
 async def close(order: str) -> None:
     await save(order)
 ```
+
+{{clauses "port-names"}} - name an interface for its role, not `Port`.
+
+Bad:
+
+```python
+from typing import Protocol
+
+
+class Port(Protocol):
+    def send(self, order: str) -> None: ...
+```
+
+Good:
+
+```python
+from typing import Protocol
+
+
+class InvoiceStore(Protocol):
+    def save(self, order: str) -> None: ...
+```

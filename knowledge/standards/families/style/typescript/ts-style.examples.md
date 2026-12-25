@@ -149,3 +149,17 @@ export function close(order: string, report: (cause: unknown) => void): void {
   void save(order).catch(report);
 }
 ```
+
+{{clauses "port-names"}} - name an interface for its role, not `Port`.
+
+Bad:
+
+```ts
+interface Port { send(order: string): void }
+```
+
+Good:
+
+```ts
+interface InvoiceStore { save(order: string): void }
+```

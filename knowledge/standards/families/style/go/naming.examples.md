@@ -23,3 +23,17 @@ func (inv Invoice) URL(index int) string { return "" }
 
 func New() Invoice { return Invoice{} }
 ```
+
+{{clauses "port-names"}} - name an interface for its role, not `Port`.
+
+Bad:
+
+```go
+type Port interface{ Send(order Order) error }
+```
+
+Good:
+
+```go
+type InvoiceStore interface{ Save(order Order) error }
+```

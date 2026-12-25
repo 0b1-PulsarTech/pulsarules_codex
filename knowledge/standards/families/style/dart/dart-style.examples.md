@@ -154,3 +154,21 @@ Future<void> close(String order) async {
   await save(order);
 }
 ```
+
+{{clauses "port-names"}} - name an interface for its role, not `Port`.
+
+Bad:
+
+```dart
+abstract interface class Port {
+  void send(String order);
+}
+```
+
+Good:
+
+```dart
+abstract interface class InvoiceStore {
+  void save(String order);
+}
+```

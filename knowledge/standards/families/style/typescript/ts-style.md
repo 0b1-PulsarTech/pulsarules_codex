@@ -9,6 +9,7 @@ tags:
     - style
 judgment: [command-error-only, infer-generics]
 enforced_by:
+    "acronyms": [naming]
     "await-owned": [context-discipline]
     "early-return": [control-flow, complexity]
     "field-groups": [field-shape]
@@ -20,6 +21,7 @@ enforced_by:
     "no-single-letter": [single-letter-name]
     "no-top-level-state": [package-level-var]
     "no-variadic-index": [variadic-index]
+    "port-names": [naming]
     "same-type-results": [named-returns]
     "small-arity": [complexity]
     "three-blocks": [import-groups]
@@ -60,7 +62,7 @@ enforced_by:
 - casing: `PascalCase` for types, interfaces and components and `camelCase` for values and functions
 - unit: module or directory
 - unit_rule: for its role
-- acronyms: `ID`, `HTTP`, `URL`, `JWT`, `API` (`userID`, `parseURL`, `HTTPClient`)
+- acronyms: `ID`, `HTTP`, `URL`, `JWT`, `RPC`, `API` (`userID`, `parseURL`, `HTTPClient`)
 - bad_acronyms: `userId`, `parseUrl`, `HttpClient`
 - file_name: `snake_case`, as in `invoice_total.ts`
 - test_file: `foo.test.ts`

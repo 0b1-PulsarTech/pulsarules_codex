@@ -98,6 +98,7 @@ group, then their params with defaults.
 | `file-size` | `extensions` | every source extension | file extensions the analyzer reads |
 | `text-markers` | `extensions` | every source extension and .md | file extensions the analyzer reads |
 | `typographic-markers` | `extensions` | every source extension and .md | file extensions the analyzer reads |
+| `naming` | `acronyms` | ID,HTTP,URL,JWT,API,RPC | acronyms a name spells in capitals |
 | `top-of-file` | `extensions` | Go, Proto, SQL, Nix, Svelte, TypeScript, Dart, JavaScript, Terraform, Dockerfile, Python and Kotlin files | file extensions the analyzer reads |
 | `big-comment` | `max_lines` | 3 | lines a comment block may hold |
 | `big-comment` | `extensions` | every source extension | file extensions the analyzer reads |
@@ -247,7 +248,16 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 
 ## Names and declarations
 
-- `naming`: numbered names, Hungarian notation and noise words.
+- `naming`: numbered names, Hungarian notation and noise words, in Go, Dart, TypeScript,
+  JavaScript, Svelte and Python. Two further rules have their own finding ids, so an override can
+  turn each one off alone; they skip aliases and names the parser marks exempt:
+  - `naming/acronym`: a word that is a listed acronym written with capitals only in part
+    (`HttpClient` for `HTTPClient`, `UserIds` for `UserIDs`). `acronyms` (default `ID`, `HTTP`,
+    `URL`, `JWT`, `API`, `RPC`) is the closed list. Python is judged on
+    class names only. Overriding methods are skipped.
+  - `naming/port`: an interface declared as `Port` (also `port` in Go).
+
+  Struct and class fields and interface methods are not judged by any `naming` rule.
 - `single-letter-name`: any declared identifier that is one letter, in Go, Dart, TypeScript,
   JavaScript and Svelte. `allowed_names` (default empty) exempts exact names. With
   `exported_only` (default false) only an upper-case letter naming a function, method, type,

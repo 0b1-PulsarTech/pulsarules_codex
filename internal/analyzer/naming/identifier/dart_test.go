@@ -54,6 +54,7 @@ int total(List<int> items) {
 		`name "strLimit" appears to use Hungarian notation`,
 		`numbered name "tier1" suggests sequential naming`,
 		`numbered name "tier2" suggests sequential naming`,
+		`name "userId" spells an acronym as a word, write "userID"`,
 	}
 	if strings.Join(lines, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("messages = %q, want %q", lines, want)

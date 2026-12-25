@@ -14,6 +14,7 @@ analyzers:
     - map-order-leak
 judgment: [command-error-only, infer-generics]
 enforced_by:
+    "acronyms": [naming]
     "await-owned": [context-discipline]
     "colocated-tests": [missing-test-mirror]
     "deterministic-output": [map-order-leak]
@@ -26,6 +27,7 @@ enforced_by:
     "no-shadow-naked": [shadowing]
     "no-single-letter": [single-letter-name]
     "no-top-level-state": [package-level-var]
+    "port-names": [naming]
     "same-type-results": [named-returns]
     "small-arity": [complexity]
     "three-blocks": [import-groups]
@@ -66,7 +68,7 @@ enforced_by:
 - casing: `UpperCamelCase` for types and `lowerCamelCase` for members and variables
 - unit: package or directory
 - unit_rule: lowercase, one word, no underscore or brand prefix
-- acronyms: `ID`, `HTTP`, `URL`, `JWT`, `API` (`HTTPClient`, `userID`, `parseURL`)
+- acronyms: `ID`, `HTTP`, `URL`, `JWT`, `RPC`, `API` (`HTTPClient`, `userID`, `parseURL`)
 - bad_acronyms: `HttpClient`, `userId`, `parseUrl`
 - file_name: `snake_case.dart`, named for its primary symbol
 - test_file: `<name>_test.dart`
