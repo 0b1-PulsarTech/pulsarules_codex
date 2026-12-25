@@ -126,3 +126,26 @@ interface Shipment {
 
 export function ship(shipment: Shipment): void {}
 ```
+
+{{clauses "await-owned"}} - a call nobody awaits loses its failure; await it or detach it on purpose.
+
+Bad:
+
+```ts
+async function save(order: string): Promise<void> {}
+
+export function close(order: string): void {
+  save(order);
+}
+```
+
+Good:
+
+```ts
+async function save(order: string): Promise<void> {}
+
+export function close(order: string, report: (cause: unknown) => void): void {
+  // Detached on purpose: the caller does not wait for the write.
+  void save(order).catch(report);
+}
+```

@@ -11,6 +11,7 @@ analyzers:
     - map-order-leak
 judgment: [command-error-only]
 enforced_by:
+    "await-owned": [context-discipline]
     "deterministic-output": [map-order-leak]
     "early-return": [control-flow, complexity]
     "few-results": [too-many-results]
