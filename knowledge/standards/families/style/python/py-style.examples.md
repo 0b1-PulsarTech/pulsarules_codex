@@ -146,3 +146,19 @@ Good:
 def tags(items: set[str]) -> list[str]:
     return sorted(items)
 ```
+
+{{clauses "small-arity"}} - past the limit, parameters passed by name.
+
+Bad:
+
+```python
+def ship(name: str, street: str, city: str, postal: str, country: str, carrier: str) -> None:
+    pass
+```
+
+Good:
+
+```python
+def ship(name: str, *, street: str, city: str, postal: str, country: str, carrier: str) -> None:
+    pass
+```

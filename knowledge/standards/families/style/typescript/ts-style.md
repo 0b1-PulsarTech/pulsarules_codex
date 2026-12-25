@@ -19,6 +19,7 @@ enforced_by:
     "no-top-level-state": [package-level-var]
     "no-variadic-index": [variadic-index]
     "same-type-results": [named-returns]
+    "small-arity": [complexity]
     "three-blocks": [import-groups]
     "whole-compare": [field-chain-compare]
 ---

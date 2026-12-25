@@ -23,6 +23,7 @@ enforced_by:
     "no-top-level-state": [package-level-var]
     "no-variadic-index": [variadic-index]
     "same-type-results": [named-returns]
+    "small-arity": [complexity]
     "three-blocks": [import-groups]
     "whole-compare": [field-chain-compare]
 ---
@@ -278,6 +279,8 @@ N/A: A `Protocol` can declare a generic method, so no port-model bar applies.
 ### no-output-arg
 
 ### small-arity
+
+Fact: A keyword-only parameter (after `*`) and `**kwargs` do not count; `*args` counts once.
 
 ### no-variadic-index
 

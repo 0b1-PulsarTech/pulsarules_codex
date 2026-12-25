@@ -121,7 +121,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | style | immutable-values | N/A | slot | slot | slot |
 | style | no-flag-param | Fact | slot | slot | slot |
 | style | no-output-arg | Fact | slot | slot | slot |
-| style | small-arity | Fact | slot | slot | slot |
+| style | small-arity | Fact | slot | Fact | Fact |
 | style | no-variadic-index | Fact | slot | slot | N/A |
 | style | command-error-only | slot | slot | slot | slot |
 | style | defer-results | slot | Go-only | Go-only | Go-only |
@@ -186,7 +186,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | style | immutable-values | N/A | slot | slot | slot |
 | style | no-flag-param | Fact | slot | slot | slot |
 | style | no-output-arg | Fact | slot | slot | slot |
-| style | small-arity | Fact | slot | slot | slot |
+| style | small-arity | Fact | slot | Fact | Fact |
 | style | no-variadic-index | Fact | slot | slot | N/A |
 | style | command-error-only | slot | slot | slot | slot |
 | style | defer-results | slot | Go-only | Go-only | Go-only |

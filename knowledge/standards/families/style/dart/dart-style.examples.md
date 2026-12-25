@@ -111,3 +111,24 @@ Good:
 ```dart
 List<String> tags(HashSet<String> items) => items.toList()..sort();
 ```
+
+{{clauses "small-arity"}} - past the limit, `required` named parameters.
+
+Bad:
+
+```dart
+void ship(String name, String street, String city, String postal, String country, String carrier) {}
+```
+
+Good:
+
+```dart
+void ship(
+  String name, {
+  required String street,
+  required String city,
+  required String postal,
+  required String country,
+  required String carrier,
+}) {}
+```

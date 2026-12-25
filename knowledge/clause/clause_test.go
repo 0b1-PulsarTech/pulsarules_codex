@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -35,6 +36,55 @@ func TestGaps_JudgmentIsExcludedAndCounted(t *testing.T) {
 			t.Errorf("judgment clause listed: %+v", gap)
 		}
 	}
+}
+
+func TestGaps_EmbeddedClauseStatus(t *testing.T) {
+	t.Parallel()
+
+	idx, _, err := knowledge.Load("")
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	listed := map[string]bool{}
+	for _, gap := range Gaps(idx).Clauses {
+		listed[gap.Rule+"#"+gap.Anchor] = true
+	}
+	testCases := []struct {
+		name   string
+		clause string
+		want   string
+	}{
+		{name: "go arity", clause: "flag-arguments#small-arity", want: "enforced"},
+		{name: "python arity", clause: "py-style#small-arity", want: "enforced"},
+		{name: "typescript arity", clause: "ts-style#small-arity", want: "enforced"},
+		{name: "dart arity", clause: "dart-style#small-arity", want: "enforced"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := statusOf(idx, listed, testCase.clause); got != testCase.want {
+				t.Errorf("%s is %s, want %s", testCase.clause, got, testCase.want)
+			}
+		})
+	}
+}
+
+func statusOf(idx *knowledge.Index, listed map[string]bool, ref string) string {
+	ruleID, anchor, _ := strings.Cut(ref, "#")
+	has := func(item Clause) bool { return item.Anchor == anchor }
+	if !slices.ContainsFunc(Of(idx, ruleID), has) {
+		return "absent"
+	}
+	if listed[ref] {
+		return "unenforced"
+	}
+	for _, rule := range idx.Rules {
+		if rule.ID == ruleID && slices.Contains(rule.Judgment, anchor) {
+			return "judgment"
+		}
+	}
+	return "enforced"
 }
 
 func TestTitles(t *testing.T) {

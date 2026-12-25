@@ -25,6 +25,7 @@ enforced_by:
     "no-single-letter": [single-letter-name]
     "no-top-level-state": [package-level-var]
     "same-type-results": [named-returns]
+    "small-arity": [complexity]
     "three-blocks": [import-groups]
     "whole-compare": [field-chain-compare]
 ---
@@ -281,6 +282,8 @@ N/A: A Dart `abstract interface class` can declare a generic method, so no port-
 ### no-output-arg
 
 ### small-arity
+
+Fact: A named parameter does not count.
 
 ### no-variadic-index
 
