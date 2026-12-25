@@ -13,7 +13,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-const unitCaps = syntax.CapNames | syntax.CapDeclarations
+const unitCaps = syntax.CapNames | syntax.CapDeclarations | syntax.CapComments
 
 func unitLanguages() []language.ID {
 	return []language.ID{
@@ -75,7 +75,7 @@ func (analyzer *Analyzer) unitHits(
 			findings = append(findings, analyzer.modelHit(fc, name, structs[name.Name], site))
 		}
 		if site.active[rolePorts] && site.home != rolePorts && name.Interface && !name.Alias &&
-			!site.constraints[name.Name] {
+			!site.constraints[name.Name] && !isConverterSpec(file.Comments, name.Line) {
 			findings = append(findings, analyzer.reporter.At(
 				fc.Path, name.Line,
 				fmt.Sprintf("interface %s is declared outside ports%s", name.Name, site.extension),

@@ -2,6 +2,7 @@ package filerole
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/dartfixture"
@@ -91,5 +92,64 @@ func TestAnalyzePortsDart(t *testing.T) {
 	want := []string{"lib/src/users/service.dart"}
 	if got := hitFiles(ctx); !slices.Equal(got, want) {
 		t.Fatalf("files = %q, want %q", got, want)
+	}
+}
+
+func TestAnalyzeConverterSpecIsNotAPort(t *testing.T) {
+	t.Parallel()
+
+	const (
+		marked   = "// goverter:output:file x_gen.go\ntype converter interface{ Convert(string) string }\n"
+		unmarked = "type store interface{ Load() }\n"
+		head     = "package svc\n\n"
+		flagged  = "interface converter is declared outside ports.go"
+		storeHit = "interface store is declared outside ports.go"
+	)
+	testCases := []struct {
+		name   string
+		source string
+		want   string
+	}{
+		{name: "a marked converter is silent", source: head + "//goverter:converter\n" + marked},
+		{name: "a spaced directive counts", source: head + "// goverter:converter\n" + marked},
+		{
+			name:   "an unmarked interface is reported",
+			source: head + marked,
+			want:   flagged,
+		},
+		{
+			name:   "only the unmarked one of two is reported",
+			source: head + "//goverter:converter\n" + marked + "\n" + unmarked,
+			want:   storeHit,
+		},
+		{
+			name:   "a blank line detaches the directive",
+			source: head + "//goverter:converter\n\n" + marked,
+			want:   flagged,
+		},
+		{
+			name:   "prose naming the directive is not the directive",
+			source: head + "// Not a goverter:converter spec.\n" + marked,
+			want:   flagged,
+		},
+		{
+			name:   "a trailing comment of the line above does not mark",
+			source: head + "var _ = 0 //goverter:converter\n" + marked,
+			want:   flagged,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			files := map[string]string{"svc/a.go": testCase.source, "svc/b.go": "package svc\n"}
+			var messages []string
+			for _, found := range analyze(t, files, "svc/a.go", pass.ParamSet{"roles": "ports"}) {
+				messages = append(messages, found.Message)
+			}
+			if got := strings.Join(messages, "; "); got != testCase.want {
+				t.Fatalf("messages = %q, want %q", got, testCase.want)
+			}
+		})
 	}
 }

@@ -2,6 +2,7 @@ package filerole
 
 import (
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -53,6 +54,24 @@ func embedsKnown(embeds string, known map[string]bool) bool {
 		if known[embedded] {
 			return true
 		}
+	}
+	return false
+}
+
+func isConverterSpec(comments []syntax.Comment, line int) bool {
+	above := line - 1
+	for _, comment := range slices.Backward(comments) {
+		if comment.EndLine > above {
+			continue
+		}
+		if !comment.Own || comment.EndLine != above {
+			return false
+		}
+		directive, isLine := strings.CutPrefix(comment.Text, "//")
+		if isLine && strings.TrimSpace(directive) == "goverter:converter" {
+			return true
+		}
+		above = comment.Line - 1
 	}
 	return false
 }

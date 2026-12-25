@@ -1107,8 +1107,8 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
   `forbidigo` (golangci-lint) when it lists the same call, and `time.Sleep` by `time-discipline`
   as well, so one call can be reported three times. List in `forbidden-call` only callees those two do not already cover, or
   switch the others off for that call.
-- `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint
-  and an alias are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
+- `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint,
+  an alias and an interface marked `//goverter:converter` are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
   with `models`, a struct named `*Request`, `*Response` or `*DTO` outside `models.go`. Test and
   generated files are skipped, and so are packages under `min_files` source files. For Dart,
   TypeScript, JavaScript and Python `models` applies as a type named `*Request`, `*Response` or `*DTO`
