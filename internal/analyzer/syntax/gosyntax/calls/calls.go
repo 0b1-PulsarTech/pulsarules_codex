@@ -26,13 +26,14 @@ type scan struct {
 	assigned map[*ast.CallExpr]string
 	targets  map[*ast.CallExpr][]string
 	compared map[*ast.CallExpr]bool
+	deferred map[*ast.CallExpr]bool
 	facts    Facts
 }
 
 func Collect(fset *token.FileSet, file *ast.File) Facts {
 	run := &scan{
 		fset: fset, assigned: assignTargets(file), targets: multiTargets(file),
-		compared: comparedCalls(file),
+		compared: comparedCalls(file), deferred: deferredCalls(file),
 	}
 	run.imports, run.dots = importPaths(file)
 	run.importRefs(file)
@@ -65,11 +66,12 @@ func (run *scan) line(pos token.Pos) int { return run.fset.Position(pos).Line }
 
 func (run *scan) call(call *ast.CallExpr) syntax.Call {
 	built := syntax.Call{
-		Line:     run.line(call.Pos()),
-		EndLine:  run.line(call.End()),
-		Assign:   run.assigned[call],
-		Targets:  run.targets[call],
-		Compared: run.compared[call],
+		Line:           run.line(call.Pos()),
+		EndLine:        run.line(call.End()),
+		Assign:         run.assigned[call],
+		Targets:        run.targets[call],
+		Compared:       run.compared[call],
+		DeferredInLoop: run.deferred[call],
 	}
 	switch fun := ast.Unparen(call.Fun).(type) {
 	case *ast.Ident:

@@ -12,11 +12,13 @@ type (
 		IsDaemon      bool
 		// Go handlers are known by their signature, so its front end leaves this unset.
 		IsReturned bool
-		Compared   bool
-		Targets    []string
-		Keys       []string
-		Chain      []string
-		Args       []Arg
+		// Only Go has defer.
+		DeferredInLoop bool
+		Compared       bool
+		Targets        []string
+		Keys           []string
+		Chain          []string
+		Args           []Arg
 	}
 
 	Escape struct {
