@@ -66,6 +66,14 @@ func TestAnalyzePython(t *testing.T) {
 			want: []string{"pkg/a.py:1"},
 		},
 		{
+			name: "python named only parameters still count towards the matched signature",
+			files: map[string]string{
+				"pkg/a.py": "def render(compact: bool, *, sep: str):\n" +
+					"    if compact:\n        return sep\n    return ''\n",
+				"pkg/b.py": "render(True, sep='x')\n",
+			},
+		},
+		{
 			name: "python branching method with a literal caller",
 			files: map[string]string{
 				"pkg/a.py": "class Box:\n    def run(self, on: bool):\n        if on:\n            pass\n",

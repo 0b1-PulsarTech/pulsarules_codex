@@ -7,9 +7,9 @@ import (
 )
 
 type param struct {
-	name, typeName                       string
-	line                                 int
-	isBool, isAfterStar, isSplat, isRecv bool
+	name, typeName                                 string
+	line                                           int
+	isBool, isAfterStar, isSplat, isKwargs, isRecv bool
 }
 
 func (run *collector) parameters(fn *ts.Node, who identity) []param {
@@ -31,7 +31,7 @@ func (run *collector) parameters(fn *ts.Node, who identity) []param {
 			continue
 		}
 		item.isAfterStar = isAfterStar && !item.isSplat
-		isAfterStar = isAfterStar || kind == kindSplatList
+		isAfterStar = isAfterStar || (item.isSplat && !item.isKwargs)
 		item.isRecv = who.skipsReceiver && len(params) == 0 &&
 			(item.name == "self" || item.name == "cls")
 		params = append(params, item)
@@ -52,12 +52,13 @@ func (run *collector) describe(kind string, node *ts.Node) (param, bool) {
 		item.typeName = typeNameOf(run.text(run.field(node, fieldType)))
 	case kindTyped:
 		item.name = run.nameOf(node.NamedChild(0))
-		item.isSplat = run.isSplat(run.kindOf(node.NamedChild(0)))
+		inner := run.kindOf(node.NamedChild(0))
+		item.isSplat, item.isKwargs = run.isSplat(inner), inner == kindSplatDict
 		item.isBool = run.text(run.field(node, fieldType)) == "bool"
 		item.typeName = typeNameOf(run.text(run.field(node, fieldType)))
 	case kindSplatList, kindSplatDict:
 		item.name = run.nameOf(node)
-		item.isSplat = true
+		item.isSplat, item.isKwargs = true, kind == kindSplatDict
 	default:
 		return param{}, false
 	}
@@ -84,6 +85,9 @@ func (run *collector) summarize(fn *syntax.Function, params []param) {
 			continue
 		}
 		fn.Params++
+		if item.isAfterStar || item.isKwargs {
+			fn.NamedOnly++
+		}
 		if item.isBool {
 			fn.Flags = append(fn.Flags, syntax.Param{
 				Name: item.name, Line: item.line, Named: item.isAfterStar, Pos: fn.Params - 1,

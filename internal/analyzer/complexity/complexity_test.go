@@ -58,7 +58,10 @@ func TestDescribe_NeedsNoFlagFacts(t *testing.T) {
 	}
 }
 
-type bareProvider struct{ caps syntax.Caps }
+type bareProvider struct {
+	caps      syntax.Caps
+	namedOnly int
+}
 
 func (bareProvider) Languages() []language.ID { return []language.ID{language.Dart} }
 
@@ -72,7 +75,14 @@ func (provider bareProvider) Summarize(
 			Language: language.Dart,
 			Caps:     provider.caps,
 			Functions: []syntax.Function{
-				{Name: "wide", Line: 3, BodyStart: 3, BodyEnd: 4, Params: 9},
+				{
+					Name:      "wide",
+					Line:      3,
+					BodyStart: 3,
+					BodyEnd:   4,
+					Params:    9,
+					NamedOnly: provider.namedOnly,
+				},
 			},
 		}
 	}
@@ -83,9 +93,10 @@ func TestAnalyze_FrontEndWithoutFlagFacts(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name string
-		caps syntax.Caps
-		want []string
+		name      string
+		caps      syntax.Caps
+		namedOnly int
+		want      []string
 	}{
 		{
 			name: "functions and params are enough for the thresholds",
@@ -93,6 +104,17 @@ func TestAnalyze_FrontEndWithoutFlagFacts(t *testing.T) {
 			want: []string{"wide has 9 parameters, max 5"},
 		},
 		{name: "no params fact means no findings", caps: syntax.CapFunctions},
+		{
+			name:      "named only parameters stay out of the count",
+			caps:      syntax.CapFunctions | syntax.CapParams,
+			namedOnly: 4,
+		},
+		{
+			name:      "the message gives the positional count",
+			caps:      syntax.CapFunctions | syntax.CapParams,
+			namedOnly: 3,
+			want:      []string{"wide has 6 parameters, max 5"},
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -102,7 +124,9 @@ func TestAnalyze_FrontEndWithoutFlagFacts(t *testing.T) {
 			ctx := &pass.Context{
 				ChangedFiles: []pass.FileChange{{Path: "lib/a.dart", Extension: ".dart"}},
 				Syntax: syntax.NewCache(
-					[]syntax.Provider{bareProvider{caps: testCase.caps}},
+					[]syntax.Provider{bareProvider{
+						caps: testCase.caps, namedOnly: testCase.namedOnly,
+					}},
 					syntax.Corpus{Sources: []syntax.Source{{Path: "lib/a.dart"}}, Read: read},
 				),
 			}

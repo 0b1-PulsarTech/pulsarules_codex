@@ -11,7 +11,7 @@ type shape struct {
 	Name                     string
 	Kind                     syntax.FunctionKind
 	Line, BodyStart, BodyEnd int
-	Params                   int
+	Params, NamedOnly        int
 	Nested                   bool
 }
 
@@ -20,7 +20,7 @@ func shapesOf(file syntax.File) []shape {
 	for _, fn := range file.Functions {
 		shapes = append(shapes, shape{
 			Name: fn.Name, Kind: fn.Kind, Line: fn.Line, BodyStart: fn.BodyStart,
-			BodyEnd: fn.BodyEnd, Params: fn.Params, Nested: fn.Nested,
+			BodyEnd: fn.BodyEnd, Params: fn.Params, NamedOnly: fn.NamedOnly, Nested: fn.Nested,
 		})
 	}
 	return shapes
@@ -56,7 +56,7 @@ func TestCollect_Functions(t *testing.T) {
 			lines: []string{"def f(a, b=1, *args, c, d: int = 3, **kw):", "    pass"},
 			want: []shape{{
 				Name: "f", Kind: syntax.FuncFunction, Line: 1, BodyStart: 1, BodyEnd: 2,
-				Params: 6,
+				Params: 6, NamedOnly: 3,
 			}},
 		},
 		{
@@ -64,7 +64,7 @@ func TestCollect_Functions(t *testing.T) {
 			lines: []string{"def f(a, /, b, *, c):", "    pass"},
 			want: []shape{{
 				Name: "f", Kind: syntax.FuncFunction, Line: 1, BodyStart: 1, BodyEnd: 2,
-				Params: 3,
+				Params: 3, NamedOnly: 1,
 			}},
 		},
 		{
@@ -154,6 +154,68 @@ func TestCollect_FunctionUnits(t *testing.T) {
 	assertShapes(t, testCases)
 }
 
+func TestCollect_NamedOnlyParams(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		head string
+		want [2]int
+	}{
+		{
+			name: "plain parameters stay positional",
+			head: "def f(a, b=1, c: int = 2):",
+			want: [2]int{3, 0},
+		},
+		{
+			name: "a bare star makes what follows named only",
+			head: "def f(a, *, b, c=1):",
+			want: [2]int{3, 2},
+		},
+		{name: "variadic positionals count once", head: "def f(a, *args):", want: [2]int{2, 0}},
+		{
+			name: "a typed variadic opens the named only run",
+			head: "def f(*args: int, b: str):",
+			want: [2]int{2, 1},
+		},
+		{name: "keyword variadics are named only", head: "def f(a, **kwargs):", want: [2]int{2, 1}},
+		{
+			name: "typed keyword variadics are named only",
+			head: "def f(a, **kwargs: int):",
+			want: [2]int{2, 1},
+		},
+		{
+			name: "a positional only marker changes nothing",
+			head: "def f(a, /, b):",
+			want: [2]int{2, 0},
+		},
+		{
+			name: "a free function counts a self parameter",
+			head: "def f(self, *, a):",
+			want: [2]int{2, 1},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			fn := collect(t, testCase.head, "    pass").Functions[0]
+			if got := [2]int{fn.Params, fn.NamedOnly}; got != testCase.want {
+				t.Fatalf("params, named only = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestCollect_NamedOnlyParams_Receiver(t *testing.T) {
+	t.Parallel()
+
+	fn := collect(t, "class Box:", "    def run(self, *, a):", "        pass").Functions[0]
+	if got, want := [2]int{fn.Params, fn.NamedOnly}, [2]int{1, 1}; got != want {
+		t.Fatalf("params, named only = %v, want %v", got, want)
+	}
+}
+
 func TestCollect_ParamFlags(t *testing.T) {
 	t.Parallel()
 
@@ -183,6 +245,11 @@ func TestCollect_ParamFlags(t *testing.T) {
 			name:  "keyword-only bool after a bare star is named",
 			lines: []string{"def f(a: bool, *, b: bool = False):", "    pass"},
 			want:  []syntax.Param{{Name: "a", Line: 1}, {Name: "b", Line: 1, Named: true, Pos: 1}},
+		},
+		{
+			name:  "keyword-only bool after typed star args is named",
+			lines: []string{"def f(*args: int, b: bool):", "    pass"},
+			want:  []syntax.Param{{Name: "b", Line: 1, Named: true, Pos: 1}},
 		},
 		{
 			name:  "keyword-only bool after star args is named",
