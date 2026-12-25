@@ -79,12 +79,14 @@ func TestCheckAcronymOverrides(t *testing.T) {
 		},
 		{
 			name: "typescript overriding method is silent", path: "src/a.ts",
-			source: `export class Scoped extends Agent { override getApiBase(): string { return ""; } }`,
+			source: "export class Scoped extends Agent { override getApiBase(): string { " +
+				"return \"\"; } }",
 		},
 		{
 			name: "typescript method without override is reported", path: "src/a.ts",
-			source: `export class Scoped extends Agent { getApiBase(): string { return ""; } }`,
-			want:   []string{acronymHit("1", "getApiBase", "getAPIBase")},
+			source: "export class Scoped extends Agent { getApiBase(): string { " +
+				"return \"\"; } }",
+			want: []string{acronymHit("1", "getApiBase", "getAPIBase")},
 		},
 		{
 			name: "overriding method skipped while plain method reports", path: "src/a.ts",

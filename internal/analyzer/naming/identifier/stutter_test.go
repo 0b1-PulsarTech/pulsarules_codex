@@ -29,9 +29,10 @@ func TestCheckStutter(t *testing.T) {
 		},
 		{
 			name: "go role suffixes are silent", path: "invoice/a.go",
-			source: "package invoice\ntype InvoiceRequest struct{}\ntype InvoiceListResponse struct{}\n" +
-				"type InvoiceQuery struct{}\ntype InvoiceEntry struct{}\n" +
-				"type InvoiceService struct{}\ntype InvoiceStore struct{}\n",
+			source: "package invoice\ntype InvoiceRequest struct{}\n" +
+				"type InvoiceListResponse struct{}\ntype InvoiceQuery struct{}\n" +
+				"type InvoiceEntry struct{}\ntype InvoiceService struct{}\n" +
+				"type InvoiceStore struct{}\n",
 			want: []string{
 				stutterHit("6", "InvoiceService", "invoice"),
 				stutterHit("7", "InvoiceStore", "invoice"),
@@ -64,6 +65,19 @@ func TestCheckStutter(t *testing.T) {
 			source: "class ChatRequest:\n    pass\nclass ChatResponse:\n    pass\n" +
 				"class ChatService:\n    pass\n",
 			want: []string{stutterHit("5", "ChatService", "chat")},
+		},
+		{
+			name: "python pytest prefix module is silent", path: "tests/test_invoice.py",
+			source: "class TestInvoiceTotal:\n    pass\n",
+		},
+		{
+			name: "python pytest suffix module is silent", path: "app/invoice_test.py",
+			source: "class InvoiceTestCase:\n    pass\n",
+		},
+		{
+			name: "python production module still reports", path: "app/invoice.py",
+			source: "class InvoiceService:\n    pass\n",
+			want:   []string{stutterHit("1", "InvoiceService", "invoice")},
 		},
 		{
 			name: "python package init", path: "app/__init__.py",

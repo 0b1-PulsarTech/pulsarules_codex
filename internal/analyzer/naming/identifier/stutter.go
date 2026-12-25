@@ -39,11 +39,27 @@ func packageName(file *syntax.File) string {
 			return file.Package
 		}
 	case language.Python:
-		base := path.Base(filepath.ToSlash(file.Path))
-		stem := strings.TrimSuffix(base, path.Ext(base))
-		if stem != "__init__" && stem != "__main__" {
-			return stem
-		}
+		return pythonModule(file.Path)
 	}
 	return ""
+}
+
+func pythonModule(file string) string {
+	base := path.Base(filepath.ToSlash(file))
+	stem := strings.TrimSuffix(base, path.Ext(base))
+	if stem == "__init__" || stem == "__main__" || isTestModule(stem) {
+		return ""
+	}
+	return stem
+}
+
+func isTestModule(stem string) bool {
+	trimmed := stem
+	if rest, found := strings.CutPrefix(trimmed, "test_"); found {
+		trimmed = rest
+	}
+	if rest, found := strings.CutSuffix(trimmed, "_test"); found {
+		trimmed = rest
+	}
+	return trimmed != stem
 }
