@@ -1130,6 +1130,12 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
 warning. The preset also sets
 `imports: [regexp]` and `roles: [ports, errors, models]` for the two analyzers above.
 
+For `field-shape` the strict preset turns off the intent skips (`skip_converted_pairs`,
+`skip_port_pairs`, `skip_layer_pairs`, `skip_bookkeeping_pairs`, `skip_role_suffix_pairs` and
+`skip_component_props_pairs`) and keeps `skip_boundary_pairs` on by design, since a domain type
+and its infra or transport mirror cannot be merged. To pick a side, `layer_roles` entries win,
+then the outermost `domain`, `infra` or `transport` folder, then the default layer table.
+
 ### Clones analyzers
 
 Analyzers in the clones group.

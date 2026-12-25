@@ -284,6 +284,37 @@ func TestAnalyze_BoundaryPairs(t *testing.T) {
 	}
 }
 
+const (
+	folderShared = "owner string; mode string; limit int; zone string"
+	folderNames  = "owner, mode, limit, zone"
+)
+
+func foldersAcross(leftDir, rightDir string) scenario {
+	return scenario{
+		shapes: map[string][]syntax.Shape{
+			leftDir + "/a.go":  {typed("Booking", 3, folderShared)},
+			rightDir + "/b.go": {typed("Appointment", 9, folderShared+"; extra string")},
+		},
+		params: pass.ParamSet{mirror.ParamSkipLayer: false},
+	}
+}
+
+func foldersKept(leftDir, rightDir string) []string {
+	return reported(leftDir+"/a.go", "Booking", rightDir+"/b.go", "Appointment", folderNames)
+}
+
+func foldersConfigured(leftDir, rightDir string, roles ...string) scenario {
+	scene := foldersAcross(leftDir, rightDir)
+	scene.params[mirror.ParamLayerRoles] = roles
+	return scene
+}
+
+func foldersTrio(booking, reservation, appointment string) scenario {
+	scene := foldersAcross(booking, appointment)
+	scene.shapes[reservation+"/c.go"] = []syntax.Shape{typed("Reservation", 15, folderShared)}
+	return scene
+}
+
 type folderCase struct {
 	name  string
 	scene scenario
@@ -293,27 +324,6 @@ type folderCase struct {
 func TestAnalyze_BoundaryFolders(t *testing.T) {
 	t.Parallel()
 
-	const (
-		shared = "owner string; mode string; limit int; zone string"
-		names  = "owner, mode, limit, zone"
-	)
-	across := func(leftDir, rightDir string) scenario {
-		return scenario{
-			shapes: map[string][]syntax.Shape{
-				leftDir + "/a.go":  {typed("Booking", 3, shared)},
-				rightDir + "/b.go": {typed("Appointment", 9, shared+"; extra string")},
-			},
-			params: pass.ParamSet{mirror.ParamSkipLayer: false},
-		}
-	}
-	kept := func(leftDir, rightDir string) []string {
-		return reported(leftDir+"/a.go", "Booking", rightDir+"/b.go", "Appointment", names)
-	}
-	configured := func(leftDir, rightDir string, roles ...string) scenario {
-		scene := across(leftDir, rightDir)
-		scene.params[mirror.ParamLayerRoles] = roles
-		return scene
-	}
 	prefixed := scenario{shapes: map[string][]syntax.Shape{
 		"internal/domain/client/a.go": {
 			typed("Price", 3, "amount int; currency string; scale int"),
@@ -323,10 +333,10 @@ func TestAnalyze_BoundaryFolders(t *testing.T) {
 		)},
 	}}
 	pair := func(name, leftDir, rightDir string) folderCase {
-		return folderCase{name, across(leftDir, rightDir), kept(leftDir, rightDir)}
+		return folderCase{name, foldersAcross(leftDir, rightDir), foldersKept(leftDir, rightDir)}
 	}
 	silent := func(name, leftDir, rightDir string) folderCase {
-		return folderCase{name: name, scene: across(leftDir, rightDir)}
+		return folderCase{name: name, scene: foldersAcross(leftDir, rightDir)}
 	}
 	testCases := []folderCase{
 		pair(
@@ -385,16 +395,59 @@ func TestAnalyze_BoundaryFolders(t *testing.T) {
 		},
 		{
 			name: "configured layer_roles win over the folder name",
-			scene: configured(
+			scene: foldersConfigured(
 				"internal/domain/client", "internal/domain/order", "provider=domain/client",
 			),
 		},
 		{
 			name: "a folder outside layer_roles still reads its literal name",
-			scene: configured(
+			scene: foldersConfigured(
 				"internal/domain/client", "internal/domain/order", "provider=acme",
 			),
-			want: kept("internal/domain/client", "internal/domain/order"),
+			want: foldersKept("internal/domain/client", "internal/domain/order"),
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			assertFindings(t, testCase.scene, testCase.want)
+		})
+	}
+}
+
+func TestAnalyze_BoundaryClusters(t *testing.T) {
+	t.Parallel()
+
+	twoByTwo := foldersTrio("internal/domain", "internal/domain", "internal/infra")
+	twoByTwo.shapes["internal/infra/d.go"] = []syntax.Shape{typed("Session", 21, folderShared)}
+	testCases := []folderCase{
+		{
+			name:  "infra stays with transport",
+			scene: foldersAcross("internal/infra", "internal/transport"),
+			want:  foldersKept("internal/infra", "internal/transport"),
+		},
+		{
+			name:  "an infra path sorting first still crosses",
+			scene: foldersAcross("a/infra", "b/domain"),
+		},
+		{
+			name:  "a cluster with infra sorting first keeps the domain pair",
+			scene: foldersTrio("c/domain", "b/domain", "a/infra"),
+			want: []string{
+				"b/domain/c.go:15:Reservation repeats the fields " + folderNames +
+					" of Booking (c/domain/a.go:3)",
+			},
+		},
+		{
+			name:  "a cluster of two per side splits by side",
+			scene: twoByTwo,
+			want: []string{
+				"internal/domain/a.go:3:Booking repeats the fields " + folderNames +
+					" of Reservation (internal/domain/c.go:15)",
+				"internal/infra/b.go:9:Appointment repeats the fields " + folderNames +
+					" of Session (internal/infra/d.go:21)",
+			},
 		},
 	}
 	for _, testCase := range testCases {
