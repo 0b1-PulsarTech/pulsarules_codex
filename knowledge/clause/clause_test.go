@@ -96,7 +96,11 @@ func TestGaps_EmbeddedClauseStatus(t *testing.T) {
 			clause: "dart-style#framework-names",
 			want:   "absent",
 		},
-		{name: "go colocated tests", clause: "naming#colocated-tests", want: "enforced"},
+		{
+			name:   "go colocated tests need config",
+			clause: "naming#colocated-tests",
+			want:   "unenforced",
+		},
 		{name: "go package names stay a gap", clause: "naming#package-names", want: "unenforced"},
 		{
 			name:   "python package names stay a gap",

@@ -97,7 +97,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | style | acronyms | slot | slot | slot | slot |
 | style | no-stutter | Fact | N/A | Fact | N/A |
 | style | file-names | slot | Fact | Fact | Fact |
-| style | colocated-tests | Fact | N/A | N/A | Fact |
+| style | colocated-tests | slot | N/A | N/A | Fact |
 | style | no-single-letter | Fact | slot | slot | slot |
 | style | port-names | Fact | slot | slot | slot |
 | style | no-get-prefix | slot | slot | slot | slot |
@@ -161,7 +161,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | style | acronyms | slot | slot | slot | slot |
 | style | no-stutter | Fact | N/A | Fact | N/A |
 | style | file-names | slot | Fact | Fact | Fact |
-| style | colocated-tests | Fact | N/A | N/A | Fact |
+| style | colocated-tests | slot | N/A | N/A | Fact |
 | style | no-single-letter | Fact | slot | slot | slot |
 | style | port-names | Fact | slot | slot | slot |
 | style | no-get-prefix | slot | slot | slot | slot |

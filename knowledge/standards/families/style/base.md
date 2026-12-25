@@ -326,7 +326,6 @@ A function returns the new value; it never takes {{.out_param}} just to write a 
 ### small-arity
 
 Past the `complexity` limit on parameters passed by position (5, or 4 on the strict preset), take {{.param_object}} so call sites read by field name, not position.
-A parameter a caller can only pass by name does not count.
 
 ### no-variadic-index
 
