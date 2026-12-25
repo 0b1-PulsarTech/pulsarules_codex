@@ -104,7 +104,9 @@ type Number struct {
 }
 
 type Import struct {
-	Literal, Prefer           string
+	Literal, Prefer string
+	// Show and Hide are the space-joined names a Dart combinator narrows to.
+	Show, Hide, Prefix        string
 	Line, Group               int
 	Upward, Foreign, TypeOnly bool
 }

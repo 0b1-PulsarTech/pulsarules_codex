@@ -65,6 +65,8 @@ bool isAwaitable(Declaration node) {
     _ => (null, null),
   };
   if (body == null || body.isGenerator) return false;
+  // A declared void hands the caller nothing to await, async body or not.
+  if (returned is NamedType && returned.name.lexeme == 'void') return false;
   return body.isAsynchronous ||
       (returned is NamedType && returned.name.lexeme == 'Future');
 }

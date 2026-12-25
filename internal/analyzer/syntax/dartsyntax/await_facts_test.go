@@ -1,6 +1,7 @@
 package dartsyntax
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 
@@ -75,5 +76,39 @@ class Plain {
 			slices.Equal(left.Supers, right.Supers)
 	}) {
 		t.Errorf("classes = %+v, want %+v", got, wantClasses)
+	}
+}
+
+func TestHelperAwaitFacts_Void(t *testing.T) {
+	t.Parallel()
+
+	const source = `void keep() async {}
+Future<void> save() async {}
+`
+	file := summarizeInline(t, map[string]string{"lib/a.dart": source})["lib/a.dart"]
+	got := make([]bool, 0, len(file.Functions))
+	for _, fn := range file.Functions {
+		got = append(got, fn.Async)
+	}
+	if want := []bool{false, true}; !slices.Equal(got, want) {
+		t.Fatalf("async = %v, want %v", got, want)
+	}
+}
+
+func TestHelperAwaitFacts_Imports(t *testing.T) {
+	t.Parallel()
+
+	const source = `import 'a.dart' show one, two;
+import 'b.dart' hide three;
+import 'c.dart' as repo;
+`
+	file := summarizeInline(t, map[string]string{"lib/a.dart": source})["lib/a.dart"]
+	got := make([]string, 0, len(file.Imports))
+	for _, imported := range file.Imports {
+		got = append(got, fmt.Sprintf("%q %q %q", imported.Show, imported.Hide, imported.Prefix))
+	}
+	want := []string{`"one two" "" ""`, `"" "three" ""`, `"" "" "repo"`}
+	if !slices.Equal(got, want) {
+		t.Fatalf("imports = %q, want %q", got, want)
 	}
 }

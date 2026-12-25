@@ -1,6 +1,7 @@
 package unawaited
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -34,11 +35,21 @@ func (project Project) dartImport(file *syntax.File, name string) bool {
 	}
 	var found []syntax.Function
 	for _, imported := range file.Imports {
+		if !offers(imported, name) {
+			continue
+		}
 		if target, isFound := project.target(file, imported.Literal); isFound {
 			found = append(found, topLevel(target, name)...)
 		}
 	}
 	return onlyAsync(found)
+}
+
+func offers(imported syntax.Import, name string) bool {
+	if imported.Prefix != "" || slices.Contains(strings.Fields(imported.Hide), name) {
+		return false
+	}
+	return imported.Show == "" || slices.Contains(strings.Fields(imported.Show), name)
 }
 
 func (project Project) target(file *syntax.File, module string) (*syntax.File, bool) {
