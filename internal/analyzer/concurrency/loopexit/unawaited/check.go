@@ -16,7 +16,11 @@ import (
 
 type Checker struct{ reporter finding.Reporter }
 
-func New(reporter finding.Reporter) Checker { return Checker{reporter: reporter} }
+func New(analyzerID string) Checker {
+	return Checker{reporter: finding.NewReporter(
+		analyzerID+"/unawaited", finding.SeverityWarning, finding.CatAST,
+	)}
+}
 
 func (checker Checker) Check(ctx *pass.Context) []finding.Finding {
 	// The project index reads every file, so it is built only once a changed file needs it.

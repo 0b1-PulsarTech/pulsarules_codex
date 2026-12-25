@@ -30,7 +30,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	findings = append(findings, analyzer.analyzeDart(ctx)...)
 	findings = append(findings, analyzer.analyzeScript(ctx)...)
 	findings = append(findings, analyzer.analyzeContextRoots(ctx)...)
-	findings = append(findings, unawaited.New(analyzer.reporter).Check(ctx)...)
+	findings = append(findings, unawaited.New(ID).Check(ctx)...)
 	return append(findings, analyzer.analyzePython(ctx)...)
 }
 

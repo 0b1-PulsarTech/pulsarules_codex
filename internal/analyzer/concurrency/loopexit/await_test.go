@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/dartfixture"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/langfixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
@@ -69,6 +70,12 @@ func TestAnalyzer_Unawaited(t *testing.T) {
 			hits := NewAnalyzer().Analyze(testCase.build(t, testCase.files))
 			if got := langfixture.Spots(hits); !slices.Equal(got, testCase.want) {
 				t.Fatalf("hits = %v, want %v", got, testCase.want)
+			}
+			isOther := func(hit finding.Finding) bool {
+				return hit.AnalyzerID != "context-discipline/unawaited"
+			}
+			if slices.ContainsFunc(hits, isOther) {
+				t.Fatalf("hits = %+v, want every one under the unawaited ID", hits)
 			}
 		})
 	}
