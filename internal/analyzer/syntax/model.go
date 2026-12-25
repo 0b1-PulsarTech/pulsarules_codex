@@ -63,6 +63,7 @@ type File struct {
 	Imports          []Import
 	ImportGroups     []string
 	Names            []Name
+	Bindings         []Binding
 	DocSites         []DocSite
 	Elses            []Else
 	Ifs              []IfTree

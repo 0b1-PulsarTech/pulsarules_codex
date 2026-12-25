@@ -94,3 +94,9 @@ type (
 		Operands []ComparedField
 	}
 )
+
+type Binding struct {
+	Name string
+	// Member marks a binding of an attribute of the class, not of a plain name.
+	Member bool
+}

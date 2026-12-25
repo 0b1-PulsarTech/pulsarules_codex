@@ -20,11 +20,12 @@ func (project Project) imported(file *syntax.File, call syntax.Call) bool {
 	if local == "" {
 		local = name
 	}
-	if declarations(file, local) != 0 {
+	if rebound(file, local) {
 		return false
 	}
 	target, isFound := project.target(file, module)
-	return isFound && declarations(target, name) == 1 && onlyAsync(topLevel(target, name))
+	return isFound && !isBound(target, name, false) &&
+		declarations(target, name) == 1 && onlyAsync(topLevel(target, name))
 }
 
 func (project Project) dartImport(file *syntax.File, name string) bool {

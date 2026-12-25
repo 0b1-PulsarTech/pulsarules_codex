@@ -4,6 +4,7 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/bindings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/calls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/comparisons"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/declarations"
@@ -52,6 +53,7 @@ func (run *collector) attachFamilies(root *ts.Node) {
 	called := calls.Collect(root, run.lang, run.source)
 	run.out.Calls, run.out.Refs, run.out.Fields = called.Calls, called.Refs, called.Fields
 	run.out.Escapes = called.Escapes
+	run.out.Bindings = bindings.Collect(root, run.lang, run.source)
 	run.out.Signatures = signatures.Collect(root, run.lang, run.source, run.out.Functions)
 	imported := modules.Collect(root, run.lang, run.source)
 	run.out.Imports, run.out.ImportGroups = imported.Imports, imported.Groups

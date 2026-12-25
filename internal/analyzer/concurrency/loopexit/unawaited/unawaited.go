@@ -49,11 +49,14 @@ func (project Project) bare(file *syntax.File, call syntax.Call) bool {
 	// A Dart class member is in scope without this, and shadows every top-level name.
 	if class := enclosingClass(file, call.Line); class != "" && file.Language == language.Dart {
 		if declaresMethod(file, class, call.Name) {
-			return method(file, class, call.Name)
+			return !rebound(file, call.Name) && method(file, class, call.Name)
 		}
 		if !closedClass(file, class) {
 			return false
 		}
+	}
+	if isBound(file, call.Name, false) {
+		return false
 	}
 	switch declarations(file, call.Name) {
 	case 0:
@@ -89,9 +92,10 @@ func declaresMethod(file *syntax.File, class, name string) bool {
 }
 
 func method(file *syntax.File, class, name string) bool {
-	if class == "" || slices.ContainsFunc(file.Names, func(item syntax.Name) bool {
+	isField := func(item syntax.Name) bool {
 		return item.Kind == syntax.NameField && item.Name == name
-	}) {
+	}
+	if class == "" || isBound(file, name, true) || slices.ContainsFunc(file.Names, isField) {
 		return false
 	}
 	var found []syntax.Function
@@ -113,6 +117,14 @@ func topLevel(file *syntax.File, name string) []syntax.Function {
 		}
 	}
 	return found
+}
+
+func rebound(file *syntax.File, name string) bool {
+	return isBound(file, name, false) || declarations(file, name) != 0
+}
+
+func isBound(file *syntax.File, name string, member bool) bool {
+	return slices.Contains(file.Bindings, syntax.Binding{Name: name, Member: member})
 }
 
 func declarations(file *syntax.File, name string) int {
