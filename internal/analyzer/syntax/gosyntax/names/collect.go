@@ -15,7 +15,7 @@ type collector struct {
 	names    []syntax.Name
 	testPkgs map[string]bool
 	judged   map[*ast.FuncType]bool
-	topTypes map[*ast.TypeSpec]bool
+	topTypes map[*ast.TypeSpec]*ast.GenDecl
 }
 
 func Collect(fset *token.FileSet, file *ast.File) []syntax.Name {

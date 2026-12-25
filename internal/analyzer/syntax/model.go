@@ -117,6 +117,7 @@ type Name struct {
 	Judged, Sibling         bool
 	Interface, Alias, Local bool
 	Embeds                  string
+	BlockLine               int
 }
 
 type DocSite struct {

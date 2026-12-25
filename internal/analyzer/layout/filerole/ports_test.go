@@ -123,6 +123,21 @@ func TestAnalyzeConverterSpecIsNotAPort(t *testing.T) {
 			want:   storeHit,
 		},
 		{
+			name:   "a directive above a block with one interface marks it",
+			source: head + "//goverter:converter\ntype (\n\tconverter interface{ Convert() }\n)\n",
+		},
+		{
+			name: "other types in the block do not count as interfaces",
+			source: head + "//goverter:converter\ntype (\n\trow struct{}\n\n" +
+				"\tconverter interface{ Convert() }\n)\n",
+		},
+		{
+			name: "a directive above a block with two interfaces marks neither",
+			source: head + "//goverter:converter\ntype (\n\tconverter interface{ Convert() }\n" +
+				"\tstore interface{ Load() }\n)\n",
+			want: flagged + "; " + storeHit,
+		},
+		{
 			name:   "a blank line detaches the directive",
 			source: head + "//goverter:converter\n\n" + marked,
 			want:   flagged,
