@@ -71,8 +71,9 @@ func enclosingClass(file *syntax.File, line int) string {
 	class, size := "", math.MaxInt
 	for _, fn := range file.Functions {
 		span := fn.Span()
-		if fn.Class != "" && line >= span.Line && line <= span.EndLine &&
-			span.EndLine-span.Line < size {
+		// An inner function on the same lines comes later, so it wins the tie.
+		if (fn.Class != "" || fn.BindsThis) && line >= span.Line && line <= span.EndLine &&
+			span.EndLine-span.Line <= size {
 			class, size = fn.Class, span.EndLine-span.Line
 		}
 	}

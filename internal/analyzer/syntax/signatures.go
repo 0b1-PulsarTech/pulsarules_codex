@@ -38,9 +38,11 @@ type (
 		Anonymous             bool
 		Override              bool
 		// Async is set when the caller has something to await; generators are not.
-		Async    bool
-		Class    string
-		TopLevel bool
+		Async bool
+		Class string
+		// BindsThis is set when this inside the body is not the enclosing one.
+		BindsThis bool
+		TopLevel  bool
 	}
 
 	ParamType struct {

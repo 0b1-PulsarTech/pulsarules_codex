@@ -24,7 +24,9 @@ func MemberClass(node *ast.Node) string {
 		member = parent
 	}
 	owner := member.Parent
-	if owner == nil || !ast.IsClassLike(owner) || owner.Name() == nil {
+	// A static member is not what this reaches from an instance method, nor the reverse.
+	if ast.HasSyntacticModifier(member, ast.ModifierFlagsStatic) ||
+		owner == nil || !ast.IsClassLike(owner) || owner.Name() == nil {
 		return ""
 	}
 	return owner.Name().Text()

@@ -65,6 +65,7 @@ func (functions *functionFacts) record(node, body *ast.Node) int {
 		FirstStatement: functions.firstStatement(body),
 		Async:          awaits.Awaitable(node),
 		Class:          awaits.MemberClass(node),
+		BindsThis:      node.Kind != ast.KindArrowFunction,
 		TopLevel:       awaits.IsTopLevel(node),
 	}
 	if body.Kind == ast.KindBlock && (!nested || container) {
