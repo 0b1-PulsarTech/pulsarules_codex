@@ -43,7 +43,7 @@
 {"id":"type-escape","group":"Style analyzers","scope":"commit","needs":["type-escapes"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"package-file-count","group":"Style analyzers","scope":"commit","needs":["header"],"languages":["go"]}
 {"id":"time-discipline","group":"Style analyzers","scope":"commit","needs":["functions","imports","calls","fields"],"languages":["go","python","typescript","javascript","svelte","dart"]}
-{"id":"context-discipline","group":"Style analyzers","scope":"commit","needs":["functions","calls","fields"],"languages":["typescript","javascript","svelte","dart","python"]}
+{"id":"context-discipline","group":"Style analyzers","scope":"commit","needs":["functions","names","imports","calls","fields"],"languages":["typescript","javascript","svelte","dart","python"]}
 {"id":"observer-subscription","group":"Style analyzers","scope":"commit","needs":["functions","calls"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"observer-fanout-send","group":"Style analyzers","scope":"commit","needs":["sends"],"languages":["go"]}
 {"id":"pprof-labels","group":"Style analyzers","scope":"commit","needs":["calls"],"languages":["go"]}

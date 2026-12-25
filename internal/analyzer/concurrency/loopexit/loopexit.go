@@ -2,6 +2,7 @@ package loopexit
 
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/loopexit/cancelroots"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/loopexit/unawaited"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -29,6 +30,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	findings = append(findings, analyzer.analyzeDart(ctx)...)
 	findings = append(findings, analyzer.analyzeScript(ctx)...)
 	findings = append(findings, analyzer.analyzeContextRoots(ctx)...)
+	findings = append(findings, unawaited.New(analyzer.reporter).Check(ctx)...)
 	return append(findings, analyzer.analyzePython(ctx)...)
 }
 
@@ -44,9 +46,10 @@ func (analyzer *Analyzer) analyzeContextRoots(ctx *pass.Context) []finding.Findi
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID: ID, Rule: "concurrency", Needs: dartNeeds,
-		Schema:   pass.TestSupportSchema(),
-		Summary:  "a ticker-paced loop with no ctx.Done arm, or a goroutine that only waits on it",
+		ID: ID, Rule: "concurrency", Needs: dartNeeds | unawaited.Caps,
+		Schema: pass.TestSupportSchema(),
+		Summary: "a loop or goroutine no one can stop, an unreleased handle, or an async call " +
+			"nothing awaits",
 		Severity: "warning",
 		Languages: []language.ID{
 			language.TypeScript, language.JavaScript, language.Svelte, language.Dart,

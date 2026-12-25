@@ -1,8 +1,6 @@
 package arch
 
 import (
-	"errors"
-	"path"
 	"slices"
 	"strings"
 
@@ -15,7 +13,7 @@ import (
 const dartNeeds = syntax.CapImports
 
 func addDartEdges(ctx *pass.Context, graph *importGraph) {
-	roots := dartRoots(ctx)
+	roots := dartsrc.WorkspaceRoots(ctx.Sources)
 	for file := range ctx.RepoUnits(dartNeeds) {
 		if file.Language != language.Dart || isDartTest(file.Path) {
 			continue
@@ -41,21 +39,4 @@ func addDartEdges(ctx *pass.Context, graph *importGraph) {
 func isDartTest(file string) bool {
 	return strings.HasSuffix(file, "_test.dart") ||
 		slices.Contains(strings.Split(file, "/"), "test")
-}
-
-func dartRoots(ctx *pass.Context) dartsrc.Roots {
-	var pubspecs []string
-	ctx.Sources.Walk(func(file, _ string) bool {
-		if path.Base(file) == "pubspec.yaml" {
-			pubspecs = append(pubspecs, file)
-		}
-		return true
-	})
-	return dartsrc.BuildRoots(pubspecs, func(file string) (string, error) {
-		content, isRead := ctx.Sources.Read(file)
-		if !isRead {
-			return "", errors.New("file unreadable")
-		}
-		return string(content), nil
-	})
 }

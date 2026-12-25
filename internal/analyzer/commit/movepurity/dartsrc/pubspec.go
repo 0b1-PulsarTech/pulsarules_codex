@@ -1,9 +1,12 @@
 package dartsrc
 
 import (
+	"errors"
 	"path"
 	"strings"
 	"unicode"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 type Roots map[string]string
@@ -113,4 +116,21 @@ func (scan *scanner) isPlaced(result Directive, from, at int) bool {
 		return code.String() == strings.ReplaceAll(result.Kind, " ", "")
 	}
 	return strings.HasPrefix(code.String(), "if(") && strings.HasSuffix(code.String(), ")")
+}
+
+func WorkspaceRoots(sources source.Provider) Roots {
+	var pubspecs []string
+	sources.Walk(func(file, _ string) bool {
+		if path.Base(file) == "pubspec.yaml" {
+			pubspecs = append(pubspecs, file)
+		}
+		return true
+	})
+	return BuildRoots(pubspecs, func(file string) (string, error) {
+		content, isRead := sources.Read(file)
+		if !isRead {
+			return "", errors.New("file unreadable")
+		}
+		return string(content), nil
+	})
 }
