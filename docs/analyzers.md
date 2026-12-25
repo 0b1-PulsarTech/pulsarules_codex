@@ -645,7 +645,7 @@ Analyzers in the history group.
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
 | `commit-size` | `max_added` | 900 | added hand-written lines a commit may carry |
-| `commit-size` | `generated` | - | globs added to the built-in generated-file list |
+| `commit-size` | `generated` | - | globs added to the built-in generated-file list; a header decides the .go files on the default list |
 | `commit-size` | `exempt` | - | globs added to the built-in lock-file list that are not counted |
 | `commit-size` | `allow_mixed_generated` | false | let a commit mix generated files with hand-written ones |
 | `commit-size` | `derived` | none | list of {source, generated} glob pairs a commit may regenerate |
@@ -659,13 +659,15 @@ Analyzers in the history group.
 | `root-commit` | `root_subject` | - | the one subject every root commit must carry; empty is off |
 | `generated-in-git` | `generated_in_git` | true | false when CI generates the code, so the rule judges commits |
 | `generated-in-git` | `allow` | - | globs of generated-looking files that may be committed |
-| `generated-in-git` | `generated` | - | globs added to the built-in generated-file list |
+| `generated-in-git` | `generated` | - | globs added to the built-in generated-file list; a header decides the .go files on the default list |
 <!-- END GENERATED -->
 
 - `generated-in-git`: idle while `generated_in_git` is true (the default). Under
-  `policy.generated_code: ci` it is false, and one error names the staged files that carry a
-  generated header or match a `generated` glob, because CI produces them. A staged deletion (`git
-  rm`, `git rm --cached`) is never judged, so a repository can commit the switch to CI. Atlas
+  `policy.generated_code: ci` it is false, and one error names the staged files judged generated:
+  a generated header, a path in a configured `generated` glob, which counts without reading the
+  header, or a non-Go name on the default list; a `.go` file on the default list counts only with
+  a generated header. A staged deletion (`git rm`, `git rm --cached`) is never judged, so a
+  repository can commit the switch to CI. Atlas
   migration directories are not judged: versioned migrations are source and are committed. With
   `--range` (history scope) it judges each commit in the range instead, reading the header from the
   commit's own blob, and a commit with no added lines in a file does not count that file. The
@@ -674,11 +676,17 @@ Analyzers in the history group.
   excludes generated files from its size count but reports neither them nor mixing.
 - `commit-size`: counts the lines a commit adds, from `git diff --cached --numstat`, so it judges
   the staged change. With `--range` (history scope) it judges each commit in the range instead. A
-  file in `exempt` counts nothing; a file in `generated`, or one the pipeline detects as
-  generated, is counted apart and never against `max_added`. A configured `exempt` or `generated`
-  list adds to the defaults and never replaces them. In a range the generated header is read from
+  file in `exempt` counts nothing; a file detected as generated, or one matching a `generated`
+  glob, is counted apart and never against `max_added`. A generated header decides the `.go` files
+  on the default list, a configured `generated` glob counts without reading the header, and other
+  default-list files count by name. A configured `exempt` or `generated` list adds to the defaults
+  and never replaces them. In a range the generated header is read from
   each commit's own blob (one `git cat-file --batch` for the whole range), so a commit is judged
-  the same way at commit time and in the range. A commit over `max_added`
+  the same way at commit time and in the range. For a deleted file the header is read from its
+  previous version, so a deleted `.go` on the default list follows that header and a deleted
+  hand-written file stays hand-written; a deleted file outside both lists whose previous version
+  carries a header counts as neither generated nor hand-written, and a root commit falls back to
+  the name. A commit over `max_added`
   hand-written lines is an error, as is one that holds both generated and hand-written files
   (`allow_mixed_generated: true` allows it). A hand-written source declared with its generated
   files in the same commit is not a mix, and its lines still count against `max_added`: a

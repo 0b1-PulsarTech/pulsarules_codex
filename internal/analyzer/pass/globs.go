@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/glob"
 )
@@ -61,6 +62,27 @@ func DefaultGeneratedGlobs() []string {
 		"**/*.pb.go", "**/*.pb.gw.go", "**/*_gen.go", "**/*.gen.go", "**/*_generated.go",
 		"**/*.sql.go", "**/*.g.dart", "**/*.freezed.dart", "**/*.pb.dart", "**/*.generated.ts",
 	}
+}
+
+type GeneratedGlobs struct{ Defaults, Project Globs }
+
+func (globs GeneratedGlobs) Decides(path string) bool {
+	// The header need not be read when the name settles the question.
+	if globs.Project.Match(path) {
+		return true
+	}
+	return globs.Defaults.Match(path) && !strings.HasSuffix(path, ".go")
+}
+
+func (globs GeneratedGlobs) IsGenerated(path string, isRead, isMarked bool) bool {
+	// A marker wins; an unread default .go file or a non-go default falls back to the name.
+	if isMarked || globs.Project.Match(path) {
+		return true
+	}
+	if !globs.Defaults.Match(path) {
+		return false
+	}
+	return !strings.HasSuffix(path, ".go") || !isRead
 }
 
 type SupportSettings struct{ globs Globs }

@@ -32,11 +32,12 @@ func NewAnalyzer(repo numstatReader, history string) *Analyzer {
 }
 
 type unit struct {
-	label   string
-	hash    string
-	files   []vcs.NumstatEntry
-	flagged map[string]bool
-	heads   map[string][]byte
+	label         string
+	hash          string
+	files         []vcs.NumstatEntry
+	flagged       map[string]bool
+	heads         map[string][]byte
+	previousHeads map[string]bool
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
@@ -56,7 +57,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	}
 	findings = append(findings, analyzer.readHeaders(pending, cfg)...)
 	for _, each := range pending {
-		got := cfg.measure(each.files, each.flagged)
+		got := cfg.measure(each)
 		got.hand.files = analyzer.withoutEmbedHosts(each, got)
 		got = cfg.waiveDerived(each, got)
 		findings = append(findings, analyzer.judge(each, got, cfg)...)

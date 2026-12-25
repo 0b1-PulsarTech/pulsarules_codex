@@ -188,7 +188,9 @@ func generatedCases() []stagedCase {
 func TestAnalyze_Staged(t *testing.T) {
 	t.Parallel()
 
-	testCases := slices.Concat(stagedCases(), generatedCases())
+	testCases := slices.Concat(
+		stagedCases(), generatedCases(), headerDecisionStagedCases(), deletedHeaderStagedCases(),
+	)
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
@@ -211,9 +213,10 @@ func TestAnalyze_NilRepoIsSilent(t *testing.T) {
 }
 
 type rangeCase struct {
-	name string
-	repo repoStub
-	want []string
+	name   string
+	repo   repoStub
+	params pass.ParamSet
+	want   []string
 }
 
 func commitOf(subject string, files ...vcs.NumstatEntry) vcs.Commit {
@@ -312,7 +315,7 @@ func headerCases() []rangeCase {
 			name: "glob matched files are not read",
 			repo: repoStub{
 				commits: []vcs.Commit{
-					commitOf("feat: pb", edit("api/user.pb.go", 4000), edit("go.sum", 4000)),
+					commitOf("feat: dart", edit("api/user.g.dart", 4000), edit("go.sum", 4000)),
 				},
 				headsErr: errGit,
 			},
@@ -323,11 +326,14 @@ func headerCases() []rangeCase {
 func TestAnalyze_Range(t *testing.T) {
 	t.Parallel()
 
-	for _, testCase := range slices.Concat(rangeCases(), headerCases()) {
+	for _, testCase := range slices.Concat(
+		rangeCases(), headerCases(), headerDecisionRangeCases(), deletedHeaderRangeCases(),
+	) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := NewAnalyzer(testCase.repo, "main..HEAD").Analyze(&pass.Context{})
+			ctx := &pass.Context{Config: configured(testCase.params)}
+			got := NewAnalyzer(testCase.repo, "main..HEAD").Analyze(ctx)
 			assertMessages(t, got, testCase.want)
 		})
 	}

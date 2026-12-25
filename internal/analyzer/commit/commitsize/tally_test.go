@@ -14,7 +14,8 @@ func TestSettingsMeasure(t *testing.T) {
 	files := []vcs.NumstatEntry{
 		edit("a.go", 3), edit("go.sum", 90), edit("x.pb.go", 7), edit("hooked.txt", 2),
 	}
-	got := readSettings(pass.ParamSet{}).measure(files, map[string]bool{"hooked.txt": true})
+	each := unit{files: files, flagged: map[string]bool{"hooked.txt": true}}
+	got := readSettings(pass.ParamSet{}).measure(each)
 	want := tally{
 		hand:      bucket{lines: 3, files: []string{"a.go"}},
 		generated: bucket{lines: 9, files: []string{"x.pb.go", "hooked.txt"}},

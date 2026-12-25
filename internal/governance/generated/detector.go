@@ -27,6 +27,7 @@ func NewDetector(provider source.Provider) *Detector {
 type marking struct {
 	isGenerated bool
 	hasHeader   bool
+	hasRead     bool
 }
 
 func (detector *Detector) judge(path string) marking {
@@ -40,6 +41,7 @@ func (detector *Detector) judge(path string) marking {
 		detector.inAtlasDir(path)
 	if !got.isGenerated && detector.provider != nil {
 		if src, found := detector.provider.Read(path); found {
+			got.hasRead = true
 			got.hasHeader = lexer.IsGeneratedSource(src)
 			got.isGenerated = got.hasHeader
 		}
@@ -57,6 +59,7 @@ func (detector *Detector) Mark(files []pass.FileChange) {
 		got := detector.judge(files[idx].Path)
 		files[idx].Generated = got.isGenerated
 		files[idx].GeneratedHeader = got.hasHeader
+		files[idx].HeaderRead = got.hasRead
 	}
 }
 

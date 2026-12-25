@@ -204,7 +204,8 @@ func TestAnalyze_DerivedRange(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got := NewAnalyzer(testCase.repo, "main..HEAD").Analyze(&pass.Context{})
+			ctx := &pass.Context{Config: configured(testCase.params)}
+			got := NewAnalyzer(testCase.repo, "main..HEAD").Analyze(ctx)
 			assertMessages(t, got, testCase.want)
 		})
 	}
