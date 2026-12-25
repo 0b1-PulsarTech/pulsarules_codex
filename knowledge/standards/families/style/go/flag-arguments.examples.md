@@ -30,3 +30,21 @@ func join(names ...string) string { return strings.Join(names, ",") }
 
 func notify(message Message) error { return Send(message, PriorityUrgent) }
 ```
+
+{{clauses "small-arity"}} - past the limit, a named parameter struct.
+
+Bad:
+
+```go
+func Ship(name, street, city, postal, country, carrier string) error { return nil }
+```
+
+Good:
+
+```go
+type Shipment struct {
+	Name, Street, City, Postal, Country, Carrier string
+}
+
+func Ship(shipment Shipment) error { return nil }
+```

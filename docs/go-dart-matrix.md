@@ -96,9 +96,8 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | style | package-names | slot | slot | slot | slot |
 | style | acronyms | slot | slot | slot | slot |
 | style | no-stutter | Fact | N/A | Fact | N/A |
-| style | file-names | slot | slot | slot | slot |
+| style | file-names | slot | Fact | Fact | Fact |
 | style | colocated-tests | slot | N/A | N/A | Fact |
-| style | framework-names | N/A | slot | slot | Fact |
 | style | no-single-letter | Fact | slot | slot | slot |
 | style | port-names | Fact | slot | slot | slot |
 | style | no-get-prefix | slot | slot | slot | slot |
@@ -121,7 +120,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | style | immutable-values | N/A | slot | slot | slot |
 | style | no-flag-param | Fact | slot | slot | slot |
 | style | no-output-arg | Fact | slot | slot | slot |
-| style | small-arity | Fact | slot | slot | slot |
+| style | small-arity | Fact | slot | Fact | Fact |
 | style | no-variadic-index | Fact | slot | slot | N/A |
 | style | command-error-only | slot | slot | slot | slot |
 | style | defer-results | slot | Go-only | Go-only | Go-only |
@@ -161,9 +160,8 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | style | package-names | slot | slot | slot | slot |
 | style | acronyms | slot | slot | slot | slot |
 | style | no-stutter | Fact | N/A | Fact | N/A |
-| style | file-names | slot | slot | slot | slot |
+| style | file-names | slot | Fact | Fact | Fact |
 | style | colocated-tests | slot | N/A | N/A | Fact |
-| style | framework-names | N/A | slot | slot | Fact |
 | style | no-single-letter | Fact | slot | slot | slot |
 | style | port-names | Fact | slot | slot | slot |
 | style | no-get-prefix | slot | slot | slot | slot |
@@ -186,7 +184,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | style | immutable-values | N/A | slot | slot | slot |
 | style | no-flag-param | Fact | slot | slot | slot |
 | style | no-output-arg | Fact | slot | slot | slot |
-| style | small-arity | Fact | slot | slot | slot |
+| style | small-arity | Fact | slot | Fact | Fact |
 | style | no-variadic-index | Fact | slot | slot | N/A |
 | style | command-error-only | slot | slot | slot | slot |
 | style | defer-results | slot | Go-only | Go-only | Go-only |
@@ -240,10 +238,10 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | placement | typescript | 11 | 0 | 0 | 0 |
 | placement | python | 11 | 0 | 0 | 0 |
 | placement | dart | 11 | 0 | 0 | 0 |
-| style | go | 118 | 8 | 4 | 0 |
-| style | typescript | 84 | 8 | 0 | 38 |
-| style | python | 88 | 4 | 0 | 38 |
-| style | dart | 86 | 6 | 0 | 38 |
+| style | go | 118 | 6 | 4 | 0 |
+| style | typescript | 82 | 8 | 0 | 38 |
+| style | python | 86 | 4 | 0 | 38 |
+| style | dart | 84 | 6 | 0 | 38 |
 | testing | go | 23 | 2 | 0 | 0 |
 | testing | typescript | 22 | 2 | 0 | 1 |
 | testing | python | 22 | 2 | 0 | 1 |

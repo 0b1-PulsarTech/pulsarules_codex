@@ -22,19 +22,21 @@ type (
 		Kind                     FunctionKind
 		Line, BodyStart, BodyEnd int
 		Params                   int
-		Flags                    []Param
-		Complexity               int
-		TestContainer, Nested    bool
-		Results                  []Result
-		Rest                     Rest
-		FirstStatement           int
-		Test, Example            bool
-		Fingerprint              string
-		Statements               int
-		ParamDefaults            []string
-		ParamTypes               []ParamType
-		Anonymous                bool
-		Override                 bool
+		// NamedOnly counts the Params a caller can only pass by name.
+		NamedOnly             int
+		Flags                 []Param
+		Complexity            int
+		TestContainer, Nested bool
+		Results               []Result
+		Rest                  Rest
+		FirstStatement        int
+		Test, Example         bool
+		Fingerprint           string
+		Statements            int
+		ParamDefaults         []string
+		ParamTypes            []ParamType
+		Anonymous             bool
+		Override              bool
 	}
 
 	ParamType struct {

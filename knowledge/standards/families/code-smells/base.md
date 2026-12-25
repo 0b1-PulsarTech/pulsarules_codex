@@ -71,7 +71,7 @@ Never call a change a refactor unless the tests ran green (`-race`) after every 
 | Duplicated code      | the same body in 3+ sites              | extract one shared function                                  | `dupl`              |
 | Magic value          | a repeated literal                     | a named constant                                             | `goconst`           |
 | Repeated switch      | the same type-switch in many sites     | Strategy + typed Registry (see [[design-patterns]])          | review/`dupl`       |
-| Long parameter list  | many positional args                   | a named parameter struct (see [[flag-arguments]], [[types]]) | review              |
+| Long parameter list  | many positional args                   | a named parameter struct (see [[flag-arguments]], [[types]]) | `complexity`        |
 | Dead code            | unused symbol / commented-out block    | delete it; VCS remembers (see [[minimalism]])                | `unused`, `unparam` |
 | Primitive obsession  | bare `string`/`int` for a domain value | a domain type with a validating constructor (see [[types]])  | review              |
 | Global state         | a package-level `var`                  | make it a field of a constructor-built value or a parameter (see [[startup]]) | `package-level-var` |

@@ -170,10 +170,6 @@ Files are {{.file_name}}.
 
 Colocate tests as {{.test_file}} next to {{.source_file}}.
 
-### framework-names
-
-A file name {{.framework}} dictates is exempt from the file-name rule and never "corrected": {{.dictated}}.
-
 ### no-single-letter
 
 No identifier is a single letter: {{.single_scope}}.
@@ -329,7 +325,7 @@ A function returns the new value; it never takes {{.out_param}} just to write a 
 
 ### small-arity
 
-Past 3 parameters, take {{.param_object}} so call sites read by field name, not position.
+Past the `complexity` limit on parameters passed by position (5, or 4 on the strict preset), take {{.param_object}} so call sites read by field name, not position.
 
 ### no-variadic-index
 

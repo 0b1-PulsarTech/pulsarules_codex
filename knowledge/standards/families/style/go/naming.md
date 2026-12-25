@@ -74,10 +74,6 @@ Fact: Likewise `apperr.New`, not `apperr.NewError`.
 
 Check: Files are `snake_case.go`; tests colocated as `<source>_test.go`.
 
-### framework-names
-
-N/A: Go's toolchain dictates only the `_test.go` suffix, which [[naming#colocated-tests]] already states.
-
 ### no-single-letter
 
 Fact: `single-letter-name` reports it.

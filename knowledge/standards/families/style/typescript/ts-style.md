@@ -7,6 +7,7 @@ description: TypeScript and JavaScript naming with Go's acronym casing, three-gr
 tags:
     - typescript
     - style
+judgment: [command-error-only, infer-generics]
 enforced_by:
     "early-return": [control-flow, complexity]
     "field-groups": [field-shape]
@@ -19,6 +20,7 @@ enforced_by:
     "no-top-level-state": [package-level-var]
     "no-variadic-index": [variadic-index]
     "same-type-results": [named-returns]
+    "small-arity": [complexity]
     "three-blocks": [import-groups]
     "whole-compare": [field-chain-compare]
 ---
@@ -62,8 +64,6 @@ enforced_by:
 - file_name: `snake_case`, as in `invoice_total.ts`
 - test_file: `foo.test.ts`
 - source_file: `foo.ts`
-- framework: the framework
-- dictated: SvelteKit's `+page.ts`, `+layout.server.ts`, `[id]/` and a component file `Card.svelte` (its capital makes `<Card />` a tag)
 - single_scope: variables, loop variables, parameters, type parameters, fields and aliases
 - exempt_names: `_`
 - exempt_verb: is
@@ -202,11 +202,11 @@ N/A: A named import is used unqualified (`import { Invoice } from "./invoice"`),
 
 ### file-names
 
+Fact: A file name the framework dictates is exempt and never "corrected": SvelteKit's `+page.ts`, `+layout.server.ts`, `[id]/` and a component file `Card.svelte` (its capital makes `<Card />` a tag).
+
 ### colocated-tests
 
 N/A: Test placement (`foo.test.ts` beside `foo.ts`) is stated by [[ts-testing]], not here.
-
-### framework-names
 
 ### no-single-letter
 

@@ -67,11 +67,11 @@ func (th thresholds) checkFunction(fc pass.FileChange, fn syntax.Function) []fin
 		))
 	}
 
-	if fn.Params > th.maxParams {
+	if positional := fn.Params - fn.NamedOnly; positional > th.maxParams {
 		findings = append(findings, th.warnReporter.At(
 			fc.Path,
 			fn.Line,
-			fmt.Sprintf("%s has %d parameters, max %d", fn.Name, fn.Params, th.maxParams),
+			fmt.Sprintf("%s has %d parameters, max %d", fn.Name, positional, th.maxParams),
 			"use a parameter struct or split the function",
 		))
 	}

@@ -3,17 +3,17 @@ id: flag-arguments
 target: rules/style/flag-arguments.md
 group: flag-arguments
 name: Function arguments - no flags, no output args, small arity
-description: No boolean/flag parameters (split the function or take a typed enum), no output/mutating-pointer arguments (mutate the receiver instead), and a small argument count - beyond ~3 collapse the parameters into a named struct.
+description: No boolean/flag parameters (split the function or take a typed enum), no output/mutating-pointer arguments (mutate the receiver instead), and a small argument count - past the `complexity` limit (5, or 4 on the strict preset) collapse the parameters into a named struct.
 tags:
     - go
     - style
-linters:
-    - revive
 analyzers:
     - flag-parameter
     - variadic-index
+judgment: [command-error-only]
 enforced_by:
     "no-flag-param": [flag-parameter]
+    "small-arity": [complexity]
     "no-variadic-index": [variadic-index]
 ---
 
@@ -21,8 +21,8 @@ enforced_by:
 
 > A boolean parameter that selects behavior is two functions hiding in one - split it or pass a typed
 > enum. An output argument the function writes through is a mutation in disguise - mutate the receiver
-> or return the value. Keep the argument count small; past ~3, a named parameter struct reads better
-> than a positional list and survives reordering.
+> or return the value. Keep the argument count small; past the `complexity` limit (5, or 4 on the strict
+> preset), a named parameter struct reads better than a positional list and survives reordering.
 
 ## Words
 
@@ -41,7 +41,7 @@ enforced_by:
 ## When
 
 - Adding a parameter to a function or method.
-- A signature reaching three-plus positional arguments.
+- A signature close to the `complexity` parameter limit.
 - Tempted to pass a `bool` that picks one of two behaviors.
 
 ## Clauses
@@ -59,9 +59,9 @@ Check: No output arguments; functions mutate the receiver or return the value.
 
 ### small-arity
 
-Fact: revive `argument-limit` enforces it (see [[types#named-structs]]).
+Fact: `complexity` reports it (see [[types#named-structs]]).
 Forbidden: A long positional parameter list where a named struct belongs.
-Check: Argument count small (revive `argument-limit`); larger sets use a named parameter struct.
+Check: Positional parameters within the `complexity` limit; larger sets use a named parameter struct.
 
 ### no-variadic-index
 

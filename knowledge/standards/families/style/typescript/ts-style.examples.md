@@ -101,3 +101,28 @@ Good:
 interface Address { name: string; city: string; postal: string }
 interface Invoice { bill: Address }
 ```
+
+{{clauses "small-arity"}} - past the limit, one object parameter.
+
+Bad:
+
+```typescript
+export function ship(
+  name: string, street: string, city: string, postal: string, country: string, carrier: string,
+): void {}
+```
+
+Good:
+
+```typescript
+interface Shipment {
+  name: string;
+  street: string;
+  city: string;
+  postal: string;
+  country: string;
+  carrier: string;
+}
+
+export function ship(shipment: Shipment): void {}
+```
