@@ -13,7 +13,7 @@ const (
 )
 
 type Analyzer struct {
-	reporter, acronym, port, stutter finding.Reporter
+	reporter, acronym, port finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
@@ -21,7 +21,6 @@ func NewAnalyzer() *Analyzer {
 		reporter: newReporter(ID),
 		acronym:  newReporter(ID + "/acronym"),
 		port:     newReporter(ID + "/port"),
-		stutter:  newReporter(ID + "/stutter"),
 	}
 }
 
@@ -60,7 +59,7 @@ func Describe() pass.Descriptor {
 		ID:       ID,
 		Rule:     "naming",
 		Needs:    needs,
-		Summary:  "numbered names, Hungarian notation, noise words, acronyms, Port and stutter",
+		Summary:  "numbered names, Hungarian notation, noise words, acronyms and Port",
 		Schema:   schema(),
 		Severity: "warning",
 		Languages: []language.ID{

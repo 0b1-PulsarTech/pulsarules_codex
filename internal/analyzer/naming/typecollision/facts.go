@@ -5,7 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/rolesuffix"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
@@ -20,7 +19,7 @@ func collectFacts(ctx *pass.Context, suffixes, allowed []string) map[string][]si
 		for _, name := range file.Names {
 			if name.Kind != syntax.NameType || !name.Exported || name.Alias || name.Local ||
 				slices.Contains(allowed, name.Name) ||
-				!rolesuffix.Qualifies(name.Name, suffixes) {
+				!isQualified(name.Name, suffixes) {
 				continue
 			}
 			sites[name.Name] = append(sites[name.Name], site{

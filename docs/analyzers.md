@@ -249,17 +249,13 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 ## Names and declarations
 
 - `naming`: numbered names, Hungarian notation and noise words, in Go, Dart, TypeScript,
-  JavaScript, Svelte and Python. Three further rules have their own finding ids, so an override can
+  JavaScript, Svelte and Python. Two further rules have their own finding ids, so an override can
   turn each one off alone; they skip aliases and names the parser marks exempt:
   - `naming/acronym`: a word that is a listed acronym written with capitals only in part
     (`HttpClient` for `HTTPClient`, `UserIds` for `UserIDs`). `acronyms` (default `ID`, `HTTP`,
     `URL`, `JWT`, `API`, `RPC`) is the closed list. Python is judged on
     class names only. Overriding methods are skipped.
   - `naming/port`: an interface declared as `Port` (also `port` in Go).
-  - `naming/stutter`: in Go and Python, an exported type whose first words are the package or module
-    name and that has a further word (`InvoiceService` in `invoice`). Package `main`,
-    `__init__.py` and `__main__.py` are not judged. Role-suffixed types and Python test
-    modules (`test_*`, `*_test`) are skipped.
 
   Struct and class fields and interface methods are not judged by any `naming` rule.
 - `single-letter-name`: any declared identifier that is one letter, in Go, Dart, TypeScript,

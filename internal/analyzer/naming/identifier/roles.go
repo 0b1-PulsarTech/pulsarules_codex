@@ -17,7 +17,6 @@ func (analyzer *Analyzer) roleRules(cfg settings) []roleRule {
 	return []roleRule{
 		{reporter: analyzer.acronym, check: cfg.checkAcronym},
 		{reporter: analyzer.port, check: checkPort},
-		{reporter: analyzer.stutter, check: checkStutter},
 	}
 }
 
