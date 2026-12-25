@@ -60,6 +60,42 @@ func TestCheckAcronymGo(t *testing.T) {
 	})
 }
 
+func TestCheckAcronymOverrides(t *testing.T) {
+	t.Parallel()
+
+	runRuleCases(t, ID+"/acronym", []ruleCase{
+		{
+			name: "dart overriding method is silent", path: "lib/src/a.dart",
+			source: "final class ProxyOverrides extends HttpOverrides {\n  @override\n" +
+				"  HttpClient createHttpClient(SecurityContext? context) => " +
+				"super.createHttpClient(context);\n}",
+		},
+		{
+			name: "dart method without override is reported", path: "lib/src/a.dart",
+			source: "final class ProxyOverrides extends HttpOverrides {\n" +
+				"  HttpClient createHttpClient(SecurityContext? context) => " +
+				"super.createHttpClient(context);\n}",
+			want: []string{acronymHit("2", "createHttpClient", "createHTTPClient")},
+		},
+		{
+			name: "typescript overriding method is silent", path: "src/a.ts",
+			source: `export class Scoped extends Agent { override getApiBase(): string { return ""; } }`,
+		},
+		{
+			name: "typescript method without override is reported", path: "src/a.ts",
+			source: `export class Scoped extends Agent { getApiBase(): string { return ""; } }`,
+			want:   []string{acronymHit("1", "getApiBase", "getAPIBase")},
+		},
+		{
+			name: "overriding method skipped while plain method reports", path: "src/a.ts",
+			source: "export class Scoped extends Agent {\n" +
+				"  override getApiBase(): string { return \"\"; }\n" +
+				"  parseUrl(): string { return \"\"; }\n}",
+			want: []string{acronymHit("3", "parseUrl", "parseURL")},
+		},
+	})
+}
+
 func TestCheckAcronymLanguages(t *testing.T) {
 	t.Parallel()
 

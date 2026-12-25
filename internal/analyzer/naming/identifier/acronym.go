@@ -31,12 +31,24 @@ func (cfg settings) checkAcronym(file *syntax.File, bound syntax.Name) (violatio
 	if file.Language == language.Python && bound.Kind != syntax.NameType {
 		return violation{}, false
 	}
+	if bound.Kind == syntax.NameMethod && overrides(file, bound) {
+		return violation{}, false
+	}
 	fixed := cfg.respell(bound.Name)
 	if fixed == bound.Name {
 		return violation{}, false
 	}
 	msg := fmt.Sprintf("name %q spells an acronym as a word, write %q", bound.Name, fixed)
 	return violation{message: msg, remedy: "write the acronym in capitals"}, true
+}
+
+func overrides(file *syntax.File, bound syntax.Name) bool {
+	for _, fn := range file.Functions {
+		if fn.Name == bound.Name && fn.Line == bound.Line && fn.Override {
+			return true
+		}
+	}
+	return false
 }
 
 func (cfg settings) respell(name string) string {
