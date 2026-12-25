@@ -16,7 +16,9 @@ analyzers:
     - forbidden-token
     - type-name-collision
 enforced_by:
+    "acronyms": [naming]
     "no-single-letter": [single-letter-name]
+    "port-names": [naming]
     "unique-type-names": [type-name-collision]
 ---
 
