@@ -63,6 +63,7 @@ type File struct {
 	Imports          []Import
 	ImportGroups     []string
 	Names            []Name
+	Bindings         []Binding
 	DocSites         []DocSite
 	Elses            []Else
 	Ifs              []IfTree
@@ -103,7 +104,9 @@ type Number struct {
 }
 
 type Import struct {
-	Literal, Prefer           string
+	Literal, Prefer string
+	// Show and Hide are the space-joined names a Dart combinator narrows to.
+	Show, Hide, Prefix        string
 	Line, Group               int
 	Upward, Foreign, TypeOnly bool
 }
@@ -160,6 +163,8 @@ type (
 	Class struct {
 		Name   string
 		Supers []string
+		// Inherits marks a class whose unqualified calls may reach an inherited member.
+		Inherits bool
 	}
 )
 

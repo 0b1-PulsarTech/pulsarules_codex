@@ -84,3 +84,19 @@ func InBinDir(path string) bool {
 	dirs := strings.Split(strings.ReplaceAll(path, `\`, "/"), "/")
 	return slices.Contains(dirs[:len(dirs)-1], "bin")
 }
+
+type (
+	ComparedField struct{ Root, Field string }
+
+	Comparison struct {
+		Line     int
+		Op       string
+		Operands []ComparedField
+	}
+)
+
+type Binding struct {
+	Name string
+	// Member marks a binding of an attribute of the class, not of a plain name.
+	Member bool
+}

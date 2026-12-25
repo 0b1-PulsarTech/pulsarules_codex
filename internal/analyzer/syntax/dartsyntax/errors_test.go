@@ -60,7 +60,9 @@ void d(error) => throw error;
 		{"null results", file.NullResults, []syntax.NullResult{{Line: 17}, {Line: 18}}},
 		{"classes", file.Classes, []syntax.Class{
 			{Name: "DomainError", Supers: []string{"Exception"}},
-			{Name: "GoneError", Supers: []string{"DomainError", "Marker"}},
+			{
+				Name: "GoneError", Supers: []string{"DomainError", "Marker"}, Inherits: true,
+			},
 		}},
 	}
 	for _, testCase := range testCases {

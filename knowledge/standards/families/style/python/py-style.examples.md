@@ -162,3 +162,25 @@ Good:
 def ship(name: str, *, street: str, city: str, postal: str, country: str, carrier: str) -> None:
     pass
 ```
+
+{{clauses "await-owned"}} - a call nobody awaits loses its failure; await it or detach it on purpose.
+
+Bad:
+
+```python
+async def save(order: str) -> None: ...
+
+
+async def close(order: str) -> None:
+    save(order)
+```
+
+Good:
+
+```python
+async def save(order: str) -> None: ...
+
+
+async def close(order: str) -> None:
+    await save(order)
+```

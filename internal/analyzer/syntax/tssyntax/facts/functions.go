@@ -6,6 +6,7 @@ import (
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/awaits"
 )
 
 type functionFacts struct {
@@ -62,6 +63,10 @@ func (functions *functionFacts) record(node, body *ast.Node) int {
 		Anonymous:      who.kind == syntax.FuncClosure && !who.bound,
 		Override:       ast.HasSyntacticModifier(node, ast.ModifierFlagsOverride),
 		FirstStatement: functions.firstStatement(body),
+		Async:          awaits.Awaitable(node),
+		Class:          awaits.MemberClass(node),
+		BindsThis:      node.Kind != ast.KindArrowFunction,
+		TopLevel:       awaits.IsTopLevel(node),
 	}
 	if body.Kind == ast.KindBlock && (!nested || container) {
 		functions.addBlocks(body)

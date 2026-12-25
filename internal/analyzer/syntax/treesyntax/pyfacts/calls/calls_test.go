@@ -43,6 +43,7 @@ func TestCollectCalls(t *testing.T) {
 					Package:     "time",
 					Name:        "sleep",
 					Receiver:    "time",
+					Local:       "time",
 					IsStatement: true,
 					Args: []syntax.Arg{
 						{Text: "2", Int: 2, HasInt: true, Millis: 2000, HasMillis: true},
@@ -60,6 +61,7 @@ func TestCollectCalls(t *testing.T) {
 					Package:     "os.path",
 					Name:        "join",
 					Receiver:    "osp",
+					Local:       "osp",
 					IsStatement: true,
 					Args:        []syntax.Arg{{Text: "x", Ident: "x", Idents: []string{"x"}}},
 				},
@@ -69,6 +71,7 @@ func TestCollectCalls(t *testing.T) {
 					Package:     "a.b",
 					Name:        "run",
 					Receiver:    "a.b",
+					Local:       "a",
 					IsStatement: true,
 				},
 			},
@@ -103,13 +106,15 @@ func TestCollectBoundCalls(t *testing.T) {
 			want: []syntax.Call{
 				{
 					Line: 3, EndLine: 3, Package: "time", Name: "sleep", IsStatement: true,
+					Local: "nap",
 					Args: []syntax.Arg{
 						{Text: "1", Int: 1, HasInt: true, Millis: 1000, HasMillis: true},
 					},
 				},
 				{
 					Line: 4, EndLine: 4, Package: "sys", Name: "exit", IsStatement: true,
-					Args: []syntax.Arg{{Text: "-3", Int: -3, HasInt: true}},
+					Local: "exit",
+					Args:  []syntax.Arg{{Text: "-3", Int: -3, HasInt: true}},
 				},
 			},
 		},

@@ -38,6 +38,11 @@ func (run *collector) record(kind string, node *ts.Node) {
 		Nested:     who.kind == syntax.FuncClosure && !who.isBound && len(run.frames) > 0,
 		Override:   kind == kindFunction && run.isOverride(node),
 	}
+	if kind == kindFunction {
+		fn.Async = body != nil && run.isCoroutine(node, body)
+		fn.Class = run.memberClass(node)
+		fn.TopLevel = run.isModuleLevel(node)
+	}
 	params := run.parameters(node, who)
 	run.summarize(&fn, params)
 	if kind == kindFunction {

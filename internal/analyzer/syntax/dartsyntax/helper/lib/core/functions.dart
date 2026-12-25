@@ -35,6 +35,7 @@ class FunctionCollector extends ComplexityCounter {
     required FormalParameterList? params,
     bool isOverride = false,
     Placement placement = const Placement(),
+    Declaration? declaration,
   }) {
     final int start, end, firstStatement;
     switch (body) {
@@ -71,6 +72,9 @@ class FunctionCollector extends ComplexityCounter {
       override: isOverride,
       nested: placement.nested,
       testContainer: placement.testContainer,
+      isAsync: declaration != null && isAwaitable(declaration),
+      owner: declaration == null ? '' : ownerOf(declaration),
+      topLevel: declaration?.parent is CompilationUnit,
     );
   }
 
@@ -89,6 +93,7 @@ class FunctionCollector extends ComplexityCounter {
             node.name.lexeme == 'main' &&
             node.parent is CompilationUnit,
       ),
+      declaration: node,
     );
     _scope(frame, () => super.visitFunctionDeclaration(node));
   }
@@ -104,6 +109,7 @@ class FunctionCollector extends ComplexityCounter {
       isOverride: node.metadata.any(
         (annotation) => annotation.name.name == 'override',
       ),
+      declaration: node,
     );
     _scope(frame, () => super.visitMethodDeclaration(node));
   }

@@ -14,6 +14,7 @@ analyzers:
     - map-order-leak
 judgment: [command-error-only, infer-generics]
 enforced_by:
+    "await-owned": [context-discipline]
     "colocated-tests": [missing-test-mirror]
     "deterministic-output": [map-order-leak]
     "early-return": [control-flow, complexity]

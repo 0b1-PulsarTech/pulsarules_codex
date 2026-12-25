@@ -9,6 +9,7 @@ tags:
     - style
 judgment: [command-error-only, infer-generics]
 enforced_by:
+    "await-owned": [context-discipline]
     "early-return": [control-flow, complexity]
     "field-groups": [field-shape]
     "file-size": [file-size]

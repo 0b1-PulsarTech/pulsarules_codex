@@ -132,3 +132,25 @@ void ship(
   required String carrier,
 }) {}
 ```
+
+{{clauses "await-owned"}} - a call nobody awaits loses its failure; await it or detach it on purpose.
+
+Bad:
+
+```dart
+Future<void> save(String order) async {}
+
+void close(String order) {
+  save(order);
+}
+```
+
+Good:
+
+```dart
+Future<void> save(String order) async {}
+
+Future<void> close(String order) async {
+  await save(order);
+}
+```

@@ -89,6 +89,8 @@ class ErrorCollector extends RecursiveAstVisitor<void> {
   void visitClassDeclaration(ClassDeclaration node) {
     classes.add({
       'name': node.namePart.typeName.lexeme,
+      if (node.extendsClause != null || node.withClause != null)
+        'inherits': true,
       'supers': [
         if (node.extendsClause case final extended?)
           extended.superclass.name.lexeme,

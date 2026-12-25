@@ -15,6 +15,15 @@ List<Map<String, Object>> importsOf(CompilationUnit unit, Lines lines) => [
       'literal': directive.uri.toSource(),
       'line': lines.of(directive.firstTokenAfterCommentAndMetadata),
       'group': _group(directive.uri.stringValue ?? ''),
+      'prefix': directive.prefix?.name ?? '',
+      'show': [
+        for (final shown in directive.combinators.whereType<ShowCombinator>())
+          for (final name in shown.shownNames) name.name,
+      ].join(' '),
+      'hide': [
+        for (final hidden in directive.combinators.whereType<HideCombinator>())
+          for (final name in hidden.hiddenNames) name.name,
+      ].join(' '),
     },
 ];
 
