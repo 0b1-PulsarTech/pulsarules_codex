@@ -28,6 +28,16 @@ func TestCheckStutter(t *testing.T) {
 			want:   []string{stutterHit("2", "HTTPClientPool", "httpclient")},
 		},
 		{
+			name: "go role suffixes are silent", path: "invoice/a.go",
+			source: "package invoice\ntype InvoiceRequest struct{}\ntype InvoiceListResponse struct{}\n" +
+				"type InvoiceQuery struct{}\ntype InvoiceEntry struct{}\n" +
+				"type InvoiceService struct{}\ntype InvoiceStore struct{}\n",
+			want: []string{
+				stutterHit("6", "InvoiceService", "invoice"),
+				stutterHit("7", "InvoiceStore", "invoice"),
+			},
+		},
+		{
 			name: "go main package", path: "cmd/a.go",
 			source: "package main\ntype MainLoop struct{}\n",
 		},
@@ -48,6 +58,12 @@ func TestCheckStutter(t *testing.T) {
 			source: "class OrderItemRepo:\n    pass\nclass OrderItem:\n    pass\n" +
 				"class OrderRepo:\n    pass\n",
 			want: []string{stutterHit("1", "OrderItemRepo", "order_item")},
+		},
+		{
+			name: "python module role suffixes are silent", path: "app/chat.py",
+			source: "class ChatRequest:\n    pass\nclass ChatResponse:\n    pass\n" +
+				"class ChatService:\n    pass\n",
+			want: []string{stutterHit("5", "ChatService", "chat")},
 		},
 		{
 			name: "python package init", path: "app/__init__.py",

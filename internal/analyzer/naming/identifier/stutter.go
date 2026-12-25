@@ -7,12 +7,16 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/identwords"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/rolesuffix"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 func checkStutter(file *syntax.File, bound syntax.Name) (violation, bool) {
 	if bound.Kind != syntax.NameType || !bound.Exported || bound.Local {
+		return violation{}, false
+	}
+	if rolesuffix.Qualifies(bound.Name, rolesuffix.Default()) {
 		return violation{}, false
 	}
 	pkg := packageName(file)

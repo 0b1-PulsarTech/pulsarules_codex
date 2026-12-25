@@ -1,6 +1,9 @@
 package typecollision
 
-import "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+import (
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/rolesuffix"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+)
 
 type settings struct {
 	allow       []string
@@ -22,7 +25,7 @@ func schema() pass.Schema[settings] {
 		).LoosensWhenRaised().ZeroDisables(),
 		pass.Strings(
 			paramSuffixes, "role suffixes that make a type name a collision candidate",
-			defaultSuffixes(),
+			rolesuffix.Default(),
 			func(cfg *settings, value []string) { cfg.suffixes = value },
 		),
 	).Across(func(cfg settings) string {

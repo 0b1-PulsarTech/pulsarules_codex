@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/naming/rolesuffix"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
 
@@ -17,11 +18,11 @@ func TestSchema_Decode(t *testing.T) {
 		wantSuffixes int
 		wantProblems int
 	}{
-		{"defaults", nil, 3, len(defaultSuffixes()), 0},
-		{"off", pass.ParamSet{paramMinPackages: 0}, 0, len(defaultSuffixes()), 0},
+		{"defaults", nil, 3, len(rolesuffix.Default()), 0},
+		{"off", pass.ParamSet{paramMinPackages: 0}, 0, len(rolesuffix.Default()), 0},
 		{"two", pass.ParamSet{paramMinPackages: 2, paramSuffixes: "Dto"}, 2, 1, 0},
-		{"one is refused", pass.ParamSet{paramMinPackages: 1}, 1, len(defaultSuffixes()), 1},
-		{"negative", pass.ParamSet{paramMinPackages: -2}, 3, len(defaultSuffixes()), 1},
+		{"one is refused", pass.ParamSet{paramMinPackages: 1}, 1, len(rolesuffix.Default()), 1},
+		{"negative", pass.ParamSet{paramMinPackages: -2}, 3, len(rolesuffix.Default()), 1},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

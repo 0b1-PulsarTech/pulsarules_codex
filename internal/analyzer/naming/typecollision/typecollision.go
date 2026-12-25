@@ -20,10 +20,6 @@ const (
 	paramSuffixes    = "suffixes"
 )
 
-func defaultSuffixes() []string {
-	return []string{"Request", "Response", "Query", "Result", "Row", "Item", "Entry"}
-}
-
 type Analyzer struct {
 	reporter finding.Reporter
 }
@@ -80,12 +76,6 @@ func distinctDirs(found []site) []string {
 	}
 	slices.Sort(dirs)
 	return dirs
-}
-
-func isQualified(name string, suffixes []string) bool {
-	return slices.ContainsFunc(suffixes, func(suffix string) bool {
-		return strings.HasSuffix(name, suffix) && len(name) > len(suffix)
-	})
 }
 
 func isGenerated(ctx *pass.Context, file string) bool {
