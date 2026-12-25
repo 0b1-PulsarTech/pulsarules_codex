@@ -15,9 +15,9 @@ import (
 )
 
 type FileChange struct {
-	Path                                                string
-	Extension                                           string
-	IsTest, Generated, GeneratedHeader, Staged, Deleted bool
+	Path                                                            string
+	Extension                                                       string
+	IsTest, Generated, GeneratedHeader, HeaderRead, Staged, Deleted bool
 }
 
 type Rename struct {

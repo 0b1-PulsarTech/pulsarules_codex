@@ -2,6 +2,7 @@ package generatedingit
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 
@@ -51,6 +52,16 @@ func headerFile(path string) pass.FileChange {
 
 func handFile(path string) pass.FileChange {
 	return pass.FileChange{Path: path, Staged: true}
+}
+
+func readFile(path string) pass.FileChange {
+	return pass.FileChange{Path: path, HeaderRead: true, Staged: true}
+}
+
+func readHeaderFile(path string) pass.FileChange {
+	return pass.FileChange{
+		Path: path, GeneratedHeader: true, HeaderRead: true, Staged: true,
+	}
 }
 
 type analyzeCase struct {
@@ -163,10 +174,43 @@ func deletionAndGlobCases() []analyzeCase {
 	}
 }
 
+func headerReadStagedCases() []analyzeCase {
+	ci := map[string]any{ParamGeneratedInGit: false}
+	return []analyzeCase{
+		{
+			name: "a read hand-written gen file passes", params: ci, wantNone: true,
+			files: []pass.FileChange{readFile("cmd/confgen/config_gen.go")},
+		},
+		{
+			name: "a read gen file with a header is judged", params: ci,
+			files:    []pass.FileChange{readHeaderFile("cmd/confgen/config_gen.go")},
+			wantText: "cmd/confgen/config_gen.go",
+		},
+		{
+			name: "an unread gen file is judged by name", params: ci,
+			files:    []pass.FileChange{handFile("cmd/confgen/config_gen.go")},
+			wantText: "cmd/confgen/config_gen.go",
+		},
+		{
+			name: "a project generated glob judges a read go file",
+			params: map[string]any{
+				ParamGeneratedInGit: false, ParamGenerated: []any{"**/zz_*.go"},
+			},
+			files:    []pass.FileChange{readFile("pkg/zz_tool.go")},
+			wantText: "pkg/zz_tool.go",
+		},
+		{
+			name: "a read default non-go file is judged by name", params: ci,
+			files:    []pass.FileChange{readFile("app/x.g.dart")},
+			wantText: "app/x.g.dart",
+		},
+	}
+}
+
 func TestAnalyze(t *testing.T) {
 	t.Parallel()
 
-	testCases := append(analyzeCases(), deletionAndGlobCases()...)
+	testCases := slices.Concat(analyzeCases(), deletionAndGlobCases(), headerReadStagedCases())
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()

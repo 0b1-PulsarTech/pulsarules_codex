@@ -645,7 +645,7 @@ Analyzers in the history group.
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
 | `commit-size` | `max_added` | 900 | added hand-written lines a commit may carry |
-| `commit-size` | `generated` | - | globs added to the built-in generated-file list |
+| `commit-size` | `generated` | - | globs added to the built-in generated-file list; a header decides the .go files on the default list |
 | `commit-size` | `exempt` | - | globs added to the built-in lock-file list that are not counted |
 | `commit-size` | `allow_mixed_generated` | false | let a commit mix generated files with hand-written ones |
 | `commit-size` | `derived` | none | list of {source, generated} glob pairs a commit may regenerate |
@@ -659,7 +659,7 @@ Analyzers in the history group.
 | `root-commit` | `root_subject` | - | the one subject every root commit must carry; empty is off |
 | `generated-in-git` | `generated_in_git` | true | false when CI generates the code, so the rule judges commits |
 | `generated-in-git` | `allow` | - | globs of generated-looking files that may be committed |
-| `generated-in-git` | `generated` | - | globs added to the built-in generated-file list |
+| `generated-in-git` | `generated` | - | globs added to the built-in generated-file list; a header decides the .go files on the default list |
 <!-- END GENERATED -->
 
 - `generated-in-git`: idle while `generated_in_git` is true (the default). Under

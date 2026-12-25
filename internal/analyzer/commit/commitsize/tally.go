@@ -1,7 +1,5 @@
 package commitsize
 
-import "github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
-
 type bucket struct {
 	lines int
 	files []string
@@ -12,13 +10,15 @@ type tally struct {
 	migrationLines  int
 }
 
-func (cfg settings) measure(files []vcs.NumstatEntry, flagged map[string]bool) tally {
+func (cfg settings) measure(each unit) tally {
 	var got tally
-	for _, file := range files {
+	for _, file := range each.files {
 		if cfg.exempt.Match(file.Path) {
 			continue
 		}
-		if flagged[file.Path] || cfg.generated.Match(file.Path) {
+		_, isRead := each.heads[file.Path]
+		isMarked := each.flagged[file.Path]
+		if cfg.generated.IsGenerated(file.Path, isRead, isMarked) {
 			got.generated.lines += file.Added
 			got.generated.files = append(got.generated.files, file.Path)
 			continue

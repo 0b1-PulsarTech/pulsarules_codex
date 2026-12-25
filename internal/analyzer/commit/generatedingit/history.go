@@ -41,9 +41,10 @@ func (cfg rules) committedGenerated(commit vcs.Commit, heads map[vcs.BlobRef][]b
 		if file.Added == 0 {
 			continue
 		}
-		head := heads[vcs.BlobRef{Commit: commit.Hash, Path: file.Path}]
-		isMarked := lexer.IsGeneratedSource(head) || cfg.generated.Match(file.Path)
-		if isMarked && !cfg.allow.Match(file.Path) {
+		ref := vcs.BlobRef{Commit: commit.Hash, Path: file.Path}
+		head, isRead := heads[ref]
+		isMarked := lexer.IsGeneratedSource(head)
+		if cfg.generated.IsGenerated(file.Path, isRead, isMarked) && !cfg.allow.Match(file.Path) {
 			paths = append(paths, file.Path)
 		}
 	}
@@ -54,7 +55,8 @@ func candidates(commits []vcs.Commit, cfg rules) []vcs.BlobRef {
 	var refs []vcs.BlobRef
 	for _, commit := range commits {
 		for _, file := range commit.Files {
-			if file.Added > 0 && !cfg.generated.Match(file.Path) && !cfg.allow.Match(file.Path) {
+			if file.Added > 0 && !cfg.generated.Decides(file.Path) &&
+				!cfg.allow.Match(file.Path) {
 				refs = append(refs, vcs.BlobRef{Commit: commit.Hash, Path: file.Path})
 			}
 		}

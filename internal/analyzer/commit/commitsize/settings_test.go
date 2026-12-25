@@ -71,7 +71,8 @@ func TestSchema_Defaults(t *testing.T) {
 
 	got, problems := schema().Decode(nil)
 	if len(problems) != 0 || got.maxAdded != 900 || got.isMixedOK || len(got.derived) != 0 ||
-		len(got.generated) != 0 || len(got.exempt) != 0 {
+		len(got.generated.Defaults) != 0 || len(got.generated.Project) != 0 ||
+		len(got.exempt) != 0 {
 		t.Fatalf("settings = %+v, problems = %q", got, problems)
 	}
 }

@@ -269,8 +269,8 @@ func TestDetector_MarkSeparatesHeaderFromAtlasDir(t *testing.T) {
 	}
 	NewDetector(provider).Mark(files)
 	want := []pass.FileChange{
-		{Path: "gen.go", Generated: true, GeneratedHeader: true},
-		{Path: "hand.go"},
+		{Path: "gen.go", Generated: true, GeneratedHeader: true, HeaderRead: true},
+		{Path: "hand.go", HeaderRead: true},
 		{Path: "db/migrations/20260101_init.sql", Generated: true},
 		{Path: "infra/.terraform.lock.hcl", Generated: true, GeneratedHeader: false},
 	}

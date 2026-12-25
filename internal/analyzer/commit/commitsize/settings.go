@@ -20,7 +20,7 @@ const (
 
 type settings struct {
 	maxAdded  int
-	generated pass.Globs
+	generated pass.GeneratedGlobs
 	exempt    pass.Globs
 	derived   []derived.Pair
 	isMixedOK bool
@@ -35,8 +35,10 @@ func schema() pass.Schema[settings] {
 			func(cfg *settings, value int) { cfg.maxAdded = value },
 		).LoosensWhenRaised(),
 		pass.GlobList(
-			ParamGenerated, "globs added to the built-in generated-file list", nil,
-			func(cfg *settings, value pass.Globs) { cfg.generated = value },
+			ParamGenerated,
+			"globs added to the built-in generated-file list; "+
+				"a header decides the .go files on the default list", nil,
+			func(cfg *settings, value pass.Globs) { cfg.generated.Project = value },
 		),
 		pass.GlobList(
 			ParamExempt, "globs added to the built-in lock-file list that are not counted", nil,
@@ -61,7 +63,7 @@ func readSettings(params pass.ParamSet) settings {
 		ParamGenerated, append(pass.DefaultGeneratedGlobs(), "**/.terraform.lock.hcl"),
 	)
 	exemptDefaults, _ := pass.ParamSet(nil).GlobsPlus(ParamExempt, defaultExempt())
-	cfg.generated = slices.Concat(generatedDefaults, cfg.generated)
+	cfg.generated.Defaults = generatedDefaults
 	cfg.exempt = slices.Concat(exemptDefaults, cfg.exempt)
 	_, pairProblems := derived.ReadPairs(params, ParamDerived)
 	cfg.problems = slices.Concat(slices.DeleteFunc(problems, isOwnedElsewhere), pairProblems)
