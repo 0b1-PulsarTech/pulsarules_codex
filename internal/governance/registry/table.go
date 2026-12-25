@@ -23,6 +23,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/loopexit"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/subscription"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/controlflow"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/controlflow/loopdefer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/controlflow/maporderleak"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/interfacegroup"
@@ -157,6 +158,7 @@ func styleSpecs() []entry {
 		plain(loopexit.Describe(), GateStatic, loopexit.NewAnalyzer),
 		plain(subscription.Describe(), GateStatic, subscription.NewAnalyzer),
 		plain(fanoutsend.Describe(), GateStatic, fanoutsend.NewAnalyzer),
+		plain(loopdefer.Describe(), GateStatic, loopdefer.NewAnalyzer),
 		plain(pproflabel.Describe(), GateStatic, pproflabel.NewAnalyzer),
 		plain(secretlog.Describe(), GateStatic, secretlog.NewAnalyzer),
 		plain(gitinitbranch.Describe(), GateStatic, gitinitbranch.NewAnalyzer),
