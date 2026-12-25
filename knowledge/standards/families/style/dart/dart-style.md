@@ -12,6 +12,7 @@ references:
 analyzers:
     - directory-name
     - map-order-leak
+judgment: [command-error-only, infer-generics]
 enforced_by:
     "colocated-tests": [missing-test-mirror]
     "deterministic-output": [map-order-leak]
@@ -69,8 +70,6 @@ enforced_by:
 - file_name: `snake_case.dart`, named for its primary symbol
 - test_file: `<name>_test.dart`
 - source_file: `<name>.dart`
-- framework: a framework
-- dictated: SvelteKit's `+page.server.dart`, `+layout.server.dart` and a `[id]/` directory
 - single_scope: variables, parameters, fields, type parameters and aliases
 - exempt_names: `_`
 - exempt_verb: is
@@ -206,18 +205,17 @@ N/A: Dart reaches a name through its import without the library name (`import 'p
 
 ### file-names
 
+Fact: A file name a framework dictates is exempt and never "corrected": SvelteKit's `+page.server.dart`, `+layout.server.dart` and a `[id]/` directory.
+Renaming `+page.server.dart` to `page_server.dart` stops the route from loading.
+Forbidden: Renaming a framework-dictated file name.
 Check: Files are `snake_case.dart`.
+Check: No framework-dictated file name renamed to fit `snake_case.dart`.
 
 ### colocated-tests
 
 Fact: See [[dart-testing]].
 Check: A `_test.dart` colocates with the source file it tests.
 
-### framework-names
-
-Fact: Renaming `+page.server.dart` to `page_server.dart` stops the route from loading.
-Forbidden: Renaming a framework-dictated file name.
-Check: No framework-dictated file name renamed to fit `snake_case.dart`.
 
 ### no-single-letter
 

@@ -9,6 +9,7 @@ tags:
     - style
 analyzers:
     - map-order-leak
+judgment: [command-error-only]
 enforced_by:
     "deterministic-output": [map-order-leak]
     "early-return": [control-flow, complexity]
@@ -70,8 +71,6 @@ enforced_by:
 - file_name: `snake_case.py`
 - test_file: `foo_test.py`
 - source_file: `foo.py`
-- framework: the framework or the interpreter
-- dictated: `__init__.py`, `__main__.py`, `conftest.py`, and dunder methods
 - single_scope: variables, loop variables, parameters, fields, lambda parameters and aliases
 - exempt_names: `_`
 - exempt_verb: is
@@ -213,11 +212,11 @@ Fact: Likewise `apperr.new`, not `apperr.new_error`.
 
 ### file-names
 
+Fact: A file name the framework or the interpreter dictates is exempt and never "corrected": `__init__.py`, `__main__.py`, `conftest.py`, and dunder methods.
+
 ### colocated-tests
 
 N/A: Test placement (`foo_test.py` beside `foo.py`) is stated by [[py-testing]], not here.
-
-### framework-names
 
 ### no-single-letter
 

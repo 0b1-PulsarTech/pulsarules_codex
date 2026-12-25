@@ -15,7 +15,9 @@ analyzers:
     - single-letter-name
     - forbidden-token
     - type-name-collision
+    - missing-test-mirror
 enforced_by:
+    "colocated-tests": [missing-test-mirror]
     "no-single-letter": [single-letter-name]
     "unique-type-names": [type-name-collision]
 ---
@@ -72,11 +74,8 @@ Fact: Likewise `apperr.New`, not `apperr.NewError`.
 
 ### colocated-tests
 
+Fact: `missing-test-mirror` checks it once `extensions` lists `.go`.
 Check: Files are `snake_case.go`; tests colocated as `<source>_test.go`.
-
-### framework-names
-
-N/A: Go's toolchain dictates only the `_test.go` suffix, which [[naming#colocated-tests]] already states.
 
 ### no-single-letter
 

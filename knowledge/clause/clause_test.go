@@ -24,8 +24,8 @@ func TestGaps_JudgmentIsExcludedAndCounted(t *testing.T) {
 		}
 	}
 	after := Gaps(idx)
-	if after.Judgment != 2 {
-		t.Errorf("judgment = %d, want 2", after.Judgment)
+	if got, want := after.Judgment, before.Judgment+2; got != want {
+		t.Errorf("judgment = %d, want %d", got, want)
 	}
 	if got, want := len(after.Clauses), len(before.Clauses)-2; got != want {
 		t.Errorf("unenforced = %d, want %d", got, want)
@@ -58,6 +58,66 @@ func TestGaps_EmbeddedClauseStatus(t *testing.T) {
 		{name: "python arity", clause: "py-style#small-arity", want: "enforced"},
 		{name: "typescript arity", clause: "ts-style#small-arity", want: "enforced"},
 		{name: "dart arity", clause: "dart-style#small-arity", want: "enforced"},
+		{
+			name:   "go command error only",
+			clause: "flag-arguments#command-error-only",
+			want:   "judgment",
+		},
+		{
+			name:   "python command error only",
+			clause: "py-style#command-error-only",
+			want:   "judgment",
+		},
+		{
+			name:   "typescript command error only",
+			clause: "ts-style#command-error-only",
+			want:   "judgment",
+		},
+		{
+			name:   "dart command error only",
+			clause: "dart-style#command-error-only",
+			want:   "judgment",
+		},
+		{name: "go inferred generics", clause: "effective-go#infer-generics", want: "judgment"},
+		{name: "typescript inferred generics", clause: "ts-style#infer-generics", want: "judgment"},
+		{name: "dart inferred generics", clause: "dart-style#infer-generics", want: "judgment"},
+		{
+			name:   "python framework names are no clause",
+			clause: "py-style#framework-names",
+			want:   "absent",
+		},
+		{
+			name:   "typescript framework names are no clause",
+			clause: "ts-style#framework-names",
+			want:   "absent",
+		},
+		{
+			name:   "dart framework names are no clause",
+			clause: "dart-style#framework-names",
+			want:   "absent",
+		},
+		{name: "go colocated tests", clause: "naming#colocated-tests", want: "enforced"},
+		{name: "go package names stay a gap", clause: "naming#package-names", want: "unenforced"},
+		{
+			name:   "python package names stay a gap",
+			clause: "py-style#package-names",
+			want:   "unenforced",
+		},
+		{
+			name:   "typescript package names stay a gap",
+			clause: "ts-style#package-names",
+			want:   "unenforced",
+		},
+		{
+			name:   "dart package names stay a gap",
+			clause: "dart-style#package-names",
+			want:   "unenforced",
+		},
+		{
+			name:   "untyped stays a gap while the check is off",
+			clause: "py-style#no-untyped",
+			want:   "unenforced",
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

@@ -10,6 +10,7 @@ tags:
 analyzers:
     - flag-parameter
     - variadic-index
+judgment: [command-error-only]
 enforced_by:
     "no-flag-param": [flag-parameter]
     "small-arity": [complexity]

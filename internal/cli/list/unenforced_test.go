@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/clause"
 )
 
 func loadIndex(tb testing.TB) *knowledge.Index {
@@ -31,7 +32,8 @@ func TestWriteList_UnenforcedText(t *testing.T) {
 	lines := strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n")
 	last := lines[len(lines)-1]
 	rows := lines[:len(lines)-1]
-	if want := fmt.Sprintf("%d unenforced, 0 judgment", len(rows)); last != want {
+	judged := clause.Gaps(req.idx).Judgment
+	if want := fmt.Sprintf("%d unenforced, %d judgment", len(rows), judged); last != want {
 		t.Errorf("count line = %q, want %q", last, want)
 	}
 	if len(rows) == 0 {

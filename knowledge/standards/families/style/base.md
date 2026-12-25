@@ -170,10 +170,6 @@ Files are {{.file_name}}.
 
 Colocate tests as {{.test_file}} next to {{.source_file}}.
 
-### framework-names
-
-A file name {{.framework}} dictates is exempt from the file-name rule and never "corrected": {{.dictated}}.
-
 ### no-single-letter
 
 No identifier is a single letter: {{.single_scope}}.
