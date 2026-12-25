@@ -10,6 +10,7 @@ import (
 type typeSite struct {
 	Name         string
 	Alias, Local bool
+	BlockLine    int
 }
 
 func TestCollect_TypeDecls(t *testing.T) {
@@ -33,7 +34,7 @@ func TestCollect_TypeDecls(t *testing.T) {
 		{
 			name: "grouped declaration",
 			body: "package pkg\n\ntype (\n\tOne struct{}\n\tTwo = other.Two\n)\n",
-			want: []typeSite{{Name: "One"}, {Name: "Two", Alias: true}},
+			want: []typeSite{{Name: "One", BlockLine: 3}, {Name: "Two", Alias: true, BlockLine: 3}},
 		},
 		{
 			name: "declared inside a function",
@@ -48,7 +49,7 @@ func TestCollect_TypeDecls(t *testing.T) {
 			var got []typeSite
 			for _, name := range collectNames(t, testCase.body) {
 				if name.Kind == syntax.NameType {
-					got = append(got, typeSite{name.Name, name.Alias, name.Local})
+					got = append(got, typeSite{name.Name, name.Alias, name.Local, name.BlockLine})
 				}
 			}
 			if !slices.Equal(got, testCase.want) {

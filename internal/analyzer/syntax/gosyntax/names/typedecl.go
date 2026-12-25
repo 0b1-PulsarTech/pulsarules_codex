@@ -13,15 +13,19 @@ func (scan *collector) typeSpec(spec *ast.TypeSpec) {
 		return
 	}
 	name.Alias = spec.Assign.IsValid()
-	name.Local = !scan.topTypes[spec]
+	decl, top := scan.topTypes[spec]
+	name.Local = !top
+	if top && decl.Lparen.IsValid() {
+		name.BlockLine = scan.fset.Position(decl.Pos()).Line
+	}
 	if iface, isInterface := spec.Type.(*ast.InterfaceType); isInterface {
 		name.Interface = true
 		name.Constraint, name.Embeds = constraintFacts(iface)
 	}
 }
 
-func topLevelTypes(file *ast.File) map[*ast.TypeSpec]bool {
-	top := map[*ast.TypeSpec]bool{}
+func topLevelTypes(file *ast.File) map[*ast.TypeSpec]*ast.GenDecl {
+	top := map[*ast.TypeSpec]*ast.GenDecl{}
 	for _, decl := range file.Decls {
 		gen, ok := decl.(*ast.GenDecl)
 		if !ok || gen.Tok != token.TYPE {
@@ -29,7 +33,7 @@ func topLevelTypes(file *ast.File) map[*ast.TypeSpec]bool {
 		}
 		for _, spec := range gen.Specs {
 			if typed, isType := spec.(*ast.TypeSpec); isType {
-				top[typed] = true
+				top[typed] = gen
 			}
 		}
 	}

@@ -38,7 +38,8 @@ A package of two or more non-test source files keeps its roles in fixed files (`
 every interface the package consumes in `ports.go`, every sentinel `var Err... =
 errors.New(...)` in `errors.go`, every `*Request`, `*Response` or `*DTO` struct in `models.go`
 (never `dto.go`). A package with more than one large error category uses
-`<category>_errors.go`.
+`<category>_errors.go`. An interface marked `//goverter:converter` is a mapping spec, not a port:
+it stays in `converter.go`.
 
 - Forbidden: An interface outside `ports.go`, a sentinel outside `errors.go`, a request, response or DTO struct
   outside `models.go`, in a package of two or more source files.

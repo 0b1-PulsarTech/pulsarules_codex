@@ -2,6 +2,7 @@ package filerole
 
 import (
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -53,6 +54,38 @@ func embedsKnown(embeds string, known map[string]bool) bool {
 		if known[embedded] {
 			return true
 		}
+	}
+	return false
+}
+
+func isConverterSpec(file *syntax.File, iface syntax.Name) bool {
+	if hasConverterDirective(file.Comments, iface.Line) {
+		return true
+	}
+	inBlock := func(name syntax.Name) bool {
+		return name.Kind == syntax.NameType && name.Interface &&
+			name.BlockLine == iface.BlockLine
+	}
+	// Goverter also reads the directive above a type block that declares the converter alone.
+	first := slices.IndexFunc(file.Names, inBlock)
+	return iface.BlockLine > 0 && !slices.ContainsFunc(file.Names[first+1:], inBlock) &&
+		hasConverterDirective(file.Comments, iface.BlockLine)
+}
+
+func hasConverterDirective(comments []syntax.Comment, line int) bool {
+	above := line - 1
+	for _, comment := range slices.Backward(comments) {
+		if comment.EndLine > above {
+			continue
+		}
+		if !comment.Own || comment.EndLine != above {
+			return false
+		}
+		directive, isLine := strings.CutPrefix(comment.Text, "//")
+		if isLine && strings.TrimSpace(directive) == "goverter:converter" {
+			return true
+		}
+		above = comment.Line - 1
 	}
 	return false
 }

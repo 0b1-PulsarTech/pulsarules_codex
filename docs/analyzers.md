@@ -140,6 +140,7 @@ group, then their params with defaults.
 | `field-shape` | `skip_converted_pairs` | true | skip pairs that some function converts one into the other |
 | `field-shape` | `skip_port_pairs` | true | skip pairs where one shape is a port type declared in its own package |
 | `field-shape` | `skip_layer_pairs` | true | skip pairs whose packages sit in different layers |
+| `field-shape` | `skip_boundary_pairs` | true | skip pairs of a domain shape and an infra or transport shape |
 | `field-shape` | `skip_bookkeeping_pairs` | true | skip pairs that share fewer than min_repeated non-bookkeeping fields |
 | `field-shape` | `skip_role_suffix_pairs` | true | skip pairs where one name is the other plus a role suffix |
 | `field-shape` | `skip_component_props_pairs` | true | skip pairs of Svelte component Props types |
@@ -1107,8 +1108,8 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
   `forbidigo` (golangci-lint) when it lists the same call, and `time.Sleep` by `time-discipline`
   as well, so one call can be reported three times. List in `forbidden-call` only callees those two do not already cover, or
   switch the others off for that call.
-- `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint
-  and an alias are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
+- `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint,
+  an alias and an interface marked `//goverter:converter` are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
   with `models`, a struct named `*Request`, `*Response` or `*DTO` outside `models.go`. Test and
   generated files are skipped, and so are packages under `min_files` source files. For Dart,
   TypeScript, JavaScript and Python `models` applies as a type named `*Request`, `*Response` or `*DTO`
@@ -1128,6 +1129,12 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
 `.cursor/**`, `opencode.json`, `.mcp.json` and `.pulsarules*`), and the `magic-number` severity at
 warning. The preset also sets
 `imports: [regexp]` and `roles: [ports, errors, models]` for the two analyzers above.
+
+For `field-shape` the strict preset turns off the intent skips (`skip_converted_pairs`,
+`skip_port_pairs`, `skip_layer_pairs`, `skip_bookkeeping_pairs`, `skip_role_suffix_pairs` and
+`skip_component_props_pairs`) and keeps `skip_boundary_pairs` on by design, since a domain type
+and its infra or transport mirror cannot be merged. To pick a side, `layer_roles` entries win,
+then the outermost `domain`, `infra` or `transport` folder, then the default layer table.
 
 ### Clones analyzers
 

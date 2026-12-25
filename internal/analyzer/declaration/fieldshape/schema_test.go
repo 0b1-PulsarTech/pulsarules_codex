@@ -124,6 +124,7 @@ func TestDescribe_DerivesParamsFromSchema(t *testing.T) {
 		mirror.ParamSkipConverted,
 		mirror.ParamSkipPort,
 		mirror.ParamSkipLayer,
+		mirror.ParamSkipBoundary,
 		mirror.ParamSkipBookkeeping,
 		mirror.ParamSkipRoleSuffix,
 		mirror.ParamSkipComponentProps,

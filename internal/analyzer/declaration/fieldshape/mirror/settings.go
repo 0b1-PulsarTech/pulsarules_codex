@@ -11,6 +11,7 @@ const (
 	ParamSkipConverted   = "skip_converted_pairs"
 	ParamSkipPort        = "skip_port_pairs"
 	ParamSkipLayer       = "skip_layer_pairs"
+	ParamSkipBoundary    = "skip_boundary_pairs"
 	ParamSkipBookkeeping = "skip_bookkeeping_pairs"
 	ParamSkipRoleSuffix  = "skip_role_suffix_pairs"
 
@@ -27,6 +28,7 @@ type Settings struct {
 	SkipConverted      bool
 	SkipPort           bool
 	SkipLayer          bool
+	SkipBoundary       bool
 	SkipBookkeeping    bool
 	SkipRoleSuffix     bool
 	SkipComponentProps bool
@@ -63,6 +65,10 @@ func toggles() []toggle {
 		{
 			ParamSkipLayer, "skip pairs whose packages sit in different layers",
 			func(cfg *Settings, value bool) { cfg.SkipLayer = value },
+		},
+		{
+			ParamSkipBoundary, "skip pairs of a domain shape and an infra or transport shape",
+			func(cfg *Settings, value bool) { cfg.SkipBoundary = value },
 		},
 		{
 			ParamSkipBookkeeping,
@@ -128,6 +134,15 @@ func Fields[Config any](at func(*Config) *Settings) []pass.Field[Config] {
 
 func (cfg Settings) Table() layerrole.Table {
 	table, _ := layerrole.Override(layerrole.Default(), cfg.LayerRoles)
+	return table
+}
+
+func (cfg Settings) configuredTable() layerrole.Table {
+	empty := layerrole.Default()
+	for idx := range empty {
+		empty[idx].Patterns = nil
+	}
+	table, _ := layerrole.Override(empty, cfg.LayerRoles)
 	return table
 }
 
