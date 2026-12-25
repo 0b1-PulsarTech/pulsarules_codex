@@ -113,6 +113,18 @@ func headerDecisionStagedCases() []stagedCase {
 func deletedHeaderStagedCases() []stagedCase {
 	return []stagedCase{
 		{
+			name: "a shrunk marked mock outside the lists is still mixed",
+			repo: repoStub{
+				staged: []vcs.NumstatEntry{
+					{Path: "svc/port_mock.go", Deleted: 1}, edit("a.go", 5),
+				},
+				heads: map[vcs.BlobRef][]byte{
+					{Path: "svc/port_mock.go"}: []byte(generatedHead),
+				},
+			},
+			want: []string{"mixes 1 generated and 1 hand-written file"},
+		},
+		{
 			name: "a deleted marked mock outside the lists is ignored",
 			repo: repoStub{
 				staged: []vcs.NumstatEntry{
@@ -260,6 +272,20 @@ func deletedHeaderRangeCases() []rangeCase {
 				)},
 				heads: map[vcs.BlobRef][]byte{
 					{Commit: hash + "^", Path: "cmd/confgen/config_gen.go"}: marked,
+				},
+			},
+			want: []string{"mixes 1 generated and 1 hand-written file(s)"},
+		},
+		{
+			name: "a shrunk marked mock outside the lists is still mixed",
+			repo: repoStub{
+				commits: []vcs.Commit{commitOf(
+					"refactor: shrink mock",
+					vcs.NumstatEntry{Path: "svc/port_mock.go", Deleted: 1},
+					edit("a.go", 5),
+				)},
+				heads: map[vcs.BlobRef][]byte{
+					{Commit: hash, Path: "svc/port_mock.go"}: marked,
 				},
 			},
 			want: []string{"mixes 1 generated and 1 hand-written file(s)"},

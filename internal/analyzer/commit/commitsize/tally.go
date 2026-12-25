@@ -18,7 +18,8 @@ func (cfg settings) measure(each unit) tally {
 		}
 		_, isRead := each.heads[file.Path]
 		isMarked := each.flagged[file.Path]
-		if isDeleted(file) && isMarked && !cfg.generated.Defaults.Match(file.Path) &&
+		isPrevious := each.previousHeads[file.Path]
+		if isPrevious && isMarked && !cfg.generated.Defaults.Match(file.Path) &&
 			!cfg.generated.Project.Match(file.Path) {
 			continue
 		}

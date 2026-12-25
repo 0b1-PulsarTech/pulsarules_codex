@@ -32,11 +32,12 @@ func NewAnalyzer(repo numstatReader, history string) *Analyzer {
 }
 
 type unit struct {
-	label   string
-	hash    string
-	files   []vcs.NumstatEntry
-	flagged map[string]bool
-	heads   map[string][]byte
+	label         string
+	hash          string
+	files         []vcs.NumstatEntry
+	flagged       map[string]bool
+	heads         map[string][]byte
+	previousHeads map[string]bool
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {

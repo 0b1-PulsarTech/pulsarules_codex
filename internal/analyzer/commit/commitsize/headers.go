@@ -22,7 +22,7 @@ func (analyzer *Analyzer) readHeaders(units []unit, cfg settings) []finding.Find
 		)}
 	}
 	for idx := range units {
-		units[idx].heads = headsOf(units[idx], heads)
+		units[idx].heads, units[idx].previousHeads = headsOf(units[idx], heads)
 		units[idx].flagged = generatedIn(units[idx].heads)
 	}
 	return nil
@@ -46,26 +46,34 @@ func previousRef(each unit, path string) vcs.BlobRef {
 	return vcs.BlobRef{Commit: each.hash + "^", Path: path}
 }
 
-func headFor(each unit, file vcs.NumstatEntry, heads map[vcs.BlobRef][]byte) ([]byte, bool) {
+func headFor(each unit, file vcs.NumstatEntry, heads map[vcs.BlobRef][]byte) (
+	head []byte, isPrevious, found bool,
+) {
 	ref := vcs.BlobRef{Commit: each.hash, Path: file.Path}
-	if head, found := heads[ref]; found {
-		return head, true
+	if own, ok := heads[ref]; ok {
+		return own, false, true
 	}
 	if isDeleted(file) {
-		head, found := heads[previousRef(each, file.Path)]
-		return head, found
+		prior, ok := heads[previousRef(each, file.Path)]
+		return prior, true, ok
 	}
-	return nil, false
+	return nil, false, false
 }
 
-func headsOf(each unit, heads map[vcs.BlobRef][]byte) map[string][]byte {
+func headsOf(each unit, heads map[vcs.BlobRef][]byte) (map[string][]byte, map[string]bool) {
 	byPath := map[string][]byte{}
+	previousHeads := map[string]bool{}
 	for _, file := range each.files {
-		if head, found := headFor(each, file, heads); found {
-			byPath[file.Path] = head
+		head, isPrevious, found := headFor(each, file, heads)
+		if !found {
+			continue
+		}
+		byPath[file.Path] = head
+		if isPrevious {
+			previousHeads[file.Path] = true
 		}
 	}
-	return byPath
+	return byPath, previousHeads
 }
 
 func candidates(units []unit, cfg settings) []vcs.BlobRef {
