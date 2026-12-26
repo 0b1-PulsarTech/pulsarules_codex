@@ -85,7 +85,7 @@
 {"id":"foreign-source","group":"Repo analyzers","scope":"commit"}
 {"id":"override-reason","group":"Repo analyzers","scope":"commit"}
 {"id":"top-level-dirs","group":"Layout analyzers","scope":"commit"}
-{"id":"raw-ui-element","group":"Layout analyzers","scope":"commit"}
+{"id":"raw-ui-element","group":"Layout analyzers","scope":"commit","needs":["markup"],"languages":["svelte","typescript","javascript","dart"]}
 {"id":"each-without-key","group":"Layout analyzers","scope":"commit"}
 {"id":"effect-only-assign","group":"Layout analyzers","scope":"commit"}
 {"id":"cli-exit-code","group":"CLI analyzers","scope":"commit","needs":["calls"],"languages":["go","python","typescript","javascript","svelte","dart"]}
