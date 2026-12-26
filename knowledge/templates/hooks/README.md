@@ -244,8 +244,9 @@ names; a plugin can register handlers for them, but they will never fire.
 Before shelling out, the plugin exports `PULSARULES_SKILLS_DIR=<root>/.opencode/skills` and
 `PULSARULES_LOG_PATH=<root>/.opencode/hook-execution.log` via its `.env({...})` call, then guards on
 the binary's existence via a plain `accessSync` syscall (mirroring `skill-router-reminder.sh`'s
-`[ -x "$bin" ] || exit 0` without spawning a subprocess to do it), since `.opencode/bin/` is
-gitignored and a fresh clone has the plugin installed with no binary yet.
+`[ ! -x "$bin" ]` without spawning a subprocess to do it), since `.opencode/bin/` is
+gitignored and a fresh clone has the plugin installed with no binary yet. Like the script, it then
+says so once per session and does nothing else.
 
 opencode's own hooks map onto the shared modes like this:
 

@@ -252,6 +252,7 @@ func TestPluginScript_DispatchedHooksOnly(
 		{"exports PULSARULES_SKILLS_DIR", "PULSARULES_SKILLS_DIR", true},
 		{"exports PULSARULES_LOG_PATH", "PULSARULES_LOG_PATH", true},
 		{"guards a missing binary without a subprocess", "accessSync(bin", true},
+		{"says once per session that the binary is missing", "return missingBinaryHooks()", true},
 		{"logs caught errors", "console.error", true},
 		{"has no empty catch block", "catch (e) {}", false},
 		{"documents the governance-check gap", "// simplification:", true},
