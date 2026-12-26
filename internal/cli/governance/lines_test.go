@@ -144,6 +144,23 @@ func TestCommand_checkBase(t *testing.T) {
 			name: "every file has no base", cmd: Command{base: "main", allFiles: true},
 			scope: governance.ScopeChanged, wantErr: true,
 		},
+		{
+			name: "new findings read the changed scope", cmd: Command{newFindings: true},
+			scope: governance.ScopeChanged,
+		},
+		{
+			name: "new findings have no base in full", cmd: Command{newFindings: true},
+			scope: governance.ScopeFull, wantErr: true,
+		},
+		{
+			name: "new findings of every file", cmd: Command{newFindings: true, allFiles: true},
+			scope: governance.ScopeChanged, wantErr: true,
+		},
+		{
+			name:  "new findings do not mix with changed lines",
+			cmd:   Command{newFindings: true, changedLines: true},
+			scope: governance.ScopeChanged, wantErr: true,
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

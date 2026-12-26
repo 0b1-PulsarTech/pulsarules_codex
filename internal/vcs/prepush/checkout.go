@@ -9,10 +9,15 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process/cleanup"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
-const checkoutTimeout = 5 * time.Minute
+const (
+	checkoutTimeout = 5 * time.Minute
+	checkoutPrefix  = "pulsarules-push-"
+	checkoutDir     = "tree"
+)
 
 type Pushed struct {
 	*vcs.Repository
@@ -79,13 +84,26 @@ func visit(home *vcs.Repository, span Span, judge func(Pushed) error) error {
 	if isAtTip {
 		return judge(span.judging(home, home.Root()))
 	}
-	parent, err := os.MkdirTemp("", "pulsarules-push-*")
+	return inCheckout(home, span, judge)
+}
+
+func AtCommit(home *vcs.Repository, commit string, judge func(Pushed) error) error {
+	return inCheckout(home, Span{Tip: commit}, judge)
+}
+
+func inCheckout(home *vcs.Repository, span Span, judge func(Pushed) error) error {
+	sweepDeadCheckouts(home.Root())
+	// The owner's pid in the name lets a later run tell a dead run's leftover from a live one.
+	parent, err := os.MkdirTemp("", fmt.Sprintf("%s%d-*", checkoutPrefix, os.Getpid()))
 	if err != nil {
 		return fmt.Errorf("make a checkout dir: %w", err)
 	}
-	dir := filepath.Join(parent, "tree")
+	dir := filepath.Join(parent, checkoutDir)
+	var discarded error
+	release := cleanup.OnSignal(func() { discarded = discard(home.Root(), dir) })
 	verdict := visitCheckout(home.Root(), dir, span, judge)
-	return errors.Join(verdict, discard(home.Root(), parent, dir))
+	release()
+	return errors.Join(verdict, discarded)
 }
 
 func visitCheckout(root, dir string, span Span, judge func(Pushed) error) error {
@@ -94,7 +112,7 @@ func visitCheckout(root, dir string, span Span, judge func(Pushed) error) error 
 		"-c", "core.hooksPath="+os.DevNull,
 		"worktree", "add", "--quiet", "--detach", dir, span.Tip,
 	); err != nil {
-		return fmt.Errorf("check out the pushed commit: %w", err)
+		return fmt.Errorf("check out the commit: %w", err)
 	}
 	checkout, err := vcs.Open(dir)
 	if err != nil {
@@ -123,17 +141,24 @@ func holds(home *vcs.Repository, tip string) (bool, error) {
 	return status.IsClean(), nil
 }
 
-func discard(root, parent, dir string) error {
+func discard(root, dir string) error {
 	// A failed add leaves no worktree to unregister, so only the directory goes.
 	if _, statErr := os.Stat(filepath.Join(dir, ".git")); statErr == nil {
-		if _, err := vcs.RunGit(context.Background(), checkoutTimeout, root,
-			"worktree", "remove", "--force", dir,
-		); err != nil {
-			return fmt.Errorf("remove the checkout: %w", err)
+		if err := unregister(root, dir); err != nil {
+			return err
 		}
 	}
-	if err := os.RemoveAll(parent); err != nil {
+	if err := os.RemoveAll(filepath.Dir(dir)); err != nil {
 		return fmt.Errorf("remove the checkout dir: %w", err)
+	}
+	return nil
+}
+
+func unregister(root, dir string) error {
+	if _, err := vcs.RunGit(context.Background(), checkoutTimeout, root,
+		"worktree", "remove", "--force", dir,
+	); err != nil {
+		return fmt.Errorf("remove the checkout: %w", err)
 	}
 	return nil
 }

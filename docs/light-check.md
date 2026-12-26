@@ -88,6 +88,8 @@ full run and the gate read `PATH` alone. When vxc is in none of them:
 `--module` narrows the lint and the analyzers. The compile check still covers the whole `go.work`,
 unless every changed file is outside `--module`: then it does not run and the exit code is 2.
 `--changed-lines` keeps only the findings on lines the branch changed, compile errors aside.
+`--new-findings` compares with the merge base instead: it hides what the changed files already had
+there, and costs a second run when there is something to compare ([gate.md](gate.md#governance-scope)).
 
 ## Measured
 

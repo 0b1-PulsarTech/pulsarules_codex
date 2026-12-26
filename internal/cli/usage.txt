@@ -254,6 +254,8 @@ hint print once per group, followed by at most --max-locations (default 5)
 locations and "... and N more". --full lists every finding with its rule.
 --changed-lines keeps only findings on lines changed against HEAD; findings
 without a line, or in files the diff does not name, stay.
+--new-findings (with --scope changed) judges the changed files at the merge base
+too, in a temporary checkout, and lists only the findings the branch added.
 
 --format sarif writes the findings as SARIF 2.1.0 to stdout, one result per
 finding with the path relative to the project, for code-scanning upload; the
