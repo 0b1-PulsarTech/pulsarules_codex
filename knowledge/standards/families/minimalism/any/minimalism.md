@@ -8,6 +8,7 @@ analyzers:
     - simplification-path
     - single-use-declaration
     - forbidden-call
+    - house-function
 enforced_by:
     "prefer-deletion": [forbidden-call]
     "single-use-declaration": [single-use-declaration]

@@ -91,6 +91,7 @@
 {"id":"cli-exit-code","group":"CLI analyzers","scope":"commit","needs":["calls"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"forbidden-import","group":"Strict analyzers","scope":"commit","needs":["imports"]}
 {"id":"forbidden-call","group":"Strict analyzers","scope":"commit","needs":["calls"],"languages":["go","python","typescript","javascript","svelte","dart"]}
+{"id":"house-function","group":"Strict analyzers","scope":"commit","needs":["functions","names"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"file-role","group":"Strict analyzers","scope":"changed","needs":["names","comments","declarations"],"languages":["go","dart","typescript","javascript","python"]}
 {"id":"assertion-position","group":"Strict analyzers","scope":"commit"}
 {"id":"cross-package-clone","group":"Clones analyzers","scope":"changed"}

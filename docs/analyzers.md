@@ -1110,14 +1110,15 @@ Analyzers in the cli group.
 
 ### Strict analyzers
 
-Analyzers in the strict group. All four are idle by default; `--preset strict` switches on all but
-`forbidden-call`, which no preset configures.
+Analyzers in the strict group. All five are idle by default; `--preset strict` switches on all but
+`forbidden-call` and `house-function`, which no preset configures.
 
 <!-- BEGIN GENERATED: Strict analyzers -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
 | `forbidden-import` | commit | `go-strict` | warning |
 | `forbidden-call` | commit | `minimalism` | warning |
+| `house-function` | commit | `minimalism` | warning |
 | `file-role` | changed | `go-strict` | warning |
 | `assertion-position` | commit | `go-strict` | warning |
 
@@ -1130,6 +1131,7 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
 | `forbidden-call` | `calls` | none | forbidden callees, each a name or a {callee, message, allow, files} map; empty is off |
 | `forbidden-call` | `allow_tests` | true | let test files make them |
 | `forbidden-call` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `house-function` | `homes` | none | home globs whose exported functions may not be redeclared, each a glob or a {home, message, allow, files} map; empty is off |
 | `file-role` | `roles` | - | file roles to enforce: ports, errors, models |
 | `file-role` | `min_files` | 2 | non-test Go files a package needs before roles apply |
 | `assertion-position` | `enabled` | false | turn the rule on; it is off until a project asks |
@@ -1175,6 +1177,18 @@ Analyzers in the strict group. All four are idle by default; `--preset strict` s
   `forbidigo` (golangci-lint) when it lists the same call, and `time.Sleep` by `time-discipline`
   as well, so one call can be reported three times. List in `forbidden-call` only callees those two do not already cover, or
   switch the others off for that call.
+- `house-function`: a function or a constant holding a function in a changed file whose name
+  matches an exported one of the same language family from a configured `homes` entry, in a
+  non-generated file of Go, Python, TypeScript, JavaScript, Svelte or Dart. TypeScript, JavaScript
+  and Svelte share one family; Go, Python and Dart each stand alone. `homes` is a list of `home`
+  globs (or `{home, message, allow, files}` maps): the home's exported names come from its files,
+  so a new export guards the project without a config edit, `files` limits the changed files,
+  `allow` exempts paths and `message` is the suggestion shown. Methods, constructors, accessors,
+  object properties and constants that are not functions are not judged. Test files count, the
+  home file itself is never reported, and two homes exporting one name cite the first path
+  alphabetically. A home glob matching no file, a home file exporting no function or one that
+  cannot be read is a warning at `.pulsarules.yaml:0`. Idle with no `homes`; no preset configures
+  it.
 - `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint,
   an alias and an interface marked `//goverter:converter` are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
   with `models`, a struct named `*Request`, `*Response` or `*DTO` outside `models.go`. Test and
