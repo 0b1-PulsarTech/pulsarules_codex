@@ -31,6 +31,18 @@ func TestIsHooksModule(t *testing.T) {
 	})
 }
 
+func TestIsParamMatcher(t *testing.T) {
+	t.Parallel()
+
+	runKitCases(t, IsParamMatcher, []kitCase{
+		{"src/params/hex.ts", true},
+		{"web/src/params/hex.js", true},
+		{"src/lib/params/hex.ts", false},
+		{"src/params/sub/hex.ts", false},
+		{"src/params/hex.json", false},
+	})
+}
+
 func runKitCases(t *testing.T, judge func(string) bool, testCases []kitCase) {
 	t.Helper()
 	for _, testCase := range testCases {

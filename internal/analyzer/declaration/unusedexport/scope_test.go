@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 func TestAnalyze_OnlyChangedFilesAreJudged(t *testing.T) {
@@ -47,5 +48,22 @@ func TestAnalyze_WithoutSourcesIsEmpty(t *testing.T) {
 	ctx.Sources = nil
 	if got := NewAnalyzer().Analyze(ctx); len(got) != 0 {
 		t.Fatalf("findings = %+v, want none without sources", got)
+	}
+}
+
+func TestAnalyze_ModuleScopeCountsTheWholeRepository(t *testing.T) {
+	t.Parallel()
+
+	files := map[string]string{
+		"liba/a.go": "package liba\n\nfunc OnlyThere() {}\n",
+		"appb/b.go": "package appb\n\nvar _ = liba.OnlyThere\n",
+	}
+	ctx := fixtureContext(t, fixtureSpec{files: files, changed: []string{"liba/a.go"}})
+	ctx.Workspace = ctx.Sources
+	ctx.Sources = source.NewFSProvider(
+		sourceFS(map[string]string{"liba/a.go": files["liba/a.go"]}), "", source.SkipSet{},
+	)
+	if got := NewAnalyzer().Analyze(ctx); len(got) != 0 {
+		t.Fatalf("findings = %+v, want none", got)
 	}
 }

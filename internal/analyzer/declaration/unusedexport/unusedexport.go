@@ -32,14 +32,18 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		found = append(found, candidatesIn(fc, file, cfg)...)
 		return nil
 	})
-	if len(found) == 0 || ctx.Sources == nil {
+	repo := ctx.Workspace
+	if repo == nil {
+		repo = ctx.Sources
+	}
+	if len(found) == 0 || repo == nil {
 		return nil
 	}
 	wanted := make(map[string]bool, len(found))
 	for _, item := range found {
 		wanted[item.name.Name] = true
 	}
-	counts := countMentions(ctx.Sources, wanted)
+	counts := countMentions(repo, wanted)
 	var findings []finding.Finding
 	for _, item := range found {
 		if counts[item.name.Name] != 1 {

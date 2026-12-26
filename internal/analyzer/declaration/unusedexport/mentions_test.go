@@ -2,6 +2,7 @@ package unusedexport
 
 import (
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -51,4 +52,38 @@ func TestCountMentions(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestAnalyze_MentionSources(t *testing.T) {
+	t.Parallel()
+
+	const orphan = "package in\n\ntype Reply struct{}\n"
+	const lone = "def lone():\n    return 1\n"
+	flagged := []string{"in/a.go:3"}
+	mention := func(file, content string) map[string]string {
+		return map[string]string{"in/a.go": orphan, file: content}
+	}
+	fixed := []exemptionCase{
+		{
+			"swag annotation",
+			mention("in/b.go", "package in\n\n// @Success 200 {object} in.Reply\n"),
+			nil,
+		},
+		{"prose comment", mention("in/b.go", "package in\n\n// Reply is the answer\n"), flagged},
+		{"makefile", mention("Makefile", "x:\n\tgen Reply\n"), nil},
+		{"included makefile", mention("make/gen.mk", "x:\n\tgen Reply\n"), nil},
+		{"launch script", mention("bin/server", "#!/usr/bin/env python3\nReply\n"), nil},
+		{"text without shebang", mention("NOTES", "Reply\n"), flagged},
+		{
+			"oversized declaring file",
+			map[string]string{"mod.py": lone + strings.Repeat("value = 1\n", 1<<17)},
+			nil,
+		},
+	}
+	extensions := []string{"html", "gohtml", "tmpl", "templ", "toml", "jsonc", "yml", "css", "scss"}
+	testCases := slices.Grow(fixed, len(extensions))
+	for _, ext := range extensions {
+		testCases = append(testCases, exemptionCase{ext, mention("web/x."+ext, "x: Reply\n"), nil})
+	}
+	runExemptionCases(t, testCases)
 }

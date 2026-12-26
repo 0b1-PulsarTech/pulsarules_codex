@@ -7,6 +7,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/kitlayout"
 )
 
 type candidate struct {
@@ -32,6 +33,10 @@ func candidatesIn(fc pass.FileChange, file *syntax.File, cfg settings) []candida
 }
 
 func excludedFile(fc pass.FileChange, cfg settings) bool {
+	if kitlayout.IsRouteModule(fc.Path) || kitlayout.IsHooksModule(fc.Path) ||
+		kitlayout.IsParamMatcher(fc.Path) {
+		return true
+	}
 	if fc.Generated || strings.HasSuffix(fc.Path, ".d.ts") {
 		return true
 	}
@@ -58,16 +63,7 @@ func candidateName(name syntax.Name, cfg settings) bool {
 }
 
 func topLevelFunction(file *syntax.File, name syntax.Name) bool {
-	for _, function := range file.Functions {
-		if function.Name != name.Name || function.Line != name.Line {
-			continue
-		}
-		if function.Kind != syntax.FuncFunction {
-			continue
-		}
-		if function.TopLevel || file.Language == language.Go {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(file.Functions, func(function syntax.Function) bool {
+		return function.Name == name.Name && (function.TopLevel || file.Language == language.Go)
+	})
 }

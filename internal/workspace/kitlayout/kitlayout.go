@@ -19,3 +19,9 @@ func IsHooksModule(file string) bool {
 	slashed := filepath.ToSlash(file)
 	return path.Base(path.Dir(slashed)) == "src" && slices.Contains(hooks, path.Base(slashed))
 }
+
+func IsParamMatcher(file string) bool {
+	dir := path.Dir(filepath.ToSlash(file))
+	isScript := path.Ext(file) == ".ts" || path.Ext(file) == ".js"
+	return isScript && path.Base(dir) == "params" && path.Base(path.Dir(dir)) == "src"
+}
