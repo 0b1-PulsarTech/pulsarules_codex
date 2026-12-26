@@ -93,7 +93,7 @@ func ShortenPath(name string, limit int) string {
 		return name
 	}
 	// Room for the quotes Path may add and for the ellipsis.
-	return ellipsis + name[tailStart(name, limit-len(`""`)-len(ellipsis), quotedWidth):]
+	return ellipsis + name[tailStart(name, limit-len(`""`)-len(ellipsis), QuotedWidth):]
 }
 
-func quotedWidth(unit string) int { return len(strconv.Quote(unit)) - len(`""`) }
+func QuotedWidth(unit string) int { return len(strconv.Quote(unit)) - len(`""`) }

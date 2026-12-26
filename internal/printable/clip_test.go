@@ -182,6 +182,31 @@ func TestFit(t *testing.T) {
 	}
 }
 
+func TestQuotedWidth(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		unit string
+		want int
+	}{
+		{"empty", "", 0},
+		{"ascii", "a", 1},
+		{"quote", `a"b`, 4},
+		{"newline", "a\nb", 4},
+		{"multibyte", "\u00e9", 2},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := QuotedWidth(testCase.unit); got != testCase.want {
+				t.Fatalf("QuotedWidth(%q) = %d, want %d", testCase.unit, got, testCase.want)
+			}
+		})
+	}
+}
+
 func TestShortenPath(t *testing.T) {
 	t.Parallel()
 
