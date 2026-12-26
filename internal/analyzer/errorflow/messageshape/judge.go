@@ -9,11 +9,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-func isConstructorName(call syntax.Call) bool {
-	first, _ := utf8.DecodeRuneInString(call.Name)
-	return call.Receiver == "" && unicode.IsUpper(first)
-}
-
 func messageArg(call syntax.Call, lang language.ID) (syntax.Arg, bool) {
 	const messageKey = "message"
 	if lang == language.Dart {

@@ -3,9 +3,8 @@ package emptywrap
 import (
 	"slices"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow/errortypes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
@@ -32,14 +31,9 @@ func isBlankString(arg syntax.Arg) bool {
 	return arg.HasStr && arg.Key == "" && strings.TrimSpace(arg.Str) == ""
 }
 
-func isConstructorName(call syntax.Call) bool {
-	first, _ := utf8.DecodeRuneInString(call.Name)
-	return call.Receiver == "" && unicode.IsUpper(first)
-}
-
 func isEmptyConstructor(call syntax.Call) bool {
 	const causeKey = "cause"
-	if !isConstructorName(call) || !slices.Equal(call.Keys, []string{causeKey}) {
+	if !errortypes.IsConstructorName(call) || !slices.Equal(call.Keys, []string{causeKey}) {
 		return false
 	}
 	// Dart records a named argument without its key, so the cause may be the one unlabelled value.

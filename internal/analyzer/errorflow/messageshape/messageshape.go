@@ -50,7 +50,7 @@ func (analyzer *Analyzer) checkFile(
 ) []finding.Finding {
 	var findings []finding.Finding
 	for _, call := range slices.Concat(file.Calls, file.Constructions) {
-		if !isConstructorName(call) || !errortypes.IsErrorType(call.Name, names) {
+		if !errortypes.IsConstructorName(call) || !errortypes.IsErrorType(call.Name, names) {
 			continue
 		}
 		arg, found := messageArg(call, file.Language)
