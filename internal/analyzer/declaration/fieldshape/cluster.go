@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/fieldshape/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 )
 
 type cluster struct {
@@ -138,7 +139,7 @@ func (comp cluster) manyMessage(hub *unit, edge pair) string {
 			where = append(where, fmt.Sprintf("%s:%d", member.Path, member.Line))
 		}
 	}
-	return joinAnd(names) + " repeat the fields " + edge.labels() + " (" +
+	return printable.JoinAnd(names) + " repeat the fields " + edge.labels() + " (" +
 		strings.Join(where, ", ") + ")"
 }
 

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 )
 
 type link struct {
@@ -119,7 +120,7 @@ func (analyzer *Analyzer) parallelHit(
 	}
 	list := strings.Join(fields, ", ")
 	return analyzer.reporter.At(
-		item.Path, item.Line, joinAnd(prefixes)+" repeat the fields "+list,
+		item.Path, item.Line, printable.JoinAnd(prefixes)+" repeat the fields "+list,
 		"declare one type with "+list+" and use it once per prefix: "+
 			strings.Join(prefixes, ", ")+" <Type>",
 	)
