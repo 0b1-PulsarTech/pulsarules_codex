@@ -5,6 +5,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 func Blank(text string, comments []syntax.Comment) string {
@@ -50,74 +51,122 @@ func Words(text string) []string {
 	return words
 }
 
-func Measure(text string) ([]string, int) {
-	var names []string
-	size := 0
+const tripleQuoteSize = 3
+
+type measureScan struct {
+	lang  language.ID
+	text  string
+	names []string
+	size  int
+}
+
+func Measure(lang language.ID, text string) ([]string, int) {
+	scan := measureScan{lang: lang, text: text}
 	for pos := 0; pos < len(text); {
 		switch {
 		case isSpace(text[pos]):
 			pos++
-		case text[pos] == '"' || text[pos] == '\'' || text[pos] == '`':
-			pos = skipLiteral(text, pos)
-			size++
+		case scan.literalAt(pos):
+			pos = scan.readLiteral(pos)
+			scan.size++
 		case ascii.IsDigit(text[pos]):
 			pos = skipNumber(text, pos)
-			size++
+			scan.size++
 		case isWordStart(text[pos]):
 			start := pos
-			pos++
-			for pos < len(text) && isWordByte(text[pos]) {
-				pos++
-			}
-			size++
-			if start == 0 || text[start-1] != '.' {
-				names = append(names, text[start:pos])
+			pos = wordEnd(text, pos)
+			scan.size++
+			if !isMember(text, start) {
+				scan.names = append(scan.names, text[start:pos])
 			}
 		default:
 			pos++
 		}
 	}
-	return names, size
-}
-
-func skipLiteral(text string, pos int) int {
-	quote := text[pos]
-	for pos++; pos < len(text); pos++ {
-		if text[pos] == '\\' {
-			pos++
-			continue
-		}
-		if text[pos] == quote {
-			return pos + 1
-		}
-	}
-	return len(text)
+	return scan.names, scan.size
 }
 
 func skipNumber(text string, pos int) int {
+	start := pos
 	for pos < len(text) {
 		char := text[pos]
-		if ascii.IsDigit(char) || char == '_' {
+		switch {
+		case isNumberByte(char):
 			pos++
-			continue
-		}
-		if char == '.' && pos+1 < len(text) && ascii.IsDigit(text[pos+1]) {
+		case char == '.' && pos+1 < len(text) && ascii.IsDigit(text[pos+1]):
 			pos++
-			continue
+		case isExponentSign(text, start, pos):
+			pos++
+		default:
+			return pos
 		}
-		return pos
 	}
 	return pos
 }
+
+func isNumberByte(char byte) bool {
+	return ascii.IsDigit(char) || ascii.IsLetter(char) || char == '_'
+}
+
+func isExponentSign(text string, start, pos int) bool {
+	char := text[pos]
+	if char != '+' && char != '-' {
+		return false
+	}
+	hex := start+1 < len(text) && text[start] == '0' &&
+		(text[start+1] == 'x' || text[start+1] == 'X')
+	prev := text[pos-1]
+	if hex {
+		return prev == 'p' || prev == 'P'
+	}
+	return prev == 'e' || prev == 'E'
+}
+
+func readDartInterpolation(scan *measureScan, pos int) int {
+	next := pos + 1
+	if next < len(scan.text) && scan.text[next] == '{' {
+		return scan.readExpression(next + 1)
+	}
+	if next < len(scan.text) && isWordStart(scan.text[next]) {
+		end := wordEnd(scan.text, next)
+		scan.names = append(scan.names, scan.text[next:end])
+		return end
+	}
+	return pos + 1
+}
+
+func isQuote(char byte) bool { return char == '\'' || char == '"' }
+
+func isLineBreak(char byte) bool { return char == '\n' || char == '\r' }
 
 func isSpace(char byte) bool {
 	return char == ' ' || char == '\t' || char == '\n' || char == '\r' || char == '\f'
 }
 
 func isWordStart(char byte) bool {
-	return char == '_' || char == '$' || char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z'
+	return char == '_' || char == '$' || char >= 'a' && char <= 'z' ||
+		char >= 'A' && char <= 'Z'
 }
 
 func isWordByte(char byte) bool {
 	return isWordStart(char) || ascii.IsDigit(char)
+}
+
+func wordEnd(text string, pos int) int {
+	for pos < len(text) && (isWordStart(text[pos]) || ascii.IsDigit(text[pos])) {
+		pos++
+	}
+	return pos
+}
+
+func isMember(text string, start int) bool {
+	idx := start - 1
+	for idx >= 0 && isSpace(text[idx]) {
+		idx--
+	}
+	if idx < 0 || text[idx] != '.' {
+		return false
+	}
+	// Three dots are a spread, not a member access.
+	return idx < 2 || text[idx-1] != '.' || text[idx-2] != '.'
 }

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 func TestBlankWords(t *testing.T) {
@@ -185,7 +186,7 @@ func TestMeasure(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			names, size := Measure(testCase.text)
+			names, size := Measure(language.Go, testCase.text)
 			if !slices.Equal(names, testCase.wantNames) || size != testCase.wantSize {
 				t.Fatalf(
 					"Measure(%q) = %q, %d, want %q, %d",
