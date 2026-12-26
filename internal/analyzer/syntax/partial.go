@@ -125,6 +125,10 @@ func analysisFilters() []factFilter {
 			func(item Comparison) int { return item.Line },
 		),
 		lineFilter(
+			func(file *File) *[]ErrorText { return &file.ErrorTexts },
+			func(item ErrorText) int { return item.Line },
+		),
+		lineFilter(
 			func(file *File) *[]Declaration { return &file.Declarations },
 			func(item Declaration) int { return item.Line },
 		),
