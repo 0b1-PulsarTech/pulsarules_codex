@@ -130,7 +130,7 @@ func chosenByCode(declaration *ast.Node) bool {
 		return false
 	}
 	init := variable.Initializer()
-	for init != nil && isWrapper(init.Kind) {
+	for init != nil && IsWrapper(init.Kind) {
 		init = init.Expression()
 	}
 	if init == nil {
@@ -143,7 +143,7 @@ func chosenByCode(declaration *ast.Node) bool {
 	return false
 }
 
-func isWrapper(kind ast.Kind) bool {
+func IsWrapper(kind ast.Kind) bool {
 	switch kind {
 	case ast.KindParenthesizedExpression, ast.KindAsExpression, ast.KindSatisfiesExpression,
 		ast.KindNonNullExpression, ast.KindTypeAssertionExpression:

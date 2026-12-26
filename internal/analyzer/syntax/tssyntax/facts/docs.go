@@ -9,6 +9,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/docshape"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/dictated"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/jsdoc"
 )
 
@@ -87,7 +88,7 @@ func (docs *docFacts) docVariable(node *ast.Node, owner string) {
 }
 
 func isFunctionValue(value *ast.Node) bool {
-	for value != nil && isWrapper(value.Kind) {
+	for value != nil && dictated.IsWrapper(value.Kind) {
 		value = value.Expression()
 	}
 	return value != nil &&

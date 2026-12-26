@@ -98,6 +98,50 @@ func TestCollectDeepTreeDoesNotRecurse(t *testing.T) {
 	}
 }
 
+func TestIsThisParam(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		text string
+		want []bool
+	}{
+		{"this then value", "function f(this: T, value: U) {}", []bool{true, false}},
+		{"single this", "function g(this: T) {}", []bool{true}},
+		{"plain parameter", "function h(value: T) {}", []bool{false}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			root := tsparse.Parse(testCase.text, core.ScriptKindTS)
+			params := parameterNodes(root.AsNode())
+			if len(params) != len(testCase.want) {
+				t.Fatalf("found %d params, want %d", len(params), len(testCase.want))
+			}
+			for idx, param := range params {
+				if got := IsThisParam(param); got != testCase.want[idx] {
+					t.Fatalf("IsThisParam(param %d) = %v, want %v", idx, got, testCase.want[idx])
+				}
+			}
+		})
+	}
+}
+
+func parameterNodes(root *ast.Node) []*ast.Node {
+	var found []*ast.Node
+	var visit ast.Visitor
+	visit = func(node *ast.Node) bool {
+		if node.Kind == ast.KindParameter {
+			found = append(found, node)
+		}
+		node.ForEachChild(visit)
+		return false
+	}
+	root.ForEachChild(visit)
+	return found
+}
+
 func bindingNames(root *ast.Node) []*ast.Node {
 	var found []*ast.Node
 	var visit ast.Visitor

@@ -7,6 +7,7 @@ import (
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/dictated"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/roles"
 )
 
@@ -118,7 +119,7 @@ func (names *nameFacts) addLabel(label *ast.Node) {
 }
 
 func (names *nameFacts) parameter(node *ast.Node) {
-	if !isThisParam(node) {
+	if !dictated.IsThisParam(node) {
 		names.binding(node.Name(), syntax.Name{Kind: syntax.NameParameter})
 	}
 }
