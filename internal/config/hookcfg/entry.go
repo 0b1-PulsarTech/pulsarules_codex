@@ -43,6 +43,7 @@ type Entry struct {
 	SkillGate    SkillGate    `yaml:"skill-gate"`
 	WholeRead    WholeRead    `yaml:"whole-read"`
 	LoopGuard    LoopGuard    `yaml:"loop-guard"`
+	Guards       Guards       `yaml:"guards"`
 }
 
 type PreSearch struct {
@@ -114,5 +115,6 @@ func (entry Entry) Overlaid(private Entry) Entry {
 		SkillGate:    entry.SkillGate.overlaid(private.SkillGate),
 		WholeRead:    entry.WholeRead.overlaid(private.WholeRead),
 		LoopGuard:    entry.LoopGuard.overlaid(private.LoopGuard),
+		Guards:       entry.Guards.overlaid(private.Guards),
 	}
 }
