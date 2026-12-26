@@ -18,10 +18,12 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/lifetimes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/maploops"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/names"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/nilguards"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/panics"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/pkgvars"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/scopes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/sends"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/settings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/shapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/signatures"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/typeescapes"
@@ -98,7 +100,8 @@ func summarizeFile(
 		syntax.CapImports | calls.Caps | signatures.Caps | fingerprint.Caps |
 		names.Caps | sends.Caps | syntax.CapConstants | syntax.CapThrows |
 		shapes.Caps | typeflows.Caps | typeescapes.Caps | lifetimes.Caps |
-		scopes.Caps | comparisons.Caps | syntax.CapHeader | deferredcommits.Caps | errortexts.Caps
+		scopes.Caps | comparisons.Caps | syntax.CapHeader | deferredcommits.Caps | errortexts.Caps |
+		settings.Caps | nilguards.Caps
 	pkgPath := packagePath(modulePath, source.Path)
 	funcs := functions(fset, file)
 	fingerprint.Annotate(fset, file, funcs)
@@ -139,6 +142,8 @@ func summarizeFile(
 	summary.Imports, summary.ImportGroups = imports(fset, file, modulePath)
 	summary.DeferredCommits = deferredcommits.Collect(fset, file)
 	summary.ErrorTexts = errortexts.Collect(fset, file)
+	summary.Settings = settings.Collect(fset, file)
+	summary.NilGuards = nilguards.Collect(fset, file)
 	return summary
 }
 
