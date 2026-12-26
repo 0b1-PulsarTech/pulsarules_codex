@@ -15,6 +15,21 @@ type Finding struct {
 	Tool        string
 	// The code does not compile, so no filter may hide the finding.
 	IsBuildError bool
+	Size         Size
+}
+
+type Size struct {
+	Of    string
+	Value int
+	// The directory that was measured, when it is not the file of the finding.
+	In string
+	// IsAdvisory keeps the severity of the check when the limit is crossed for the first time.
+	IsAdvisory bool
+}
+
+func (hit Finding) Sized(size Size) Finding {
+	hit.Size = size
+	return hit
 }
 
 type Reporter struct {

@@ -71,7 +71,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 				maxFiles,
 			),
 			"split along a responsibility seam; below the cap is fine; never merge files to fit",
-		))
+		).Sized(finding.Size{Of: "files", Value: entry.files, In: changed.dir}))
 	}
 	return findings
 }
