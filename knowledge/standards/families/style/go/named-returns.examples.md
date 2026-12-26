@@ -7,9 +7,18 @@ func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
     if err != nil {
         return Lead{}, fmt.Errorf("begin: %w", err)
     }
-    defer func() { err = tx.Finish(err) }() // only reachable because err is named
+    // A *sql.Tx answers ErrTxDone once committed, which is no failure; err is reachable only because
+    // it is named.
+    defer func() {
+        if undoErr := tx.Rollback(); !errors.Is(undoErr, sql.ErrTxDone) {
+            err = errors.Join(err, undoErr)
+        }
+    }()
 
     // ...
+    if err = tx.Commit(); err != nil {
+        return Lead{}, fmt.Errorf("commit: %w", err)
+    }
     return out, nil
 }
 ```

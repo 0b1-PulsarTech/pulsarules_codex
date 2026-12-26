@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/calls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/comparisons"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/deferredcommits"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/iftrees"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/lifetimes"
@@ -96,7 +97,7 @@ func summarizeFile(
 		syntax.CapImports | calls.Caps | signatures.Caps | fingerprint.Caps |
 		names.Caps | sends.Caps | syntax.CapConstants | syntax.CapThrows |
 		shapes.Caps | typeflows.Caps | typeescapes.Caps | lifetimes.Caps |
-		scopes.Caps | comparisons.Caps | syntax.CapHeader
+		scopes.Caps | comparisons.Caps | syntax.CapHeader | deferredcommits.Caps
 	pkgPath := packagePath(modulePath, source.Path)
 	funcs := functions(fset, file)
 	fingerprint.Annotate(fset, file, funcs)
@@ -135,6 +136,7 @@ func summarizeFile(
 		BuildIgnored:  gomod.IsBuildIgnored(file),
 	}
 	summary.Imports, summary.ImportGroups = imports(fset, file, modulePath)
+	summary.DeferredCommits = deferredcommits.Collect(fset, file)
 	return summary
 }
 

@@ -572,7 +572,7 @@ skills:
       - template-engine
   - id: transactions
     name: Transactions
-    description: Mandatory multi-write atomicity; the outbox event commits in the same transaction; commit-on-success/rollback-on-error via defer keyed on the named return error.
+    description: Mandatory multi-write atomicity; the outbox event commits in the same transaction; a deferred rollback and an explicit commit at the end of the success path.
     triggers:
       - a use case performs more than one write/update/delete
       - writing business state and an outbox event together
@@ -580,7 +580,7 @@ skills:
       - testing commit vs rollback paths
     always_load: false
     order: 67
-    compose_patterns:
+    compose_rules:
       - transactions
   - id: transport-interop
     name: Transport & interop

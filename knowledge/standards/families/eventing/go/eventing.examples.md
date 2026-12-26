@@ -27,7 +27,11 @@ func (usecase Create) Execute(ctx context.Context, input Input) (err error) {
 	if err != nil {
 		return fmt.Errorf("begin: %w", err)
 	}
-	defer func() { err = finish(tx, err) }()
+	defer func() {
+		if undoErr := tx.Rollback(); !errors.Is(undoErr, sql.ErrTxDone) {
+			err = errors.Join(err, undoErr)
+		}
+	}()
 	if err = usecase.repo.InsertTx(ctx, tx, input); err != nil {
 		return fmt.Errorf("insert thing: %w", err)
 	}
@@ -46,6 +50,9 @@ func (usecase Create) Execute(ctx context.Context, input Input) (err error) {
 	}
 	if err = usecase.outbox.InsertTx(ctx, tx, event); err != nil {
 		return fmt.Errorf("insert outbox event: %w", err)
+	}
+	if err = tx.Commit(); err != nil {
+		return fmt.Errorf("commit: %w", err)
 	}
 	return nil
 }

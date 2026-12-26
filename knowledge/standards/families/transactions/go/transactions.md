@@ -8,7 +8,11 @@ tags:
 dependencies:
     - database
     - eventing
-target: patterns/infra/transactions.md
+target: rules/infra/transactions.md
+analyzers:
+    - deferred-commit
+enforced_by:
+    "defer-rollback": [deferred-commit]
 ---
 
 # Transactions
@@ -33,7 +37,9 @@ target: patterns/infra/transactions.md
 
 ### simple-transactioner
 
-### defer-finisher
+### defer-rollback
+
+Fact: The `deferred-commit` analyzer reports a deferred commit that the named error alone selects, on the value any transaction begin call returns (`BeginTx`, `BeginScope`, `Begin`).
 
 ### unit-of-work-tx-port
 

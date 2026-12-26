@@ -255,7 +255,7 @@ skill/errors-logging	block	d9ebadbb9dcae50d	func Save(thing Thing) error {
 skill/errors-logging	block	e5e47be8ea9e99f4	func Save(thing Thing) error {
 skill/errors-logging	checked	73cb0fe6b2fb7bb2	Checked by: empty-wrap.
 skill/eventing-outbox	block	2d66e0a07f779295	export type Topic<Payload> = Readonly<{ name: string; payload?: Payload }>;
-skill/eventing-outbox	block	310ed752e177661f	type thingCreated struct {
+skill/eventing-outbox	block	4cec8f4a75d07a19	type thingCreated struct {
 skill/eventing-outbox	block	54d925a65fb93c1a	func Supervise(ctx context.Context, run func(context.Context) error) error {
 skill/eventing-outbox	block	563ffd2f1cd0c56d	type NotifierSink struct {
 skill/eventing-outbox	block	9d257cefbb5b11fb	type Topic[Payload any] struct{ name string }
@@ -307,7 +307,7 @@ skill/go-style	block	6ef99faa7100ef05	func Send(message Message, urgent bool) er
 skill/go-style	block	7dcfc43c7d7ec1e9	package invoice
 skill/go-style	block	82679bbdb4ec0b66	// good: golines wrapped it at the configured length
 skill/go-style	block	a3ecece69584327b	package util
-skill/go-style	block	b5ebba948dc185c0	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
+skill/go-style	block	a526bdf76f8175fc	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
 skill/go-style	block	b626f3532b85645a	func label(count int) string {
 skill/go-style	block	c7360aa410656084	func find(id string) error {
 skill/go-style	block	eaf6be341a156852	package thing
@@ -374,8 +374,8 @@ skill/go-style@strict	block	82679bbdb4ec0b66	// good: golines wrapped it at the 
 skill/go-style@strict	block	916f6d113a32737f	const maxRetries = 3
 skill/go-style@strict	block	92b46b2608f87d2f	import "errors"
 skill/go-style@strict	block	a3ecece69584327b	package util
+skill/go-style@strict	block	a526bdf76f8175fc	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
 skill/go-style@strict	block	a7744cdf71c6b6c7	import "io"
-skill/go-style@strict	block	b5ebba948dc185c0	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
 skill/go-style@strict	block	b626f3532b85645a	func label(count int) string {
 skill/go-style@strict	block	b6c99a74c7eabe2e	import "strconv"
 skill/go-style@strict	block	b89371731103a9c9	import "io"
@@ -669,9 +669,15 @@ skill/template-engine	block	99795c708f2b4f37	vars, err := engine.ApplyTemplateOn
 skill/template-engine	block	b06b51d2ab2c7aae	hidden, err := engine.RetrieveHiddenVariables(ctx, []tplate.HiddenVariable{{Name
 skill/tracker-workflow	block	6ee4f50352144f88	bad:  comment "we agreed to ship on Friday"
 skill/tracker-workflow	block	6ee78e8e9aac6fc2	bad:  start_date=2026-01-01 target_date=2026-01-02   (guessed so the chart looks
-skill/transactions	block	301bca7ad999b32b	func (uc UseCase) Move(ctx context.Context, in MoveInput) (moved entities.Thing,
+skill/transactions	block	0738a95019866ad8	func (unit unitOfWork) Rollback() error { return unit.sqlTx.Rollback() }
+skill/transactions	block	23a0db0a04494f1a	var errPanicked = fmt.Errorf("abandoned by a panic: %w", errRollback)
+skill/transactions	block	5b9dbfe9981e7421	func (uc UseCase) Move(ctx context.Context, in MoveInput) (moved entities.Thing,
 skill/transactions	block	709b04766423a195	func (repo *Repo) BeginTx(ctx context.Context, opts *sql.TxOptions) (tx.OnFinish
-skill/transactions	block	d2704dc2756733d5	policy := backoff.Policy{
+skill/transactions	block	83ac820665319941	func (uc UseCase) Move(ctx context.Context, in MoveInput) (err error) {
+skill/transactions	block	89cbf0f938ebda90	func (unit unitOfWork) Rollback() error {
+skill/transactions	block	9fd4051bbb74eff6	func (uc UseCase) Move(ctx context.Context, in MoveInput) (err error) {
+skill/transactions	block	afa999c110055d96	policy := backoff.Policy{
+skill/transactions	block	d1d50b464ed3ad8d	func (uc UseCase) Move(ctx context.Context, in MoveInput) (err error) {
 skill/transactions	block	fa520f92f07cc8fb	onFinish, err := uc.repo.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelSeriali
 skill/transport-interop	block	0996e07c59ed4a51	func (handlers Handlers) Create(writer http.ResponseWriter, req *http.Request) {
 skill/transport-interop	block	4966e7bfaff9ea1f	// interop/facades/customerfacade/facade.go

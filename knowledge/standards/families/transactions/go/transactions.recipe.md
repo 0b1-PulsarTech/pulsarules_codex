@@ -24,7 +24,9 @@ func (repo *Repo) BeginTx(ctx context.Context, opts *sql.TxOptions) (tx.OnFinish
 var _ tx.Transactioner = (*Repo)(nil)
 ```
 
-Use case (defer keyed on the named return error):
+The finisher is safe to call after a commit: `Rollback` then returns `sql.ErrTxDone`, which it
+ignores. So the use case defers the rollback and commits as its last step. A panic, an early return
+and a failed commit all leave through the deferred rollback:
 
 ```go
 func (uc UseCase) Move(ctx context.Context, in MoveInput) (moved entities.Thing, err error) {
@@ -33,7 +35,7 @@ func (uc UseCase) Move(ctx context.Context, in MoveInput) (moved entities.Thing,
     if err != nil {
         return entities.Thing{}, fmt.Errorf("begin tx: %w", err)
     }
-    defer func() { err = errors.Join(err, onFinish(err == nil)) }()
+    defer func() { err = errors.Join(err, onFinish(false)) }()
 
     moved, err = uc.repo.UpdateStage(ctx, in.ID, in.Stage)
     if err != nil {
@@ -42,9 +44,17 @@ func (uc UseCase) Move(ctx context.Context, in MoveInput) (moved entities.Thing,
     if err = uc.events.Publish(ctx, thing.Moved(in.ID, in.Stage)); err != nil {
         return entities.Thing{}, fmt.Errorf("publish event: %w", err)
     }
+    if err = onFinish(true); err != nil {
+        return entities.Thing{}, fmt.Errorf("commit tx: %w", err)
+    }
     return moved, nil
 }
 ```
+
+A finisher that takes the error instead (`func(outcome error) error`, commit on nil) is not safe to
+call twice: the deferred rollback call runs after the commit, and in a joined scope it dooms the
+owner's transaction, so a success fails. Settle it once, in a function deferred directly with `&err` that
+recovers, rolls back and panics again (see the `Settle` example below).
 
 Form B - unit-of-work `Tx` port for multi-step flows: the repo's `Begin(ctx)` returns a domain `Tx`
 interface (declared by the consuming use case) exposing only the writes it performs plus
@@ -65,7 +75,7 @@ policy := backoff.Policy{
         return errors.As(err, &pgErr) && pgErr.Code == "40001" // retry the whole tx, not the statement
     },
 }
-_, err := backoff.Do(ctx, policy, func(ctx context.Context) (entities.Ledger, error) {
+_, err := backoff.Do(ctx, policy, func(ctx context.Context) (entities.Thing, error) {
     return uc.Move(ctx, in) // re-runs BeginTx and every statement inside it
 })
 ```

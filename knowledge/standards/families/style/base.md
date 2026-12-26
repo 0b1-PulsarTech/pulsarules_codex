@@ -341,7 +341,7 @@ A command function returns only {{.cmd_result}}; do not add a parameter to also 
 
 ### defer-results
 
-Name the results when a `defer` reads or writes them: the commit-on-success / rollback-on-error finisher, a `recover` that turns a panic into an error, a span that records the returned error.
+Name the results when a `defer` reads or writes them: a rollback that folds its error into the result, a `recover` that turns a panic into an error, a span that records the returned error.
 Without a name the `defer` cannot reach the value at all.
 
 - Forbidden: A `defer` that must touch the result of a function whose results are unnamed.

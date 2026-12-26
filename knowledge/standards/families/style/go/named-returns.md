@@ -29,7 +29,7 @@ enforced_by:
 
 ## Words
 
-- scope: designing a function or method signature, and to any `:=` that names a parameter or a result. Pairs with [[effective-go]] (no naked returns in long functions) and [[transactions]] (the commit/rollback defer keyed on the named error)
+- scope: designing a function or method signature, and to any `:=` that names a parameter or a result. Pairs with [[effective-go]] (no naked returns in long functions) and [[transactions]] (the rollback defer that folds into the named error)
 - named_ex: `(min, max int)`, `(host, port string)`, `(width, height int)`
 
 ## Applies to
