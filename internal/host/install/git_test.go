@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/githook"
 )
@@ -163,7 +164,7 @@ func TestInstall_Git_ForeignHookBackup(t *testing.T) {
 	if len(rpt.Warnings) != 1 || !strings.Contains(rpt.Warnings[0], "backed up existing") {
 		t.Fatalf("Warnings = %v, want one backup notice", rpt.Warnings)
 	}
-	assertContent(t, preCommit+ownedfile.BackupSuffix, foreign)
+	disktest.AssertContent(t, preCommit+ownedfile.BackupSuffix, foreign)
 
 	uninstallReport, err := UninstallGit(dir)
 	if err != nil {
@@ -174,7 +175,7 @@ func TestInstall_Git_ForeignHookBackup(t *testing.T) {
 	}) {
 		t.Fatalf("Notes = %v, want one message naming %q", uninstallReport.Notes, preCommit)
 	}
-	assertContent(t, preCommit, foreign)
+	disktest.AssertContent(t, preCommit, foreign)
 }
 
 func seedFile(tb testing.TB, path, content string, mode os.FileMode) {
@@ -185,18 +186,6 @@ func seedFile(tb testing.TB, path, content string, mode os.FileMode) {
 	}
 	if err := os.WriteFile(path, []byte(content), mode); err != nil {
 		tb.Fatalf("seed %q: %v", path, err)
-	}
-}
-
-func assertContent(tb testing.TB, path, want string) {
-	tb.Helper()
-
-	got, err := os.ReadFile(path) //nolint:gosec // test fixture.
-	if err != nil {
-		tb.Fatalf("read %q: %v", path, err)
-	}
-	if string(got) != want {
-		tb.Errorf("%q content = %q, want %q", path, got, want)
 	}
 }
 

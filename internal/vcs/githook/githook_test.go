@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 )
 
@@ -164,8 +165,8 @@ func TestInstall_ExistingBackupNextSlot(t *testing.T) {
 	if len(ledger.BackedUp) != 1 || ledger.BackedUp[0] != wantMsg {
 		t.Fatalf("backedUp = %v, want [%q]", ledger.BackedUp, wantMsg)
 	}
-	assertContent(t, priorBackup, priorContent)
-	assertContent(t, newBackup, current)
+	disktest.AssertContent(t, priorBackup, priorContent)
+	disktest.AssertContent(t, newBackup, current)
 }
 
 func seedFile(tb testing.TB, path, content string, mode os.FileMode) {
@@ -176,18 +177,6 @@ func seedFile(tb testing.TB, path, content string, mode os.FileMode) {
 	}
 	if err := os.WriteFile(path, []byte(content), mode); err != nil {
 		tb.Fatalf("seed %q: %v", path, err)
-	}
-}
-
-func assertContent(tb testing.TB, path, want string) {
-	tb.Helper()
-
-	got, err := os.ReadFile(path) //nolint:gosec // test fixture.
-	if err != nil {
-		tb.Fatalf("read %q: %v", path, err)
-	}
-	if string(got) != want {
-		tb.Errorf("%q content = %q, want %q", path, got, want)
 	}
 }
 
@@ -284,7 +273,7 @@ func TestUninstall_RestoresBackup(
 	if len(res.Restored) != 1 || res.Restored[0] != wantMsg {
 		t.Fatalf("restored = %v, want [%q]", res.Restored, wantMsg)
 	}
-	assertContent(t, preCommit, foreign)
+	disktest.AssertContent(t, preCommit, foreign)
 	assertMissing(t, preCommit+ownedfile.BackupSuffix)
 }
 

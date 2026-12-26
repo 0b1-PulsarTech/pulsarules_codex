@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 )
 
 func seedFile(tb testing.TB, path, content string) {
@@ -14,18 +16,6 @@ func seedFile(tb testing.TB, path, content string) {
 
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		tb.Fatalf("seed %q: %v", path, err)
-	}
-}
-
-func assertContent(tb testing.TB, path, want string) {
-	tb.Helper()
-
-	got, err := os.ReadFile(path) //nolint:gosec // test fixture.
-	if err != nil {
-		tb.Fatalf("read %q: %v", path, err)
-	}
-	if string(got) != want {
-		tb.Errorf("%q content = %q, want %q", path, got, want)
 	}
 }
 
@@ -41,7 +31,7 @@ func assertSlotsIntact(tb testing.TB, seededContents map[string]string) {
 	tb.Helper()
 
 	for slot, content := range seededContents {
-		assertContent(tb, slot, content)
+		disktest.AssertContent(tb, slot, content)
 	}
 }
 
@@ -85,7 +75,7 @@ func TestBackup(t *testing.T) {
 				t.Errorf("backupPath = %q, want %q", backupPath, want)
 			}
 			assertMissing(t, path)
-			assertContent(t, backupPath, "original")
+			disktest.AssertContent(t, backupPath, "original")
 			assertSlotsIntact(t, seededContents)
 		})
 	}
@@ -105,7 +95,7 @@ func TestRestore_RestoresAnExistingBackup(t *testing.T) {
 	if !restored {
 		t.Fatal("restored = false, want true")
 	}
-	assertContent(t, path, "mine")
+	disktest.AssertContent(t, path, "mine")
 	assertMissing(t, backupPath)
 }
 
@@ -136,7 +126,7 @@ func TestRestore_NumberedOverflowBackup(t *testing.T) {
 	if restored {
 		t.Error("restored = true, want false (only the bare slot is restored)")
 	}
-	assertContent(t, overflow, "overflow")
+	disktest.AssertContent(t, overflow, "overflow")
 }
 
 func TestBackupMessage_RestoreMessage(t *testing.T) {
