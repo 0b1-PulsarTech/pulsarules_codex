@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/dartlayout"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
 const (
@@ -109,7 +110,7 @@ func (found tests) covers(item wanted) bool {
 func testPaths(ctx *pass.Context) tests {
 	found := tests{files: map[string]bool{}, dirs: map[string]bool{}}
 	ctx.Sources.Walk(func(file, _ string) bool {
-		if isGoTest(file) || isPythonTest(file) || isScriptTest(file) {
+		if testfile.IsGoTest(file) || isPythonTest(file) || isScriptTest(file) {
 			found.files[file] = true
 		}
 		if !dartlayout.IsTestFile(file) {

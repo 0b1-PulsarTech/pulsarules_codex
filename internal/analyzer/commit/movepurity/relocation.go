@@ -8,6 +8,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/gosrc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
 func (moves *moveContext) relocationVerdict(oldFile, newFile gosrc.File, edit fileEdit) verdict {
@@ -54,7 +55,7 @@ func (moves *moveContext) loadFollowsDir(newFile gosrc.File, edit fileEdit) bool
 	}
 	// A production package moved whole still reorders cross-package init,
 	// so only tests are exempt.
-	return isTestFile(edit.newPath) && moves.isWholeDirMove(edit)
+	return testfile.IsGoTest(edit.newPath) && moves.isWholeDirMove(edit)
 }
 
 func (moves *moveContext) isWholeDirMove(edit fileEdit) bool {

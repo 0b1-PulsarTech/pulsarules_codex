@@ -8,6 +8,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/gosrc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
 type (
@@ -32,8 +33,7 @@ type (
 		dartRoots   map[*snapshot]dartsrc.Roots
 	}
 	pkgKey struct {
-		dir string
-		pkg string
+		dir, pkg string
 	}
 	scopeKey struct {
 		scope declScope
@@ -99,7 +99,8 @@ func (moves *moveContext) moveInfos() []gosrc.MoveInfo {
 	byDirs := map[dirPair]*gosrc.MoveInfo{}
 	moves.infos = []gosrc.MoveInfo{}
 	for _, rename := range moves.renames {
-		if !isGoFile(rename.OldPath) || !isGoFile(rename.NewPath) || isTestFile(rename.OldPath) {
+		if !isGoFile(rename.OldPath) || !isGoFile(rename.NewPath) ||
+			testfile.IsGoTest(rename.OldPath) {
 			continue
 		}
 		_, oldErr := moves.head.blob(rename.OldPath)

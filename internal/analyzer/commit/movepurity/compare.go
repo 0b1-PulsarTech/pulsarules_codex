@@ -9,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/movepurity/specsrc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/gosrc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
 type (
@@ -26,9 +27,7 @@ type (
 
 func isGoFile(file string) bool { return strings.HasSuffix(file, ".go") }
 
-func isTestFile(file string) bool { return strings.HasSuffix(file, "_test.go") }
-
-func isProductionGo(file string) bool { return isGoFile(file) && !isTestFile(file) }
+func isProductionGo(file string) bool { return isGoFile(file) && !testfile.IsGoTest(file) }
 
 func renameDirs(rename pass.Rename) dirPair {
 	return dirPair{oldDir: path.Dir(rename.OldPath), newDir: path.Dir(rename.NewPath)}
