@@ -7,6 +7,8 @@ description: A Python function that can fail returns a result, a tuple with the 
 tags:
     - python
     - errors
+enforced_by:
+    "message-shape": [error-message-shape]
 ---
 
 # Errors - Python result
