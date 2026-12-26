@@ -25,12 +25,14 @@ type scan struct {
 	source []byte
 	ledger *declledger.Ledger
 	public map[string]bool
+	global map[string]bool
 }
 
 func Collect(root *ts.Node, lang *ts.Language, source []byte) []syntax.Declaration {
 	run := &scan{
-		lang: lang, source: source, ledger: declledger.New(),
+		lang: lang, source: source, ledger: declledger.New(), global: map[string]bool{},
 	}
+	run.rebound(root, run.global)
 	assigned := run.assigned(root)
 	for _, node := range assigned {
 		run.add(node)
@@ -91,6 +93,10 @@ func (run *scan) add(node *ts.Node) {
 	fact.Kind = declKind(name, fact.Init)
 	if fact.Init == kindCall {
 		fact.Ctor = run.callee(value)
+	}
+	if run.global[name] {
+		// A function that rebinds the name makes it state, whatever its casing or first value.
+		fact.Kind, fact.Ctor = "var", ""
 	}
 	run.ledger.Add(fact)
 }

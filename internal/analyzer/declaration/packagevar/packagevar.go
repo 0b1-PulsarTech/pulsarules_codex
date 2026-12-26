@@ -29,7 +29,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			spec := language.ForExtension(fc.Extension).Comments
 			for _, decl := range file.Declarations {
 				if fc.Generated || !isMutableState(decl) || decl.Exempt != "" ||
-					isFrameworkExport(fc.Path, file, decl) {
+					isFrameworkExport(fc.Path, file, decl) || isModuleLogger(file.Language, decl) {
 					continue
 				}
 				marker, isMarked := findLifetimeMarker(file.Comments, spec, decl.Line)
