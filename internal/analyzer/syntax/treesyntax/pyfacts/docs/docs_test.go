@@ -20,7 +20,7 @@ type docCase struct {
 func TestCollect_DocSites(t *testing.T) {
 	t.Parallel()
 
-	testCases := slices.Concat(ownerCases(), shapeCases())
+	testCases := slices.Concat(ownerCases(), shapeCases(), moduleCases())
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
@@ -126,16 +126,43 @@ func shapeCases() []docCase {
 	}
 }
 
+func moduleCases() []docCase {
+	site := []syntax.DocSite{{Symbol: "module", Kind: syntax.DocModule, Line: 1}}
+	return []docCase{
+		{
+			name:  "a module docstring",
+			lines: []string{`"""Sends orders."""`, "import os"},
+			want:  site,
+		},
+		{
+			name:  "a module docstring after a hashbang",
+			lines: []string{"#!/usr/bin/env python3", `"""Sends orders."""`},
+			want:  []syntax.DocSite{{Symbol: "module", Kind: syntax.DocModule, Line: 2}},
+		},
+		{
+			name:  "a module docstring the program prints",
+			lines: []string{`"""Usage: send."""`, "parser = Parser(description=__doc__)"},
+			want: []syntax.DocSite{
+				{Symbol: "module", Kind: syntax.DocModule, Line: 1, Exempt: true},
+			},
+		},
+		{name: "a string after the first statement", lines: []string{"import os", `"""note"""`}},
+		{name: "a first string that is a value", lines: []string{`NAME = "x"`}},
+	}
+}
+
 func TestExemptFunctions(t *testing.T) {
 	t.Parallel()
 
 	sites := []syntax.DocSite{
+		{Symbol: "module", Kind: syntax.DocModule, Line: 1},
 		{Symbol: "run", Kind: syntax.DocFunction, Line: 2},
 		{Symbol: "Box", Kind: syntax.DocType, Line: 4},
 		{Symbol: "Box.fill", Kind: syntax.DocMethod, Line: 6},
 		{Symbol: "Box.__init__", Kind: syntax.DocConstructor, Line: 8},
 	}
 	want := []syntax.DocSite{
+		{Symbol: "module", Kind: syntax.DocModule, Line: 1},
 		{Symbol: "run", Kind: syntax.DocFunction, Line: 2, Exempt: true},
 		{Symbol: "Box", Kind: syntax.DocType, Line: 4},
 		{Symbol: "Box.fill", Kind: syntax.DocMethod, Line: 6, Exempt: true},

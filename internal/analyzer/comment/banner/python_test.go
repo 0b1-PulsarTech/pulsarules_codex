@@ -20,6 +20,5 @@ func TestTopOfFile_Python(t *testing.T) {
 		clean("ruff pragma", "app/lint.py", "# ruff: noqa\nx = 1\n"),
 		clean("mypy pragma", "app/typed.py", "# mypy: ignore-errors\nx = 1\n"),
 		clean("type ignore", "app/typed.py", "# type: ignore\nx = 1\n"),
-		clean("docstring is not a comment", "app/doc.py", "\"\"\"Helpers.\"\"\"\nx = 1\n"),
 	})
 }
