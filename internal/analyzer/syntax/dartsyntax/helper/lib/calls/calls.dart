@@ -64,6 +64,8 @@ class _CallCollector extends RecursiveAstVisitor<void> {
     } else if (target != null) {
       call['receiver'] = target.toSource();
     }
+    final via = target is MethodInvocation ? pathOf(node) : null;
+    if (via != null) call['via'] = via;
     if (node.parent is ReturnStatement) call['isReturned'] = true;
     if (node.parent is ExpressionStatement) call['isStatement'] = true;
     final assign = _assignTarget(node);

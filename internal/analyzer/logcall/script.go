@@ -14,7 +14,7 @@ func isScriptLogCall(call syntax.Call) bool {
 }
 
 func isScriptLogger(call syntax.Call) bool {
-	return isLoggerReceiver(call.Receiver, nil) && isScriptLogMethod(call.Name)
+	return isLoggerValue(call) && isScriptLogMethod(methodOf(call))
 }
 
 func isScriptLogMethod(name string) bool {
@@ -26,15 +26,15 @@ func isScriptLogMethod(name string) bool {
 }
 
 func isPythonLogCall(call syntax.Call) bool {
-	if call.Receiver == "" && call.Package == "" {
+	if call.Receiver == "" && call.Package == "" && call.Via == "" {
 		return call.Name == "print"
 	}
 	return isPythonLogger(call)
 }
 
 func isPythonLogger(call syntax.Call) bool {
-	isLogger := call.Package == "logging" || isLoggerReceiver(call.Receiver, nil)
-	return isLogger && isPythonLogMethod(call.Name)
+	isLogger := call.Package == "logging" || isLoggerValue(call)
+	return isLogger && isPythonLogMethod(methodOf(call))
 }
 
 func isPythonLogMethod(name string) bool {

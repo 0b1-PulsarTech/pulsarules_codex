@@ -4,14 +4,14 @@ type (
 	Call struct {
 		Line, EndLine int
 		Package, Name string
-		Receiver      string
+		// Via is the dotted path of a call made on the result of another call.
+		Receiver, Via string
 		Local         string
 		Assign        string
 		Member        string
 		IsStatement   bool
 		IsDaemon      bool
-		// Go handlers are known by their signature, so its front end leaves this unset.
-		IsReturned bool
+		IsReturned    bool // Go handlers are known by their signature, so Go leaves this unset.
 		// Only Go has defer.
 		DeferredInLoop bool
 		Compared       bool

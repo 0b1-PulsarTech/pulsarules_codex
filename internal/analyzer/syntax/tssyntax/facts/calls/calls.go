@@ -74,6 +74,9 @@ func (run *scan) call(node *ast.Node) syntax.Call {
 	}
 	built.Package, built.Name, built.Receiver = run.callee(node.Expression())
 	built.Member = run.memberTarget(node)
+	if built.Name == "" {
+		built.Via = pathOf(node.Expression())
+	}
 	if built.Package != "" {
 		chain, _ := run.chain(node.Expression())
 		built.Local = chain[0]
@@ -113,6 +116,22 @@ func (run *scan) chain(node *ast.Node) ([]string, bool) {
 		return append(base, node.Name().Text()), true
 	}
 	return nil, false
+}
+
+func pathOf(node *ast.Node) string {
+	switch node.Kind {
+	case ast.KindIdentifier:
+		return node.Text()
+	case ast.KindThisKeyword:
+		return "this"
+	case ast.KindCallExpression:
+		return pathOf(node.Expression())
+	case ast.KindPropertyAccessExpression:
+		if base := pathOf(node.Expression()); base != "" {
+			return base + "." + node.Name().Text()
+		}
+	}
+	return ""
 }
 
 func (run *scan) assignTarget(call *ast.Node) string {
