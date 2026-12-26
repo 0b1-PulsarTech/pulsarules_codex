@@ -2,12 +2,12 @@ package gate
 
 import (
 	"cmp"
-	"os/exec"
 	"slices"
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
 
 func declaredKinds(input Input) map[Kind]bool {
@@ -108,15 +108,10 @@ func (input Input) checked(step Step) Step {
 	}
 	hasTool := input.HasTool
 	if hasTool == nil {
-		hasTool = onPath
+		hasTool = process.OnPath
 	}
 	if !hasTool(step.Run[0]) {
 		step.Status, step.Reason = StatusUnavailable, "tool missing: "+step.Run[0]
 	}
 	return step
-}
-
-func onPath(name string) bool {
-	_, err := exec.LookPath(name)
-	return err == nil
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"io/fs"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -19,11 +18,6 @@ import (
 )
 
 const GoplsBinary = "gopls"
-
-func OnPath(binary string) bool {
-	_, err := exec.LookPath(binary)
-	return err == nil
-}
 
 func Planned(
 	idx *knowledge.Index, languages detect.Set, wired []language.ID,

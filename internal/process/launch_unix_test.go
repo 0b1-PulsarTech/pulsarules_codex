@@ -45,6 +45,28 @@ func waitDead(pid int) bool {
 	return true
 }
 
+func TestOnPath(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		binary string
+		want   bool
+	}{
+		{"present binary", "sh", true},
+		{"missing binary", "pulsarules-missing-binary-p235", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := OnPath(testCase.binary); got != testCase.want {
+				t.Fatalf("OnPath(%q) = %v, want %v", testCase.binary, got, testCase.want)
+			}
+		})
+	}
+}
+
 func TestRun_NormalExitKillsBackgroundChild(t *testing.T) {
 	t.Parallel()
 

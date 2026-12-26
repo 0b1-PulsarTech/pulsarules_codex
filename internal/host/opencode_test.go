@@ -12,6 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/opencode"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
 
 func TestUnwireOpencodeConfig_NoNote(t *testing.T) {
@@ -355,7 +356,7 @@ func TestOpencodeInstall_GoplsLanguages(t *testing.T) {
 		{
 			name:      "go project gets gopls when it is on PATH",
 			languages: detect.NewSet(language.Go),
-			wantGopls: mcp.OnPath(mcp.GoplsBinary),
+			wantGopls: process.OnPath(mcp.GoplsBinary),
 		},
 	}
 	for _, testCase := range testCases {
