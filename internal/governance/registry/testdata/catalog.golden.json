@@ -46,6 +46,7 @@
 {"id":"context-discipline","group":"Style analyzers","scope":"commit","needs":["functions","names","imports","calls","fields"],"languages":["typescript","javascript","svelte","dart","python"]}
 {"id":"observer-subscription","group":"Style analyzers","scope":"commit","needs":["functions","calls"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"observer-fanout-send","group":"Style analyzers","scope":"commit","needs":["sends"],"languages":["go"]}
+{"id":"loop-defer","group":"Style analyzers","scope":"commit","needs":["calls"],"languages":["go"]}
 {"id":"pprof-labels","group":"Style analyzers","scope":"commit","needs":["calls"],"languages":["go"]}
 {"id":"secret-log","group":"Style analyzers","scope":"commit","needs":["calls","refs"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"git-init-without-branch","group":"Style analyzers","scope":"commit","needs":["calls"],"languages":["go","python","typescript","javascript","svelte","dart"]}

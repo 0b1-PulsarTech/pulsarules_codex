@@ -79,6 +79,7 @@ group, then their params with defaults.
 | `context-discipline` | commit | `concurrency` | warning |
 | `observer-subscription` | commit | `eventing` | warning |
 | `observer-fanout-send` | commit | `eventing` | warning |
+| `loop-defer` | commit | `safety` | warning |
 | `pprof-labels` | commit | `security` | error |
 | `secret-log` | commit | `security` | warning |
 | `git-init-without-branch` | commit | `build` | warning |
@@ -382,6 +383,11 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   5, is golangci-lint's own for `nestif`. A `//nolint:nestif` silences that finding over the lines
   golangci-lint would (its own line, or the declaration or statement right under it), and
   `nolint-reason` accepts the name while `control-flow` is on, even with `nestif` off.
+- `loop-defer`: a `defer` inside a `for` or `range` loop body of the same function, unless a
+  closure sits between the loop and the defer or every path after the defer leaves the loop
+  without starting another pass. An enclosing loop that can repeat still flags a defer in a
+  nested loop. Test files are judged too; one finding per deferred call, with dot-import
+  duplicates reported once.
 - `named-returns`: a Go function returning more than one unnamed result of the same type.
 - `too-many-results`: a Go function returning more than `max_results` (default 3) values.
 - `variadic-index`: positional indexing of a variadic parameter, such as `opts[0]`.
