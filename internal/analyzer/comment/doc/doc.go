@@ -34,7 +34,7 @@ func checkFile(
 ) []finding.Finding {
 	var findings []finding.Finding
 	for _, site := range file.DocSites {
-		if site.Exempt {
+		if site.Exempt || site.Kind == syntax.DocModule {
 			continue
 		}
 		findings = append(findings, reporter.At(

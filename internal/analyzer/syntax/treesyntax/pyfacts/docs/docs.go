@@ -18,6 +18,7 @@ type walk struct {
 
 func Collect(root *ts.Node, lang *ts.Language, source []byte) []syntax.DocSite {
 	run := &walk{lang: lang, source: source}
+	run.module(root)
 	run.statements(root, "")
 	return run.out
 }

@@ -10,14 +10,16 @@ import (
 )
 
 func (run *walk) docstring(node *ts.Node) *ts.Node {
-	const (
-		kindBlock   = "block"
-		kindComment = "comment"
-	)
+	const kindBlock = "block"
 	body := node.ChildByFieldName(fieldBody, run.lang)
 	if body == nil || body.Type(run.lang) != kindBlock {
 		return nil
 	}
+	return run.firstString(body)
+}
+
+func (run *walk) firstString(body *ts.Node) *ts.Node {
+	const kindComment = "comment"
 	for idx := range body.NamedChildCount() {
 		stmt := body.NamedChild(idx)
 		if stmt.Type(run.lang) == kindComment {

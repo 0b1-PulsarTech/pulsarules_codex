@@ -29,27 +29,50 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	return ctx.EachUnit(
 		syntax.CapComments,
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-			if !eligible(fc) || ctx.Sources == nil {
+			if !eligible(fc) {
 				return nil
 			}
-			// The header lines are read from the source: a blank line and a hashbang are
-			// not comments, so the IR cannot tell whether code precedes a comment.
-			src, ok := ctx.Sources.Read(fc.Path)
-			if !ok {
-				return nil
-			}
-			lineNum, found := leadingCommentLine(fc.Extension, src, file.Comments)
-			if !found {
-				return nil
-			}
-			return []finding.Finding{reporterFor(fc.Extension).At(
-				fc.Path,
-				lineNum,
-				"file starts with a comment",
-				"remove the leading comment; no file or package docstrings",
-			)}
+			return append(leadingComment(ctx, fc, file), moduleDocstrings(fc, file)...)
 		},
 	)
+}
+
+func leadingComment(ctx *pass.Context, fc pass.FileChange, file *syntax.File) []finding.Finding {
+	if ctx.Sources == nil {
+		return nil
+	}
+	// The header lines are read from the source: a blank line and a hashbang are
+	// not comments, so the IR cannot tell whether code precedes a comment.
+	src, ok := ctx.Sources.Read(fc.Path)
+	if !ok {
+		return nil
+	}
+	lineNum, found := leadingCommentLine(fc.Extension, src, file.Comments)
+	if !found {
+		return nil
+	}
+	return []finding.Finding{reporterFor(fc.Extension).At(
+		fc.Path,
+		lineNum,
+		"file starts with a comment",
+		"remove the leading comment; no file or package docstrings",
+	)}
+}
+
+func moduleDocstrings(fc pass.FileChange, file *syntax.File) []finding.Finding {
+	var findings []finding.Finding
+	for _, site := range file.DocSites {
+		if site.Kind != syntax.DocModule || site.Exempt {
+			continue
+		}
+		findings = append(findings, reporterFor(fc.Extension).At(
+			fc.Path,
+			site.Line,
+			"file starts with a module docstring",
+			"remove the module docstring; the module name and its public names carry the meaning",
+		))
+	}
+	return findings
 }
 
 func defaultExtensions() []string {
@@ -72,7 +95,7 @@ func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:       ID,
 		Rule:     "comments",
-		Summary:  "a file whose first content is a comment",
+		Summary:  "a file whose first content is a comment or a Python module docstring",
 		Severity: "error for Go, warning elsewhere",
 		Schema:   schema(),
 		Needs:    syntax.CapComments,

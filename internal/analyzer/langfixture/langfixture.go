@@ -10,6 +10,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
@@ -33,7 +35,7 @@ func Context(t *testing.T, contents map[string]string) *pass.Context {
 		return strings.Compare(left.Path, right.Path)
 	})
 	cache := syntax.NewCache(
-		[]syntax.Provider{tssyntax.New(), treesyntax.New()},
+		[]syntax.Provider{gosyntax.New(astcache.New()), tssyntax.New(), treesyntax.New()},
 		syntax.Corpus{
 			Sources: sources,
 			Read: func(path string) ([]byte, bool) {
