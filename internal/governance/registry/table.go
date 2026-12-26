@@ -101,7 +101,7 @@ func contentSpecs() []entry {
 		plain(blocksize.Describe(), GateStatic, blocksize.NewAnalyzer),
 		plain(simplification.Describe(), GateStatic, simplification.NewAnalyzer),
 		viaDeps(message.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
-			return message.NewAnalyzer(deps.Emoji)
+			return message.NewAnalyzer(deps.Emoji).WithRange(deps.Repo, deps.History)
 		}),
 		viaDeps(movepurity.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
 			return movepurity.NewAnalyzer(deps.Repo)

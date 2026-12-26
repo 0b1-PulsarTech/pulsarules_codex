@@ -623,7 +623,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   it is info. `emoji_suggestions` (default 7) caps the suggested replacements. When the
   `tool-reference` `terms` are set (the strict preset), a message that names one of them as a whole
   word is a `commit-tool-mention` error; a merge subject and a message already reported for an
-  attribution trailer are skipped.
+  attribution trailer are skipped. With `--scope history --range` it judges the message of every
+  commit of the range too, and the finding names the short hash; a merge commit is skipped, an
+  emoji is compared only with the earlier commits of the range, because a rebase changes what comes
+  before it, and the soft emoji advice is not given.
 - `commit-move-purity`: a staged rename below `min_similarity` (default 90) percent, a rename that
   carries an edit beyond its package clause and imports, renames mixed with unrelated edits, and
   moves that change build inclusion or what a `//go:embed` pattern includes. A Dart move is pure

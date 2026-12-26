@@ -128,6 +128,8 @@ type Signature struct{ Name, Email string }
 
 type Message struct {
 	Hash      string
+	Parent    string
+	IsMerge   bool
 	Author    Signature
 	Committer Signature
 	Text      string
@@ -141,7 +143,7 @@ func (repo *Repository) RangeMessages(rng string) ([]Message, error) {
 	revs, _ := repo.revArgs(rng)
 	args := append([]string{
 		"log", "--reverse", "-z", "--no-color", "--root", "--no-show-signature",
-		"--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B",
+		"--format=%H%x1f%P%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B",
 	}, revs...)
 	out, err := repo.gitWithin(rangeTimeout, args...)
 	if err != nil {
@@ -159,10 +161,9 @@ func (repo *Repository) RangeMessages(rng string) ([]Message, error) {
 
 func parseRecord(record string) (Message, bool) {
 	var message Message
-	var text string
 	targets := []*string{
-		&message.Hash, &message.Author.Name, &message.Author.Email,
-		&message.Committer.Name, &message.Committer.Email, &text,
+		&message.Hash, &message.Parent, &message.Author.Name, &message.Author.Email,
+		&message.Committer.Name, &message.Committer.Email, &message.Text,
 	}
 	fields := strings.SplitN(record, "\x1f", len(targets))
 	if len(fields) < len(targets) {
@@ -171,6 +172,7 @@ func parseRecord(record string) (Message, bool) {
 	for at, target := range targets {
 		*target = fields[at]
 	}
-	message.Text = strings.TrimRight(text, "\n")
+	message.Parent, _, message.IsMerge = strings.Cut(message.Parent, " ")
+	message.Text = strings.TrimRight(message.Text, "\n")
 	return message, true
 }
