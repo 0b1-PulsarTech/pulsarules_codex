@@ -9,7 +9,7 @@ import (
 )
 
 type functionKey struct {
-	name                                         string
+	name, class                                  string
 	kind                                         syntax.FunctionKind
 	line, bodyStart, bodyEnd, params, complexity int
 	isTestContainer, isNested                    bool
@@ -17,7 +17,7 @@ type functionKey struct {
 
 func keyOf(fn syntax.Function) functionKey {
 	return functionKey{
-		fn.Name, fn.Kind, fn.Line, fn.BodyStart, fn.BodyEnd, fn.Params,
+		fn.Name, fn.Class, fn.Kind, fn.Line, fn.BodyStart, fn.BodyEnd, fn.Params,
 		fn.Complexity, fn.TestContainer, fn.Nested,
 	}
 }
@@ -46,7 +46,7 @@ func TestFunctions(t *testing.T) {
 			name: "method with unnamed params",
 			body: "package x\n\ntype T struct{}\n\nfunc (T) run(int, string) {}\n",
 			want: []syntax.Function{{
-				Name: "run", Kind: syntax.FuncMethod, Line: 5, BodyStart: 5, BodyEnd: 5,
+				Name: "run", Class: "T", Kind: syntax.FuncMethod, Line: 5, BodyStart: 5, BodyEnd: 5,
 				Params: 2, Complexity: 1,
 			}},
 		},
@@ -88,9 +88,24 @@ func TestFunctions(t *testing.T) {
 			name: "method keeps its bool parameter",
 			body: "package x\n\ntype T struct{}\n\nfunc (T) run(on bool) {}\n",
 			want: []syntax.Function{{
-				Name: "run", Kind: syntax.FuncMethod, Line: 5, BodyStart: 5, BodyEnd: 5,
+				Name: "run", Class: "T", Kind: syntax.FuncMethod, Line: 5, BodyStart: 5, BodyEnd: 5,
 				Params: 1, Complexity: 1, Flags: []syntax.Param{{Name: "on", Line: 5}},
 			}},
+		},
+		{
+			name: "receivers behind a pointer and type parameters",
+			body: "package x\n\nfunc (one *Set[Item]) add() {}\n" +
+				"func (two *(Pair[Key, Value])) add() {}\n",
+			want: []syntax.Function{
+				{
+					Name: "add", Class: "Set", Kind: syntax.FuncMethod,
+					Line: 3, BodyStart: 3, BodyEnd: 3, Complexity: 1,
+				},
+				{
+					Name: "add", Class: "Pair", Kind: syntax.FuncMethod,
+					Line: 4, BodyStart: 4, BodyEnd: 4, Complexity: 1,
+				},
+			},
 		},
 		{name: "bodiless declaration is skipped", body: "package x\n\nfunc run()\n"},
 		{name: "no functions", body: "package x\n\nvar v int\n"},

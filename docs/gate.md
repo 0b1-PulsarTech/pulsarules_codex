@@ -85,7 +85,10 @@ The built-in governance step judges what the command is for:
 system temp dir that is removed at the end, and lists only what the branch added. A finding is old
 when the merge base has the same check, file and message, on the same line of code wherever it
 moved to, or on an edited line when the message is the same to the letter. A renamed file keeps its
-old findings; code moved to another file does not. Code that does not compile is always listed. The
+old findings; code moved to another file does not. The size checks (`file-size`, `complexity` and
+`package-file-count`) compare the size instead: over the limit since this branch is an error, over
+it before and larger now is a warning that names the old size, and the rest is not listed. A check
+the project lowered to `info` stays `info`. Code that does not compile is always listed. The
 second run happens only when the first one finds something, and stderr says how many findings are
 not listed. `--scope full` lists everything.
 

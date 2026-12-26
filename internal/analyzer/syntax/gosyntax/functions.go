@@ -25,13 +25,17 @@ func functions(fset *token.FileSet, file *ast.File) []syntax.Function {
 }
 
 func summarizeFunc(fset *token.FileSet, fn *ast.FuncDecl) syntax.Function {
-	kind := syntax.FuncFunction
+	kind, class := syntax.FuncFunction, ""
 	if fn.Recv != nil {
 		kind = syntax.FuncMethod
+		if len(fn.Recv.List) > 0 {
+			class = receiverType(fn.Recv.List[0].Type)
+		}
 	}
 	summary := syntax.Function{
 		Name:       fn.Name.Name,
 		Kind:       kind,
+		Class:      class,
 		Line:       lineOf(fset, fn.Pos()),
 		BodyStart:  lineOf(fset, fn.Body.Lbrace),
 		BodyEnd:    lineOf(fset, fn.Body.Rbrace),
@@ -40,6 +44,21 @@ func summarizeFunc(fset *token.FileSet, fn *ast.FuncDecl) syntax.Function {
 		Flags:      boolParams(fset, fn.Type.Params, branchReads(fn.Body)),
 	}
 	return summary
+}
+
+func receiverType(expr ast.Expr) string {
+	switch typed := ast.Unparen(expr).(type) {
+	case *ast.StarExpr:
+		return receiverType(typed.X)
+	case *ast.IndexExpr:
+		return receiverType(typed.X)
+	case *ast.IndexListExpr:
+		return receiverType(typed.X)
+	case *ast.Ident:
+		return typed.Name
+	default:
+		return ""
+	}
 }
 
 func branchReads(body *ast.BlockStmt) map[string]bool {

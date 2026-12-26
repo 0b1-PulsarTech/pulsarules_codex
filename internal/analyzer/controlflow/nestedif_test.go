@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/dartfixture"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/scriptfixture"
 )
@@ -395,5 +396,31 @@ func TestAnalyze_NestedIfNolintAlias(t *testing.T) {
 				t.Fatalf("findings = %q, want %q", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestAnalyze_LimitsCarryASize(t *testing.T) {
+	t.Parallel()
+
+	source := "package foo\n\nfunc (one First) run() {\n" +
+		"\tif one.ok {\n\t\tfor {\n\t\t\tfor {\n\t\t\t\tfor {\n" +
+		"\t\t\t\t\tif one.ok {\n\t\t\t\t\t\tif one.ok {\n\t\t\t\t\t\t}\n" +
+		"\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n"
+	ctx := goContext(t, source)
+	ctx.Config = &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
+		ID: {Enabled: true, Params: map[string]any{paramMinIfComplexity: 3}},
+	}}
+	want := []finding.Size{
+		{Of: "nesting depth in First.run", Value: 5, IsAdvisory: true},
+		{Of: "nesting depth in First.run", Value: 6, IsAdvisory: true},
+		{Of: "nested ifs in First.run", Value: 3, IsAdvisory: true},
+	}
+	hits := NewAnalyzer().Analyze(ctx)
+	got := make([]finding.Size, 0, len(hits))
+	for _, hit := range hits {
+		got = append(got, hit.Size)
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("sizes = %+v, want %+v", got, want)
 	}
 }
