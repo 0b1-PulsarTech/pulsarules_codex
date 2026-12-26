@@ -28,7 +28,7 @@ func (scan *markup) add(fragment Fragment) {
 }
 
 func (scan *markup) attributes(from, end int) {
-	if !scan.collect || scan.plain {
+	if (!scan.collect && !scan.listAttributes) || scan.plain {
 		return
 	}
 	for pos := from; pos < end; {
@@ -42,7 +42,7 @@ func (scan *markup) attribute(pos, end int) int {
 		return end
 	}
 	if scan.lower[pos] == '{' {
-		return scan.attrExpression(pos, end)
+		return scan.shorthand(pos, end)
 	}
 	nameEnd := pos
 	for nameEnd < end && strings.IndexByte("= \t\r\n/", scan.lower[nameEnd]) < 0 {
@@ -54,6 +54,7 @@ func (scan *markup) attribute(pos, end int) int {
 	name := scan.text[pos:nameEnd]
 	pos = skipBlanks(scan.lower, nameEnd, end)
 	if pos >= end || scan.lower[pos] != '=' {
+		scan.addAttribute(Attribute{Name: name})
 		return pos
 	}
 	pos = skipBlanks(scan.lower, pos+1, end)
@@ -64,20 +65,23 @@ func (scan *markup) attribute(pos, end int) int {
 	case '"', '\'':
 		return scan.quoted(name, pos, end)
 	case '{':
-		return scan.attrExpression(pos, end)
+		return scan.attrExpression(name, pos, end)
 	}
+	start := pos
 	for pos < end && strings.IndexByte(blanks+"/", scan.lower[pos]) < 0 {
 		pos++
 	}
+	scan.addAttribute(Attribute{Name: name, Value: scan.text[start:pos]})
 	return pos
 }
 
-func (scan *markup) attrExpression(pos, end int) int {
+func (scan *markup) attrExpression(name string, pos, end int) int {
 	braces := skipBraces(scan.lower[:end], pos)
 	if !braces.Closed {
 		return end
 	}
 	scan.add(Fragment{Kind: Expression, Start: pos + 1, End: braces.End - 1})
+	scan.addAttribute(Attribute{Name: name, Dynamic: true})
 	return braces.End
 }
 
@@ -87,6 +91,7 @@ func (scan *markup) quoted(name string, open, end int) int {
 		return end
 	}
 	stop += open + 1
+	dynamic := false
 	textFrom := open + 1
 	for pos := open + 1; pos < stop; pos++ {
 		if scan.lower[pos] != '{' {
@@ -96,12 +101,16 @@ func (scan *markup) quoted(name string, open, end int) int {
 		if !braces.Closed {
 			break
 		}
+		dynamic = true
 		scan.add(Fragment{Kind: AttrText, Attr: name, Start: textFrom, End: pos})
 		scan.add(Fragment{Kind: Expression, Attr: name, Start: pos + 1, End: braces.End - 1})
 		textFrom = braces.End
 		pos = braces.End - 1
 	}
 	scan.add(Fragment{Kind: AttrText, Attr: name, Start: textFrom, End: stop})
+	scan.addAttribute(Attribute{
+		Name: name, Value: scan.text[open+1 : stop], Dynamic: dynamic,
+	})
 	return stop + 1
 }
 
