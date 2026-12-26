@@ -28,6 +28,15 @@ func (repo *Repository) StagedRenames(minScore int) ([]Rename, error) {
 	return parseNameStatus(strings.Split(out, "\x00")), nil
 }
 
+func (repo *Repository) RenamesSince(base string) ([]Rename, error) {
+	out, err := repo.gitWithin(diffTimeout, "--no-optional-locks", "diff", "--name-status", "-z",
+		"--no-color", "--no-ext-diff", "--no-textconv", "--find-renames", base, "--")
+	if err != nil {
+		return nil, fmt.Errorf("read renames since base: %w", err)
+	}
+	return parseNameStatus(strings.Split(out, "\x00")), nil
+}
+
 func parseNameStatus(fields []string) []Rename {
 	const (
 		nameStatusSingleWidth = 2

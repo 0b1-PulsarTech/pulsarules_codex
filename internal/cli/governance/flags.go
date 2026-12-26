@@ -100,6 +100,12 @@ type governanceRun struct {
 	cfg     *config.GovernanceConfig
 	idx     *knowledge.Index
 	catalog *emoji.Catalog
+	since   string
+}
+
+func (run governanceRun) linterConfig() string {
+	configured, _ := run.cfg.Analyzers[golangcilint.ID].Params[golangcilint.ParamConfigPath].(string)
+	return golangcilint.ConfigPath(run.repo.Root(), configured)
 }
 
 func (cmd *Command) loadGovernance(

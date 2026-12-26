@@ -12,6 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
@@ -34,6 +35,7 @@ type Command struct {
 	includeGenerated bool
 	full             bool
 	changedLines     bool
+	newFindings      bool
 	base             string
 	requireTools     bool
 	maxLocations     int
@@ -95,21 +97,29 @@ func (cmd *Command) Run(
 	}
 	writeBase(os.Stderr, base)
 	req.Modules = modules
+	run.since = base.Commit
 	return cmd.judge(run, run.repo, req)
 }
 
 func (cmd *Command) judge(
 	run governanceRun, repo governance.Repository, req governance.Request,
 ) error {
-	sess := governance.NewSession(repo, run.idx, run.catalog, run.cfg).
-		WithInstalledSkills(cmd.installedSkills(run.repo.Root())).
-		WithLinter(cmd.env.Linter).
-		WithSummaries(summarycache.Open(cmd.env.SummaryLimit, slog.Default()))
-	report := sess.Analyze(req)
+	analyze := func(judged governance.Repository, asked governance.Request) findings.Report {
+		return governance.NewSession(judged, run.idx, run.catalog, run.cfg).
+			WithInstalledSkills(cmd.installedSkills(run.repo.Root())).
+			WithLinter(cmd.env.Linter).
+			WithSummaries(summarycache.Open(cmd.env.SummaryLimit, slog.Default())).
+			Analyze(asked)
+	}
+	report := analyze(repo, req)
 	if cmd.baseline.mode == baselineWrite {
 		return cmd.writeBaseline(os.Stderr, run.repo.Root(), report)
 	}
-	report, err := cmd.settle(os.Stderr, run.repo.Root(), report)
+	report, err := cmd.sinceMergeBase(run, req, report, analyze)
+	if err != nil {
+		return err
+	}
+	report, err = cmd.settle(os.Stderr, run.repo.Root(), report)
 	if err != nil {
 		return err
 	}

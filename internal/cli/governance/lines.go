@@ -7,7 +7,6 @@ import (
 	"io"
 	"os"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/golangcilint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
@@ -22,6 +21,13 @@ func (cmd *Command) bindLines(fs *flag.FlagSet) {
 		"keep only findings on lines changed against HEAD, or against the branch base with "+
 			"--scope changed (file-level findings stay)",
 	)
+	fs.BoolVar(
+		&cmd.newFindings,
+		"new-findings",
+		false,
+		"with --scope changed, judge the same files at the merge base too and keep only the "+
+			"findings the branch added",
+	)
 	fs.StringVar(
 		&cmd.base,
 		"base",
@@ -32,6 +38,12 @@ func (cmd *Command) bindLines(fs *flag.FlagSet) {
 }
 
 func (cmd *Command) checkBase(scope governance.Scope) error {
+	if cmd.newFindings && (scope != governance.ScopeChanged || cmd.allFiles || cmd.changedLines) {
+		return fmt.Errorf(
+			"%w: --new-findings needs --scope changed without --all-files or --changed-lines",
+			command.ErrUsage,
+		)
+	}
 	if cmd.base != "" && (scope != governance.ScopeChanged || cmd.allFiles) {
 		return fmt.Errorf("%w: --base needs --scope changed without --all-files", command.ErrUsage)
 	}
@@ -146,9 +158,7 @@ func (cmd *Command) judgePush(
 			pushed.Span.Commits, pushed.Span.Tip, pushed.Span.Branch)
 		if pushed.Root() != home {
 			judged.cfg = withoutWorktreeTools(run.cfg)
-			lint := run.cfg.Analyzers[golangcilint.ID].Params
-			configured, _ := lint[golangcilint.ParamConfigPath].(string)
-			if err := pushed.Adopt(golangcilint.ConfigPath(home, configured)); err != nil {
+			if err := pushed.Adopt(run.linterConfig()); err != nil {
 				return fmt.Errorf("carry the linter config: %w", err)
 			}
 			_, _ = fmt.Fprintf(os.Stderr,
