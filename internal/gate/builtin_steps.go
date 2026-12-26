@@ -41,6 +41,7 @@ func (input Input) governanceStep() Step {
 		keys = append(keys, gatecfg.KeyStage)
 	case input.Scope == ScopeChanged:
 		options["scope"], options["base"] = string(ScopeChanged), input.rangeStart()
+		options["new_findings"] = "true"
 		delete(options, "all_files")
 		keys = append(keys, input.rangeKey())
 	}

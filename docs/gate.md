@@ -76,10 +76,18 @@ The built-in governance step judges what the command is for:
 
 | Command | Runs | Judges |
 | --- | --- | --- |
-| `gate` | `governance --scope changed --base BASE` | the files changed since `BASE`, the worktree included |
+| `gate` | `governance --scope changed --base BASE --new-findings` | the files changed since `BASE`, the worktree included |
 | `gate --scope full` | `governance --scope full --all-files` | the whole repository |
 | `gate --stage release` | `governance --scope full --all-files` | the whole repository |
 | `merge` | `governance --scope full --all-files` | the whole repository |
+
+`--new-findings` judges the same files at the merge base too, in a temporary checkout under the
+system temp dir that is removed at the end, and lists only what the branch added. A finding is old
+when the merge base has the same check, file and message, on the same line of code wherever it
+moved to, or on an edited line when the message is the same to the letter. A renamed file keeps its
+old findings; code moved to another file does not. Code that does not compile is always listed. The
+second run happens only when the first one finds something, and stderr says how many findings are
+not listed. `--scope full` lists everything.
 
 `BASE` is the start of `--range`, else the target branch. A changed run skips the checks that need
 the whole repository, so `merge` can pass less than `gate` did, never more: `merge --scope changed`
