@@ -14,10 +14,6 @@ import (
 
 var ErrMemAvailableMissing = errors.New("meminfo has no memavailable line")
 
-func Available() (uint64, error) {
-	return available(os.DirFS("/"), "proc/self/cgroup", "proc/meminfo", "sys/fs/cgroup")
-}
-
 func available(files fs.FS, cgroupFile, meminfoFile, cgroupRoot string) (uint64, error) {
 	memory, err := memAvailable(files, meminfoFile)
 	if err != nil {
