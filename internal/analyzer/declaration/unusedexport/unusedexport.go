@@ -48,9 +48,13 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		wanted[name] = true
 	}
 	counts := countMentions(repo, wanted)
+	libraries := newLibraries(repo)
 	var findings []finding.Finding
 	for _, item := range found {
 		if counts[item.name.Name] != 1 || counts.loadsByPath(item.module) {
+			continue
+		}
+		if libraries.publishes(item.file, item.lang) {
 			continue
 		}
 		findings = append(findings, analyzer.reporter.At(

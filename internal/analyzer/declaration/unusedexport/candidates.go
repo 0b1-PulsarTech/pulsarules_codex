@@ -13,6 +13,7 @@ import (
 type candidate struct {
 	file   string
 	name   syntax.Name
+	lang   language.ID
 	module string
 }
 
@@ -29,7 +30,7 @@ func candidatesIn(fc pass.FileChange, file *syntax.File, cfg settings) []candida
 			continue
 		}
 		found = append(found, candidate{
-			file: fc.Path, name: name,
+			file: fc.Path, name: name, lang: file.Language,
 			module: moduleKey(fc.Path, file.Language),
 		})
 	}
