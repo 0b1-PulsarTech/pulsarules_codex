@@ -7,19 +7,20 @@ import 'package:pulsarules_dart_summary/core/lines.dart';
 import 'package:pulsarules_dart_summary/names/name_roles.dart';
 
 class NameCollector extends RecursiveAstVisitor<void>
-    with LocalDepth, AliasNames {
+    with LocalDepth, TypeNames, AliasNames {
   NameCollector(this.lines);
 
   final Lines lines;
   final names = <Map<String, Object>>[];
-  final _types = <bool>[];
 
-  void _add(
+  @override
+  void addName(
     Token? token,
     String kind, {
     bool member = false,
     bool owned = true,
     bool interface = false,
+    bool implicit = false,
     List<String?> derived = const [],
   }) {
     if (token == null || isBlankName(token.lexeme)) return;
@@ -30,50 +31,15 @@ class NameCollector extends RecursiveAstVisitor<void>
       'exported': member && _atTypeLevel && !isPrivate(token.lexeme),
       'exempt': false,
       if (interface) 'interface': true,
+      if (implicit) 'implicit': true,
       ...roleFacts(kind, token.lexeme, derived, owned: owned),
     });
   }
 
-  bool get _atTypeLevel => local == 0 && (_types.isEmpty || _types.last);
+  bool get _atTypeLevel => local == 0 && (types.isEmpty || types.last);
 
   void _member(Token? token, String kind, [List<String?> derived = const []]) =>
-      _add(token, kind, member: true, derived: derived);
-
-  void _type(
-    Token? name,
-    void Function() visitChildren, {
-    bool interface = false,
-  }) {
-    _add(name, 'type', member: true, interface: interface);
-    _types.add(name != null && !isPrivate(name.lexeme));
-    visitChildren();
-    _types.removeLast();
-  }
-
-  @override
-  void visitClassDeclaration(ClassDeclaration node) => _type(
-    node.namePart.typeName,
-    () => super.visitClassDeclaration(node),
-    interface: node.abstractKeyword != null && node.interfaceKeyword != null,
-  );
-
-  @override
-  void visitMixinDeclaration(MixinDeclaration node) =>
-      _type(node.name, () => super.visitMixinDeclaration(node));
-
-  @override
-  void visitEnumDeclaration(EnumDeclaration node) =>
-      _type(node.namePart.typeName, () => super.visitEnumDeclaration(node));
-
-  @override
-  void visitExtensionDeclaration(ExtensionDeclaration node) =>
-      _type(node.name, () => super.visitExtensionDeclaration(node));
-
-  @override
-  void visitExtensionTypeDeclaration(ExtensionTypeDeclaration node) => _type(
-    node.namePart.typeName,
-    () => super.visitExtensionTypeDeclaration(node),
-  );
+      addName(token, kind, member: true, derived: derived);
 
   @override
   void addAlias(Token? name) => _member(name, 'type');
@@ -86,7 +52,12 @@ class NameCollector extends RecursiveAstVisitor<void>
 
   @override
   void visitFunctionDeclaration(FunctionDeclaration node) {
-    _member(node.name, 'function');
+    addName(
+      node.name,
+      'function',
+      member: true,
+      implicit: isEntryPoint(node.metadata),
+    );
     super.visitFunctionDeclaration(node);
   }
 
@@ -111,22 +82,22 @@ class NameCollector extends RecursiveAstVisitor<void>
     } else if (owner is TopLevelVariableDeclaration) {
       _member(node.name, constant, derived);
     } else if (owner is ForPartsWithDeclarations) {
-      _add(node.name, 'loop variable', derived: derived);
+      addName(node.name, 'loop variable', derived: derived);
     } else {
-      _add(node.name, constant, derived: derived);
+      addName(node.name, constant, derived: derived);
     }
     super.visitVariableDeclaration(node);
   }
 
   @override
   void visitDeclaredIdentifier(DeclaredIdentifier node) {
-    _add(node.name, 'loop variable', derived: [typeNameOf(node.type)]);
+    addName(node.name, 'loop variable', derived: [typeNameOf(node.type)]);
     super.visitDeclaredIdentifier(node);
   }
 
   @override
   void visitDeclaredVariablePattern(DeclaredVariablePattern node) {
-    _add(node.name, 'variable');
+    addName(node.name, 'variable');
     super.visitDeclaredVariablePattern(node);
   }
 
@@ -138,7 +109,7 @@ class NameCollector extends RecursiveAstVisitor<void>
           parameter is SuperFormalParameter) {
         continue;
       }
-      _add(
+      addName(
         parameter.name,
         'parameter',
         owned: owned,
@@ -150,7 +121,7 @@ class NameCollector extends RecursiveAstVisitor<void>
 
   @override
   void visitImportDirective(ImportDirective node) {
-    _add(node.prefix?.token, 'import alias');
+    addName(node.prefix?.token, 'import alias');
     super.visitImportDirective(node);
   }
 
@@ -158,20 +129,20 @@ class NameCollector extends RecursiveAstVisitor<void>
   void visitLabel(Label node) {
     final owner = node.parent;
     if (owner is LabeledStatement || owner is SwitchMember)
-      _add(node.name, 'label');
+      addName(node.name, 'label');
     super.visitLabel(node);
   }
 
   @override
   void visitCatchClause(CatchClause node) {
-    _add(node.exceptionParameter?.name, 'catch parameter');
-    _add(node.stackTraceParameter?.name, 'catch parameter');
+    addName(node.exceptionParameter?.name, 'catch parameter');
+    addName(node.stackTraceParameter?.name, 'catch parameter');
     super.visitCatchClause(node);
   }
 
   @override
   void visitTypeParameter(TypeParameter node) {
-    _add(node.name, 'type parameter');
+    addName(node.name, 'type parameter');
     super.visitTypeParameter(node);
   }
 }

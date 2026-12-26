@@ -122,7 +122,7 @@ type Name struct {
 	TypeDerived, Constraint bool
 	Judged, Sibling         bool
 	Interface, Alias, Local bool
-	Dictated                bool
+	Dictated, Implicit      bool
 	Embeds                  string
 	BlockLine               int
 }

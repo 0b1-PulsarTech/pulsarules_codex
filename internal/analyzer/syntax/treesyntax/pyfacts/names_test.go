@@ -60,3 +60,75 @@ func TestCollect_Names(t *testing.T) {
 		})
 	}
 }
+
+func TestNames_Implicit(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		lines  []string
+		target string
+		want   bool
+	}{
+		{
+			name:   "decorated function",
+			lines:  []string{`@router.get("/x")`, "async def list_things():", "    pass"},
+			target: "list_things",
+			want:   true,
+		},
+		{
+			name:   "plain function",
+			lines:  []string{"def example_usage():", "    pass"},
+			target: "example_usage",
+			want:   false,
+		},
+		{
+			name:   "decorated class",
+			lines:  []string{"@register_plugin", "class Panel:", "    pass"},
+			target: "Panel",
+			want:   true,
+		},
+		{
+			name:   "dataclass class",
+			lines:  []string{"@dataclass", "class Orphan:", "    pass"},
+			target: "Orphan",
+			want:   false,
+		},
+		{
+			name:   "plain class",
+			lines:  []string{"class SpreadsheetsResponse(BaseModel):", "    pass"},
+			target: "SpreadsheetsResponse",
+			want:   false,
+		},
+		{
+			name: "allowed class decorators",
+			lines: []string{
+				"@dataclasses.dataclass", "@total_ordering", "@final", "@runtime_checkable",
+				"class Kept:", "    pass",
+			},
+			target: "Kept",
+			want:   false,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			names := collect(t, testCase.lines...).Names
+			found := false
+			for _, name := range names {
+				if name.Name != testCase.target {
+					continue
+				}
+				found = true
+				if name.Implicit != testCase.want {
+					t.Fatalf("%s Implicit = %v, want %v", testCase.target,
+						name.Implicit, testCase.want)
+				}
+			}
+			if !found {
+				t.Fatalf("name %q not collected: %+v", testCase.target, names)
+			}
+		})
+	}
+}

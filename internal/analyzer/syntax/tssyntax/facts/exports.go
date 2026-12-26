@@ -32,6 +32,11 @@ func (names *nameFacts) addExported(name *ast.Node, template syntax.Name) {
 	if len(names.out) > before {
 		added := &names.out[before]
 		added.Exported = names.exported(name, added.Name)
+		declaration := declarationOf(name)
+		if template.Kind == syntax.NameType && declaration != nil &&
+			ast.HasDecorators(declaration) {
+			added.Implicit = true
+		}
 	}
 }
 
