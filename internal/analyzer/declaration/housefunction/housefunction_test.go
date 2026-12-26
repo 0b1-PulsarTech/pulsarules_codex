@@ -27,12 +27,12 @@ func TestAnalyze_MessageAndSuggestion(t *testing.T) {
 	}{
 		{
 			"default suggestion names the home",
-			withHome(home, homeCode, changed, declaration), singleHome(home),
+			withHome(home, homeCode, declaration), singleHome(home),
 			home, defaultSuggestion,
 		},
 		{
 			"entry message becomes the suggestion",
-			withHome(home, homeCode, changed, declaration),
+			withHome(home, homeCode, declaration),
 			oneHome(home, map[string]any{"message": "use the harness waitFor"}),
 			home, "use the harness waitFor",
 		},
@@ -98,7 +98,7 @@ func TestAnalyze_SkipsHomeAllowAndFilesScope(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			files := withHome(home, homeCode, changed, declared)
+			files := withHome(home, homeCode, declared)
 			got := spots(findingsOf(t, files, testCase.param))
 			if !slices.Equal(got, testCase.want) {
 				t.Fatalf("findings = %v, want %v", got, testCase.want)

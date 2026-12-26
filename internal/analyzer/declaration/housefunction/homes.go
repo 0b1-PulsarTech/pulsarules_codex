@@ -3,9 +3,11 @@ package housefunction
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/banlist"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/glob"
 )
@@ -17,6 +19,7 @@ type exportKey struct {
 
 type home struct {
 	entry   banlist.Entry
+	pattern glob.Pattern
 	exports map[exportKey]string
 }
 
@@ -24,7 +27,11 @@ func loadHomes(ctx *pass.Context, entries []banlist.Entry) ([]home, []string) {
 	homes := make([]home, 0, len(entries))
 	var problems []string
 	for idx, entry := range entries {
-		files := homeFiles(ctx, entry.Name)
+		pattern, err := glob.Compile(entry.Name)
+		var files []string
+		if err == nil {
+			files = homeFiles(ctx, pattern)
+		}
 		if len(files) == 0 {
 			problems = append(problems, fmt.Sprintf(
 				"homes: entry %d: no file matches %q", idx, entry.Name,
@@ -32,19 +39,19 @@ func loadHomes(ctx *pass.Context, entries []banlist.Entry) ([]home, []string) {
 			continue
 		}
 		loaded, entryProblems := loadHome(ctx, idx, entry, files)
+		loaded.pattern = pattern
 		problems = append(problems, entryProblems...)
 		homes = append(homes, loaded)
 	}
 	return homes, problems
 }
 
-func homeFiles(ctx *pass.Context, patternText string) []string {
-	pattern, err := glob.Compile(patternText)
-	if err != nil {
-		return nil
-	}
+func homeFiles(ctx *pass.Context, pattern glob.Pattern) []string {
 	var files []string
-	ctx.Sources.Walk(func(path, _ string) bool {
+	ctx.Sources.Walk(func(path, ext string) bool {
+		if ext == ".go" && strings.HasSuffix(path, "_test.go") {
+			return true
+		}
 		if pattern.Match(path) {
 			files = append(files, path)
 		}
@@ -61,8 +68,9 @@ func loadHome(
 	if ctx.PathSyntax != nil {
 		cache = ctx.PathSyntax(files)
 	}
-	exports := map[exportKey]string{}
+	loaded := home{entry: entry, exports: map[exportKey]string{}}
 	var problems []string
+	exported := false
 	for _, path := range files {
 		file, ok := cache.Get(path)
 		if !ok || file.ParseError != "" || !file.Caps.Has(needs) {
@@ -71,27 +79,35 @@ func loadHome(
 			))
 			continue
 		}
-		exported := false
-		for _, fn := range namedFunctions(file) {
-			if !exportedFunction(file, fn) {
-				continue
-			}
+		if collectExports(loaded.exports, file, path) {
 			exported = true
-			key := exportKey{family: familyOf(file.Language), name: fn.Name}
-			if _, exists := exports[key]; !exists {
-				exports[key] = path
-			}
-		}
-		if !exported {
-			problems = append(problems, fmt.Sprintf(
-				"homes: entry %d: %q exports no function", idx, path,
-			))
 		}
 	}
-	return home{entry: entry, exports: exports}, problems
+	if len(problems) == 0 && !exported {
+		problems = append(problems, fmt.Sprintf(
+			"homes: entry %d: %q exports no function", idx, entry.Name,
+		))
+	}
+	return loaded, problems
+}
+
+func collectExports(
+	exports map[exportKey]string, file *syntax.File, path string,
+) bool {
+	exported := false
+	for _, fn := range namedFunctions(file) {
+		if !exportedFunction(file, fn) {
+			continue
+		}
+		exported = true
+		key := exportKey{family: familyOf(file.Language), name: fn.Name}
+		if _, exists := exports[key]; !exists {
+			exports[key] = path
+		}
+	}
+	return exported
 }
 
 func (loaded home) contains(path string) bool {
-	pattern, err := glob.Compile(loaded.entry.Name)
-	return err == nil && pattern.Match(path)
+	return loaded.pattern.Match(path)
 }

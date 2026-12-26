@@ -69,7 +69,8 @@ func contextWith(t *testing.T, files map[string]string) *pass.Context {
 	}
 }
 
-func withHome(homePath, homeText, changedPath, changedText string) map[string]string {
+func withHome(homePath, homeText, changedText string) map[string]string {
+	const changedPath = "src/app.mjs"
 	return map[string]string{homePath: homeText, changedPath: changedText}
 }
 

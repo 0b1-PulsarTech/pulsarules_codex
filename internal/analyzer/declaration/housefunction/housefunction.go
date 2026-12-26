@@ -59,7 +59,7 @@ func (analyzer *Analyzer) problem(text string) finding.Finding {
 func (analyzer *Analyzer) checkFile(
 	fc pass.FileChange, file *syntax.File, homes []home,
 ) []finding.Finding {
-	if fc.Generated {
+	if fc.Generated || inAnyHome(fc.Path, homes) {
 		return nil
 	}
 	family := familyOf(file.Language)
@@ -67,7 +67,7 @@ func (analyzer *Analyzer) checkFile(
 	for _, fn := range namedFunctions(file) {
 		key := exportKey{family: family, name: fn.Name}
 		for _, loaded := range homes {
-			if loaded.entry.Allows(fc.Path) || loaded.contains(fc.Path) {
+			if loaded.entry.Allows(fc.Path) {
 				continue
 			}
 			homePath, ok := loaded.exports[key]
@@ -84,6 +84,15 @@ func (analyzer *Analyzer) checkFile(
 		}
 	}
 	return found
+}
+
+func inAnyHome(path string, homes []home) bool {
+	for _, loaded := range homes {
+		if loaded.contains(path) {
+			return true
+		}
+	}
+	return false
 }
 
 func namedFunctions(file *syntax.File) []syntax.Function {

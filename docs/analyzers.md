@@ -1181,14 +1181,15 @@ Analyzers in the strict group. All five are idle by default; `--preset strict` s
   matches an exported one of the same language family from a configured `homes` entry, in a
   non-generated file of Go, Python, TypeScript, JavaScript, Svelte or Dart. TypeScript, JavaScript
   and Svelte share one family; Go, Python and Dart each stand alone. `homes` is a list of `home`
-  globs (or `{home, message, allow, files}` maps): the home's exported names come from its files,
-  so a new export guards the project without a config edit, `files` limits the changed files,
-  `allow` exempts paths and `message` is the suggestion shown. Methods, constructors, accessors,
-  object properties and constants that are not functions are not judged. Test files count, the
-  home file itself is never reported, and two homes exporting one name cite the first path
-  alphabetically. A home glob matching no file, a home file exporting no function or one that
-  cannot be read is a warning at `.pulsarules.yaml:0`. Idle with no `homes`; no preset configures
-  it.
+  globs (or `{home, message, allow, files}` maps): a home is the whole glob, not one file - its
+  exported names come from all files it matches, so a new export guards the project without a
+  config edit, `files` limits the changed files, `allow` exempts paths and `message` is the
+  suggestion shown. Methods, constructors, accessors, object properties and constants that are
+  not functions are not judged. Test files count, but Go `_test.go` files are not read as a home,
+  and a file matched by any home glob is never reported. Two homes exporting one name cite the
+  first path alphabetically. A home glob matching no file, a home glob whose files export no
+  function or a matched file that cannot be read is a warning at `.pulsarules.yaml:0`. Idle with
+  no `homes`; no preset configures it.
 - `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint,
   an alias and an interface marked `//goverter:converter` are skipped); with `errors`, a `var Err... = errors.New(...)` outside `errors.go`;
   with `models`, a struct named `*Request`, `*Response` or `*DTO` outside `models.go`. Test and
