@@ -133,6 +133,9 @@ func (sess *Session) load(req Request) *pass.Context {
 	if req.Files != FileSetAll && ctx.Sources != nil {
 		ctx.RepoSyntax = sess.wholeRepo(ctx)
 	}
+	if ctx.Sources != nil {
+		ctx.PathSyntax = sess.pathSyntax(ctx)
+	}
 	return ctx
 }
 

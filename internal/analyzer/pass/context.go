@@ -59,6 +59,7 @@ type Context struct {
 	TestClassifier        testfile.Classifier
 	Syntax                *syntax.Cache
 	RepoSyntax            func() *syntax.Cache
+	PathSyntax            func(paths []string) *syntax.Cache
 	Sources               source.Provider
 	Workspace             source.Provider
 	Skips                 source.SkipSet

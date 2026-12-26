@@ -67,10 +67,32 @@ func (ctx *Context) RepoUnitsPartial() bool {
 	return ctx.repoCache().Partial()
 }
 
+func usable(file *syntax.File, needs syntax.Caps) bool {
+	return file.Caps.Has(needs) && (file.ParseError == "" || needs.SurvivesParseError())
+}
+
 func (ctx *Context) RepoUnits(needs syntax.Caps) iter.Seq[*syntax.File] {
 	return func(yield func(*syntax.File) bool) {
 		for file := range ctx.repoCache().Files() {
-			if !file.Caps.Has(needs) || (file.ParseError != "" && !needs.SurvivesParseError()) {
+			if !usable(file, needs) {
+				continue
+			}
+			if !yield(file) {
+				return
+			}
+		}
+	}
+}
+
+func (ctx *Context) UnitsAt(paths []string, needs syntax.Caps) iter.Seq[*syntax.File] {
+	return func(yield func(*syntax.File) bool) {
+		units := ctx.Syntax
+		if ctx.PathSyntax != nil {
+			units = ctx.PathSyntax(paths)
+		}
+		for _, path := range paths {
+			file, ok := units.Get(path)
+			if !ok || !usable(file, needs) {
 				continue
 			}
 			if !yield(file) {
