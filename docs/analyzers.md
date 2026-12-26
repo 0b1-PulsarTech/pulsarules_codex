@@ -1216,11 +1216,27 @@ switches on all but `forbidden-call` and `house-function`, which no preset confi
   imports or another assertion group. Test and generated files are skipped.
 - `unused-export`: an exported function or type in a non-test, non-generated file whose name
   appears only at its declaration, counting whole words in every repository source, markup and
-  config file (comments blanked, directives kept). Names used in their own file, in tests or in
-  generated files stay silent, as do implicit names (decorated Python functions and classes,
-  decorated TypeScript classes, Dart extensions and entry-point pragmas), dictated names, `.d.ts`
-  files, `main`, `init`, `allow` names and paths matching `public` (default `pkg/**`, `**/pkg/**`).
-  `test_support` globs are skipped like test files; a declaration is only judged in a changed file.
+  config file, makefile and script that opens with `#!` (comments blanked, directives and `@`
+  annotations kept). Names used in their own file, in tests or in generated files stay silent, as do
+  implicit names (decorated Python functions and classes, decorated and default TypeScript exports,
+  goverter converters, Dart extensions and entry-point pragmas), Python classes nested in a class,
+  dictated names, SvelteKit route, hooks and param matcher files, `.d.ts` files, `main`, `init`,
+  `allow` names and paths matching `public` (default `pkg/**`, `**/pkg/**`). `test_support` globs are
+  skipped like test files; a declaration is only judged in a changed file.
+  - A published library is not judged, since its callers live elsewhere. The nearest manifest says
+    so: a `package.json` that is not `private` and sets `exports`, `types`, `typings`, `module` or
+    `publishConfig`; a `pubspec.yaml` without `publish_to: none` and without `lib/main.dart`; a
+    `pyproject.toml` with `[project.urls]`; a `go.mod` whose path starts with a host, in a repository
+    with no `package main` outside tools, examples, scripts, tests and `internal`. A manifest that
+    does not parse silences the rule. A library that also ships a command, or a Python library
+    without that table, lists its paths in `public`.
+  - A Python module that no file imports is skipped when the repository uses `importlib`, `pkgutil`
+    or `__import__`, since a plugin loader finds it by path.
+  - It runs at the end of a turn and in the full run, not after an edit nor at commit, so an export
+    written before its first caller is reported until that caller exists.
+  - Not counted as a use: `.txt`, `.env`, `.graphql`, `.md`, files git ignores, skipped folders such
+    as `testdata`, and files over 1 MiB. A type that only proves something at compile time, a class
+    found by inheritance and a name built from text go in `allow`.
 
 `--preset strict` also turns on, beyond the three above: `control-flow` with `forbid_else`,
 `forbidden-token` with the tokens `util`, `utils`, `helper`, `common`, `misc` and `tt`,
