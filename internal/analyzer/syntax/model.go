@@ -94,6 +94,7 @@ type File struct {
 	Lifetimes        []Lifetime
 	Statements       []Statement
 	DeferredCommits  []DeferredCommit
+	ErrorTexts       []ErrorText
 	WithoutLogic     bool
 	Entry            bool
 	BuildIgnored     bool

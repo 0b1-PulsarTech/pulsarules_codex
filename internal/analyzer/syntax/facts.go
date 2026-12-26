@@ -41,6 +41,13 @@ type (
 		PassesError bool
 	}
 
+	ErrorText struct {
+		Line   int
+		Source string
+		Caught bool
+		Text   string
+	}
+
 	Else struct {
 		Line      int
 		AfterExit bool

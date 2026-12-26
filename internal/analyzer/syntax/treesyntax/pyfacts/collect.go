@@ -9,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/comparisons"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/declarations"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/docs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/errortexts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/iftrees"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/modules"
@@ -26,7 +27,7 @@ const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syn
 	syntax.CapThrows | syntax.CapNameRoles | syntax.CapTypeDerived | docs.Caps | modules.Caps |
 	calls.Caps | signatures.Caps | fingerprint.Caps | declarations.Caps | comparisons.Caps |
 	scopes.Caps | declarations.ConstantCaps | shapes.Caps | typeflows.Caps | typeescapes.Caps |
-	unorderedloops.Caps
+	unorderedloops.Caps | errortexts.Caps
 
 type collector struct {
 	lang   *ts.Language
@@ -61,6 +62,7 @@ func (run *collector) attachFamilies(root *ts.Node) {
 	run.out.Declarations = declarations.Collect(root, run.lang, run.source)
 	run.out.Constants = declarations.Constants(root, run.lang, run.source)
 	run.out.Comparisons = comparisons.Collect(root, run.lang, run.source)
+	run.out.ErrorTexts = errortexts.Collect(root, run.lang, run.source)
 	run.out.Scopes = scopes.Collect(root, run.lang, run.source)
 	run.out.TypeEscapes = typeescapes.Collect(root, run.lang, run.source)
 	run.out.UnorderedLoops = unorderedloops.Collect(root, run.lang, run.source)

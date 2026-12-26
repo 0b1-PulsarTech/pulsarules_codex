@@ -98,6 +98,7 @@ func merge(target *syntax.File, part syntax.File, block int) {
 	target.Escapes = append(target.Escapes, part.Escapes...)
 	target.Fields = append(target.Fields, part.Fields...)
 	target.Comparisons = append(target.Comparisons, part.Comparisons...)
+	target.ErrorTexts = append(target.ErrorTexts, part.ErrorTexts...)
 	target.Declarations = append(target.Declarations, part.Declarations...)
 	target.Constants = append(target.Constants, part.Constants...)
 	target.Shapes = append(target.Shapes, part.Shapes...)

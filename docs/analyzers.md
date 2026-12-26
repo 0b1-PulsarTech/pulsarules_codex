@@ -87,6 +87,7 @@ group, then their params with defaults.
 | `empty-wrap` | commit | `errors` | warning |
 | `deferred-commit` | commit | `transactions` | warning |
 | `error-message-shape` | commit | `errors` | warning |
+| `error-text-match` | commit | `errors` | warning |
 | `tool-reference` | commit | `source-files` | warning |
 | `directory-name` | commit | `dart-style` | warning |
 | `cross-package-src` | commit | `dart-placement` | warning |
@@ -182,6 +183,7 @@ group, then their params with defaults.
 | `deferred-commit` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `error-message-shape` | `proper_names` | - | proper names that may start an error message (per path) |
 | `error-message-shape` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `error-text-match` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `tool-reference` | `terms` | - | tool names no file may reference; empty is off |
 | `tool-reference` | `exempt` | - | globs of files that may name the tool |
 | `directory-name` | `include` | - | globs of files whose directories are judged; empty is off |
@@ -459,6 +461,19 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   every declaration has a parent and none reaches an error. The judgment reads the literal edges
   of the first positional string argument, or the argument keyed `message`; a Dart call with only
   named arguments is skipped. Test and test-support files and generated files are skipped.
+- `error-text-match`: an error matched by its message text: a text form of an error value
+  (`X.Error()` in Go; `str(X)`, `X.message` or `X.args[0]` in Python; `X.message`, `X?.message`,
+  `String(X)` or `X.toString()` in TypeScript, JavaScript and Svelte; `X.message`, `X?.message`
+  or `X.toString()` in Dart) tested by equality, inequality, containment, prefix, suffix, match
+  or switch against a known string literal or same-file string constant. Case and trim calls are
+  looked through; a local name stands for the last assignment before the test in its block, and
+  a conditional whose branches are a text form of the same value is a text form. In Go every
+  match is reported; elsewhere it is reported when the value is bound by an enclosing catch/except
+  or the last name of the source is an error word (`err`, `error`, `exc`, `exception` or a
+  compound ending in one), except that a conversion of a field is not a caught name. Blank text
+  and comparisons against a parameter, interpolated string or mutable variable are silent. Test
+  and test-support files and generated files are skipped. In Svelte only the script blocks are
+  read.
 
 ## Dart tests
 

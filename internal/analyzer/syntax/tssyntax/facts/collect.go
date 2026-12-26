@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/comparisons"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/declarations"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/dictated"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/errortexts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/iftrees"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/roles"
@@ -24,7 +25,7 @@ const (
 	MaxTreeDepth = 50_000
 	FamilyCaps   = calls.Caps | signatures.Caps | fingerprint.Caps | roles.Caps |
 		declarations.Caps | comparisons.Caps | scopes.Caps | declarations.ConstantCaps | shapes.Caps |
-		typeflows.Caps | typeescapes.Caps
+		typeflows.Caps | typeescapes.Caps | errortexts.Caps
 )
 
 var errTooDeep = errors.New("syntax tree is nested too deeply")
@@ -80,6 +81,7 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 		Refs:          called.Refs,
 		Fields:        called.Fields,
 		Comparisons:   comparisons.Collect(root, text),
+		ErrorTexts:    errortexts.Collect(root, text),
 		Escapes:       called.Escapes,
 		Blocks:        functions.blocks,
 		Names:         names.out,

@@ -37,6 +37,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow/deferredcommit"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow/emptywrap"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow/errortextmatch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow/messageshape"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/crosssrc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/layout/filecount"
@@ -168,6 +169,7 @@ func styleSpecs() []entry {
 		plain(emptywrap.Describe(), GateStatic, emptywrap.NewAnalyzer),
 		plain(deferredcommit.Describe(), GateStatic, deferredcommit.NewAnalyzer),
 		plain(messageshape.Describe(), GateStatic, messageshape.NewAnalyzer),
+		plain(errortextmatch.Describe(), GateStatic, errortextmatch.NewAnalyzer),
 		plain(toolref.Describe(), GateStatic, toolref.NewAnalyzer),
 		plain(dirname.Describe(), GateStatic, dirname.NewAnalyzer),
 		plain(crosssrc.Describe(), GateStatic, crosssrc.NewAnalyzer),

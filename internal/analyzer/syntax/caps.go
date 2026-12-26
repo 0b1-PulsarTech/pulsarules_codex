@@ -40,6 +40,7 @@ const (
 	CapHeader
 	CapStatements
 	CapDeferredCommits
+	CapErrorTexts
 )
 
 func (caps Caps) Has(needs Caps) bool { return caps&needs == needs }
@@ -62,7 +63,7 @@ func (caps Caps) Names() []string {
 		"sends",
 		"comparisons", "declarations", "scopes", "constants",
 		"shapes", "type-flows", "unordered-loops", "type-escapes",
-		"lifetimes", "header", "statements", "deferred-commits",
+		"lifetimes", "header", "statements", "deferred-commits", "error-texts",
 	}
 	var names []string
 	for idx, label := range labels {

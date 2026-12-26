@@ -10,8 +10,10 @@ tags:
 analyzers:
     - error-flow
     - error-message-shape
+    - error-text-match
 enforced_by:
     "caller-checks": [error-flow]
+    "match-by-kind": [error-text-match]
     "message-shape": [error-message-shape]
 ---
 

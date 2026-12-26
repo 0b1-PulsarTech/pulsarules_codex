@@ -8,6 +8,7 @@ tags:
     - python
     - errors
 enforced_by:
+    "match-by-kind": [error-text-match]
     "message-shape": [error-message-shape]
 ---
 

@@ -175,6 +175,9 @@ func factCases() []factCase {
 			func(file *File) *[]Function { return &file.Functions },
 			func(at int) Function { return Function{Line: at, BodyEnd: at} },
 			func(item Function) int { return item.Line }),
+		factKind("error texts", func(file *File) *[]ErrorText { return &file.ErrorTexts },
+			func(at int) ErrorText { return ErrorText{Line: at} },
+			func(item ErrorText) int { return item.Line }),
 	}
 }
 

@@ -17,8 +17,10 @@ linters:
 analyzers:
     - empty-wrap
     - error-message-shape
+    - error-text-match
     - golangci-lint
 enforced_by:
+    "match-by-kind": [error-text-match]
     "wrap-adds-context": [empty-wrap]
 ---
 
