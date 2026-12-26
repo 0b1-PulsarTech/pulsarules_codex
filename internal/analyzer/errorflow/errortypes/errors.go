@@ -7,7 +7,10 @@ import (
 )
 
 func IsErrorType(name string, names map[string]bool) bool {
-	return isErrorSuffix(name) || names[name]
+	if isError, known := names[name]; known {
+		return isError
+	}
+	return isErrorSuffix(name)
 }
 
 func ErrorTypeNames(files []*syntax.File) map[string]bool {
@@ -17,11 +20,17 @@ func ErrorTypeNames(files []*syntax.File) map[string]bool {
 			classes[class.Name] = append(classes[class.Name], class.Supers)
 		}
 	}
-	names := seedErrorSuffixes(classes)
+	names := make(map[string]bool, len(classes))
+	for name := range classes {
+		if isErrorSuffix(name) {
+			// A false entry overrides the suffix rule for a project class.
+			names[name] = false
+		}
+	}
 	for grew := true; grew; {
 		grew = false
 		for name, declarations := range classes {
-			if names[name] || !allReach(declarations, names) {
+			if names[name] || !classShouldBeError(name, declarations, names) {
 				continue
 			}
 			names[name] = true
@@ -31,21 +40,29 @@ func ErrorTypeNames(files []*syntax.File) map[string]bool {
 	return names
 }
 
-func seedErrorSuffixes(classes map[string][][]string) map[string]bool {
-	names := make(map[string]bool)
-	for name, declarations := range classes {
-		if isErrorSuffix(name) {
-			names[name] = true
-		}
-		for _, supers := range declarations {
-			for _, parent := range supers {
-				if isErrorSuffix(parent) {
-					names[parent] = true
-				}
-			}
+func classShouldBeError(name string, declarations [][]string, names map[string]bool) bool {
+	if isErrorSuffix(name) {
+		return hasBareDeclaration(declarations) || anyDeclarationReaches(declarations, names)
+	}
+	return allReach(declarations, names)
+}
+
+func hasBareDeclaration(declarations [][]string) bool {
+	for _, supers := range declarations {
+		if len(supers) == 0 {
+			return true
 		}
 	}
-	return names
+	return false
+}
+
+func anyDeclarationReaches(declarations [][]string, names map[string]bool) bool {
+	for _, supers := range declarations {
+		if anyErrorParent(supers, names) {
+			return true
+		}
+	}
+	return false
 }
 
 func allReach(declarations [][]string, names map[string]bool) bool {
@@ -53,11 +70,20 @@ func allReach(declarations [][]string, names map[string]bool) bool {
 		return false
 	}
 	for _, supers := range declarations {
-		if !AnyIn(names, supers) {
+		if !anyErrorParent(supers, names) {
 			return false
 		}
 	}
 	return true
+}
+
+func anyErrorParent(parents []string, names map[string]bool) bool {
+	for _, parent := range parents {
+		if IsErrorType(parent, names) {
+			return true
+		}
+	}
+	return false
 }
 
 func isErrorSuffix(name string) bool {
