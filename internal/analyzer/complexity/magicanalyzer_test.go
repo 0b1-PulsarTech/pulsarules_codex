@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
@@ -32,7 +33,7 @@ func TestMagicNumberAnalyzer_Analyze(t *testing.T) {
 				t.Fatalf("parse: %v", err)
 			}
 			got := NewMagicNumberAnalyzer().Analyze(&pass.Context{
-				Syntax:       summaries(cache, "foo.go"),
+				Syntax:       gofixture.Summaries(t, cache, "foo.go"),
 				ChangedFiles: []pass.FileChange{{Path: "foo.go", Extension: ".go"}},
 			})
 			if len(got) != testCase.expect {
@@ -330,7 +331,7 @@ func TestMagicNumberAnalyzer_GoAllowedNumbers(t *testing.T) {
 				t.Fatalf("parse: %v", err)
 			}
 			ctx := &pass.Context{
-				Syntax:       summaries(cache, "foo.go"),
+				Syntax:       gofixture.Summaries(t, cache, "foo.go"),
 				ChangedFiles: []pass.FileChange{{Path: "foo.go", Extension: ".go"}},
 			}
 			if testCase.allowed != nil {

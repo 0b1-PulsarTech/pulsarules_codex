@@ -5,9 +5,8 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
 
@@ -29,20 +28,9 @@ func analyzeAt(t *testing.T, name, source string) []finding.Finding {
 		t.Fatal(err)
 	}
 	return NewAnalyzer().Analyze(&pass.Context{
-		Syntax:       summaries(cache, name),
+		Syntax:       gofixture.Summaries(t, cache, name),
 		ChangedFiles: []pass.FileChange{{Path: name, Extension: ".go"}},
 	})
-}
-
-func summaries(cache *astcache.Cache, path string) *syntax.Cache {
-	read := func(string) ([]byte, bool) { return nil, true }
-	return syntax.NewCache(
-		[]syntax.Provider{gosyntax.New(cache)},
-		syntax.Corpus{
-			Sources: []syntax.Source{{Path: path}}, Read: read,
-			Module: func() string { return "" },
-		},
-	)
 }
 
 func TestCheckFile(t *testing.T) {

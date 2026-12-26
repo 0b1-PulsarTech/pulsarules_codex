@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/glob"
@@ -58,7 +59,7 @@ func TestAnalyze_PerPathParams(t *testing.T) {
 				}
 				ctx := &pass.Context{
 					Config:       cfg,
-					Syntax:       summaries(cache, path),
+					Syntax:       gofixture.Summaries(t, cache, path),
 					ChangedFiles: []pass.FileChange{{Path: path, Extension: ".go"}},
 				}
 				if got := analyzeMessages(ctx); !slices.Equal(got, want) {
