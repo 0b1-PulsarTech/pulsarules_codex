@@ -9,19 +9,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/codex"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
-
-func readCodexFile(tb testing.TB, path string) string {
-	tb.Helper()
-	body, err := os.ReadFile(path) //nolint:gosec // test fixture.
-	if err != nil {
-		tb.Fatalf("read %q: %v", path, err)
-	}
-	return string(body)
-}
 
 func TestCodex_ReinstallKeepsTheBytesAndTheUsersHooks(t *testing.T) {
 	t.Parallel()
@@ -42,7 +34,7 @@ func TestCodex_ReinstallKeepsTheBytesAndTheUsersHooks(t *testing.T) {
 	if want := "wired hooks into " + hooksFile; !slices.Contains(installed.Notes, want) {
 		t.Errorf("Notes = %v, want %q", installed.Notes, want)
 	}
-	first := readCodexFile(t, hooksFile)
+	first := disktest.ReadFile(t, hooksFile)
 	if _, err = Codex(
 		codexDir,
 		testTemplates(t),
@@ -51,7 +43,7 @@ func TestCodex_ReinstallKeepsTheBytesAndTheUsersHooks(t *testing.T) {
 	); err != nil {
 		t.Fatalf("second Codex: %v", err)
 	}
-	if again := readCodexFile(t, hooksFile); again != first {
+	if again := disktest.ReadFile(t, hooksFile); again != first {
 		t.Errorf("reinstall changed hooks.json:\n%s\nvs\n%s", first, again)
 	}
 	assertCodexGitignore(t, codexDir)
@@ -68,7 +60,7 @@ func TestCodex_ReinstallKeepsTheBytesAndTheUsersHooks(t *testing.T) {
 
 func assertCodexGitignore(tb testing.TB, codexDir string) {
 	tb.Helper()
-	got := readCodexFile(tb, filepath.Join(codexDir, ".gitignore"))
+	got := disktest.ReadFile(tb, filepath.Join(codexDir, ".gitignore"))
 	if !strings.Contains(got, "/bin/\n/hook-execution.log\n") || strings.Contains(got, "/hooks/") {
 		tb.Errorf(".gitignore = %q, want /bin/ and the log but never the committed hooks", got)
 	}
@@ -76,7 +68,7 @@ func assertCodexGitignore(tb testing.TB, codexDir string) {
 
 func assertOnlyUserHooks(tb testing.TB, codexDir string) {
 	tb.Helper()
-	got := readCodexFile(tb, filepath.Join(codexDir, codex.HooksFile))
+	got := disktest.ReadFile(tb, filepath.Join(codexDir, codex.HooksFile))
 	if !strings.Contains(got, "my-stop.sh") || strings.Contains(got, "skill-router-reminder") {
 		tb.Errorf("uninstall must leave only the user's hooks:\n%s", got)
 	}
@@ -93,7 +85,7 @@ func TestCodex_GlobalWritesNoGitignoreAndAnAbsoluteCommand(t *testing.T) {
 	if _, err := Codex(codexDir, testTemplates(t), loc, gitignore.ModeGitignore); err != nil {
 		t.Fatalf("Codex: %v", err)
 	}
-	hooks := readCodexFile(t, filepath.Join(codexDir, codex.HooksFile))
+	hooks := disktest.ReadFile(t, filepath.Join(codexDir, codex.HooksFile))
 	if !strings.Contains(hooks, filepath.Join(codexDir, "hooks", "skill-router-reminder.sh")) {
 		t.Errorf("hooks.json does not name the installed script:\n%s", hooks)
 	}
@@ -188,7 +180,7 @@ func TestCodex_SymlinkedHooksFileIsLeftAlone(t *testing.T) {
 	if stat, statErr := os.Lstat(link); statErr != nil || stat.Mode()&os.ModeSymlink == 0 {
 		t.Errorf("the symlink must survive, got %v, %v", stat, statErr)
 	}
-	if got := readCodexFile(t, target); got != sharedHooks {
+	if got := disktest.ReadFile(t, target); got != sharedHooks {
 		t.Errorf("the target = %q, want it untouched", got)
 	}
 }
