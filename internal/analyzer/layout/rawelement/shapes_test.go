@@ -312,3 +312,65 @@ func checkShapeFinding(t *testing.T, idx int, got finding.Finding, expected shap
 		t.Fatalf("finding %d = %+v, want %+v", idx, got, expected)
 	}
 }
+
+func TestAnalyze_ShapesClassWords(t *testing.T) {
+	t.Parallel()
+
+	warnFinding := []shapeWant{{
+		file: "web/src/a.svelte", line: 1,
+		message:    "markup .warn is written by hand in this project",
+		suggestion: "use the tone class",
+	}}
+	testCases := []struct {
+		name string
+		text string
+		want []shapeWant
+	}{
+		{
+			name: "class inside template expression is not fixed",
+			text: "<p class=\"card {on ? `${tone} warn ` : ''}\">x</p>",
+		},
+		{
+			name: "class after nested braces is fixed",
+			text: `<p class="{a ? {b: 1} : 2} warn">x</p>`,
+			want: warnFinding,
+		},
+		{
+			name: "class after one expression is fixed",
+			text: `<p class="{tone} warn">x</p>`,
+			want: warnFinding,
+		},
+		{
+			name: "class before one expression is fixed",
+			text: `<p class="warn {tone}">x</p>`,
+			want: warnFinding,
+		},
+		{
+			name: "class glued to braces is not fixed",
+			text: `<p class="card-{tone} x{warn}">x</p>`,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := langfixture.Context(t, map[string]string{"web/src/a.svelte": testCase.text})
+			ctx.Config = &pass.AnalysisConfig{
+				Analyzers: map[string]pass.AnalyzerConfig{
+					ID: {Enabled: true, Params: pass.ParamSet{
+						"shapes": []any{map[string]any{
+							"match": ".warn", "message": "use the tone class",
+						}},
+					}},
+				},
+			}
+			got := NewAnalyzer().Analyze(ctx)
+			if len(got) != len(testCase.want) {
+				t.Fatalf("findings = %+v, want %+v", got, testCase.want)
+			}
+			for idx, expected := range testCase.want {
+				checkShapeFinding(t, idx, got[idx], expected)
+			}
+		})
+	}
+}

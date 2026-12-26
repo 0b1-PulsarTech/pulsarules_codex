@@ -48,6 +48,42 @@ func TestDecodeShapes_Errors(t *testing.T) {
 				`.class, [attr=value] or {property: value}`,
 		},
 		{
+			name:  "double quoted attribute value",
+			entry: map[string]any{"match": `p[role="alert"]`, "message": "m"},
+			wantProblem: `shapes: entry 0: match "p[role=\"alert\"]" is not a tag, ` +
+				`.class, [attr=value] or {property: value}`,
+		},
+		{
+			name:  "single quoted attribute value",
+			entry: map[string]any{"match": `p[role='alert']`, "message": "m"},
+			wantProblem: `shapes: entry 0: match "p[role='alert']" is not a tag, ` +
+				`.class, [attr=value] or {property: value}`,
+		},
+		{
+			name:  "apostrophe in attribute value",
+			entry: map[string]any{"match": `[title=don't]`, "message": "m"},
+			wantProblem: `shapes: entry 0: match "[title=don't]" is not a tag, ` +
+				`.class, [attr=value] or {property: value}`,
+		},
+		{
+			name:  "two declarations",
+			entry: map[string]any{"match": "{color: red; top: 0}", "message": "m"},
+			wantProblem: `shapes: entry 0: match "{color: red; top: 0}" is not a tag, ` +
+				`.class, [attr=value] or {property: value}`,
+		},
+		{
+			name:  "brace inside style",
+			entry: map[string]any{"match": "{a:hover {color: red}", "message": "m"},
+			wantProblem: `shapes: entry 0: match "{a:hover {color: red}" is not a tag, ` +
+				`.class, [attr=value] or {property: value}`,
+		},
+		{
+			name:  "inner closing brace",
+			entry: map[string]any{"match": "{color: red}}", "message": "m"},
+			wantProblem: `shapes: entry 0: match "{color: red}}" is not a tag, ` +
+				`.class, [attr=value] or {property: value}`,
+		},
+		{
 			name:        "missing message",
 			entry:       map[string]any{"match": "p"},
 			wantProblem: "shapes: entry 0: missing message",

@@ -9,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/cssdecl"
 )
 
 func decodeShapes(raw any) ([]shape, string) {
@@ -67,6 +68,29 @@ func (analyzer *Analyzer) shapeFinding(
 	return analyzer.reporter.At(path, node.Line, message, item.entry.Message)
 }
 
+func parseStyleSelector(text string) (selector, bool) {
+	const minStyleSelector = 3
+	if len(text) < minStyleSelector || text[len(text)-1] != '}' {
+		return selector{}, false
+	}
+	inner := text[1 : len(text)-1]
+	if strings.ContainsAny(inner, "{}") {
+		return selector{}, false
+	}
+	declarations := cssdecl.Declarations(inner)
+	if len(declarations) != 1 {
+		return selector{}, false
+	}
+	declaration := declarations[0]
+	if len(inner)-len(strings.TrimLeft(inner, " \t\r\n")) != declaration.Start {
+		return selector{}, false
+	}
+	if strings.ContainsAny(declaration.Property, " \t\r\n") {
+		return selector{}, false
+	}
+	return selector{property: declaration.Property, value: declaration.Value}, true
+}
+
 func hasAttr(attrs []syntax.MarkupAttr, wanted syntax.MarkupAttr) bool {
 	for _, attr := range attrs {
 		if attr.Name != wanted.Name {
@@ -88,21 +112,17 @@ func classWords(attrs []syntax.MarkupAttr) []string {
 		if attr.Name != "class" {
 			continue
 		}
-		skip := false
+		depth := 0
 		for word := range strings.FieldsSeq(attr.Value) {
-			if skip {
-				if strings.Contains(word, "}") {
-					skip = false
-				}
-				continue
+			opens := strings.Count(word, "{")
+			closes := strings.Count(word, "}")
+			if depth == 0 && opens == 0 && closes == 0 {
+				words = append(words, word)
 			}
-			if strings.ContainsAny(word, "{}") {
-				if strings.Contains(word, "{") && !strings.Contains(word, "}") {
-					skip = true
-				}
-				continue
+			depth += opens - closes
+			if depth < 0 {
+				depth = 0
 			}
-			words = append(words, word)
 		}
 	}
 	return words

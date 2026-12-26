@@ -61,6 +61,59 @@ func TestParseSelector(t *testing.T) {
 			},
 			wantOK: true,
 		},
+		{
+			name: "quoted attribute value is rejected", text: `p[role="alert"]`,
+		},
+		{
+			name: "single quoted attribute value is rejected", text: `p[role='alert']`,
+		},
+		{
+			name: "apostrophe in attribute value is rejected", text: `[title=don't]`,
+		},
+		{
+			name: "attribute presence with disabled", text: "[disabled]",
+			want: selector{attrs: []syntax.MarkupAttr{{Name: "disabled"}}}, wantOK: true,
+		},
+		{
+			name: "combined element selector", text: "a.b[c=d]",
+			want: selector{
+				tag: "a", classes: []string{"b"},
+				attrs: []syntax.MarkupAttr{{Name: "c", Value: "d"}},
+			},
+			wantOK: true,
+		},
+		{
+			name: "two declarations are rejected", text: "{color: red; top: 0}",
+		},
+		{
+			name: "nested brace is rejected", text: "{a:hover {color: red}",
+		},
+		{
+			name: "inner closing brace is rejected", text: "{color: red}}",
+		},
+		{
+			name: "trailing semicolon declaration", text: "{color: red;}",
+			want: selector{property: "color", value: "red"}, wantOK: true,
+		},
+		{
+			name: "semicolon inside url parentheses",
+			text: "{background: url(data:image/png;base64,AAAA)}",
+			want: selector{
+				property: "background", value: "url(data:image/png;base64,AAAA)",
+			},
+			wantOK: true,
+		},
+		{
+			name: "semicolon inside a quoted value",
+			text: `{font-family: "Inter; x", sans-serif}`,
+			want: selector{
+				property: "font-family", value: `"Inter; x", sans-serif`,
+			},
+			wantOK: true,
+		},
+		{name: "empty value without space", text: "{color:}"},
+		{name: "empty property", text: "{: red}"},
+		{name: "missing colon", text: "{color}"},
 		{name: "descendant combinator", text: "p > span"},
 		{name: "empty match", text: ""},
 		{name: "id selector", text: "#main"},

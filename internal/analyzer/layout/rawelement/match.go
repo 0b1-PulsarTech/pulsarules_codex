@@ -34,24 +34,6 @@ func parseSelector(text string) (selector, bool) {
 	return parseElementSelector(text)
 }
 
-func parseStyleSelector(text string) (selector, bool) {
-	const minStyleSelector = 3
-	if len(text) < minStyleSelector || text[len(text)-1] != '}' {
-		return selector{}, false
-	}
-	inner := text[1 : len(text)-1]
-	colon := strings.IndexByte(inner, ':')
-	if colon <= 0 {
-		return selector{}, false
-	}
-	property := strings.TrimSpace(inner[:colon])
-	value := strings.TrimSpace(inner[colon+1:])
-	if property == "" || value == "" || strings.ContainsAny(property, " \t\r\n") {
-		return selector{}, false
-	}
-	return selector{property: property, value: value}, true
-}
-
 func parseElementSelector(text string) (selector, bool) {
 	sel := selector{}
 	pos := 0
@@ -121,7 +103,7 @@ func readAttr(text string, pos int) (syntax.MarkupAttr, int, bool) {
 	}
 	inner := text[pos+1 : pos+1+end]
 	name, value, hasValue := strings.Cut(inner, "=")
-	if name == "" || (hasValue && value == "") {
+	if name == "" || (hasValue && value == "") || strings.ContainsAny(value, `"'`) {
 		return syntax.MarkupAttr{}, pos, false
 	}
 	for idx := 0; idx < len(name); idx++ {
