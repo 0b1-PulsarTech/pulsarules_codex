@@ -1117,8 +1117,8 @@ Analyzers in the cli group.
 
 ### Strict analyzers
 
-Analyzers in the strict group. All five are idle by default; `--preset strict` switches on all but
-`forbidden-call` and `house-function`, which no preset configures.
+Analyzers in the strict group. All except `unused-export` are idle by default; `--preset strict`
+switches on all but `forbidden-call` and `house-function`, which no preset configures.
 
 <!-- BEGIN GENERATED: Strict analyzers -->
 | ID | Scope | Rule | Severity |
@@ -1128,6 +1128,7 @@ Analyzers in the strict group. All five are idle by default; `--preset strict` s
 | `house-function` | commit | `minimalism` | warning |
 | `file-role` | changed | `go-strict` | warning |
 | `assertion-position` | commit | `go-strict` | warning |
+| `unused-export` | changed | `minimalism` | warning |
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
@@ -1143,6 +1144,9 @@ Analyzers in the strict group. All five are idle by default; `--preset strict` s
 | `file-role` | `min_files` | 2 | non-test Go files a package needs before roles apply |
 | `assertion-position` | `enabled` | false | turn the rule on; it is off until a project asks |
 | `assertion-position` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `unused-export` | `public` | pkg/**,**/pkg/** | globs of public API paths, used by another repository |
+| `unused-export` | `allow` | - | names that may stay unused |
+| `unused-export` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 <!-- END GENERATED -->
 
 - `forbidden-import`: an import of a listed entry or one of its subpaths (aliased and blank imports
@@ -1210,6 +1214,13 @@ Analyzers in the strict group. All five are idle by default; `--preset strict` s
   an error class is not judged, as Go does not judge an error struct.
 - `assertion-position`: a `var _ I = (*T)(nil)` group that follows a declaration other than the
   imports or another assertion group. Test and generated files are skipped.
+- `unused-export`: an exported function or type in a non-test, non-generated file whose name
+  appears only at its declaration, counting whole words in every repository source, markup and
+  config file (comments blanked, directives kept). Names used in their own file, in tests or in
+  generated files stay silent, as do implicit names (decorated Python functions and classes,
+  decorated TypeScript classes, Dart extensions and entry-point pragmas), dictated names, `.d.ts`
+  files, `main`, `init`, `allow` names and paths matching `public` (default `pkg/**`, `**/pkg/**`).
+  `test_support` globs are skipped like test files; a declaration is only judged in a changed file.
 
 `--preset strict` also turns on, beyond the three above: `control-flow` with `forbid_else`,
 `forbidden-token` with the tokens `util`, `utils`, `helper`, `common`, `misc` and `tt`,
