@@ -1,6 +1,7 @@
 package pyfacts
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -130,5 +131,22 @@ func TestNames_Implicit(t *testing.T) {
 				t.Fatalf("name %q not collected: %+v", testCase.target, names)
 			}
 		})
+	}
+}
+
+func TestNames_NestedClassIsLocal(t *testing.T) {
+	t.Parallel()
+
+	got := map[string]bool{}
+	for _, name := range collect(t,
+		"class Form:", "    class Meta:", "        size = 1", "", "class Lone:", "    size = 1",
+	).Names {
+		if name.Kind == syntax.NameType {
+			got[name.Name] = name.Local
+		}
+	}
+	want := map[string]bool{"Form": false, "Meta": true, "Lone": false}
+	if !maps.Equal(got, want) {
+		t.Fatalf("local types = %v, want %v", got, want)
 	}
 }

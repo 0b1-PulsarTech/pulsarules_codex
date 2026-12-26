@@ -33,10 +33,9 @@ func (names *nameFacts) addExported(name *ast.Node, template syntax.Name) {
 		added := &names.out[before]
 		added.Exported = names.exported(name, added.Name)
 		declaration := declarationOf(name)
-		if template.Kind == syntax.NameType && declaration != nil &&
-			ast.HasDecorators(declaration) {
-			added.Implicit = true
-		}
+		added.Implicit = declaration != nil &&
+			(ast.HasSyntacticModifier(declaration, ast.ModifierFlagsDefault) ||
+				template.Kind == syntax.NameType && ast.HasDecorators(declaration))
 	}
 }
 

@@ -62,6 +62,7 @@ func (run *collector) addParameterName(item param) {
 func (run *collector) addType(node *ts.Node) {
 	added := run.appendName(run.text(run.field(node, fieldName)), syntax.NameType, run.line(node))
 	added.Interface = run.isInterface(node)
+	added.Local = run.inClass(node)
 	added.Implicit = hasImplicitDecorator(run.decorators(node))
 	judge(added)
 }

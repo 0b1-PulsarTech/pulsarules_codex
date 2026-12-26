@@ -74,7 +74,7 @@ func TestExportedNames(t *testing.T) {
 	}
 }
 
-func TestExports_DecoratedClassIsImplicit(t *testing.T) {
+func TestExports_Implicit(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
@@ -94,6 +94,18 @@ func TestExports_DecoratedClassIsImplicit(t *testing.T) {
 			text:   "export class Plain {}\n",
 			target: "Plain",
 			want:   false,
+		},
+		{
+			name:   "default function",
+			text:   "export default function run() {}\n",
+			target: "run",
+			want:   true,
+		},
+		{
+			name:   "default class",
+			text:   "export default class Plain {}\n",
+			target: "Plain",
+			want:   true,
 		},
 		{
 			name:   "exported function",
