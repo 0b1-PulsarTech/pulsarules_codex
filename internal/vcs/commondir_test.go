@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func setupNormal(t *testing.T, root string) (dir, want string) {
@@ -26,7 +27,7 @@ func setupLinked(t *testing.T, root string) (dir, want string) {
 	initRepo(t, mainDir)
 	writeAndCommit(t, mainDir, "init", map[string]string{"a.txt": "a"})
 	worktree := filepath.Join(root, "wt")
-	runGitOrFatal(t, mainDir, "worktree", "add", "-q", worktree, "-b", "probe")
+	vcstest.Git(t, mainDir, "worktree", "add", "-q", worktree, "-b", "probe")
 	entry, statErr := os.Lstat(filepath.Join(worktree, ".git"))
 	if statErr != nil {
 		t.Fatalf("lstat worktree .git: %v", statErr)

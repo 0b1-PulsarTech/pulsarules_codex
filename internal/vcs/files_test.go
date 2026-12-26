@@ -12,9 +12,9 @@ import (
 func mergeConflict(t *testing.T, dir string) {
 	t.Helper()
 	writeAndCommit(t, dir, "base", map[string]string{"c.go": "base\n"})
-	runGitOrFatal(t, dir, "checkout", "-q", "-b", "other")
+	vcstest.Git(t, dir, "checkout", "-q", "-b", "other")
 	writeAndCommit(t, dir, "other", map[string]string{"c.go": "other\n"})
-	runGitOrFatal(t, dir, "checkout", "-q", "-")
+	vcstest.Git(t, dir, "checkout", "-q", "-")
 	writeAndCommit(t, dir, "main", map[string]string{"c.go": "main\n"})
 	_, _ = vcstest.Try(t, dir, "merge", "--no-ff", "--no-edit", "other")
 	unmerged, err := vcstest.Try(t, dir, "ls-files", "-u")
@@ -57,7 +57,7 @@ func setupGitlink(t *testing.T, dir string) {
 	if err := os.MkdirAll(filepath.Join(dir, "sm"), 0o750); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	runGitOrFatal(t, dir, "update-index", "--add", "--cacheinfo",
+	vcstest.Git(t, dir, "update-index", "--add", "--cacheinfo",
 		"160000,1111111111111111111111111111111111111111,sm")
 }
 
@@ -135,7 +135,7 @@ func TestRepository_ListFiles(t *testing.T) {
 			dir := t.TempDir()
 			if !testCase.noRepo {
 				initRepo(t, dir)
-				runGitOrFatal(t, dir, "config", "core.excludesFile", os.DevNull)
+				vcstest.Git(t, dir, "config", "core.excludesFile", os.DevNull)
 			}
 			testCase.setup(t, dir)
 

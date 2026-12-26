@@ -6,14 +6,16 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func stageRename(t *testing.T, dir, newPath, newContent string) {
 	t.Helper()
 	mustRemove(t, dir, "old.go")
-	runGitOrFatal(t, dir, "add", "old.go")
+	vcstest.Git(t, dir, "add", "old.go")
 	writeFile(t, dir, newPath, newContent)
-	runGitOrFatal(t, dir, "add", newPath)
+	vcstest.Git(t, dir, "add", newPath)
 }
 
 func TestStagedRenames_ExactMatch(t *testing.T) {
@@ -176,16 +178,16 @@ func TestStagedRenames_UserDiffConfig(t *testing.T) {
 			dir := t.TempDir()
 			initRepo(t, dir)
 			for _, pair := range testCase.config {
-				runGitOrFatal(t, dir, "config", pair[0], pair[1])
+				vcstest.Git(t, dir, "config", pair[0], pair[1])
 			}
 			body := "name: a\nport: 80\nhost: x\n"
 			writeAndCommit(t, dir, "initial", map[string]string{
 				".gitattributes":            "*.yaml diff=strip\n",
 				testCase.oldDir + "/a.yaml": body,
 			})
-			runGitOrFatal(t, dir, "rm", "-q", testCase.oldDir+"/a.yaml")
+			vcstest.Git(t, dir, "rm", "-q", testCase.oldDir+"/a.yaml")
 			writeFile(t, dir, testCase.newDir+"/a.yaml", "name: a\nport: 6666\nhost: x\n")
-			runGitOrFatal(t, dir, "add", "-A")
+			vcstest.Git(t, dir, "add", "-A")
 
 			repo, err := Open(dir)
 			if err != nil {
@@ -297,7 +299,7 @@ func TestStagedNumstat(t *testing.T) {
 	writeFile(t, dir, "keep.go", "one\ntwo\nthree\nfour\n")
 	writeFile(t, dir, "fresh.go", strings.Repeat("x\n", 5))
 	writeFile(t, dir, "unstaged.go", "never added\n")
-	runGitOrFatal(t, dir, "add", "keep.go", "fresh.go")
+	vcstest.Git(t, dir, "add", "keep.go", "fresh.go")
 
 	repo, err := Open(dir)
 	if err != nil {
@@ -330,10 +332,10 @@ func mergeInProgress(t *testing.T) string {
 	dir := t.TempDir()
 	initRepo(t, dir)
 	writeAndCommit(t, dir, "initial", map[string]string{"keep.go": "one\n"})
-	runGitOrFatal(t, dir, "checkout", "-q", "-b", "topic")
+	vcstest.Git(t, dir, "checkout", "-q", "-b", "topic")
 	writeAndCommit(t, dir, "topic work", map[string]string{"topic.go": "a\nb\n"})
-	runGitOrFatal(t, dir, "checkout", "-q", "-")
-	runGitOrFatal(t, dir, "merge", "--no-ff", "--no-commit", "topic")
+	vcstest.Git(t, dir, "checkout", "-q", "-")
+	vcstest.Git(t, dir, "merge", "--no-ff", "--no-commit", "topic")
 	return dir
 }
 
@@ -345,8 +347,8 @@ func TestIsMerging(t *testing.T) {
 	writeAndCommit(t, plain, "initial", map[string]string{"keep.go": "one\n"})
 	merging := mergeInProgress(t)
 	linked := filepath.Join(t.TempDir(), "wt")
-	runGitOrFatal(t, merging, "worktree", "add", "-q", "-b", "side", linked)
-	runGitOrFatal(t, linked, "merge", "--no-ff", "--no-commit", "topic")
+	vcstest.Git(t, merging, "worktree", "add", "-q", "-b", "side", linked)
+	vcstest.Git(t, linked, "merge", "--no-ff", "--no-commit", "topic")
 
 	testCases := []struct {
 		name string

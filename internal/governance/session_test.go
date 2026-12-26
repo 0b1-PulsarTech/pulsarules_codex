@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -153,7 +154,7 @@ func TestSession_FileSetAll_CommittedDefect(t *testing.T) {
 	emDash := "\u2014"
 	content := "package x\n\n// bad note " + emDash + " trips typographic-markers\n"
 	writeFileAt(t, dir, "violation.go", content)
-	runGitAt(t, dir, "add", "violation.go")
+	vcstest.Git(t, dir, "add", "violation.go")
 	commitAllowEmpty(t, dir, ":sparkles: feat: Add violation.go")
 
 	repo, err := vcs.Open(dir)
@@ -200,7 +201,7 @@ func TestSession_ScopeCommit_StaticSources(t *testing.T) {
 	); err != nil {
 		t.Fatalf("write: %v", err)
 	}
-	runGitAt(t, dir, "add", "violation.go")
+	vcstest.Git(t, dir, "add", "violation.go")
 
 	repo, err := vcs.Open(dir)
 	if err != nil {

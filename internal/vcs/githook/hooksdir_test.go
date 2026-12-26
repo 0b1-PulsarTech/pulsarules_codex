@@ -13,11 +13,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
-func runGitOrFatal(t *testing.T, dir string, args ...string) {
-	t.Helper()
-	vcstest.Git(t, dir, args...)
-}
-
 func newWorktree(t *testing.T) (mainDir, worktree string) {
 	t.Helper()
 	root := t.TempDir()
@@ -25,15 +20,15 @@ func newWorktree(t *testing.T) (mainDir, worktree string) {
 	if err := os.MkdirAll(mainDir, 0o750); err != nil {
 		t.Fatalf("mkdir main: %v", err)
 	}
-	runGitOrFatal(t, mainDir, "init", "-q")
+	vcstest.Git(t, mainDir, "init", "-q")
 	if err := os.WriteFile(filepath.Join(mainDir, "a.txt"), []byte("a"), 0o600); err != nil {
 		t.Fatalf("seed file: %v", err)
 	}
-	runGitOrFatal(t, mainDir, "add", "-A")
-	runGitOrFatal(t, mainDir, "commit", "-q", "-m", "init")
+	vcstest.Git(t, mainDir, "add", "-A")
+	vcstest.Git(t, mainDir, "commit", "-q", "-m", "init")
 
 	worktree = filepath.Join(root, "wt")
-	runGitOrFatal(t, mainDir, "worktree", "add", "-q", worktree, "-b", "probe")
+	vcstest.Git(t, mainDir, "worktree", "add", "-q", worktree, "-b", "probe")
 	entry, err := os.Lstat(filepath.Join(worktree, ".git"))
 	if err != nil {
 		t.Fatalf("lstat worktree .git: %v", err)

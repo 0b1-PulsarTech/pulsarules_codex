@@ -23,11 +23,6 @@ const (
 	privateMinimal = "version: 1\npreset: minimal\n"
 )
 
-func gitRun(t *testing.T, dir string, args ...string) {
-	t.Helper()
-	vcstest.Git(t, dir, args...)
-}
-
 func write(t *testing.T, path, content string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
@@ -67,11 +62,11 @@ func (spec layout) build(t *testing.T) string {
 		}
 	}
 	if spec.git || spec.worktree {
-		gitRun(t, mainDir, "init", "-q")
+		vcstest.Git(t, mainDir, "init", "-q")
 	}
 	if spec.worktree {
-		gitRun(t, mainDir, "commit", "-q", "--allow-empty", "-m", "init")
-		gitRun(t, mainDir, "worktree", "add", "-q", root, "-b", "probe")
+		vcstest.Git(t, mainDir, "commit", "-q", "--allow-empty", "-m", "init")
+		vcstest.Git(t, mainDir, "worktree", "add", "-q", root, "-b", "probe")
 	}
 	spec.placeBase(t, root)
 	spec.placePrivate(t, filepath.Join(mainDir, ".git", privateFileName))

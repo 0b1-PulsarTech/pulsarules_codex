@@ -7,6 +7,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 type pathSyntaxProvider struct {
@@ -39,7 +40,7 @@ func TestSession_PathSyntaxReadsATestFile(t *testing.T) {
 	const homePath = "web/test/harness/wait.mjs"
 	writeFileAtDir(t, dir, homePath, "export function waitFor() {}\n")
 	writeFileAtDir(t, dir, "src/app.mjs", "export const value = 1;\n")
-	runGitAt(t, dir, "add", homePath, "src/app.mjs")
+	vcstest.Git(t, dir, "add", homePath, "src/app.mjs")
 	commitAllowEmpty(t, dir, ":seedling: feat: Seed")
 	stageModify(t, dir, "src/app.mjs", "export const value = 2;\n")
 

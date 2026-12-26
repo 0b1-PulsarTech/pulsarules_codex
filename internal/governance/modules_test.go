@@ -9,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
@@ -106,7 +107,7 @@ func TestSession_ModuleRunSkipsBranchName(t *testing.T) {
 	dir := t.TempDir()
 	gitInitRepo(t, dir)
 	commitAllowEmpty(t, dir, ":tada: feat: Start")
-	runGitAt(t, dir, "checkout", "-q", "-b", "acme/x")
+	vcstest.Git(t, dir, "checkout", "-q", "-b", "acme/x")
 	repo, err := vcs.Open(dir)
 	if err != nil {
 		t.Fatalf("vcs.Open: %v", err)

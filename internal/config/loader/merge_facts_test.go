@@ -12,6 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestMergeFacts(t *testing.T) {
@@ -84,7 +85,7 @@ func TestMergeFacts(t *testing.T) {
 func TestLayered_Load_GateValuesCarryTheirLayer(t *testing.T) {
 	t.Parallel()
 	root, userDir := t.TempDir(), t.TempDir()
-	gitRun(t, root, "init", "-q")
+	vcstest.Git(t, root, "init", "-q")
 	if err := os.MkdirAll(filepath.Dir(UserFile(userDir)), 0o750); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
@@ -143,7 +144,7 @@ func TestLayered_Load_RefusesOneIDDeclaredAndAdjusted(t *testing.T) {
 			t.Run(testCase.name+" "+where, func(t *testing.T) {
 				t.Parallel()
 				root := t.TempDir()
-				gitRun(t, root, "init", "-q")
+				vcstest.Git(t, root, "init", "-q")
 				write(t, filepath.Join(root, ".git", privateFileName), testCase.private)
 				if tracked != "" {
 					write(t, filepath.Join(root, projectfile.Name), tracked)

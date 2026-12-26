@@ -40,8 +40,8 @@ func TestEntriesAndDirs(t *testing.T) {
 	})
 	writeFile(t, dir, "a.go", "package changed\n")
 	writeFile(t, dir, "sub/e.go", "package b\n")
-	runGitOrFatal(t, dir, "add", "a.go", "sub/e.go")
-	runGitOrFatal(t, dir, "rm", "-q", "sub/c.go")
+	vcstest.Git(t, dir, "add", "a.go", "sub/e.go")
+	vcstest.Git(t, dir, "rm", "-q", "sub/c.go")
 
 	repo, err := Open(dir)
 	if err != nil {
@@ -99,8 +99,8 @@ func TestListDirs(t *testing.T) {
 		"sub/b.go": "package b\n", "sub/c.go": "package b\n", "sub/in/d.go": "package d\n",
 	})
 	writeFile(t, dir, "sub/e.go", "package b\n")
-	runGitOrFatal(t, dir, "add", "sub/e.go")
-	runGitOrFatal(t, dir, "rm", "-q", "sub/c.go")
+	vcstest.Git(t, dir, "add", "sub/e.go")
+	vcstest.Git(t, dir, "rm", "-q", "sub/c.go")
 	repo, err := Open(dir)
 	if err != nil {
 		t.Fatalf("Open: %v", err)
@@ -150,8 +150,8 @@ func TestListFiles(t *testing.T) {
 		"sub/b.go": "package b\n", "sub/c.go": "package b\n", "sub/in/d.go": "package d\n",
 	})
 	writeFile(t, dir, "sub/e.go", "package b\n")
-	runGitOrFatal(t, dir, "add", "sub/e.go")
-	runGitOrFatal(t, dir, "rm", "-q", "sub/c.go")
+	vcstest.Git(t, dir, "add", "sub/e.go")
+	vcstest.Git(t, dir, "rm", "-q", "sub/c.go")
 	repo, err := Open(dir)
 	if err != nil {
 		t.Fatalf("Open: %v", err)
@@ -251,7 +251,7 @@ func TestAddedBlobs_EmptyTreeKeepsItsName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("commit-tree: %v", err)
 	}
-	runGitOrFatal(t, dir, "reset", "-q", "--soft", commit)
+	vcstest.Git(t, dir, "reset", "-q", "--soft", commit)
 	repo, err := Open(dir)
 	if err != nil {
 		t.Fatalf("Open: %v", err)
@@ -295,14 +295,14 @@ func mergedSideRepo(t *testing.T) *Repository {
 	dir := t.TempDir()
 	initRepo(t, dir)
 	writeAndCommit(t, dir, "root", map[string]string{"root.txt": "root\n"})
-	runGitOrFatal(t, dir, "switch", "-q", "-c", "side")
+	vcstest.Git(t, dir, "switch", "-q", "-c", "side")
 	writeAndCommit(t, dir, "own", map[string]string{"own.txt": "own\n", "gone.txt": "gone\n"})
-	runGitOrFatal(t, dir, "rm", "-q", "gone.txt")
-	runGitOrFatal(t, dir, "commit", "-q", "-m", "drop")
-	runGitOrFatal(t, dir, "switch", "-q", "main")
+	vcstest.Git(t, dir, "rm", "-q", "gone.txt")
+	vcstest.Git(t, dir, "commit", "-q", "-m", "drop")
+	vcstest.Git(t, dir, "switch", "-q", "main")
 	writeAndCommit(t, dir, "published", map[string]string{"published.txt": "published\n"})
-	runGitOrFatal(t, dir, "switch", "-q", "side")
-	runGitOrFatal(t, dir, "merge", "-q", "--no-ff", "--no-commit", "main")
+	vcstest.Git(t, dir, "switch", "-q", "side")
+	vcstest.Git(t, dir, "merge", "-q", "--no-ff", "--no-commit", "main")
 	writeAndCommit(t, dir, "merge", map[string]string{"resolved.txt": "resolved\n"})
 	repo, err := Open(dir)
 	if err != nil {

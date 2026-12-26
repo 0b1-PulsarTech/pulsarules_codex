@@ -162,7 +162,7 @@ func TestSession_SkipDirs_GitMode(t *testing.T) {
 	body := "package demo\n\n// bad note \u2014 trips typographic-markers\n"
 	writeFileAtDir(t, dir, "target/x.go", body)
 	writeFileAtDir(t, dir, "vendor/v.go", body)
-	runGitAt(t, dir, "add", "-A")
+	vcstest.Git(t, dir, "add", "-A")
 
 	repo, err := vcs.Open(dir)
 	if err != nil {
@@ -218,7 +218,7 @@ func TestSession_ScopeCommit_FileList(t *testing.T) {
 	dir := t.TempDir()
 	gitInitRepo(t, dir)
 	writeFileAtDir(t, dir, "target/x.go", emDashBody)
-	runGitAt(t, dir, "add", "-A")
+	vcstest.Git(t, dir, "add", "-A")
 	repo, err := vcs.Open(dir)
 	if err != nil {
 		t.Fatalf("vcs.Open: %v", err)

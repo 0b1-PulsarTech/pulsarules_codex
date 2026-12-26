@@ -18,7 +18,7 @@ func TestBlobs(t *testing.T) {
 	initRepo(t, dir)
 	writeAndCommit(t, dir, "initial", map[string]string{"a.go": "package a\n"})
 	writeFile(t, dir, "a.go", "package b\n")
-	runGitOrFatal(t, dir, "add", "a.go")
+	vcstest.Git(t, dir, "add", "a.go")
 
 	repo, err := Open(dir)
 	if err != nil {
@@ -159,11 +159,11 @@ func TestBlobHeads(t *testing.T) {
 		"d/in.go": "package d\n",
 	})
 	first := headOf(t, dir)
-	runGitOrFatal(t, dir, "update-index", "--add", "--cacheinfo", "160000,"+first+",sm")
-	runGitOrFatal(t, dir, "commit", "-q", "-m", "link")
+	vcstest.Git(t, dir, "update-index", "--add", "--cacheinfo", "160000,"+first+",sm")
+	vcstest.Git(t, dir, "commit", "-q", "-m", "link")
 	linked := headOf(t, dir)
-	runGitOrFatal(t, dir, "rm", "-q", "gen.go")
-	runGitOrFatal(t, dir, "commit", "-q", "-m", "drop")
+	vcstest.Git(t, dir, "rm", "-q", "gen.go")
+	vcstest.Git(t, dir, "commit", "-q", "-m", "drop")
 	repo, err := Open(dir)
 	if err != nil {
 		t.Fatalf("Open: %v", err)
@@ -217,7 +217,7 @@ func TestRepository_StagedContents(t *testing.T) {
 			prepare: func(t *testing.T, dir string) {
 				t.Helper()
 				writeFile(t, dir, "a.txt", "staged\n")
-				runGitOrFatal(t, dir, "add", "a.txt")
+				vcstest.Git(t, dir, "add", "a.txt")
 			},
 			want: map[string][]byte{},
 		},
@@ -226,7 +226,7 @@ func TestRepository_StagedContents(t *testing.T) {
 			prepare: func(t *testing.T, dir string) {
 				t.Helper()
 				writeFile(t, dir, "a.txt", "staged\n\n")
-				runGitOrFatal(t, dir, "add", "a.txt")
+				vcstest.Git(t, dir, "add", "a.txt")
 				writeFile(t, dir, "a.txt", "disk\n")
 			},
 			want: map[string][]byte{"a.txt": []byte("staged\n\n")},
@@ -244,7 +244,7 @@ func TestRepository_StagedContents(t *testing.T) {
 			prepare: func(t *testing.T, dir string) {
 				t.Helper()
 				writeFile(t, dir, "new.txt", "new\n")
-				runGitOrFatal(t, dir, "add", "new.txt")
+				vcstest.Git(t, dir, "add", "new.txt")
 				if err := os.Remove(filepath.Join(dir, "new.txt")); err != nil {
 					t.Fatalf("remove new.txt: %v", err)
 				}
@@ -257,7 +257,7 @@ func TestRepository_StagedContents(t *testing.T) {
 				t.Helper()
 				writeFile(t, dir, "untracked.txt", "u\n")
 				writeFile(t, dir, "intent.txt", "i\n")
-				runGitOrFatal(t, dir, "add", "-N", "intent.txt")
+				vcstest.Git(t, dir, "add", "-N", "intent.txt")
 			},
 			want: map[string][]byte{},
 		},

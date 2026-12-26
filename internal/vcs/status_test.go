@@ -7,6 +7,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestWorktreeStatus_CleanRepo(t *testing.T) {
@@ -44,14 +46,14 @@ func stageMixedChanges(t *testing.T, dir string) {
 	writeFile(t, dir, "modified.go", "package a // changed\n")
 
 	writeFile(t, dir, "staged_modified.go", "package a // changed\n")
-	runGitOrFatal(t, dir, "add", "staged_modified.go")
+	vcstest.Git(t, dir, "add", "staged_modified.go")
 
 	mustRemove(t, dir, "deleted.go")
 
 	mustRemove(t, dir, "staged_deleted.go")
-	runGitOrFatal(t, dir, "add", "staged_deleted.go")
+	vcstest.Git(t, dir, "add", "staged_deleted.go")
 
-	runGitOrFatal(t, dir, "mv", "old_name.go", "new_name.go")
+	vcstest.Git(t, dir, "mv", "old_name.go", "new_name.go")
 
 	writeFile(t, dir, "untracked.go", "package a\n")
 }
@@ -203,7 +205,7 @@ func TestWorktreeStatus_RealPaths(t *testing.T) {
 		"old name.go": "package a\n// one two three four five six seven\n",
 		"src.go":      "package a\n// alpha beta gamma delta epsilon zeta eta\n",
 	})
-	runGitOrFatal(t, dir, "mv", "old name.go", "new name.go")
+	vcstest.Git(t, dir, "mv", "old name.go", "new name.go")
 	for _, path := range []string{
 		"sp ace.go", "tab\tname.go", "caf\u00e9.go", "quo\"te.go", "a -> b.go",
 		"newpkg/sub/deep.go",
@@ -264,8 +266,8 @@ func TestWorktreeStatus_StagedCopy(t *testing.T) {
 	writeAndCommit(t, dir, "initial", map[string]string{"src.go": body})
 	writeFile(t, dir, "src.go", body+"// edit\n")
 	writeFile(t, dir, "dup.go", body)
-	runGitOrFatal(t, dir, "add", "-A")
-	runGitOrFatal(t, dir, "config", "status.renames", "copies")
+	vcstest.Git(t, dir, "add", "-A")
+	vcstest.Git(t, dir, "config", "status.renames", "copies")
 
 	repo, err := Open(dir)
 	if err != nil {

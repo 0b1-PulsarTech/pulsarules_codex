@@ -16,16 +16,11 @@ func commitEnv() []string {
 	return []string{"GIT_AUTHOR_DATE=" + authorDate, "GIT_COMMITTER_DATE=" + authorDate}
 }
 
-func runGitOrFatal(t *testing.T, dir string, args ...string) {
-	t.Helper()
-	vcstest.Git(t, dir, args...)
-}
-
 func initRepo(t *testing.T, dir string) {
 	t.Helper()
 	vcstest.Init(t, dir)
-	runGitOrFatal(t, dir, "config", "user.email", "test@example.com")
-	runGitOrFatal(t, dir, "config", "user.name", "Test")
+	vcstest.Git(t, dir, "config", "user.email", "test@example.com")
+	vcstest.Git(t, dir, "config", "user.name", "Test")
 }
 
 func writeAndCommit(t *testing.T, dir, msg string, files map[string]string) {
@@ -33,7 +28,7 @@ func writeAndCommit(t *testing.T, dir, msg string, files map[string]string) {
 	for path, content := range files {
 		writeFile(t, dir, path, content)
 	}
-	runGitOrFatal(t, dir, "add", "-A")
+	vcstest.Git(t, dir, "add", "-A")
 	vcstest.GitWithEnv(t, dir, commitEnv(), "commit", "-q", "-m", msg)
 }
 
@@ -174,7 +169,7 @@ func TestOpen_LinkedWorktree(t *testing.T) {
 
 	parent := t.TempDir()
 	wtDir := filepath.Join(parent, "linked-wt")
-	runGitOrFatal(t, mainDir, "worktree", "add", "-q", wtDir, "-b", "feature-branch")
+	vcstest.Git(t, mainDir, "worktree", "add", "-q", wtDir, "-b", "feature-branch")
 
 	repo, err := Open(wtDir)
 	if err != nil {
@@ -215,7 +210,7 @@ func TestCurrentBranch(t *testing.T) {
 			setup: func(t *testing.T, dir string) {
 				t.Helper()
 				writeAndCommit(t, dir, "init", map[string]string{"a.txt": "a"})
-				runGitOrFatal(t, dir, "checkout", "-q", "-b", "feat/thing")
+				vcstest.Git(t, dir, "checkout", "-q", "-b", "feat/thing")
 			},
 			want: "feat/thing",
 		},
@@ -223,7 +218,7 @@ func TestCurrentBranch(t *testing.T) {
 			name: "an unborn branch still names itself",
 			setup: func(t *testing.T, dir string) {
 				t.Helper()
-				runGitOrFatal(t, dir, "checkout", "-q", "-b", "fix/unborn")
+				vcstest.Git(t, dir, "checkout", "-q", "-b", "fix/unborn")
 			},
 			want: "fix/unborn",
 		},
@@ -232,7 +227,7 @@ func TestCurrentBranch(t *testing.T) {
 			setup: func(t *testing.T, dir string) {
 				t.Helper()
 				writeAndCommit(t, dir, "init", map[string]string{"a.txt": "a"})
-				runGitOrFatal(t, dir, "checkout", "-q", "--detach")
+				vcstest.Git(t, dir, "checkout", "-q", "--detach")
 			},
 			want: "",
 		},

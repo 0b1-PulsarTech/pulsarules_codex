@@ -8,6 +8,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func repoUnitsSession(t *testing.T, scope Scope) (*recordingProvider, *Session, Request) {
@@ -20,8 +21,8 @@ func repoUnitsSession(t *testing.T, scope Scope) (*recordingProvider, *Session, 
 			t.Fatalf("write: %v", err)
 		}
 	}
-	runGitAt(t, dir, "add", "kept.go", "kept.dart", "kept.txt", "kept_test.go")
-	runGitAt(t, dir, "commit", "-q", "-m", "seed")
+	vcstest.Git(t, dir, "add", "kept.go", "kept.dart", "kept.txt", "kept_test.go")
+	vcstest.Git(t, dir, "commit", "-q", "-m", "seed")
 	repo, err := vcs.Open(dir)
 	if err != nil {
 		t.Fatalf("vcs.Open: %v", err)

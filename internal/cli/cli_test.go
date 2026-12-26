@@ -14,7 +14,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestRun_UnknownCommand(t *testing.T) {
@@ -275,12 +274,6 @@ func readText(t *testing.T, path string) string {
 		t.Fatalf("read %s: %v", path, err)
 	}
 	return string(captured)
-}
-
-func gitIn(t *testing.T, dir string, args ...string) {
-	t.Helper()
-
-	vcstest.Git(t, dir, args...)
 }
 
 func TestPruneUserMCPRunner_StrayArgIsUsageError(t *testing.T) {

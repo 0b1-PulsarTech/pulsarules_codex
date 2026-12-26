@@ -5,20 +5,22 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func linkedCheckout(t *testing.T) (main, linked *Repository) {
 	t.Helper()
 	dir := t.TempDir()
 	mainDir := filepath.Join(dir, "main")
-	runGitOrFatal(t, dir, "init", "-q", "-b", "main", mainDir)
-	runGitOrFatal(t, mainDir, "config", "user.email", "test@example.com")
-	runGitOrFatal(t, mainDir, "config", "user.name", "Test")
+	vcstest.Git(t, dir, "init", "-q", "-b", "main", mainDir)
+	vcstest.Git(t, mainDir, "config", "user.email", "test@example.com")
+	vcstest.Git(t, mainDir, "config", "user.name", "Test")
 	writeAndCommit(t, mainDir, "first", map[string]string{
 		"acme.txt": "a\nb\nc\n", "gone.txt": "x\n",
 	})
 	linkedDir := filepath.Join(dir, "linked")
-	runGitOrFatal(t, mainDir, "worktree", "add", "-q", "-b", "agent", linkedDir)
+	vcstest.Git(t, mainDir, "worktree", "add", "-q", "-b", "agent", linkedDir)
 	writeAndCommit(t, mainDir, "main moves", map[string]string{"other.txt": "o\n"})
 	opened := make([]*Repository, 0, 2)
 	for _, at := range []string{mainDir, linkedDir} {
@@ -61,8 +63,8 @@ func TestRepository_ChangesSince(t *testing.T) {
 	writeAndCommit(t, linked.Root(), "agent work", map[string]string{
 		"acme.txt": "a\nB\nc\n", "added.go": "package acme\n",
 	})
-	runGitOrFatal(t, linked.Root(), "rm", "-q", "gone.txt")
-	runGitOrFatal(t, linked.Root(), "commit", "-q", "-m", "drop")
+	vcstest.Git(t, linked.Root(), "rm", "-q", "gone.txt")
+	vcstest.Git(t, linked.Root(), "commit", "-q", "-m", "drop")
 
 	got, err := linked.ChangesSince(base)
 	if err != nil {
