@@ -87,8 +87,9 @@ when the merge base has the same check, file and message, on the same line of co
 moved to, or on an edited line when the message is the same to the letter. A renamed file keeps its
 old findings; code moved to another file does not. The size checks (`file-size`, `complexity` and
 `package-file-count`) compare the size instead: over the limit since this branch is an error, over
-it before and larger now is a warning that names the old size, and the rest is not listed. A check
-the project lowered to `info` stays `info`. Code that does not compile is always listed. The
+it before and larger now is a warning that names the old size, and the rest is not listed. The
+nesting limits of `control-flow` compare sizes too and stay warnings when crossed. A check the
+project lowered to `info` stays `info`. A renamed directory keeps its file count. Code that does not compile is always listed. The
 second run happens only when the first one finds something, and stderr says how many findings are
 not listed. `--scope full` lists everything.
 
@@ -293,57 +294,5 @@ The default message is `:volcano: Merge branch '{branch}'`; `gate.merge.message`
 removed after the merge unless `gate.merge.remove_worktree: false` or `--keep-worktree`. Backups
 live at `refs/pulsarules/backup/<branch>/<short-oid>` and `refs/pulsarules/backup/<target>/<short-oid>`.
 
-## Replacing a hand-written merge script
-
-A repository that merged with a script (rebase, vet each commit, race tests, lint, governance, a
-leak scan, `--no-ff`) declares the same checks in its private file, `<git-common-dir>/pulsarules.yaml`.
-The file is yours and is never committed. This sample is for a Go repository with build tags:
-
-```yaml
-version: 1
-gate:
-  target: main
-  parallel: 4
-  memory_max: 8G
-  flake_reruns: 1
-  leak: required
-  governance:
-    fail_on: info
-    require_tools: true
-  steps:
-    - id: go-vet
-      kind: build
-      run: [go, vet, ./...]
-      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,gotreesitter_no_copyleft"]
-    - id: go-test
-      kind: test
-      run: [go, test, -race, -count=1, -p, "4", -json, ./...]
-      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,gotreesitter_no_copyleft"]
-      decoder: go-test-json
-    - id: golangci-lint
-      kind: lint
-      run: [golangci-lint, run, --allow-parallel-runners, ./...]
-    - id: validate
-      kind: validate
-      run: [go, run, ./cmd/pulsarules_cli, validate]
-      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,gotreesitter_no_copyleft"]
-  merge:
-    message: ":volcano: Merge branch '{branch}'"
-analyzers:
-  history-leak:
-    params:
-      private_terms: [acme]
-      detect: [home-path, ipv4]
-      detect_exempt:
-        - "**/testdata/**"
-        - internal/analyzer/commit/historyleak/detect_test.go
-        - internal/analyzer/commit/historyleak/detect_analyze_test.go
-```
-
-- `fail_on: info` makes any governance finding fail, as "no findings" did.
-- `detect` turns on the home-path and IPv4 detectors; `detect_exempt` lists the files whose
-  fixtures name such paths on purpose. Put real terms in `private_terms` of that same file.
-- With `-p 4` the race tests run four packages at once; the step is killed past `gate.timeout`.
-- The `go-vet` build step runs once on the branch tip, not once per commit.
-- Run `go run -tags ... ./cmd/pulsarules_cli gate` and `... merge BRANCH` to judge a branch with its
-  own code; a stale installed binary would judge it with the old analyzers.
+To move an existing script to the gate, see
+[Replace a merge script with the gate](../how-to/replace-a-merge-script.md).
