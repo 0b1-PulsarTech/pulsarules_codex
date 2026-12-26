@@ -58,10 +58,10 @@ func TestCaps_Missing(t *testing.T) {
 func TestCaps_NamesCoverEveryBit(t *testing.T) {
 	t.Parallel()
 
-	every := CapMarkup<<1 - 1
-	const wantLabels = 39
-	if got := every.Names(); len(got) != wantLabels || got[len(got)-1] != "markup" {
-		t.Fatalf("Names() = %d labels ending %q, want %d ending markup",
+	every := CapNilGuards<<1 - 1
+	const wantLabels = 42
+	if got := every.Names(); len(got) != wantLabels || got[len(got)-1] != "nil-guards" {
+		t.Fatalf("Names() = %d labels ending %q, want %d ending nil-guards",
 			len(got), got[len(got)-1], wantLabels)
 	}
 }
@@ -82,6 +82,11 @@ func TestCaps_Names(t *testing.T) {
 		},
 		{name: "type flows", caps: CapTypeFlows, want: []string{"type-flows"}},
 		{name: "markup", caps: CapMarkup, want: []string{"markup"}},
+		{
+			name: "swallows, settings and nil guards",
+			caps: CapSwallows | CapSettings | CapNilGuards,
+			want: []string{"swallows", "settings", "nil-guards"},
+		},
 		{
 			name: "every capability is named",
 			caps: CapFunctions | CapParams | CapParamFlags | CapBlocks | CapElseAfterExit |
