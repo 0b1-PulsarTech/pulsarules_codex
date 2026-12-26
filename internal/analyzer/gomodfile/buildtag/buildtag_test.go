@@ -2,6 +2,7 @@ package buildtag
 
 import (
 	"fmt"
+	"runtime"
 	"slices"
 	"testing"
 	"testing/fstest"
@@ -177,7 +178,7 @@ func headerCases() []analyzeCase {
 		},
 		{
 			name:   "disjunction that builds by default is silent",
-			tree:   map[string]string{"a/x.go": tagged("linux || integration")},
+			tree:   map[string]string{"a/x.go": tagged(runtime.GOOS + " || integration")},
 			params: tagParams("e2e"),
 		},
 		{
