@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 )
 
 func mkdir(tb testing.TB, dir string) {
@@ -18,11 +20,11 @@ func mkdir(tb testing.TB, dir string) {
 func TestResolve(t *testing.T) {
 	t.Parallel()
 
-	configDir := t.TempDir()
+	configDir := disktest.PhysicalTempDir(t)
 	project := t.TempDir()
 	named := filepath.Join(configDir, "pulsarules", "overlays", "demo")
 	mkdir(t, named)
-	outside := t.TempDir()
+	outside := disktest.PhysicalTempDir(t)
 	inside := filepath.Join(project, "overlay")
 	mkdir(t, inside)
 
@@ -75,7 +77,7 @@ func TestResolve_NoConfigDir(t *testing.T) {
 func TestResolve_NoProjectRootSkipsTheInsideCheck(t *testing.T) {
 	t.Parallel()
 
-	dir := t.TempDir()
+	dir := disktest.PhysicalTempDir(t)
 	got, err := Resolve(dir, t.TempDir(), "")
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
@@ -88,7 +90,7 @@ func TestResolve_NoProjectRootSkipsTheInsideCheck(t *testing.T) {
 func TestResolve_NamedSymlinkIsResolvedAndChecked(t *testing.T) {
 	t.Parallel()
 
-	configDir, project, outside := t.TempDir(), t.TempDir(), t.TempDir()
+	configDir, project, outside := t.TempDir(), t.TempDir(), disktest.PhysicalTempDir(t)
 	inside := filepath.Join(project, "overlay")
 	mkdir(t, inside)
 	overlays := filepath.Join(configDir, "pulsarules", "overlays")

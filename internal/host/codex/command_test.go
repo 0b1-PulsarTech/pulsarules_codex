@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 )
 
 type commandWorld struct {
@@ -26,7 +28,7 @@ type worldSetup struct {
 
 func newCommandWorld(t *testing.T, setup worldSetup) commandWorld {
 	t.Helper()
-	root := t.TempDir()
+	root := disktest.PhysicalTempDir(t)
 	world := commandWorld{
 		root:    root,
 		project: filepath.Join(root, "project"),

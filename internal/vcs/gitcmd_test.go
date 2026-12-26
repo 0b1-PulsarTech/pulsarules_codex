@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
 
@@ -182,7 +183,7 @@ func TestRangeMessages_RemoteUpstreamIsUsedAsGiven(t *testing.T) {
 }
 
 func TestRunGit_IgnoresInheritedRepositoryVariables(t *testing.T) {
-	repo := t.TempDir()
+	repo := disktest.PhysicalTempDir(t)
 	initRepo(t, repo)
 	writeAndCommit(t, repo, "first", map[string]string{"a.txt": "one"})
 	other := t.TempDir()
