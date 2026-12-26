@@ -1,6 +1,11 @@
 package textline
 
-import "bytes"
+import (
+	"bytes"
+	"strings"
+)
+
+func Marker(line string) string { return strings.TrimRight(line, "\r") }
 
 func After(src []byte, anchors ...string) int {
 	line := 1
