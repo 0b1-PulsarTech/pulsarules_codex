@@ -95,6 +95,7 @@ type File struct {
 	Statements       []Statement
 	DeferredCommits  []DeferredCommit
 	ErrorTexts       []ErrorText
+	Markup           []MarkupNode
 	WithoutLogic     bool
 	Entry            bool
 	BuildIgnored     bool

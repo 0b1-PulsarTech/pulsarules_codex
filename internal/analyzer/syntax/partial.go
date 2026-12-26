@@ -32,7 +32,7 @@ func (file *File) Trimmed() (kept *File, skipped int) {
 type factFilter func(file *File, broken []Span)
 
 func factFilters() []factFilter {
-	return slices.Concat(sourceFilters(), analysisFilters())
+	return slices.Concat(sourceFilters(), analysisFilters(), markupFilters())
 }
 
 func sourceFilters() []factFilter {

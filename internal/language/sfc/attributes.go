@@ -8,12 +8,16 @@ type Attribute struct {
 }
 
 func Attributes(text string, element Element) []Attribute {
-	end := element.End - 1
-	from := element.Start + 1 + len(element.Name)
-	if element.End <= element.Start || from > end || end > len(text) {
+	if element.End <= element.Start || element.Start < 0 || element.End > len(text) {
 		return nil
 	}
-	scan := &markup{text: text, lower: asciiLower(text), listAttributes: true}
+	segment := text[element.Start:element.End]
+	from := 1 + len(element.Name)
+	end := len(segment) - 1
+	if from > end {
+		return nil
+	}
+	scan := &markup{text: segment, lower: asciiLower(segment), listAttributes: true}
 	scan.attributes(from, end)
 	return scan.attrs
 }
