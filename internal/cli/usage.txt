@@ -30,8 +30,9 @@ checkout). With --global it uses ~/.gemini/config instead: skills/, rules/ and
 mcp_config.json there, with no cwd on the servers. The rule is its own file, so
 a user's GEMINI.md or AGENTS.md is never opened, and an existing file of the
 same name that we did not write is left alone. A user's own mcp_config.json
-entry is never replaced. Antigravity hooks use a different payload from the
-claude and codex dialects and are not wired.
+entry is never replaced. Its hooks.json gets a pulsarules entry in
+Antigravity's own dialect: session start, the pre-edit steer and the stop check.
+Post-edit findings are not wired, since its PostToolUse takes no answer.
 
 --layout applies a customization profile (e.g. monorepo | inner-modules) that
 overrides which rules a skill composes; --interactive prompts for it when unset.
