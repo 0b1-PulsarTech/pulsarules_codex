@@ -24,10 +24,13 @@ func TestSkipsTestSupportAndGenerated(t *testing.T) {
 		}
 		return NewAnalyzer().Analyze(ctx)
 	}
-	analyzeScript := func(path string) []finding.Finding {
+	analyzeScript := func(path string, generated bool) []finding.Finding {
 		const scriptCounted = "function run(error: any) {\n" +
 			"  if (error.message === \"not found\") {}\n}\n"
 		ctx := langfixture.Context(t, map[string]string{path: scriptCounted})
+		if generated {
+			ctx.ChangedFiles[0].Generated = true
+		}
 		return NewAnalyzer().Analyze(ctx)
 	}
 	analyzeDart := func(path string, generated bool) []finding.Finding {
@@ -51,7 +54,7 @@ func TestSkipsTestSupportAndGenerated(t *testing.T) {
 			return analyzePython("app/a.py", false)
 		}},
 		{name: "script production control", want: 1, run: func() []finding.Finding {
-			return analyzeScript("src/a.ts")
+			return analyzeScript("src/a.ts", false)
 		}},
 		{name: "dart production control", want: 1, run: func() []finding.Finding {
 			return analyzeDart("lib/a.dart", false)
@@ -74,8 +77,14 @@ func TestSkipsTestSupportAndGenerated(t *testing.T) {
 		{name: "python generated", run: func() []finding.Finding {
 			return analyzePython("app/a.py", true)
 		}},
+		{name: "script test file", run: func() []finding.Finding {
+			return analyzeScript("src/a.test.ts", false)
+		}},
 		{name: "script test support", run: func() []finding.Finding {
-			return analyzeScript("src/testutil/a.ts")
+			return analyzeScript("src/testutil/a.ts", false)
+		}},
+		{name: "script generated", run: func() []finding.Finding {
+			return analyzeScript("src/a.ts", true)
 		}},
 		{name: "dart test file", run: func() []finding.Finding {
 			return analyzeDart("test/a_test.dart", false)

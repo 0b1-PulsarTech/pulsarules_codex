@@ -67,24 +67,40 @@ func errorWord(name string) bool {
 		return false
 	}
 	words := []string{"err", "error", "exc", "exception"}
-	lower := strings.ToLower(name)
-	if slices.Contains(words, lower) {
+	if slices.Contains(words, strings.ToLower(name)) {
 		return true
 	}
-	if _, part, found := strings.CutLast(name, "_"); found {
-		return errorExact(part, words)
+	if before, part, found := strings.CutLast(name, "_"); found {
+		if slices.Contains(words, strings.ToLower(part)) {
+			return !stdWord(before)
+		}
+		return false
 	}
 	for _, word := range words {
 		suffix := strings.ToUpper(word[:1]) + word[1:]
-		if strings.HasSuffix(name, suffix) && len(name) > len(suffix) {
-			return true
+		if !strings.HasSuffix(name, suffix) || len(name) <= len(suffix) {
+			continue
 		}
+		return !stdWord(name[:len(name)-len(suffix)])
 	}
 	return false
 }
 
-func errorExact(part string, words []string) bool {
-	return slices.Contains(words, strings.ToLower(part))
+func stdWord(prefix string) bool {
+	if strings.EqualFold(prefix, "std") {
+		return true
+	}
+	if _, last, found := strings.CutLast(prefix, "_"); found {
+		return strings.EqualFold(last, "std")
+	}
+	for _, form := range []string{"Std", "STD"} {
+		if strings.HasSuffix(prefix, form) &&
+			(len(prefix) == len(form) || prefix[len(prefix)-len(form)-1] < 'A' ||
+				prefix[len(prefix)-len(form)-1] > 'Z') {
+			return true
+		}
+	}
+	return false
 }
 
 func Describe() pass.Descriptor {

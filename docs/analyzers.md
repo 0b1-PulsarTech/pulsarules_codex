@@ -466,12 +466,14 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   `String(X)` or `X.toString()` in TypeScript, JavaScript and Svelte; `X.message`, `X?.message`
   or `X.toString()` in Dart) tested by equality, inequality, containment, prefix, suffix, match
   or switch against a known string literal or same-file string constant. Case and trim calls are
-  looked through, and a local name assigned once in the same function from a text form stands for
-  it. In Go every match is reported; elsewhere it is reported when the value is bound by an
-  enclosing catch/except or the last name of the source is an error word (`err`, `error`, `exc`,
-  `exception` or a compound ending in one). Blank text and comparisons against a parameter,
-  interpolated string or mutable variable are silent. Test and test-support files and generated
-  files are skipped.
+  looked through; a local name stands for the last assignment before the test in its block, and
+  a conditional whose branches are a text form of the same value is a text form. In Go every
+  match is reported; elsewhere it is reported when the value is bound by an enclosing catch/except
+  or the last name of the source is an error word (`err`, `error`, `exc`, `exception` or a
+  compound ending in one), except that a conversion of a field is not a caught name. Blank text
+  and comparisons against a parameter, interpolated string or mutable variable are silent. Test
+  and test-support files and generated files are skipped. In Svelte only the script blocks are
+  read.
 
 ## Dart tests
 
