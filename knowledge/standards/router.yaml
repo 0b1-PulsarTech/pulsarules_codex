@@ -48,9 +48,9 @@ router:
     - signal: New feature use case / business logic
       skills: [ usecase-layout, transport-interop, authorization, integration-tests ]
     - signal: REST endpoint
-      skills: [ usecase-layout, rest-adapter, authorization, transport-interop, observability, integration-tests ]
+      skills: [ usecase-layout, rest-adapter, authorization, transport-interop, observability, instrumentation-port, integration-tests ]
     - signal: gRPC service
-      skills: [ usecase-layout, grpc-adapter, authorization, transport-interop, observability, integration-tests ]
+      skills: [ usecase-layout, grpc-adapter, authorization, transport-interop, observability, instrumentation-port, integration-tests ]
     - signal: New ent entity / migration
       skills: [ database-persistence, integration-tests ]
     - signal: New sqlc query / repository
@@ -61,7 +61,7 @@ router:
     - signal: Outbox event / cross-service side effect / webhook / audit
       skills: [ eventing-outbox, transactions, retry-backoff, concurrency, integration-tests ]
     - signal: Background worker / relay
-      skills: [ eventing-outbox, concurrency, retry-backoff, observability, app-bootstrap, integration-tests ]
+      skills: [ eventing-outbox, concurrency, retry-backoff, observability, instrumentation-port, app-bootstrap, integration-tests ]
     - signal: CLI subcommand / backfill / seed / import / purge / maintenance command
       skills: [ cli-plan-apply, usecase-layout, transactions, security, integration-tests ]
     - signal: Permission check / new permission module
@@ -70,7 +70,9 @@ router:
       skills: [ app-bootstrap, authorization, usecase-layout ]
       note: app-bootstrap for user-from-context
     - signal: External provider / fetcher / integration
-      skills: [ external-provider, http-clients, retry-backoff, observability, transport-interop ]
+      skills: [ external-provider, http-clients, retry-backoff, observability, instrumentation-port, transport-interop ]
+    - signal: Monitor / metric / duration event / observation hook in a client, driver, worker or library
+      skills: [ instrumentation-port, observability ]
     - signal: Outbound HTTP call
       skills: [ http-clients, retry-backoff ]
     - signal: Template authoring / rendering / positional compile
@@ -193,7 +195,7 @@ router:
     - { skills: [ database-persistence, transactions ], note: "persistence, then transactions if multi-write." }
     - { skills: [ eventing-outbox, retry-backoff ], note: "eventing for side effects." }
     - { skills: [ rest-adapter, grpc-adapter, transport-interop, authorization ], note: "transport." }
-    - { skills: [ observability ], note: "cross-cutting, plus baseline go-style/errors-logging/concurrency/security throughout." }
+    - { skills: [ observability, instrumentation-port ], note: "cross-cutting, plus baseline go-style/errors-logging/concurrency/security throughout." }
     - { skills: [ integration-tests ], note: "prove it." }
     - { skills: [ verification-before-done ], note: "done per slice = quick check plus one review; the full battery runs on the release candidate." }
     - { skills: [ commits ], note: "last, before committing." }

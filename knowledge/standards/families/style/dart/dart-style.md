@@ -22,6 +22,7 @@ enforced_by:
     "field-groups": [field-shape]
     "file-size": [file-size]
     "format": [formatter-drift]
+    "named-structs": [loose-dict]
     "no-flag-param": [flag-parameter]
     "no-print": [stray-output]
     "no-shadow-naked": [shadowing]

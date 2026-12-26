@@ -34,11 +34,13 @@ No package-level `var`, mutable or not (`package-level-var`). Exempt: sentinel e
 (`errors.New` and `fmt.Errorf` values, typed `Err*` sentinels (a composite literal of an
 `*Err`/`*Error` type, an `Err`-named constructor call, or a call with simple arguments to an exported
 function of another package of the same module that returns `error` or an `*Err`/`*Error` type), re-exported `pkg.Err*` sentinels
-`var ErrX = pkg.ErrY`), `//go:embed` variables, compile-time assertions `var _ I = T{}`, test
+`var ErrX = pkg.ErrY`), `//go:embed` variables, compile-time assertions `var _ I = T{}`, a logger built
+by `slog.New`, `slog.With`, `slog.Default` or `log.New`, test
 variables assigned in `TestMain`, and an enum group (a parenthesised `var ( ... )` of two or more
 constant-argument calls to one callee, plus the one-name definition var that is their receiver; a
 single `X = recv.M(<constants>)` on a constant definition var counts too). Every other
-package-level var becomes a constructor-built value, a field, or a parameter.
+package-level var becomes a constructor-built value, a field, or a parameter: state that changes
+lives in an object created once at startup and injected.
 
 ### name-review-only-smells
 

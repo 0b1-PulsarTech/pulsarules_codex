@@ -39,3 +39,5 @@ target: rules/domain/config.md
 ### bootstrap-owns-switches
 
 ### generate-example-config
+
+### validate-at-boot

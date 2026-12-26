@@ -38,3 +38,21 @@ partial-parse span covering it drops the flow.
 | TypeScript | parameter and return annotations of named function, method, arrow   | `new X(...)`; object literals checked with `satisfies X`, `as X`, a `: X` variable or the declared return type; constructors | interface method signatures                |
 | Dart       | method and function params and returns; `X.fromRow(Row r)` is Row to X | `X(...)`, `X.named(...)`, `const X(...)`                                                                      | abstract-class and interface-class methods |
 | Python     | `def` annotations; classmethod `from_row(cls, row: Row) -> "X"` is Row to X | calls `X(...)` where X resolves to a class                                                                | `Protocol` and `abc.abstractmethod` methods |
+
+## Handlers, settings and nil guards
+
+| Fact             | Capability     | What it lists                                                                                     | Front ends                     |
+|------------------|----------------|---------------------------------------------------------------------------------------------------|--------------------------------|
+| `File.Swallows`  | `CapSwallows`  | an error handler that is empty or only returns a default, with its lines and the types it catches | Python, TypeScript, Dart       |
+| `File.Settings`  | `CapSettings`  | a key set to a constant; a callback that always accepts reads as `() true`                         | Go, Python, TypeScript, Dart   |
+| `File.NilGuards` | `CapNilGuards` | an absent check around a method call on the same value, or a bare return before one, `?.` included | Go, Python, TypeScript, Dart   |
+
+Go has no Swallows: its errors are values, and `errcheck` reports a dropped one.
+
+`Function.Returns` is the return type as written; Go keeps its own in `Results`. `Function.Private` is
+set for an unexported Go name or receiver and for a TypeScript `private`, `protected` or `#` member.
+Python and Dart say privacy in the name.
+
+`Call.Via` is the dotted path of a call made on the result of another call, arguments left out:
+`slog.Default().Info(...)` reads `slog.Default.Info`. `Setting.Owner` is the object of a Python member
+and `Setting.Beside` lists every key of the Go literal.

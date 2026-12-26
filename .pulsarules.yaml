@@ -4,6 +4,13 @@ analyzers:
     severity: error
     params:
       allow_tests: false
+  loose-dict:
+    params:
+      # Config decoding and the helper's JSON lines are this repo's raw edges.
+      boundary_paths:
+        - "internal/analyzer/syntax/dartsyntax/helper/lib/**"
+        - "internal/analyzer/commit/lintconfig/langconfig/**"
+        - "internal/analyzer/delegation/golangcilint/analyzer.go"
 overrides:
   # The list is Go's module set; the Dart and TypeScript helpers have their own manifests.
   - files: ["**/*.go"]

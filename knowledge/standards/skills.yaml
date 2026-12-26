@@ -411,6 +411,17 @@ skills:
     order: 70
     compose_patterns:
       - observability
+  - id: instrumentation-port
+    name: Instrumentation port
+    description: A client, driver, worker or library reports metrics, spans and durations through a small typed port that is a do-nothing stub by default - no nil check, one typed event per operation, the SDK only in the adapter. Any language; load with observability.
+    triggers:
+      - adding a monitor, metric, duration event or observation hook to a client, driver, worker or library
+      - removing an if around a monitor, tracer or reporter call
+      - sending instrumentation events to several destinations
+    always_load: false
+    order: 71
+    compose_rules:
+      - instrumentation-port
   - id: owner-go-patterns
     name: Owner Go patterns
     description: Strict-preset Go patterns - per-package role files, role-suffixed package names, coded error base type, bit-flag enums, Strategy + Set registries. On top of go-style.

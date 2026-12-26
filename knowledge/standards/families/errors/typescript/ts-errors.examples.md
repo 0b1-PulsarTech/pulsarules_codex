@@ -69,3 +69,28 @@ function wrapLoad(cause: unknown, userID: string): LoadUserFailed {
   return { kind: "load_user_failed", message: "load user", userID, cause };
 }
 ```
+
+{{clauses "no-silent-swallow"}} - a handler hands on what it caught; a deliberate drop says why.
+
+Bad:
+
+```ts
+export async function removeDraft(store: DraftStore, id: string): Promise<void> {
+  try {
+    await store.remove(id);
+  } catch {}
+}
+```
+
+Good:
+
+```ts
+export async function removeDraft(store: DraftStore, id: string): Promise<DraftError | null> {
+  try {
+    await store.remove(id);
+    return null;
+  } catch (cause) {
+    return { kind: "remove_draft", cause };
+  }
+}
+```

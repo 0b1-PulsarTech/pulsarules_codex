@@ -47,6 +47,14 @@ Convert an API that {{.api_raises}} ({{.raising_apis}}) to the result in one wra
 - Forbidden: An API {{.exception}} escaping its wrapper.
 - Check: Each API that {{.api_raises}} is wrapped once.
 
+### no-silent-swallow
+
+Never take every error and drop it: name the kind you expect, or return, report or re-raise what arrived.
+When dropping it is right, a comment inside the handler says why.
+
+- Forbidden: A handler that takes every error and does nothing with it.
+- Check: No handler drops an error with no written reason.
+
 ### raise-only-boot
 
 {{.raise_noun}} only {{.where}}, never for a recoverable failure.

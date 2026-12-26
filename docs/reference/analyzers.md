@@ -93,6 +93,11 @@ group, then their params with defaults.
 | `directory-name` | commit | `dart-style` | warning |
 | `cross-package-src` | commit | `dart-placement` | warning |
 | `missing-test-mirror` | commit | `dart-testing` | warning |
+| `swallowed-error` | commit | `errors` | warning |
+| `interpolated-log` | commit | `logging` | warning |
+| `tls-verify-off` | commit | `security` | error |
+| `loose-dict` | commit | `types` | warning |
+| `port-nil-guard` | commit | `instrumentation-port` | warning |
 | `arch-boundary` | changed | `dependency-rule` | error |
 | `import-cycle` | changed | `module-boundaries` | error |
 
@@ -197,6 +202,13 @@ group, then their params with defaults.
 | `cross-package-src` | `extensions` | .dart,.ts,.tsx,.mts,.js,.jsx,.mjs,.svelte,.py | file extensions the analyzer reads |
 | `missing-test-mirror` | `exempt` | - | source path globs that need no mirrored test |
 | `missing-test-mirror` | `extensions` | .dart | file extensions the analyzer reads |
+| `swallowed-error` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `interpolated-log` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `tls-verify-off` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `loose-dict` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `loose-dict` | `boundary_paths` | **/transport/**,**/infra/**,**/interop/**,**/adapter/**,**/adapters/**,**/http/**,**/rest/**,**/server/**,**/wire/**,**/client/**,**/*_wire.*,**/*.server.*,**/+server.*,**/grpcport/**,**/httpport/**,**/restport/** | globs of transport and adapter code that reads the raw shape |
+| `port-nil-guard` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `port-nil-guard` | `ports` | monitor,observer,reporter,tracer,metrics,telemetry,instrumentation,recorder | last word of the names that hold an instrumentation port, lowercase |
 <!-- END GENERATED -->
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an

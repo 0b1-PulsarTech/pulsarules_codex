@@ -47,6 +47,7 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | errors | one-side-set | slot | Fact | Fact | Fact |
 | errors | caller-checks | Fact | Fact | Fact | Fact |
 | errors | catch-at-boundary | N/A | slot | Fact | slot |
+| errors | no-silent-swallow | slot | slot | slot | slot |
 | errors | raise-only-boot | Fact | Fact | Fact | Fact |
 | errors | wrap-with-cause | Fact | Fact | Fact | slot |
 | errors | wrap-adds-context | Fact | Fact | Fact | Fact |
@@ -230,10 +231,10 @@ in the family. Regenerate with `UPDATE_GOLDEN=1 go test ./knowledge -run TestMat
 | concurrency | typescript | 17 | 1 | 1 | 0 |
 | concurrency | python | 18 | 1 | 0 | 0 |
 | concurrency | dart | 16 | 2 | 1 | 0 |
-| errors | go | 13 | 4 | 0 | 0 |
-| errors | typescript | 16 | 0 | 0 | 1 |
-| errors | python | 16 | 0 | 0 | 1 |
-| errors | dart | 16 | 0 | 0 | 1 |
+| errors | go | 14 | 4 | 0 | 0 |
+| errors | typescript | 17 | 0 | 0 | 1 |
+| errors | python | 17 | 0 | 0 | 1 |
+| errors | dart | 17 | 0 | 0 | 1 |
 | placement | go | 9 | 0 | 2 | 0 |
 | placement | typescript | 11 | 0 | 0 | 0 |
 | placement | python | 11 | 0 | 0 | 0 |

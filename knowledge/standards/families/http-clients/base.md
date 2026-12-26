@@ -79,4 +79,4 @@ are CGO-free and do not require it.
 
 - Check: No TLS skip-verify; non-default TLS behind a build tag; default builds CGO-free.
 
-- Forbidden: TLS skip-verify. Ever. If a cert chain fails, fix the chain.
+- Forbidden: TLS skip-verify. Ever. If a cert chain fails, fix the chain (`tls-verify-off`, see [[security]]).

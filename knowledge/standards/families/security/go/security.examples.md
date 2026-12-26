@@ -47,3 +47,28 @@ func report(apiKey string) {
 	fmt.Println("using a key of length", len(apiKey))
 }
 ```
+
+{{clauses "verify-tls-certificates"}} - a private authority joins the trust store; verification stays on.
+
+Bad:
+
+```go
+func tlsConfig() *tls.Config {
+	return &tls.Config{InsecureSkipVerify: true}
+}
+```
+
+Good:
+
+```go
+func tlsConfig(authority []byte) (*tls.Config, error) {
+	pool, err := x509.SystemCertPool()
+	if err != nil {
+		return nil, fmt.Errorf("load system authorities: %w", err)
+	}
+	if !pool.AppendCertsFromPEM(authority) {
+		return nil, errors.New("private authority holds no certificate")
+	}
+	return &tls.Config{RootCAs: pool}, nil
+}
+```

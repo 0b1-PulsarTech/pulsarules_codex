@@ -159,7 +159,7 @@ Check: No function returns more than 3 results.
 
 ### no-top-level-state
 
-Override: No package-level var outside the exempt set: sentinel errors and re-exported `pkg.Err*` sentinels (`var ErrX = pkg.ErrY`), `//go:embed`, `var _ I = (*T)(nil)` / `T{}` assertions, TestMain-assigned test vars, and enum groups: a `var ( ... )` of two or more constant-argument calls to one callee, plus the constant definition var they are called on, and enum handles: `X = recv.M(<constants>)` on a same-file constant definition var, any number of them, no group needed (`package-level-var`; policy: [[code-smells]]).
+Override: No package-level var outside the exempt set: sentinel errors and re-exported `pkg.Err*` sentinels (`var ErrX = pkg.ErrY`), `//go:embed`, `var _ I = (*T)(nil)` / `T{}` assertions, a logger built by `slog.New`, `slog.With`, `slog.Default` or `log.New`, TestMain-assigned test vars, and enum groups: a `var ( ... )` of two or more constant-argument calls to one callee, plus the constant definition var they are called on, and enum handles: `X = recv.M(<constants>)` on a same-file constant definition var, any number of them, no group needed (`package-level-var`; policy: [[code-smells]]).
 Why: Go states the closed exempt set of its `package-level-var` analyzer, not the shared wording.
 
 ### no-print
