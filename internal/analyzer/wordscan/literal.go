@@ -166,7 +166,7 @@ func (scan *measureScan) readExpression(pos int) int {
 			pos = scan.readLiteral(pos)
 		case ascii.IsDigit(char):
 			pos = skipNumber(scan.text, pos)
-		case isWordStart(char):
+		case ascii.IsIdentStart(char):
 			start := pos
 			pos = wordEnd(scan.text, pos)
 			if !isMember(scan.text, start) {

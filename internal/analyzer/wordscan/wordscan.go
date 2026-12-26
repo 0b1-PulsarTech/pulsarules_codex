@@ -37,7 +37,7 @@ func keptComment(comment syntax.Comment) bool {
 func Words(text string) []string {
 	var words []string
 	for pos := 0; pos < len(text); {
-		if !isWordStart(text[pos]) {
+		if !ascii.IsIdentStart(text[pos]) {
 			pos++
 			continue
 		}
@@ -72,7 +72,7 @@ func Measure(lang language.ID, text string) ([]string, int) {
 		case ascii.IsDigit(text[pos]):
 			pos = skipNumber(text, pos)
 			scan.size++
-		case isWordStart(text[pos]):
+		case ascii.IsIdentStart(text[pos]):
 			start := pos
 			pos = wordEnd(text, pos)
 			scan.size++
@@ -127,7 +127,7 @@ func readDartInterpolation(scan *measureScan, pos int) int {
 	if next < len(scan.text) && scan.text[next] == '{' {
 		return scan.readExpression(next + 1)
 	}
-	if next < len(scan.text) && isWordStart(scan.text[next]) {
+	if next < len(scan.text) && ascii.IsIdentStart(scan.text[next]) {
 		end := wordEnd(scan.text, next)
 		scan.names = append(scan.names, scan.text[next:end])
 		return end
@@ -143,17 +143,12 @@ func isSpace(char byte) bool {
 	return char == ' ' || char == '\t' || char == '\n' || char == '\r' || char == '\f'
 }
 
-func isWordStart(char byte) bool {
-	return char == '_' || char == '$' || char >= 'a' && char <= 'z' ||
-		char >= 'A' && char <= 'Z'
-}
-
 func isWordByte(char byte) bool {
-	return isWordStart(char) || ascii.IsDigit(char)
+	return ascii.IsIdentStart(char) || ascii.IsDigit(char)
 }
 
 func wordEnd(text string, pos int) int {
-	for pos < len(text) && (isWordStart(text[pos]) || ascii.IsDigit(text[pos])) {
+	for pos < len(text) && (ascii.IsIdentStart(text[pos]) || ascii.IsDigit(text[pos])) {
 		pos++
 	}
 	return pos

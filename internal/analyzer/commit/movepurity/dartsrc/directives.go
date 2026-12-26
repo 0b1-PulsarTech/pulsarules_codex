@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -83,7 +84,7 @@ func (scan *scanner) wordAt(from int) (word string, end int) {
 	return scan.src[from:end], end
 }
 
-func isWordByte(char byte) bool { return isIdentStart(char) || char >= '0' && char <= '9' }
+func isWordByte(char byte) bool { return ascii.IsIdentStart(char) || char >= '0' && char <= '9' }
 
 func (scan *scanner) kind() string {
 	word, end := scan.wordAt(scan.pos)
@@ -116,7 +117,7 @@ func (scan *scanner) partKind(next int) string {
 }
 
 func (scan *scanner) isIdentAt(at int) bool {
-	return at < len(scan.src) && isIdentStart(scan.src[at])
+	return at < len(scan.src) && ascii.IsIdentStart(scan.src[at])
 }
 
 func (scan *scanner) isLiteralStart(at int) bool {
@@ -124,10 +125,6 @@ func (scan *scanner) isLiteralStart(at int) bool {
 		at++
 	}
 	return at < len(scan.src) && (scan.src[at] == '\'' || scan.src[at] == '"')
-}
-
-func isIdentStart(char byte) bool {
-	return char == '_' || char == '$' || char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z'
 }
 
 func (scan *scanner) directiveEnd() (int, error) {
