@@ -2,23 +2,7 @@ package calls
 
 import (
 	"go/ast"
-	"go/token"
 	"slices"
-
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/panics"
-)
-
-type loopScope struct {
-	body  *ast.BlockStmt
-	label string
-}
-
-type exitKind int
-
-const (
-	exitNone exitKind = iota
-	exitFunction
-	exitBreak
 )
 
 func deferredCalls(file *ast.File) map[*ast.CallExpr]bool {
@@ -30,7 +14,7 @@ func deferredCalls(file *ast.File) map[*ast.CallExpr]bool {
 			return true
 		}
 		if deferStmt, isDefer := node.(*ast.DeferStmt); isDefer &&
-			deferStmt.Call != nil && deferredInLoop(stack) {
+			deferStmt.Call != nil && deferredInLoop(stack, deferStmt) {
 			found[deferStmt.Call] = true
 		}
 		stack = append(stack, node)
@@ -39,142 +23,132 @@ func deferredCalls(file *ast.File) map[*ast.CallExpr]bool {
 	return found
 }
 
-func deferredInLoop(stack []ast.Node) bool {
-	loops := enclosingLoops(stack)
-	killed := make([]bool, len(loops))
-	for index, loop := range loops {
-		if hasContinueTargeting(loop.body, loop.label) {
-			return true
+func deferredInLoop(stack []ast.Node, deferStmt *ast.DeferStmt) bool {
+	current := flow{falls: true}
+	var node ast.Node = deferStmt
+	for index, parent := range slices.Backward(stack) {
+		switch typed := parent.(type) {
+		case *ast.BlockStmt, *ast.CaseClause, *ast.CommClause:
+			current = climbList(current, node, parent)
+		case *ast.SwitchStmt, *ast.TypeSwitchStmt, *ast.SelectStmt:
+			current = current.breakAsFallthrough(labelOf(stack, index, parent))
+		case *ast.ForStmt, *ast.RangeStmt:
+			next, repeats := current.climbLoop(labelOf(stack, index, parent))
+			if repeats {
+				return true
+			}
+			current = next
+		case *ast.LabeledStmt:
+			current = current.removeBreaks(func(breakLabel string) bool {
+				return breakLabel == typed.Label.Name
+			})
+		case *ast.FuncDecl, *ast.FuncLit:
+			return false
 		}
-		if killed[index] {
-			continue
+		if current.isEmpty() {
+			return false
 		}
-		exit, branch := lastExit(loop.body)
-		switch exit {
-		case exitNone:
-			return true
-		case exitFunction:
-			killRange(killed, index, len(loops)-1)
-		case exitBreak:
-			killBreak(killed, loops, index, branch)
-		}
+		node = parent
 	}
 	return false
 }
 
-func enclosingLoops(stack []ast.Node) []loopScope {
-	var loops []loopScope
-	for index, node := range slices.Backward(stack) {
-		switch typed := node.(type) {
-		case *ast.FuncDecl, *ast.FuncLit:
-			return loops
-		case *ast.ForStmt:
-			loops = append(loops, loopScope{body: typed.Body, label: labelOf(stack, index, typed)})
-		case *ast.RangeStmt:
-			loops = append(loops, loopScope{body: typed.Body, label: labelOf(stack, index, typed)})
+func climbList(current flow, node, parent ast.Node) flow {
+	switch typed := parent.(type) {
+	case *ast.BlockStmt:
+		switch node.(type) {
+		case *ast.CaseClause, *ast.CommClause:
+			return current
 		}
+		return current.then(flowAfter(typed.List, node))
+	case *ast.CaseClause:
+		return current.then(flowAfter(typed.Body, node))
+	case *ast.CommClause:
+		return current.then(flowAfter(typed.Body, node))
 	}
-	return loops
+	return current
 }
 
-func labelOf(stack []ast.Node, index int, stmt ast.Stmt) string {
+func flowAfter(list []ast.Stmt, node ast.Node) flow {
+	for index, stmt := range list {
+		if ast.Node(stmt) == node {
+			return flowOfList(list[index+1:])
+		}
+	}
+	return flow{falls: true}
+}
+
+func labelOf(stack []ast.Node, index int, node ast.Node) string {
 	if index == 0 {
 		return ""
 	}
 	labeled, ok := stack[index-1].(*ast.LabeledStmt)
-	if !ok || labeled.Stmt != stmt {
+	if !ok || ast.Node(labeled.Stmt) != node {
 		return ""
 	}
 	return labeled.Label.Name
 }
 
-func lastExit(body *ast.BlockStmt) (exitKind, *ast.BranchStmt) {
-	if body == nil || len(body.List) == 0 {
-		return exitNone, nil
+func (current flow) then(other flow) flow {
+	if !current.falls {
+		return current
 	}
-	last := body.List[len(body.List)-1]
-	if labeled, ok := last.(*ast.LabeledStmt); ok {
-		last = labeled.Stmt
-	}
-	switch stmt := last.(type) {
-	case *ast.ReturnStmt:
-		return exitFunction, nil
-	case *ast.ExprStmt:
-		if panics.IsCall(stmt.X) {
-			return exitFunction, nil
-		}
-	case *ast.BranchStmt:
-		if stmt.Tok == token.BREAK {
-			return exitBreak, stmt
-		}
-	}
-	return exitNone, nil
-}
-
-func killRange(killed []bool, start, end int) {
-	for index := start; index <= end; index++ {
-		killed[index] = true
+	return flow{
+		falls:     other.falls,
+		breaks:    slices.Concat(current.breaks, other.breaks),
+		continues: slices.Concat(current.continues, other.continues),
 	}
 }
 
-func killBreak(killed []bool, loops []loopScope, index int, branch *ast.BranchStmt) {
-	for target := index; target < len(loops); target++ {
-		if branch.Label != nil && loops[target].label == branch.Label.Name {
-			killRange(killed, index, target)
-			return
-		}
+func (current flow) climbLoop(ownLabel string) (flow, bool) {
+	if current.falls || hasContinue(current.continues, ownLabel) {
+		return current, true
 	}
-	killRange(killed, index, index)
+	var keptBreaks []string
+	broken := false
+	for _, label := range current.breaks {
+		if targeted(label, ownLabel) {
+			broken = true
+			continue
+		}
+		keptBreaks = append(keptBreaks, label)
+	}
+	if broken {
+		current.falls = true
+		current.breaks = keptBreaks
+	}
+	return current, false
 }
 
-func hasContinueTargeting(body *ast.BlockStmt, label string) bool {
-	if body == nil {
-		return false
-	}
-	found := false
-	nestedLoops := 0
-	var stack []ast.Node
-	ast.Inspect(body, func(node ast.Node) bool {
-		if found {
-			return false
-		}
-		if node == nil {
-			if isLoopNode(stack[len(stack)-1]) {
-				nestedLoops--
-			}
-			stack = stack[:len(stack)-1]
+func hasContinue(labels []string, ownLabel string) bool {
+	for _, label := range labels {
+		if targeted(label, ownLabel) {
 			return true
 		}
-		if _, isLiteral := node.(*ast.FuncLit); isLiteral {
-			return false
-		}
-		branch, isBranch := node.(*ast.BranchStmt)
-		if isBranch && branch.Tok == token.CONTINUE &&
-			continueTargets(branch, label, nestedLoops > 0) {
-			found = true
-			return false
-		}
-		if isLoopNode(node) {
-			nestedLoops++
-		}
-		stack = append(stack, node)
-		return true
+	}
+	return false
+}
+
+func targeted(label, ownLabel string) bool {
+	return label == "" || (ownLabel != "" && label == ownLabel)
+}
+
+func (current flow) breakAsFallthrough(ownLabel string) flow {
+	return current.removeBreaks(func(label string) bool {
+		return targeted(label, ownLabel)
 	})
-	return found
 }
 
-func continueTargets(branch *ast.BranchStmt, label string, nestedLoop bool) bool {
-	if branch.Label == nil {
-		return !nestedLoop
+func (current flow) removeBreaks(match func(string) bool) flow {
+	breaks := slices.Clone(current.breaks)
+	current.breaks = slices.DeleteFunc(breaks, match)
+	if len(current.breaks) == len(breaks) {
+		return current
 	}
-	return label != "" && branch.Label.Name == label
+	current.falls = true
+	return current
 }
 
-func isLoopNode(node ast.Node) bool {
-	switch node.(type) {
-	case *ast.ForStmt, *ast.RangeStmt:
-		return true
-	default:
-		return false
-	}
+func (current flow) isEmpty() bool {
+	return !current.falls && len(current.breaks) == 0 && len(current.continues) == 0
 }

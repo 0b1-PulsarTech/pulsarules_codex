@@ -384,10 +384,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   golangci-lint would (its own line, or the declaration or statement right under it), and
   `nolint-reason` accepts the name while `control-flow` is on, even with `nestif` off.
 - `loop-defer`: a `defer` inside a `for` or `range` loop body of the same function, unless a
-  closure sits between the loop and the defer or the loop cannot start a second pass (its last
-  statement returns, panics, or breaks out, with no `continue` targeting it). An enclosing loop
-  that can repeat still flags a defer in a nested loop. Test files are judged too; one finding
-  per deferred call, with dot-import duplicates reported once.
+  closure sits between the loop and the defer or every path after the defer leaves the loop
+  without starting another pass. An enclosing loop that can repeat still flags a defer in a
+  nested loop. Test files are judged too; one finding per deferred call, with dot-import
+  duplicates reported once.
 - `named-returns`: a Go function returning more than one unnamed result of the same type.
 - `too-many-results`: a Go function returning more than `max_results` (default 3) values.
 - `variadic-index`: positional indexing of a variadic parameter, such as `opts[0]`.
