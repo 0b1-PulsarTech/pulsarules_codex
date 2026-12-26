@@ -53,6 +53,13 @@ func onlyToolDirectives(own []string) bool {
 	})
 }
 
+func Qualified(owner, name string) string {
+	if owner == "" {
+		return name
+	}
+	return owner + "." + name
+}
+
 func trimBlankEdges(bodies []string) []string {
 	for len(bodies) > 0 && bodies[0] == "" {
 		bodies = bodies[1:]
