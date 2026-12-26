@@ -29,14 +29,17 @@ type (
 	Arg struct {
 		Text, Ident, Str string
 		Key              string
-		Idents           []string
-		Strs             []string
-		Inner            []Call
-		Int              int
-		HasInt, HasStr   bool
-		Bool             bool
-		Millis, Unit     float64
-		HasMillis        bool
+		// A text argument carries its literal edges around interpolations for message shape.
+		Lead, Trail    string
+		IsText         bool
+		Idents         []string
+		Strs           []string
+		Inner          []Call
+		Int            int
+		HasInt, HasStr bool
+		Bool           bool
+		Millis, Unit   float64
+		HasMillis      bool
 	}
 
 	Ref struct {

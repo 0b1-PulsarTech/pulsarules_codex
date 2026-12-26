@@ -55,3 +55,46 @@ func (run *scan) unparen(node *ts.Node) *ts.Node {
 	}
 	return node
 }
+
+func (run *scan) textFacts(node *ts.Node) (lead, trail string, isText bool) {
+	switch node.Type(run.lang) {
+	case "string", "concatenated_string":
+		lead, trail, _ = run.textEdges(node)
+		return lead, trail, true
+	default:
+		return "", "", false
+	}
+}
+
+func (run *scan) textEdges(node *ts.Node) (lead, trail string, interpolated bool) {
+	var leadText, trailText strings.Builder
+	for idx := range node.NamedChildCount() {
+		child := node.NamedChild(idx)
+		switch child.Type(run.lang) {
+		case "string_start", "string_end":
+			continue
+		case "string":
+			childLead, childTrail, childInterpolated := run.textEdges(child)
+			if !interpolated {
+				leadText.WriteString(childLead)
+			}
+			if childInterpolated {
+				interpolated = true
+				trailText.Reset()
+				trailText.WriteString(childTrail)
+			} else {
+				trailText.WriteString(childLead)
+			}
+		case "interpolation":
+			interpolated = true
+			trailText.Reset()
+		default:
+			chunk := run.text(child)
+			if !interpolated {
+				leadText.WriteString(chunk)
+			}
+			trailText.WriteString(chunk)
+		}
+	}
+	return leadText.String(), trailText.String(), interpolated
+}

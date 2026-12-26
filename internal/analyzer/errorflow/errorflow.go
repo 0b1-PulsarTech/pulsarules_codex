@@ -3,6 +3,7 @@ package errorflow
 import (
 	"path/filepath"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow/errortypes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -79,9 +80,13 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return analyzer.goPanics(ctx, files, opts.allowTags)
 	}
 	edges, problems := parseEdges(opts.edges)
+	syntaxFiles := make([]*syntax.File, 0, len(files))
+	for _, item := range files {
+		syntaxFiles = append(syntaxFiles, item.file)
+	}
 	cfg := settings{
 		edges:      edges,
-		domain:     domainNames(files, opts.domainRoot),
+		domain:     errortypes.DomainNames(syntaxFiles, opts.domainRoot),
 		allowTags:  opts.allowTags,
 		neverThrow: set(opts.neverThrow),
 	}
