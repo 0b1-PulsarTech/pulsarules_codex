@@ -230,7 +230,7 @@ func TestAnalyzeSentinels(t *testing.T) {
 	t.Parallel()
 
 	runCases(t, slices.Concat(
-		typedErrorCases(), errCompositeCases(), constructorCases(),
+		typedErrorCases(), loggerCases(), errCompositeCases(), constructorCases(),
 		importedExemptCases(), importedFlaggedCases(),
 	))
 }

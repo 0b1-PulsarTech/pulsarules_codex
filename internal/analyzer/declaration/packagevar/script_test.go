@@ -32,7 +32,26 @@ func TestAnalyzeScriptLanguages(t *testing.T) {
 			name: "python", path: "app/state.py",
 			source: "LIMIT = 3\ncount = 0\nCACHE = {}\nROWS = ('a',)\n__all__ = ['count']\n" +
 				"T = TypeVar('T')\nlogger = getLogger('x')\n",
-			want: []string{"count", "CACHE", "logger"},
+			want: []string{"count", "CACHE"},
+		},
+		{
+			name: "python module loggers", path: "app/log.py",
+			source: "logger = logging.getLogger(__name__)\nLOG = structlog.get_logger()\n" +
+				"handler = logging.StreamHandler()\nclient = get_client()\n",
+			want: []string{"handler", "client"},
+		},
+		{
+			name: "python constant rebound through global", path: "app/state.py",
+			source: "LIMIT = 3\nLABEL = 'x'\nlogger = logging.getLogger('a')\n" +
+				"def grow():\n    global LIMIT, logger\n    LIMIT = 4\n    logger = None\n",
+			want: []string{"LIMIT", "logger"},
+		},
+		{
+			name: "typescript module loggers", path: "src/log.ts",
+			source: "const logger = pino({ level: 'info' });\nconst log = createLogger('a');\n" +
+				"const other = log4js.getLogger();\nlet current = createLogger('b');\n" +
+				"const cache = createCache();\n",
+			want: []string{"current", "cache"},
 		},
 		{
 			name: "svelte module script holds module state", path: "src/A.svelte",

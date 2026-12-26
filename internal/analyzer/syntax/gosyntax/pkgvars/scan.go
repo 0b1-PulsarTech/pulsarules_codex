@@ -13,6 +13,7 @@ const (
 	ExemptEmbed      = "embed"
 	ExemptSentinel   = "sentinel"
 	ExemptAssertion  = "assertion"
+	ExemptLogger     = "logger"
 	ExemptEnum       = "enum"
 	ExemptReassigned = "reassigned"
 	ExemptRepeat     = "repeat"
@@ -22,6 +23,7 @@ type fileScan struct {
 	fset     *token.FileSet
 	file     *ast.File
 	assigned map[string]bool
+	rebound  map[string]bool
 	imports  map[string]bool
 	types    map[string]bool
 	errFuncs map[string]bool
@@ -40,6 +42,7 @@ func Collect(
 		imports:  imports,
 		types:    pkg.types,
 		errFuncs: pkg.errFuncs,
+		rebound:  pkg.rebound,
 		imported: pkg.imported,
 		embeds:   embedGroups(file),
 		enums:    enumNames(file, imports, pkg.consts),
@@ -118,6 +121,8 @@ func (scan fileScan) exemptReason(vs *ast.ValueSpec, idx int) string {
 	}
 	name := vs.Names[idx].Name
 	switch {
+	case name != "_" && !scan.rebound[name] && scan.isLogger(vs, idx):
+		return ExemptLogger
 	case name != "_" && scan.assigned[name]:
 		return ExemptReassigned
 	case name != "_" && scan.enums[name]:

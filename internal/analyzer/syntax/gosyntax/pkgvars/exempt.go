@@ -4,6 +4,8 @@ import (
 	"go/ast"
 	"go/token"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
 )
 
 func (scan fileScan) isSpecExempt(vs *ast.ValueSpec, idx int) bool {
@@ -114,4 +116,22 @@ func isErrName(name string) bool {
 
 func isErrBoundary(char byte) bool {
 	return char >= 'A' && char <= 'Z' || char >= '0' && char <= '9' || char == '_'
+}
+
+func (scan fileScan) isLogger(vs *ast.ValueSpec, idx int) bool {
+	return len(vs.Values) == len(vs.Names) && scan.buildsLogger(vs.Values[idx])
+}
+
+func (scan fileScan) buildsLogger(expr ast.Expr) bool {
+	call, ok := ast.Unparen(expr).(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	if goast.PkgCall(scan.file, call, "log/slog", "New", "Default", "With") ||
+		goast.PkgCall(scan.file, call, "log", "New", "Default") {
+		return true
+	}
+	member, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
+	return ok && (member.Sel.Name == "With" || member.Sel.Name == "WithGroup") &&
+		scan.buildsLogger(member.X)
 }

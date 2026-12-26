@@ -18,6 +18,7 @@ type Package struct {
 	errFuncs map[string]bool
 	consts   map[string]bool
 	assigned map[string]bool
+	rebound  map[string]bool
 	imported map[string]map[string]bool
 }
 
@@ -27,6 +28,7 @@ func NewPackage(files []File) Package {
 		errFuncs: make(map[string]bool),
 		consts:   make(map[string]bool),
 		assigned: make(map[string]bool),
+		rebound:  make(map[string]bool),
 	}
 	for _, file := range files {
 		pkg.collectDecls(file.AST)
@@ -48,6 +50,7 @@ func (pkg Package) collectDecls(file *ast.File) {
 			if isErrReturning(typed) {
 				pkg.errFuncs[typed.Name.Name] = true
 			}
+			collectRebound(typed, pkg.rebound)
 		}
 	}
 }

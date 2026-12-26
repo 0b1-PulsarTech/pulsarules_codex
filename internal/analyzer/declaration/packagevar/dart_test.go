@@ -7,6 +7,23 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/dartfixture"
 )
 
+func TestAnalyzeDart_ModuleLogger(t *testing.T) {
+	t.Parallel()
+	const source = `final _log = Logger('orders');
+final cache = Cache('orders');
+var current = Logger('other');
+`
+	ctx := dartfixture.Context(t, map[string]string{"lib/src/a.dart": source})
+	hits := NewAnalyzer().Analyze(ctx)
+	got := make([]string, 0, len(hits))
+	for _, hit := range hits {
+		got = append(got, hit.Symbol)
+	}
+	if want := []string{"cache", "current"}; !slices.Equal(got, want) {
+		t.Fatalf("symbols = %q, want %q", got, want)
+	}
+}
+
 func TestAnalyzeDart(t *testing.T) {
 	t.Parallel()
 	const source = `const limit = 3;
