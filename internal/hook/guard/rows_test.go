@@ -24,6 +24,7 @@ func specFor(settings hookcfg.Guards) Spec[fakeInput] {
 		Tool:       func(in fakeInput) string { return in.tool },
 		Input:      func(in fakeInput) []byte { return []byte(in.input) },
 		IsReadOnly: func(in fakeInput) bool { return in.isReadOnly },
+		PinsModel:  func(agentType string) bool { return agentType == "acme-pinned" },
 	}
 }
 
@@ -130,6 +131,37 @@ func TestRows_Publish(t *testing.T) {
 			t.Parallel()
 			text, got := fired(t, testCase.settings, testCase.in)["publish"]
 			if got != testCase.want || got && !strings.Contains(text, "hooks.guards.publish") {
+				t.Errorf("fired = %v (%q), want %v", got, text, testCase.want)
+			}
+		})
+	}
+}
+
+func TestRows_SubagentModel(t *testing.T) {
+	t.Parallel()
+
+	block := hookcfg.Guards{SubagentModel: hookcfg.ModeDeny}
+	testCases := []struct {
+		name     string
+		settings hookcfg.Guards
+		input    string
+		want     bool
+	}{
+		{name: "off by default", input: `{"subagent_type":"acme-open"}`},
+		{
+			name: "deny blocks a call with no model", settings: block,
+			input: `{"subagent_type":"acme-open"}`, want: true,
+		},
+		{name: "a model passes", settings: block, input: `{"model":"haiku"}`},
+		{name: "a pinned type passes", settings: block, input: `{"subagent_type":"acme-pinned"}`},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			in := fakeInput{tool: "Agent", input: testCase.input}
+			text, got := fired(t, testCase.settings, in)["subagent-model"]
+			if got != testCase.want ||
+				got && !strings.Contains(text, "hooks.guards.subagent-model") {
 				t.Errorf("fired = %v (%q), want %v", got, text, testCase.want)
 			}
 		})

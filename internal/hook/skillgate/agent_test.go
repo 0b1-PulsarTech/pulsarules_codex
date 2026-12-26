@@ -138,3 +138,31 @@ func TestAgents_IsReadOnly(t *testing.T) {
 		})
 	}
 }
+
+func TestAgents_PinsModel(t *testing.T) {
+	t.Parallel()
+
+	project := t.TempDir()
+	writeAgent(t, project, "pinned", "model: sonnet\n")
+	writeAgent(t, project, "inherits", "model: inherit\n")
+	writeAgent(t, project, "unset", "tools: Read\n")
+	agents := Agents{ProjectDir: project}
+	testCases := []struct {
+		agentType string
+		want      bool
+	}{
+		{"pinned", true},
+		{"inherits", false},
+		{"unset", false},
+		{"general-purpose", false},
+		{"", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.agentType, func(t *testing.T) {
+			t.Parallel()
+			if got := agents.PinsModel(testCase.agentType); got != testCase.want {
+				t.Fatalf("PinsModel(%q) = %v, want %v", testCase.agentType, got, testCase.want)
+			}
+		})
+	}
+}

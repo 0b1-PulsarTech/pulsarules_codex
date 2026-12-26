@@ -33,6 +33,10 @@ func (disp *Dispatcher) isReadOnlyAgent(in hookPayload) bool {
 	return disp.skillGate().Agents.IsReadOnly(in.AgentID, in.AgentType)
 }
 
+func (disp *Dispatcher) pinsModel(agentType string) bool {
+	return disp.skillGate().Agents.PinsModel(agentType)
+}
+
 func (disp *Dispatcher) skillGate() skillgate.Gate {
 	home, _ := os.UserHomeDir()
 	gate := skillgate.Gate{

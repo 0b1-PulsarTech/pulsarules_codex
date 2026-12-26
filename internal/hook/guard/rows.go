@@ -15,15 +15,19 @@ type Spec[Input trigger.Payload] struct {
 	Input    func(Input) []byte
 	// IsReadOnly reports whether the calling agent is one that cannot edit files.
 	IsReadOnly func(Input) bool
+	// PinsModel reports whether the agent type names a model in its own definition.
+	PinsModel func(agentType string) bool
 }
 
 type call struct {
-	Tool       string `json:"-"`
-	FilePath   string `json:"file_path"`
-	Path       string `json:"path"`
-	Glob       string `json:"glob"`
-	OutputMode string `json:"output_mode"`
-	Command    string `json:"command"`
+	Tool         string `json:"-"`
+	FilePath     string `json:"file_path"`
+	Path         string `json:"path"`
+	Glob         string `json:"glob"`
+	OutputMode   string `json:"output_mode"`
+	Command      string `json:"command"`
+	SubagentType string `json:"subagent_type"`
+	Model        string `json:"model"`
 }
 
 func Rows[Input trigger.Payload](spec Spec[Input]) []trigger.Row[Input] {
@@ -53,6 +57,15 @@ func Rows[Input trigger.Payload](spec Spec[Input]) []trigger.Row[Input] {
 				return spec.Settings.BlocksPublish() && spec.call(in).publishes()
 			},
 			Produce: spec.text("hooks/guard-publish.txt"),
+		},
+		{
+			// This mode already runs on every tool, so the guard needs no matcher of its own.
+			ID: "subagent-model", Event: event, Mode: "tool-calls", Action: trigger.Deny,
+			Match: func(in Input) bool {
+				return spec.Settings.BlocksSubagentModel() &&
+					spec.call(in).leavesModelOpen(spec.PinsModel)
+			},
+			Produce: spec.text("hooks/guard-subagent-model.txt"),
 		},
 	}
 }

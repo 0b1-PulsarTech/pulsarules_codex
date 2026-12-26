@@ -25,6 +25,12 @@ func TestGuards_Defaults(t *testing.T) {
 	if !(Guards{Publish: ModeDeny}).BlocksPublish() {
 		t.Error("publish: deny does not block")
 	}
+	if (Guards{}).BlocksSubagentModel() {
+		t.Error("subagent-model is on by default, want off")
+	}
+	if !(Guards{SubagentModel: ModeDeny}).BlocksSubagentModel() {
+		t.Error("subagent-model: deny does not block")
+	}
 	if (Guards{EnvRead: ModeOff}).BlocksEnvRead() {
 		t.Error("env-read: off still blocks")
 	}
@@ -47,9 +53,11 @@ func TestGuards_Overlaid(t *testing.T) {
 		},
 		{
 			"each guard is laid over on its own",
-			Guards{EnvRead: ModeOff},
+			Guards{EnvRead: ModeOff, SubagentModel: ModeDeny},
 			Guards{ReadOnlyGit: ModeDeny, Publish: ModeDeny},
-			Guards{EnvRead: ModeOff, ReadOnlyGit: ModeDeny, Publish: ModeDeny},
+			Guards{
+				EnvRead: ModeOff, ReadOnlyGit: ModeDeny, Publish: ModeDeny, SubagentModel: ModeDeny,
+			},
 		},
 		{"unset keeps the base", Guards{EnvRead: ModeOff}, Guards{}, Guards{EnvRead: ModeOff}},
 	}
@@ -80,6 +88,10 @@ func TestGuards_Check(t *testing.T) {
 		{
 			name: "publish is checked", guards: Guards{Publish: "ask"},
 			want: `hooks.guards.publish: unknown mode "ask" (want deny|off)`,
+		},
+		{
+			name: "subagent-model is checked", guards: Guards{SubagentModel: "haiku"},
+			want: `hooks.guards.subagent-model: unknown mode "haiku" (want deny|off)`,
 		},
 		{
 			name: "read-only-git is checked", guards: Guards{ReadOnlyGit: "yes"},

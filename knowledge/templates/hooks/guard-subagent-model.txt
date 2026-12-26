@@ -1,0 +1,1 @@
+Blocked: this subagent call names no `model`, so it would run on the model of this session, which may cost more than the task needs. Call it again with `model` set to one that fits the task, or use an agent whose definition names its model. A project turns this guard off with `hooks.guards.subagent-model: off` in .pulsarules.yaml.

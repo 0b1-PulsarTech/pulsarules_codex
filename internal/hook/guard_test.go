@@ -63,3 +63,25 @@ func TestGuards_ReadOnlyGit(t *testing.T) {
 		})
 	}
 }
+
+func TestGuards_SubagentModel(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		guards hookcfg.Guards
+		want   string
+	}{
+		{"off by default", hookcfg.Guards{}, "none"},
+		{"deny blocks the call", hookcfg.Guards{SubagentModel: hookcfg.ModeDeny}, "deny"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			disp, out := steerFixture{hooks: hookcfg.Entry{Guards: testCase.guards}}.dispatcher(t)
+			_ = disp.Dispatch("tool-calls",
+				steerPayload(uniqueSessionID(t), "", "Agent", `{"subagent_type":"acme-open"}`))
+			assertSteer(t, steerCase{want: testCase.want}, out.String())
+		})
+	}
+}
