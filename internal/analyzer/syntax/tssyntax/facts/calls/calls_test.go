@@ -89,9 +89,15 @@ func TestCollectCalls(t *testing.T) {
 			want: []syntax.Call{{
 				Line: 1, EndLine: 1, Name: "probe", IsStatement: true,
 				Args: []syntax.Arg{
-					{Text: "'a b'", Str: "a b", HasStr: true},
+					{
+						Text: "'a b'", Str: "a b", HasStr: true,
+						Lead: "a b", Trail: "a b", IsText: true,
+					},
 					{Text: "-(3)", Int: -3, HasInt: true},
-					{Text: "\"c\"", Str: "c", HasStr: true},
+					{
+						Text: "\"c\"", Str: "c", HasStr: true,
+						Lead: "c", Trail: "c", IsText: true,
+					},
 				},
 			}},
 		},

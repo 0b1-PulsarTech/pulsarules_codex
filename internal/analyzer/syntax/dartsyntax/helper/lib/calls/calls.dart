@@ -1,6 +1,7 @@
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
+import 'package:pulsarules_dart_summary/calls/arguments.dart';
 import 'package:pulsarules_dart_summary/core/durations.dart';
 import 'package:pulsarules_dart_summary/core/lines.dart';
 
@@ -32,17 +33,21 @@ class _CallCollector extends RecursiveAstVisitor<void> {
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression node) {
     final ctor = node.constructorName;
-    if (ctor.name != null && ctor.type.typeArguments != null) {
-      calls.add({
-        'line': lines.at(node.offset),
-        'endLine': lines.endOf(node),
-        'name': ctor.name!.name,
-        'receiver': ctor.type.name.lexeme,
-        'args': [
-          for (final arg in node.argumentList.arguments) _arg(unnamed(arg)),
-        ],
-      });
-    }
+    final call = <String, Object>{
+      'line': lines.at(node.offset),
+      'endLine': lines.endOf(node),
+      'name': ctor.name?.name ?? ctor.type.name.lexeme,
+      if (ctor.name != null) 'receiver': ctor.type.name.lexeme,
+      'args': [
+        for (final arg in node.argumentList.arguments) _arg(unnamed(arg)),
+      ],
+    };
+    final keys = [
+      for (final arg in node.argumentList.arguments)
+        if (arg is NamedArgument) arg.name.lexeme,
+    ];
+    if (keys.isNotEmpty) call['keys'] = keys;
+    calls.add(call);
     super.visitInstanceCreationExpression(node);
   }
 
@@ -99,6 +104,7 @@ class _CallCollector extends RecursiveAstVisitor<void> {
       arg['str'] = expr.value;
       arg['hasStr'] = true;
     }
+    arg.addAll(textFacts(expr));
     if (expr is ListLiteral) {
       arg['strs'] = [
         for (final item in expr.elements)
@@ -106,7 +112,7 @@ class _CallCollector extends RecursiveAstVisitor<void> {
       ];
     }
     arg.addAll(durationFacts(expr));
-    final number = _intValue(expr);
+    final number = intValue(expr);
     if (number != null) {
       arg['int'] = number;
       arg['hasInt'] = true;
@@ -156,25 +162,6 @@ String? _assignTarget(MethodInvocation node) {
   if (parent is AssignmentExpression && parent.rightHandSide == node) {
     final target = parent.leftHandSide;
     if (target is SimpleIdentifier) return target.name;
-  }
-  return null;
-}
-
-int? _intValue(Expression expr) {
-  var sign = 1;
-  var inner = expr;
-  while (inner is ParenthesizedExpression) {
-    inner = inner.expression;
-  }
-  if (inner is PrefixExpression && inner.operator.lexeme == '-') {
-    sign = -1;
-    inner = inner.operand;
-  }
-  while (inner is ParenthesizedExpression) {
-    inner = inner.expression;
-  }
-  if (inner is IntegerLiteral && inner.value != null) {
-    return sign * inner.value!;
   }
   return null;
 }

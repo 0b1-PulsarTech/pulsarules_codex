@@ -125,7 +125,10 @@ func TestCollectBoundCalls(t *testing.T) {
 				{Line: 1, EndLine: 1, Name: "make", Assign: "log"},
 				{
 					Line: 2, EndLine: 2, Name: "info", Receiver: "self.logger", IsStatement: true,
-					Args: []syntax.Arg{{Text: "'x'", Str: "x", HasStr: true}},
+					Args: []syntax.Arg{{
+						Text: "'x'", Str: "x", HasStr: true,
+						Lead: "x", Trail: "x", IsText: true,
+					}},
 				},
 				{Line: 3, EndLine: 3, Name: "run", IsStatement: true},
 			},
