@@ -16,6 +16,7 @@ linters:
     - exhaustive
 analyzers:
     - empty-wrap
+    - error-message-shape
     - golangci-lint
 enforced_by:
     "wrap-adds-context": [empty-wrap]

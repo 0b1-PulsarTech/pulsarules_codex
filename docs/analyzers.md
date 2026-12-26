@@ -86,6 +86,7 @@ group, then their params with defaults.
 | `error-flow` | commit | `dart-errors` | warning |
 | `empty-wrap` | commit | `errors` | warning |
 | `deferred-commit` | commit | `transactions` | warning |
+| `error-message-shape` | commit | `errors` | warning |
 | `tool-reference` | commit | `source-files` | warning |
 | `directory-name` | commit | `dart-style` | warning |
 | `cross-package-src` | commit | `dart-placement` | warning |
@@ -179,6 +180,7 @@ group, then their params with defaults.
 | `error-flow` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `empty-wrap` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `deferred-commit` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `error-message-shape` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `tool-reference` | `terms` | - | tool names no file may reference; empty is off |
 | `tool-reference` | `exempt` | - | globs of files that may name the tool |
 | `directory-name` | `include` | - | globs of files whose directories are judged; empty is off |
@@ -446,6 +448,12 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   lands in an untyped variable is not seen. It stays silent when the condition has another part (a
   done flag), when the closure or the function recovers, when a deferred call takes `&err`, and for
   a commit reached through a helper it cannot see into.
+- `error-message-shape`: an error constructor call in Python, TypeScript, JavaScript, Svelte or
+  Dart whose first message word starts with a capital and is not an acronym, or whose message ends
+  with `.`, `!` or `?`. The constructor name must end in `Error`, `Exception` or `Failure`, or be
+  a project class whose parents reach such a name. The judgment reads the literal edges of the
+  first positional string argument, or the argument keyed `message`; a Dart call with only named
+  arguments is skipped. Test and test-support files and generated files are skipped.
 
 ## Dart tests
 
