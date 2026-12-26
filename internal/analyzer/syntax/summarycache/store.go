@@ -13,6 +13,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/selfbin"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/usercache"
 )
 
 type Store struct {
@@ -28,7 +29,7 @@ func Open(limit Limit, logger *slog.Logger) *Store {
 	if limit <= LimitOff {
 		return nil
 	}
-	base, err := os.UserCacheDir()
+	base, err := usercache.Dir()
 	if err != nil {
 		logger.Debug("summary cache unavailable", slog.Any("error", err))
 		return nil

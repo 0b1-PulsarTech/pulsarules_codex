@@ -8,6 +8,8 @@ import (
 	"os/exec"
 	"testing"
 	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/usercache"
 )
 
 const BuildTimeout = 45 * time.Second
@@ -48,7 +50,7 @@ func (locator *Locator) locate(ctx context.Context) (string, error) {
 			"locate dart: no dart on PATH (fvm users need one, e.g. fvm global): %w", lookErr,
 		)
 	}
-	base, err := os.UserCacheDir()
+	base, err := usercache.Dir()
 	if err != nil {
 		return "", fmt.Errorf("locate user cache dir: %w", err)
 	}

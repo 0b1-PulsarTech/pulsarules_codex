@@ -149,18 +149,13 @@ func TestStore_ConcurrentSave(t *testing.T) {
 func TestOpen(t *testing.T) {
 	base := t.TempDir()
 	t.Setenv("XDG_CACHE_HOME", base)
-	t.Setenv("HOME", base)
-	userCache, err := os.UserCacheDir()
-	if err != nil {
-		t.Fatalf("UserCacheDir: %v", err)
-	}
 	testCases := []struct {
 		name    string
 		limit   Limit
 		wantDir string
 	}{
 		{"off", LimitOff, ""},
-		{"on", LimitDefault, filepath.Join(userCache, "pulsarules", "summary")},
+		{"on", LimitDefault, filepath.Join(base, "pulsarules", "summary")},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
