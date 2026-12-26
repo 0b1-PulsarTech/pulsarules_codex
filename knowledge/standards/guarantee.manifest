@@ -70,6 +70,8 @@ skill/cli-plan-apply	block	d47d9447a55deaa6	func run(ctx context.Context, mode k
 skill/cli-plan-apply	block	d7f143ba4f0848a6	type Mode int
 skill/cli-plan-apply	block	e62b504ecd000b82	func run(apply bool) {
 skill/cli-plan-apply	checked	c2dc542a25ffd358	Checked by: cli-exit-code.
+skill/code-minimalism	block	4d17e646b39b49be	import { waitFor } from './harness/wait.mjs';
+skill/code-minimalism	block	859093284aa73169	const waitFor = (page, predicate, arg) =>
 skill/code-placement	block	04cc74d98cf90700	package thingrepo
 skill/code-placement	block	430462115f448560	// pkg/billing/client.go
 skill/code-placement	block	7fe53280640560f3	package thingrepo
@@ -150,19 +152,29 @@ skill/dart-errors	block	2d658c30ea8e5ed8	Future<User> loadUser(String id) async 
 skill/dart-errors	block	5c6f64843549b70b	DomainError wrapLoad(DomainError inner, String id) => Unavailable('Load user $id
 skill/dart-errors	block	a788f4c6ef9d1d19	DomainError wrapLoad(DomainError inner, String id) =>
 skill/dart-errors	block	e221eacda9d1047a	Future<(User?, DomainError?)> loadUser(String id) async {
+skill/dart-errors	checked	60215b8527864b40	Checked by: error-text-match.
 skill/dart-errors	checked	88d2dad148568172	Checked by: error-flow.
+skill/dart-errors	checked	befc3f09e05baf26	Checked by: error-message-shape.
 skill/dart-errors@errors-named	block	2d658c30ea8e5ed8	Future<User> loadUser(String id) async {
 skill/dart-errors@errors-named	block	51e22857871fdf35	Future<({User? value, DomainError? error})> loadUser(String id) async {
 skill/dart-errors@errors-named	block	5c6f64843549b70b	DomainError wrapLoad(DomainError inner, String id) => Unavailable('Load user $id
 skill/dart-errors@errors-named	block	a788f4c6ef9d1d19	DomainError wrapLoad(DomainError inner, String id) =>
 skill/dart-errors@errors-named	block	d7288c1e68c30843	Future<(User?, DomainError?)> loadUser(String id) async {
 skill/dart-errors@errors-named	block	e221eacda9d1047a	Future<(User?, DomainError?)> loadUser(String id) async {
+skill/dart-errors@errors-named	checked	60215b8527864b40	Checked by: error-text-match.
 skill/dart-errors@errors-named	checked	88d2dad148568172	Checked by: error-flow.
+skill/dart-errors@errors-named	checked	befc3f09e05baf26	Checked by: error-message-shape.
 skill/dart-placement	block	0e91c7e3ae7846eb	library;
 skill/dart-placement	block	568d80874e550218	import 'package:billing/src/invoice/invoice.dart';
 skill/dart-style	block	1276dc49ef1dc743	// bad: hack for now
+skill/dart-style	block	22a6bc4c77248447	Future<void> save(String order) async {}
+skill/dart-style	block	233d222af8fcb326	abstract interface class Port {
+skill/dart-style	block	3c66edb4c4167db4	Future<void> save(String order) async {}
 skill/dart-style	block	590018198f9f6663	typedef Invoice = ({String billName, String billCity, String billPostal});
+skill/dart-style	block	6292f3adfd92c73b	abstract interface class InvoiceStore {
+skill/dart-style	block	653173f4057902a7	void ship(
 skill/dart-style	block	6aae0c6f3c25de9a	List<String> tags(HashSet<String> items) => items.toList()..sort();
+skill/dart-style	block	76b653d27f7b0f17	void ship(String name, String street, String city, String postal, String country
 skill/dart-style	block	8aa1a7144b384836	typedef Address = ({String name, String city, String postal});
 skill/dart-style	block	a8b2fb77050e5df0	import 'dart:async';
 skill/dart-style	block	b12e1e00045e6d47	List<String> tags(HashSet<String> items) => items.toList();
@@ -175,9 +187,13 @@ skill/dart-style	checked	14cf0fb52314f15d	Checked by: map-order-leak.
 skill/dart-style	checked	155ab2c2be160b9a	Checked by: text-markers, typographic-markers.
 skill/dart-style	checked	1df17d2949959ba7	Checked by: file-size.
 skill/dart-style	checked	1df17d2949959ba7	Checked by: file-size.
+skill/dart-style	checked	21694ee1e945dfe1	Checked by: complexity.
+skill/dart-style	checked	28a6a417198264a3	Checked by: naming.
+skill/dart-style	checked	28a6a417198264a3	Checked by: naming.
 skill/dart-style	checked	36a88e444d4d202a	Checked by: history-narration.
 skill/dart-style	checked	3a96d43014ddedcc	Checked by: stray-output.
 skill/dart-style	checked	4b69dc6b89346f84	Checked by: formatter-drift.
+skill/dart-style	checked	565235aefa71895c	Checked by: context-discipline.
 skill/dart-style	checked	588060ed5a9c644c	Checked by: named-returns.
 skill/dart-style	checked	7b6fa3787028ad81	Checked by: field-shape.
 skill/dart-style	checked	7ccc6d1a57453ff2	Checked by: big-comment.
@@ -246,6 +262,9 @@ skill/design-patterns	block	bfd3b6fa2d846bfc	// Strategy + Registry: variants se
 skill/design-patterns	block	c4c210e1fc7c751c	package entities
 skill/design-patterns	block	f19850caab97b2cc	type Notifier interface{ Send(to, body string, urgent bool) error }
 skill/design-patterns	block	fe42ea90a944eb16	type UseCase struct{ repo Repository }
+skill/documentation	block	9eb120c25eddf830	bad:  docs/cache.md              how the cache works, all its keys, and how to c
+skill/documentation	block	fcae5b6662c1ce1a	bad:  docs/setup.md now says "moved to docs/how-to/set-up.md"
+skill/documentation	checked	07a04addc7f12bd9	Checked by: markdown-link.
 skill/domain-modeling	block	6f2eccbd9910047e	/
 skill/errors-logging	block	4cb933e4746ead8e	var ErrNotFound = errors.New("not found")
 skill/errors-logging	block	55c4a013d7e09401	func Get(id string) (*Thing, error) {
@@ -253,6 +272,7 @@ skill/errors-logging	block	7255d7ffa81cebcc	func (relay Relay) Deliver(id string
 skill/errors-logging	block	c3cbb881fa59102a	type Relay struct{ logger *slog.Logger }
 skill/errors-logging	block	d9ebadbb9dcae50d	func Save(thing Thing) error {
 skill/errors-logging	block	e5e47be8ea9e99f4	func Save(thing Thing) error {
+skill/errors-logging	checked	60215b8527864b40	Checked by: error-text-match.
 skill/errors-logging	checked	73cb0fe6b2fb7bb2	Checked by: empty-wrap.
 skill/eventing-outbox	block	2d66e0a07f779295	export type Topic<Payload> = Readonly<{ name: string; payload?: Payload }>;
 skill/eventing-outbox	block	4cec8f4a75d07a19	type thingCreated struct {
@@ -298,6 +318,7 @@ skill/go-style	block	41bd30aa2a053489	type Invoice struct{ BillName, BillCity, B
 skill/go-style	block	50f4c05028e13761	type Port interface {
 skill/go-style	block	51211f78bf543651	func Format(value string) string { return strings.TrimSpace(value) }
 skill/go-style	block	545713a4af7f1de5	ctx, span := tracer.Start(ctx, "repo.Insert") // ctx is reassigned, and nothing 
+skill/go-style	block	57473bfbf74f28b6	type InvoiceStore interface{ Save(order Order) error }
 skill/go-style	block	5c565a84af688309	func names(index map[string]int) []string {
 skill/go-style	block	5c7a5546e7b70503	package thing
 skill/go-style	block	5f4c79e51d76bdb5	type Event struct {
@@ -305,11 +326,14 @@ skill/go-style	block	63b9861ec9caab15	func names(index map[string]int) []string 
 skill/go-style	block	68100d7bad213fd7	func (window Window) Bounds() (low, high int64) // not (int64, int64)
 skill/go-style	block	6ef99faa7100ef05	func Send(message Message, urgent bool) error { return nil }
 skill/go-style	block	7dcfc43c7d7ec1e9	package invoice
+skill/go-style	block	7e0317e870e85950	type Port interface{ Send(order Order) error }
 skill/go-style	block	82679bbdb4ec0b66	// good: golines wrapped it at the configured length
 skill/go-style	block	a3ecece69584327b	package util
 skill/go-style	block	a526bdf76f8175fc	func (repo Repo) Insert(ctx context.Context, in Lead) (out Lead, err error) {
 skill/go-style	block	b626f3532b85645a	func label(count int) string {
 skill/go-style	block	c7360aa410656084	func find(id string) error {
+skill/go-style	block	de4bd0ebc7688b3c	type Shipment struct {
+skill/go-style	block	e03aa340343e6843	func Ship(name, street, city, postal, country, carrier string) error { return ni
 skill/go-style	block	eaf6be341a156852	package thing
 skill/go-style	block	f2b81f78e893a9cb	type Priority string
 skill/go-style	block	f4a40d21b20c8ca4	type Address struct{ Name, City, Postal string }
@@ -320,7 +344,10 @@ skill/go-style	checked	14cf0fb52314f15d	Checked by: map-order-leak.
 skill/go-style	checked	155ab2c2be160b9a	Checked by: text-markers, typographic-markers.
 skill/go-style	checked	1df17d2949959ba7	Checked by: file-size.
 skill/go-style	checked	1eb3e322fa10cb15	Checked by: body-header-comment, doc-comment.
+skill/go-style	checked	21694ee1e945dfe1	Checked by: complexity.
 skill/go-style	checked	255b756a29f5d8da	Checked by: import-groups, formatter-drift.
+skill/go-style	checked	28a6a417198264a3	Checked by: naming.
+skill/go-style	checked	28a6a417198264a3	Checked by: naming.
 skill/go-style	checked	2d5e59316811368e	Checked by: modernize.
 skill/go-style	checked	36a88e444d4d202a	Checked by: history-narration.
 skill/go-style	checked	3a96d43014ddedcc	Checked by: stray-output.
@@ -342,6 +369,7 @@ skill/go-style	checked	e18ea1a7b57f23d7	Checked by: ungrouped-interfaces.
 skill/go-style	checked	e4cba5b8b300658f	Checked by: gosec.
 skill/go-style	checked	e4f750c7ce59252f	Checked by: flag-parameter.
 skill/go-style	checked	f3b66ae6ed1c843d	Checked by: field-chain-compare.
+skill/go-style	checked	f8c251c1c468256e	Checked by: loop-defer.
 skill/go-style@strict	block	062a0b253591c370	type ThingID string
 skill/go-style@strict	block	0815826e3d1045ba	func displayName(testCase struct{ Name string }) string {
 skill/go-style@strict	block	1184c6e7790cc5b0	// service.go
@@ -362,6 +390,7 @@ skill/go-style@strict	block	50f4c05028e13761	type Port interface {
 skill/go-style@strict	block	51211f78bf543651	func Format(value string) string { return strings.TrimSpace(value) }
 skill/go-style@strict	block	5297de2886febcd8	import "strconv"
 skill/go-style@strict	block	545713a4af7f1de5	ctx, span := tracer.Start(ctx, "repo.Insert") // ctx is reassigned, and nothing 
+skill/go-style@strict	block	57473bfbf74f28b6	type InvoiceStore interface{ Save(order Order) error }
 skill/go-style@strict	block	5c565a84af688309	func names(index map[string]int) []string {
 skill/go-style@strict	block	5c7a5546e7b70503	package thing
 skill/go-style@strict	block	5f4c79e51d76bdb5	type Event struct {
@@ -370,6 +399,7 @@ skill/go-style@strict	block	68100d7bad213fd7	func (window Window) Bounds() (low,
 skill/go-style@strict	block	6a2ea89834b3763e	func retry(run func() error) error {
 skill/go-style@strict	block	6ef99faa7100ef05	func Send(message Message, urgent bool) error { return nil }
 skill/go-style@strict	block	7dcfc43c7d7ec1e9	package invoice
+skill/go-style@strict	block	7e0317e870e85950	type Port interface{ Send(order Order) error }
 skill/go-style@strict	block	82679bbdb4ec0b66	// good: golines wrapped it at the configured length
 skill/go-style@strict	block	916f6d113a32737f	const maxRetries = 3
 skill/go-style@strict	block	92b46b2608f87d2f	import "errors"
@@ -383,6 +413,8 @@ skill/go-style@strict	block	c0bd22607a9feb5e	type Deps struct{ Repo, Mail, Clock
 skill/go-style@strict	block	c7360aa410656084	func find(id string) error {
 skill/go-style@strict	block	c89b7f8163e89285	func commonName(tt struct{ Name string }) string {
 skill/go-style@strict	block	cf8d65469b8613d9	import "regexp"
+skill/go-style@strict	block	de4bd0ebc7688b3c	type Shipment struct {
+skill/go-style@strict	block	e03aa340343e6843	func Ship(name, street, city, postal, country, carrier string) error { return ni
 skill/go-style@strict	block	eaf6be341a156852	package thing
 skill/go-style@strict	block	f2b81f78e893a9cb	type Priority string
 skill/go-style@strict	block	f4a40d21b20c8ca4	type Address struct{ Name, City, Postal string }
@@ -397,7 +429,10 @@ skill/go-style@strict	checked	155ab2c2be160b9a	Checked by: text-markers, typogra
 skill/go-style@strict	checked	195dffcdf5510b1c	Checked by: forbidden-import.
 skill/go-style@strict	checked	1df17d2949959ba7	Checked by: file-size.
 skill/go-style@strict	checked	1eb3e322fa10cb15	Checked by: body-header-comment, doc-comment.
+skill/go-style@strict	checked	21694ee1e945dfe1	Checked by: complexity.
 skill/go-style@strict	checked	255b756a29f5d8da	Checked by: import-groups, formatter-drift.
+skill/go-style@strict	checked	28a6a417198264a3	Checked by: naming.
+skill/go-style@strict	checked	28a6a417198264a3	Checked by: naming.
 skill/go-style@strict	checked	2d5e59316811368e	Checked by: modernize.
 skill/go-style@strict	checked	36a88e444d4d202a	Checked by: history-narration.
 skill/go-style@strict	checked	3a96d43014ddedcc	Checked by: stray-output.
@@ -420,6 +455,7 @@ skill/go-style@strict	checked	e1f23dd27af52d66	Checked by: assertion-position.
 skill/go-style@strict	checked	e4cba5b8b300658f	Checked by: gosec.
 skill/go-style@strict	checked	e4f750c7ce59252f	Checked by: flag-parameter.
 skill/go-style@strict	checked	f3b66ae6ed1c843d	Checked by: field-chain-compare.
+skill/go-style@strict	checked	f8c251c1c468256e	Checked by: loop-defer.
 skill/go-style@strict	checked	fe3a3f35ec5e93f7	Checked by: file-role.
 skill/grpc-adapter	block	079d5d5aa620c173	type Lookup interface {
 skill/grpc-adapter	block	2e5eccd37f2ef06b	type Lookup interface {
@@ -480,11 +516,13 @@ skill/owner-go-patterns	block	50ab731744559b3f	// ports.go
 skill/owner-go-patterns	block	50f4c05028e13761	type Port interface {
 skill/owner-go-patterns	block	5297de2886febcd8	import "strconv"
 skill/owner-go-patterns	block	55c4a013d7e09401	func Get(id string) (*Thing, error) {
+skill/owner-go-patterns	block	57473bfbf74f28b6	type InvoiceStore interface{ Save(order Order) error }
 skill/owner-go-patterns	block	66463707f3c6b8e1	type Capability uint8
 skill/owner-go-patterns	block	6a2ea89834b3763e	func retry(run func() error) error {
 skill/owner-go-patterns	block	6a977c9d031f52b4	type UseCase struct{ repo Repository }
 skill/owner-go-patterns	block	745a4d29d9a96fb3	package fakemeta
 skill/owner-go-patterns	block	7dcfc43c7d7ec1e9	package invoice
+skill/owner-go-patterns	block	7e0317e870e85950	type Port interface{ Send(order Order) error }
 skill/owner-go-patterns	block	821d618128dac1d8	type EngineFactory struct {
 skill/owner-go-patterns	block	8259dac2a1bb722f	func Run(ctx context.Context, state *State) error {
 skill/owner-go-patterns	block	916f6d113a32737f	const maxRetries = 3
@@ -509,6 +547,8 @@ skill/owner-go-patterns	block	f79aad1adf95872b	package authserv
 skill/owner-go-patterns	block	fce88aee1a32d319	var engine = &Engine{client: NewClient(), catalog: LoadCatalog()}
 skill/owner-go-patterns	block	fe42ea90a944eb16	type UseCase struct{ repo Repository }
 skill/owner-go-patterns	checked	195dffcdf5510b1c	Checked by: forbidden-import.
+skill/owner-go-patterns	checked	28a6a417198264a3	Checked by: naming.
+skill/owner-go-patterns	checked	60215b8527864b40	Checked by: error-text-match.
 skill/owner-go-patterns	checked	99d4c108aeb44a13	Checked by: ireturn.
 skill/owner-go-patterns	checked	e1f23dd27af52d66	Checked by: assertion-position.
 skill/owner-go-patterns	checked	fe3a3f35ec5e93f7	Checked by: file-role.
@@ -530,12 +570,16 @@ skill/py-errors	block	03b6c89d0756675f	import json
 skill/py-errors	block	0c9d2cc1cfdaa29f	import json
 skill/py-errors	block	48aa1958891e4cd7	from dataclasses import dataclass
 skill/py-errors	block	d8b157a8553c657a	def wrap_load(inner: Exception, user_id: str) -> Exception:
+skill/py-errors	checked	60215b8527864b40	Checked by: error-text-match.
+skill/py-errors	checked	befc3f09e05baf26	Checked by: error-message-shape.
 skill/py-errors@errors-named	block	03b6c89d0756675f	import json
 skill/py-errors@errors-named	block	069f3ef870e784bf	def describe(result: tuple[User, None] | tuple[None, DomainError]) -> str:
 skill/py-errors@errors-named	block	0c9d2cc1cfdaa29f	import json
 skill/py-errors@errors-named	block	48aa1958891e4cd7	from dataclasses import dataclass
 skill/py-errors@errors-named	block	9b6b749002fefd05	@dataclass(frozen=True)
 skill/py-errors@errors-named	block	d8b157a8553c657a	def wrap_load(inner: Exception, user_id: str) -> Exception:
+skill/py-errors@errors-named	checked	60215b8527864b40	Checked by: error-text-match.
+skill/py-errors@errors-named	checked	befc3f09e05baf26	Checked by: error-message-shape.
 skill/py-placement	block	2b04062e2e044e61	# packages/relay/src/relay/__main__.py
 skill/py-placement	block	464e14b77b0a5cfb	# packages/billing/src/billing/__init__.py
 skill/py-placement	block	4979f9b995667c45	from billing.invoice.store import InvoiceStore
@@ -543,11 +587,17 @@ skill/py-placement	block	9cfc729c53fbd1e4	# packages/web/src/web/checkout/checko
 skill/py-style	block	0f285db45c796767	from dataclasses import dataclass
 skill/py-style	block	1276dc49ef1dc743	// bad: hack for now
 skill/py-style	block	18b82f90341fd695	from enum import Enum
+skill/py-style	block	1bd81e517b23dcc7	async def save(order: str) -> None: ...
+skill/py-style	block	28c797acd41600fc	from typing import Protocol
+skill/py-style	block	2bc02291f0507e34	async def save(order: str) -> None: ...
 skill/py-style	block	2c47a46e9ba60943	def tags(items: set[str]) -> list[str]:
 skill/py-style	block	2c8d58fe25d457be	class Logger(Writer):
 skill/py-style	block	77e1046dc2f7403b	request_count = 0
+skill/py-style	block	9b66baab46f39ee5	def ship(name: str, *, street: str, city: str, postal: str, country: str, carrie
 skill/py-style	block	9b93c0b8760ee49c	@dataclass(frozen=True)
 skill/py-style	block	a133e25d854c6504	@dataclass(frozen=True)
+skill/py-style	block	b900963d87e001e8	def ship(name: str, street: str, city: str, postal: str, country: str, carrier: 
+skill/py-style	block	c78c6e094e812fae	from typing import Protocol
 skill/py-style	block	e86222008320980f	def tags(items: set[str]) -> list[str]:
 skill/py-style	checked	0bb857f4f22f81c7	Checked by: top-of-file.
 skill/py-style	checked	10169cf63549be6c	Checked by: package-level-var.
@@ -555,9 +605,13 @@ skill/py-style	checked	14cf0fb52314f15d	Checked by: map-order-leak.
 skill/py-style	checked	155ab2c2be160b9a	Checked by: text-markers, typographic-markers.
 skill/py-style	checked	1df17d2949959ba7	Checked by: file-size.
 skill/py-style	checked	1df17d2949959ba7	Checked by: file-size.
+skill/py-style	checked	21694ee1e945dfe1	Checked by: complexity.
+skill/py-style	checked	28a6a417198264a3	Checked by: naming.
+skill/py-style	checked	28a6a417198264a3	Checked by: naming.
 skill/py-style	checked	36a88e444d4d202a	Checked by: history-narration.
 skill/py-style	checked	3a96d43014ddedcc	Checked by: stray-output.
 skill/py-style	checked	4b69dc6b89346f84	Checked by: formatter-drift.
+skill/py-style	checked	565235aefa71895c	Checked by: context-discipline.
 skill/py-style	checked	588060ed5a9c644c	Checked by: named-returns.
 skill/py-style	checked	7b6fa3787028ad81	Checked by: field-shape.
 skill/py-style	checked	7ccc6d1a57453ff2	Checked by: big-comment.
@@ -696,34 +750,48 @@ skill/ts-errors	block	3acf013c643f3e54	function wrapLoad(inner: Error, userID: s
 skill/ts-errors	block	86561655725a7610	type PriceError = { kind: "invalid_json" } | { kind: "invalid_shape" };
 skill/ts-errors	block	9df63aefa0c685af	type LoadUserFailed = {
 skill/ts-errors	block	c773e465f0c37882	function parsePrice(raw: string): number {
+skill/ts-errors	checked	60215b8527864b40	Checked by: error-text-match.
 skill/ts-errors	checked	88d2dad148568172	Checked by: error-flow.
+skill/ts-errors	checked	befc3f09e05baf26	Checked by: error-message-shape.
 skill/ts-errors@errors-named	block	3acf013c643f3e54	function wrapLoad(inner: Error, userID: string): Error {
 skill/ts-errors@errors-named	block	3f970543aafade46	type Loaded = readonly [User, null] | readonly [null, DomainError];
 skill/ts-errors@errors-named	block	86561655725a7610	type PriceError = { kind: "invalid_json" } | { kind: "invalid_shape" };
 skill/ts-errors@errors-named	block	87f66990206e7465	type Loaded = { value: User; error: null } | { value: null; error: DomainError }
 skill/ts-errors@errors-named	block	9df63aefa0c685af	type LoadUserFailed = {
 skill/ts-errors@errors-named	block	c773e465f0c37882	function parsePrice(raw: string): number {
+skill/ts-errors@errors-named	checked	60215b8527864b40	Checked by: error-text-match.
 skill/ts-errors@errors-named	checked	88d2dad148568172	Checked by: error-flow.
+skill/ts-errors@errors-named	checked	befc3f09e05baf26	Checked by: error-message-shape.
 skill/ts-placement	block	0938c4d321e78b0a	// packages/web/src/checkout/checkout_page.ts
 skill/ts-placement	block	22bef9d453a4d964	// packages/relay/bin/relay.ts
 skill/ts-placement	block	4a12a8629e5940dd	import { Invoice } from "@acme/billing/src/invoice/invoice";
 skill/ts-placement	block	83212039689a7c58	// packages/billing/src/index.ts
 skill/ts-placement	block	e70312def01ba48a	{
 skill/ts-style	block	1276dc49ef1dc743	// bad: hack for now
+skill/ts-style	block	1575ed260f762944	interface Shipment {
 skill/ts-style	block	324a3199e26a3000	interface Invoice { billName: string; billCity: string; billPostal: string }
 skill/ts-style	block	3f069d16e6c2c672	type UserID = string & { readonly brand: "UserID" };
 skill/ts-style	block	41615b8c7101b893	class Logger extends Writer {}
+skill/ts-style	block	41a9bec6973bed89	interface InvoiceStore { save(order: string): void }
+skill/ts-style	block	4278f178d8f3d6b6	async function save(order: string): Promise<void> {}
+skill/ts-style	block	7a454cae6f3c18d2	export function ship(
 skill/ts-style	block	a7fe552f98ebcefd	interface Address { name: string; city: string; postal: string }
+skill/ts-style	block	bac2abd4e9c9d576	async function save(order: string): Promise<void> {}
 skill/ts-style	block	d7d212d132f738ac	class Logger {
 skill/ts-style	block	ecce66f8180f4cdb	let requestCount = 0;
+skill/ts-style	block	f0e3f3d99968ebf8	interface Port { send(order: string): void }
 skill/ts-style	checked	0bb857f4f22f81c7	Checked by: top-of-file.
 skill/ts-style	checked	10169cf63549be6c	Checked by: package-level-var.
 skill/ts-style	checked	155ab2c2be160b9a	Checked by: text-markers, typographic-markers.
 skill/ts-style	checked	1df17d2949959ba7	Checked by: file-size.
 skill/ts-style	checked	1df17d2949959ba7	Checked by: file-size.
+skill/ts-style	checked	21694ee1e945dfe1	Checked by: complexity.
+skill/ts-style	checked	28a6a417198264a3	Checked by: naming.
+skill/ts-style	checked	28a6a417198264a3	Checked by: naming.
 skill/ts-style	checked	36a88e444d4d202a	Checked by: history-narration.
 skill/ts-style	checked	3a96d43014ddedcc	Checked by: stray-output.
 skill/ts-style	checked	4b69dc6b89346f84	Checked by: formatter-drift.
+skill/ts-style	checked	565235aefa71895c	Checked by: context-discipline.
 skill/ts-style	checked	588060ed5a9c644c	Checked by: named-returns.
 skill/ts-style	checked	7b6fa3787028ad81	Checked by: field-shape.
 skill/ts-style	checked	7ccc6d1a57453ff2	Checked by: big-comment.

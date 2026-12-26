@@ -648,6 +648,17 @@ skills:
       - domain-modeling
     compose_workflows:
       - architecture-decision-records
+  - id: documentation
+    name: Documentation
+    description: Write, move or review project documentation - one need per page (tutorial, how-to guide, reference, explanation), the directory that goes with it, moves with no stub left behind, and links that resolve.
+    triggers:
+      - writing or restructuring a page under docs/ or a README
+      - moving, renaming or deleting a documentation page
+      - reviewing documentation that mixes tutorial, how-to, reference and explanation
+    always_load: false
+    order: 83
+    compose_rules:
+      - documentation
   - id: grilling
     name: Grilling
     description: Grill the user relentlessly about a plan or decision - one question at a time, always with a recommendation, researching facts via tools instead of asking, until a shared understanding is reached; do not build before that.

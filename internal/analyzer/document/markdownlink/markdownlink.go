@@ -172,7 +172,7 @@ func (found *tree) resolve(target string) (string, bool) {
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:       ID,
-		Rule:     "source-files",
+		Rule:     "documentation",
 		Summary:  "a relative Markdown link whose file or heading does not exist",
 		Severity: "warning",
 	}
