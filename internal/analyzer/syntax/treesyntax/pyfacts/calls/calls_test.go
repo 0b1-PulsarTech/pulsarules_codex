@@ -208,7 +208,8 @@ func TestCollectDirectCallArgument(t *testing.T) {
 func TestCollectRefs(t *testing.T) {
 	t.Parallel()
 
-	got := collect(t,
+	got := collect(
+		t,
 		"import grpc",
 		"from grpc import StatusCode as Code",
 		"check(grpc.StatusCode.UNKNOWN)",

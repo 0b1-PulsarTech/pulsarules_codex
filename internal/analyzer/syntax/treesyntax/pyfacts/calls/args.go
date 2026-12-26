@@ -92,7 +92,8 @@ func (run *scan) names(node *ts.Node) []string {
 	case kindBinary, kindBoolean:
 		return append(
 			run.names(node.ChildByFieldName("left", run.lang)),
-			run.names(node.ChildByFieldName("right", run.lang))...)
+			run.names(node.ChildByFieldName("right", run.lang))...,
+		)
 	case kindString, kindConcat:
 		return run.interpolated(node)
 	case kindCall:

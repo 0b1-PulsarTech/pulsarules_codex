@@ -74,6 +74,7 @@ class FunctionCollector extends ComplexityCounter {
       testContainer: placement.testContainer,
       isAsync: declaration != null && isAwaitable(declaration),
       owner: declaration == null ? '' : ownerOf(declaration),
+      returns: returnsOf(declaration),
       topLevel: declaration?.parent is CompilationUnit,
     );
   }
