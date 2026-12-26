@@ -1,8 +1,9 @@
-package secretlog
+package logcall
 
 import (
 	"slices"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/identwords"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
@@ -57,6 +58,6 @@ func isLoggerFactory(call syntax.Call) bool {
 }
 
 func endsWithLogger(name string) bool {
-	words := splitWords(name)
+	words := identwords.SplitLiteralLower(name)
 	return len(words) > 0 && slices.Contains([]string{"logger", "log"}, words[len(words)-1])
 }

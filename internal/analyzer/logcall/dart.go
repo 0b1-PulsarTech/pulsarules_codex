@@ -1,26 +1,11 @@
-package secretlog
+package logcall
 
 import (
 	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
-
-func logPredicate(file *syntax.File) (func(syntax.Call) bool, bool) {
-	switch file.Language {
-	case language.Go:
-		return newFileScan(file).isLogCall, true
-	case language.Dart:
-		return isDartLogCall, true
-	case language.Python:
-		return isPythonLogCall, true
-	case language.TypeScript, language.JavaScript, language.Svelte:
-		return isScriptLogCall, true
-	}
-	return nil, false
-}
 
 func isDartLogCall(call syntax.Call) bool {
 	if call.Receiver == "" {
@@ -29,6 +14,10 @@ func isDartLogCall(call syntax.Call) bool {
 	if call.Receiver == "stdout" || call.Receiver == "stderr" {
 		return strings.HasPrefix(call.Name, "write")
 	}
+	return isDartLogger(call)
+}
+
+func isDartLogger(call syntax.Call) bool {
 	return isLoggerReceiver(call.Receiver, nil) && isDartLogMethod(call.Name)
 }
 
