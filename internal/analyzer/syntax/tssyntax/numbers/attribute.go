@@ -4,12 +4,13 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
 )
 
 func InAttribute(text string, firstLine int) []syntax.Number {
 	var found []syntax.Number
 	for pos := 0; pos < len(text); {
-		if !isDigit(text[pos]) || !startsNumber(text, pos) {
+		if !ascii.IsDigit(text[pos]) || !startsNumber(text, pos) {
 			pos++
 			continue
 		}
@@ -34,13 +35,14 @@ func startsNumber(text string, pos int) bool {
 
 func numberEnd(text string, pos int) int {
 	end := pos
-	for end < len(text) && (isDigit(text[end]) || text[end] == '_') {
+	for end < len(text) && (ascii.IsDigit(text[end]) || text[end] == '_') {
 		end++
 	}
 	fraction := end + 1
-	if end < len(text) && text[end] == '.' && fraction < len(text) && isDigit(text[fraction]) {
+	if end < len(text) && text[end] == '.' && fraction < len(text) &&
+		ascii.IsDigit(text[fraction]) {
 		end = fraction
-		for end < len(text) && isDigit(text[end]) {
+		for end < len(text) && ascii.IsDigit(text[end]) {
 			end++
 		}
 	}
@@ -61,9 +63,7 @@ func endsNumber(rest string) bool {
 	return false
 }
 
-func isDigit(char byte) bool { return '0' <= char && char <= '9' }
-
 func isWord(char byte) bool {
-	return isDigit(char) || char == '_' || char == '$' ||
+	return ascii.IsDigit(char) || char == '_' || char == '$' ||
 		('a' <= char && char <= 'z') || ('A' <= char && char <= 'Z')
 }

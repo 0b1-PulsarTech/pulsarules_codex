@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
 )
 
 func Blank(text string, comments []syntax.Comment) string {
@@ -59,7 +60,7 @@ func Measure(text string) ([]string, int) {
 		case text[pos] == '"' || text[pos] == '\'' || text[pos] == '`':
 			pos = skipLiteral(text, pos)
 			size++
-		case isDigit(text[pos]):
+		case ascii.IsDigit(text[pos]):
 			pos = skipNumber(text, pos)
 			size++
 		case isWordStart(text[pos]):
@@ -96,11 +97,11 @@ func skipLiteral(text string, pos int) int {
 func skipNumber(text string, pos int) int {
 	for pos < len(text) {
 		char := text[pos]
-		if isDigit(char) || char == '_' {
+		if ascii.IsDigit(char) || char == '_' {
 			pos++
 			continue
 		}
-		if char == '.' && pos+1 < len(text) && isDigit(text[pos+1]) {
+		if char == '.' && pos+1 < len(text) && ascii.IsDigit(text[pos+1]) {
 			pos++
 			continue
 		}
@@ -113,14 +114,10 @@ func isSpace(char byte) bool {
 	return char == ' ' || char == '\t' || char == '\n' || char == '\r' || char == '\f'
 }
 
-func isDigit(char byte) bool {
-	return char >= '0' && char <= '9'
-}
-
 func isWordStart(char byte) bool {
 	return char == '_' || char == '$' || char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z'
 }
 
 func isWordByte(char byte) bool {
-	return isWordStart(char) || isDigit(char)
+	return isWordStart(char) || ascii.IsDigit(char)
 }

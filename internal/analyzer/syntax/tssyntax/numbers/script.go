@@ -6,6 +6,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/tsparse"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
 )
 
 type finder struct {
@@ -87,7 +88,7 @@ func isScreaming(name string) bool {
 		return false
 	}
 	for _, char := range []byte(name) {
-		if (char < 'A' || char > 'Z') && !isDigit(char) && char != '_' {
+		if (char < 'A' || char > 'Z') && !ascii.IsDigit(char) && char != '_' {
 			return false
 		}
 	}
