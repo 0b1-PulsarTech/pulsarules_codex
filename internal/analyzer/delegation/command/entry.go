@@ -3,11 +3,13 @@ package command
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/ruffprofile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -125,4 +127,16 @@ func resolveInDir(dir, name string) string {
 		return filepath.Join(dir, name)
 	}
 	return name
+}
+
+func withRuffProfile(
+	root string, listed listing, entry pass.DelegatedCommand,
+) pass.DelegatedCommand {
+	row := builtins()[0]
+	if entry.ID != row.id || !slices.Equal(entry.Run, row.run) || listed == nil {
+		return entry
+	}
+	extra := ruffprofile.Args(root, maps.Keys(listed))
+	entry.Run = slices.Insert(slices.Clone(entry.Run), len(entry.Run)-1, extra...)
+	return entry
 }

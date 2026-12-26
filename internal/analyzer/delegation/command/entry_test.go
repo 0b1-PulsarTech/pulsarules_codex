@@ -5,6 +5,7 @@ package command
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -241,4 +242,41 @@ func TestRunEntryRelativeFileWithoutDir(t *testing.T) {
 			sev, "",
 		},
 	})
+}
+
+func TestWithRuffProfile(t *testing.T) {
+	t.Parallel()
+
+	ruff := builtins()[0].command("")
+	custom := ruff
+	custom.Run = []string{"ruff", "check", "--select=E", "."}
+	testCases := []struct {
+		name   string
+		listed listing
+		entry  pass.DelegatedCommand
+		want   bool
+	}{
+		{"builtin", listing{"app/a.py": {}}, ruff, true},
+		{"own config", listing{"ruff.toml": {}}, ruff, false},
+		{"no listing", nil, ruff, false},
+		{"custom command", listing{"app/a.py": {}}, custom, false},
+		{"another tool", listing{"app/a.py": {}}, builtins()[1].command(""), false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			before := slices.Clone(testCase.entry.Run)
+			got := withRuffProfile(t.TempDir(), testCase.listed, testCase.entry).Run
+			if isLonger := len(got) > len(before); isLonger != testCase.want {
+				t.Fatalf("Run = %q, want a longer command %v", got, testCase.want)
+			}
+			if got[len(got)-1] != before[len(before)-1] {
+				t.Errorf("Run = %q, want the target last", got)
+			}
+			if !slices.Equal(testCase.entry.Run, before) {
+				t.Errorf("entry.Run = %q, want %q", testCase.entry.Run, before)
+			}
+		})
+	}
 }

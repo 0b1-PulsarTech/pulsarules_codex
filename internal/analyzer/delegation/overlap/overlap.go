@@ -31,6 +31,17 @@ func overlaps() map[string]string {
 		"golangci-lint/gci":       "import-groups",
 		"golangci-lint/goimports": "import-groups",
 		"ruff/i001":               "import-groups",
+		// A swallowed error, a built log message and a skipped certificate check.
+		"ruff/e722":   "swallowed-error",
+		"ruff/ble001": "swallowed-error",
+		"ruff/s110":   "swallowed-error",
+		"ruff/s112":   "swallowed-error",
+		"ruff/g001":   "interpolated-log",
+		"ruff/g002":   "interpolated-log",
+		"ruff/g003":   "interpolated-log",
+		"ruff/g004":   "interpolated-log",
+		"ruff/s323":   "tls-verify-off",
+		"ruff/s501":   "tls-verify-off",
 		// Escape hatches from the type system.
 		"biome-lint/noexplicitany": "type-escape",
 		"ruff/ann401":              "type-escape",

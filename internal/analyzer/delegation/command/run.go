@@ -33,6 +33,7 @@ func (analyzer *Analyzer) runEntry(
 	if reason := target.kind.precheck(root, target.dir, listed); reason != "" {
 		return []finding.Finding{rep.skipped(reason)}
 	}
+	entry = withRuffProfile(root, listed, entry)
 	name := entry.Run[0]
 	if _, lookErr := exec.LookPath(resolveInDir(target.dir, name)); lookErr != nil {
 		return []finding.Finding{rep.unavailable(name)}
