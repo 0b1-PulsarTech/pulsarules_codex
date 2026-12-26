@@ -30,6 +30,20 @@ function makeRunHook({ bin, root, $ }) {
   };
 }
 
+function missingBinaryHooks() {
+  const told = new Set();
+  return {
+    "experimental.chat.system.transform": async (input, output) => {
+      if (!input.sessionID || told.has(input.sessionID)) return;
+      told.add(input.sessionID);
+      output.system.push(
+        "The pulsarules binary is missing, so none of its agent hooks run in this session. " +
+          "Tell the user, and run pulsarules_cli install again to restore it.",
+      );
+    },
+  };
+}
+
 // simplification: pre-edit stays unwired. tool.execute.before's output object is only
 // {args}: no field the model reads back, so calling pre-edit there would be the same
 // silently-inert bug this plugin exists to kill; register no handler until it has one.
@@ -41,12 +55,12 @@ export const PulsarulesGovernance = async ({ directory, worktree, $ }) => {
   // Must match internal/host/opencode/plugin.go's binaryRel constant.
   const bin = `${root}/.opencode/bin/pulsarules_cli`;
 
-  // .opencode/bin/ is gitignored, so a fresh clone has no binary yet; stay
-  // silent instead of shelling out to a path that may not exist.
+  // .opencode/bin/ is gitignored, so a fresh clone has no binary yet; say so once
+  // per session instead of shelling out to a path that may not exist.
   try {
     accessSync(bin, fsConstants.X_OK);
   } catch {
-    return {};
+    return missingBinaryHooks();
   }
 
   const runHook = makeRunHook({ bin, root, $ });

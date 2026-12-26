@@ -27,6 +27,10 @@ the project's skills directory first, then the user's. When the project has its 
 global hook exits and lets the project hook run alone, so the agent is never reminded twice. A
 global install skips the git hooks, which belong to a repository.
 
+When the installed binary is missing, for example in a fresh clone whose `bin/` is ignored by git,
+the hooks never block: every event exits 0 in silence, except the session start, which tells the
+agent that no pulsarules hook runs and that `pulsarules_cli install` restores them.
+
 ## Git hooks
 
 The git hooks are the gate. They go into the repository's shared hooks directory
