@@ -1,6 +1,12 @@
 package errortexts
 
-import "github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
+import (
+	"strings"
+
+	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/textalias"
+)
 
 func constantsOf(root *ast.Node) map[string]string {
 	values := map[string]string{}
@@ -55,7 +61,14 @@ func plainStringLiteral(node *ast.Node) (string, bool) {
 	return "", false
 }
 
-func (run *scan) knownText(node *ast.Node) (string, bool) {
+func (run *scan) blankLiteral(node *ast.Node) bool {
+	text, ok := plainStringLiteral(node)
+	return ok && strings.TrimSpace(text) == ""
+}
+
+func (run *scan) knownText(
+	node *ast.Node, stack textalias.Stack[*ast.Node], at int,
+) (string, bool) {
 	node = unwrap(node)
 	if node == nil {
 		return "", false
@@ -64,6 +77,9 @@ func (run *scan) knownText(node *ast.Node) (string, bool) {
 		return text, true
 	}
 	if node.Kind == ast.KindIdentifier {
+		if stack.Bound(node.Text(), at) {
+			return "", false
+		}
 		text, found := run.constants[node.Text()]
 		return text, found
 	}

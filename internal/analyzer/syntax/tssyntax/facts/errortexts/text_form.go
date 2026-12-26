@@ -1,59 +1,124 @@
 package errortexts
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/textalias"
 )
 
-type visitKey struct {
-	scope *scope
-	name  string
+type textMatch struct {
+	source     string
+	conversion bool
 }
 
-func (run *scan) sourceOfSeen(
-	node *ast.Node, stack []*scope, visiting map[visitKey]bool,
-) (string, bool) {
+func (run *scan) sourceOf(
+	node *ast.Node, stack textalias.Stack[*ast.Node], at int,
+) (textMatch, bool) {
 	node = unwrap(node)
 	if node == nil {
-		return "", false
+		return textMatch{}, false
 	}
 	switch node.Kind {
 	case ast.KindIdentifier:
-		return run.aliasSource(node.Text(), stack, visiting)
+		var conversion bool
+		source, ok := stack.Source(node.Text(), at, func(
+			value *ast.Node, outer textalias.Stack[*ast.Node],
+		) (string, bool) {
+			match, ok := run.sourceOf(value, outer, value.Pos())
+			if ok {
+				conversion = match.conversion
+			}
+			return match.source, ok
+		})
+		if !ok {
+			return textMatch{}, false
+		}
+		return textMatch{source: source, conversion: conversion}, true
 	case ast.KindPropertyAccessExpression:
 		if node.Name().Text() != "message" {
-			return "", false
+			return textMatch{}, false
 		}
-		return chainSource(node.Expression())
+		source, ok := chainSource(node.Expression())
+		return textMatch{source: source}, ok
 	case ast.KindCallExpression:
-		return run.callSource(node, stack, visiting)
+		return run.callSource(node, stack)
+	case ast.KindConditionalExpression:
+		return run.conditionalSource(node, stack)
+	case ast.KindBinaryExpression:
+		return run.nullishSource(node, stack)
 	}
-	return "", false
+	return textMatch{}, false
 }
 
 func (run *scan) callSource(
-	node *ast.Node, stack []*scope, visiting map[visitKey]bool,
-) (string, bool) {
+	node *ast.Node, stack textalias.Stack[*ast.Node],
+) (textMatch, bool) {
 	callee := node.Expression()
 	args := node.Arguments()
 	switch callee.Kind {
 	case ast.KindIdentifier:
 		if callee.Text() != "String" || len(args) != 1 {
-			return "", false
+			return textMatch{}, false
 		}
-		return chainSource(args[0])
+		source, ok := chainSource(args[0])
+		return textMatch{source: source, conversion: true}, ok
 	case ast.KindPropertyAccessExpression:
 		name := callee.Name().Text()
 		if name == "toString" && len(args) == 0 {
-			return chainSource(callee.Expression())
+			source, ok := chainSource(callee.Expression())
+			return textMatch{source: source, conversion: true}, ok
 		}
 		if len(args) == 0 && isCaseTrim(name) {
-			return run.sourceOfSeen(callee.Expression(), stack, visiting)
+			return run.sourceOf(callee.Expression(), stack, callee.Expression().Pos())
 		}
 	}
-	return "", false
+	return textMatch{}, false
+}
+
+func (run *scan) conditionalSource(
+	node *ast.Node, stack textalias.Stack[*ast.Node],
+) (textMatch, bool) {
+	expr := node.AsConditionalExpression()
+	thenMatch, ok := run.sourceOf(expr.WhenTrue, stack, expr.WhenTrue.Pos())
+	if !ok {
+		return textMatch{}, false
+	}
+	elseMatch, ok := run.sourceOf(expr.WhenFalse, stack, expr.WhenFalse.Pos())
+	if !ok || thenMatch.source != elseMatch.source {
+		return textMatch{}, false
+	}
+	return textMatch{
+		source:     thenMatch.source,
+		conversion: thenMatch.conversion || elseMatch.conversion,
+	}, true
+}
+
+func (run *scan) nullishSource(
+	node *ast.Node, stack textalias.Stack[*ast.Node],
+) (textMatch, bool) {
+	binary := node.AsBinaryExpression()
+	switch binary.OperatorToken.Kind {
+	case ast.KindQuestionQuestionToken, ast.KindBarBarToken:
+	default:
+		return textMatch{}, false
+	}
+	left, ok := run.sourceOf(binary.Left, stack, binary.Left.Pos())
+	if !ok {
+		return textMatch{}, false
+	}
+	if run.blankLiteral(binary.Right) {
+		return left, true
+	}
+	right, ok := run.sourceOf(binary.Right, stack, binary.Right.Pos())
+	if !ok || right.source != left.source {
+		return textMatch{}, false
+	}
+	return textMatch{
+		source:     left.source,
+		conversion: left.conversion || right.conversion,
+	}, true
 }
 
 func isCaseTrim(name string) bool {
@@ -93,36 +158,11 @@ func chainParts(node *ast.Node) ([]string, bool) {
 func unwrap(node *ast.Node) *ast.Node {
 	for node != nil {
 		switch node.Kind {
-		case ast.KindParenthesizedExpression:
-			node = node.Expression()
-		case ast.KindNonNullExpression:
+		case ast.KindParenthesizedExpression, ast.KindNonNullExpression:
 			node = node.Expression()
 		default:
 			return node
 		}
 	}
 	return nil
-}
-
-func (run *scan) aliasSource(
-	name string, stack []*scope, visiting map[visitKey]bool,
-) (string, bool) {
-	for idx, held := range slices.Backward(stack) {
-		item := held.assignments[name]
-		if item == nil {
-			continue
-		}
-		if item.count != 1 || item.rhs == nil {
-			return "", false
-		}
-		key := visitKey{scope: held, name: name}
-		if visiting[key] {
-			return "", false
-		}
-		visiting[key] = true
-		source, ok := run.sourceOfSeen(item.rhs, stack[:idx+1], visiting)
-		delete(visiting, key)
-		return source, ok
-	}
-	return "", false
 }

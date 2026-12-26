@@ -1,27 +1,33 @@
 package errortexts
 
 import (
-	"slices"
-	"strings"
-
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/scanner"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/textalias"
 )
 
-func (run *scan) check(node *ast.Node, stack []*scope, catches []string) {
+type matchSite struct {
+	node    *ast.Node
+	stack   textalias.Stack[*ast.Node]
+	catches []catchBinding
+}
+
+func (run *scan) check(
+	node *ast.Node, stack textalias.Stack[*ast.Node], catches []catchBinding,
+) {
 	switch node.Kind {
 	case ast.KindBinaryExpression:
-		run.checkBinary(node, stack, catches)
+		run.checkBinary(node, matchSite{node: node, stack: stack, catches: catches})
 	case ast.KindCallExpression:
-		run.checkCall(node, stack, catches)
+		run.checkCall(node, matchSite{node: node, stack: stack, catches: catches})
 	case ast.KindSwitchStatement:
-		run.checkSwitch(node, stack, catches)
+		run.checkSwitch(node, matchSite{node: node, stack: stack, catches: catches})
 	}
 }
 
-func (run *scan) checkBinary(node *ast.Node, stack []*scope, catches []string) {
+func (run *scan) checkBinary(node *ast.Node, site matchSite) {
 	binary := node.AsBinaryExpression()
 	switch binary.OperatorToken.Kind {
 	case ast.KindEqualsEqualsEqualsToken, ast.KindExclamationEqualsEqualsToken,
@@ -29,30 +35,25 @@ func (run *scan) checkBinary(node *ast.Node, stack []*scope, catches []string) {
 	default:
 		return
 	}
-	run.checkPair(binary.Left, binary.Right, site{node: node, stack: stack, catches: catches})
+	run.checkPair(binary.Left, binary.Right, site)
 }
 
-type site struct {
-	node    *ast.Node
-	stack   []*scope
-	catches []string
-}
-
-func (run *scan) checkPair(left, right *ast.Node, at site) {
-	if source, ok := run.sourceOfSeen(left, at.stack, map[visitKey]bool{}); ok {
-		if text, known := run.knownText(right); known {
-			run.add(at.node, source, text, at.catches)
+func (run *scan) checkPair(left, right *ast.Node, site matchSite) {
+	at := site.node.Pos()
+	if match, ok := run.sourceOf(left, site.stack, at); ok {
+		if text, known := run.knownText(right, site.stack, at); known {
+			run.add(site, match, text)
 			return
 		}
 	}
-	if source, ok := run.sourceOfSeen(right, at.stack, map[visitKey]bool{}); ok {
-		if text, known := run.knownText(left); known {
-			run.add(at.node, source, text, at.catches)
+	if match, ok := run.sourceOf(right, site.stack, at); ok {
+		if text, known := run.knownText(left, site.stack, at); known {
+			run.add(site, match, text)
 		}
 	}
 }
 
-func (run *scan) checkCall(node *ast.Node, stack []*scope, catches []string) {
+func (run *scan) checkCall(node *ast.Node, site matchSite) {
 	callee := node.Expression()
 	args := node.Arguments()
 	if callee.Kind != ast.KindPropertyAccessExpression || len(args) == 0 {
@@ -63,21 +64,21 @@ func (run *scan) checkCall(node *ast.Node, stack []*scope, catches []string) {
 	default:
 		return
 	}
-	source, ok := run.sourceOfSeen(callee.Expression(), stack, map[visitKey]bool{})
+	match, ok := run.sourceOf(callee.Expression(), site.stack, site.node.Pos())
 	if !ok {
 		return
 	}
-	if text, known := run.knownText(args[0]); known {
-		run.add(node, source, text, catches)
+	if text, known := run.knownText(args[0], site.stack, site.node.Pos()); known {
+		run.add(site, match, text)
 	}
 }
 
-func (run *scan) checkSwitch(node *ast.Node, stack []*scope, catches []string) {
+func (run *scan) checkSwitch(node *ast.Node, site matchSite) {
 	stmt := node.AsSwitchStatement()
 	if stmt.Expression == nil || stmt.CaseBlock == nil {
 		return
 	}
-	source, ok := run.sourceOfSeen(stmt.Expression, stack, map[visitKey]bool{})
+	match, ok := run.sourceOf(stmt.Expression, site.stack, node.Pos())
 	if !ok {
 		return
 	}
@@ -85,19 +86,22 @@ func (run *scan) checkSwitch(node *ast.Node, stack []*scope, catches []string) {
 		if clause.Kind != ast.KindCaseClause {
 			continue
 		}
-		if text, known := run.knownText(clause.Expression()); known {
-			run.add(node, source, text, catches)
+		if text, known := run.knownText(clause.Expression(), site.stack, node.Pos()); known {
+			run.add(site, match, text)
 			return
 		}
 	}
 }
 
-func (run *scan) add(node *ast.Node, source, text string, catches []string) {
-	first, _, _ := strings.Cut(source, ".")
+func (run *scan) add(site matchSite, match textMatch, text string) {
 	run.facts = append(run.facts, syntax.ErrorText{
-		Line:   run.lines.Of(scanner.SkipTrivia(run.text, node.Pos())),
-		Source: source,
-		Caught: slices.Contains(catches, first),
+		Line:   run.lineAt(site.node),
+		Source: match.source,
+		Caught: run.isCaught(site, match),
 		Text:   text,
 	})
+}
+
+func (run *scan) lineAt(node *ast.Node) int {
+	return run.lines.Of(scanner.SkipTrivia(run.text, node.Pos()))
 }
