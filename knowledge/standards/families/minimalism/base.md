@@ -131,6 +131,8 @@ Non-trivial logic leaves one runnable check behind (smallest failing test); triv
 Delete dead code rather than keeping it: no unused functions, variables, or parameters, and no
  commented-out code blocks - version control remembers the old version, so a commented-out block
  is just noise. Never silence a linter/analyzer finding just to keep a symbol nothing calls.
+ An exported function or type whose name appears only at its declaration is dead too
+ (`unused-export`).
 
 - Forbidden: Dead code: unused symbols/parameters or commented-out blocks left in the tree; a suppressed
   linter/analyzer finding used to retain an uncalled symbol.

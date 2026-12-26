@@ -79,7 +79,7 @@ func TestGovernor_Subagent_OnlyChangedLines(t *testing.T) {
 	gitOrFatal(t, mainDir, "commit", "-q", "-m", "old")
 	gitOrFatal(t, agentDir, "merge", "-q", "main")
 	writeHookFile(t, agentDir, "old.go",
-		"package demo\n\n// old "+dash+" marker\n\nfunc Fresh() int { return 1 }\n")
+		"package demo\n\n// old "+dash+" marker\n\nfunc fresh() int { return 1 }\n")
 
 	got := governor{loader: testLoader()}.subagent(agentDir, mainDir, testEmojiCatalog(t))
 

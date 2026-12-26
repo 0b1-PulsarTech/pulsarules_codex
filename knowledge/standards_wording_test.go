@@ -26,6 +26,11 @@ func TestStandards_Wording(t *testing.T) {
 			path: "standards/families/grpc/base.md",
 			want: "A handler or an interceptor MUST NOT return `codes.Unknown`",
 		},
+		{
+			name: "the dead-code clause names unused-export",
+			path: "standards/families/minimalism/base.md",
+			want: "`unused-export`",
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

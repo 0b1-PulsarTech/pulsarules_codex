@@ -54,6 +54,7 @@ func TestGaps_EmbeddedClauseStatus(t *testing.T) {
 		clause string
 		want   string
 	}{
+		{name: "minimalism dead code", clause: "minimalism#delete-dead-code", want: "enforced"},
 		{name: "go arity", clause: "flag-arguments#small-arity", want: "enforced"},
 		{name: "python arity", clause: "py-style#small-arity", want: "enforced"},
 		{name: "typescript arity", clause: "ts-style#small-arity", want: "enforced"},
