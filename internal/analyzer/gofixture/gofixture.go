@@ -1,6 +1,9 @@
 package gofixture
 
 import (
+	"go/ast"
+	"go/token"
+	"go/types"
 	"slices"
 	"strings"
 	"testing"
@@ -10,6 +13,14 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
+
+func TypeCheck(tb testing.TB, fset *token.FileSet, file *ast.File) {
+	tb.Helper()
+	config := types.Config{}
+	if _, err := config.Check("foo", fset, []*ast.File{file}, nil); err != nil {
+		tb.Fatalf("test input does not compile: %v", err)
+	}
+}
 
 func Context(tb testing.TB, files map[string]string) *pass.Context {
 	tb.Helper()

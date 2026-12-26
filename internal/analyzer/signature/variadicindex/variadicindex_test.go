@@ -1,9 +1,6 @@
 package variadicindex
 
 import (
-	"go/ast"
-	"go/token"
-	"go/types"
 	"testing"
 	"testing/fstest"
 
@@ -144,22 +141,13 @@ func analyzeSource(t *testing.T, src string) []finding.Finding {
 	if err != nil {
 		t.Fatal(err)
 	}
-	typeCheck(t, cache.FileSet(), file)
+	gofixture.TypeCheck(t, cache.FileSet(), file)
 	reporter := finding.NewReporter("variadic-index", finding.SeverityWarning, finding.CatAST)
 	summary, ok := gofixture.SummariesWithContent(t, cache, "foo.go", []byte(src)).Get("foo.go")
 	if !ok {
 		t.Fatal("no summary")
 	}
 	return checkFile(pass.FileChange{Path: "foo.go", Extension: ".go"}, summary, reporter)
-}
-
-func typeCheck(t *testing.T, fset *token.FileSet, file *ast.File) {
-	t.Helper()
-
-	config := types.Config{}
-	if _, err := config.Check("foo", fset, []*ast.File{file}, nil); err != nil {
-		t.Fatalf("test input does not compile: %v", err)
-	}
 }
 
 func TestAnalyze_EndToEnd(t *testing.T) {
