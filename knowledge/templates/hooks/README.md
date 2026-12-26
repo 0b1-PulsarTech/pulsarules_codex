@@ -387,3 +387,16 @@ tool and a short digest of the path, so compliance can be counted.
 
 Known gaps, not judged: `python` or any script that opens the file, `git show`, `grep ''`, `bat`,
 `less` and `more`.
+
+## Guards
+
+The `guard` rows run in the mode `pre-search` and deny a call by what it does, not by how often it
+happens. `hooks.guards.<name>` takes `deny` or `off`; there is no nudge, because a note that arrives
+with the secret already printed protects nothing.
+
+- `env-read` (on by default) denies `Read`, a content `Grep` and the common printing shell commands on
+  `.env` and `.env.<name>`. The deny text names the ways that do not print a value, so the agent has
+  a next step and does not retry.
+
+Known gaps, not judged: an interpreter that opens the file, `bash -c`, `git show`, command
+substitution, and hosts whose hook has no shell or read event (opencode, Antigravity).

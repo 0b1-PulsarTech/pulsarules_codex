@@ -19,6 +19,23 @@ plain text, log and doc files, pipe filters and paths outside the project are ne
 `knowledge/templates/hooks/README.md` explains the design. `--no-hooks` skips the Claude and Codex
 hooks and `--print-hooks` prints the block without writing it.
 
+### Guards
+
+A guard refuses a tool call before it runs and tells the agent what to do instead. Each one is a key
+under `hooks.guards` in `.pulsarules.yaml` and takes `deny` or `off`:
+
+| Key | Default | What it refuses |
+| --- | --- | --- |
+| `env-read` | `deny` | reading a `.env` file with Read, a Grep that shows lines, or a shell command that prints it |
+
+`env-read` covers `.env` and `.env.<name>`, and leaves `.env.example`, `.env.sample`, `.env.template`
+and `.env.dist` alone. Loading the file (`source .env`, `--env-file .env`), changing it (`sed -i`,
+`>>`) and listing its names (`cut -d= -f1 .env`) still work.
+
+The guards run on Claude Code and, for shell commands, on Codex. They stop a slip, not a determined
+agent: a script, `bash -c` or a copy of the file gets past them. A coordinator session does not run
+them.
+
 The `codex` target installs the same script under `.codex/hooks/` and wires the same events into
 `.codex/hooks.json`, in Codex's hook dialect.
 A global install writes the script, binary and log under the user directory (`~/.claude` or
