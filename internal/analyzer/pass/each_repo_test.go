@@ -49,14 +49,6 @@ func repoPaths(ctx *Context, needs syntax.Caps) []string {
 	return got
 }
 
-func unitsAtPaths(ctx *Context, needs syntax.Caps, paths ...string) []string {
-	var got []string
-	for file := range ctx.UnitsAt(paths, needs) {
-		got = append(got, file.Path)
-	}
-	return got
-}
-
 func TestContext_RepoUnits(t *testing.T) {
 	t.Parallel()
 
@@ -112,59 +104,5 @@ func TestContext_RepoUnits_BuiltOnce(t *testing.T) {
 	}
 	if builds != 1 {
 		t.Fatalf("repo cache built %d times, want 1", builds)
-	}
-}
-
-func TestUnitsAt_FindsATestFile(t *testing.T) {
-	t.Parallel()
-
-	const needs = syntax.CapFunctions | syntax.CapFingerprint
-	testCases := []struct {
-		name  string
-		ctx   *Context
-		paths []string
-		want  []string
-	}{
-		{
-			name: "path syntax finds a test file outside the changed cache",
-			ctx: &Context{
-				Syntax: repoCache("changed.go"),
-				PathSyntax: func(paths []string) *syntax.Cache {
-					return repoCache(paths...)
-				},
-			},
-			paths: []string{"web/test/harness/wait_test.go"},
-			want:  []string{"web/test/harness/wait_test.go"},
-		},
-		{
-			name:  "changed cache is the fallback",
-			ctx:   &Context{Syntax: repoCache("a.go", "b.go")},
-			paths: []string{"b.go", "a.go"},
-			want:  []string{"b.go", "a.go"},
-		},
-		{
-			name: "parse errors and missing caps are dropped",
-			ctx: &Context{PathSyntax: func(paths []string) *syntax.Cache {
-				return repoCache(paths...)
-			}},
-			paths: []string{"ok.go", "bad.go", "lexed.go"},
-			want:  []string{"ok.go"},
-		},
-		{
-			name:  "missing path is skipped",
-			ctx:   &Context{Syntax: repoCache("ok.go")},
-			paths: []string{"ok.go", "gone.go"},
-			want:  []string{"ok.go"},
-		},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			got := unitsAtPaths(testCase.ctx, needs, testCase.paths...)
-			if !slices.Equal(got, testCase.want) {
-				t.Fatalf("UnitsAt() = %v, want %v", got, testCase.want)
-			}
-		})
 	}
 }

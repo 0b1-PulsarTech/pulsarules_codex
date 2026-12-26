@@ -84,24 +84,6 @@ func (ctx *Context) RepoUnits(needs syntax.Caps) iter.Seq[*syntax.File] {
 	}
 }
 
-func (ctx *Context) UnitsAt(paths []string, needs syntax.Caps) iter.Seq[*syntax.File] {
-	return func(yield func(*syntax.File) bool) {
-		units := ctx.Syntax
-		if ctx.PathSyntax != nil {
-			units = ctx.PathSyntax(paths)
-		}
-		for _, path := range paths {
-			file, ok := units.Get(path)
-			if !ok || !usable(file, needs) {
-				continue
-			}
-			if !yield(file) {
-				return
-			}
-		}
-	}
-}
-
 func (ctx *Context) EachUnit(
 	needs syntax.Caps,
 	check func(fc FileChange, file *syntax.File) []finding.Finding,

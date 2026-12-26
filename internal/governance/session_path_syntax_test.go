@@ -2,7 +2,6 @@ package governance
 
 import (
 	"context"
-	"slices"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -56,14 +55,9 @@ func TestSession_PathSyntaxReadsATestFile(t *testing.T) {
 	if ctx.PathSyntax == nil {
 		t.Fatal("PathSyntax is nil")
 	}
-	var got []string
-	for file := range ctx.UnitsAt(
-		[]string{homePath}, syntax.CapFunctions|syntax.CapNames,
-	) {
-		got = append(got, file.Path)
-	}
-	if !slices.Equal(got, []string{homePath}) {
-		t.Fatalf("UnitsAt() = %v, want %q", got, homePath)
+	file, ok := ctx.PathSyntax([]string{homePath}).Get(homePath)
+	if !ok || file.Path != homePath {
+		t.Fatalf("PathSyntax.Get(%q) = %+v, %v; want %q", homePath, file, ok, homePath)
 	}
 	if len(provider.sources) != 1 || provider.sources[0].Path != homePath ||
 		!provider.sources[0].IsTest {
