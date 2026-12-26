@@ -23,6 +23,9 @@ import 'package:pulsarules_dart_summary/core/numbers.dart';
 import 'package:pulsarules_dart_summary/calls/refs.dart';
 import 'package:pulsarules_dart_summary/names/scopes.dart';
 import 'package:pulsarules_dart_summary/docs/signatures.dart';
+import 'package:pulsarules_dart_summary/docs/swallows.dart';
+import 'package:pulsarules_dart_summary/calls/nil_guards.dart';
+import 'package:pulsarules_dart_summary/calls/settings.dart';
 import 'package:pulsarules_dart_summary/shapes/flows.dart';
 import 'package:pulsarules_dart_summary/shapes/resolver.dart';
 import 'package:pulsarules_dart_summary/shapes/shapes.dart';
@@ -100,6 +103,9 @@ Map<String, Object> summarize(Source source) {
     'catches': errors.catches,
     'matchers': errors.matchers,
     'nullResults': errors.nullResults,
+    'swallows': swallowsOf(unit, lines),
+    'settings': settingsOf(unit, lines),
+    'nilGuards': nilGuardsOf(unit, lines),
     'classes': errors.classes,
     'exports': exportsOf(unit, lines),
     'withoutLogic': withoutLogic(unit),

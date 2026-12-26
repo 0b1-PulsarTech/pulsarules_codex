@@ -105,6 +105,7 @@ class _CallCollector extends RecursiveAstVisitor<void> {
       arg['hasStr'] = true;
     }
     arg.addAll(textFacts(expr));
+    if (interpolated(expr)) arg['interpolated'] = true;
     if (expr is ListLiteral) {
       arg['strs'] = [
         for (final item in expr.elements)

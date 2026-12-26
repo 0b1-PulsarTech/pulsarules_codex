@@ -6,9 +6,30 @@ Map<String, Object> textFacts(Expression expr) {
   return {'isText': true, 'lead': edges.lead, 'trail': edges.trail};
 }
 
-({String lead, String trail, bool interpolated}) _edges(
-  StringLiteral literal,
-) {
+bool interpolated(Expression expr) {
+  final inner = expr.unParenthesized;
+  if (inner is StringLiteral) return _edges(inner).interpolated;
+  return inner is BinaryExpression &&
+      inner.operator.lexeme == '+' &&
+      _holdsText(inner) &&
+      !_isConstant(inner);
+}
+
+bool _holdsText(Expression expr) {
+  final inner = expr.unParenthesized;
+  if (inner is! BinaryExpression) return inner is StringLiteral;
+  return _holdsText(inner.leftOperand) || _holdsText(inner.rightOperand);
+}
+
+bool _isConstant(Expression expr) {
+  final inner = expr.unParenthesized;
+  if (inner is BinaryExpression) {
+    return _isConstant(inner.leftOperand) && _isConstant(inner.rightOperand);
+  }
+  return inner is StringLiteral && !interpolated(inner);
+}
+
+({String lead, String trail, bool interpolated}) _edges(StringLiteral literal) {
   if (literal is SimpleStringLiteral) {
     return (lead: literal.value, trail: literal.value, interpolated: false);
   }
