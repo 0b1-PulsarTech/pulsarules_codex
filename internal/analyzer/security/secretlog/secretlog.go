@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/logcall"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
@@ -24,7 +25,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	needs := syntax.CapCalls | syntax.CapRefs
 	support := ctx.TestSupport(ID)
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-		isLog, ok := logPredicate(file)
+		isLog, ok := logcall.Any(file)
 		if !ok || fc.WithTestSupport(support).IsTest || strings.HasSuffix(fc.Path, "_test.go") ||
 			strings.HasSuffix(fc.Path, "_test.dart") {
 			return nil

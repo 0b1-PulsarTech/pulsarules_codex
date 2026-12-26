@@ -40,3 +40,14 @@ func secretKey(call syntax.Call) []string {
 	}
 	return []string{call.Args[0].Str}
 }
+
+func isSlogAttr(call syntax.Call) bool {
+	if call.Package != "log/slog" {
+		return false
+	}
+	switch call.Name {
+	case "String", "Any", "Group", "Int", "Bool", "Int64", "Uint64", "Float64", "Duration", "Time":
+		return true
+	}
+	return false
+}

@@ -1,4 +1,4 @@
-package secretlog
+package logcall
 
 import (
 	"slices"
@@ -10,6 +10,10 @@ func isScriptLogCall(call syntax.Call) bool {
 	if call.Receiver == "console" {
 		return true
 	}
+	return isScriptLogger(call)
+}
+
+func isScriptLogger(call syntax.Call) bool {
 	return isLoggerReceiver(call.Receiver, nil) && isScriptLogMethod(call.Name)
 }
 
@@ -25,10 +29,12 @@ func isPythonLogCall(call syntax.Call) bool {
 	if call.Receiver == "" && call.Package == "" {
 		return call.Name == "print"
 	}
-	if call.Package == "logging" {
-		return isPythonLogMethod(call.Name)
-	}
-	return isLoggerReceiver(call.Receiver, nil) && isPythonLogMethod(call.Name)
+	return isPythonLogger(call)
+}
+
+func isPythonLogger(call syntax.Call) bool {
+	isLogger := call.Package == "logging" || isLoggerReceiver(call.Receiver, nil)
+	return isLogger && isPythonLogMethod(call.Name)
 }
 
 func isPythonLogMethod(name string) bool {
