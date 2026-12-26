@@ -1033,7 +1033,7 @@ Analyzers in the repo group.
 | `agent-tooling-files` | commit | `agent-tooling-files` | error |
 | `foreign-source` | commit | `foreign-source` | error |
 | `override-reason` | commit | `lint-config-change` | warning |
-| `markdown-link` | commit | `source-files` | warning |
+| `markdown-link` | commit | `documentation` | warning |
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
