@@ -9,6 +9,7 @@ import 'package:pulsarules_dart_summary/names/declarations.dart';
 import 'package:pulsarules_dart_summary/docs/docs.dart';
 import 'package:pulsarules_dart_summary/docs/elses.dart';
 import 'package:pulsarules_dart_summary/docs/errors.dart';
+import 'package:pulsarules_dart_summary/errortexts/errortexts.dart';
 import 'package:pulsarules_dart_summary/docs/ifs.dart';
 import 'package:pulsarules_dart_summary/calls/escapes.dart';
 import 'package:pulsarules_dart_summary/calls/fields.dart';
@@ -83,6 +84,7 @@ Map<String, Object> summarize(Source source) {
     'refs': refsOf(unit, lines),
     'fields': fieldsOf(unit, lines),
     'comparisons': comparisonsOf(unit, lines),
+    'errorTexts': errorTextsOf(unit, lines),
     'declarations': declarationsOf(unit, lines),
     'constants': constantsOf(unit),
     'scopes': scopesOf(unit, lines),
