@@ -5,6 +5,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/banlist"
 )
 
 func readAllowed(raw any) (map[int]bool, []string) {
@@ -43,7 +45,7 @@ func allowedItems(raw any) ([]any, bool) {
 	case []string:
 		return toAny(typed), true
 	case string:
-		return commaItems(typed), true
+		return banlist.TextItems(typed), true
 	case int, int64, float64:
 		return []any{typed}, true
 	}
@@ -54,16 +56,6 @@ func toAny[Item any](values []Item) []any {
 	items := make([]any, 0, len(values))
 	for _, value := range values {
 		items = append(items, value)
-	}
-	return items
-}
-
-func commaItems(text string) []any {
-	var items []any
-	for part := range strings.SplitSeq(text, ",") {
-		if trimmed := strings.TrimSpace(part); trimmed != "" {
-			items = append(items, trimmed)
-		}
 	}
 	return items
 }

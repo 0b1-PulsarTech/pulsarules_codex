@@ -62,6 +62,30 @@ func TestDecode(t *testing.T) {
 	}
 }
 
+func TestTextItems(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		text string
+		want []any
+	}{
+		{"splits and trims", "a, b ,c", []any{"a", "b", "c"}},
+		{"drops empty parts", ", a,, b,", []any{"a", "b"}},
+		{"blank text", "  ", nil},
+		{"empty text", "", nil},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := TextItems(testCase.text); !slices.Equal(got, testCase.want) {
+				t.Fatalf("TextItems(%q) = %q, want %q", testCase.text, got, testCase.want)
+			}
+		})
+	}
+}
+
 func TestEntry_Allows(t *testing.T) {
 	t.Parallel()
 
