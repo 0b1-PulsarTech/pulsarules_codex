@@ -11,13 +11,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
-func scriptLanguages() []language.ID {
-	return []language.ID{
-		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
-		language.Dart,
-	}
-}
-
 func isScriptFile(id language.ID) bool {
 	return id == language.Python || id.IsScriptFamily()
 }

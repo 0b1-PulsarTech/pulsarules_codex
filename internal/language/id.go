@@ -36,6 +36,13 @@ func (id ID) IsScriptFamily() bool {
 	return id == TypeScript || id == JavaScript || id == Svelte
 }
 
+func ScriptLanguages() []ID {
+	return []ID{
+		Go, Python, TypeScript, JavaScript, Svelte,
+		Dart,
+	}
+}
+
 func (id ID) GlobalObjects() []string {
 	if id.IsScriptFamily() {
 		return []string{"window", "globalThis", "self"}

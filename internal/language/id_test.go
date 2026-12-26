@@ -5,6 +5,26 @@ import (
 	"testing"
 )
 
+func TestScriptLanguages(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		want []ID
+	}{
+		{"script family and helpers", []ID{Go, Python, TypeScript, JavaScript, Svelte, Dart}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := ScriptLanguages(); !slices.Equal(got, testCase.want) {
+				t.Fatalf("ScriptLanguages() = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
 func TestIDIsScriptFamily(t *testing.T) {
 	t.Parallel()
 	testCases := []struct {
