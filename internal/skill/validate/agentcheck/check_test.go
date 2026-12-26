@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/knowledgetest"
 )
 
 type agentSpec struct {
@@ -98,7 +99,7 @@ func agentIndexWith(tb testing.TB, extra map[string]string, specs ...agentSpec) 
 func TestSubagents_EmbeddedIsClean(t *testing.T) {
 	t.Parallel()
 
-	if problems := Subagents(embeddedIndex(t)); len(problems) != 0 {
+	if problems := Subagents(knowledgetest.Index(t)); len(problems) != 0 {
 		t.Errorf("embedded subagents should be clean, got %v", problems)
 	}
 }
@@ -155,16 +156,6 @@ func writeFixtureFile(tb testing.TB, path, content string) {
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		tb.Fatalf("write %s: %v", path, err)
 	}
-}
-
-func embeddedIndex(tb testing.TB) *knowledge.Index {
-	tb.Helper()
-
-	idx, _, err := knowledge.Load("")
-	if err != nil {
-		tb.Fatalf("Load: %v", err)
-	}
-	return idx
 }
 
 func assertSingleProblem(

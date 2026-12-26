@@ -4,18 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/knowledgetest"
 )
-
-func embeddedIndex(tb testing.TB) *knowledge.Index {
-	tb.Helper()
-
-	idx, _, err := knowledge.Load("")
-	if err != nil {
-		tb.Fatalf("Load: %v", err)
-	}
-	return idx
-}
 
 func validScenario() Scenario {
 	return Scenario{
@@ -37,7 +27,7 @@ func validScenario() Scenario {
 func TestValidateScenario(t *testing.T) {
 	t.Parallel()
 
-	idx := embeddedIndex(t)
+	idx := knowledgetest.Index(t)
 
 	testCases := []struct {
 		name        string
@@ -107,7 +97,7 @@ func TestValidateScenario(t *testing.T) {
 func TestValidateScenario_DuplicateSkillID(t *testing.T) {
 	t.Parallel()
 
-	idx := embeddedIndex(t)
+	idx := knowledgetest.Index(t)
 	seen := map[string]bool{}
 
 	if problems := validateScenario(idx, validScenario(), seen); len(problems) != 0 {
@@ -227,7 +217,7 @@ func TestValidateAssertion_Check(t *testing.T) {
 func TestValidateCheck_Embedded(t *testing.T) {
 	t.Parallel()
 
-	idx := embeddedIndex(t)
+	idx := knowledgetest.Index(t)
 	if problems := ValidateCheck(idx); len(problems) != 0 {
 		t.Errorf("committed eval scenarios should all validate clean, got %v", problems)
 	}
