@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestGovernor_File_Repository(t *testing.T) {
@@ -26,7 +27,7 @@ func TestGovernor_File_Repository(t *testing.T) {
 				if err := os.MkdirAll(foreign, disk.ModeDirPrivate); err != nil {
 					t.Fatalf("mkdir: %v", err)
 				}
-				initGitRepo(t, foreign)
+				vcstest.Init(t, foreign)
 				writeHookFile(t, foreign, "dash.go", seeded)
 				return filepath.Join(foreign, "dash.go")
 			},

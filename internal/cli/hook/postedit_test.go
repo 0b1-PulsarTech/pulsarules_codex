@@ -4,6 +4,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestGovernor_File(t *testing.T) {
@@ -39,7 +41,7 @@ func TestGovernor_File(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			initGitRepo(t, dir)
+			vcstest.Init(t, dir)
 			writeHookFile(t, dir, testCase.file, testCase.body)
 			writeHookFile(t, dir, "other.go", "package demo\n\n// c "+dash+" d\n")
 			path := filepath.Join(dir, testCase.file)
@@ -64,7 +66,7 @@ func TestGovernor_File_Unreadable(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	initGitRepo(t, dir)
+	vcstest.Init(t, dir)
 	outside := t.TempDir()
 	writeHookFile(t, outside, "a.go", "package   demo\n")
 	testCases := []struct {

@@ -13,6 +13,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
 )
 
@@ -35,7 +36,7 @@ func TestDispatchStop_CapsTheUncommittedListing(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			gitInit(t, dir)
+			vcstest.Init(t, dir)
 			seedFiles(t, dir, testCase.files)
 			disp, out := dispatchCapture(Deps{
 				ProjectDir: dir,
@@ -131,7 +132,7 @@ func TestDispatchStop(t *testing.T) {
 	t.Run("clean tree stays silent", func(t *testing.T) {
 		t.Parallel()
 		dir := t.TempDir()
-		gitInit(t, dir)
+		vcstest.Init(t, dir)
 		disp, out := dispatchCapture(Deps{ProjectDir: dir, Governance: stubGovernance("", 0)})
 		_ = disp.Dispatch("stop", newSessionPayload(t))
 		if strings.TrimSpace(out.String()) != "" {
@@ -142,7 +143,7 @@ func TestDispatchStop(t *testing.T) {
 	t.Run("dirty tree with no findings stays silent", func(t *testing.T) {
 		t.Parallel()
 		dir := t.TempDir()
-		gitInit(t, dir)
+		vcstest.Init(t, dir)
 		if err := os.WriteFile(
 			filepath.Join(dir, "clean.go"), []byte("package x\n"), 0o600,
 		); err != nil {
@@ -163,7 +164,7 @@ func TestDispatchStop(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 			dir := t.TempDir()
-			gitInit(t, dir)
+			vcstest.Init(t, dir)
 			emDash := "\u2014"
 			content := "package x\n\n// bad note " + emDash + " trips typographic-markers\n"
 			if err := os.WriteFile(
@@ -204,7 +205,7 @@ func TestDispatchStop_CorruptIndex(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInit(t, dir)
+	vcstest.Init(t, dir)
 	if err := os.WriteFile(
 		filepath.Join(dir, ".git", "index"), []byte("not an index"), 0o600,
 	); err != nil {
@@ -230,7 +231,7 @@ func TestDispatchStop_MissingStopTemplate(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInit(t, dir)
+	vcstest.Init(t, dir)
 	if err := os.WriteFile(
 		filepath.Join(dir, "dirty.go"),
 		[]byte("package x\n"),
@@ -308,7 +309,7 @@ func TestDispatchStop_MissingChecklistTemplate(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInit(t, dir)
+	vcstest.Init(t, dir)
 	if err := os.WriteFile(
 		filepath.Join(dir, "dirty.go"),
 		[]byte("package x\n"),
@@ -351,7 +352,7 @@ func TestDispatchStop_HookActiveIsSilent(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			gitInit(t, dir)
+			vcstest.Init(t, dir)
 			seedFiles(t, dir, 1)
 			disp, out := dispatchCapture(Deps{
 				ProjectDir: dir, Dialect: hostDialect,
@@ -388,7 +389,7 @@ func TestDispatchStop_DedupeKey(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			gitInit(t, dir)
+			vcstest.Init(t, dir)
 			seedFiles(t, dir, 1)
 			block := "\nfindings one\n"
 			disp, out := dispatchCapture(Deps{

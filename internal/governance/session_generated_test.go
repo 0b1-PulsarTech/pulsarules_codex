@@ -12,7 +12,7 @@ func TestAnalyzeIncludeGeneratedKeepsEverything(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 	emDash := "\u2014"
 	writeFileAt(
 		t,

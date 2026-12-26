@@ -3,6 +3,8 @@ package hook
 import (
 	"path/filepath"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func staleMainCheckout(t *testing.T) (mainDir, agentDir string) {
@@ -62,7 +64,7 @@ func TestGovernor_Subagent_ForeignRepository(t *testing.T) {
 
 	mainDir, _ := linkedWorktree(t)
 	foreign := t.TempDir()
-	initGitRepo(t, foreign)
+	vcstest.Init(t, foreign)
 	writeHookFile(t, foreign, "hand.go", "package demo\n\n// a "+dash+" b\n")
 
 	got := governor{loader: testLoader()}.subagent(foreign, mainDir, testEmojiCatalog(t))

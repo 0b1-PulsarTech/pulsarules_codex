@@ -17,6 +17,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestSessionTransformsSortAndDedupe(t *testing.T) {
@@ -248,7 +249,7 @@ func TestSession_BatchBudgetKeepsFindings(t *testing.T) {
 		"other2/q.go": "package other2\n\ntype A interface{ F() }\n\ntype B interface{ G() }\n",
 	}
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 	for name, content := range files {
 		writeFileAtDir(t, dir, name, content)
 	}

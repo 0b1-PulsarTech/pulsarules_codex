@@ -15,7 +15,7 @@ func repoUnitsSession(t *testing.T, scope Scope) (*recordingProvider, *Session, 
 	t.Helper()
 
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 	for _, name := range []string{"kept.go", "fresh.go", "kept.dart", "kept.txt", "kept_test.go"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("package x\n"), 0o600); err != nil {
 			t.Fatalf("write: %v", err)

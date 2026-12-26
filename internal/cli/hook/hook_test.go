@@ -32,12 +32,6 @@ func TestPrintHookError_StaysOnOneLine(t *testing.T) {
 	}
 }
 
-func initGitRepo(t *testing.T, dir string) {
-	t.Helper()
-
-	vcstest.Init(t, dir)
-}
-
 func writeHookFile(t *testing.T, dir, name, content string) {
 	t.Helper()
 
@@ -54,7 +48,7 @@ func TestHookStop_RealGovernance(t *testing.T) {
 		t.Fatalf("load knowledge: %v", err)
 	}
 	dir := t.TempDir()
-	initGitRepo(t, dir)
+	vcstest.Init(t, dir)
 	writeHookFile(t, dir, "violation.go", "package x\n\n// bad note \u2014 here\n")
 	var out bytes.Buffer
 	disp := newHookDispatcher(
@@ -118,7 +112,7 @@ func TestHookStop_CatalogFailureSkipsGovernance(t *testing.T) {
 		t.Fatalf("load knowledge: %v", err)
 	}
 	dir := t.TempDir()
-	initGitRepo(t, dir)
+	vcstest.Init(t, dir)
 	writeHookFile(t, dir, "violation.go", "package x\n\n// bad note \u2014 here\n")
 	var out bytes.Buffer
 	disp := newHookDispatcher(

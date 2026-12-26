@@ -199,7 +199,7 @@ func TestTrackerSync_LinkedWorktreeUsesTheMainRepositoryName(t *testing.T) {
 	if err := os.MkdirAll(main, 0o750); err != nil {
 		t.Fatal(err)
 	}
-	gitInit(t, main)
+	vcstest.Init(t, main)
 	for _, args := range [][]string{
 		{"-c", "core.hooksPath=/dev/null", "commit", "-q", "--allow-empty", "-m", "init"},
 		{"worktree", "add", "-q", filepath.Join(base, "wt"), "-b", "probe"},

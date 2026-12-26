@@ -57,7 +57,7 @@ func TestGovernChanges_SuppressionBlock(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	initGitRepo(t, dir)
+	vcstest.Init(t, dir)
 	emDash := "\u2014"
 	writeHookFile(
 		t, dir, "gen.go",
@@ -87,7 +87,7 @@ func runDirtyCheck(t *testing.T, configYAML string) (string, int) {
 	t.Helper()
 
 	dir := t.TempDir()
-	initGitRepo(t, dir)
+	vcstest.Init(t, dir)
 	writeHookFile(t, dir, "hand.go", "package demo\n\n// c \u2014 d\n")
 	if configYAML != "" {
 		writeHookFile(t, dir, ".pulsarules.yaml", configYAML)
@@ -281,7 +281,7 @@ func TestGovernChanges_ChangedLinesOnly(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	initGitRepo(t, dir)
+	vcstest.Init(t, dir)
 	emDash := string(rune(0x2014))
 	writeHookFile(t, dir, "hand.go",
 		"package demo\n\n// a "+emDash+" b\n\nvar x = 1\n\n// c "+emDash+" d\n")
@@ -335,7 +335,7 @@ func TestGovernor_Changes_UsesItsLoader(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			initGitRepo(t, dir)
+			vcstest.Init(t, dir)
 			writeHookFile(t, dir, ".pulsarules.yaml", unlistedAnalyzer)
 			block, _ := governor{loader: testCase.loader}.changes(
 				dir, vcs.Status{}, testEmojiCatalog(t),

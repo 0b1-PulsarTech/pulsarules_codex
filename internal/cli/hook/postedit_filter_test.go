@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func writeNested(t *testing.T, dir, name, content string) string {
@@ -46,7 +47,7 @@ func TestGovernor_File_GofmtFollowsTheFilter(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			initGitRepo(t, dir)
+			vcstest.Init(t, dir)
 			path := writeNested(t, dir, testCase.file, testCase.body)
 
 			gov := governor{loader: testLoader()}
@@ -82,7 +83,7 @@ func TestGovernor_File_OnlyTheEditedFile(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			initGitRepo(t, dir)
+			vcstest.Init(t, dir)
 			testCase.setup(t, dir)
 			writeHookFile(t, dir, "ok.go", "package demo\n\nfunc Ok() {}\n")
 			path := filepath.Join(dir, "ok.go")
@@ -101,9 +102,9 @@ func TestGovernor_File_OutsideTheRepository(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	initGitRepo(t, dir)
+	vcstest.Init(t, dir)
 	other := t.TempDir()
-	initGitRepo(t, other)
+	vcstest.Init(t, other)
 	path := writeNested(t, other, "a.go", "package demo\n\nfunc   Bad( ) {}\n")
 
 	gov := governor{loader: testLoader()}

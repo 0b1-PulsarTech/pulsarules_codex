@@ -105,7 +105,7 @@ func TestSession_ModuleRunSkipsBranchName(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 	commitAllowEmpty(t, dir, ":tada: feat: Start")
 	vcstest.Git(t, dir, "checkout", "-q", "-b", "acme/x")
 	repo, err := vcs.Open(dir)

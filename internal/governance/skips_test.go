@@ -25,7 +25,7 @@ func TestSession_SkipDirs_ConfiguredUnion(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 
 	emDash := "\u2014"
 	body := "package x\n\n// bad note " + emDash + " trips typographic-markers\n"
@@ -73,7 +73,7 @@ func TestSession_SkipDirs_SharedByLoad(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 
 	emDash := "\u2014"
 	body := "package x\n\n// bad note " + emDash + " trips typographic-markers\n"

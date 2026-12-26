@@ -155,7 +155,7 @@ func TestSession_MovePurity_StagedRename(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			gitInitRepo(t, dir)
+			vcstest.Init(t, dir)
 			testCase.setup(t, dir)
 
 			repo, err := vcs.Open(dir)

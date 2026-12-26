@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func quietLine(t *testing.T, role string, blocks ...map[string]any) string {
@@ -84,7 +86,7 @@ func TestDispatchStop_StaysQuietWhenTheUserIsWaitedOnOrPaused(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			gitInit(t, dir)
+			vcstest.Init(t, dir)
 			seedFiles(t, dir, 1)
 			path := filepath.Join(t.TempDir(), "session.jsonl")
 			if err := os.WriteFile(path, []byte(testCase.lines), 0o600); err != nil {

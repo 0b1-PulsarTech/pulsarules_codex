@@ -36,7 +36,7 @@ func TestSession_PathSyntaxReadsATestFile(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 	const homePath = "web/test/harness/wait.mjs"
 	writeFileAtDir(t, dir, homePath, "export function waitFor() {}\n")
 	writeFileAtDir(t, dir, "src/app.mjs", "export const value = 1;\n")

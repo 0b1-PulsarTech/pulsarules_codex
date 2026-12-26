@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
 )
@@ -341,7 +342,7 @@ func TestDispatch_CodexStopShape(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			gitInit(t, dir)
+			vcstest.Init(t, dir)
 			seedFiles(t, dir, 1)
 			disp, out := dispatchCapture(Deps{
 				ProjectDir: dir, Dialect: dialect.Codex,
@@ -371,7 +372,7 @@ func TestDispatch_ClaudeStopKeepsAdditionalContext(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInit(t, dir)
+	vcstest.Init(t, dir)
 	seedFiles(t, dir, 1)
 	disp, out := dispatchCapture(Deps{ProjectDir: dir, Governance: stubGovernance("\nblock\n", 1)})
 
