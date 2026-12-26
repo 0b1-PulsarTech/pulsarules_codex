@@ -2,7 +2,6 @@ package antigravity
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
@@ -26,7 +25,9 @@ func PointerBody(contractText, digestText string) string {
 }
 
 func WriteRule(scope Scope, body string) (ownedfile.Outcome, ownedfile.Ledger, error) {
-	return ownedfile.WriteOwned(scope.Rule(), []byte(body), disk.ModeFilePrivate, makeDir)
+	return ownedfile.WriteOwned(
+		scope.Rule(), []byte(body), disk.ModeFilePrivate, disk.MakePrivateDir,
+	)
 }
 
 func RemoveRule(scope Scope) (ownedfile.Outcome, ownedfile.Ledger, error) {
@@ -37,11 +38,4 @@ func Installed(scope Scope) bool {
 	// A user's own file under .agents proves nothing; only the rule we stamped does.
 	_, ours, err := ownedfile.Check(scope.Rule())
 	return err == nil && ours
-}
-
-func makeDir(dir string) error {
-	if err := os.MkdirAll(dir, disk.ModeDirPrivate); err != nil {
-		return fmt.Errorf("mkdir %q: %w", dir, err)
-	}
-	return nil
 }

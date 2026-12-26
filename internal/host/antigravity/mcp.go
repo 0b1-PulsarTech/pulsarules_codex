@@ -67,7 +67,7 @@ func WriteMCP(
 }
 
 func saveDoc(doc *jsondoc.Document, target tracked) error {
-	if err := makeDir(filepath.Dir(target.file)); err != nil {
+	if err := disk.MakePrivateDir(filepath.Dir(target.file)); err != nil {
 		return err
 	}
 	if err := recordOrigin(target); err != nil {

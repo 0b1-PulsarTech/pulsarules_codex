@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"text/template"
 
@@ -61,14 +60,7 @@ func Write(
 		return ownedfile.Kept, ownedfile.Ledger{}, fmt.Errorf("render AGENTS.md: %w", err)
 	}
 	path := filepath.Join(projectDir, FileName)
-	return ownedfile.WriteOwned(path, buf.Bytes(), disk.ModeFilePrivate, makeProjectDir)
-}
-
-func makeProjectDir(dir string) error {
-	if err := os.MkdirAll(dir, disk.ModeDirPrivate); err != nil {
-		return fmt.Errorf("mkdir %q: %w", dir, err)
-	}
-	return nil
+	return ownedfile.WriteOwned(path, buf.Bytes(), disk.ModeFilePrivate, disk.MakePrivateDir)
 }
 
 func skillRefs(idx *knowledge.Index, ids []string) []skillRef {
