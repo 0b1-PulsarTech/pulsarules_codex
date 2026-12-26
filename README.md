@@ -300,13 +300,13 @@ checks the emoji against recent history.
 `--scope commit` runs the fast static checks over staged files, `--scope changed` adds the architecture
 analyzers and lints the Go packages that hold a changed file, and `--scope full` (the default) lints
 every module and adds the delegated commands and `branch-name`. The fast per-slice form is in
-[docs/light-check.md](docs/light-check.md). `--scope history` adds the analyzers that read a commit
+[docs/reference/light-check.md](docs/reference/light-check.md). `--scope history` adds the analyzers that read a commit
 range (`commit-size` per commit, `commit-order`); `--range a..b` picks the range, and a range git
 cannot read is an error finding. Findings in generated files are dropped unless
 `--include-generated` is given. The analyzers, their default severities and their params are listed
-in [docs/analyzers.md](docs/analyzers.md).
+in [docs/reference/analyzers.md](docs/reference/analyzers.md).
 
-`gate` and `merge` are described in [docs/gate.md](docs/gate.md), with a private config that
+`gate` and `merge` are described in [docs/reference/gate.md](docs/reference/gate.md), with a private config that
 replaces a hand-written merge script: declared build, test and lint steps, `fail_on`, and the
 `history-leak` home-path and IPv4 detectors with the fixture files exempt.
 
