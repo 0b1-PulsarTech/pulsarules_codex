@@ -1,6 +1,10 @@
 package jsdoc
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
+)
 
 func isTagsOnly(prose []string) bool {
 	for _, line := range prose {
@@ -16,7 +20,7 @@ func isTypeTag(line string) bool {
 		return false
 	}
 	end := 1
-	for end < len(line) && isLetter(line[end]) {
+	for end < len(line) && ascii.IsLetter(line[end]) {
 		end++
 	}
 	rest := strings.TrimSpace(line[end:])
@@ -63,8 +67,4 @@ func bracedLength(text string) int {
 		}
 	}
 	return 0
-}
-
-func isLetter(char byte) bool {
-	return char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z'
 }
