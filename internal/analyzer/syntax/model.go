@@ -47,6 +47,7 @@ const (
 	DocConstructor DocKind = "constructor"
 	DocField       DocKind = "field"
 	DocVariable    DocKind = "variable"
+	DocModule      DocKind = "module"
 )
 
 type File struct {
@@ -71,6 +72,9 @@ type File struct {
 	Numbers          []Number
 	Throws           []Throw
 	Catches          []Catch
+	Swallows         []Swallow
+	Settings         []Setting
+	NilGuards        []NilGuard
 	Matchers         []Matcher
 	NullResults      []NullResult
 	Classes          []Class

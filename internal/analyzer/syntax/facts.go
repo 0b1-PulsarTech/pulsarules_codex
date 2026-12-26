@@ -123,6 +123,13 @@ const (
 	ThrowPanic     ThrowKind = "panic"
 )
 
+type SwallowKind string
+
+const (
+	SwallowEmpty   SwallowKind = "empty"
+	SwallowDefault SwallowKind = "default"
+)
+
 type (
 	Throw struct {
 		Line       int
@@ -140,6 +147,25 @@ type (
 	Matcher struct {
 		Line int
 		Name string
+	}
+
+	Swallow struct {
+		Line, EndLine int
+		// No type means the handler takes every error.
+		Types []string
+		Kind  SwallowKind
+	}
+
+	Setting struct {
+		Line       int
+		Key, Value string
+		// Owner is the object of a Python member; Beside holds every key of a Go literal.
+		Owner, Beside string
+	}
+
+	NilGuard struct {
+		Line            int
+		Operand, Method string
 	}
 
 	NullResult struct{ Line int }

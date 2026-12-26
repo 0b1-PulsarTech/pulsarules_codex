@@ -74,5 +74,17 @@ func markupFilters() []factFilter {
 			func(file *File) *[]MarkupNode { return &file.Markup },
 			func(item MarkupNode) int { return item.Line },
 		),
+		spanFilter(
+			func(file *File) *[]Swallow { return &file.Swallows },
+			func(item Swallow) Span { return Span{Line: item.Line, EndLine: item.EndLine} },
+		),
+		lineFilter(
+			func(file *File) *[]Setting { return &file.Settings },
+			func(item Setting) int { return item.Line },
+		),
+		lineFilter(
+			func(file *File) *[]NilGuard { return &file.NilGuards },
+			func(item NilGuard) int { return item.Line },
+		),
 	}
 }

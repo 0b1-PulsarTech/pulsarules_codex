@@ -30,8 +30,10 @@ type (
 		Text, Ident, Str string
 		Key              string
 		// A text argument carries its literal edges around interpolations for message shape.
-		Lead, Trail    string
-		IsText         bool
+		Lead, Trail string
+		IsText      bool
+		// Interpolated marks a text built from values: a template, a format call or a join.
+		Interpolated   bool
 		Idents         []string
 		Strs           []string
 		Inner          []Call
