@@ -1033,6 +1033,7 @@ Analyzers in the repo group.
 | `agent-tooling-files` | commit | `agent-tooling-files` | error |
 | `foreign-source` | commit | `foreign-source` | error |
 | `override-reason` | commit | `lint-config-change` | warning |
+| `markdown-link` | commit | `source-files` | warning |
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
@@ -1041,6 +1042,16 @@ Analyzers in the repo group.
 | `foreign-source` | `forbidden_languages` | - | languages whose source files must not be tracked; empty is off |
 | `foreign-source` | `allow` | - | globs of tracked files that are accepted |
 <!-- END GENERATED -->
+
+- `markdown-link`: a relative link or link definition in a Markdown file whose target is not in the
+  repository, or whose `#anchor` names no heading of the target page. A changed page is checked
+  whole. An untouched page is checked only for links to a path the change edited, removed or
+  renamed, so deleting a page reports every page that still links to it. Anchors follow the GitHub
+  form (lower case, punctuation dropped, spaces as `-`, a repeated title numbered `-1`) and also
+  match an explicit `id` or `name` attribute. Not judged: a URL with a scheme or host, a path that
+  starts with `/` or leaves the repository, a target holding a placeholder (`{`, `}`, `$`, `<`,
+  `>`), and anything any Markdown reading takes for code. A target without its extension, or with
+  `.html`, matches the `.md` page of that name. `--preset minimal` turns it off.
 
 ### Layout analyzers
 

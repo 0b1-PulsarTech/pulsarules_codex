@@ -10,6 +10,7 @@ analyzers:
     - text-markers
     - typographic-markers
     - tool-reference
+    - markdown-link
 enforced_by:
     "one-concept-per-file": [file-size]
     "no-ai-text-marker": [text-markers, typographic-markers]
