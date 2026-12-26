@@ -11,8 +11,9 @@ import (
 )
 
 type candidate struct {
-	file string
-	name syntax.Name
+	file   string
+	name   syntax.Name
+	module string
 }
 
 func candidatesIn(fc pass.FileChange, file *syntax.File, cfg settings) []candidate {
@@ -27,7 +28,10 @@ func candidatesIn(fc pass.FileChange, file *syntax.File, cfg settings) []candida
 		if name.Kind == syntax.NameFunction && !topLevelFunction(file, name) {
 			continue
 		}
-		found = append(found, candidate{file: fc.Path, name: name})
+		found = append(found, candidate{
+			file: fc.Path, name: name,
+			module: moduleKey(fc.Path, file.Language),
+		})
 	}
 	return found
 }

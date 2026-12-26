@@ -30,6 +30,11 @@ func countMentions(sources source.Provider, wanted map[string]bool) mentions {
 				counts[word]++
 			}
 		}
+		for _, name := range importedNames(text) {
+			if key := importPrefix + name; wanted[key] {
+				counts[key]++
+			}
+		}
 		return true
 	})
 	return counts

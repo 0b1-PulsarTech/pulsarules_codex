@@ -42,11 +42,15 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	wanted := make(map[string]bool, len(found))
 	for _, item := range found {
 		wanted[item.name.Name] = true
+		wanted[item.module] = true
+	}
+	for _, name := range loaderNames() {
+		wanted[name] = true
 	}
 	counts := countMentions(repo, wanted)
 	var findings []finding.Finding
 	for _, item := range found {
-		if counts[item.name.Name] != 1 {
+		if counts[item.name.Name] != 1 || counts.loadsByPath(item.module) {
 			continue
 		}
 		findings = append(findings, analyzer.reporter.At(
