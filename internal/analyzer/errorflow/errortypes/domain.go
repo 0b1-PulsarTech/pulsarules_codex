@@ -1,9 +1,11 @@
-package errorflow
+package errortypes
 
-func domainNames(files []scoped, root string) map[string]bool {
+import "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+
+func DomainNames(files []*syntax.File, root string) map[string]bool {
 	parents := make(map[string][]string)
-	for _, item := range files {
-		for _, class := range item.file.Classes {
+	for _, file := range files {
+		for _, class := range file.Classes {
 			parents[class.Name] = append(parents[class.Name], class.Supers...)
 		}
 	}
@@ -11,7 +13,7 @@ func domainNames(files []scoped, root string) map[string]bool {
 	for grew := true; grew; {
 		grew = false
 		for name, supers := range parents {
-			if names[name] || !anyIn(names, supers) {
+			if names[name] || !AnyIn(names, supers) {
 				continue
 			}
 			names[name] = true
@@ -21,7 +23,7 @@ func domainNames(files []scoped, root string) map[string]bool {
 	return names
 }
 
-func anyIn(names map[string]bool, candidates []string) bool {
+func AnyIn(names map[string]bool, candidates []string) bool {
 	for _, candidate := range candidates {
 		if names[candidate] {
 			return true
