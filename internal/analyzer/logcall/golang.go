@@ -22,8 +22,11 @@ func (scan fileScan) isLogCall(call syntax.Call) bool {
 }
 
 func (scan fileScan) isStructured(call syntax.Call) bool {
-	return scan.imports(slogPackage) && isSlogMethod(call.Name) && call.Receiver != "" &&
-		(call.Package == slogPackage || scan.isLogger(call))
+	if !scan.imports(slogPackage) || !isSlogMethod(call.Name) {
+		return false
+	}
+	return isLoggerChain(call.Via) || (call.Receiver != "" &&
+		(call.Package == slogPackage || scan.isLogger(call)))
 }
 
 func (scan fileScan) isLogger(call syntax.Call) bool {

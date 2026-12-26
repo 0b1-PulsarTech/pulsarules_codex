@@ -1,7 +1,9 @@
 package logcall
 
 import (
+	"cmp"
 	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/identwords"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -60,4 +62,21 @@ func isLoggerFactory(call syntax.Call) bool {
 func endsWithLogger(name string) bool {
 	words := identwords.SplitLiteralLower(name)
 	return len(words) > 0 && slices.Contains([]string{"logger", "log"}, words[len(words)-1])
+}
+
+func isLoggerValue(call syntax.Call) bool {
+	return isLoggerReceiver(call.Receiver, nil) || isLoggerChain(call.Via)
+}
+
+func isLoggerChain(via string) bool {
+	steps := strings.Split(via, ".")
+	return slices.ContainsFunc(steps[:len(steps)-1], func(step string) bool {
+		return step == "slog" || step == "logging" || endsWithLogger(step)
+	})
+}
+
+func methodOf(call syntax.Call) string {
+	// An imported name keeps its export in the call name, as in "logger.info".
+	name := cmp.Or(call.Name, call.Via)
+	return name[strings.LastIndex(name, ".")+1:]
 }

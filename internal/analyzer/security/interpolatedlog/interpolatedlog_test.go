@@ -52,6 +52,29 @@ func TestAnalyze(t *testing.T) {
 			[]string{"a.ts:1", "a.ts:2", "a.ts:3"},
 		},
 		{
+			"go loggers built in the call", "a.go",
+			"package a\n\nimport \"log/slog\"\n\nfunc run(id string) {\n" +
+				"\tslog.Default().Info(\"load \" + id)\n" +
+				"\tservice.logger.With(\"a\", 1).Warn(\"load \" + id)\n" +
+				"\tstore.Open(id).Info(\"load \" + id)\n}\n",
+			[]string{"a.go:6", "a.go:7"},
+		},
+		{
+			"python imported and chained loggers", "a.py",
+			"import logging\nfrom app.log import logger\n" +
+				"logger.info(f\"load {user}\")\n" +
+				"logging.getLogger(__name__).info(f\"load {user}\")\n" +
+				"self.logger.bind(id=1).info(f\"load {user}\")\n" +
+				"dialog.open().info(f\"load {user}\")\n",
+			[]string{"a.py:3", "a.py:4", "a.py:5"},
+		},
+		{
+			"typescript imported and chained loggers", "a.ts",
+			"import { logger } from \"./log\";\nlogger.info(`load ${id}`);\n" +
+				"this.logger.child({}).info(`load ${id}`);\ngetLogger().warn(`load ${id}`);\n",
+			[]string{"a.ts:2", "a.ts:3", "a.ts:4"},
+		},
+		{
 			"test file", "a.test.ts", "logger.info(`load ${id}`);\n", nil,
 		},
 	}
@@ -77,10 +100,11 @@ func TestAnalyze_Dart(t *testing.T) {
   _logger.info('load', id);
   _logger.info('load');
   print('load $id');
+  Logger('app').info('load $id');
 }
 `
 	ctx := dartfixture.Context(t, map[string]string{"lib/a.dart": source})
-	want := []string{"lib/a.dart:2", "lib/a.dart:3"}
+	want := []string{"lib/a.dart:2", "lib/a.dart:3", "lib/a.dart:7"}
 	if got := langfixture.Spots(NewAnalyzer().Analyze(ctx)); !slices.Equal(got, want) {
 		t.Fatalf("Analyze() = %v, want %v", got, want)
 	}

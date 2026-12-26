@@ -23,6 +23,34 @@ func TestPredicates(t *testing.T) {
 		{"go logger value", language.Go, callOf("logger", "", "Info"), true, true},
 		{"go field logger", language.Go, callOf("relay.logger", "", "Warn"), true, true},
 		{"go std log", language.Go, callOf("log", "log", "Printf"), true, false},
+		{"go default logger", language.Go, chainOf("Info", "slog.Default.Info"), true, true},
+		{"go child logger", language.Go, chainOf("Warn", "relay.logger.With.Warn"), true, true},
+		{"go other chain", language.Go, chainOf("Info", "store.Open.Info"), false, false},
+		{"python imported", language.Python, callOf("logger", "loguru", "logger.info"), true, true},
+		{"python imported math", language.Python, callOf("math", "app", "math.log"), false, false},
+		{"python chain", language.Python, chainOf("", "logging.getLogger.info"), true, true},
+		{
+			"typescript imported",
+			language.TypeScript,
+			callOf("logger", "./log", "logger.info"),
+			true,
+			true,
+		},
+		{
+			"typescript chain",
+			language.TypeScript,
+			chainOf("", "this.logger.child.warn"),
+			true,
+			true,
+		},
+		{
+			"typescript other chain",
+			language.TypeScript,
+			chainOf("", "store.open.warn"),
+			false,
+			false,
+		},
+		{"dart chain", language.Dart, chainOf("info", "Logger.info"), true, true},
 		{"go fmt", language.Go, callOf("fmt", "fmt", "Println"), true, false},
 		{"go other receiver", language.Go, callOf("store", "", "Info"), false, false},
 		{"python logging", language.Python, callOf("logging", "logging", "info"), true, true},
@@ -51,6 +79,8 @@ func TestPredicates(t *testing.T) {
 func callOf(receiver, imported, name string) syntax.Call {
 	return syntax.Call{Receiver: receiver, Package: imported, Name: name}
 }
+
+func chainOf(name, via string) syntax.Call { return syntax.Call{Name: name, Via: via} }
 
 func TestPredicates_UnknownLanguage(t *testing.T) {
 	t.Parallel()

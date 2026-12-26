@@ -77,3 +77,17 @@ int? intValue(Expression expr) {
   }
   return null;
 }
+
+String? pathOf(Expression? expr) {
+  if (expr is SimpleIdentifier) return expr.name;
+  if (expr is ThisExpression) return 'this';
+  if (expr is PrefixedIdentifier) return expr.toSource();
+  if (expr is PropertyAccess) {
+    final base = pathOf(expr.target);
+    return base == null ? null : '$base.${expr.propertyName.name}';
+  }
+  if (expr is! MethodInvocation) return null;
+  if (expr.target == null) return expr.methodName.name;
+  final base = pathOf(expr.target);
+  return base == null ? null : '$base.${expr.methodName.name}';
+}

@@ -8,7 +8,7 @@ import (
 )
 
 func isDartLogCall(call syntax.Call) bool {
-	if call.Receiver == "" {
+	if call.Receiver == "" && call.Via == "" {
 		return slices.Contains([]string{"print", "debugPrint", "log"}, call.Name)
 	}
 	if call.Receiver == "stdout" || call.Receiver == "stderr" {
@@ -18,7 +18,8 @@ func isDartLogCall(call syntax.Call) bool {
 }
 
 func isDartLogger(call syntax.Call) bool {
-	return isLoggerReceiver(call.Receiver, nil) && isDartLogMethod(call.Name)
+	return isDartLogMethod(call.Name) &&
+		(isLoggerReceiver(call.Receiver, nil) || isLoggerChain(call.Via))
 }
 
 func isDartLogMethod(name string) bool {

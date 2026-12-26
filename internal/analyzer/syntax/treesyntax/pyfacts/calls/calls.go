@@ -70,6 +70,9 @@ func (run *scan) call(node *ts.Node) syntax.Call {
 	}
 	if fun := node.ChildByFieldName(fieldFunction, run.lang); fun != nil {
 		built.Package, built.Name, built.Receiver = run.callee(fun)
+		if built.Name == "" {
+			built.Via = run.pathOf(fun)
+		}
 		if built.Package != "" {
 			chain, _ := run.chain(fun)
 			built.Local = chain[0]
@@ -111,6 +114,24 @@ func (run *scan) chain(node *ts.Node) ([]string, bool) {
 		return append(base, run.text(node.ChildByFieldName(fieldAttr, run.lang))), true
 	}
 	return nil, false
+}
+
+func (run *scan) pathOf(node *ts.Node) string {
+	if node == nil {
+		return ""
+	}
+	switch node.Type(run.lang) {
+	case kindIdent:
+		return run.text(node)
+	case kindCall:
+		return run.pathOf(node.ChildByFieldName(fieldFunction, run.lang))
+	case kindAttribute:
+		base := run.pathOf(node.ChildByFieldName(fieldObject, run.lang))
+		if base != "" {
+			return base + "." + run.text(node.ChildByFieldName(fieldAttr, run.lang))
+		}
+	}
+	return ""
 }
 
 func (run *scan) resolve(chain []string) (pkg, name string, ok bool) {
