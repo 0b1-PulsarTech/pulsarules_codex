@@ -22,6 +22,7 @@ type agentTools struct {
 	Tools      toolList `yaml:"tools"`
 	Disallowed toolList `yaml:"disallowedTools"`
 	Skills     toolList `yaml:"skills"`
+	Model      string   `yaml:"model"`
 	listed     bool
 }
 
@@ -70,6 +71,15 @@ func (agents Agents) IsReadOnly(agentID, agentType string) bool {
 		tools.listed && !slices.ContainsFunc(tools.Tools, func(tool string) bool {
 			return tool == "Edit" || tool == "Write" || tool == "*"
 		}))
+}
+
+func (agents Agents) PinsModel(agentType string) bool {
+	body, found := agents.file(agentType)
+	if !found {
+		return false
+	}
+	tools, _ := frontmatterTools(body)
+	return tools.Model != "" && tools.Model != "inherit"
 }
 
 func (agents Agents) Preloaded(agentID, agentType string) []string {

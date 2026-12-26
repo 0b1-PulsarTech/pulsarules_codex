@@ -390,7 +390,8 @@ Known gaps, not judged: `python` or any script that opens the file, `git show`, 
 
 ## Guards
 
-The `guard` rows run in the mode `pre-search` and deny a call by what it does, not by how often it
+The `guard` rows run in the mode `pre-search` (`subagent-model` in `tool-calls`, which already sees
+every tool, so an installed hook block needs no new matcher) and deny a call by what it does, not by how often it
 happens. `hooks.guards.<name>` takes `deny` or `off`; there is no nudge, because a note that arrives
 with the secret already printed protects nothing.
 
@@ -404,6 +405,8 @@ with the secret already printed protects nothing.
 - `publish` (off by default) denies `git push`, the writing `gh` and `glab` commands and the publish
   command of the common registries, from any agent. The hook can only deny, not ask, so the text tells
   the agent to hand the command to the user.
+- `subagent-model` (off by default) denies an `Agent` call with no `model` unless the agent's own
+  frontmatter names one other than `inherit`. The agents this tool installs name theirs.
 
 Known gaps, not judged: an interpreter that opens the file, `bash -c`, `git show`, command
 substitution, and hosts whose hook has no shell or read event (opencode, Antigravity).

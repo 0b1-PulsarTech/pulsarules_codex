@@ -7,9 +7,10 @@ import (
 )
 
 type Guards struct {
-	EnvRead     Mode `yaml:"env-read"`
-	ReadOnlyGit Mode `yaml:"read-only-git"`
-	Publish     Mode `yaml:"publish"`
+	EnvRead       Mode `yaml:"env-read"`
+	ReadOnlyGit   Mode `yaml:"read-only-git"`
+	Publish       Mode `yaml:"publish"`
+	SubagentModel Mode `yaml:"subagent-model"`
 }
 
 func GuardModes() []Mode {
@@ -24,11 +25,14 @@ func (guards Guards) BlocksReadOnlyGit() bool { return guards.ReadOnlyGit == Mod
 
 func (guards Guards) BlocksPublish() bool { return guards.Publish == ModeDeny }
 
+func (guards Guards) BlocksSubagentModel() bool { return guards.SubagentModel == ModeDeny }
+
 func (guards Guards) overlaid(over Guards) Guards {
 	return Guards{
-		EnvRead:     cmp.Or(over.EnvRead, guards.EnvRead),
-		ReadOnlyGit: cmp.Or(over.ReadOnlyGit, guards.ReadOnlyGit),
-		Publish:     cmp.Or(over.Publish, guards.Publish),
+		EnvRead:       cmp.Or(over.EnvRead, guards.EnvRead),
+		ReadOnlyGit:   cmp.Or(over.ReadOnlyGit, guards.ReadOnlyGit),
+		Publish:       cmp.Or(over.Publish, guards.Publish),
+		SubagentModel: cmp.Or(over.SubagentModel, guards.SubagentModel),
 	}
 }
 
@@ -36,4 +40,5 @@ func (guards Guards) check(field *strictyaml.Field, problems *strictyaml.Problem
 	checkChoice(problems, field.Key("env-read"), "mode", guards.EnvRead, GuardModes())
 	checkChoice(problems, field.Key("read-only-git"), "mode", guards.ReadOnlyGit, GuardModes())
 	checkChoice(problems, field.Key("publish"), "mode", guards.Publish, GuardModes())
+	checkChoice(problems, field.Key("subagent-model"), "mode", guards.SubagentModel, GuardModes())
 }

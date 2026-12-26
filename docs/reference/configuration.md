@@ -90,7 +90,7 @@ hooks:
   consumed tag never moves, `unconsumed` means a tag nobody has consumed yet may be moved with the
   owner's confirmation.
 - `hooks.guards` turns each guard on (`deny`) or off (`off`): `env-read` is on by default,
-  `read-only-git` and `publish` are off. The [hooks page](hooks.md#guards) says what each one refuses.
+  `read-only-git`, `publish` and `subagent-model` are off. The [hooks page](hooks.md#guards) says what each one refuses.
 - `errors.result_form` picks the result shape the `dart-errors`, `ts-errors` and `py-errors` skills
   ask for. `positional` (the default, the Go `(T, error)` parity) is a tuple or record with the
   error last; `named` is the `{value, error}` record, object or frozen dataclass for every result.

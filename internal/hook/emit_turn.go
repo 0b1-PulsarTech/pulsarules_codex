@@ -7,6 +7,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/guard"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/promptrank"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
@@ -151,19 +152,14 @@ func BumpToolCalls(payload []byte) (needsDispatch bool) {
 	session := newSessionTracker(in.SessionID)
 	agent := trigger.AgentKey(in.Agent())
 	// Only a call that may be denied or that follows a deny pays for the full dispatcher.
-	if strings.HasPrefix(in.ToolName, "mcp__") && (session.PendingFor(agent, in.ToolName) ||
-		steer.MayDenyByCapability(in.ToolName)) {
+	if guard.CallsSubagent(in.ToolName) ||
+		strings.HasPrefix(in.ToolName, "mcp__") && (session.PendingFor(agent, in.ToolName) ||
+			steer.MayDenyByCapability(in.ToolName)) {
 		return true
 	}
 	// The level is not read, so a call under "off" is counted too; no reminder row sees it.
 	session.BumpCalls(agent)
 	return false
-}
-
-func (disp *Dispatcher) steeredTo(in hookPayload) {
-	newSessionTracker(in.SessionID).Steered(
-		trigger.AgentKey(in.Agent()), "mcp__"+disp.lspServer()+"__",
-	)
 }
 
 func (disp *Dispatcher) followedDeny(in hookPayload) bool {

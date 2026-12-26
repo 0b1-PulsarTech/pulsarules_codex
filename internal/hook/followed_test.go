@@ -93,6 +93,8 @@ func TestBumpToolCalls_OnlyRelevantMCPCallsNeedTheDispatcher(t *testing.T) {
 	}{
 		{"an unrelated mcp call", false, "mcp__claude_ai_Claude_Docs__read", false},
 		{"a built-in tool", false, "Read", false},
+		{"a subagent call", false, "Agent", true},
+		{"a subagent call under its other name", false, "Task", true},
 		{"a capability-checked tool name", false, "mcp__agent-lsp__get_diagnostics", true},
 		{"the steered server after a deny", true, "mcp__agent-lsp__find_references", true},
 		{"an unrelated mcp call after a deny", true, "mcp__claude_ai_Claude_Docs__read", false},

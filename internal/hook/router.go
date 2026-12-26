@@ -111,7 +111,7 @@ func (disp *Dispatcher) guardRows() []hookRow {
 		Texts:      disp.templates,
 		Tool:       func(in hookPayload) string { return in.ToolName },
 		Input:      func(in hookPayload) []byte { return in.rawToolInput },
-		IsReadOnly: disp.isReadOnlyAgent,
+		IsReadOnly: disp.isReadOnlyAgent, PinsModel: disp.pinsModel,
 	}
 	// Events() builds rows on a zero Dispatcher, which has no facts to read.
 	if disp.facts != nil {
