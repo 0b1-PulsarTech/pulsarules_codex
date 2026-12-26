@@ -22,7 +22,8 @@ type scanCase struct {
 func scanSource(ext, src string, phrases []string) []finding.Finding {
 	fc := pass.FileChange{Path: "f" + ext, Extension: ext}
 	reporter := NewAnalyzer().reporter
-	return scanFile(fc, reporter, phrases, syntax.ScanComments(ext, []byte(src)))
+	cfg := settings{phrases: phrases, reasons: defaultReasons()}
+	return scanFile(fc, reporter, cfg, syntax.ScanComments(ext, []byte(src)))
 }
 
 func TestScanFile_Languages(t *testing.T) {
@@ -62,14 +63,30 @@ func TestScanFile_Exemptions(t *testing.T) {
 	t.Parallel()
 
 	testCases := []scanCase{
-		{"tracker id", ".go", "package p\n\n// temporary, see PRUL-106\nvar x = 1\n", 0},
+		{
+			"written reason",
+			".go",
+			"package p\n\n// workaround because the client drops the header\n",
+			0,
+		},
+		{
+			"reason on the next line",
+			".ts",
+			"// hack, the order matters:\n// otherwise the panel paints twice\n",
+			0,
+		},
+		{"reason label", ".py", "# temporary. Reason: the feed sends no total\n", 0},
+		{"reason too short", ".go", "package p\n\n// hack because of it\n", 1},
+		{"reason that is only an id", ".go", "package p\n\n// hack because of ACME-42\n", 1},
+		{"an end date is not a reason", ".go", "package p\n\n// hack until the loader moves\n", 1},
+		{"tracker id", ".go", "package p\n\n// temporary, see PRUL-106\nvar x = 1\n", 1},
 		{
 			"tracker id on the next line",
 			".go",
 			"package p\n\n// workaround\n// tracked in ACME-42\n",
-			0,
+			1,
 		},
-		{"hash issue number", ".ts", "// hack, fixes #123\nconst x = 1;\n", 0},
+		{"hash issue number", ".ts", "// hack, fixes #123\nconst x = 1;\n", 1},
 		{"simplification marker", ".go", "package p\n\n// simplification: for now one pass\n", 0},
 		{
 			"simplification block",
@@ -79,8 +96,6 @@ func TestScanFile_Exemptions(t *testing.T) {
 		},
 		{"python simplification", ".py", "# simplification: for now a list\n", 0},
 		{"nolint directive", ".go", "package p\n\nvar x = 1 //nolint:gosec // temporary\n", 0},
-		{"dash is not a tracker", ".go", "package p\n\n// hack, see x-1\n", 1},
-		{"lowercase id is not a tracker", ".go", "package p\n\n// workaround, prul-106\n", 1},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -140,7 +155,7 @@ func TestScanFile_FalsePositiveGuards(t *testing.T) {
 			"tracker after the phrase run",
 			".go",
 			"package p\n\n// for now\n// we skip it\n// see ACME-7\n",
-			0,
+			1,
 		},
 	}
 	for _, testCase := range testCases {
@@ -165,7 +180,9 @@ func TestScanFile_MessageAndLine(t *testing.T) {
 	if got[0].Message != "comment justifies a workaround: \"quick fix\"" {
 		t.Fatalf("message = %q", got[0].Message)
 	}
-	if got[0].Suggestion != "fix the root cause, or encode the constraint as a type, test or lint" {
+	const suggestion = "fix the root cause, or encode the constraint as a type, test or lint; " +
+		"a workaround that has to stay says why in words (\"because ...\")"
+	if got[0].Suggestion != suggestion {
 		t.Fatalf("suggestion = %q", got[0].Suggestion)
 	}
 }
@@ -244,8 +261,11 @@ func TestSchema_Defaults(t *testing.T) {
 	if !slices.Equal(got.phrases, defaultPhrases()) {
 		t.Fatalf("phrases = %q", got.phrases)
 	}
+	if !slices.Equal(got.reasons, defaultReasons()) {
+		t.Fatalf("reasons = %q", got.reasons)
+	}
 	desc := Describe()
-	want := []string{pass.ParamExtensions, "phrases"}
+	want := []string{pass.ParamExtensions, "phrases", "reasons"}
 	if names := desc.ParamNames(); !slices.Equal(names, want) {
 		t.Fatalf("params = %q", names)
 	}

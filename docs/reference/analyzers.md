@@ -44,6 +44,7 @@ group, then their params with defaults.
 | `commit-move-purity` | commit | `commits` | warning |
 | `history-narration` | commit | `comments` | warning |
 | `workaround-comment` | commit | `comments` | warning |
+| `tracker-reference` | commit | `comments` | warning |
 | `branch-name` | full | `commits` | error |
 | `golangci-lint` | changed | `code-smells` | error |
 | `go-syntax` | commit | - | warning, info |
@@ -114,6 +115,9 @@ group, then their params with defaults.
 | `history-narration` | `extensions` | every source extension | file extensions the analyzer reads |
 | `workaround-comment` | `extensions` | every source extension | file extensions the analyzer reads |
 | `workaround-comment` | `phrases` | for now,temporary,workaround,hack,quick fix,do not remove,don't touch,IMPORTANT:,too risky,fine for now | words and phrases that mark a workaround comment; an all-caps entry matches that case only |
+| `workaround-comment` | `reasons` | because,since,due to,otherwise,so that,reason: | words that open a written reason; three words of prose after one accept the comment, and a card id does not count |
+| `tracker-reference` | `extensions` | every source extension | file extensions the analyzer reads |
+| `tracker-reference` | `standards` | ADR,AES,AGPL,ANSI,ARM,AVX,BASE,BCP,BLAKE,BSD,COVID,CP,CRC,CVE,CWE,DES,ECMA,EN,EPL,ES,FIPS,GB,GMT,GPL,GPT,HMAC,HTTP,IEC,IEEE,IP,IPV,ISO,KOI,LATIN,LGPL,MD,MIT,MP,MPEG,MPL,NIST,OAUTH,PBKDF,PCI,PEP,PKCS,RFC,RS,RSA,SEV,SHA,SOC,SQL,SSE,SSL,TLS,TOP,USB,UTC,UTF,UUID,WCAG,WIN,WINDOWS | prefixes of public standards, so UTF-8 or RFC-7231 is not read as a card id |
 | `branch-name` | `extra_types` | - | branch types allowed besides the commit and gitflow types |
 | `golangci-lint` | `config_path` | - | golangci-lint config file; empty lets the tool find its own |
 | `golangci-lint` | `linter` | auto | linter runner: auto, vxc, or golangci |

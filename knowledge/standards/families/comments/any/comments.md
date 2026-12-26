@@ -10,6 +10,7 @@ analyzers:
     - big-comment
     - history-narration
     - workaround-comment
+    - tracker-reference
     - test-comment
 enforced_by:
     "max-three-lines": [big-comment]
@@ -17,6 +18,7 @@ enforced_by:
     "no-history-narration": [history-narration]
     "no-comments-in-tests": [test-comment]
     "no-workaround-comment": [workaround-comment]
+    "no-tracker-reference": [tracker-reference]
 target: rules/style/comments.md
 ---
 
@@ -53,3 +55,5 @@ target: rules/style/comments.md
 ### no-comments-in-tests
 
 ### no-workaround-comment
+
+### no-tracker-reference
