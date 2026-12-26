@@ -22,27 +22,9 @@ func IsWrite(toolName string) bool {
 
 func IsCommit(command string) bool {
 	return slices.ContainsFunc(shellcmd.Segments(command), func(tokens []string) bool {
-		return gitSubcommand(tokens) == "commit"
+		args, _ := shellcmd.GitArgs(tokens)
+		return len(args) > 0 && args[0] == "commit"
 	})
-}
-
-func gitSubcommand(tokens []string) string {
-	if len(tokens) == 0 || path.Base(tokens[0]) != "git" {
-		return ""
-	}
-	valued := []string{"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
-	rest := tokens[1:]
-	for idx := 0; idx < len(rest); idx++ {
-		token := rest[idx]
-		switch {
-		case slices.Contains(valued, token):
-			idx++
-		case strings.HasPrefix(token, "-"):
-		default:
-			return token
-		}
-	}
-	return ""
 }
 
 func IsOwnerAsk(command string) bool {
