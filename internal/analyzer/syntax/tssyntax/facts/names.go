@@ -12,8 +12,9 @@ import (
 
 type nameFacts struct {
 	source
-	locals map[string]bool
-	out    []syntax.Name
+	locals   map[string]bool
+	out      []syntax.Name
+	dictated map[*ast.Node]bool
 }
 
 func (names *nameFacts) visit(node *ast.Node) {
@@ -103,6 +104,7 @@ func (names *nameFacts) addName(name *ast.Node, template syntax.Name) {
 	}
 	template.Name = text
 	template.Line = names.lineAt(name.Pos())
+	template.Dictated = names.dictated[name]
 	names.out = append(names.out, template)
 }
 

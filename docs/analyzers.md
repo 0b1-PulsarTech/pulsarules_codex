@@ -260,7 +260,8 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   - `naming/acronym`: a word that is a listed acronym written with capitals only in part
     (`HttpClient` for `HTTPClient`, `UserIds` for `UserIDs`). `acronyms` (default `ID`, `HTTP`,
     `URL`, `JWT`, `API`, `RPC`) is the closed list. Python is judged on
-    class names only. Overriding methods are skipped.
+    class names only. Overriding methods are skipped. A binding named by an object property,
+    through unrenamed destructuring or a shorthand property, is skipped.
   - `naming/port`: an interface declared as `Port` (also `port` in Go).
 
   Struct and class fields and interface methods are not judged by any `naming` rule.
