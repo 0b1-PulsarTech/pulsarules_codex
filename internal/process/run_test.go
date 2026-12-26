@@ -3,7 +3,9 @@ package process
 import (
 	"context"
 	"errors"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -150,6 +152,36 @@ func TestRun_DirSetsChildWorkingDirectory(t *testing.T) {
 	}
 	if got := strings.TrimSpace(result.Stdout); got != dir {
 		t.Errorf("pwd = %q, want %q", got, dir)
+	}
+}
+
+func TestRun_ChildSeesItsDirAsPWD(t *testing.T) {
+	t.Parallel()
+
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(t.TempDir(), link); err != nil {
+		t.Skipf("no symlinks here: %v", err)
+	}
+	testCases := []struct {
+		name string
+		cmd  Command
+		want string
+	}{
+		{name: "an inherited environment", want: link},
+		{name: "an extra variable", cmd: Command{Env: []string{"EXTRA=1"}}, want: link},
+		{name: "a dropped variable", cmd: Command{DropEnv: []string{"EXTRA"}}, want: link},
+		{name: "a caller value wins", cmd: Command{Env: []string{"PWD=/chosen"}}, want: "/chosen"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			cmd := testCase.cmd
+			cmd.Name, cmd.Args, cmd.Dir = "printenv", []string{"PWD"}, link
+			got, err := Run(t.Context(), cmd)
+			if err != nil || strings.TrimSpace(got.Stdout) != testCase.want {
+				t.Fatalf("PWD = %q, %v; want %q", got.Stdout, err, testCase.want)
+			}
+		})
 	}
 }
 
