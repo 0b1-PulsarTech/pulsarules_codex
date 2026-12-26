@@ -5,6 +5,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 )
 
 const (
@@ -28,7 +30,7 @@ func inheritedRepository(dir string) []string {
 	if gitDirErr != nil || workTreeErr != nil {
 		return nil
 	}
-	if !hasHead(gitDir) || !isDir(workTree) || !isInsideWithoutDotGit(dir, workTree) {
+	if !hasHead(gitDir) || !disk.IsDir(workTree) || !isInsideWithoutDotGit(dir, workTree) {
 		return nil
 	}
 	return []string{gitDirVariable + "=" + gitDir, workTreeVariable + "=" + workTree}
