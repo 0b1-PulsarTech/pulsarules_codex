@@ -13,6 +13,12 @@ func TestGuards_Defaults(t *testing.T) {
 	if !(Guards{}).BlocksEnvRead() {
 		t.Error("env-read is off by default, want deny")
 	}
+	if (Guards{}).BlocksReadOnlyGit() {
+		t.Error("read-only-git is on by default, want off")
+	}
+	if !(Guards{ReadOnlyGit: ModeDeny}).BlocksReadOnlyGit() {
+		t.Error("read-only-git: deny does not block")
+	}
 	if (Guards{EnvRead: ModeOff}).BlocksEnvRead() {
 		t.Error("env-read: off still blocks")
 	}
@@ -32,6 +38,12 @@ func TestGuards_Overlaid(t *testing.T) {
 			Guards{EnvRead: ModeDeny},
 			Guards{EnvRead: ModeOff},
 			Guards{EnvRead: ModeOff},
+		},
+		{
+			"each guard is laid over on its own",
+			Guards{EnvRead: ModeOff},
+			Guards{ReadOnlyGit: ModeDeny},
+			Guards{EnvRead: ModeOff, ReadOnlyGit: ModeDeny},
 		},
 		{"unset keeps the base", Guards{EnvRead: ModeOff}, Guards{}, Guards{EnvRead: ModeOff}},
 	}
@@ -58,6 +70,10 @@ func TestGuards_Check(t *testing.T) {
 		{
 			name: "nudge is not offered", guards: Guards{EnvRead: ModeNudge},
 			want: `hooks.guards.env-read: unknown mode "nudge" (want deny|off)`,
+		},
+		{
+			name: "read-only-git is checked", guards: Guards{ReadOnlyGit: "yes"},
+			want: `hooks.guards.read-only-git: unknown mode "yes" (want deny|off)`,
 		},
 	}
 	for _, testCase := range testCases {

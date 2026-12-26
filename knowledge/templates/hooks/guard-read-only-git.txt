@@ -1,0 +1,1 @@
+Blocked: this agent is read-only, and this git command changes the repository. Commands that only read still work, such as `git status`, `git log`, `git diff`, `git show` and `git branch --list`. Report what you found and leave the change to the agent that called you.

@@ -1,6 +1,7 @@
 package hook
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
@@ -28,4 +29,37 @@ func TestGuards_Rows(t *testing.T) {
 			}},
 		},
 	})
+}
+
+func TestGuards_ReadOnlyGit(t *testing.T) {
+	t.Parallel()
+
+	fixture := steerFixture{
+		files: map[string]string{
+			".claude/agents/acme-reader.md": "---\nname: acme-reader\ndisallowedTools: Edit\n---\nRead.\n",
+			".claude/agents/acme-writer.md": "---\nname: acme-writer\n---\nWrite.\n",
+		},
+		hooks: hookcfg.Entry{Guards: hookcfg.Guards{ReadOnlyGit: hookcfg.ModeDeny}},
+	}
+	testCases := []struct {
+		agentType string
+		want      string
+	}{
+		{"acme-reader", "deny"},
+		{"acme-writer", "none"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.agentType, func(t *testing.T) {
+			t.Parallel()
+			disp, out := fixture.dispatcher(t)
+			_ = disp.Dispatch("pre-search", fmt.Appendf(
+				nil,
+				`{"session_id":%q,"agent_id":"a1","agent_type":%q,"tool_name":"Bash","tool_input":%s}`,
+				uniqueSessionID(t),
+				testCase.agentType,
+				bashInput("git commit -m x"),
+			))
+			assertSteer(t, steerCase{want: testCase.want}, out.String())
+		})
+	}
 }

@@ -13,6 +13,8 @@ type Spec[Input trigger.Payload] struct {
 	Texts    templates.Set
 	Tool     func(Input) string
 	Input    func(Input) []byte
+	// IsReadOnly reports whether the calling agent is one that cannot edit files.
+	IsReadOnly func(Input) bool
 }
 
 type call struct {
@@ -25,15 +27,27 @@ type call struct {
 }
 
 func Rows[Input trigger.Payload](spec Spec[Input]) []trigger.Row[Input] {
-	return []trigger.Row[Input]{{
-		ID: "env-read", Event: "PreToolUse", Mode: "pre-search",
-		Tools:  trigger.Tools{Claude: "Read|Grep|Bash", Codex: "Bash"},
-		Action: trigger.Deny,
-		Match: func(in Input) bool {
-			return spec.Settings.BlocksEnvRead() && spec.call(in).readsEnvFile()
+	const event, mode = "PreToolUse", "pre-search"
+	shell := trigger.Tools{Claude: "Bash", Codex: "Bash"}
+	return []trigger.Row[Input]{
+		{
+			ID: "env-read", Event: event, Mode: mode,
+			Tools:  trigger.Tools{Claude: "Read|Grep|Bash", Codex: "Bash"},
+			Action: trigger.Deny,
+			Match: func(in Input) bool {
+				return spec.Settings.BlocksEnvRead() && spec.call(in).readsEnvFile()
+			},
+			Produce: spec.text("hooks/guard-env-read.txt"),
 		},
-		Produce: spec.text("hooks/guard-env-read.txt"),
-	}}
+		{
+			ID: "read-only-git", Event: event, Mode: mode, Tools: shell, Action: trigger.Deny,
+			Match: func(in Input) bool {
+				return spec.Settings.BlocksReadOnlyGit() && spec.call(in).changesGitState() &&
+					spec.IsReadOnly(in)
+			},
+			Produce: spec.text("hooks/guard-read-only-git.txt"),
+		},
+	}
 }
 
 func (spec Spec[Input]) call(in Input) call {

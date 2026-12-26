@@ -10,18 +10,20 @@ import (
 )
 
 type fakeInput struct {
-	tool  string
-	input string
+	isReadOnly bool
+	tool       string
+	input      string
 }
 
 func (fakeInput) Agent() string { return "" }
 
 func specFor(settings hookcfg.Guards) Spec[fakeInput] {
 	return Spec[fakeInput]{
-		Settings: settings,
-		Texts:    templates.New(os.DirFS("../../../knowledge/templates")),
-		Tool:     func(in fakeInput) string { return in.tool },
-		Input:    func(in fakeInput) []byte { return []byte(in.input) },
+		Settings:   settings,
+		Texts:      templates.New(os.DirFS("../../../knowledge/templates")),
+		Tool:       func(in fakeInput) string { return in.tool },
+		Input:      func(in fakeInput) []byte { return []byte(in.input) },
+		IsReadOnly: func(in fakeInput) bool { return in.isReadOnly },
 	}
 }
 
@@ -60,6 +62,42 @@ func TestRows_EnvRead(t *testing.T) {
 			t.Parallel()
 			text, got := fired(t, testCase.settings, testCase.in)["env-read"]
 			if got != testCase.want || got && !strings.Contains(text, "hooks.guards.env-read") {
+				t.Errorf("fired = %v (%q), want %v", got, text, testCase.want)
+			}
+		})
+	}
+}
+
+func TestRows_ReadOnlyGit(t *testing.T) {
+	t.Parallel()
+
+	const commit, status = `{"command":"git commit -m x"}`, `{"command":"git status"}`
+	block := hookcfg.Guards{ReadOnlyGit: hookcfg.ModeDeny}
+	testCases := []struct {
+		name     string
+		settings hookcfg.Guards
+		in       fakeInput
+		want     bool
+	}{
+		{name: "off by default", in: fakeInput{tool: "Bash", input: commit, isReadOnly: true}},
+		{
+			name: "a read-only agent is blocked", settings: block,
+			in: fakeInput{tool: "Bash", input: commit, isReadOnly: true}, want: true,
+		},
+		{
+			name: "a writer commits", settings: block,
+			in: fakeInput{tool: "Bash", input: commit},
+		},
+		{
+			name: "a read-only agent reads", settings: block,
+			in: fakeInput{tool: "Bash", input: status, isReadOnly: true},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			text, got := fired(t, testCase.settings, testCase.in)["read-only-git"]
+			if got != testCase.want || got && !strings.Contains(text, "read-only") {
 				t.Errorf("fired = %v (%q), want %v", got, text, testCase.want)
 			}
 		})

@@ -397,6 +397,10 @@ with the secret already printed protects nothing.
 - `env-read` (on by default) denies `Read`, a content `Grep` and the common printing shell commands on
   `.env` and `.env.<name>`. The deny text names the ways that do not print a value, so the agent has
   a next step and does not retry.
+- `read-only-git` (off by default) denies a git command outside a list of reading ones when the calling
+  subagent cannot edit files. The host already removes the edit tools from such an agent; this closes
+  the shell. The allowed commands are the list, not the forbidden ones, because an alias can hide a
+  writing command.
 
 Known gaps, not judged: an interpreter that opens the file, `bash -c`, `git show`, command
 substitution, and hosts whose hook has no shell or read event (opencode, Antigravity).

@@ -29,6 +29,10 @@ func (disp *Dispatcher) preEditRows() []hookRow {
 	})
 }
 
+func (disp *Dispatcher) isReadOnlyAgent(in hookPayload) bool {
+	return disp.skillGate().Agents.IsReadOnly(in.AgentID, in.AgentType)
+}
+
 func (disp *Dispatcher) skillGate() skillgate.Gate {
 	home, _ := os.UserHomeDir()
 	gate := skillgate.Gate{
