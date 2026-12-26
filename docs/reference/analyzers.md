@@ -1048,7 +1048,8 @@ Analyzers in the repo group.
   whole. An untouched page is checked only for links to a path the change edited, removed or
   renamed, so deleting a page reports every page that still links to it. Anchors follow the GitHub
   form (lower case, punctuation dropped, spaces as `-`, a repeated title numbered `-1`) and also
-  match an explicit `id` or `name` attribute. Not judged: a URL with a scheme or host, a path that
+  match an explicit `id` or `name` attribute and a `{#id}` after the title. Not judged: a link in an
+  HTML comment, a line anchor (`#L3`), a URL with a scheme or host, a path that
   starts with `/` or leaves the repository, a target holding a placeholder (`{`, `}`, `$`, `<`,
   `>`), and anything any Markdown reading takes for code. A target without its extension, or with
   `.html`, matches the `.md` page of that name. `--preset minimal` turns it off.
