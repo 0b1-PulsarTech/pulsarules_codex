@@ -1,11 +1,19 @@
 package disktest
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
 )
+
+func AssertMissing(tb testing.TB, path string) {
+	tb.Helper()
+	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
+		tb.Errorf("expected %q to be absent, stat err = %v", path, err)
+	}
+}
 
 func AssertContent(tb testing.TB, path, want string) {
 	tb.Helper()

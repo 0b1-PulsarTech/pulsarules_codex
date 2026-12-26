@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
@@ -22,7 +23,7 @@ func TestInstall_GlobalWritesNoGitignore(t *testing.T) {
 		t.Fatalf("Install: %v", err)
 	}
 	assertPresent(t, filepath.Join(dir, "scout.md"))
-	assertMissing(t, filepath.Join(dir, ".gitignore"))
+	disktest.AssertMissing(t, filepath.Join(dir, ".gitignore"))
 }
 
 func TestInstall_DropsGitignoreEntriesOfFilesItDoesNotOwn(t *testing.T) {

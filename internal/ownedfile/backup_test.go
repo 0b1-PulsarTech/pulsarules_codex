@@ -1,8 +1,6 @@
 package ownedfile
 
 import (
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,14 +14,6 @@ func seedFile(tb testing.TB, path, content string) {
 
 	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
 		tb.Fatalf("seed %q: %v", path, err)
-	}
-}
-
-func assertMissing(tb testing.TB, path string) {
-	tb.Helper()
-
-	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
-		tb.Errorf("expected %q to be absent, stat err = %v", path, err)
 	}
 }
 
@@ -74,7 +64,7 @@ func TestBackup(t *testing.T) {
 			if want := path + testCase.wantSuffix; backupPath != want {
 				t.Errorf("backupPath = %q, want %q", backupPath, want)
 			}
-			assertMissing(t, path)
+			disktest.AssertMissing(t, path)
 			disktest.AssertContent(t, backupPath, "original")
 			assertSlotsIntact(t, seededContents)
 		})
@@ -96,7 +86,7 @@ func TestRestore_RestoresAnExistingBackup(t *testing.T) {
 		t.Fatal("restored = false, want true")
 	}
 	disktest.AssertContent(t, path, "mine")
-	assertMissing(t, backupPath)
+	disktest.AssertMissing(t, backupPath)
 }
 
 func TestRestore_NoBackupIsANoOp(t *testing.T) {

@@ -1,13 +1,12 @@
 package agentfile
 
 import (
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
@@ -43,13 +42,6 @@ func assertPresent(tb testing.TB, path string) {
 	tb.Helper()
 	if _, err := os.Stat(path); err != nil {
 		tb.Errorf("expected %q to exist: %v", path, err)
-	}
-}
-
-func assertMissing(tb testing.TB, path string) {
-	tb.Helper()
-	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
-		tb.Errorf("expected %q to be absent, stat err = %v", path, err)
 	}
 }
 
@@ -123,7 +115,7 @@ func TestInstall_EmptySelectionCreatesNothing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Install: %v", err)
 	}
-	assertMissing(t, dir)
+	disktest.AssertMissing(t, dir)
 	if len(rep.Notes)+len(rep.Warnings) != 0 {
 		t.Errorf("report = %+v, want empty", rep)
 	}
@@ -149,7 +141,7 @@ func TestInstall_KeepsForeignFileOfTheSameName(t *testing.T) {
 	if len(rep.Notes) != 0 {
 		t.Errorf("notes = %v, want none for a kept file", rep.Notes)
 	}
-	assertMissing(t, filepath.Join(dir, ".gitignore"))
+	disktest.AssertMissing(t, filepath.Join(dir, ".gitignore"))
 }
 
 func TestInstall_ReinstallIsIdempotent(t *testing.T) {
@@ -273,8 +265,8 @@ func TestInstall_NeverOverwritesFilesThatOnlyMentionTheMarker(t *testing.T) {
 				t.Errorf("user file changed: %q", got)
 			}
 			assertNote(t, rep.Warnings, "left "+path+" alone")
-			assertMissing(t, path+ownedfile.BackupSuffix)
-			assertMissing(t, filepath.Join(dir, ".gitignore"))
+			disktest.AssertMissing(t, path+ownedfile.BackupSuffix)
+			disktest.AssertMissing(t, filepath.Join(dir, ".gitignore"))
 		})
 	}
 }
@@ -333,7 +325,7 @@ func TestInstall_RenderFailures(t *testing.T) {
 			if err := Install(req, Dest{subagent.HostClaude, dir}, &rep); err == nil {
 				t.Fatal("Install must report the render failure")
 			}
-			assertMissing(t, dir)
+			disktest.AssertMissing(t, dir)
 		})
 	}
 }
@@ -368,6 +360,6 @@ func TestInstall_ExcludeModeWritesNoGitignore(t *testing.T) {
 	if err := Install(req, Dest{subagent.HostClaude, dir}, &rep); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
-	assertMissing(t, filepath.Join(dir, ".gitignore"))
+	disktest.AssertMissing(t, filepath.Join(dir, ".gitignore"))
 	assertPresent(t, filepath.Join(dir, "scout.md"))
 }

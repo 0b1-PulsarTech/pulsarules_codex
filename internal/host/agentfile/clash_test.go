@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
@@ -123,7 +124,7 @@ func assertClashSkipped(tb testing.TB, host subagent.Host, file, content, want s
 	if err := Install(request(tb, "scout", "reviewer"), Dest{host, dir}, &rep); err != nil {
 		tb.Fatalf("Install: %v", err)
 	}
-	assertMissing(tb, filepath.Join(dir, want))
+	disktest.AssertMissing(tb, filepath.Join(dir, want))
 	assertNote(tb, rep.Warnings, "skipped subagent scout: "+file+" already defines that name")
 	assertPresent(tb, filepath.Join(dir, strings.Replace(want, "scout", "reviewer", 1)))
 }

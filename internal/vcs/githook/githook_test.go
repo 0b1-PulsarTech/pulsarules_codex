@@ -1,8 +1,6 @@
 package githook
 
 import (
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -180,14 +178,6 @@ func seedFile(tb testing.TB, path, content string, mode os.FileMode) {
 	}
 }
 
-func assertMissing(tb testing.TB, path string) {
-	tb.Helper()
-
-	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
-		tb.Errorf("expected %q to be absent, stat err = %v", path, err)
-	}
-}
-
 func TestUninstall_FingerprintedHooks(
 	t *testing.T,
 ) {
@@ -212,12 +202,12 @@ func TestUninstall_FingerprintedHooks(
 	}
 	wantRemoved := []string{"commit-msg", "pre-commit"}
 	for _, name := range wantRemoved {
-		assertMissing(t, filepath.Join(dir, ".git", "hooks", name))
+		disktest.AssertMissing(t, filepath.Join(dir, ".git", "hooks", name))
 	}
 	if len(res.Removed) != len(wantRemoved) {
 		t.Errorf("removed = %v, want 2 hooks", res.Removed)
 	}
-	assertMissing(t, filepath.Join(dir, ".git", "hooks", "pulsarules_cli"))
+	disktest.AssertMissing(t, filepath.Join(dir, ".git", "hooks", "pulsarules_cli"))
 	if _, statErr := os.Stat(foreign); statErr != nil {
 		t.Errorf("expected foreign pre-push hook to survive, stat err = %v", statErr)
 	}
@@ -274,7 +264,7 @@ func TestUninstall_RestoresBackup(
 		t.Fatalf("restored = %v, want [%q]", res.Restored, wantMsg)
 	}
 	disktest.AssertContent(t, preCommit, foreign)
-	assertMissing(t, preCommit+ownedfile.BackupSuffix)
+	disktest.AssertMissing(t, preCommit+ownedfile.BackupSuffix)
 }
 
 func TestHookNames(t *testing.T) {
