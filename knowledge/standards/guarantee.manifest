@@ -166,11 +166,13 @@ skill/dart-errors@errors-named	checked	88d2dad148568172	Checked by: error-flow.
 skill/dart-errors@errors-named	checked	befc3f09e05baf26	Checked by: error-message-shape.
 skill/dart-placement	block	0e91c7e3ae7846eb	library;
 skill/dart-placement	block	568d80874e550218	import 'package:billing/src/invoice/invoice.dart';
+skill/dart-style	block	110fd33d2d850568	// bad
 skill/dart-style	block	1276dc49ef1dc743	// bad: hack for now
 skill/dart-style	block	22a6bc4c77248447	Future<void> save(String order) async {}
 skill/dart-style	block	233d222af8fcb326	abstract interface class Port {
 skill/dart-style	block	3c66edb4c4167db4	Future<void> save(String order) async {}
 skill/dart-style	block	590018198f9f6663	typedef Invoice = ({String billName, String billCity, String billPostal});
+skill/dart-style	block	5e5e32378c7f5b06	// good
 skill/dart-style	block	6292f3adfd92c73b	abstract interface class InvoiceStore {
 skill/dart-style	block	653173f4057902a7	void ship(
 skill/dart-style	block	6aae0c6f3c25de9a	List<String> tags(HashSet<String> items) => items.toList()..sort();
@@ -202,6 +204,7 @@ skill/dart-style	checked	92ea797a577cce09	Checked by: import-groups.
 skill/dart-style	checked	9e6146dc50c5ad67	Checked by: single-letter-name.
 skill/dart-style	checked	9e6376a908616e8e	Checked by: test-comment.
 skill/dart-style	checked	9fb859e20ddaff25	Checked by: control-flow, complexity.
+skill/dart-style	checked	c0928de0ffd7e09d	Checked by: tracker-reference.
 skill/dart-style	checked	d9f03cbf6860bf6b	Checked by: shadowing.
 skill/dart-style	checked	df1255cfa75a0635	Checked by: missing-test-mirror.
 skill/dart-style	checked	e4f750c7ce59252f	Checked by: flag-parameter.
@@ -309,6 +312,7 @@ skill/go-service-layout	block	174d9ac6e66ed4db	// internal/bootstrap/routing.go
 skill/go-service-layout	block	cf2c4f195a1719e0	// internal/domain/routing/ports.go
 skill/go-service-layout	block	f4e048f10abb0fdc	// internal/domain/routing/route.go
 skill/go-style	block	062a0b253591c370	type ThingID string
+skill/go-style	block	110fd33d2d850568	// bad
 skill/go-style	block	1276dc49ef1dc743	// bad: hack for now
 skill/go-style	block	18789a36f059aec4	func label(count int) string {
 skill/go-style	block	22f47accab740351	for entry := range seq {
@@ -323,6 +327,7 @@ skill/go-style	block	545713a4af7f1de5	ctx, span := tracer.Start(ctx, "repo.Inser
 skill/go-style	block	57473bfbf74f28b6	type InvoiceStore interface{ Save(order Order) error }
 skill/go-style	block	5c565a84af688309	func names(index map[string]int) []string {
 skill/go-style	block	5c7a5546e7b70503	package thing
+skill/go-style	block	5e5e32378c7f5b06	// good
 skill/go-style	block	5f4c79e51d76bdb5	type Event struct {
 skill/go-style	block	63b9861ec9caab15	func names(index map[string]int) []string {
 skill/go-style	block	68100d7bad213fd7	func (window Window) Bounds() (low, high int64) // not (int64, int64)
@@ -365,6 +370,7 @@ skill/go-style	checked	9e6146dc50c5ad67	Checked by: single-letter-name.
 skill/go-style	checked	9e6376a908616e8e	Checked by: test-comment.
 skill/go-style	checked	9fb859e20ddaff25	Checked by: control-flow, complexity.
 skill/go-style	checked	a7e368475893042e	Checked by: too-many-results.
+skill/go-style	checked	c0928de0ffd7e09d	Checked by: tracker-reference.
 skill/go-style	checked	d9f03cbf6860bf6b	Checked by: shadowing.
 skill/go-style	checked	d9f03cbf6860bf6b	Checked by: shadowing.
 skill/go-style	checked	e18ea1a7b57f23d7	Checked by: ungrouped-interfaces.
@@ -374,6 +380,7 @@ skill/go-style	checked	f3b66ae6ed1c843d	Checked by: field-chain-compare.
 skill/go-style	checked	f8c251c1c468256e	Checked by: loop-defer.
 skill/go-style@strict	block	062a0b253591c370	type ThingID string
 skill/go-style@strict	block	0815826e3d1045ba	func displayName(testCase struct{ Name string }) string {
+skill/go-style@strict	block	110fd33d2d850568	// bad
 skill/go-style@strict	block	1184c6e7790cc5b0	// service.go
 skill/go-style@strict	block	1276dc49ef1dc743	// bad: hack for now
 skill/go-style@strict	block	18789a36f059aec4	func label(count int) string {
@@ -395,6 +402,7 @@ skill/go-style@strict	block	545713a4af7f1de5	ctx, span := tracer.Start(ctx, "rep
 skill/go-style@strict	block	57473bfbf74f28b6	type InvoiceStore interface{ Save(order Order) error }
 skill/go-style@strict	block	5c565a84af688309	func names(index map[string]int) []string {
 skill/go-style@strict	block	5c7a5546e7b70503	package thing
+skill/go-style@strict	block	5e5e32378c7f5b06	// good
 skill/go-style@strict	block	5f4c79e51d76bdb5	type Event struct {
 skill/go-style@strict	block	63b9861ec9caab15	func names(index map[string]int) []string {
 skill/go-style@strict	block	68100d7bad213fd7	func (window Window) Bounds() (low, high int64) // not (int64, int64)
@@ -450,6 +458,7 @@ skill/go-style@strict	checked	9e6146dc50c5ad67	Checked by: single-letter-name.
 skill/go-style@strict	checked	9e6376a908616e8e	Checked by: test-comment.
 skill/go-style@strict	checked	9fb859e20ddaff25	Checked by: control-flow, complexity.
 skill/go-style@strict	checked	a7e368475893042e	Checked by: too-many-results.
+skill/go-style@strict	checked	c0928de0ffd7e09d	Checked by: tracker-reference.
 skill/go-style@strict	checked	d9f03cbf6860bf6b	Checked by: shadowing.
 skill/go-style@strict	checked	d9f03cbf6860bf6b	Checked by: shadowing.
 skill/go-style@strict	checked	e18ea1a7b57f23d7	Checked by: ungrouped-interfaces.
@@ -587,6 +596,7 @@ skill/py-placement	block	464e14b77b0a5cfb	# packages/billing/src/billing/__init_
 skill/py-placement	block	4979f9b995667c45	from billing.invoice.store import InvoiceStore
 skill/py-placement	block	9cfc729c53fbd1e4	# packages/web/src/web/checkout/checkout_page.py
 skill/py-style	block	0f285db45c796767	from dataclasses import dataclass
+skill/py-style	block	110fd33d2d850568	// bad
 skill/py-style	block	1276dc49ef1dc743	// bad: hack for now
 skill/py-style	block	18b82f90341fd695	from enum import Enum
 skill/py-style	block	1bd81e517b23dcc7	async def save(order: str) -> None: ...
@@ -594,6 +604,7 @@ skill/py-style	block	28c797acd41600fc	from typing import Protocol
 skill/py-style	block	2bc02291f0507e34	async def save(order: str) -> None: ...
 skill/py-style	block	2c47a46e9ba60943	def tags(items: set[str]) -> list[str]:
 skill/py-style	block	2c8d58fe25d457be	class Logger(Writer):
+skill/py-style	block	5e5e32378c7f5b06	// good
 skill/py-style	block	77e1046dc2f7403b	request_count = 0
 skill/py-style	block	9b66baab46f39ee5	def ship(name: str, *, street: str, city: str, postal: str, country: str, carrie
 skill/py-style	block	9b93c0b8760ee49c	@dataclass(frozen=True)
@@ -624,6 +635,7 @@ skill/py-style	checked	9e6146dc50c5ad67	Checked by: single-letter-name.
 skill/py-style	checked	9e6376a908616e8e	Checked by: test-comment.
 skill/py-style	checked	9fb859e20ddaff25	Checked by: control-flow, complexity.
 skill/py-style	checked	a7e368475893042e	Checked by: too-many-results.
+skill/py-style	checked	c0928de0ffd7e09d	Checked by: tracker-reference.
 skill/py-style	checked	d9f03cbf6860bf6b	Checked by: shadowing.
 skill/py-style	checked	e4f750c7ce59252f	Checked by: flag-parameter.
 skill/py-style	checked	f3b66ae6ed1c843d	Checked by: field-chain-compare.
@@ -769,6 +781,7 @@ skill/ts-placement	block	22bef9d453a4d964	// packages/relay/bin/relay.ts
 skill/ts-placement	block	4a12a8629e5940dd	import { Invoice } from "@acme/billing/src/invoice/invoice";
 skill/ts-placement	block	83212039689a7c58	// packages/billing/src/index.ts
 skill/ts-placement	block	e70312def01ba48a	{
+skill/ts-style	block	110fd33d2d850568	// bad
 skill/ts-style	block	1276dc49ef1dc743	// bad: hack for now
 skill/ts-style	block	1575ed260f762944	interface Shipment {
 skill/ts-style	block	324a3199e26a3000	interface Invoice { billName: string; billCity: string; billPostal: string }
@@ -776,6 +789,7 @@ skill/ts-style	block	3f069d16e6c2c672	type UserID = string & { readonly brand: "
 skill/ts-style	block	41615b8c7101b893	class Logger extends Writer {}
 skill/ts-style	block	41a9bec6973bed89	interface InvoiceStore { save(order: string): void }
 skill/ts-style	block	4278f178d8f3d6b6	async function save(order: string): Promise<void> {}
+skill/ts-style	block	5e5e32378c7f5b06	// good
 skill/ts-style	block	7a454cae6f3c18d2	export function ship(
 skill/ts-style	block	a7fe552f98ebcefd	interface Address { name: string; city: string; postal: string }
 skill/ts-style	block	bac2abd4e9c9d576	async function save(order: string): Promise<void> {}
@@ -802,6 +816,7 @@ skill/ts-style	checked	92ea797a577cce09	Checked by: import-groups.
 skill/ts-style	checked	99af1dd0ff10be71	Checked by: variadic-index.
 skill/ts-style	checked	9e6146dc50c5ad67	Checked by: single-letter-name.
 skill/ts-style	checked	9fb859e20ddaff25	Checked by: control-flow, complexity.
+skill/ts-style	checked	c0928de0ffd7e09d	Checked by: tracker-reference.
 skill/ts-style	checked	d9f03cbf6860bf6b	Checked by: shadowing.
 skill/ts-style	checked	e4f750c7ce59252f	Checked by: flag-parameter.
 skill/ts-style	checked	f3b66ae6ed1c843d	Checked by: field-chain-compare.

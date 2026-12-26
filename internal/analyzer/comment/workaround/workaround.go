@@ -30,7 +30,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 			if !extFilter(fc) || fc.Generated || language.ForExtension(fc.Extension).ID == "" {
 				return nil
 			}
-			return scanFile(fc, analyzer.reporter, cfg.phrases, file.Comments)
+			return scanFile(fc, analyzer.reporter, cfg, file.Comments)
 		},
 	)
 }
@@ -39,7 +39,7 @@ func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:       ID,
 		Rule:     "comments",
-		Summary:  "a comment that justifies a workaround instead of fixing its cause",
+		Summary:  "a comment that keeps a workaround with no reason written in words",
 		Severity: "warning",
 		Schema:   schema(),
 		Needs:    syntax.CapComments,

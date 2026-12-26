@@ -18,19 +18,19 @@ type bodyLine struct {
 }
 
 func scanFile(
-	fc pass.FileChange, reporter finding.Reporter, phrases []string, comments []syntax.Comment,
+	fc pass.FileChange, reporter finding.Reporter, cfg settings, comments []syntax.Comment,
 ) []finding.Finding {
 	var findings []finding.Finding
 	spec := language.ForExtension(fc.Extension).Comments
-	matcher := newMatcher(phrases)
+	matcher := newMatcher(cfg.phrases)
 	for _, run := range withTrailing(comments) {
 		lines := bodies(run, spec)
-		if len(lines) == 0 || exemptRun(lines) {
+		if len(lines) == 0 || exemptRun(lines, cfg.reasons) {
 			continue
 		}
 		for idx, line := range lines {
 			phrase, found := matcher.find(
-				withoutModifierUses(withoutCodeSpans(line.text), nextBody(lines, idx)),
+				withoutModifierUses(lexer.WithoutCodeSpans(line.text), nextBody(lines, idx)),
 			)
 			if !found {
 				continue
@@ -39,7 +39,8 @@ func scanFile(
 				fc.Path,
 				line.no,
 				"comment justifies a workaround: \""+phrase+"\"",
-				"fix the root cause, or encode the constraint as a type, test or lint",
+				"fix the root cause, or encode the constraint as a type, test or lint; "+
+					"a workaround that has to stay says why in words (\"because ...\")",
 			))
 		}
 	}
@@ -50,7 +51,7 @@ func nextBody(lines []bodyLine, idx int) string {
 	if idx+1 >= len(lines) {
 		return ""
 	}
-	return withoutCodeSpans(lines[idx+1].text)
+	return lexer.WithoutCodeSpans(lines[idx+1].text)
 }
 
 func bodies(run []lexcomments.Line, spec lexer.CommentSyntax) []bodyLine {

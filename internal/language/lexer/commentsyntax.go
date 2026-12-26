@@ -106,3 +106,18 @@ func tidy(text string, syntax CommentSyntax) string {
 func trimStars(text string) string {
 	return strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(text), "*"))
 }
+
+func WithoutCodeSpans(text string) string {
+	var kept strings.Builder
+	inSpan := false
+	for _, char := range text {
+		if char == '`' {
+			inSpan = !inSpan
+			continue
+		}
+		if !inSpan {
+			kept.WriteRune(char)
+		}
+	}
+	return kept.String()
+}

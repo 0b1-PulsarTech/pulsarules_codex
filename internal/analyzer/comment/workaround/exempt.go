@@ -9,58 +9,52 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
-func exemptRun(lines []bodyLine) bool {
+func exemptRun(lines []bodyLine, reasons []string) bool {
 	licence := wordmatch.New([]string{"copyright", "license", "licence"})
+	var words []string
 	for _, line := range lines {
-		if strings.HasPrefix(line.text, lexer.SimplificationMarker) || hasTrackerID(line.text) {
+		if strings.HasPrefix(line.text, lexer.SimplificationMarker) {
 			return true
 		}
 		if _, found := licence.Find(line.text); found {
 			return true
 		}
+		words = append(words, strings.Fields(strings.ToLower(line.text))...)
 	}
-	return false
+	return givesReason(words, reasons)
 }
 
-func hasTrackerID(text string) bool {
-	isSeparator := func(char rune) bool {
-		return !unicode.IsLetter(char) && !unicode.IsDigit(char) && char != '-' && char != '#'
-	}
-	for token := range strings.FieldsFuncSeq(text, isSeparator) {
-		if isIssueNumber(token) || isProjectKey(token) {
-			return true
+func givesReason(words, reasons []string) bool {
+	const minWords = 3
+	for idx := range words {
+		for _, reason := range reasons {
+			opener := strings.Fields(strings.ToLower(reason))
+			end := idx + len(opener)
+			if len(opener) == 0 || end > len(words) ||
+				!slices.EqualFunc(words[idx:end], opener, isSameWord) {
+				continue
+			}
+			if countProse(words[end:]) >= minWords {
+				return true
+			}
 		}
 	}
 	return false
 }
 
-func isIssueNumber(token string) bool {
-	digits, found := strings.CutPrefix(token, "#")
-	return found && digits != "" && strings.Trim(digits, "0123456789") == ""
+func isSameWord(written, opener string) bool {
+	return strings.Trim(written, "(,.;-") == opener
 }
 
-func isProjectKey(token string) bool {
-	key, number, found := strings.Cut(token, "-")
-	if !found || len(key) < 2 || number == "" {
-		return false
-	}
-	return strings.IndexFunc(key, func(char rune) bool { return !unicode.IsUpper(char) }) < 0 &&
-		strings.Trim(number, "0123456789") == ""
-}
-
-func withoutCodeSpans(text string) string {
-	var kept strings.Builder
-	inSpan := false
-	for _, char := range text {
-		if char == '`' {
-			inSpan = !inSpan
-			continue
-		}
-		if !inSpan {
-			kept.WriteRune(char)
+func countProse(words []string) int {
+	count := 0
+	for _, word := range words {
+		hasDigit := strings.ContainsAny(word, "0123456789")
+		if !hasDigit && strings.ContainsFunc(word, unicode.IsLetter) {
+			count++
 		}
 	}
-	return kept.String()
+	return count
 }
 
 func withoutModifierUses(text, nextLine string) string {
@@ -84,7 +78,17 @@ func isModifier(field string, following []string) bool {
 
 func isStopgapNoun(word string) bool {
 	return slices.Contains(
-		[]string{"fix", "solution", "hack", "workaround", "measure", "patch", "stopgap", "until"},
+		[]string{
+			"fix",
+			"solution",
+			"hack",
+			"workaround",
+			"measure",
+			"patch",
+			"stopgap",
+			"until",
+			"see",
+		},
 		strings.ToLower(strings.Trim(word, ".,;:!?")),
 	)
 }
