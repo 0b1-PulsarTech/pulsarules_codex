@@ -13,6 +13,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/errortexts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/iftrees"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/jsxmarkup"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/roles"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/scopes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/shapes"
@@ -25,7 +26,7 @@ const (
 	MaxTreeDepth = 50_000
 	FamilyCaps   = calls.Caps | signatures.Caps | fingerprint.Caps | roles.Caps |
 		declarations.Caps | comparisons.Caps | scopes.Caps | declarations.ConstantCaps | shapes.Caps |
-		typeflows.Caps | typeescapes.Caps | errortexts.Caps
+		typeflows.Caps | typeescapes.Caps | errortexts.Caps | jsxmarkup.Caps
 )
 
 var errTooDeep = errors.New("syntax tree is nested too deeply")
@@ -96,6 +97,9 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 		Shapes:        shapes.Collect(root, text),
 		TypeFlows:     typeflows.Collect(root, text),
 		TypeEscapes:   typeescapes.Collect(root, text),
+		Markup: jsxmarkup.Collect(root.AsNode(), func(pos int) int {
+			return src.lineAt(pos)
+		}),
 	}
 	if len(imports.out) > 0 {
 		file.ImportGroups = importGroupNames()

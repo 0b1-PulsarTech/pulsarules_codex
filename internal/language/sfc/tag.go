@@ -20,7 +20,7 @@ func (scan *markup) opening() error {
 		scan.pos = len(scan.lower)
 		return nil
 	}
-	scan.noteElement(exact)
+	scan.noteElement(exact, stop)
 	attrs := scan.lower[attrStart:end]
 	if !isRawElement(exact) {
 		scan.attributes(attrStart, end)

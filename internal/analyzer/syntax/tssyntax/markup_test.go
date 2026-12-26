@@ -1,6 +1,7 @@
 package tssyntax
 
 import (
+	"reflect"
 	"slices"
 	"testing"
 
@@ -219,5 +220,58 @@ func attributeNumberCases() []numberCase {
 			path: "A.svelte",
 			text: "<p>{open ? 'rows=\"6\"' : ''}</p>\n",
 		},
+	}
+}
+
+func TestSummarize_SvelteMarkup(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		text string
+		want []syntax.MarkupNode
+	}{
+		{
+			name: "element with attributes and style declaration",
+			text: "<p class=\"warn\" role=\"alert\">x</p>\n<style>\n.options {\n" +
+				"  box-shadow: var(--tectek-shadow-overlay);\n}\n</style>\n",
+			want: []syntax.MarkupNode{
+				{
+					Kind: syntax.MarkupElement, Name: "p", Line: 1,
+					Attrs: []syntax.MarkupAttr{
+						{Name: "class", Value: "warn"},
+						{Name: "role", Value: "alert"},
+					},
+				},
+				{
+					Kind: syntax.MarkupStyle, Name: "box-shadow",
+					Value: "var(--tectek-shadow-overlay)", Line: 4,
+				},
+			},
+		},
+		{
+			name: "script, comment and dynamic attributes",
+			text: "<script>const raw = '<p role=\"alert\">'</script>\n<!-- <p role=\"alert\"> -->\n" +
+				"{#if ok}<p class=\"card {tone}\" role={role}></p>{/if}\n",
+			want: []syntax.MarkupNode{
+				{
+					Kind: syntax.MarkupElement, Name: "p", Line: 3,
+					Attrs: []syntax.MarkupAttr{
+						{Name: "class", Value: "card {tone}", Dynamic: true},
+						{Name: "role", Dynamic: true},
+					},
+				},
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := summarizeText(t, syntax.Source{Path: "src/App.svelte"}, testCase.text)
+			if !reflect.DeepEqual(got.Markup, testCase.want) {
+				t.Fatalf("Markup = %+v, want %+v", got.Markup, testCase.want)
+			}
+		})
 	}
 }

@@ -1056,15 +1056,22 @@ Analyzers in the layout group.
 | `top-level-dirs` | `allowed` | - | top-level directory names; none keeps the analyzer idle |
 | `raw-ui-element` | `elements` | - | raw elements the atoms wrap; none keeps the analyzer idle |
 | `raw-ui-element` | `atoms_dir` | src/lib/presentation/atoms | directory whose components may use the raw elements |
+| `raw-ui-element` | `shapes` | none | handwritten markup and style shapes with the replacement named; none keeps them idle |
 <!-- END GENERATED -->
 
-- `raw-ui-element`: a `.svelte` file outside `atoms_dir` that opens one of the `elements` as a raw
-  HTML tag (`button`, `input`, `table`, ...). The match is the exact lower-case tag name, so a
-  `<Button>` component is never flagged. `<script>` and `<style>` bodies, comments, `{...}`
-  expressions and attribute values are not markup. A path is inside `atoms_dir` when it starts with
-  it or contains it as a whole directory sequence, so a monorepo `web/src/lib/presentation/atoms`
-  is exempt too. `atoms_dir` is normalised first (`./` stripped, backslashes read as `/`).
-  Idle until `elements` is set.
+- `raw-ui-element`: reports two things, each idle until configured. `elements`: a `.svelte` file
+  outside `atoms_dir` that opens one of the `elements` as a raw HTML tag (`button`, `input`,
+  `table`, ...). The match is the exact lower-case tag name, so a `<Button>` component is never
+  flagged. `<script>` and `<style>` bodies, comments, `{...}` expressions and attribute values are
+  not markup. A path is inside `atoms_dir` when it starts with it or contains it as a whole
+  directory sequence, so a monorepo `web/src/lib/presentation/atoms` is exempt too. `atoms_dir` is
+  normalised first (`./` stripped, backslashes read as `/`). `shapes`: each `{match, message,
+  allow, files}` entry names a raw markup selector (`p[role=alert]`, `button.primary`,
+  `[role=alert]`) or a style declaration (`{box-shadow: var(--shadow)}`) with the replacement
+  `message`, which is required. Tag, class and fixed attribute values must match; an expression
+  value never matches a fixed value, and style values compare after joining spaces and dropping
+  `!important`. `allow` and `files` are globs like `forbidden-call`. Markup comes from Svelte,
+  TSX/JSX and Dart widget calls.
 
 - `each-without-key`: a `.svelte` `{#each items as item}` block with no `(key)` expression, or keyed
   by its own index variable (`{#each rows as row, idx (idx)}`). A key is looked for only after the

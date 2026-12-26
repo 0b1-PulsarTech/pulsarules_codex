@@ -8,6 +8,8 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/sfc"
 )
 
@@ -17,6 +19,7 @@ const (
 	ID            = "raw-ui-element"
 	ParamElements = "elements"
 	ParamAtomsDir = "atoms_dir"
+	ParamShapes   = "shapes"
 )
 
 type Analyzer struct {
@@ -33,11 +36,20 @@ func NewAnalyzer() *Analyzer {
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	cfg, _ := analyzer.schema.Decode(ctx.Params(ID))
-	elements := cfg.elements
-	// Idle until a project names the raw elements its atoms wrap.
-	if len(elements) == 0 || ctx.Sources == nil {
+	if len(cfg.elements) == 0 && len(cfg.shapes) == 0 {
 		return nil
 	}
+	var findings []finding.Finding
+	if len(cfg.elements) > 0 && ctx.Sources != nil {
+		findings = append(findings, analyzer.elementsIn(ctx, cfg)...)
+	}
+	if len(cfg.shapes) > 0 {
+		findings = append(findings, analyzer.shapesIn(ctx, cfg.shapes)...)
+	}
+	return findings
+}
+
+func (analyzer *Analyzer) elementsIn(ctx *pass.Context, cfg settings) []finding.Finding {
 	atoms := normalizeDir(cfg.atomsDir)
 	var findings []finding.Finding
 	for _, changed := range ctx.ChangedFiles {
@@ -47,8 +59,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		}
 		if text, ok := ctx.Sources.Read(changed.Path); ok {
 			findings = append(
-				findings,
-				analyzer.rawIn(changed.Path, string(text), elements, atoms)...)
+				findings, analyzer.rawIn(changed.Path, string(text), cfg.elements, atoms)...)
 		}
 	}
 	return findings
@@ -85,8 +96,12 @@ func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID:       ID,
 		Rule:     "raw-ui-element",
-		Summary:  "a raw element used in a .svelte file outside atoms_dir",
+		Summary:  "a raw element used in a file outside atoms_dir",
 		Severity: "warning",
 		Schema:   schema(),
+		Needs:    syntax.CapMarkup,
+		Languages: []language.ID{
+			language.Svelte, language.TypeScript, language.JavaScript, language.Dart,
+		},
 	}
 }

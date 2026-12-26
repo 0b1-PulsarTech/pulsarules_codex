@@ -5,6 +5,7 @@ import "github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 type settings struct {
 	elements []string
 	atomsDir string
+	shapes   []shape
 }
 
 func schema() pass.Schema[settings] {
@@ -17,6 +18,12 @@ func schema() pass.Schema[settings] {
 		pass.Text(
 			ParamAtomsDir, "directory whose components may use the raw elements", defaultAtomsDir,
 			func(cfg *settings, value string) { cfg.atomsDir = value },
+		),
+		pass.Opaque(
+			ParamShapes,
+			"handwritten markup and style shapes with the replacement named; none keeps them idle",
+			"none", decodeShapes,
+			func(cfg *settings, value []shape) { cfg.shapes = value },
 		),
 	)
 }

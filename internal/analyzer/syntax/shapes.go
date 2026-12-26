@@ -1,5 +1,7 @@
 package syntax
 
+import "github.com/0b1-PulsarTech/pulsarules_codex/internal/language/sfc"
+
 type ShapeKind string
 
 const (
@@ -47,4 +49,30 @@ type ShapeField struct {
 
 func (shape Shape) Span() Span {
 	return Span{Line: shape.Line, EndLine: max(shape.Line, shape.EndLine)}
+}
+
+type MarkupKind string
+
+const (
+	MarkupElement MarkupKind = "element"
+	MarkupStyle   MarkupKind = "style"
+)
+
+type MarkupAttr = sfc.Attribute
+
+type MarkupNode struct {
+	Kind  MarkupKind
+	Name  string
+	Value string
+	Line  int
+	Attrs []MarkupAttr
+}
+
+func markupFilters() []factFilter {
+	return []factFilter{
+		lineFilter(
+			func(file *File) *[]MarkupNode { return &file.Markup },
+			func(item MarkupNode) int { return item.Line },
+		),
+	}
 }
