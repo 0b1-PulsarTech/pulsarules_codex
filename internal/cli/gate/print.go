@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/gatecfg"
 	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/integrate"
@@ -107,7 +108,7 @@ func (plan printedPlan) write(out io.Writer, format string) error {
 		if err != nil {
 			return err
 		}
-		return write(out, text)
+		return command.Write(out, text)
 	}
 	encoder := json.NewEncoder(out)
 	encoder.SetEscapeHTML(false)

@@ -5,6 +5,7 @@ import (
 	"io"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	gateplan "github.com/0b1-PulsarTech/pulsarules_codex/internal/gate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/integrate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/gate/report"
@@ -16,16 +17,9 @@ func writeReport(out io.Writer, rep report.Report, format string) error {
 		if err != nil {
 			return fmt.Errorf("encode report: %w", err)
 		}
-		return write(out, string(doc)+"\n")
+		return command.Write(out, string(doc)+"\n")
 	}
-	return write(out, rep.Text())
-}
-
-func write(out io.Writer, text string) error {
-	if _, err := io.WriteString(out, text); err != nil {
-		return fmt.Errorf("print: %w", err)
-	}
-	return nil
+	return command.Write(out, rep.Text())
 }
 
 func planText(plan gateplan.Plan, steps []integrate.Action) string {

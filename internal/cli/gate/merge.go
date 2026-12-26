@@ -111,7 +111,7 @@ func (cmd *MergeCommand) Run(
 		return fmt.Errorf("merge %s into %s: %w", branch, req.Target, err)
 	}
 	if !isApply {
-		return write(out, planText(sess.plan, integrate.Steps(req)))
+		return command.Write(out, planText(sess.plan, integrate.Steps(req)))
 	}
 	return cmd.apply(ctx, out, deps, req)
 }
@@ -140,19 +140,19 @@ func (cmd *MergeCommand) apply(
 	if err != nil {
 		return err
 	}
-	if err = write(out, rep.Text()); err != nil {
+	if err = command.Write(out, rep.Text()); err != nil {
 		return err
 	}
 	if err = verdictError(rep); err != nil {
 		note := summary(integrate.Outcome{Backups: prep.Backups()}, "")
-		return errors.Join(err, write(out, note+"not merged: the branch stays rebased\n"))
+		return errors.Join(err, command.Write(out, note+"not merged: the branch stays rebased\n"))
 	}
 	outcome, err := prep.Finish(ctx, req)
 	if err != nil {
 		return fmt.Errorf("merge %s into %s: %w", req.Branch, req.Target, err)
 	}
 	merged := gitValue(sess.commonDir, "log", "-1", "--format=%h %s", "refs/heads/"+req.Target)
-	return write(out, summary(outcome, merged))
+	return command.Write(out, summary(outcome, merged))
 }
 
 func summary(outcome integrate.Outcome, merged string) string {
