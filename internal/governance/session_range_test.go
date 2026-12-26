@@ -88,3 +88,37 @@ func TestSession_Analyze_RangeNarrowsPerFileFindings(t *testing.T) {
 		}
 	}
 }
+
+func TestSession_Analyze_RangeJudgesMessages(t *testing.T) {
+	t.Parallel()
+
+	sess := rangeFixture(t)
+	vcstest.Git(t, sess.repo.Root(), "commit", "-q", "--allow-empty", "-m", ":memo: docs: bad")
+	testCases := []struct {
+		name string
+		req  Request
+		want []string
+	}{
+		{
+			"history range",
+			Request{Scope: ScopeHistory, Range: "base..HEAD"},
+			[]string{"commit-desc-capitalize"},
+		},
+		{"history without a range", Request{Scope: ScopeHistory}, nil},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var got []string
+			for _, hit := range sess.Analyze(testCase.req).Findings {
+				if hit.RuleID == "commits" {
+					got = append(got, hit.AnalyzerID)
+				}
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Errorf("commit findings = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}

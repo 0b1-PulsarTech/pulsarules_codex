@@ -135,6 +135,44 @@ func TestRangeMessages_Identity(t *testing.T) {
 	}
 }
 
+func TestRangeMessages_Parents(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	initRepo(t, dir)
+	writeAndCommit(t, dir, "root", map[string]string{"a.txt": "a\n"})
+	runGitOrFatal(t, dir, "checkout", "-q", "-b", "side")
+	writeAndCommit(t, dir, "side", map[string]string{"b.txt": "b\n"})
+	runGitOrFatal(t, dir, "checkout", "-q", "-")
+	vcstest.GitWithEnv(t, dir, commitEnv(), "merge", "-q", "--no-ff", "-m", "joined", "side")
+	repo, err := Open(dir)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	got, err := repo.RangeMessages("HEAD")
+	if err != nil || len(got) != 3 {
+		t.Fatalf("RangeMessages = %+v, %v, want 3 commits", got, err)
+	}
+	type link struct {
+		text    string
+		parent  string
+		isMerge bool
+	}
+	hashes := map[string]string{}
+	links := map[string]link{}
+	for _, msg := range got {
+		hashes[msg.Text] = msg.Hash
+		links[msg.Text] = link{msg.Text, msg.Parent, msg.IsMerge}
+	}
+	want := map[string]link{
+		"root": {"root", "", false}, "side": {"side", hashes["root"], false},
+		"joined": {"joined", hashes["root"], true},
+	}
+	if !maps.Equal(links, want) {
+		t.Fatalf("links = %+v, want %+v", links, want)
+	}
+}
+
 func TestAddedBlobsAndStream(t *testing.T) {
 	t.Parallel()
 
