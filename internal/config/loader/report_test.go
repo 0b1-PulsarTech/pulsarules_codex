@@ -199,22 +199,6 @@ func TestCapReport(t *testing.T) {
 	}
 }
 
-func deepOf(size int) string {
-	parts := make([]string, 0, size/200+1)
-	for ; size > 200; size -= 201 {
-		parts = append(parts, strings.Repeat("m", 200))
-	}
-	return filepath.Join(parts...)
-}
-
-func exactDeep(size int) string {
-	var parts []string
-	for ; size > 200; size -= 201 {
-		parts = append(parts, strings.Repeat("m", 200))
-	}
-	return filepath.Join(append(parts, strings.Repeat("m", max(size, 1)))...)
-}
-
 func TestCapReportKeepsTheMeaning(t *testing.T) {
 	t.Parallel()
 
@@ -349,7 +333,7 @@ func TestLoadCapsEveryConfigError(t *testing.T) {
 func TestLoadCapsAnExplicitPath(t *testing.T) {
 	t.Parallel()
 
-	odd := "a\x01\u202e\u0085\xff/" + strings.Repeat("z", 250) + "/\x01\x01"
+	odd := "a\x01\u202e\u0085" + rawByte() + "/" + strings.Repeat("z", 250) + "/\x01\x01"
 	narrowing := doc("preset: minimal", overridesOf(slices.Repeat(
 		[]string{enable("lib/**", "doc-comment")}, 30)...))
 	testCases := []struct {
@@ -367,7 +351,7 @@ func TestLoadCapsAnExplicitPath(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			dir := filepath.Join(t.TempDir(), testCase.dir)
+			dir := shallowJoin(t.TempDir(), testCase.dir)
 			if err := os.MkdirAll(dir, 0o750); err != nil {
 				t.Fatalf("mkdir: %v", err)
 			}
@@ -401,7 +385,7 @@ func TestCapReportCutsAtAProblem(t *testing.T) {
 			t.Parallel()
 			err := capReport(&fileError{File: "x.yaml", Err: errors.New(testCase.message)}, nil)
 			if testCase.dir != "" {
-				dir := filepath.Join(t.TempDir(), testCase.dir)
+				dir := shallowJoin(t.TempDir(), testCase.dir)
 				if mkErr := os.MkdirAll(dir, 0o750); mkErr != nil {
 					t.Fatalf("mkdir: %v", mkErr)
 				}

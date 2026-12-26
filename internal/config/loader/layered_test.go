@@ -53,14 +53,14 @@ func (spec layout) build(t *testing.T) string {
 		spec.deep = exactDeep(spec.privateLen - len(root) - len("/main/.git/"+privateFileName))
 	}
 	if spec.deep != "" && !spec.worktree {
-		root = filepath.Join(root, spec.deep)
+		root = shallowJoin(root, spec.deep)
 		if err := os.MkdirAll(root, 0o750); err != nil {
 			t.Fatalf("mkdir: %v", err)
 		}
 	}
 	mainDir := root
 	if spec.worktree {
-		mainDir = filepath.Join(root, "main", spec.deep)
+		mainDir = shallowJoin(filepath.Join(root, "main"), spec.deep)
 		root = filepath.Join(root, "linked")
 		if err := os.MkdirAll(mainDir, 0o750); err != nil {
 			t.Fatalf("mkdir: %v", err)
