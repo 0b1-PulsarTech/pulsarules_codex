@@ -9,23 +9,23 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/shellcmd"
 )
 
-// simplification: nothing after a cd is read, and a target behind ~ or a variable is skipped,
-// so both fail open. Upgrade path: track the working directory and expand the home directory.
+// simplification: nothing after a cd is read until its subshell ends, and a target behind ~ or a
+// variable is skipped, so both fail open. Upgrade path: track the working directory and expand the
+// home directory.
 func Targets(command, cwd string) []string {
-	var targets []string
+	var (
+		targets []string
+		scopes  shellcmd.Scopes[bool]
+	)
+	hasMoved := false
 	for _, cmd := range shellcmd.Commands(command) {
+		scopes.Open(cmd, hasMoved)
 		args := withoutAssignments(cmd.Words)
-		if len(args) > 0 && args[0] == "cd" {
-			break
+		hasMoved = hasMoved || len(args) > 0 && args[0] == "cd"
+		if !hasMoved {
+			targets = append(targets, written(cmd, args)...)
 		}
-		for _, redirect := range cmd.Redirects {
-			if redirect.Writes() && redirect.Target != "" {
-				targets = append(targets, redirect.Target)
-			}
-		}
-		if len(args) > 0 {
-			targets = append(targets, toolTargets(path.Base(args[0]), args[1:])...)
-		}
+		hasMoved = scopes.Close(cmd, hasMoved)
 	}
 	resolved := make([]string, 0, len(targets))
 	for _, target := range targets {
@@ -38,6 +38,19 @@ func Targets(command, cwd string) []string {
 		resolved = append(resolved, filepath.Clean(target))
 	}
 	return resolved
+}
+
+func written(cmd shellcmd.Command, args []string) []string {
+	var targets []string
+	for _, redirect := range cmd.Redirects {
+		if redirect.Writes() && redirect.Target != "" {
+			targets = append(targets, redirect.Target)
+		}
+	}
+	if len(args) == 0 {
+		return targets
+	}
+	return append(targets, toolTargets(path.Base(args[0]), args[1:])...)
 }
 
 func withoutAssignments(words []string) []string {

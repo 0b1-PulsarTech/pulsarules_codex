@@ -39,6 +39,11 @@ func TestRequest_Reads(t *testing.T) {
 		{name: "cat piped on", req: Request{Tool: "Bash", Command: "cat a.go | grep x", CWD: "/w"}},
 		{name: "cat redirected", req: Request{Tool: "Bash", Command: "cat a.go > b.go", CWD: "/w"}},
 		{
+			name: "cd in a subshell that ended",
+			req:  Request{Tool: "Bash", Command: "(cd sub; ls); cat a.go", CWD: "/w"},
+			want: []Read{{Path: "/w/a.go", Start: 1}},
+		},
+		{
 			name: "cd then cat",
 			req:  Request{Tool: "Bash", Command: "cd sub && cat a.go", CWD: "/w"},
 			want: []Read{{Path: "/w/sub/a.go", Start: 1}},
