@@ -13,9 +13,12 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/iftrees"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/modules"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/nilguards"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/scopes"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/settings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/shapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/signatures"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/swallows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/typeescapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/typeflows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/unorderedloops"
@@ -27,7 +30,7 @@ const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syn
 	syntax.CapThrows | syntax.CapNameRoles | syntax.CapTypeDerived | docs.Caps | modules.Caps |
 	calls.Caps | signatures.Caps | fingerprint.Caps | declarations.Caps | comparisons.Caps |
 	scopes.Caps | declarations.ConstantCaps | shapes.Caps | typeflows.Caps | typeescapes.Caps |
-	unorderedloops.Caps | errortexts.Caps
+	unorderedloops.Caps | errortexts.Caps | swallows.Caps | settings.Caps | nilguards.Caps
 
 type collector struct {
 	lang   *ts.Language
@@ -66,6 +69,9 @@ func (run *collector) attachFamilies(root *ts.Node) {
 	run.out.Scopes = scopes.Collect(root, run.lang, run.source)
 	run.out.TypeEscapes = typeescapes.Collect(root, run.lang, run.source)
 	run.out.UnorderedLoops = unorderedloops.Collect(root, run.lang, run.source)
+	run.out.Swallows = swallows.Collect(root, run.lang, run.source)
+	run.out.Settings = settings.Collect(root, run.lang, run.source)
+	run.out.NilGuards = nilguards.Collect(root, run.lang, run.source)
 	run.out.Ifs = iftrees.Collect(root, run.lang)
 }
 
@@ -157,22 +163,4 @@ func (run *collector) text(node *ts.Node) string {
 
 func (run *collector) field(node *ts.Node, name string) *ts.Node {
 	return node.ChildByFieldName(name, run.lang)
-}
-
-func (run *collector) blocksOf(node *ts.Node) []*ts.Node {
-	var found []*ts.Node
-	for idx := range node.NamedChildCount() {
-		if child := node.NamedChild(idx); child.Type(run.lang) == kindBlock {
-			found = append(found, child)
-		}
-	}
-	return found
-}
-
-func (run *collector) statementsOf(block *ts.Node) []*ts.Node {
-	statements := make([]*ts.Node, 0, block.NamedChildCount())
-	for idx := range block.NamedChildCount() {
-		statements = append(statements, block.NamedChild(idx))
-	}
-	return statements
 }

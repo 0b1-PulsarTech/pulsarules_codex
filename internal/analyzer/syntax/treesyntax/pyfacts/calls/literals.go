@@ -98,3 +98,45 @@ func (run *scan) textEdges(node *ts.Node) (lead, trail string, interpolated bool
 	}
 	return leadText.String(), trailText.String(), interpolated
 }
+
+func (run *scan) isInterpolated(node *ts.Node) bool {
+	switch node.Type(run.lang) {
+	case "string", "concatenated_string":
+		_, _, interpolated := run.textEdges(node)
+		return interpolated
+	case "parenthesized_expression":
+		return run.isInterpolated(node.NamedChild(0))
+	case kindCall:
+		callee := node.ChildByFieldName(fieldFunction, run.lang)
+		if callee == nil || callee.Type(run.lang) != kindAttribute {
+			return false
+		}
+		_, _, isText := run.textFacts(callee.ChildByFieldName(fieldObject, run.lang))
+		return isText && run.text(callee.ChildByFieldName(fieldAttr, run.lang)) == "format"
+	case "binary_operator":
+		return run.holdsText(node) && !run.isConstant(node)
+	}
+	return false
+}
+
+func (run *scan) holdsText(node *ts.Node) bool {
+	if node.Type(run.lang) != "binary_operator" {
+		_, _, isText := run.textFacts(node)
+		return isText
+	}
+	return run.holdsText(node.NamedChild(0)) || run.holdsText(node.NamedChild(1))
+}
+
+func (run *scan) isConstant(node *ts.Node) bool {
+	switch node.Type(run.lang) {
+	case "string", "concatenated_string":
+		return !run.isInterpolated(node)
+	case kindIdent:
+		return run.text(node) == strings.ToUpper(run.text(node))
+	case "integer", "float":
+		return true
+	case "binary_operator":
+		return run.isConstant(node.NamedChild(0)) && run.isConstant(node.NamedChild(1))
+	}
+	return false
+}

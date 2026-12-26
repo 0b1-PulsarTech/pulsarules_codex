@@ -34,6 +34,7 @@ func (run *scan) arg(node *ts.Node) syntax.Arg {
 	}
 	built.Str, built.HasStr = run.stringLiteral(node)
 	built.Lead, built.Trail, built.IsText = run.textFacts(node)
+	built.Interpolated = run.isInterpolated(node)
 	built.Strs = run.stringElements(node)
 	if kind := node.Type(run.lang); kind == "integer" || kind == "float" {
 		measure := duration.Scalar(language.Python, built.Text)
