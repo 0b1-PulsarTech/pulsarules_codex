@@ -1,5 +1,12 @@
 part of 'errortexts.dart';
 
+class _TextForm {
+  const _TextForm(this.source, this.conversion);
+
+  final String source;
+  final bool conversion;
+}
+
 List<String>? _chainOf(Expression? expr) {
   if (expr == null) return null;
   if (expr is ParenthesizedExpression) return _chainOf(expr.expression);
@@ -15,49 +22,77 @@ List<String>? _chainOf(Expression? expr) {
   return null;
 }
 
-String? _textForm(
-  Expression? expr,
-  List<_Scope> scopes, [
-  Set<String>? seen,
-]) {
+_TextForm? _textForm(Expression? expr, List<_AliasScope> scopes) {
+  if (expr == null) return null;
   if (expr is ParenthesizedExpression) {
-    return _textForm(expr.expression, scopes, seen);
+    return _textForm(expr.expression, scopes);
   }
   if (expr is SimpleIdentifier) {
-    return _aliasSource(expr.name, scopes, seen ?? {});
+    return _aliasSource(expr.name, expr.offset, scopes);
   }
   if (expr is PrefixedIdentifier || expr is PropertyAccess) {
-    final chain = _chainOf(expr);
-    if (chain == null || chain.length < 2 || chain.last != 'message') {
-      return null;
-    }
-    return chain.sublist(0, chain.length - 1).join('.');
+    return _messageForm(expr);
   }
-  if (expr is MethodInvocation) {
-    if (expr.argumentList.arguments.isNotEmpty) return null;
-    final name = expr.methodName.name;
-    if (name == 'toString') {
-      final chain = _chainOf(expr.target);
-      return chain == null ? null : chain.join('.');
-    }
-    if (name == 'toLowerCase' || name == 'toUpperCase' || name == 'trim') {
-      return _textForm(expr.target, scopes, seen);
-    }
+  if (expr is MethodInvocation) return _invocationForm(expr, scopes);
+  if (expr is ConditionalExpression) return _conditionalForm(expr, scopes);
+  if (expr is BinaryExpression) return _binaryForm(expr, scopes);
+  return null;
+}
+
+_TextForm? _messageForm(Expression expr) {
+  final chain = _chainOf(expr);
+  if (chain == null || chain.length < 2 || chain.last != 'message') {
+    return null;
+  }
+  return _TextForm(chain.sublist(0, chain.length - 1).join('.'), false);
+}
+
+_TextForm? _invocationForm(
+  MethodInvocation expr,
+  List<_AliasScope> scopes,
+) {
+  if (expr.argumentList.arguments.isNotEmpty) return null;
+  final name = expr.methodName.name;
+  if (name == 'toString') return _toStringForm(expr.target);
+  if (name == 'toLowerCase' || name == 'toUpperCase' || name == 'trim') {
+    return _textForm(expr.target, scopes);
   }
   return null;
 }
 
-String? _aliasSource(String name, List<_Scope> scopes, Set<String> seen) {
-  for (var index = scopes.length - 1; index >= 0; index--) {
-    final item = scopes[index].assignments[name];
-    if (item == null) continue;
-    if (item.count != 1 || !item.valid || item.rhs == null) return null;
-    final key = '$index:$name';
-    if (seen.contains(key)) return null;
-    seen.add(key);
-    final result = _textForm(item.rhs, scopes.sublist(0, index + 1), seen);
-    seen.remove(key);
-    return result;
+_TextForm? _toStringForm(Expression? target) {
+  final chain = _chainOf(target);
+  if (chain == null) return null;
+  return _TextForm(chain.join('.'), true);
+}
+
+_TextForm? _conditionalForm(
+  ConditionalExpression expr,
+  List<_AliasScope> scopes,
+) {
+  final thenMatch = _textForm(expr.thenExpression, scopes);
+  if (thenMatch == null) return null;
+  final elseMatch = _textForm(expr.elseExpression, scopes);
+  return _sameSource(thenMatch, elseMatch);
+}
+
+_TextForm? _binaryForm(BinaryExpression expr, List<_AliasScope> scopes) {
+  final op = expr.operator.type;
+  if (op != TokenType.QUESTION_QUESTION && op != TokenType.BAR_BAR) {
+    return null;
   }
-  return null;
+  final left = _textForm(expr.leftOperand, scopes);
+  if (left == null) return null;
+  if (_isBlankLiteral(expr.rightOperand)) return left;
+  return _sameSource(left, _textForm(expr.rightOperand, scopes));
+}
+
+_TextForm? _sameSource(_TextForm left, _TextForm? right) {
+  if (right == null || right.source != left.source) return null;
+  return _TextForm(left.source, left.conversion || right.conversion);
+}
+
+bool _isBlankLiteral(Expression? expr) {
+  if (expr is ParenthesizedExpression) return _isBlankLiteral(expr.expression);
+  return expr is SimpleStringLiteral && expr.value.trim().isEmpty;
 }

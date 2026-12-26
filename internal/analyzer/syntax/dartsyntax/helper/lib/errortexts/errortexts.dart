@@ -4,24 +4,17 @@ import 'package:analyzer/dart/ast/visitor.dart';
 
 import 'package:pulsarules_dart_summary/core/lines.dart';
 
+part 'alias.dart';
 part 'known_text.dart';
+part 'scope.dart';
 part 'text_form.dart';
 part 'test.dart';
 
-List<Map<String, Object>> errorTextsOf(CompilationUnit unit, Lines lines) {
-  final collector = _ErrorTextCollector(lines, _knownTexts(unit));
-  unit.accept(collector);
-  return collector.facts;
-}
+class _CatchBinding {
+  const _CatchBinding(this.name, this.depth);
 
-class _Assignment {
-  int count = 0;
-  Expression? rhs;
-  bool valid = true;
-}
-
-class _Scope {
-  final assignments = <String, _Assignment>{};
+  final String name;
+  final int depth;
 }
 
 class _ErrorTextCollector extends RecursiveAstVisitor<void> {
@@ -30,39 +23,130 @@ class _ErrorTextCollector extends RecursiveAstVisitor<void> {
   final Lines lines;
   final Map<String, String> constants;
   final facts = <Map<String, Object>>[];
-  final scopes = <_Scope>[];
-  final catches = <String>[];
+  final scopes = <_AliasScope>[];
+  final catches = <_CatchBinding>[];
+
+  _AliasScope? get _top => scopes.isEmpty ? null : scopes.last;
+
+  void _push() => scopes.add(_AliasScope());
+
+  void _pop() => scopes.removeLast();
+
+  @override
+  void visitBlock(Block node) {
+    _within(this, () => super.visitBlock(node));
+  }
 
   @override
   void visitFunctionExpression(FunctionExpression node) {
-    _within(node.body, () => super.visitFunctionExpression(node));
+    _push();
+    _hideParameters(this, node.parameters);
+    super.visitFunctionExpression(node);
+    _pop();
   }
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) {
-    _within(node.body, () => super.visitMethodDeclaration(node));
+    _push();
+    _hideParameters(this, node.parameters);
+    super.visitMethodDeclaration(node);
+    _pop();
   }
 
   @override
   void visitConstructorDeclaration(ConstructorDeclaration node) {
-    _within(node.body, () => super.visitConstructorDeclaration(node));
+    _push();
+    _hideParameters(this, node.parameters);
+    super.visitConstructorDeclaration(node);
+    _pop();
   }
 
-  void _within(FunctionBody body, void Function() visit) {
-    scopes.add(_scopeOf(body));
-    visit();
-    scopes.removeLast();
+  @override
+  void visitIfStatement(IfStatement node) {
+    node.expression.accept(this);
+    _visitBranch(this, node.thenStatement);
+    _visitBranch(this, node.elseStatement);
+  }
+
+  @override
+  void visitForStatement(ForStatement node) {
+    _push();
+    final scope = _top;
+    if (scope != null) _hideLoopVariables(scope, node.forLoopParts);
+    super.visitForStatement(node);
+    _pop();
   }
 
   @override
   void visitCatchClause(CatchClause node) {
-    final names = <String>[
-      if (node.exceptionParameter case final parameter?) parameter.name.lexeme,
-      if (node.stackTraceParameter case final parameter?) parameter.name.lexeme,
-    ];
-    catches.addAll(names);
+    _push();
+    final scope = _top!;
+    final depth = scopes.length - 1;
+    final exception = node.exceptionParameter?.name.lexeme;
+    final stackTrace = node.stackTraceParameter?.name.lexeme;
+    if (exception != null && !isBlankName(exception)) scope.hide(exception);
+    if (stackTrace != null && !isBlankName(stackTrace)) scope.hide(stackTrace);
+    final added = exception != null && !isBlankName(exception);
+    if (added) catches.add(_CatchBinding(exception, depth));
     super.visitCatchClause(node);
-    catches.removeRange(catches.length - names.length, catches.length);
+    if (added) catches.removeLast();
+    _pop();
+  }
+
+  @override
+  void visitVariableDeclaration(VariableDeclaration node) {
+    final scope = _top;
+    final parent = node.parent;
+    final isConst = parent is VariableDeclarationList && parent.isConst;
+    final init = node.initializer;
+    if (scope != null) {
+      if (isConst && init is SimpleStringLiteral) {
+        // A const string stays a known text for knownText.
+      } else if (init != null) {
+        scope.assign(
+          node.name.lexeme,
+          init,
+          _AliasSpan(node.offset, node.end),
+        );
+      } else {
+        scope.hide(node.name.lexeme);
+      }
+    }
+    super.visitVariableDeclaration(node);
+  }
+
+  @override
+  void visitAssignmentExpression(AssignmentExpression node) {
+    final scope = _top;
+    if (scope != null) {
+      final left = node.leftHandSide;
+      if (left is SimpleIdentifier) {
+        if (node.operator.type == TokenType.EQ) {
+          scope.assign(
+            left.name,
+            node.rightHandSide,
+            _AliasSpan(node.offset, node.end),
+          );
+        } else {
+          scope.hide(left.name);
+        }
+      }
+    }
+    super.visitAssignmentExpression(node);
+  }
+
+  @override
+  void visitPatternAssignment(PatternAssignment node) {
+    final scope = _top;
+    if (scope != null) _hidePattern(scope, node.pattern);
+    super.visitPatternAssignment(node);
+  }
+
+  @override
+  void visitPatternVariableDeclaration(PatternVariableDeclaration node) {
+    final scope = _top;
+    if (scope != null) _hidePattern(scope, node.pattern);
+    super.visitPatternVariableDeclaration(node);
   }
 
   @override
@@ -87,50 +171,5 @@ class _ErrorTextCollector extends RecursiveAstVisitor<void> {
   void visitSwitchExpression(SwitchExpression node) {
     _checkSwitchExpression(this, node);
     super.visitSwitchExpression(node);
-  }
-}
-
-_Scope _scopeOf(FunctionBody body) {
-  final collector = _AssignmentCollector();
-  body.accept(collector);
-  return collector.scope;
-}
-
-class _AssignmentCollector extends RecursiveAstVisitor<void> {
-  final scope = _Scope();
-
-  @override
-  void visitFunctionExpression(FunctionExpression node) {}
-
-  @override
-  void visitFunctionDeclaration(FunctionDeclaration node) {}
-
-  @override
-  void visitVariableDeclaration(VariableDeclaration node) {
-    final init = node.initializer;
-    if (init != null) _add(node.name.lexeme, init, true);
-    super.visitVariableDeclaration(node);
-  }
-
-  @override
-  void visitAssignmentExpression(AssignmentExpression node) {
-    final left = node.leftHandSide;
-    if (left is SimpleIdentifier) {
-      final equals = node.operator.type == TokenType.EQ;
-      _add(left.name, equals ? node.rightHandSide : null, equals);
-    }
-    super.visitAssignmentExpression(node);
-  }
-
-  void _add(String name, Expression? rhs, bool valid) {
-    final item = scope.assignments.putIfAbsent(name, _Assignment.new);
-    item.count++;
-    if (item.count > 1) {
-      item.rhs = null;
-      item.valid = false;
-    } else {
-      item.rhs = rhs;
-      item.valid = valid;
-    }
   }
 }

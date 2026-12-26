@@ -32,12 +32,20 @@ class _ConstantCollector extends RecursiveAstVisitor<void> {
   }
 }
 
-String? _knownText(Expression? expr, Map<String, String> constants) {
+String? _knownText(
+  Expression? expr,
+  Map<String, String> constants,
+  List<_AliasScope> scopes,
+  int at,
+) {
   if (expr == null) return null;
   if (expr is ParenthesizedExpression) {
-    return _knownText(expr.expression, constants);
+    return _knownText(expr.expression, constants, scopes, at);
   }
   if (expr is SimpleStringLiteral) return expr.value;
-  if (expr is SimpleIdentifier) return constants[expr.name];
+  if (expr is SimpleIdentifier) {
+    if (_bound(expr.name, at, scopes)) return null;
+    return constants[expr.name];
+  }
   return null;
 }
