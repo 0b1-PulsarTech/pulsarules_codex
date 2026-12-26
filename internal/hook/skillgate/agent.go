@@ -57,6 +57,21 @@ func (agents Agents) HasSkillTool(agentID, agentType string) bool {
 		!slices.Contains(tools.Disallowed, skillTool)
 }
 
+func (agents Agents) IsReadOnly(agentID, agentType string) bool {
+	if agentID == "" {
+		return false
+	}
+	body, found := agents.file(agentType)
+	if !found {
+		return agentType == "Explore" || agentType == "Plan"
+	}
+	tools, ok := frontmatterTools(body)
+	return ok && (slices.Contains(tools.Disallowed, "Edit") ||
+		tools.listed && !slices.ContainsFunc(tools.Tools, func(tool string) bool {
+			return tool == "Edit" || tool == "Write" || tool == "*"
+		}))
+}
+
 func (agents Agents) Preloaded(agentID, agentType string) []string {
 	if agentID == "" {
 		return nil

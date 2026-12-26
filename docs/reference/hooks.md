@@ -27,10 +27,16 @@ under `hooks.guards` in `.pulsarules.yaml` and takes `deny` or `off`:
 | Key | Default | What it refuses |
 | --- | --- | --- |
 | `env-read` | `deny` | reading a `.env` file with Read, a Grep that shows lines, or a shell command that prints it |
+| `read-only-git` | `off` | a git command that changes the repository, from a subagent that cannot edit files |
 
 `env-read` covers `.env` and `.env.<name>`, and leaves `.env.example`, `.env.sample`, `.env.template`
 and `.env.dist` alone. Loading the file (`source .env`, `--env-file .env`), changing it (`sed -i`,
 `>>`) and listing its names (`cut -d= -f1 .env`) still work.
+
+`read-only-git` applies to a subagent whose definition denies the Edit tool or lists its tools
+without Edit or Write, and to the built-in Explore and Plan. Commands that only read pass
+(`status`, `log`, `diff`, `branch --list`); anything else is refused, `git fetch` and unknown
+aliases included. It needs the agent type in the hook input, so it works on Claude Code only.
 
 The guards run on Claude Code and, for shell commands, on Codex. They stop a slip, not a determined
 agent: a script, `bash -c` or a copy of the file gets past them. A coordinator session does not run

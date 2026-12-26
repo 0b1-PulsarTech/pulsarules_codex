@@ -108,9 +108,10 @@ func (disp *Dispatcher) digestRows() []hookRow {
 
 func (disp *Dispatcher) guardRows() []hookRow {
 	spec := guard.Spec[hookPayload]{
-		Texts: disp.templates,
-		Tool:  func(in hookPayload) string { return in.ToolName },
-		Input: func(in hookPayload) []byte { return in.rawToolInput },
+		Texts:      disp.templates,
+		Tool:       func(in hookPayload) string { return in.ToolName },
+		Input:      func(in hookPayload) []byte { return in.rawToolInput },
+		IsReadOnly: disp.isReadOnlyAgent,
 	}
 	// Events() builds rows on a zero Dispatcher, which has no facts to read.
 	if disp.facts != nil {
