@@ -20,5 +20,34 @@ func scriptFix2Cases() []scriptErrorTextCase {
 				"  if (m === 'x') {}\n}\n",
 			want: []syntax.ErrorText{{Line: 4, Source: "error", Text: "x"}},
 		},
+		{
+			name: "ternary with blank null or undefined branch is a text form",
+			text: "function run(error: Error) {\n" +
+				"  if ((error instanceof Error ? error.message : '') === 'x') {}\n" +
+				"  if ((error instanceof Error ? error.message : null) === 'x') {}\n" +
+				"  if ((error instanceof Error ? error.message : undefined) === 'x') {}\n}\n",
+			want: []syntax.ErrorText{
+				{Line: 2, Source: "error", Text: "x"},
+				{Line: 3, Source: "error", Text: "x"},
+				{Line: 4, Source: "error", Text: "x"},
+			},
+		},
+		{
+			name: "ternary with non blank literal branch is not a text form",
+			text: "function run(error: Error) {\n" +
+				"  if ((error instanceof Error ? error.message : 'unknown') === 'x') {}\n}\n",
+		},
+		{
+			name: "mixed ternary conversion is not a conversion",
+			text: "function run() {\n" +
+				"  try { work(); } catch (e) {\n" +
+				"    const m = e.cause instanceof Error ? " +
+				"e.cause.message : String(e.cause);\n" +
+				"    if (m === 'x') {}\n" +
+				"  }\n}\n",
+			want: []syntax.ErrorText{
+				{Line: 4, Source: "e.cause", Caught: true, Text: "x"},
+			},
+		},
 	}
 }

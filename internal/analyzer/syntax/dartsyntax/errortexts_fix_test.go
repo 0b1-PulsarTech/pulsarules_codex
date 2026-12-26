@@ -134,9 +134,8 @@ func dartFixFormCases() []dartFixCase {
 			want:   []syntax.ErrorText{{Line: 2, Source: "error", Text: "not found"}},
 		},
 		{
-			name:   "or with same source text form keeps it",
+			name:   "or operator is not a text form",
 			source: dartFixSource("  if ((error.message || error.toString()) == 'not found') {}"),
-			want:   []syntax.ErrorText{{Line: 2, Source: "error", Text: "not found"}},
 		},
 		{
 			name:   "or with another source is silent",

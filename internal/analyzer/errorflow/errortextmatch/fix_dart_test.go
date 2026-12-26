@@ -75,10 +75,9 @@ func TestAnalyzeDartFix(t *testing.T) {
 			want: []int{2},
 		},
 		{
-			name: "or same source is reported",
+			name: "or same source is silent",
 			source: "void run(dynamic error) {\n" +
 				"  if ((error.message || error.toString()) == 'not found') {}\n}\n",
-			want: []int{2},
 		},
 		{
 			name: "or different source is silent",

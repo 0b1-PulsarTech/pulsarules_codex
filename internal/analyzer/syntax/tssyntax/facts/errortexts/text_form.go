@@ -72,9 +72,15 @@ func (run *scan) conditionalSource(
 	node *ast.Node, stack textalias.Stack[*ast.Node],
 ) (textMatch, bool) {
 	expr := node.AsConditionalExpression()
+	if blankBranch(expr.WhenTrue) {
+		return run.sourceOf(expr.WhenFalse, stack, expr.WhenFalse.Pos())
+	}
 	thenMatch, ok := run.sourceOf(expr.WhenTrue, stack, expr.WhenTrue.Pos())
 	if !ok {
 		return textMatch{}, false
+	}
+	if blankBranch(expr.WhenFalse) {
+		return thenMatch, true
 	}
 	elseMatch, ok := run.sourceOf(expr.WhenFalse, stack, expr.WhenFalse.Pos())
 	if !ok || thenMatch.source != elseMatch.source {
@@ -82,8 +88,21 @@ func (run *scan) conditionalSource(
 	}
 	return textMatch{
 		source:     thenMatch.source,
-		conversion: thenMatch.conversion || elseMatch.conversion,
+		conversion: thenMatch.conversion && elseMatch.conversion,
 	}, true
+}
+
+func blankBranch(node *ast.Node) bool {
+	node = unwrap(node)
+	if node == nil {
+		return false
+	}
+	if node.Kind == ast.KindNullKeyword ||
+		(node.Kind == ast.KindIdentifier && node.Text() == "undefined") {
+		return true
+	}
+	text, ok := plainStringLiteral(node)
+	return ok && strings.TrimSpace(text) == ""
 }
 
 func (run *scan) nullishSource(

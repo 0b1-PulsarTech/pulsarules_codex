@@ -79,9 +79,15 @@ func (run *scan) ternaryMatch(
 		return textMatch{}, false
 	}
 	thenNode, elseNode := node.NamedChild(0), node.NamedChild(2)
+	if blankBranch(thenNode, run) {
+		return run.sourceOf(elseNode, stack, int(elseNode.StartByte()))
+	}
 	thenMatch, ok := run.sourceOf(thenNode, stack, int(thenNode.StartByte()))
 	if !ok {
 		return textMatch{}, false
+	}
+	if blankBranch(elseNode, run) {
+		return thenMatch, true
 	}
 	elseMatch, ok := run.sourceOf(elseNode, stack, int(elseNode.StartByte()))
 	if !ok || thenMatch.source != elseMatch.source {
@@ -89,8 +95,17 @@ func (run *scan) ternaryMatch(
 	}
 	return textMatch{
 		source:     thenMatch.source,
-		conversion: thenMatch.conversion || elseMatch.conversion,
+		conversion: thenMatch.conversion && elseMatch.conversion,
 	}, true
+}
+
+func blankBranch(node *ts.Node, run *scan) bool {
+	node = run.unparen(node)
+	if node.Type(run.lang) == "none" {
+		return true
+	}
+	text, ok := stringLiteral(node, run.lang, run.source)
+	return ok && strings.TrimSpace(text) == ""
 }
 
 func isCaseTrim(method string) bool {

@@ -39,5 +39,38 @@ func pythonFix2Cases() []pythonErrorTextCase {
 			},
 			want: []syntax.ErrorText{{Line: 6, Source: "e", Text: "x"}},
 		},
+		{
+			name: "ternary with blank branch is a text form",
+			lines: []string{
+				"def run(e):",
+				"    if (str(e) if e else \"\") == \"x\":",
+				"        pass",
+			},
+			want: []syntax.ErrorText{{Line: 2, Source: "e", Text: "x"}},
+		},
+		{
+			name: "ternary with None branch is a text form",
+			lines: []string{
+				"def run(e):",
+				"    if (str(e) if e else None) == \"x\":",
+				"        pass",
+			},
+			want: []syntax.ErrorText{{Line: 2, Source: "e", Text: "x"}},
+		},
+		{
+			name: "mixed ternary conversion is not a conversion",
+			lines: []string{
+				"def run():",
+				"    try:",
+				"        work()",
+				"    except ValueError as e:",
+				"        m = e.cause.message if e.cause else str(e.cause)",
+				"        if m == \"x\":",
+				"            pass",
+			},
+			want: []syntax.ErrorText{
+				{Line: 6, Source: "e.cause", Caught: true, Text: "x"},
+			},
+		},
 	}
 }

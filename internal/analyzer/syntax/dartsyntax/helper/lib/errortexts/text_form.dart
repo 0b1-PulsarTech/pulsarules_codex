@@ -70,17 +70,23 @@ _TextForm? _conditionalForm(
   ConditionalExpression expr,
   List<_AliasScope> scopes,
 ) {
+  if (_isBlankLiteral(expr.thenExpression)) {
+    return _textForm(expr.elseExpression, scopes);
+  }
   final thenMatch = _textForm(expr.thenExpression, scopes);
   if (thenMatch == null) return null;
+  if (_isBlankLiteral(expr.elseExpression)) return thenMatch;
   final elseMatch = _textForm(expr.elseExpression, scopes);
-  return _sameSource(thenMatch, elseMatch);
+  if (elseMatch == null || elseMatch.source != thenMatch.source) return null;
+  return _TextForm(
+    thenMatch.source,
+    thenMatch.conversion && elseMatch.conversion,
+  );
 }
 
 _TextForm? _binaryForm(BinaryExpression expr, List<_AliasScope> scopes) {
   final op = expr.operator.type;
-  if (op != TokenType.QUESTION_QUESTION && op != TokenType.BAR_BAR) {
-    return null;
-  }
+  if (op != TokenType.QUESTION_QUESTION) return null;
   final left = _textForm(expr.leftOperand, scopes);
   if (left == null) return null;
   if (_isBlankLiteral(expr.rightOperand)) return left;
@@ -94,5 +100,6 @@ _TextForm? _sameSource(_TextForm left, _TextForm? right) {
 
 bool _isBlankLiteral(Expression? expr) {
   if (expr is ParenthesizedExpression) return _isBlankLiteral(expr.expression);
+  if (expr is NullLiteral) return true;
   return expr is SimpleStringLiteral && expr.value.trim().isEmpty;
 }
