@@ -131,44 +131,6 @@ type DocSite struct {
 	Exempt, MixedDirective bool
 }
 
-type ThrowKind string
-
-const (
-	ThrowRaise     ThrowKind = "throw"
-	ThrowRethrow   ThrowKind = "rethrow"
-	ThrowFramework ThrowKind = "framework"
-	ThrowPanic     ThrowKind = "panic"
-)
-
-type (
-	Throw struct {
-		Line       int
-		Kind       ThrowKind
-		Type       string
-		Sanctioned bool
-		Chained    bool
-	}
-
-	Catch struct {
-		Line int
-		Type string
-	}
-
-	Matcher struct {
-		Line int
-		Name string
-	}
-
-	NullResult struct{ Line int }
-
-	Class struct {
-		Name   string
-		Supers []string
-		// Inherits marks a class whose unqualified calls may reach an inherited member.
-		Inherits bool
-	}
-)
-
 type Source struct {
 	Path    string
 	IsTest  bool
