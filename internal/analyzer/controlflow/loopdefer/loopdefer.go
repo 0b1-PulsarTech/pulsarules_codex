@@ -16,11 +16,6 @@ type Analyzer struct {
 	reporter finding.Reporter
 }
 
-type callShape struct {
-	startLine, stopLine int
-	callee, holder      string
-}
-
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
 		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
@@ -30,39 +25,15 @@ func NewAnalyzer() *Analyzer {
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		var findings []finding.Finding
-		var previous *syntax.Call
 		for index := range file.Calls {
 			call := &file.Calls[index]
 			if !call.DeferredInLoop {
-				previous = nil
-				continue
-			}
-			if previous != nil && sameDeferredCall(*previous, *call) {
 				continue
 			}
 			findings = append(findings, analyzer.report(fc.Path, call.Line))
-			previous = call
 		}
 		return findings
 	})
-}
-
-func shapeOf(call syntax.Call) callShape {
-	return callShape{
-		startLine: call.Line, stopLine: call.EndLine, callee: call.Name, holder: call.Receiver,
-	}
-}
-
-func sameDeferredCall(left, right syntax.Call) bool {
-	if shapeOf(left) != shapeOf(right) || len(left.Args) != len(right.Args) {
-		return false
-	}
-	for index := range left.Args {
-		if left.Args[index].Text != right.Args[index].Text {
-			return false
-		}
-	}
-	return true
 }
 
 func (analyzer *Analyzer) report(path string, line int) finding.Finding {

@@ -46,6 +46,7 @@ func (run *scan) visit(node ast.Node) bool {
 	case *ast.CallExpr:
 		built := run.call(typed)
 		run.facts.Calls = append(run.facts.Calls, built)
+		built.DeferredInLoop = false
 		for _, dotted := range run.dotPaths(typed.Fun) {
 			built.Package = dotted
 			run.facts.Calls = append(run.facts.Calls, built)

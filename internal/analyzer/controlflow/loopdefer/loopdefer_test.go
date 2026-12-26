@@ -14,105 +14,106 @@ import (
 
 func TestAnalyze(t *testing.T) {
 	t.Parallel()
-
 	testCases := []struct {
-		name string
-		path string
-		body string
-		want []int
+		name, path, body string
+		want             []int
 	}{
 		{
-			name: "defer in range loop",
-			body: "func run(paths []string) {\n\tfor _, path := range paths {\n\t\tdefer closeFile(path)\n\t}\n}\n",
-			want: []int{5},
+			"defer in range loop",
+			"",
+			"func run(paths []string) {\nfor _, path := range paths {\ndefer closeFile(path)\n}\n}\n",
+			[]int{5},
 		},
 		{
-			name: "defer in for loop",
-			body: "func run() {\n\tfor index := 0; index < 3; index++ {\n\t\tdefer cleanup()\n\t}\n}\n",
-			want: []int{5},
+			"defer in for loop",
+			"",
+			"func run() {\nfor index := 0; index < 3; index++ {\ndefer cleanup()\n}\n}\n",
+			[]int{5},
+		},
+		{"defer inside if in loop", "", rangeBody("if ok {\ndefer cleanup()\n}\n"), []int{6}},
+		{
+			"defer in switch in loop",
+			"",
+			rangeBody("switch {\ncase ok:\ndefer cleanup()\n}\n"),
+			[]int{7},
 		},
 		{
-			name: "defer inside if in loop",
-			body: "func run(paths []string, ok bool) {\n\tfor range paths {\n\t\tif ok {\n\t\t\tdefer cleanup()\n\t\t}\n\t}\n}\n",
-			want: []int{6},
+			"defer inside select in loop",
+			"",
+			rangeBody("select {\ndefault:\ndefer cleanup()\n}\n"),
+			[]int{7},
+		},
+		{"defer inside block in loop", "", rangeBody("{\ndefer cleanup()\n}\n"), []int{6}},
+		{
+			"defer inside infinite loop",
+			"",
+			"func run() {\nfor {\ndefer cleanup()\n}\n}\n",
+			[]int{5},
+		},
+		{"two defers in one loop", "", rangeBody("defer first()\ndefer second()\n"), []int{5, 6}},
+		{
+			"two equal defers on one line",
+			"",
+			rangeBody("defer cleanup(); defer cleanup()\n"),
+			[]int{5, 5},
 		},
 		{
-			name: "defer inside switch in loop",
-			body: "func run(paths []string, ok bool) {\n\tfor range paths {\n\t\tswitch {\n\t\tcase ok:\n\t\t\tdefer cleanup()\n\t\t}\n\t}\n}\n",
-			want: []int{7},
+			"dot import reports one finding",
+			"",
+			"import . \"os\"\n\nfunc run(paths []string) {\nfor range paths {\ndefer Remove(\"x\")\n}\n}\n",
+			[]int{7},
 		},
 		{
-			name: "defer inside select in loop",
-			body: "func run(paths []string) {\n\tfor range paths {\n\t\tselect {\n\t\tdefault:\n\t\t\tdefer cleanup()\n\t\t}\n\t}\n}\n",
-			want: []int{7},
+			"dot import two equal defers",
+			"",
+			"import . \"os\"\n\nfunc run(paths []string) {\nfor range paths {\ndefer Remove(\"x\"); defer Remove(\"x\")\n}\n}\n",
+			[]int{7, 7},
+		},
+		{"test file is judged", "foo_test.go", rangeBody("defer cleanup()\n"), []int{5}},
+		{
+			"defer inside nested loop is flagged",
+			"",
+			rangeBody("for range second {\ndefer cleanup()\nbreak\n}\n"),
+			[]int{6},
+		},
+		{"defer in loop last statement return", "", rangeBody("defer cleanup()\nreturn\n"), nil},
+		{
+			"defer in loop last statement panic",
+			"",
+			rangeBody("defer cleanup()\npanic(\"boom\")\n"),
+			nil,
+		},
+		{"defer in loop last statement break", "", rangeBody("defer cleanup()\nbreak\n"), nil},
+		{"defer in closure inside loop", "", rangeBody("func() {\ndefer cleanup()\n}()\n"), nil},
+		{
+			"defer in goroutine closure inside loop",
+			"",
+			rangeBody("go func() {\ndefer cleanup()\n}()\n"),
+			nil,
 		},
 		{
-			name: "defer inside block in loop",
-			body: "func run(paths []string) {\n\tfor range paths {\n\t\t{\n\t\t\tdefer cleanup()\n\t\t}\n\t}\n}\n",
-			want: []int{6},
+			"defer in closure passed to call",
+			"",
+			rangeBody("call(func() {\ndefer cleanup()\n})\n"),
+			nil,
 		},
 		{
-			name: "defer inside infinite loop",
-			body: "func run() {\n\tfor {\n\t\tdefer cleanup()\n\t}\n}\n",
-			want: []int{5},
+			"defer before loop",
+			"",
+			"func run(paths []string) {\ndefer cleanup()\nfor range paths {\n}\n}\n",
+			nil,
 		},
 		{
-			name: "two defers in one loop",
-			body: "func run(paths []string) {\n\tfor range paths {\n\t\tdefer first()\n\t\tdefer second()\n\t}\n}\n",
-			want: []int{5, 6},
+			"defer after loop",
+			"",
+			"func run(paths []string) {\nfor range paths {\n}\ndefer cleanup()\n}\n",
+			nil,
 		},
 		{
-			name: "dot import reports one finding",
-			body: "import . \"os\"\n\nfunc run(paths []string) {\n\tfor range paths {\n\t\tdefer Remove(\"x\")\n\t}\n}\n",
-			want: []int{7},
-		},
-		{
-			name: "test file is judged",
-			path: "foo_test.go",
-			body: "func run(paths []string) {\n\tfor range paths {\n\t\tdefer cleanup()\n\t}\n}\n",
-			want: []int{5},
-		},
-		{
-			name: "defer inside nested loop is flagged",
-			body: "func run(first []string, second []string) {\n\tfor range first {\n\t\tfor range second {\n\t\t\tdefer cleanup()\n\t\t\tbreak\n\t\t}\n\t}\n}\n",
-			want: []int{6},
-		},
-		{
-			name: "defer in loop last statement return",
-			body: "func run(paths []string) {\n\tfor range paths {\n\t\tdefer cleanup()\n\t\treturn\n\t}\n}\n",
-		},
-		{
-			name: "defer in loop last statement panic",
-			body: "func run(paths []string) {\n\tfor range paths {\n\t\tdefer cleanup()\n\t\tpanic(\"boom\")\n\t}\n}\n",
-		},
-		{
-			name: "defer in loop last statement break",
-			body: "func run(paths []string) {\n\tfor range paths {\n\t\tdefer cleanup()\n\t\tbreak\n\t}\n}\n",
-		},
-		{
-			name: "defer in closure inside loop",
-			body: "func run(paths []string) {\n\tfor range paths {\n\t\tfunc() {\n\t\t\tdefer cleanup()\n\t\t}()\n\t}\n}\n",
-		},
-		{
-			name: "defer in goroutine closure inside loop",
-			body: "func run(paths []string) {\n\tfor range paths {\n\t\tgo func() {\n\t\t\tdefer cleanup()\n\t\t}()\n\t}\n}\n",
-		},
-		{
-			name: "defer in closure passed to call",
-			body: "func run(paths []string) {\n\tfor range paths {\n\t\tcall(func() {\n\t\t\tdefer cleanup()\n\t\t})\n\t}\n}\n",
-		},
-		{
-			name: "defer before loop",
-			body: "func run(paths []string) {\n\tdefer cleanup()\n\tfor range paths {\n\t}\n}\n",
-		},
-		{
-			name: "defer after loop",
-			body: "func run(paths []string) {\n\tfor range paths {\n\t}\n\tdefer cleanup()\n}\n",
-		},
-		{
-			name: "break inside switch as last statement",
-			body: "func run(paths []string, ok bool) {\n\tfor range paths {\n\t\tdefer cleanup()\n\t\tswitch {\n\t\tcase ok:\n\t\t\tbreak\n\t\t}\n\t}\n}\n",
-			want: []int{5},
+			"break inside switch as last statement",
+			"",
+			rangeBody("defer cleanup()\nswitch {\ncase ok:\nbreak\n}\n"),
+			[]int{5},
 		},
 	}
 	for _, testCase := range testCases {
@@ -129,6 +130,10 @@ func TestAnalyze(t *testing.T) {
 			}
 		})
 	}
+}
+
+func rangeBody(content string) string {
+	return "func run(paths []string) {\nfor range paths {\n" + content + "}\n}\n"
 }
 
 func TestAnalyzeReportsLineMessageAndSuggestion(t *testing.T) {
@@ -155,7 +160,6 @@ func TestAnalyzeReportsLineMessageAndSuggestion(t *testing.T) {
 
 func TestAnalyzeSkipsNonGoFiles(t *testing.T) {
 	t.Parallel()
-
 	source := "def run(paths):\n    for path in paths:\n        pass\n"
 	if got := analyzeSource(t, "foo.py", source); len(got) != 0 {
 		t.Fatalf("got %v, want none in a non-Go file", got)
