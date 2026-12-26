@@ -20,6 +20,7 @@ func (run *scan) arg(node *ast.Node) syntax.Arg {
 		built.Str, built.HasStr = node.Text(), true
 	}
 	built.Lead, built.Trail, built.IsText = textFacts(node)
+	built.Interpolated = interpolated(node)
 	built.Int, built.HasInt = intLiteral(node)
 	if node.Kind == ast.KindNumericLiteral {
 		measure := duration.Scalar(language.TypeScript, node.Text())
