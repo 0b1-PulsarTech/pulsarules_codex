@@ -3,8 +3,6 @@ package shapes
 import (
 	"strings"
 
-	ts "github.com/odvcencio/gotreesitter"
-
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
@@ -56,12 +54,4 @@ func nameKind(name string) syntax.TypeKind {
 func parts(text string) []string {
 	head, _, _ := strings.Cut(text, "[")
 	return strings.Split(strings.TrimSpace(head), ".")
-}
-
-func named(node *ts.Node) []*ts.Node {
-	children := make([]*ts.Node, 0, node.NamedChildCount())
-	for idx := range node.NamedChildCount() {
-		children = append(children, node.NamedChild(idx))
-	}
-	return children
 }

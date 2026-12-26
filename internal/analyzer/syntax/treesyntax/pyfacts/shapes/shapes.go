@@ -4,6 +4,7 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/nodes"
 )
 
 const Caps = syntax.CapShapes
@@ -40,7 +41,7 @@ func (qual *Qualifier) eachClass(node *ts.Node, visit func(*ts.Node)) {
 	if node.Type(qual.lang) == "class_definition" {
 		visit(node)
 	}
-	for _, child := range named(node) {
+	for _, child := range nodes.Named(node) {
 		qual.eachClass(child, visit)
 	}
 }

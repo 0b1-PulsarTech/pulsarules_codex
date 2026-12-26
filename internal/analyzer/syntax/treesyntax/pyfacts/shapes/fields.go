@@ -7,6 +7,7 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/nodes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/signatures"
 )
 
@@ -43,7 +44,7 @@ func (qual *Qualifier) classFields(class *ts.Node) []syntax.ShapeField {
 		return nil
 	}
 	var found []syntax.ShapeField
-	for _, stmt := range named(body) {
+	for _, stmt := range nodes.Named(body) {
 		if stmt.Type(qual.lang) == "expression_statement" && stmt.NamedChildCount() == 1 {
 			stmt = stmt.NamedChild(0)
 		}
@@ -91,7 +92,7 @@ func (qual *Qualifier) initFields(class *ts.Node) []syntax.ShapeField {
 		return nil
 	}
 	var found []syntax.ShapeField
-	for _, stmt := range named(body) {
+	for _, stmt := range nodes.Named(body) {
 		if stmt.Type(qual.lang) == "decorated_definition" {
 			stmt = stmt.ChildByFieldName("definition", qual.lang)
 		}
@@ -121,7 +122,7 @@ func (qual *Qualifier) selfAnnotations(found []syntax.ShapeField, fn *ts.Node) [
 				found = append(found, qual.field(name, kind, node))
 			}
 		}
-		for _, child := range named(node) {
+		for _, child := range nodes.Named(node) {
 			walk(child)
 		}
 	}

@@ -2,6 +2,8 @@ package unorderedloops
 
 import (
 	ts "github.com/odvcencio/gotreesitter"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/nodes"
 )
 
 func anyCall(string) bool { return true }
@@ -31,7 +33,7 @@ func (run *flowScan) mentions(node *ts.Node, skip func(callee string) bool) bool
 	case "keyword_argument":
 		return run.mentions(run.field(node, "value"), skip)
 	}
-	for _, child := range namedChildren(node) {
+	for _, child := range nodes.Named(node) {
 		if run.mentions(child, skip) {
 			return true
 		}

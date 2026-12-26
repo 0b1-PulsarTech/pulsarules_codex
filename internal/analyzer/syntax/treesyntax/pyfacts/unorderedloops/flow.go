@@ -6,6 +6,7 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/nodes"
 )
 
 type escape struct {
@@ -126,13 +127,5 @@ func (run *flowScan) sortsTarget(node *ts.Node) bool {
 		run.mentions(node, func(string) bool { return false }) {
 		return true
 	}
-	return slices.ContainsFunc(namedChildren(node), run.sortsTarget)
-}
-
-func namedChildren(node *ts.Node) []*ts.Node {
-	children := make([]*ts.Node, 0, node.NamedChildCount())
-	for idx := range node.NamedChildCount() {
-		children = append(children, node.NamedChild(idx))
-	}
-	return children
+	return slices.ContainsFunc(nodes.Named(node), run.sortsTarget)
 }

@@ -6,6 +6,7 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/nodes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/signatures"
 )
 
@@ -28,7 +29,7 @@ func (qual *Qualifier) collectRefs(found []syntax.TypeRef, node *ts.Node) []synt
 	case "generic_type", "subscript":
 		return qual.subscriptRefs(found, node)
 	case "union_type", "binary_operator", "list", "tuple":
-		return qual.eachRefs(found, named(node))
+		return qual.eachRefs(found, nodes.Named(node))
 	case "string":
 		if inner, expr, ok := signatures.Quoted(qual.lang, qual.source, node); ok {
 			return qual.withSource(inner).collectRefs(found, expr)
@@ -47,7 +48,7 @@ func (qual *Qualifier) eachRefs(found []syntax.TypeRef, nodes []*ts.Node) []synt
 func (qual *Qualifier) subscriptRefs(found []syntax.TypeRef, node *ts.Node) []syntax.TypeRef {
 	head, elements, ok := signatures.Subscript(qual.lang, qual.source, node)
 	if !ok {
-		return qual.eachRefs(found, named(node))
+		return qual.eachRefs(found, nodes.Named(node))
 	}
 	switch lastSegment(head) {
 	case "Literal":
