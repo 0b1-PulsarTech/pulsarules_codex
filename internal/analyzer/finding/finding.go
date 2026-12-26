@@ -15,7 +15,9 @@ type Finding struct {
 	Tool        string
 	// The code does not compile, so no filter may hide the finding.
 	IsBuildError bool
-	Size         Size
+	// The change itself is judged, so the same finding at the merge base is not an old one.
+	IsAboutChange bool
+	Size          Size
 }
 
 type Size struct {

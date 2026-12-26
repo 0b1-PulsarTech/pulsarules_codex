@@ -17,6 +17,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/housefunction"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/formatdrift"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/document/markdownlink"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/document/staledoc"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/buildtag"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/siblingreplace"
@@ -101,6 +102,9 @@ func repoSpecs() []entry {
 			return overridereason.NewAnalyzer(defaultSeverity)
 		}),
 		plain(markdownlink.Describe(), GateStatic, markdownlink.NewAnalyzer),
+		viaDeps(staledoc.Describe(), GateArch, func(deps Deps) pass.Analyzer {
+			return staledoc.NewAnalyzer(deps.IsInstalled)
+		}),
 	}
 }
 

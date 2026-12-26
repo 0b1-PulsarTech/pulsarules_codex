@@ -262,9 +262,11 @@ skill/design-patterns	block	bfd3b6fa2d846bfc	// Strategy + Registry: variants se
 skill/design-patterns	block	c4c210e1fc7c751c	package entities
 skill/design-patterns	block	f19850caab97b2cc	type Notifier interface{ Send(to, body string, urgent bool) error }
 skill/design-patterns	block	fe42ea90a944eb16	type UseCase struct{ repo Repository }
+skill/documentation	block	107527287a500fa7	analyzers:
 skill/documentation	block	9eb120c25eddf830	bad:  docs/cache.md              how the cache works, all its keys, and how to c
 skill/documentation	block	fcae5b6662c1ce1a	bad:  docs/setup.md now says "moved to docs/how-to/set-up.md"
 skill/documentation	checked	07a04addc7f12bd9	Checked by: markdown-link.
+skill/documentation	checked	58c1fab84ab99561	Checked by: stale-doc.
 skill/domain-modeling	block	6f2eccbd9910047e	/
 skill/errors-logging	block	4cb933e4746ead8e	var ErrNotFound = errors.New("not found")
 skill/errors-logging	block	55c4a013d7e09401	func Get(id string) (*Thing, error) {
