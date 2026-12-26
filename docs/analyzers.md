@@ -180,6 +180,7 @@ group, then their params with defaults.
 | `error-flow` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `empty-wrap` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `deferred-commit` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `error-message-shape` | `proper_names` | - | proper names that may start an error message (per path) |
 | `error-message-shape` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `tool-reference` | `terms` | - | tool names no file may reference; empty is off |
 | `tool-reference` | `exempt` | - | globs of files that may name the tool |
@@ -450,10 +451,13 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   a commit reached through a helper it cannot see into.
 - `error-message-shape`: an error constructor call in Python, TypeScript, JavaScript, Svelte or
   Dart whose first message word starts with a capital and is not an acronym, or whose message ends
-  with `.`, `!` or `?`. The constructor name must end in `Error`, `Exception` or `Failure`, or be
-  a project class whose parents reach such a name. The judgment reads the literal edges of the
-  first positional string argument, or the argument keyed `message`; a Dart call with only named
-  arguments is skipped. Test and test-support files and generated files are skipped.
+  with `.`, `!` or `?`. A label before ` | ` is skipped and the text after the last ` | ` is
+  judged; `proper_names` lists project names allowed at the start, matched exactly by the whole
+  word. The constructor name must end in `Error`, `Exception` or `Failure`, or be a project class
+  whose parents reach such a name; a project class with one of those suffixes is skipped when
+  every declaration has a parent and none reaches an error. The judgment reads the literal edges
+  of the first positional string argument, or the argument keyed `message`; a Dart call with only
+  named arguments is skipped. Test and test-support files and generated files are skipped.
 
 ## Dart tests
 

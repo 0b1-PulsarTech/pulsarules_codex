@@ -11,8 +11,9 @@ import (
 )
 
 const (
-	ID    = "error-message-shape"
-	needs = syntax.CapCalls
+	ID               = "error-message-shape"
+	paramProperNames = "proper_names"
+	needs            = syntax.CapCalls
 )
 
 type Analyzer struct {
@@ -27,12 +28,12 @@ func NewAnalyzer() *Analyzer {
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	names := errorTypeNames(ctx)
-	support := ctx.TestSupport(ID)
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-		if fc.Generated || fc.WithTestSupport(support).IsTest {
+		cfg, _ := schema().Decode(ctx.ParamsAt(ID, fc.Path))
+		if fc.Generated || fc.WithTestSupport(cfg.testSupport).IsTest {
 			return nil
 		}
-		return analyzer.checkFile(fc.Path, file, names)
+		return analyzer.checkFile(fc.Path, file, names, cfg)
 	})
 }
 
@@ -45,7 +46,7 @@ func errorTypeNames(ctx *pass.Context) map[string]bool {
 }
 
 func (analyzer *Analyzer) checkFile(
-	path string, file *syntax.File, names map[string]bool,
+	path string, file *syntax.File, names map[string]bool, cfg settings,
 ) []finding.Finding {
 	var findings []finding.Finding
 	for _, call := range slices.Concat(file.Calls, file.Constructions) {
@@ -56,7 +57,7 @@ func (analyzer *Analyzer) checkFile(
 		if !found {
 			continue
 		}
-		message, hit := judgeShape(arg.Lead, arg.Trail)
+		message, hit := judgeShape(arg.Lead, arg.Trail, cfg.properNames)
 		if !hit {
 			continue
 		}
@@ -72,7 +73,7 @@ func Describe() pass.Descriptor {
 		Rule:     "errors",
 		Summary:  "an error message that starts with a capital or ends with punctuation",
 		Severity: "warning",
-		Schema:   pass.TestSupportSchema(),
+		Schema:   schema(),
 		Needs:    needs,
 		Languages: []language.ID{
 			language.TypeScript, language.JavaScript, language.Svelte,

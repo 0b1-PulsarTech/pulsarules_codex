@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
 
 const (
@@ -15,9 +16,28 @@ const (
 )
 
 type shapeCase struct {
-	name string
-	call string
-	want string
+	name   string
+	call   string
+	want   string
+	params pass.ParamSet
+}
+
+func properNames(names ...string) pass.ParamSet {
+	values := make([]any, len(names))
+	for idx, name := range names {
+		values[idx] = name
+	}
+	return pass.ParamSet{"proper_names": values}
+}
+
+func withParams(ctx *pass.Context, params pass.ParamSet) *pass.Context {
+	if len(params) == 0 {
+		return ctx
+	}
+	ctx.Config = &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
+		ID: {Enabled: true, Params: params},
+	}}
+	return ctx
 }
 
 func checkShape(

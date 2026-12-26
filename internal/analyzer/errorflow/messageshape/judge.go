@@ -35,13 +35,13 @@ func messageArg(call syntax.Call, lang language.ID) (syntax.Arg, bool) {
 	return syntax.Arg{}, false
 }
 
-func judgeShape(lead, trail string) (string, bool) {
+func judgeShape(lead, trail string, properNames []string) (string, bool) {
 	const (
 		messageCapital     = "error message starts with a capital"
 		messagePunctuation = "error message ends with punctuation"
 		messageBoth        = "error message starts with a capital and ends with punctuation"
 	)
-	capital := startsCapital(lead)
+	capital := startsCapital(lead, properNames)
 	punctuation := endsPunctuation(trail)
 	switch {
 	case capital && punctuation:
@@ -55,9 +55,9 @@ func judgeShape(lead, trail string) (string, bool) {
 	}
 }
 
-func startsCapital(lead string) bool {
-	text := strings.TrimLeftFunc(lead, unicode.IsSpace)
-	if text == "" {
+func startsCapital(lead string, properNames []string) bool {
+	text := strings.TrimLeftFunc(judgedText(lead), unicode.IsSpace)
+	if text == "" || startsProperName(text, properNames) {
 		return false
 	}
 	if end := strings.IndexFunc(text, unicode.IsSpace); end >= 0 {
@@ -78,6 +78,31 @@ func startsCapital(lead string) bool {
 		lower = true
 	}
 	return lower
+}
+
+func judgedText(lead string) string {
+	const separator = " | "
+	if _, after, found := strings.CutLast(lead, separator); found {
+		return after
+	}
+	return lead
+}
+
+func startsProperName(text string, properNames []string) bool {
+	for _, name := range properNames {
+		if name == "" || !strings.HasPrefix(text, name) {
+			continue
+		}
+		rest := text[len(name):]
+		if rest == "" {
+			return true
+		}
+		next, _ := utf8.DecodeRuneInString(rest)
+		if !unicode.IsLetter(next) {
+			return true
+		}
+	}
+	return false
 }
 
 func endsPunctuation(trail string) bool {
