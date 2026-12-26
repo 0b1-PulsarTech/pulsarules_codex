@@ -5,9 +5,10 @@ import (
 	"go/token"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/textalias"
 )
 
-func (run *scan) check(node ast.Node, stack []*scope) {
+func (run *scan) check(node ast.Node, stack textalias.Stack[ast.Expr]) {
 	switch typed := node.(type) {
 	case *ast.BinaryExpr:
 		run.checkBinary(typed, stack)
@@ -18,63 +19,52 @@ func (run *scan) check(node ast.Node, stack []*scope) {
 	}
 }
 
-func (run *scan) checkBinary(expr *ast.BinaryExpr, stack []*scope) {
+func (run *scan) checkBinary(expr *ast.BinaryExpr, stack textalias.Stack[ast.Expr]) {
 	if expr.Op != token.EQL && expr.Op != token.NEQ {
 		return
 	}
-	if source, ok := run.sourceOf(expr.X, stack); ok {
-		if text, known := run.knownText(expr.Y); known {
+	at := int(expr.Pos())
+	if source, ok := run.sourceOf(expr.X, stack, at); ok {
+		if text, known := run.knownText(expr.Y, stack, at); known {
 			run.add(expr.Pos(), source, text)
 			return
 		}
 	}
-	if source, ok := run.sourceOf(expr.Y, stack); ok {
-		if text, known := run.knownText(expr.X); known {
+	if source, ok := run.sourceOf(expr.Y, stack, at); ok {
+		if text, known := run.knownText(expr.X, stack, at); known {
 			run.add(expr.Pos(), source, text)
 		}
 	}
 }
 
-func (run *scan) checkCall(call *ast.CallExpr, stack []*scope) {
+func (run *scan) checkCall(call *ast.CallExpr, stack textalias.Stack[ast.Expr]) {
 	if len(call.Args) != 2 {
 		return
 	}
 	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok || !run.isStringsTest(sel) {
+	if !ok || !run.isStringsFunc(
+		sel, "Contains", "HasPrefix", "HasSuffix", "EqualFold",
+	) {
 		return
 	}
-	source, ok := run.sourceOf(call.Args[0], stack)
+	at := int(call.Pos())
+	source, ok := run.sourceOf(call.Args[0], stack, at)
 	if !ok {
 		return
 	}
-	text, known := run.knownText(call.Args[1])
+	text, known := run.knownText(call.Args[1], stack, at)
 	if !known {
 		return
 	}
 	run.add(call.Pos(), source, text)
 }
 
-func (run *scan) isStringsTest(sel *ast.SelectorExpr) bool {
-	switch sel.Sel.Name {
-	case "Contains", "HasPrefix", "HasSuffix", "EqualFold":
-	default:
-		return false
-	}
-	ident, ok := sel.X.(*ast.Ident)
-	if !ok || ident.Obj != nil {
-		return false
-	}
-	if imported, found := run.imports[ident.Name]; found {
-		return imported == "strings"
-	}
-	return ident.Name == "strings"
-}
-
-func (run *scan) checkSwitch(stmt *ast.SwitchStmt, stack []*scope) {
+func (run *scan) checkSwitch(stmt *ast.SwitchStmt, stack textalias.Stack[ast.Expr]) {
 	if stmt.Tag == nil || stmt.Body == nil {
 		return
 	}
-	source, ok := run.sourceOf(stmt.Tag, stack)
+	at := int(stmt.Pos())
+	source, ok := run.sourceOf(stmt.Tag, stack, at)
 	if !ok {
 		return
 	}
@@ -84,7 +74,7 @@ func (run *scan) checkSwitch(stmt *ast.SwitchStmt, stack []*scope) {
 			continue
 		}
 		for _, value := range clause.List {
-			if text, known := run.knownText(value); known {
+			if text, known := run.knownText(value, stack, at); known {
 				run.add(stmt.Pos(), source, text)
 				return
 			}

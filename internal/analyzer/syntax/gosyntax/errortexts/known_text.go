@@ -3,7 +3,10 @@ package errortexts
 import (
 	"go/ast"
 	"go/token"
+	"path"
 	"strconv"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/textalias"
 )
 
 func constantsOf(file *ast.File) map[string]string {
@@ -54,14 +57,36 @@ func stringLiteral(expr ast.Expr) (string, bool) {
 	return text, true
 }
 
-func (run *scan) knownText(expr ast.Expr) (string, bool) {
+func (run *scan) knownText(
+	expr ast.Expr, stack textalias.Stack[ast.Expr], at int,
+) (string, bool) {
 	expr = ast.Unparen(expr)
 	if text, ok := stringLiteral(expr); ok {
 		return text, true
 	}
 	if ident, ok := expr.(*ast.Ident); ok {
+		if stack.Bound(ident.Name, at) {
+			return "", false
+		}
 		text, found := run.constants[ident.Name]
 		return text, found
 	}
 	return "", false
+}
+
+func importsOf(file *ast.File) map[string]string {
+	named := make(map[string]string, len(file.Imports))
+	for _, spec := range file.Imports {
+		got, err := strconv.Unquote(spec.Path.Value)
+		if err != nil {
+			continue
+		}
+		switch {
+		case spec.Name == nil:
+			named[path.Base(got)] = got
+		case spec.Name.Name != "_" && spec.Name.Name != ".":
+			named[spec.Name.Name] = got
+		}
+	}
+	return named
 }

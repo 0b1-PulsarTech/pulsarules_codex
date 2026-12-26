@@ -3,32 +3,29 @@ package errortexts
 import (
 	"go/ast"
 	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/textalias"
 )
 
-type visitKey struct {
-	scope *scope
-	name  string
-}
-
-func (run *scan) sourceOf(expr ast.Expr, stack []*scope) (string, bool) {
-	return run.sourceOfSeen(expr, stack, map[visitKey]bool{})
-}
-
-func (run *scan) sourceOfSeen(
-	expr ast.Expr, stack []*scope, visiting map[visitKey]bool,
+func (run *scan) sourceOf(
+	expr ast.Expr, stack textalias.Stack[ast.Expr], at int,
 ) (string, bool) {
 	expr = ast.Unparen(expr)
 	switch typed := expr.(type) {
 	case *ast.CallExpr:
-		return run.callSource(typed, stack, visiting)
+		return run.callSource(typed, stack)
 	case *ast.Ident:
-		return run.aliasSource(typed.Name, stack, visiting)
+		return stack.Source(typed.Name, at, func(
+			value ast.Expr, outer textalias.Stack[ast.Expr],
+		) (string, bool) {
+			return run.sourceOf(value, outer, int(value.Pos()))
+		})
 	}
 	return "", false
 }
 
 func (run *scan) callSource(
-	call *ast.CallExpr, stack []*scope, visiting map[visitKey]bool,
+	call *ast.CallExpr, stack textalias.Stack[ast.Expr],
 ) (string, bool) {
 	sel, ok := call.Fun.(*ast.SelectorExpr)
 	if !ok {
@@ -37,26 +34,21 @@ func (run *scan) callSource(
 	if sel.Sel.Name == "Error" && len(call.Args) == 0 {
 		return chainName(sel.X)
 	}
-	if len(call.Args) != 1 || !run.isStringsTrim(sel) {
+	if len(call.Args) != 1 || !run.isStringsFunc(sel, "ToLower", "ToUpper", "TrimSpace") {
 		return "", false
 	}
-	return run.sourceOfSeen(call.Args[0], stack, visiting)
+	return run.sourceOf(call.Args[0], stack, int(call.Args[0].Pos()))
 }
 
-func (run *scan) isStringsTrim(sel *ast.SelectorExpr) bool {
-	switch sel.Sel.Name {
-	case "ToLower", "ToUpper", "TrimSpace":
-	default:
+func (run *scan) isStringsFunc(sel *ast.SelectorExpr, names ...string) bool {
+	if !slices.Contains(names, sel.Sel.Name) {
 		return false
 	}
 	ident, ok := sel.X.(*ast.Ident)
 	if !ok || ident.Obj != nil {
 		return false
 	}
-	if imported, found := run.imports[ident.Name]; found {
-		return imported == "strings"
-	}
-	return ident.Name == "strings"
+	return run.imports[ident.Name] == "strings"
 }
 
 func chainName(expr ast.Expr) (string, bool) {
@@ -70,29 +62,6 @@ func chainName(expr ast.Expr) (string, bool) {
 			return "", false
 		}
 		return base + "." + typed.Sel.Name, true
-	}
-	return "", false
-}
-
-func (run *scan) aliasSource(
-	name string, stack []*scope, visiting map[visitKey]bool,
-) (string, bool) {
-	for idx, held := range slices.Backward(stack) {
-		item := held.assignments[name]
-		if item == nil {
-			continue
-		}
-		if item.count != 1 || item.rhs == nil {
-			return "", false
-		}
-		key := visitKey{scope: held, name: name}
-		if visiting[key] {
-			return "", false
-		}
-		visiting[key] = true
-		source, ok := run.sourceOfSeen(item.rhs, stack[:idx+1], visiting)
-		delete(visiting, key)
-		return source, ok
 	}
 	return "", false
 }
