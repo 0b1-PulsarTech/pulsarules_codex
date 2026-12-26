@@ -23,7 +23,7 @@ type goErrorTextCase struct {
 
 func goErrorTextCases() []goErrorTextCase {
 	const first = 14
-	return []goErrorTextCase{
+	return slices.Concat([]goErrorTextCase{
 		{
 			name: "equality with literal on the right",
 			body: "\t_ = err.Error() == \"not found\"",
@@ -132,7 +132,7 @@ func goErrorTextCases() []goErrorTextCase {
 				"\t_ = regexp.MustCompile(\"x\").MatchString(err.Error())\n" +
 				"\t_ = errors.Is(err, other)",
 		},
-	}
+	}, goFix2Cases())
 }
 
 func TestCollectErrorTextsGo(t *testing.T) {

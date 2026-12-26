@@ -23,20 +23,11 @@ func (run *scan) sourceOf(
 	const kindTernary = "conditional_expression"
 	switch node.Type(run.lang) {
 	case kindIdentifier:
-		var conversion bool
-		source, ok := stack.Source(run.text(node), at, func(
-			value *ts.Node, outer textalias.Stack[*ts.Node],
-		) (string, bool) {
-			match, ok := run.sourceOf(value, outer, int(value.StartByte()))
-			if ok {
-				conversion = match.conversion
-			}
-			return match.source, ok
-		})
+		value, outer, ok := stack.Lookup(run.text(node), at)
 		if !ok {
 			return textMatch{}, false
 		}
-		return textMatch{source: source, conversion: conversion}, true
+		return run.sourceOf(value, outer, int(value.StartByte()))
 	case "attribute":
 		if run.attributeName(node) == "message" {
 			return run.objectMatch(node)

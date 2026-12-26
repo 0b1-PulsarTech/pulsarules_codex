@@ -1,8 +1,6 @@
 package errortexts
 
 import (
-	"slices"
-
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/textalias"
@@ -13,24 +11,13 @@ const (
 	kindAssignment = "assignment"
 )
 
-func pushScope(stack textalias.Stack[*ts.Node]) textalias.Stack[*ts.Node] {
-	return append(slices.Clone(stack), &textalias.Scope[*ts.Node]{})
-}
-
-func topScope(stack textalias.Stack[*ts.Node]) *textalias.Scope[*ts.Node] {
-	if len(stack) == 0 {
-		return nil
-	}
-	return stack[len(stack)-1]
-}
-
 func (run *scan) enterFunction(
 	stack textalias.Stack[*ts.Node], node *ts.Node,
 ) textalias.Stack[*ts.Node] {
-	stack = pushScope(stack)
+	stack = stack.Push()
 	parameters := node.ChildByFieldName("parameters", run.lang)
 	for _, name := range run.paramNames(parameters) {
-		topScope(stack).Hide(name, textalias.Span{})
+		stack.Top().Hide(name, 0)
 	}
 	return stack
 }
@@ -77,48 +64,38 @@ func (run *scan) firstName(node *ts.Node) string {
 func (run *scan) enterLoop(
 	stack textalias.Stack[*ts.Node], node *ts.Node,
 ) textalias.Stack[*ts.Node] {
-	stack = pushScope(stack)
-	run.hideTargets(topScope(stack), node.ChildByFieldName("left", run.lang))
+	stack = stack.Push()
+	run.hideTargets(stack.Top(), node.ChildByFieldName("left", run.lang))
 	return stack
 }
 
 func (run *scan) recordAssign(stack textalias.Stack[*ts.Node], node *ts.Node) {
-	scope := topScope(stack)
-	if scope == nil {
-		return
-	}
+	scope := stack.Top()
 	left := node.ChildByFieldName("left", run.lang)
 	right := node.ChildByFieldName("right", run.lang)
 	if left != nil && right != nil && left.Type(run.lang) == kindIdentifier {
-		scope.Assign(run.text(left), right, textalias.Span{
-			From: int(node.StartByte()), To: int(node.EndByte()),
-		})
+		scope.Assign(run.text(left), right, int(node.EndByte()))
 		return
 	}
 	run.hideTargets(scope, left)
 }
 
 func (run *scan) recordNamed(stack textalias.Stack[*ts.Node], node *ts.Node) {
-	scope := topScope(stack)
-	if scope == nil {
-		return
-	}
+	scope := stack.Top()
 	name := node.ChildByFieldName("name", run.lang)
 	value := node.ChildByFieldName("value", run.lang)
 	if name == nil || value == nil || name.Type(run.lang) != kindIdentifier {
 		return
 	}
-	scope.Assign(run.text(name), value, textalias.Span{
-		From: int(node.StartByte()), To: int(node.EndByte()),
-	})
+	scope.Assign(run.text(name), value, int(node.EndByte()))
 }
 
-func (run *scan) hideTargets(scope *textalias.Scope[*ts.Node], target *ts.Node) {
-	if scope == nil || target == nil {
+func (run *scan) hideTargets(scope textalias.Scope[*ts.Node], target *ts.Node) {
+	if target == nil {
 		return
 	}
 	for _, name := range run.targetNames(target) {
-		scope.Hide(name, textalias.Span{})
+		scope.Hide(name, int(target.EndByte()))
 	}
 }
 

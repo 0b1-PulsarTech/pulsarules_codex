@@ -19,7 +19,7 @@ type scriptErrorTextCase struct {
 }
 
 func scriptErrorTextCases() []scriptErrorTextCase {
-	return []scriptErrorTextCase{
+	return slices.Concat([]scriptErrorTextCase{
 		{
 			name: "message equality",
 			text: "function run(error: Error) {\n  if (error.message === \"not found\") {}\n}\n",
@@ -135,7 +135,7 @@ func scriptErrorTextCases() []scriptErrorTextCase {
 				"  error.message.includes(`a${password}b`);\n" +
 				"  error.message.startsWith(password);\n}\n",
 		},
-	}
+	}, scriptFix2Cases())
 }
 
 func TestCollectErrorTextsScript(t *testing.T) {

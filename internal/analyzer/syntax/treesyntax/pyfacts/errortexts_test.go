@@ -14,7 +14,7 @@ type pythonErrorTextCase struct {
 }
 
 func pythonErrorTextCases() []pythonErrorTextCase {
-	return slices.Concat(pythonTextFormCases(), pythonOtherCases())
+	return slices.Concat(pythonTextFormCases(), pythonOtherCases(), pythonFix2Cases())
 }
 
 func TestCollectErrorTextsPython(t *testing.T) {

@@ -63,7 +63,7 @@ func (run *scan) checkSwitch(stmt *ast.SwitchStmt, stack textalias.Stack[ast.Exp
 	if stmt.Tag == nil || stmt.Body == nil {
 		return
 	}
-	at := int(stmt.Pos())
+	at := int(stmt.Tag.Pos())
 	source, ok := run.sourceOf(stmt.Tag, stack, at)
 	if !ok {
 		return

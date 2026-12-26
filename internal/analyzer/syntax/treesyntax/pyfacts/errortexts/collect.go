@@ -26,7 +26,7 @@ type scan struct {
 
 func Collect(root *ts.Node, lang *ts.Language, source []byte) []syntax.ErrorText {
 	run := &scan{lang: lang, source: source, constants: constantsOf(root, lang, source)}
-	run.walk(root, nil, nil)
+	run.walk(root, textalias.Stack[*ts.Node]{}.Push(), nil)
 	return run.facts
 }
 
@@ -49,7 +49,7 @@ func (run *scan) walk(
 	case kindFor:
 		stack = run.enterLoop(stack, node)
 	case "block":
-		stack = pushScope(stack)
+		stack = stack.Push()
 	case kindExcept:
 		if alias := catchAlias(node, run); alias != "" {
 			catches = append(slices.Clone(catches), catchBinding{
@@ -61,7 +61,7 @@ func (run *scan) walk(
 	case kindAssignment:
 		run.recordAssign(stack, node)
 	case "augmented_assignment":
-		run.hideTargets(topScope(stack), node.ChildByFieldName("left", run.lang))
+		run.hideTargets(stack.Top(), node.ChildByFieldName("left", run.lang))
 	case "named_expression":
 		run.recordNamed(stack, node)
 	}
@@ -101,7 +101,7 @@ func (run *scan) isCaught(site matchSite, match textMatch) bool {
 		if binding.name != first {
 			continue
 		}
-		if !site.stack.HiddenFrom(first, at, binding.depth) {
+		if !site.stack[binding.depth:].Bound(first, at) {
 			return true
 		}
 	}

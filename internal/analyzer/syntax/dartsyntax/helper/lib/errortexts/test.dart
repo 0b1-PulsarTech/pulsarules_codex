@@ -113,7 +113,7 @@ void _record(
   if (!(match.conversion && match.source.contains('.'))) {
     for (final binding in run.catches) {
       if (binding.name != first) continue;
-      if (!_hiddenFrom(first, at, run.scopes, binding.depth + 1)) {
+      if (_lastBinding(first, at, run.scopes.sublist(binding.depth + 1)) == null) {
         caught = true;
         break;
       }

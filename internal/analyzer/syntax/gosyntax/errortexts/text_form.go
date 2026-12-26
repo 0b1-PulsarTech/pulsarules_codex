@@ -15,11 +15,11 @@ func (run *scan) sourceOf(
 	case *ast.CallExpr:
 		return run.callSource(typed, stack)
 	case *ast.Ident:
-		return stack.Source(typed.Name, at, func(
-			value ast.Expr, outer textalias.Stack[ast.Expr],
-		) (string, bool) {
-			return run.sourceOf(value, outer, int(value.Pos()))
-		})
+		value, outer, ok := stack.Lookup(typed.Name, at)
+		if !ok {
+			return "", false
+		}
+		return run.sourceOf(value, outer, int(value.Pos()))
 	}
 	return "", false
 }

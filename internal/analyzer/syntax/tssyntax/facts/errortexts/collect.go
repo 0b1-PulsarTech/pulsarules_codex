@@ -29,7 +29,7 @@ func Collect(root *ast.SourceFile, text string) []syntax.ErrorText {
 	run := &scan{
 		text: text, lines: tsparse.NewLines(text), constants: constantsOf(root.AsNode()),
 	}
-	run.walk(root.AsNode(), nil, nil)
+	run.walk(root.AsNode(), textalias.Stack[*ast.Node]{}.Push(), nil)
 	return run.facts
 }
 
@@ -44,7 +44,7 @@ func (run *scan) walk(
 		ast.KindMethodDeclaration, ast.KindConstructor, ast.KindGetAccessor, ast.KindSetAccessor:
 		stack = run.enterFunction(stack, node)
 	case ast.KindBlock, ast.KindCaseClause, ast.KindDefaultClause:
-		stack = pushScope(stack)
+		stack = stack.Push()
 	case ast.KindIfStatement:
 		run.walkIf(node, stack, catches)
 		return
@@ -78,19 +78,19 @@ func (run *scan) walkBranch(
 	if node == nil {
 		return
 	}
-	run.walk(node, pushScope(stack), catches)
+	run.walk(node, stack.Push(), catches)
 }
 
 func (run *scan) walkFor(
 	node *ast.Node, stack textalias.Stack[*ast.Node], catches []catchBinding,
 ) {
-	stack = pushScope(stack)
-	scope := topScope(stack)
+	stack = stack.Push()
+	scope := stack.Top()
 	if initializer := node.Initializer(); initializer != nil {
 		if initializer.Kind == ast.KindVariableDeclarationList {
 			hideDeclarationNames(scope, initializer)
 		} else {
-			hidePatternNames(scope, initializer)
+			hideNames(scope, initializer)
 		}
 	}
 	node.ForEachChild(func(child *ast.Node) bool {
@@ -102,14 +102,14 @@ func (run *scan) walkFor(
 func (run *scan) walkCatch(
 	node *ast.Node, stack textalias.Stack[*ast.Node], catches []catchBinding,
 ) {
-	stack = pushScope(stack)
-	catchScope := topScope(stack)
+	stack = stack.Push()
+	catchScope := stack.Top()
 	depth := len(stack) - 1
 	clause := node.AsCatchClause()
 	if clause.VariableDeclaration != nil {
 		names := bindingNames(clause.VariableDeclaration.Name())
 		for _, name := range names {
-			catchScope.Hide(name, textalias.Span{})
+			catchScope.Hide(name, 0)
 		}
 		if len(names) > 0 {
 			catches = append(slices.Clone(catches), catchBinding{
@@ -133,7 +133,7 @@ func (run *scan) isCaught(site matchSite, match textMatch) bool {
 		if binding.name != first {
 			continue
 		}
-		if !site.stack.HiddenFrom(first, at, binding.depth+1) {
+		if !site.stack[binding.depth+1:].Bound(first, at) {
 			return true
 		}
 	}

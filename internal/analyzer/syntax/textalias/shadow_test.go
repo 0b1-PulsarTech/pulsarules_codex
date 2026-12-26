@@ -2,15 +2,15 @@ package textalias
 
 import "testing"
 
-func TestStack_Shadowing(t *testing.T) {
+func TestStack_Bound(t *testing.T) {
 	t.Parallel()
 
 	scope := aliasScopes()
-	scope.Assign("local", textValue("x"), Span{1, 5})
-	scope.Assign("later", textValue("x"), Span{20, 25})
-	scope.Hide("param", Span{})
+	scope.Assign("local", textValue("x"), 5)
+	scope.Assign("later", textValue("x"), 25)
+	scope.Hide("param", 0)
 	inner := aliasScopes()
-	inner.Hide("param", Span{})
+	inner.Hide("param", 0)
 	stack := Stack[testValue]{scope, inner}
 	testCases := []struct {
 		name string
@@ -20,9 +20,6 @@ func TestStack_Shadowing(t *testing.T) {
 		{"bound before test", stack.Bound("local", 10), true},
 		{"assignment after test is not bound", stack.Bound("later", 10), false},
 		{"hidden parameter is bound", stack.Bound("param", 10), true},
-		{"hidden at", stack.Hidden("param", 10), true},
-		{"hidden from inner scope", stack.HiddenFrom("param", 10, 1), true},
-		{"hidden from outside inner scope", stack.HiddenFrom("param", 10, 2), false},
 		{"unknown name", stack.Bound("absent", 10), false},
 	}
 	for _, testCase := range testCases {

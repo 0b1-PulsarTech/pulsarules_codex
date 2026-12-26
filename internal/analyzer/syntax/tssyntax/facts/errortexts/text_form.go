@@ -22,20 +22,11 @@ func (run *scan) sourceOf(
 	}
 	switch node.Kind {
 	case ast.KindIdentifier:
-		var conversion bool
-		source, ok := stack.Source(node.Text(), at, func(
-			value *ast.Node, outer textalias.Stack[*ast.Node],
-		) (string, bool) {
-			match, ok := run.sourceOf(value, outer, value.Pos())
-			if ok {
-				conversion = match.conversion
-			}
-			return match.source, ok
-		})
+		value, outer, ok := stack.Lookup(node.Text(), at)
 		if !ok {
 			return textMatch{}, false
 		}
-		return textMatch{source: source, conversion: conversion}, true
+		return run.sourceOf(value, outer, value.Pos())
 	case ast.KindPropertyAccessExpression:
 		if node.Name().Text() != "message" {
 			return textMatch{}, false

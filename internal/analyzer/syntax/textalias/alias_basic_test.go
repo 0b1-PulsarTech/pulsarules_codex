@@ -6,7 +6,7 @@ func aliasBasicCases() []sourceCase {
 			name: "assign before test",
 			stack: func() Stack[testValue] {
 				scope := aliasScopes()
-				scope.Assign("msg", textValue("not found"), Span{1, 5})
+				scope.Assign("msg", textValue("not found"), 5)
 				return Stack[testValue]{scope}
 			},
 			symbol: "msg", at: 10, want: "not found", wantOK: true,
@@ -15,8 +15,8 @@ func aliasBasicCases() []sourceCase {
 			name: "reassign in same block takes the last before test",
 			stack: func() Stack[testValue] {
 				scope := aliasScopes()
-				scope.Assign("msg", textValue("first"), Span{1, 5})
-				scope.Assign("msg", textValue("second"), Span{6, 9})
+				scope.Assign("msg", textValue("first"), 5)
+				scope.Assign("msg", textValue("second"), 9)
 				return Stack[testValue]{scope}
 			},
 			symbol: "msg", at: 10, want: "second", wantOK: true,
@@ -25,8 +25,8 @@ func aliasBasicCases() []sourceCase {
 			name: "reassign to non text before test stops",
 			stack: func() Stack[testValue] {
 				scope := aliasScopes()
-				scope.Assign("msg", textValue("first"), Span{1, 5})
-				scope.Assign("msg", textValue(""), Span{6, 9})
+				scope.Assign("msg", textValue("first"), 5)
+				scope.Assign("msg", textValue(""), 9)
 				return Stack[testValue]{scope}
 			},
 			symbol: "msg", at: 10,
@@ -35,7 +35,7 @@ func aliasBasicCases() []sourceCase {
 			name: "assignment after test does not count",
 			stack: func() Stack[testValue] {
 				scope := aliasScopes()
-				scope.Assign("msg", textValue("missed"), Span{11, 15})
+				scope.Assign("msg", textValue("missed"), 15)
 				return Stack[testValue]{scope}
 			},
 			symbol: "msg", at: 10,

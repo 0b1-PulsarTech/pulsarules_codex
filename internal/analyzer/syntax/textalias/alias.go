@@ -2,137 +2,54 @@ package textalias
 
 import "slices"
 
-type Span struct{ From, To int }
-
-type entry[Node any] struct {
-	value  Node
-	within Span
-	hide   bool
+type binding[Node any] struct {
+	value Node
+	end   int
+	hide  bool
 }
 
-type Scope[Node any] struct {
-	entries map[string][]entry[Node]
-	active  map[string]bool
+type Scope[Node any] map[string][]binding[Node]
+
+func (scope Scope[Node]) Assign(name string, value Node, end int) {
+	scope[name] = append(scope[name], binding[Node]{value: value, end: end})
 }
 
-func (scope *Scope[Node]) Assign(name string, value Node, within Span) {
-	scope.add(name, entry[Node]{value: value, within: within})
+func (scope Scope[Node]) Hide(name string, end int) {
+	scope[name] = append(scope[name], binding[Node]{end: end, hide: true})
 }
 
-func (scope *Scope[Node]) Hide(name string, within Span) {
-	scope.add(name, entry[Node]{within: within, hide: true})
-}
+type Stack[Node any] []Scope[Node]
 
-func (scope *Scope[Node]) add(name string, item entry[Node]) {
-	if scope.entries == nil {
-		scope.entries = map[string][]entry[Node]{}
-	}
-	scope.entries[name] = append(scope.entries[name], item)
-}
+func (stack Stack[Node]) Push() Stack[Node] { return append(slices.Clone(stack), Scope[Node]{}) }
 
-type Stack[Node any] []*Scope[Node]
-
-func (stack Stack[Node]) Source(
-	name string, at int, read func(value Node, outer Stack[Node]) (string, bool),
-) (string, bool) {
-	for idx, scope := range slices.Backward(stack) {
-		if scope == nil {
-			continue
-		}
-		if scope.hiddenAt(name, at) {
-			return "", false
-		}
-		assigned, found := scope.assignedAt(name, at)
-		if !found {
-			continue
-		}
-		return scope.resolve(name, assigned.value, stack[:idx+1], read)
-	}
-	return "", false
-}
-
-func (scope *Scope[Node]) resolve(
-	name string, value Node, outer Stack[Node],
-	read func(value Node, outer Stack[Node]) (string, bool),
-) (string, bool) {
-	if scope.active == nil {
-		scope.active = map[string]bool{}
-	}
-	if scope.active[name] {
-		return "", false
-	}
-	scope.active[name] = true
-	defer delete(scope.active, name)
-	return read(value, outer)
-}
-
-func (scope *Scope[Node]) hiddenAt(name string, at int) bool {
-	for _, item := range scope.entries[name] {
-		if item.hide && spanActive(item.within, at) {
-			return true
-		}
-	}
-	return false
-}
-
-func (scope *Scope[Node]) assignedAt(name string, at int) (entry[Node], bool) {
-	var best entry[Node]
-	found := false
-	for _, item := range scope.entries[name] {
-		if item.hide || !before(item.within, at) {
-			continue
-		}
-		if !found || item.within.From >= best.within.From {
-			best, found = item, true
-		}
-	}
-	return best, found
-}
-
-func spanActive(span Span, at int) bool {
-	if span.From == 0 && span.To == 0 {
-		return true
-	}
-	return span.From <= at && at < span.To
-}
-
-func before(span Span, at int) bool {
-	if span.From == 0 && span.To == 0 {
-		return true
-	}
-	return span.To <= at
-}
-
-func (stack Stack[Node]) Hidden(name string, at int) bool {
-	return stack.HiddenFrom(name, at, 0)
-}
-
-func (stack Stack[Node]) HiddenFrom(name string, at int, from int) bool {
-	if from < 0 {
-		from = 0
-	}
-	for idx, scope := range slices.Backward(stack) {
-		if idx < from {
-			break
-		}
-		if scope != nil && scope.hiddenAt(name, at) {
-			return true
-		}
-	}
-	return false
-}
+func (stack Stack[Node]) Top() Scope[Node] { return stack[len(stack)-1] }
 
 func (stack Stack[Node]) Bound(name string, at int) bool {
-	for _, scope := range slices.Backward(stack) {
-		if scope == nil {
-			continue
+	_, _, found := stack.last(name, at)
+	return found
+}
+
+func (stack Stack[Node]) Lookup(
+	name string, at int,
+) (Node, Stack[Node], bool) {
+	last, outer, found := stack.last(name, at)
+	return last.value, outer, found && !last.hide
+}
+
+func (stack Stack[Node]) last(
+	name string, at int,
+) (binding[Node], Stack[Node], bool) {
+	var best binding[Node]
+	var found bool
+	for idx, scope := range slices.Backward(stack) {
+		for _, item := range scope[name] {
+			if item.end <= at && (!found || item.end >= best.end) {
+				best, found = item, true
+			}
 		}
-		if scope.hiddenAt(name, at) {
-			return true
-		}
-		if _, found := scope.assignedAt(name, at); found {
-			return true
+		if found {
+			return best, stack[:idx+1], true
 		}
 	}
-	return false
+	return best, nil, false
 }

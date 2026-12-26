@@ -24,16 +24,20 @@ func textValue(text string) testValue { return testValue{text: text} }
 
 func link(name string, at int) testValue { return testValue{alias: name, at: at} }
 
-func testRead(value testValue, outer Stack[testValue]) (string, bool) {
+func resolve(stack Stack[testValue], symbol string, at int) (string, bool) {
+	value, outer, ok := stack.Lookup(symbol, at)
+	if !ok {
+		return "", false
+	}
 	if value.alias != "" {
-		return outer.Source(value.alias, value.at, testRead)
+		return resolve(outer, value.alias, value.at)
 	}
 	return value.text, value.text != ""
 }
 
-func aliasScopes() *Scope[testValue] { return new(Scope[testValue]) }
+func aliasScopes() Scope[testValue] { return Scope[testValue]{} }
 
-func TestStack_Source(t *testing.T) {
+func TestStack_Lookup(t *testing.T) {
 	t.Parallel()
 
 	testCases := slices.Concat(aliasBasicCases(), aliasScopeCases())
@@ -41,9 +45,9 @@ func TestStack_Source(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			got, ok := testCase.stack().Source(testCase.symbol, testCase.at, testRead)
+			got, ok := resolve(testCase.stack(), testCase.symbol, testCase.at)
 			if got != testCase.want || ok != testCase.wantOK {
-				t.Fatalf("Source(%q, %d) = %q, %v; want %q, %v",
+				t.Fatalf("Lookup(%q, %d) = %q, %v; want %q, %v",
 					testCase.symbol, testCase.at, got, ok, testCase.want, testCase.wantOK)
 			}
 		})

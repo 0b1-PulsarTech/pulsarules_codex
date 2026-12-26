@@ -23,12 +23,12 @@ class _ErrorTextCollector extends RecursiveAstVisitor<void> {
   final Lines lines;
   final Map<String, String> constants;
   final facts = <Map<String, Object>>[];
-  final scopes = <_AliasScope>[];
+  final scopes = <_AliasScope>[{}];
   final catches = <_CatchBinding>[];
 
-  _AliasScope? get _top => scopes.isEmpty ? null : scopes.last;
+  _AliasScope get _top => scopes.last;
 
-  void _push() => scopes.add(_AliasScope());
+  void _push() => scopes.add({});
 
   void _pop() => scopes.removeLast();
 
@@ -71,8 +71,7 @@ class _ErrorTextCollector extends RecursiveAstVisitor<void> {
   @override
   void visitForStatement(ForStatement node) {
     _push();
-    final scope = _top;
-    if (scope != null) _hideLoopVariables(scope, node.forLoopParts);
+    _hideLoopVariables(_top, node.forLoopParts);
     super.visitForStatement(node);
     _pop();
   }
@@ -80,12 +79,12 @@ class _ErrorTextCollector extends RecursiveAstVisitor<void> {
   @override
   void visitCatchClause(CatchClause node) {
     _push();
-    final scope = _top!;
+    final scope = _top;
     final depth = scopes.length - 1;
     final exception = node.exceptionParameter?.name.lexeme;
     final stackTrace = node.stackTraceParameter?.name.lexeme;
-    if (exception != null && !isBlankName(exception)) scope.hide(exception);
-    if (stackTrace != null && !isBlankName(stackTrace)) scope.hide(stackTrace);
+    if (exception != null && !isBlankName(exception)) scope.bind(exception, null, 0);
+    if (stackTrace != null && !isBlankName(stackTrace)) scope.bind(stackTrace, null, 0);
     final added = exception != null && !isBlankName(exception);
     if (added) catches.add(_CatchBinding(exception, depth));
     super.visitCatchClause(node);
@@ -95,57 +94,34 @@ class _ErrorTextCollector extends RecursiveAstVisitor<void> {
 
   @override
   void visitVariableDeclaration(VariableDeclaration node) {
-    final scope = _top;
     final parent = node.parent;
     final isConst = parent is VariableDeclarationList && parent.isConst;
     final init = node.initializer;
-    if (scope != null) {
-      if (isConst && init is SimpleStringLiteral) {
-        // A const string stays a known text for knownText.
-      } else if (init != null) {
-        scope.assign(
-          node.name.lexeme,
-          init,
-          _AliasSpan(node.offset, node.end),
-        );
-      } else {
-        scope.hide(node.name.lexeme);
-      }
+    if (!(isConst && init is SimpleStringLiteral)) {
+      _top.bind(node.name.lexeme, init, node.end);
     }
     super.visitVariableDeclaration(node);
   }
 
   @override
   void visitAssignmentExpression(AssignmentExpression node) {
-    final scope = _top;
-    if (scope != null) {
-      final left = node.leftHandSide;
-      if (left is SimpleIdentifier) {
-        if (node.operator.type == TokenType.EQ) {
-          scope.assign(
-            left.name,
-            node.rightHandSide,
-            _AliasSpan(node.offset, node.end),
-          );
-        } else {
-          scope.hide(left.name);
-        }
-      }
+    final left = node.leftHandSide;
+    if (left is SimpleIdentifier) {
+      final direct = node.operator.type == TokenType.EQ;
+      _top.bind(left.name, direct ? node.rightHandSide : null, node.end);
     }
     super.visitAssignmentExpression(node);
   }
 
   @override
   void visitPatternAssignment(PatternAssignment node) {
-    final scope = _top;
-    if (scope != null) _hidePattern(scope, node.pattern);
+    _hidePattern(_top, node.pattern);
     super.visitPatternAssignment(node);
   }
 
   @override
   void visitPatternVariableDeclaration(PatternVariableDeclaration node) {
-    final scope = _top;
-    if (scope != null) _hidePattern(scope, node.pattern);
+    _hidePattern(_top, node.pattern);
     super.visitPatternVariableDeclaration(node);
   }
 

@@ -44,7 +44,7 @@ String? _knownText(
   }
   if (expr is SimpleStringLiteral) return expr.value;
   if (expr is SimpleIdentifier) {
-    if (_bound(expr.name, at, scopes)) return null;
+    if (_lastBinding(expr.name, at, scopes) != null) return null;
     return constants[expr.name];
   }
   return null;

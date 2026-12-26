@@ -23,7 +23,7 @@ type dartErrorTextCase struct {
 }
 
 func dartErrorTextCases() []dartErrorTextCase {
-	return []dartErrorTextCase{
+	return slices.Concat([]dartErrorTextCase{
 		{
 			name:   "message equality",
 			source: "void run(dynamic error) {\n  if (error.message == 'not found') {}\n}\n",
@@ -137,7 +137,7 @@ func dartErrorTextCases() []dartErrorTextCase {
 				"  error.message.contains('a${password}b');\n" +
 				"  error.message.startsWith(password);\n}\n",
 		},
-	}
+	}, dartFix2Cases())
 }
 
 func TestCollectErrorTextsDart(t *testing.T) {

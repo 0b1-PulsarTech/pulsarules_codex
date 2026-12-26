@@ -8,11 +8,11 @@ List<Map<String, Object>> errorTextsOf(CompilationUnit unit, Lines lines) {
 
 void _hideParameters(_ErrorTextCollector run, FormalParameterList? parameters) {
   final scope = run._top;
-  if (scope == null || parameters == null) return;
+  if (parameters == null) return;
   for (final parameter in parameters.parameters) {
     final name = parameter.name;
     if (name == null || isBlankName(name.lexeme)) continue;
-    scope.hide(name.lexeme);
+    scope.bind(name.lexeme, null, 0);
   }
 }
 
@@ -32,16 +32,16 @@ void _visitBranch(_ErrorTextCollector run, Statement? statement) {
 void _hideLoopVariables(_AliasScope scope, ForLoopParts parts) {
   if (parts is ForPartsWithDeclarations) {
     for (final variable in parts.variables.variables) {
-      scope.hide(variable.name.lexeme);
+      scope.bind(variable.name.lexeme, null, 0);
     }
     return;
   }
   if (parts is ForEachPartsWithDeclaration) {
-    scope.hide(parts.loopVariable.name.lexeme);
+    scope.bind(parts.loopVariable.name.lexeme, null, 0);
     return;
   }
   if (parts is ForEachPartsWithIdentifier) {
-    scope.hide(parts.identifier.name);
+    scope.bind(parts.identifier.name, null, 0);
     return;
   }
   if (parts is ForEachPartsWithPattern) {
@@ -51,7 +51,9 @@ void _hideLoopVariables(_AliasScope scope, ForLoopParts parts) {
 
 void _hidePattern(_AliasScope scope, DartPattern? pattern) {
   if (pattern is VariablePattern) {
-    _hideName(scope, pattern.name.lexeme);
+    if (!isBlankName(pattern.name.lexeme)) {
+      scope.bind(pattern.name.lexeme, null, pattern.end);
+    }
     return;
   }
   if (pattern is RecordPattern) {
@@ -75,8 +77,4 @@ void _hideFields(_AliasScope scope, Iterable<PatternField> fields) {
   for (final field in fields) {
     _hidePattern(scope, field.pattern);
   }
-}
-
-void _hideName(_AliasScope scope, String name) {
-  if (!isBlankName(name)) scope.hide(name);
 }
