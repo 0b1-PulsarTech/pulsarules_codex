@@ -129,7 +129,8 @@ func TestFingerprint_Statements(t *testing.T) {
 func TestFingerprint_OnlyPlainFunctions(t *testing.T) {
 	t.Parallel()
 
-	file := collect(t,
+	file := collect(
+		t,
 		"class C:",
 		"    def __init__(self):",
 		"        self.a = 1",

@@ -9,7 +9,8 @@ import (
 func TestCollect_UnorderedLoops(t *testing.T) {
 	t.Parallel()
 
-	file := collect(t,
+	file := collect(
+		t,
 		"def keys(items: set[str]):", "    out = []", "    for item in items:",
 		"        out.append(item)", "    return out",
 	)

@@ -166,7 +166,8 @@ func TestCollectDirectCallArgument(t *testing.T) {
 func TestCollectRefs(t *testing.T) {
 	t.Parallel()
 
-	got := collect(t,
+	got := collect(
+		t,
 		"import * as grpc from '@grpc/grpc-js';\nimport { status } from '@grpc/grpc-js';\n"+
 			"check(grpc.status.UNKNOWN);\nif (x === status.UNKNOWN) {}\nconst code = status.UNKNOWN;\n"+
 			"function run() { return status.UNKNOWN; }\nconst o = { code: status.UNKNOWN };\n"+

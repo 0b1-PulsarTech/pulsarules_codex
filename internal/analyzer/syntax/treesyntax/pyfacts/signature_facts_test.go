@@ -86,7 +86,8 @@ func TestCollect_TestFunctions(t *testing.T) {
 func TestCollect_FunctionResultsAlignWithMethods(t *testing.T) {
 	t.Parallel()
 
-	file := collect(t,
+	file := collect(
+		t,
 		"class K:", "    def m(self) -> tuple[A, B]:", "        return x",
 		"def m() -> tuple[A, B, C]:", "    return x",
 	)

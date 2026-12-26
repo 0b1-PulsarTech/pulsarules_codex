@@ -23,6 +23,7 @@ class Frame {
     this.override = false,
     this.isAsync = false,
     this.owner = '',
+    this.returns = '',
     this.topLevel = false,
   });
 
@@ -32,7 +33,7 @@ class Frame {
   final List<String> paramDefaults;
   final List<Map<String, Object>> paramTypes;
   final bool nested, testContainer, override, isAsync, topLevel;
-  final String owner;
+  final String owner, returns;
   int complexity = 1;
 
   bool get feedsParent => nested && !testContainer;
@@ -54,6 +55,7 @@ class Frame {
     'override': override,
     'async': isAsync,
     'class': owner,
+    'returns': returns,
     'topLevel': topLevel,
   };
 }
@@ -69,6 +71,15 @@ bool isAwaitable(Declaration node) {
   if (returned is NamedType && returned.name.lexeme == 'void') return false;
   return body.isAsynchronous ||
       (returned is NamedType && returned.name.lexeme == 'Future');
+}
+
+String returnsOf(Declaration? node) {
+  final returned = switch (node) {
+    FunctionDeclaration() => node.returnType,
+    MethodDeclaration() => node.returnType,
+    _ => null,
+  };
+  return returned?.toSource() ?? '';
 }
 
 String ownerOf(Declaration node) {

@@ -18,6 +18,8 @@ func Collect(
 	read := reader{text: text, lines: tsparse.NewLines(text)}
 	for idx, node := range nodes {
 		funcs[idx].Results = read.results(node)
+		funcs[idx].Returns = read.returns(node)
+		funcs[idx].Private = isPrivate(node)
 		funcs[idx].Rest = read.rest(node)
 		funcs[idx].ParamDefaults = paramDefaults(node)
 		funcs[idx].ParamTypes = read.paramTypes(node)

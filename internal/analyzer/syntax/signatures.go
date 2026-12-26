@@ -43,6 +43,10 @@ type (
 		// BindsThis is set when this inside the body is not the enclosing one.
 		BindsThis bool
 		TopLevel  bool
+		// Private is set when the declaration itself says it, Python and Dart say it in the name.
+		Private bool
+		// Returns is the declared return type as written; Go keeps its own in Results.
+		Returns string
 	}
 
 	ParamType struct {

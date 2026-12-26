@@ -29,6 +29,8 @@ func Collect(
 			}
 			claimed[idx] = true
 			funcs[idx].Results = run.results(node)
+			funcs[idx].Returns = run.typeText(node, "return_type")
+			funcs[idx].ParamTypes = run.paramTypes(node)
 			funcs[idx].Rest = run.rest(node)
 			funcs[idx].ParamDefaults = run.paramDefaults(node)
 			funcs[idx].FirstStatement = run.firstStatement(node)
