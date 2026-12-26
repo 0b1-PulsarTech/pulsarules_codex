@@ -43,6 +43,7 @@ func TestBuiltinSteps_Options(t *testing.T) {
 			"governance",
 			map[string]string{
 				"scope": "changed", "base": "v1", "fail_on": "info", "require_tools": "true",
+				"new_findings": "true",
 			},
 		},
 		{
@@ -53,6 +54,7 @@ func TestBuiltinSteps_Options(t *testing.T) {
 			"governance",
 			map[string]string{
 				"scope": "changed", "base": "trunk", "fail_on": "info", "require_tools": "true",
+				"new_findings": "true",
 			},
 		},
 		{
@@ -63,6 +65,7 @@ func TestBuiltinSteps_Options(t *testing.T) {
 			"governance",
 			map[string]string{
 				"scope": "changed", "base": "trunk", "fail_on": "info", "require_tools": "true",
+				"new_findings": "true",
 			},
 		},
 		{
