@@ -1,32 +1,34 @@
 package errortexts
 
 import (
-	"slices"
 	"strings"
 
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/textalias"
 )
 
-func (run *scan) check(node *ts.Node, stack []*scope, catches []string) {
+type matchSite struct {
+	node    *ts.Node
+	stack   textalias.Stack[*ts.Node]
+	catches []catchBinding
+}
+
+func (run *scan) check(
+	node *ts.Node, stack textalias.Stack[*ts.Node], catches []catchBinding,
+) {
 	switch node.Type(run.lang) {
 	case "comparison_operator":
-		run.checkComparison(node, stack, catches)
+		run.checkComparison(node, matchSite{node: node, stack: stack, catches: catches})
 	case "call":
-		run.checkCall(node, stack, catches)
+		run.checkCall(node, matchSite{node: node, stack: stack, catches: catches})
 	case "match_statement":
-		run.checkMatch(node, stack, catches)
+		run.checkMatch(node, matchSite{node: node, stack: stack, catches: catches})
 	}
 }
 
-type site struct {
-	node    *ts.Node
-	stack   []*scope
-	catches []string
-}
-
-func (run *scan) checkComparison(node *ts.Node, stack []*scope, catches []string) {
+func (run *scan) checkComparison(node *ts.Node, site matchSite) {
 	opNode := node.ChildByFieldName("operators", run.lang)
 	op := strings.TrimSpace(run.text(opNode))
 	if op != "==" && op != "!=" && op != "in" && op != "not in" {
@@ -36,7 +38,7 @@ func (run *scan) checkComparison(node *ts.Node, stack []*scope, catches []string
 	if left == nil || right == nil {
 		return
 	}
-	run.checkPair(left, right, site{node: node, stack: stack, catches: catches})
+	run.checkPair(left, right, site)
 }
 
 func comparisonOperands(node, opNode *ts.Node) (left, right *ts.Node) {
@@ -55,38 +57,39 @@ func comparisonOperands(node, opNode *ts.Node) (left, right *ts.Node) {
 	return operands[0], operands[1]
 }
 
-func (run *scan) checkPair(left, right *ts.Node, at site) {
-	if source, ok := run.sourceOf(left, at.stack); ok {
+func (run *scan) checkPair(left, right *ts.Node, site matchSite) {
+	at := int(site.node.StartByte())
+	if match, ok := run.sourceOf(left, site.stack, at); ok {
 		if text, known := run.knownText(right); known {
-			run.add(at.node, source, text, at.catches)
+			run.add(site, match, text)
 			return
 		}
 	}
-	if source, ok := run.sourceOf(right, at.stack); ok {
+	if match, ok := run.sourceOf(right, site.stack, at); ok {
 		if text, known := run.knownText(left); known {
-			run.add(at.node, source, text, at.catches)
+			run.add(site, match, text)
 		}
 	}
 }
 
-func (run *scan) checkCall(node *ts.Node, stack []*scope, catches []string) {
+func (run *scan) checkCall(node *ts.Node, site matchSite) {
 	fun := node.ChildByFieldName("function", run.lang)
 	args := node.ChildByFieldName("arguments", run.lang)
-	if fun == nil || args == nil || fun.Type(run.lang) != "attribute" {
+	if fun == nil || args == nil || fun.Type(run.lang) != "attribute" ||
+		args.NamedChildCount() == 0 {
 		return
 	}
 	method := run.attributeName(fun)
-	if method != "startswith" && method != "endswith" || args.NamedChildCount() == 0 {
+	if method != "startswith" && method != "endswith" {
 		return
 	}
-	source, ok := run.sourceOfSeen(
-		fun.ChildByFieldName("object", run.lang), stack, map[visitKey]bool{},
-	)
+	object := fun.ChildByFieldName("object", run.lang)
+	match, ok := run.sourceOf(object, site.stack, int(site.node.StartByte()))
 	if !ok {
 		return
 	}
 	if text, known := run.argumentText(args.NamedChild(0)); known {
-		run.add(node, source, text, catches)
+		run.add(site, match, text)
 	}
 }
 
@@ -104,18 +107,18 @@ func (run *scan) argumentText(node *ts.Node) (string, bool) {
 	return "", false
 }
 
-func (run *scan) checkMatch(node *ts.Node, stack []*scope, catches []string) {
+func (run *scan) checkMatch(node *ts.Node, site matchSite) {
 	subject := node.ChildByFieldName("subject", run.lang)
 	if subject == nil {
 		return
 	}
-	source, ok := run.sourceOf(subject, stack)
+	match, ok := run.sourceOf(subject, site.stack, int(site.node.StartByte()))
 	if !ok {
 		return
 	}
 	for _, item := range caseClauses(node, run.lang) {
 		if text, known := firstPatternText(item, run); known {
-			run.add(node, source, text, catches)
+			run.add(site, match, text)
 			return
 		}
 	}
@@ -125,11 +128,12 @@ func caseClauses(node *ts.Node, lang *ts.Language) []*ts.Node {
 	var found []*ts.Node
 	for idx := range node.NamedChildCount() {
 		child := node.NamedChild(idx)
-		if child.Type(lang) == "block" {
-			for caseIdx := range child.NamedChildCount() {
-				if clause := child.NamedChild(caseIdx); clause.Type(lang) == "case_clause" {
-					found = append(found, clause)
-				}
+		if child.Type(lang) != "block" {
+			continue
+		}
+		for caseIdx := range child.NamedChildCount() {
+			if clause := child.NamedChild(caseIdx); clause.Type(lang) == "case_clause" {
+				found = append(found, clause)
 			}
 		}
 	}
@@ -164,10 +168,11 @@ func patternText(node *ts.Node, run *scan) (string, bool) {
 	return "", false
 }
 
-func (run *scan) add(node *ts.Node, source, text string, catches []string) {
-	first, _, _ := strings.Cut(source, ".")
-	caught := slices.Contains(catches, first)
+func (run *scan) add(site matchSite, match textMatch, text string) {
 	run.facts = append(run.facts, syntax.ErrorText{
-		Line: run.line(node), Source: source, Caught: caught, Text: text,
+		Line:   run.line(site.node),
+		Source: match.source,
+		Caught: run.isCaught(site, match),
+		Text:   text,
 	})
 }
