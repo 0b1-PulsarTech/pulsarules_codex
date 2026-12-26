@@ -9,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/calls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/comparisons"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/declarations"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/dictated"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/iftrees"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/roles"
@@ -49,7 +50,11 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 	node := root.AsNode()
 	statements := node.Statements()
 	functions := &functionFacts{source: src, isTest: options.IsTest}
-	names := &nameFacts{source: src, locals: exportedLocals(statements)}
+	names := &nameFacts{
+		source:   src,
+		locals:   exportedLocals(statements),
+		dictated: dictated.Collect(root),
+	}
 	elses := &elseFacts{source: src}
 	errs := &errorFacts{source: src}
 	imports := &importFacts{source: src, local: options.Local}

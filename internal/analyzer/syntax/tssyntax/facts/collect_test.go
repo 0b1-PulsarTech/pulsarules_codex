@@ -10,6 +10,7 @@ import (
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/core"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/dictated"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/tsparse"
 )
 
@@ -65,6 +66,7 @@ func namesOf(t *testing.T, text string) []syntax.Name {
 	found := roleNamesOf(t, text)
 	for idx := range found {
 		found[idx].Judged, found[idx].Sibling, found[idx].TypeDerived = false, false, false
+		found[idx].Dictated = false
 	}
 	return found
 }
@@ -73,7 +75,11 @@ func roleNamesOf(t *testing.T, text string) []syntax.Name {
 	t.Helper()
 
 	root, src := parseOf(t, text)
-	names := &nameFacts{source: src, locals: exportedLocals(root.Statements())}
+	names := &nameFacts{
+		source:   src,
+		locals:   exportedLocals(root.Statements()),
+		dictated: dictated.Collect(root.AsSourceFile()),
+	}
 	if err := newWalker(&functionFacts{source: src}, names).run(root); err != nil {
 		t.Fatalf("walk: %v", err)
 	}
@@ -165,6 +171,12 @@ func TestCollect(t *testing.T) {
 		{
 			name:    "chain over the tree limit",
 			text:    "const a = 1" + strings.Repeat("+1", MaxTreeDepth+10) + ";",
+			wantErr: errTooDeep,
+		},
+		{
+			name: "parentheses over the tree limit",
+			text: "const a = " + strings.Repeat("(", 60_000) + "1" +
+				strings.Repeat(")", 60_000) + ";",
 			wantErr: errTooDeep,
 		},
 	}

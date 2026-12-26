@@ -27,6 +27,9 @@ func schema() pass.Schema[settings] {
 }
 
 func (cfg settings) checkAcronym(file *syntax.File, bound syntax.Name) (violation, bool) {
+	if bound.Dictated {
+		return violation{}, false
+	}
 	// Python spells everything but a class in snake_case, where capitals carry no words.
 	if file.Language == language.Python && bound.Kind != syntax.NameType {
 		return violation{}, false
