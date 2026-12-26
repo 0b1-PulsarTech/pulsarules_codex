@@ -45,7 +45,7 @@ func Since(past Past, hits []finding.Finding, src Source) (fresh []finding.Findi
 	return fresh
 }
 
-func isAlwaysNew(hit finding.Finding) bool { return hit.IsBuildError }
+func isAlwaysNew(hit finding.Finding) bool { return hit.IsBuildError || hit.IsAboutChange }
 
 func (old claim) isUnmoved(hit finding.Finding, entry Entry) bool {
 	if hit.Size.Of != "" {

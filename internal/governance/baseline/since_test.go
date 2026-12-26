@@ -19,6 +19,8 @@ func TestSince(t *testing.T) {
 	}
 	broken := ctxHit("a.go", 2)
 	broken.IsBuildError = true
+	stale := ctxHit("a.go", 0)
+	stale.IsAboutChange = true
 	testCases := []struct {
 		name    string
 		past    []finding.Finding
@@ -46,6 +48,11 @@ func TestSince(t *testing.T) {
 			past: []finding.Finding{magic(2, "magic number 5")},
 			hits: []finding.Finding{magic(3, "magic number 7")},
 			want: []finding.Finding{magic(3, "magic number 7")},
+		},
+		{
+			name: "a finding about the change is never an old one",
+			past: []finding.Finding{stale}, hits: []finding.Finding{stale},
+			want: []finding.Finding{stale},
 		},
 		{
 			name: "a renamed file keeps its findings", past: []finding.Finding{ctxHit("old.go", 1)},

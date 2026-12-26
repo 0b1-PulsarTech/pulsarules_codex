@@ -77,6 +77,8 @@ func (sess *Session) Analyze(req Request) findings.Report {
 		Emoji:   sess.catalog,
 		History: req.Range,
 		Linter:  sess.linterFor(req.Scope),
+
+		IsInstalled: sess.installed,
 	}
 	analyzers := moduleAnalyzers(registry.Analyzers(deps, maxGateFor(req)), req.Modules)
 	pipe := newPipeline(sess.cfgAnalysis, analyzers, sess.transforms())

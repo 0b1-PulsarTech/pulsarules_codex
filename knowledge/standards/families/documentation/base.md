@@ -97,3 +97,14 @@ are fixed.
 - Forbidden: The same option table on two pages.
 
 - Check: A changed fact needed an edit on one page only.
+
+### docs-with-the-code
+
+Update the page that describes a behavior in the change that alters the behavior.
+A project may map code to the pages that describe it with the `owners` param of `stale-doc`; the analyzer then
+warns when the code changed and none of its pages did. The warning asks for a look, not for an edit: a change
+that leaves the page true needs none.
+
+- Forbidden: Touching a page only to silence the warning.
+
+- Check: Every page `stale-doc` named was read, and corrected where it was wrong.

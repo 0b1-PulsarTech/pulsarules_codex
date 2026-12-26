@@ -6,8 +6,10 @@ tags:
     - docs
 analyzers:
     - markdown-link
+    - stale-doc
 enforced_by:
     "links-resolve": [markdown-link]
+    "docs-with-the-code": [stale-doc]
 target: rules/process/documentation.md
 ---
 
@@ -20,6 +22,7 @@ target: rules/process/documentation.md
 
 - Writing or restructuring a page under `docs/`, or a README.
 - Moving, renaming or deleting a page, or renaming a heading other pages link to.
+- Changing behavior, a command, a config key or an endpoint that a page describes.
 - Reviewing documentation that is hard to find things in.
 
 ## Clauses
@@ -41,3 +44,5 @@ target: rules/process/documentation.md
 ### links-resolve
 
 ### one-fact-one-page
+
+### docs-with-the-code

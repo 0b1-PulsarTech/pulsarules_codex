@@ -13,3 +13,14 @@ A moved page:
 bad:  docs/setup.md now says "moved to docs/how-to/set-up.md"
 good: docs/setup.md is gone and the three pages that linked to it name the new path
 ```
+
+The map from code to pages, in `.pulsarules.yaml`:
+
+```yaml
+analyzers:
+  stale-doc:
+    params:
+      owners:
+        - code: ["internal/cli/**"]
+          docs: [docs/reference/commands.md]
+```

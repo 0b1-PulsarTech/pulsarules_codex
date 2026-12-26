@@ -2,6 +2,7 @@ package findings
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 )
@@ -19,7 +20,10 @@ type Report struct {
 
 func (report Report) HasErrors() bool {
 	errors, _, _ := report.tally()
-	return errors > 0 || (report.FailOnAny && len(report.Findings) > 0)
+	// A finding about the change only asks for a look, and no baseline could ever record it.
+	return errors > 0 || report.FailOnAny && slices.ContainsFunc(
+		report.Findings, func(hit finding.Finding) bool { return !hit.IsAboutChange },
+	)
 }
 
 func (report Report) Summary() string {

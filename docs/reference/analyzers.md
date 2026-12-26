@@ -1034,6 +1034,7 @@ Analyzers in the repo group.
 | `foreign-source` | commit | `foreign-source` | error |
 | `override-reason` | commit | `lint-config-change` | warning |
 | `markdown-link` | commit | `documentation` | warning |
+| `stale-doc` | changed | `documentation` | warning |
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
@@ -1041,6 +1042,7 @@ Analyzers in the repo group.
 | `agent-tooling-files` | `allow` | - | globs of tracked agent files that are accepted |
 | `foreign-source` | `forbidden_languages` | - | languages whose source files must not be tracked; empty is off |
 | `foreign-source` | `allow` | - | globs of tracked files that are accepted |
+| `stale-doc` | `owners` | none | the pages that describe each part of the code, as {code: globs, docs: paths}; none keeps the analyzer idle |
 <!-- END GENERATED -->
 
 - `markdown-link`: a relative link or link definition in a Markdown file whose target is not in the
@@ -1053,6 +1055,22 @@ Analyzers in the repo group.
   starts with `/` or leaves the repository, a target holding a placeholder (`{`, `}`, `$`, `<`,
   `>`), and anything any Markdown reading takes for code. A target without its extension, or with
   `.html`, matches the `.md` page of that name. `--preset minimal` turns it off.
+- `stale-doc`: code that changed while none of the pages listed as describing it did. Idle unless the
+  project does both things that ask for it: installs the `documentation` skill and sets `owners`, a
+  list of `{code: [globs], docs: [paths]}` entries. An entry gives at most one finding, on the first
+  changed file its `code` matches; test and generated files do not count, and a change to any one of
+  its `docs` is enough. A page that does not exist is reported too. It judges the change and not the
+  tree, so `--new-findings` never hides it, and a run over every file finds nothing. In CI the skill
+  has to be installed as well, since a checkout does not carry it.
+
+  ```yaml
+  analyzers:
+    stale-doc:
+      params:
+        owners:
+          - code: ["internal/cli/**"]
+            docs: [docs/reference/commands.md]
+  ```
 
 ### Layout analyzers
 
