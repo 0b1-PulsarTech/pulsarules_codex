@@ -2,7 +2,6 @@ package readnote
 
 import (
 	"path"
-	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/shellcmd"
@@ -17,41 +16,24 @@ type window struct {
 
 func shellReads(command, cwd string) []Read {
 	cmds := shellcmd.Commands(command)
-	var reads []Read
+	var (
+		reads  []Read
+		scopes shellcmd.Scopes[string]
+	)
 	for idx, cmd := range cmds {
-		words := unwrap(cmd.Words)
-		if len(words) == 0 {
-			continue
-		}
-		if words[0] == "cd" {
+		scopes.Open(cmd, cwd)
+		switch words := cmd.Words; {
+		case len(words) == 0:
+		case words[0] == "cd":
 			if len(words) == 2 {
 				cwd = absolute(cwd, words[1])
 			}
-			continue
-		}
-		if reachesContext(cmds, idx) {
+		case reachesContext(cmds, idx):
 			reads = append(reads, readsOf(cmd, words, cwd)...)
 		}
+		cwd = scopes.Close(cmd, cwd)
 	}
 	return reads
-}
-
-func unwrap(words []string) []string {
-	if len(words) == 0 || !strings.HasPrefix(words[0], "(") {
-		return words
-	}
-	out := slices.Clone(words)
-	out[0] = strings.TrimLeft(out[0], "(")
-	if out[0] == "" {
-		out = out[1:]
-	}
-	if last := len(out) - 1; last >= 0 {
-		out[last] = strings.TrimRight(out[last], ")")
-		if out[last] == "" {
-			out = out[:last]
-		}
-	}
-	return out
 }
 
 func reachesContext(cmds []shellcmd.Command, idx int) bool {
@@ -67,15 +49,14 @@ func reachesContext(cmds []shellcmd.Command, idx int) bool {
 }
 
 func passesThrough(cmd shellcmd.Command) bool {
-	words := unwrap(cmd.Words)
-	if len(words) == 0 {
+	if len(cmd.Words) == 0 {
 		return false
 	}
-	switch path.Base(words[0]) {
+	switch path.Base(cmd.Words[0]) {
 	case "tee":
 		return true
 	case "cat":
-		return len(operands(words[1:])) == 0
+		return len(operands(cmd.Words[1:])) == 0
 	default:
 		return false
 	}

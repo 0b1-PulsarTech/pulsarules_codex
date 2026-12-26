@@ -4,7 +4,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/shellcmd"
@@ -13,19 +12,14 @@ import (
 func shellSearches(command, cwd string) []search {
 	var (
 		searches []search
-		saved    []string
+		scopes   shellcmd.Scopes[string]
 	)
 	for _, cmd := range shellcmd.Commands(command) {
-		words, opens, closes := unparen(withoutRedirects(cmd.Words))
-		for range opens {
-			saved = append(saved, cwd)
-		}
-		if one, ok := searchIn(words, cmd.Piped, &cwd); ok {
+		scopes.Open(cmd, cwd)
+		if one, ok := searchIn(withoutRedirects(cmd.Words), cmd.Piped, &cwd); ok {
 			searches = append(searches, one)
 		}
-		for range min(closes, len(saved)) {
-			cwd, saved = saved[len(saved)-1], saved[:len(saved)-1]
-		}
+		cwd = scopes.Close(cmd, cwd)
 	}
 	return searches
 }
@@ -43,26 +37,6 @@ func searchIn(words []string, piped bool, cwd *string) (search, bool) {
 		one.piped, one.cwd = piped, *cwd
 	}
 	return one, ok
-}
-
-func unparen(words []string) (rest []string, opens, closes int) {
-	rest = slices.Clone(words)
-	for len(rest) > 0 && strings.HasPrefix(rest[0], "(") {
-		opens++
-		rest[0] = rest[0][1:]
-		if rest[0] == "" {
-			rest = rest[1:]
-		}
-	}
-	for len(rest) > 0 && strings.HasSuffix(rest[len(rest)-1], ")") {
-		closes++
-		last := len(rest) - 1
-		rest[last] = strings.TrimSuffix(rest[last], ")")
-		if rest[last] == "" {
-			rest = rest[:last]
-		}
-	}
-	return rest, opens, closes
 }
 
 func changeDir(cwd string, args []string) string {
