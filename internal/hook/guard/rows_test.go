@@ -103,3 +103,35 @@ func TestRows_ReadOnlyGit(t *testing.T) {
 		})
 	}
 }
+
+func TestRows_Publish(t *testing.T) {
+	t.Parallel()
+
+	push := fakeInput{tool: "Bash", input: `{"command":"git push"}`}
+	testCases := []struct {
+		name     string
+		settings hookcfg.Guards
+		in       fakeInput
+		want     bool
+	}{
+		{name: "off by default", in: push},
+		{
+			name: "deny blocks a push", in: push, want: true,
+			settings: hookcfg.Guards{Publish: hookcfg.ModeDeny},
+		},
+		{
+			name:     "deny lets a local command run",
+			settings: hookcfg.Guards{Publish: hookcfg.ModeDeny},
+			in:       fakeInput{tool: "Bash", input: `{"command":"git commit -m x"}`},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			text, got := fired(t, testCase.settings, testCase.in)["publish"]
+			if got != testCase.want || got && !strings.Contains(text, "hooks.guards.publish") {
+				t.Errorf("fired = %v (%q), want %v", got, text, testCase.want)
+			}
+		})
+	}
+}

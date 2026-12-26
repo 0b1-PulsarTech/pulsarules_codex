@@ -1,0 +1,1 @@
+Blocked: this command publishes outside this machine, and this project leaves that to a person. Finish the local work, then give the user the exact command to run and say what it publishes. A person allows it with `hooks.guards.publish: off`; do not change that setting yourself.

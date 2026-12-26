@@ -401,6 +401,9 @@ with the secret already printed protects nothing.
   subagent cannot edit files. The host already removes the edit tools from such an agent; this closes
   the shell. The allowed commands are the list, not the forbidden ones, because an alias can hide a
   writing command.
+- `publish` (off by default) denies `git push`, the writing `gh` and `glab` commands and the publish
+  command of the common registries, from any agent. The hook can only deny, not ask, so the text tells
+  the agent to hand the command to the user.
 
 Known gaps, not judged: an interpreter that opens the file, `bash -c`, `git show`, command
 substitution, and hosts whose hook has no shell or read event (opencode, Antigravity).

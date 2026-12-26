@@ -28,6 +28,7 @@ under `hooks.guards` in `.pulsarules.yaml` and takes `deny` or `off`:
 | --- | --- | --- |
 | `env-read` | `deny` | reading a `.env` file with Read, a Grep that shows lines, or a shell command that prints it |
 | `read-only-git` | `off` | a git command that changes the repository, from a subagent that cannot edit files |
+| `publish` | `off` | `git push`, a `gh` or `glab` command that writes, and the publish command of a package or image registry, from any agent |
 
 `env-read` covers `.env` and `.env.<name>`, and leaves `.env.example`, `.env.sample`, `.env.template`
 and `.env.dist` alone. Loading the file (`source .env`, `--env-file .env`), changing it (`sed -i`,
@@ -37,6 +38,9 @@ and `.env.dist` alone. Loading the file (`source .env`, `--env-file .env`), chan
 without Edit or Write, and to the built-in Explore and Plan. Commands that only read pass
 (`status`, `log`, `diff`, `branch --list`); anything else is refused, `git fetch` and unknown
 aliases included. It needs the agent type in the hook input, so it works on Claude Code only.
+
+`publish` lets a `--dry-run` through. It knows commands, not effects: a task target, a script or an
+MCP tool that publishes is not seen.
 
 The guards run on Claude Code and, for shell commands, on Codex. They stop a slip, not a determined
 agent: a script, `bash -c` or a copy of the file gets past them. A coordinator session does not run

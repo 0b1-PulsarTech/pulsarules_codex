@@ -47,6 +47,13 @@ func Rows[Input trigger.Payload](spec Spec[Input]) []trigger.Row[Input] {
 			},
 			Produce: spec.text("hooks/guard-read-only-git.txt"),
 		},
+		{
+			ID: "publish", Event: event, Mode: mode, Tools: shell, Action: trigger.Deny,
+			Match: func(in Input) bool {
+				return spec.Settings.BlocksPublish() && spec.call(in).publishes()
+			},
+			Produce: spec.text("hooks/guard-publish.txt"),
+		},
 	}
 }
 
