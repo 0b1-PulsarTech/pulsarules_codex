@@ -4,6 +4,10 @@ name: Logging
 description: Structured, typed-attribute logging obtained via constructor/context injection (never a library-global); one log per error at the chain top; no secrets/PII. Language-neutral hygiene; see logging-go for the log/slog instantiation.
 tags:
     - logging
+analyzers:
+    - interpolated-log
+enforced_by:
+    "typed-attributes": [interpolated-log]
 target: rules/domain/logging.md
 ---
 

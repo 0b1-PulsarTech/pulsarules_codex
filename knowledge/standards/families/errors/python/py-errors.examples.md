@@ -76,3 +76,25 @@ class LoadUserFailed:
 def wrap_load(cause: object, user_id: str) -> LoadUserFailed:
     return LoadUserFailed(user_id=user_id, cause=cause)
 ```
+
+{{clauses "no-silent-swallow"}} - a handler names the kind it expects and returns what it caught.
+
+Bad:
+
+```python
+def read_limit(text: str) -> int:
+    try:
+        return int(text)
+    except Exception:
+        return 0
+```
+
+Good:
+
+```python
+def read_limit(text: str) -> tuple[int, None] | tuple[None, LimitInvalid]:
+    try:
+        return int(text), None
+    except ValueError as cause:
+        return None, LimitInvalid(cause=cause)
+```

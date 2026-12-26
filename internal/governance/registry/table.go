@@ -136,7 +136,7 @@ func syntaxSpecs(needs []syntaxreport.Need) []entry {
 }
 
 func styleSpecs() []entry {
-	return []entry{
+	return append([]entry{
 		plain(controlflow.Describe(), GateStatic, controlflow.NewAnalyzer),
 		plain(shadowing.Describe(), GateStatic, shadowing.NewAnalyzer),
 		plain(complexity.Describe(), GateStatic, complexity.NewAnalyzer),
@@ -176,5 +176,5 @@ func styleSpecs() []entry {
 		plain(dirname.Describe(), GateStatic, dirname.NewAnalyzer),
 		plain(crosssrc.Describe(), GateStatic, crosssrc.NewAnalyzer),
 		plain(testmirror.Describe(), GateStatic, testmirror.NewAnalyzer),
-	}
+	}, instrumentationSpecs()...)
 }

@@ -66,3 +66,15 @@ the example and the struct cannot drift. A TypeScript, Python or Dart project ge
 same way from its typed config (a defaults object, a dataclass, a class of defaults).
 
 - Forbidden: A hand-edited example config, or one `gen:verify` does not regenerate and compare.
+
+### validate-at-boot
+
+Validate the whole `Config` right after the load and refuse to start when it is invalid. Collect
+every problem and report them together, so one restart is enough to fix them. Each message names
+the key and the rule it broke, never the value: the value may be a secret.
+
+- Forbidden: Stopping at the first invalid key.
+
+- Forbidden: A configuration value inside an error message or a log line.
+
+- Check: An invalid config fails at boot, with one error that names every bad key and shows no value.

@@ -50,3 +50,29 @@ DomainError wrapLoad(DomainError inner, String id) =>
 
 bool isMissing(DomainError error) => error is NotFound;
 ```
+
+{{clauses "no-silent-swallow"}} - a handler names the kind it expects and returns what it caught.
+
+Bad:
+
+```dart
+int readLimit(String text) {
+  try {
+    return int.parse(text);
+  } catch (_) {
+    return 0;
+  }
+}
+```
+
+Good:
+
+```dart
+(int?, DomainError?) readLimit(String text) {
+  try {
+    return (int.parse(text), null);
+  } on FormatException catch (cause) {
+    return (null, LimitInvalid('read limit', cause: cause));
+  }
+}
+```

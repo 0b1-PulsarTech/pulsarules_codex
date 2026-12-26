@@ -15,9 +15,11 @@ analyzers:
     - golangci-lint
     - field-chain-compare
     - field-shape
+    - loose-dict
 enforced_by:
     "field-groups": [field-shape]
     "ireturn": ["golangci-lint:ireturn"]
+    "named-structs": [loose-dict]
     "whole-compare": [field-chain-compare]
 ---
 

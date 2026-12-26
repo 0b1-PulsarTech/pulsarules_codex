@@ -14,8 +14,10 @@ analyzers:
     - golangci-lint
     - pprof-labels
     - secret-log
+    - tls-verify-off
 enforced_by:
     "never-print-secrets": [secret-log]
+    "verify-tls-certificates": [tls-verify-off]
 target: rules/domain/security.md
 ---
 
@@ -50,6 +52,8 @@ target: rules/domain/security.md
 ### jwt-verified-at-middleware
 
 ### pin-images-and-dependencies
+
+### verify-tls-certificates
 
 ### obey-gosec
 
