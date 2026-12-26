@@ -34,6 +34,21 @@ one line. (7) only then implement the minimum that works.
 - Check: Existing in-package or facade-reachable code was reused before writing new code; no new deep
   import across a module boundary to reach it.
 
+### search-before-writing
+
+Before writing a function, a component, a style box or an exported type, search the repository for
+one that already does the job, by name and by body, and call it. When two places need the same body,
+move it to one home and make both call it; a copy with a new name is still a copy. Two functions with
+the same name and different meanings are not a copy: rename one of them.
+
+- Forbidden: A local function that repeats one a shared module exports.
+
+- Forbidden: Markup or a style box that repeats a component of the design system.
+
+- Forbidden: The same function body in two units.
+
+- Check: The search ran before the new code, and the existing helper, component or type was used.
+
 ### fix-the-root-cause
 
 A bug fix targets the root cause, not the symptom: before patching a shared symbol, find every

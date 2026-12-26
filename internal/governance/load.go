@@ -78,6 +78,21 @@ func (sess *Session) wholeRepo(ctx *pass.Context) func() *syntax.Cache {
 	}
 }
 
+func (sess *Session) pathSyntax(ctx *pass.Context) func(paths []string) *syntax.Cache {
+	return func(paths []string) *syntax.Cache {
+		sources := make([]syntax.Source, len(paths))
+		for idx, path := range paths {
+			sources[idx] = syntax.Source{Path: path, IsTest: sess.classifier.IsTest(path)}
+		}
+		return syntax.NewCache(sess.providers(), syntax.Corpus{
+			Root:    ctx.ProjectDir,
+			Sources: sources,
+			Read:    ctx.Sources.Read,
+			Module:  func() string { return ctx.GoModule().Path },
+		})
+	}
+}
+
 func changedSources(files []pass.FileChange) []syntax.Source {
 	sources := make([]syntax.Source, len(files))
 	for idx, file := range files {

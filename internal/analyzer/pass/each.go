@@ -67,10 +67,14 @@ func (ctx *Context) RepoUnitsPartial() bool {
 	return ctx.repoCache().Partial()
 }
 
+func usable(file *syntax.File, needs syntax.Caps) bool {
+	return file.Caps.Has(needs) && (file.ParseError == "" || needs.SurvivesParseError())
+}
+
 func (ctx *Context) RepoUnits(needs syntax.Caps) iter.Seq[*syntax.File] {
 	return func(yield func(*syntax.File) bool) {
 		for file := range ctx.repoCache().Files() {
-			if !file.Caps.Has(needs) || (file.ParseError != "" && !needs.SurvivesParseError()) {
+			if !usable(file, needs) {
 				continue
 			}
 			if !yield(file) {
