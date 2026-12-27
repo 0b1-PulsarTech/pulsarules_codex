@@ -26,7 +26,7 @@ type preset struct {
 func presetTable() []preset {
 	// Only overrides relative to the default are listed; absent analyzers stay enabled.
 	return []preset{
-		{name: PresetRecommended, analyzers: recommendedAnalyzers},
+		{name: PresetRecommended},
 		{
 			name:       PresetStrict,
 			analyzers:  strictAnalyzers,
@@ -67,7 +67,6 @@ func minimalAnalyzers() map[string]pass.AnalyzerConfig {
 		"package-level-var":      {Enabled: false},
 		"package-file-count":     {Enabled: false},
 		"markdown-link":          {Enabled: false},
-		"loose-dict":             {Enabled: false},
 		"port-nil-guard":         {Enabled: false},
 		"tracker-reference":      {Enabled: false},
 		// Minimal keeps upper-case single letters on funcs, methods, types, consts,
