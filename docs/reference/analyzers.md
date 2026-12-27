@@ -208,7 +208,7 @@ group, then their params with defaults.
 | `loose-dict` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `loose-dict` | `boundary_paths` | **/transport/**,**/infra/**,**/interop/**,**/adapter/**,**/adapters/**,**/http/**,**/rest/**,**/server/**,**/wire/**,**/client/**,**/*_wire.*,**/*.server.*,**/+server.*,**/grpcport/**,**/httpport/**,**/restport/**,**/routes/** | globs of transport and adapter code that reads the raw shape |
 | `port-nil-guard` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
-| `port-nil-guard` | `ports` | monitor,observer,reporter,tracer,metrics,telemetry,instrumentation,recorder | last word of the names that hold an instrumentation port, lowercase |
+| `port-nil-guard` | `ports` | monitor,observer,reporter,tracer,metrics,telemetry,instrumentation | last word of the names that hold an instrumentation port, lowercase |
 <!-- END GENERATED -->
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an

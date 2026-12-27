@@ -14,7 +14,7 @@ func schema() pass.Schema[settings] {
 			"ports", "last word of the names that hold an instrumentation port, lowercase",
 			[]string{
 				"monitor", "observer", "reporter", "tracer", "metrics", "telemetry",
-				"instrumentation", "recorder",
+				"instrumentation",
 			},
 			func(cfg *settings, value []string) { cfg.ports = value },
 		),

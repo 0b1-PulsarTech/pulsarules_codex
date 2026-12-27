@@ -56,6 +56,18 @@ func TestAnalyze(t *testing.T) {
 			[]string{"a.ts:3"},
 		},
 		{
+			"media recorder", "a.ts",
+			"recorder?.stop();\nrecorder?.discard();\nmonitor?.succeeded(event);\n",
+			[]string{"a.ts:3"},
+		},
+		{
+			"go recorder that owns state", "a.go",
+			"package a\n\nfunc (reporter Reporter) run() error {\n" +
+				"\tif reporter.recorder != nil {\n\t\treturn reporter.recorder.Record(state)\n\t}\n" +
+				"\treturn nil\n}\n",
+			nil,
+		},
+		{
 			"test file",
 			"a_test.go",
 			"package a\n\nfunc run() {\n\tif monitor != nil {\n\t\tmonitor.Failed(e)\n\t}\n}\n",
