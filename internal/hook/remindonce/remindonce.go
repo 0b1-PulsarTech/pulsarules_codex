@@ -15,7 +15,7 @@ func Pick(
 	var picked []review.Reminder
 	claims := map[string]bool{}
 	for _, hit := range found {
-		if !touches(spans, hit.LineNumber) {
+		if !touch(spans, hit) {
 			continue
 		}
 		key := hit.Analyzer + "\x00" + hit.FilePath + "\x00" + hit.Scope
@@ -52,9 +52,25 @@ func Notice(hits []review.Reminder) string {
 
 type Span struct{ Start, End int }
 
+func touch(spans []Span, hit review.Reminder) bool {
+	if hit.SignatureEnd > 0 {
+		return overlaps(spans, hit.SignatureStart, hit.SignatureEnd)
+	}
+	return touches(spans, hit.LineNumber)
+}
+
 func touches(spans []Span, line int) bool {
 	for _, span := range spans {
 		if span.Start <= line && line <= span.End {
+			return true
+		}
+	}
+	return false
+}
+
+func overlaps(spans []Span, start, end int) bool {
+	for _, span := range spans {
+		if span.Start <= end && start <= span.End {
 			return true
 		}
 	}
