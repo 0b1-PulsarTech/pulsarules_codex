@@ -19,20 +19,23 @@ delegated:
 - A project with Python files and `ruff` on PATH gets `ruff check` by default, as findings
   `ruff/<code>`, with no entry. Its own `ruff-check-json` entry replaces it, and `analyzers.ruff.enabled: false`
   turns it off. The `strict` preset also adds `ruff` to the formatter-drift formatters.
-  A project with no ruff config of its own gets a recommended rule set on top of the ruff defaults: blind and
-  silent handlers, `raise` without `from`, mutable defaults, built log messages, missing annotations, unused
-  arguments, dropped `asyncio` tasks, bare suppressions, hard-coded secrets, requests without a timeout, skipped
+  A project with no ruff config of its own gets a recommended rule set on top of the ruff defaults: `raise`
+  without `from`, mutable defaults, missing annotations, unused arguments, dropped `asyncio` tasks, bare suppressions, hard-coded secrets, requests without a timeout, skipped
   certificate checks, weak hashes, shell calls and SQL built from strings. Test files are exempt from the `S`,
   `ANN` and `ARG` rules. A `ruff.toml` or a `[tool.ruff]` table anywhere in the project switches the set off, so
-  the project's own `ignore` list always wins; to keep the set there, copy it into `extend-select`:
+  the project's own `ignore` list always wins. `BLE001`, `S110` and `S112` are ignored and the `G` codes are left
+  out, since `swallowed-error` and `interpolated-log` judge those lines and read the reason beside them;
+  `external` keeps a `# noqa: BLE001` from being called unused. To keep the set there, copy it:
 
   ```toml
   [tool.ruff.lint]
   extend-select = [
-    "B006", "B904", "BLE001", "S110", "S112", "TRY002", "G001", "G002", "G003", "G004",
+    "B006", "B904", "TRY002",
     "ANN001", "ANN201", "ANN401", "ARG001", "ARG002", "RUF006", "PGH003", "PGH004",
     "S105", "S106", "S107", "S108", "S113", "S323", "S324", "S501", "S602", "S605", "S608",
   ]
+  ignore = ["BLE001", "S110", "S112"]
+  external = ["BLE001", "S110", "S112"]
   ```
 - `run` is executed without a shell, and only once you grant it (see [Trust project commands](../how-to/trust-project-commands.md)).
 - Delegated commands run only at full and history scope: a plain `governance` run, and the `pre-push`

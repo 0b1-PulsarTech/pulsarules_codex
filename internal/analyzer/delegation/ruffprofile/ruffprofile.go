@@ -14,15 +14,20 @@ func Args(root string, files iter.Seq[string]) []string {
 		return nil
 	}
 	rules := []string{
-		"B006", "B904", "BLE001", "S110", "S112", "TRY002",
-		"G001", "G002", "G003", "G004",
+		"B006", "B904", "TRY002",
 		"ANN001", "ANN201", "ANN401", "ARG001", "ARG002", "RUF006", "PGH003", "PGH004",
 		"S105", "S106", "S107", "S108", "S113", "S323", "S324", "S501", "S602", "S605", "S608",
 	}
+	// Ruff selects these by default, and swallowed-error accepts the reason they still report.
+	owned := []string{"BLE001", "S110", "S112"}
 	tests := []string{"test_*.py", "*_test.py", "conftest.py"}
 	families := []string{"S", "ANN", "ARG"}
-	args := make([]string, 0, len(tests)*len(families)+1)
-	args = append(args, "--extend-select="+strings.Join(rules, ","))
+	args := []string{
+		"--extend-select=" + strings.Join(rules, ","),
+		"--ignore=" + strings.Join(owned, ","),
+		// Without this, RUF100 calls a suppression of an ignored code unused.
+		`--config=lint.external=["` + strings.Join(owned, `","`) + `"]`,
+	}
 	for _, pattern := range tests {
 		for _, family := range families {
 			args = append(args, "--extend-per-file-ignores="+pattern+":"+family)

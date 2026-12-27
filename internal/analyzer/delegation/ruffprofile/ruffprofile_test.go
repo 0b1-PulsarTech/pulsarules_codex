@@ -56,6 +56,67 @@ func TestArgs(t *testing.T) {
 	}
 }
 
+func TestArgs_OneOwnerPerSubject(t *testing.T) {
+	t.Parallel()
+
+	args := Args(t.TempDir(), maps.Keys(map[string]string{"app/a.py": ""}))
+	selected := codesOf(args, "--extend-select=")
+	ignored := codesOf(args, "--ignore=")
+	testCases := []struct {
+		subject             string
+		codes               []string
+		isSelected, isMuted bool
+	}{
+		{"swallowed-error owns dropped errors", []string{"BLE001", "S110", "S112"}, false, true},
+		{
+			"interpolated-log owns built messages",
+			[]string{"G001", "G002", "G003", "G004"},
+			false,
+			false,
+		},
+		{"ruff owns the cause of a raise", []string{"B904"}, true, false},
+		{"ruff owns certificate checks", []string{"S323", "S501"}, true, false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.subject, func(t *testing.T) {
+			t.Parallel()
+
+			for _, code := range testCase.codes {
+				isSelected, isMuted := slices.Contains(
+					selected,
+					code,
+				), slices.Contains(
+					ignored,
+					code,
+				)
+				if isSelected != testCase.isSelected || isMuted != testCase.isMuted {
+					t.Errorf("%s selected = %v, ignored = %v; want %v, %v",
+						code, isSelected, isMuted, testCase.isSelected, testCase.isMuted)
+				}
+			}
+		})
+	}
+}
+
+func TestArgs_KeepsSuppressionOfOwnedCodes(t *testing.T) {
+	t.Parallel()
+
+	const want = `--config=lint.external=["BLE001","S110","S112"]`
+	args := Args(t.TempDir(), maps.Keys(map[string]string{"app/a.py": ""}))
+	if !slices.Contains(args, want) {
+		t.Fatalf("Args() = %q, want %s", args, want)
+	}
+}
+
+func codesOf(args []string, flag string) []string {
+	for _, arg := range args {
+		if list, isFlag := strings.CutPrefix(arg, flag); isFlag {
+			return strings.Split(list, ",")
+		}
+	}
+	return nil
+}
+
 func TestArgs_UnreadableProject(t *testing.T) {
 	t.Parallel()
 
