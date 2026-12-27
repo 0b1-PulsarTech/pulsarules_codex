@@ -44,7 +44,7 @@ func writeBaseline(t *testing.T, dir string) {
 	t.Helper()
 	cli := exec.CommandContext(t.Context(), os.Args[0],
 		"governance", "--project", dir, "--all-files", "--baseline", "write", "--apply")
-	cli.Env = append(os.Environ(), runAsCLIVariable+"=1", "XDG_CONFIG_HOME="+t.TempDir())
+	cli.Env = append(os.Environ(), childEnv(t)...)
 	if out, err := cli.CombinedOutput(); err != nil {
 		t.Fatalf("write baseline: %v: %s", err, out)
 	}

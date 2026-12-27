@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/gate"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/usercache"
 )
 
 func gateRunner(env flags.Environment) runner {
@@ -35,7 +36,7 @@ func gateCollaborators(svc bootstrap.Services, env flags.Environment) gate.Colla
 	if err != nil {
 		self = ""
 	}
-	scratch, err := os.UserCacheDir()
+	scratch, err := usercache.Dir()
 	if err != nil {
 		scratch = ""
 	}

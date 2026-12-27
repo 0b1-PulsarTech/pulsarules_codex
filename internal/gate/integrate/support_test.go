@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
@@ -29,7 +30,7 @@ func commitFile(tb testing.TB, dir, name, body string) {
 
 func newFixture(tb testing.TB) fixture {
 	tb.Helper()
-	root := tb.TempDir()
+	root := disktest.PhysicalTempDir(tb)
 	mainDir := filepath.Join(root, "main")
 	if err := os.Mkdir(mainDir, 0o750); err != nil {
 		tb.Fatalf("mkdir: %v", err)

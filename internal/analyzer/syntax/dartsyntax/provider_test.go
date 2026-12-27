@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -93,7 +92,6 @@ func summarizeInline(t *testing.T, contents map[string]string) map[string]*synta
 	if _, err := exec.LookPath("dart"); err != nil {
 		t.Skip("dart is not installed")
 	}
-	skipWhereXDGIsIgnored(t)
 	sources := make([]syntax.Source, 0, len(contents))
 	for path := range contents {
 		if !strings.HasSuffix(path, ".dart") {
@@ -311,13 +309,6 @@ func checkTestContainers(t *testing.T, file *syntax.File) {
 	}
 	if plain := functionNamed(t, file, "helper"); plain.TestContainer {
 		t.Errorf("plain function flagged as container: %+v", plain)
-	}
-}
-
-func skipWhereXDGIsIgnored(tb testing.TB) {
-	tb.Helper()
-	if runtime.GOOS == "darwin" {
-		tb.Skip("os.UserCacheDir ignores XDG_CACHE_HOME on darwin, so the real cache is used")
 	}
 }
 

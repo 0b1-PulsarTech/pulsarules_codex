@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/synctest"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook"
@@ -43,11 +44,13 @@ func TestNewHookDispatcher_WiresTheReviews(t *testing.T) {
 			initGitRepo(t, dir)
 			writeHookFile(t, dir, "hand.go", "package demo\n\n// a "+dash+" b\n")
 			var out bytes.Buffer
-			disp := newHookDispatcher(hook.Deps{
-				Templates: templates.Set{}, ProjectDir: dir, Out: &out,
-			}, func() (*emoji.Catalog, error) { return testEmojiCatalog(t), nil }, testLoader())
+			synctest.Test(t, func(t *testing.T) {
+				disp := newHookDispatcher(hook.Deps{
+					Templates: templates.Set{}, ProjectDir: dir, Out: &out,
+				}, func() (*emoji.Catalog, error) { return testEmojiCatalog(t), nil }, testLoader())
 
-			_ = disp.Dispatch(testCase.mode, []byte(testCase.payload(dir)))
+				_ = disp.Dispatch(testCase.mode, []byte(testCase.payload(dir)))
+			})
 
 			if !strings.Contains(out.String(), "hand.go") {
 				t.Errorf("output = %q, want the finding on hand.go", out.String())

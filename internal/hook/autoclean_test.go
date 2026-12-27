@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 )
 
 type autoCleanCase struct {
@@ -176,7 +178,7 @@ func TestAutoCleanEdited_EscapesTheReportedPath(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			root := t.TempDir()
+			root := disktest.PhysicalTempDir(t)
 			path := filepath.Join(root, testCase.rel)
 			if err := os.WriteFile(path, []byte("a\u200Bb\n"), 0o600); err != nil {
 				t.Skipf("filesystem refuses the name: %v", err)

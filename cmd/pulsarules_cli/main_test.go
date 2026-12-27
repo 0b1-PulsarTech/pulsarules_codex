@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -72,8 +73,21 @@ analyzers:
 	if err = os.Symlink(self, binary); err != nil {
 		t.Fatalf("link test binary: %v", err)
 	}
-	env := []string{runAsCLIVariable + "=1", "XDG_CONFIG_HOME=" + t.TempDir()}
-	return hookRepo{dir: dir, env: env}
+	return hookRepo{dir: dir, env: childEnv(t)}
+}
+
+func childEnv(t *testing.T) []string {
+	t.Helper()
+	out, err := exec.CommandContext(t.Context(), "go", "env", "GOCACHE", "GOPATH").Output()
+	if err != nil {
+		t.Fatalf("go env: %v", err)
+	}
+	cache, goPath, _ := strings.Cut(strings.TrimSpace(string(out)), "\n")
+	home := t.TempDir()
+	return []string{
+		runAsCLIVariable + "=1", "HOME=" + home, "XDG_CONFIG_HOME=" + home,
+		"GOCACHE=" + cache, "GOPATH=" + goPath,
+	}
 }
 
 func (repo hookRepo) commit(

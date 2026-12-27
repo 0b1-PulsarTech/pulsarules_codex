@@ -141,13 +141,18 @@ func buildExec(ctx context.Context, cmd Command) (prepared, error) {
 	lim := newLimiter(execCmd, spec)
 	if len(cmd.Env) > 0 || len(cmd.DropEnv) > 0 {
 		// Extra pairs extend the inherited environment instead of replacing it.
-		execCmd.Env = append(EnvironWithout(cmd.DropEnv), cmd.Env...)
+		// They extend Environ, read while Env is nil, as os/exec sets the PWD of Dir only then.
+		execCmd.Env = append(without(execCmd.Environ(), cmd.DropEnv), cmd.Env...)
 	}
 	return prepared{exec: execCmd, lim: lim, cap: status}, nil
 }
 
 func EnvironWithout(names []string) []string {
-	return slices.DeleteFunc(os.Environ(), func(entry string) bool {
+	return without(os.Environ(), names)
+}
+
+func without(environ, names []string) []string {
+	return slices.DeleteFunc(environ, func(entry string) bool {
 		name, _, _ := strings.Cut(entry, "=")
 		return slices.Contains(names, name)
 	})

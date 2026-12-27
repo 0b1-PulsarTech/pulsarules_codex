@@ -10,11 +10,13 @@ import (
 	"path/filepath"
 
 	"golang.org/x/mod/modfile"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/usercache"
 )
 
 func goWorkDir(repoDir string) (string, error) {
 	const digestChars = 16
-	cache, err := os.UserCacheDir()
+	cache, err := usercache.Dir()
 	if err != nil {
 		return "", fmt.Errorf("locate the user cache directory: %w", err)
 	}
