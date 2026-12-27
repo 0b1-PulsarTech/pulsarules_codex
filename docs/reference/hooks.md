@@ -33,7 +33,18 @@ under `hooks.guards` in `.pulsarules.yaml` and takes `deny` or `off`:
 
 `env-read` covers `.env` and `.env.<name>`, and leaves `.env.example`, `.env.sample`, `.env.template`
 and `.env.dist` alone. Loading the file (`source .env`, `--env-file .env`), changing it (`sed -i`,
-`>>`) and listing its names (`cut -d= -f1 .env`) still work.
+`>>`) and listing its names (`cut -d= -f1 .env`) still work. A name in another form, such as
+`prod.env` or `.envrc`, is not covered.
+
+The shell guards see through `sudo`, `doas`, `nohup`, `command`, `exec`, `flock`, `env`, `timeout`,
+`nice`, `xargs` and `rtk`, and `env-read` judges the commands inside `<(...)`. `env-read` does not
+judge these, so a value can still get out:
+
+- git: `git show REV:.env`, `git diff .env`, `git grep`.
+- a loop or a builtin: `while read -r line; do echo "$line"; done < .env`, `mapfile`.
+- another program: `docker compose config`, `find -exec cat {} +`, `python`, `node`, `dd`, `cp` to
+  another name.
+- another shell: `bash -c '...'`, `flock FILE -c '...'`, `$(cat .env)`, a script or a task target.
 
 `read-only-git` applies to a subagent whose definition denies the Edit tool or lists its tools
 without Edit or Write, and to the built-in Explore and Plan. Commands that only read pass

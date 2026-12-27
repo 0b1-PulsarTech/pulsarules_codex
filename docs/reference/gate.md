@@ -85,13 +85,20 @@ The built-in governance step judges what the command is for:
 system temp dir that is removed at the end, and lists only what the branch added. A finding is old
 when the merge base has the same check, file and message, on the same line of code wherever it
 moved to, or on an edited line when the message is the same to the letter. A renamed file keeps its
-old findings; code moved to another file does not. The size checks (`file-size`, `complexity` and
+old findings; code moved to another file does not. Neither does code that moved to another function,
+when both functions exist at the merge base and now: a fix in `List` does not pay for the same
+mistake in `Remove`. A function that was renamed, split or inlined keeps its old findings, and so
+does a file whose functions are not read (YAML, Markdown, code that does not parse). The size checks (`file-size`, `complexity` and
 `package-file-count`) compare the size instead: over the limit since this branch is an error, over
 it before and larger now is a warning that names the old size, and the rest is not listed. The
 nesting limits of `control-flow` compare sizes too and stay warnings when crossed. A check the
 project lowered to `info` stays `info`. A renamed directory keeps its file count. Code that does not compile is always listed. The
 second run happens only when the first one finds something, and stderr says how many findings are
 not listed. `--scope full` lists everything.
+
+A reminder asks for a look and may need no change; `stale-doc` gives one when code changed and its
+page did not. The gate prints it under the step and passes, whatever `fail_on` says. Set the
+severity of the analyzer to `error` to make it fail.
 
 `BASE` is the start of `--range`, else the target branch. A changed run skips the checks that need
 the whole repository, so `merge` can pass less than `gate` did, never more: `merge --scope changed`

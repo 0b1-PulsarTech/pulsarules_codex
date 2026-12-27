@@ -1059,7 +1059,9 @@ Analyzers in the repo group.
   project does both things that ask for it: installs the `documentation` skill and sets `owners`, a
   list of `{code: [globs], docs: [paths]}` entries. An entry gives at most one finding, on the first
   changed file its `code` matches; test and generated files do not count, and a change to any one of
-  its `docs` is enough. A page that does not exist is reported too. It judges the change and not the
+  its `docs` is enough. That finding is a reminder: it is printed and does not fail
+  the gate, unless the project sets the severity to `error`. A page that does not exist is an
+  ordinary finding and fails it. It judges the change and not the
   tree, so `--new-findings` never hides it, and a run over every file finds nothing. In CI the skill
   has to be installed as well, since a checkout does not carry it.
 

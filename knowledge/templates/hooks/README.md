@@ -408,5 +408,6 @@ with the secret already printed protects nothing.
 - `subagent-model` (off by default) denies an `Agent` call with no `model` unless the agent's own
   frontmatter names one other than `inherit`. The agents this tool installs name theirs.
 
-Known gaps, not judged: an interpreter that opens the file, `bash -c`, `git show`, command
-substitution, and hosts whose hook has no shell or read event (opencode, Antigravity).
+Known gaps, not judged: an interpreter that opens the file, `bash -c`, `git show`, `git diff`, a
+`while read` loop, `docker compose config`, `find -exec`, command substitution, a name such as
+`prod.env`, and hosts whose hook has no shell or read event (opencode, Antigravity).
