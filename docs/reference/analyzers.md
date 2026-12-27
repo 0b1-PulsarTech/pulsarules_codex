@@ -433,18 +433,22 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   comparing the whole struct, or a named key struct, says it. The value under test is the left
   operand, or the right one behind a literal; comparisons against a zero literal (`""`, `0`, `nil`,
   `false`) are presence checks and do not count. It runs on test and production files alike.
-- `same-sides`: a value compared with itself or a local variable assigned to itself, in Python,
+- `same-sides`: a value compared with itself or a variable assigned to itself, in Python,
   TypeScript, JavaScript, Svelte and Dart. A comparison warns only on a property chain
   (`user.id == user.id`); a bare name (`x == x`) is a NaN check and stays silent. An assignment
-  warns only on a plain local variable (`name = name`): a property assignment
+  warns only on a bare name (`name = name`), when writing it has no other effect: in Python
+  inside a function, including a `global` name; in TypeScript and JavaScript, including a module
+  or global variable; and in Dart only a parameter or local variable. A property assignment
   (`user.name = user.name`), a Dart field or setter target, a Python class or module assignment,
   an annotated assignment, a parameter default and a destructuring default are silent. Svelte
   assignment (`items = items`) is silent because it signals change, and Go is left to `vet` and
   `staticcheck`. It skips generated files, test files and `test_support` paths. Known limits: a
   getter that changes on each read warns wrongly; a property NaN check (`point.x != point.x`)
-  warns (the advice names `isNaN`); a bare-name comparison stays silent; and `this.id == this.id`
-  in Dart, Svelte markup, multiple assignment, `&&`/`||` chains, arithmetic like `x - x` and Go
-  are out of scope.
+  warns (the advice names `isNaN`); a bare-name comparison stays silent; `location = location`
+  warns even though the assignment reloads the page; a Dart variable declared in a `case` stays
+  silent; ruff still reports PLW0127, so a simple Python self-assignment is reported twice; and
+  `this.id == this.id` in Dart, Svelte markup, multiple assignment, `&&`/`||` chains, arithmetic
+  like `x - x` and Go are out of scope.
 
 ## Errors
 
