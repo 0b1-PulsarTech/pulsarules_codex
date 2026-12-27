@@ -14,7 +14,7 @@ type scan struct {
 	found []syntax.DeadStatement
 }
 
-func Collect(root *ts.Node, lang *ts.Language, source []byte) []syntax.DeadStatement {
+func Collect(root *ts.Node, lang *ts.Language) []syntax.DeadStatement {
 	run := &scan{lang: lang}
 	run.walk(root)
 	return run.found
@@ -25,9 +25,6 @@ func (run *scan) walk(node *ts.Node) {
 		return
 	}
 	kind := run.kind(node)
-	if kind == "comment" {
-		return
-	}
 	if kind == "block" || kind == "module" {
 		run.block(node)
 	}
@@ -41,9 +38,6 @@ func (run *scan) block(node *ts.Node) {
 	exitIndex := -1
 	var exit syntax.Exit
 	for index, stmt := range statements {
-		if run.kind(stmt) == "comment" {
-			continue
-		}
 		leaving, ok := Leaving(run.kind(stmt))
 		if !ok {
 			continue

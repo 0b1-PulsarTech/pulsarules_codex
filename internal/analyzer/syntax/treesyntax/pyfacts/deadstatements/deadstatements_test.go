@@ -242,7 +242,7 @@ func collect(t *testing.T, lines ...string) []syntax.DeadStatement {
 		t.Fatalf("parse: %v", err)
 	}
 	defer tree.Release()
-	return Collect(tree.RootNode(), lang, source)
+	return Collect(tree.RootNode(), lang)
 }
 
 func TestCollect(t *testing.T) {

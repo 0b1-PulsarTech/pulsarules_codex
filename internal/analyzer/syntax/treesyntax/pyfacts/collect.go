@@ -70,7 +70,7 @@ func (run *collector) attachFamilies(root *ts.Node) {
 	run.out.Constants = declarations.Constants(root, run.lang, run.source)
 	run.out.Comparisons = comparisons.Collect(root, run.lang, run.source)
 	run.out.SelfPairs = selfpairs.Collect(root, run.lang, run.source)
-	run.out.DeadStatements = deadstatements.Collect(root, run.lang, run.source)
+	run.out.DeadStatements = deadstatements.Collect(root, run.lang)
 	run.out.ErrorTexts = errortexts.Collect(root, run.lang, run.source)
 	run.out.Scopes = scopes.Collect(root, run.lang, run.source)
 	run.out.TypeEscapes = typeescapes.Collect(root, run.lang, run.source)
