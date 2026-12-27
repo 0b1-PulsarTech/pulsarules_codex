@@ -42,6 +42,11 @@ func printsEnvFile(cmd shellcmd.Command) bool {
 		return false
 	}
 	name, args := path.Base(words[0]), words[1:]
+	if wrappers := cmd.Words[:len(cmd.Words)-len(words)]; slices.Contains(wrappers, "rtk") &&
+		name == "read" {
+		// Alone, `read` is the shell builtin and prints nothing.
+		name = "cat"
+	}
 	files, isPrinting := printed(name, args)
 	if !isPrinting {
 		return false
