@@ -129,7 +129,12 @@ func readDartInterpolation(scan *measureScan, pos int) int {
 	}
 	if next < len(scan.text) && ascii.IsIdentStart(scan.text[next]) {
 		end := wordEnd(scan.text, next)
-		scan.names = append(scan.names, scan.text[next:end])
+		if cut := strings.IndexByte(scan.text[next:end], '$'); cut >= 0 {
+			end = next + cut
+		}
+		if end > next {
+			scan.names = append(scan.names, scan.text[next:end])
+		}
 		return end
 	}
 	return pos + 1
