@@ -96,6 +96,7 @@ type File struct {
 	Fields           []Field
 	Comparisons      []Comparison
 	SelfPairs        []SelfPair
+	DeadStatements   []DeadStatement
 	Declarations     []Declaration
 	Scopes           []Scope
 	Constants        []Constant

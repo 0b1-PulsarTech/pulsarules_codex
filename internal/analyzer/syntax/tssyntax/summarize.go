@@ -102,6 +102,7 @@ func merge(target *syntax.File, part syntax.File, block int) {
 	target.Fields = append(target.Fields, part.Fields...)
 	target.Comparisons = append(target.Comparisons, part.Comparisons...)
 	target.SelfPairs = append(target.SelfPairs, part.SelfPairs...)
+	target.DeadStatements = append(target.DeadStatements, part.DeadStatements...)
 	target.ErrorTexts = append(target.ErrorTexts, part.ErrorTexts...)
 	target.Markup = append(target.Markup, part.Markup...)
 	target.Declarations = append(target.Declarations, part.Declarations...)

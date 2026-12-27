@@ -134,6 +134,7 @@ Delete dead code rather than keeping it: no unused functions, variables, or para
  An exported function or type whose name appears only at its declaration is dead too
  (`unused-export`).
  A value compared with itself and a variable assigned to itself do nothing (`same-sides`).
+ A statement after `return`, `throw`, `raise`, `break` or `continue` in the same block never runs (`unreachable-code`).
 
 - Forbidden: Dead code: unused symbols/parameters or commented-out blocks left in the tree; a suppressed
   linter/analyzer finding used to retain an uncalled symbol.

@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	ts "github.com/odvcencio/gotreesitter"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/deadstatements"
 )
 
 const (
@@ -110,7 +112,7 @@ func fields() []string {
 
 func (run *collector) isCoroutine(node, body *ts.Node) bool {
 	head := node.Child(0)
-	if head == nil || run.kindOf(head) != "async" || run.yields(body) {
+	if head == nil || run.kindOf(head) != "async" || deadstatements.Yields(body, run.lang) {
 		return false
 	}
 	// Any other decorator may replace the coroutine with something that is not awaited.
@@ -120,21 +122,6 @@ func (run *collector) isCoroutine(node, body *ts.Node) bool {
 			[]string{"staticmethod", "classmethod", "abstractmethod", "override", "final"}, name,
 		)
 	})
-}
-
-func (run *collector) yields(node *ts.Node) bool {
-	switch run.kindOf(node) {
-	case "yield":
-		return true
-	case kindFunction, kindLambda:
-		return false
-	}
-	for idx := range node.NamedChildCount() {
-		if run.yields(node.NamedChild(idx)) {
-			return true
-		}
-	}
-	return false
 }
 
 func (run *collector) memberClass(node *ts.Node) string {

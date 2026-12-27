@@ -99,6 +99,7 @@ group, then their params with defaults.
 | `loose-dict` | commit | `types` | warning |
 | `port-nil-guard` | commit | `instrumentation-port` | warning |
 | `same-sides` | commit | `minimalism` | warning |
+| `unreachable-code` | commit | `minimalism` | warning |
 | `arch-boundary` | changed | `dependency-rule` | error |
 | `import-cycle` | changed | `module-boundaries` | error |
 
@@ -417,6 +418,15 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   without starting another pass. An enclosing loop that can repeat still flags a defer in a
   nested loop. Test files are judged too; one finding per deferred call, with dot-import
   duplicates reported once.
+- `unreachable-code`: a statement after `return`, `throw`, `raise`, `break` or `continue` in the
+  same block, in Python, TypeScript, JavaScript and Svelte. It stays silent when a Python `yield`
+  later in the block makes the function a generator, and in TypeScript and JavaScript for a
+  function declaration, a type declaration, an empty statement, an uninitialized `var`, a
+  `declare` declaration, a `const enum`, a namespace that holds only types, an `import`, an export
+  list, `export * from`, `export default` and a `break` directly in a `case`. A statement after an
+  `if`/`else` whose branches leave is silent, and Svelte reads only its scripts, not the markup.
+  Test files are judged; generated files are skipped. One finding per block names the exit that
+  cuts it; Go is left to `go vet` and Dart to `dart analyze`.
 - `named-returns`: a Go function returning more than one unnamed result of the same type.
 - `too-many-results`: a Go function returning more than `max_results` (default 3) values.
 - `variadic-index`: positional indexing of a variadic parameter, such as `opts[0]`.

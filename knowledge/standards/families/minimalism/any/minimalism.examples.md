@@ -30,3 +30,23 @@ export function isSameUser(left: User, right: User): boolean {
   return left.id === right.id;
 }
 ```
+
+{{clauses "delete-dead-code"}} - a statement after an exit in the same block never runs.
+
+Bad:
+
+```ts
+export function totalOf(items: number[]): number {
+  return items.length;
+  console.log(items);
+}
+```
+
+Good:
+
+```ts
+export function totalOf(items: number[]): number {
+  console.log(items);
+  return items.length;
+}
+```
