@@ -11,7 +11,7 @@ func Runs(command string, pattern []string) bool {
 	if len(pattern) == 0 {
 		return false
 	}
-	for _, cmd := range shellcmd.Commands(command) {
+	for _, cmd := range shellcmd.WithInputs(shellcmd.Commands(command)) {
 		words := withoutAssignments(cmd.Words)
 		if len(words) == 0 || path.Base(words[0]) != pattern[0] {
 			continue

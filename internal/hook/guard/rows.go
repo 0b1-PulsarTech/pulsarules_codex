@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/shellcmd"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
 )
@@ -28,6 +29,10 @@ type call struct {
 	Command      string `json:"command"`
 	SubagentType string `json:"subagent_type"`
 	Model        string `json:"model"`
+}
+
+func (made call) commands() []shellcmd.Command {
+	return shellcmd.WithInputs(shellcmd.Commands(made.Command))
 }
 
 func Rows[Input trigger.Payload](spec Spec[Input]) []trigger.Row[Input] {

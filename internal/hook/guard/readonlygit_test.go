@@ -14,6 +14,7 @@ func TestChangesGitState(t *testing.T) {
 		{"cd app && git reset --hard", true},
 		{"GIT_DIR=x git push", true},
 		{"git status; git stash", true},
+		{"tar -xf <(cd app && git archive HEAD)", true},
 		{"git stash push -m x", true},
 		{"git fetch", true},
 		{"git branch topic", true},

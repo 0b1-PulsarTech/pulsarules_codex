@@ -13,6 +13,7 @@ func TestPublishes(t *testing.T) {
 		{"git -C app push -f origin main", true},
 		{"go test ./... && git push origin topic", true},
 		{"env A=1 git push", true},
+		{"tee <(git push) <(git log)", true},
 		{"gh pr create --fill", true},
 		{"gh pr merge 7", true},
 		{"gh -R acme/x pr create", true},

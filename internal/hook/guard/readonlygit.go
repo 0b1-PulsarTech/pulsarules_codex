@@ -9,7 +9,7 @@ import (
 
 func (made call) changesGitState() bool {
 	return made.Tool == "Bash" &&
-		slices.ContainsFunc(shellcmd.Commands(made.Command), func(cmd shellcmd.Command) bool {
+		slices.ContainsFunc(made.commands(), func(cmd shellcmd.Command) bool {
 			args, isGit := shellcmd.GitArgs(shellcmd.Effective(cmd.Words))
 			return isGit && !onlyReads(args)
 		})

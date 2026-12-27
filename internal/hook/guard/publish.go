@@ -10,7 +10,7 @@ import (
 
 func (made call) publishes() bool {
 	return made.Tool == "Bash" &&
-		slices.ContainsFunc(shellcmd.Commands(made.Command), func(cmd shellcmd.Command) bool {
+		slices.ContainsFunc(made.commands(), func(cmd shellcmd.Command) bool {
 			return isPublication(shellcmd.Effective(cmd.Words))
 		})
 }

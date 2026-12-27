@@ -9,6 +9,8 @@ type Command struct {
 	Words []string
 	// Redirects holds the unquoted redirect operators, kept out of Words with their targets.
 	Redirects []Redirect
+	// Inputs holds the commands of each `<(...)`, which stays in Words as `<()`.
+	Inputs []Command
 	// Piped marks a command that reads the output of the one before it.
 	Piped bool
 	// Opens and Closes count the subshells that start before and end after this command.
@@ -19,6 +21,7 @@ type scanner struct {
 	commands  []Command
 	words     []string
 	redirects []Redirect
+	inputs    []Command
 	word      strings.Builder
 	started   bool
 	quoted    bool
@@ -163,10 +166,10 @@ func (scan *scanner) endCommand() {
 	scan.quote, scan.operator = 0, ""
 	if len(scan.words) > 0 || len(scan.redirects) > 0 {
 		scan.commands = append(scan.commands, Command{
-			Words: scan.words, Redirects: scan.redirects, Piped: scan.piped,
-			Opens: scan.depth.opens, Closes: scan.depth.closes,
+			Words: scan.words, Redirects: scan.redirects, Inputs: scan.inputs,
+			Piped: scan.piped, Opens: scan.depth.opens, Closes: scan.depth.closes,
 		})
 		scan.depth.opens, scan.depth.closes = 0, 0
-		scan.words, scan.redirects, scan.piped = nil, nil, false
+		scan.words, scan.redirects, scan.inputs, scan.piped = nil, nil, nil, false
 	}
 }

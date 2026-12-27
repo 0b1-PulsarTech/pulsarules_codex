@@ -17,7 +17,7 @@ func (made call) readsEnvFile() bool {
 		// The other output modes name files and counts, never a line of the file.
 		return made.OutputMode == "content" && (isEnvFile(made.Path) || isEnvFile(made.Glob))
 	case "Bash":
-		return slices.ContainsFunc(shellcmd.Commands(made.Command), printsEnvFile)
+		return slices.ContainsFunc(made.commands(), printsEnvFile)
 	default:
 		return false
 	}
@@ -25,7 +25,7 @@ func (made call) readsEnvFile() bool {
 
 func isEnvFile(name string) bool {
 	base := strings.ToLower(path.Base(filepath.ToSlash(name)))
-	// A trailing wildcard or the parenthesis of a `<(cat .env)` still names the file.
+	// A trailing wildcard or the parenthesis of a `(cat .env)` still names the file.
 	suffix, found := strings.CutPrefix(strings.TrimRight(base, "*?)"), ".env")
 	if !found || (suffix != "" && suffix[0] != '.') {
 		return false
@@ -73,79 +73,42 @@ func printed(name string, args []string) (files []string, isPrinting bool) {
 		"sort",
 		"uniq",
 		"tr",
-		"diff",
 		"comm",
 		"paste",
 		"column",
 		"fold",
 		"rev":
 		return operands(args), true
+	case "diff":
+		return diffFlags().parse(args).operands, true
 	case "cut":
 		return operands(args), !cutsNames(args)
 	case "sed", "gsed":
 		isInPlace := slices.ContainsFunc(args, func(arg string) bool {
 			return strings.HasPrefix(arg, "-i") || strings.HasPrefix(arg, "--in-place")
 		})
-		return afterScript(args, "-e", "-f"), !isInPlace
-	case "awk", "gawk", "mawk", "jq", "yq":
-		return afterScript(args, "-f"), true
-	case "grep", "egrep", "fgrep", "zgrep", "rg", "ag":
-		files = afterScript(withoutExcluded(args), "-e", "-f")
-		return slices.Concat(files, globs(args)), !hidesLines(args)
+		return sedFlags().parse(args).files(), !isInPlace
+	case "awk", "gawk", "mawk":
+		return awkFlags().parse(args).files(), true
+	case "jq":
+		return jqFlags().parse(args).files(), true
+	case "yq":
+		return yqFlags().parse(withoutVerb(args)).files(), true
+	case "grep", "egrep", "fgrep", "zgrep":
+		return grepFlags().parse(args).files(), !hidesLines(args)
+	case "rg":
+		return rgFlags().parse(args).files(), !hidesLines(args)
+	case "ag":
+		return agFlags().parse(args).files(), !hidesLines(args)
 	default:
 		return nil, false
 	}
 }
 
-func operands(args []string) []string {
-	return slices.DeleteFunc(slices.Clone(args), func(arg string) bool {
-		return strings.HasPrefix(arg, "-")
-	})
-}
-
-func afterScript(args []string, scriptFlags ...string) []string {
-	files := operands(args)
-	isNamed := slices.ContainsFunc(args, func(arg string) bool {
-		return slices.Contains(scriptFlags, arg)
-	})
-	if isNamed || len(files) == 0 {
-		return files
-	}
-	return files[1:]
-}
-
-func withoutExcluded(args []string) []string {
-	var kept []string
-	for idx := 0; idx < len(args); idx++ {
-		switch args[idx] {
-		case "--exclude", "--exclude-dir", "--exclude-from":
-			idx++
-		default:
-			kept = append(kept, args[idx])
-		}
-	}
-	return kept
-}
-
-func globs(args []string) []string {
-	var found []string
-	for idx, arg := range args {
-		if (arg == "-g" || arg == "--glob" || arg == "--include") && idx+1 < len(args) {
-			found = append(found, args[idx+1])
-		}
-		for _, flag := range []string{"--glob=", "--include="} {
-			if value, isSet := strings.CutPrefix(arg, flag); isSet {
-				found = append(found, value)
-			}
-		}
-	}
-	return found
-}
-
 func hidesLines(args []string) bool {
 	return slices.ContainsFunc(args, func(arg string) bool {
 		switch arg {
-		case "--quiet", "--silent", "--count", "--files-with-matches":
+		case "--quiet", "--silent", "--count", "--files-with-matches", "--files":
 			return true
 		}
 		isCluster := len(arg) > 1 && arg[0] == '-' && arg[1] != '-'
