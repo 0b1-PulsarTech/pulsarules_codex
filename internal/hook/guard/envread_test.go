@@ -26,6 +26,16 @@ func TestReadsEnvFile(t *testing.T) {
 		{"read of env.go", call{Tool: "Read", FilePath: "env.go"}, false},
 		{"grep lines", call{Tool: "Grep", Path: "/acme/.env", OutputMode: "content"}, true},
 		{"grep lines by glob", call{Tool: "Grep", Glob: "**/.env*", OutputMode: "content"}, true},
+		{
+			"grep lines by plain glob",
+			call{Tool: "Grep", Glob: "**/.env", OutputMode: "content"},
+			true,
+		},
+		{
+			"grep lines by negated glob",
+			call{Tool: "Grep", Glob: "!**/.env", OutputMode: "content"},
+			false,
+		},
 		{"grep file names", call{Tool: "Grep", Path: "/acme/.env"}, false},
 		{"edit", call{Tool: "Edit", FilePath: "/acme/.env"}, false},
 	}
@@ -119,6 +129,17 @@ func TestReadsEnvFile_Shell(t *testing.T) {
 		{"diff <(cat .env) x", true},
 		{"diff .env .env.example", true},
 		{"diff <(cut -d= -f1 .env.example) .env", true},
+		{"rg KEY -g '!**/.env'", false},
+		{"rg KEY --glob='!config/.env'", false},
+		{"rg -g '!**/.env*' KEY src", false},
+		{"rg -g'!**/.env' KEY", false},
+		{"rg KEY -g '!.env'", false},
+		{"rg KEY -g '**/.env'", true},
+		{"rg -g '!*.md' -g .env KEY", true},
+		{"cat '!x/.env'", true},
+		{"grep -rn --group-separator x .env docs", false},
+		{"rg --field-match-separator x .env docs", false},
+		{"diff -S a .env b", true},
 		{"", false},
 	}
 	for _, testCase := range testCases {

@@ -15,7 +15,8 @@ func (made call) readsEnvFile() bool {
 		return isEnvFile(made.FilePath)
 	case "Grep":
 		// The other output modes name files and counts, never a line of the file.
-		return made.OutputMode == "content" && (isEnvFile(made.Path) || isEnvFile(made.Glob))
+		return made.OutputMode == "content" &&
+			(isEnvFile(made.Path) || !strings.HasPrefix(made.Glob, "!") && isEnvFile(made.Glob))
 	case "Bash":
 		return slices.ContainsFunc(made.commands(), printsEnvFile)
 	default:

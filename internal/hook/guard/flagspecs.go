@@ -14,7 +14,7 @@ func grepFlags() flagSpec {
 		long: valuedFlags(
 			"--after-context", "--before-context", "--context", "--max-count", "--label",
 			"--binary-files", "--devices", "--directories", "--regexp", "--file",
-			"--include", "--exclude", "--exclude-dir", "--exclude-from",
+			"--include", "--exclude", "--exclude-dir", "--exclude-from", "--group-separator",
 		),
 		scripts: []string{"-e", "-f", "--regexp", "--file"},
 		globs:   []string{"--include"},
@@ -30,6 +30,7 @@ func rgFlags() flagSpec {
 			"--pre-glob", "--replace", "--sort", "--sortr", "--threads", "--type", "--type-not",
 			"--type-add", "--type-clear", "--color", "--colors", "--context-separator",
 			"--path-separator", "--regexp", "--file", "--glob", "--iglob",
+			"--field-match-separator", "--field-context-separator",
 		),
 		scripts: []string{"-e", "-f", "--regexp", "--file"},
 		globs:   []string{"-g", "--glob", "--iglob"},
@@ -65,7 +66,7 @@ func awkFlags() flagSpec {
 
 func diffFlags() flagSpec {
 	return flagSpec{
-		valued: "FIUCWXx",
+		valued: "FIUCWXxDS",
 		long: valuedFlags(
 			"--exclude", "--exclude-from", "--ignore-matching-lines", "--show-function-line",
 			"--label", "--width",

@@ -55,7 +55,12 @@ func (spec flagSpec) parse(args []string) parsedArgs {
 			used.value = args[idx]
 		}
 		out.hasScript = out.hasScript || slices.Contains(spec.scripts, used.name)
-		if slices.Contains(spec.globs, used.name) || slices.Contains(spec.sources, used.name) {
+		switch {
+		case slices.Contains(spec.globs, used.name):
+			if !strings.HasPrefix(used.value, "!") {
+				out.named = append(out.named, used.value)
+			}
+		case slices.Contains(spec.sources, used.name):
 			out.named = append(out.named, used.value)
 		}
 	}
