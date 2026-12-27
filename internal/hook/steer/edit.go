@@ -18,6 +18,7 @@ type EditRequest struct {
 	Replacements []Replacement
 	Content      string
 	IsWrite      bool
+	WholeFile    bool
 }
 
 type EditNotice struct {

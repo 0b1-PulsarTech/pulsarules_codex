@@ -50,35 +50,26 @@ func (disp *Dispatcher) asset(name string) func(hookPayload) (trigger.Emission, 
 
 func (disp *Dispatcher) reviewRows() []hookRow {
 	const timeoutSeconds = 90
-	edited := func(in hookPayload) bool {
-		return in.patchOp.PostEdit() && in.ToolInput.FilePath != ""
-	}
-	return []hookRow{
-		{
-			ID: "subagent-stop", Event: "SubagentStop", Mode: "subagent-stop", ClaudeOnly: true,
-			Timeout:  timeoutSeconds,
-			Requires: trigger.Requires{ProjectDir: true},
-			Match:    func(in hookPayload) bool { return !in.StopHookActive },
-			Produce:  disp.subagentStopEmission,
-		},
-		{
-			// Claude Code 2.1.271 hands the report back before SubagentStop, so review here too.
-			ID: "subagent-handback", Event: "PreToolUse", Mode: "subagent-handback",
-			Tools: trigger.Tools{Claude: "SubagentHandback"}, Timeout: timeoutSeconds,
-			Requires:  trigger.Requires{ProjectDir: true},
-			Frequency: trigger.OncePerContent,
-			Key:       func(in hookPayload) string { return in.AgentID },
-			Match:     func(in hookPayload) bool { return in.AgentID != "" },
-			Produce:   disp.subagentStopEmission,
-		},
-		{
-			ID: "post-edit-analysis", Event: "PostToolUse", Mode: "post-edit",
-			Tools:     trigger.Tools{Claude: "Write|Edit|MultiEdit", Codex: codexEditTools},
-			Frequency: trigger.OncePerContent, Match: edited,
-			Key:     func(in hookPayload) string { return in.ToolInput.FilePath },
-			Produce: disp.fileAnalysisEmission,
-		},
-	}
+	editRows := disp.editReviewRows()
+	rows := make([]hookRow, 0, 2+len(editRows))
+	rows = append(rows, hookRow{
+		ID: "subagent-stop", Event: "SubagentStop", Mode: "subagent-stop", ClaudeOnly: true,
+		Timeout:  timeoutSeconds,
+		Requires: trigger.Requires{ProjectDir: true},
+		Match:    func(in hookPayload) bool { return !in.StopHookActive },
+		Produce:  disp.subagentStopEmission,
+	})
+	rows = append(rows, hookRow{
+		// Claude Code 2.1.271 hands the report back before SubagentStop, so review here too.
+		ID: "subagent-handback", Event: "PreToolUse", Mode: "subagent-handback",
+		Tools: trigger.Tools{Claude: "SubagentHandback"}, Timeout: timeoutSeconds,
+		Requires:  trigger.Requires{ProjectDir: true},
+		Frequency: trigger.OncePerContent,
+		Key:       func(in hookPayload) string { return in.AgentID },
+		Match:     func(in hookPayload) bool { return in.AgentID != "" },
+		Produce:   disp.subagentStopEmission,
+	})
+	return append(rows, editRows...)
 }
 
 func (disp *Dispatcher) subagentStopEmission(in hookPayload) (trigger.Emission, error) {

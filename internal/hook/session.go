@@ -63,7 +63,7 @@ func (tracker *sessionTracker) SessionID() string { return tracker.sessionID }
 
 func (tracker *sessionTracker) Cleanup() {
 	tracker.Compact()
-	tracker.removeMarkers(skillgate.StatePrefix)
+	tracker.removeMarkers(skillgate.StatePrefix, marker.SaidPrefix)
 }
 
 func (tracker *sessionTracker) Compact() {

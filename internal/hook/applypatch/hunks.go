@@ -10,13 +10,16 @@ type Hunk struct{ Old, New string }
 type hunkReader struct {
 	hunks   map[string][]Hunk
 	broken  map[string]bool
+	moves   map[string]string
 	path    string
 	oldText []string
 	newText []string
 }
 
 func parseHunks(patch string) map[string][]Hunk {
-	reader := hunkReader{hunks: map[string][]Hunk{}, broken: map[string]bool{}}
+	reader := hunkReader{
+		hunks: map[string][]Hunk{}, broken: map[string]bool{}, moves: map[string]string{},
+	}
 	for line := range strings.Lines(patch) {
 		reader.read(strings.TrimRight(line, "\r\n"))
 	}
@@ -24,12 +27,20 @@ func parseHunks(patch string) map[string][]Hunk {
 	for path := range reader.broken {
 		delete(reader.hunks, path)
 	}
+	for dest, source := range reader.moves {
+		if found := reader.hunks[source]; len(found) > 0 {
+			reader.hunks[dest] = append(reader.hunks[dest], found...)
+		}
+	}
 	return reader.hunks
 }
 
 func (reader *hunkReader) read(line string) {
 	if op, path := header(line); path != "" {
 		if op == MoveTo {
+			if reader.path != "" {
+				reader.moves[path] = reader.path
+			}
 			return
 		}
 		reader.flush()

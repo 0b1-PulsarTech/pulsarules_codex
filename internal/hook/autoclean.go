@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/remindonce"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/throwsite"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
@@ -54,6 +55,7 @@ func (disp *Dispatcher) debugThrowSkip(filePath, reason string) {
 
 func (disp *Dispatcher) fileAnalysisEmission(in hookPayload) (trigger.Emission, error) {
 	const budget = time.Second
+	disp.reminders = nil
 	if !disp.facts.Hooks().PostEdit.Enabled() || disp.reviews.File == nil {
 		return trigger.Emission{}, nil
 	}
@@ -73,7 +75,52 @@ func (disp *Dispatcher) fileAnalysisEmission(in hookPayload) (trigger.Emission, 
 	if !finished {
 		return trigger.Emission{}, nil
 	}
+	disp.reminders = found.Reminders
 	return trigger.Emission{Text: found.Text}, nil
+}
+
+func (disp *Dispatcher) editReviewRows() []hookRow {
+	const event, mode = "PostToolUse", "post-edit"
+	tools := trigger.Tools{Claude: "Write|Edit|MultiEdit", Codex: codexEditTools}
+	edited := func(in hookPayload) bool {
+		return in.patchOp.PostEdit() && in.ToolInput.FilePath != ""
+	}
+	return []hookRow{
+		{
+			ID: "post-edit-analysis", Event: event, Mode: mode,
+			Tools: tools, Frequency: trigger.OncePerContent, Match: edited,
+			Key:     func(in hookPayload) string { return in.ToolInput.FilePath },
+			Produce: disp.fileAnalysisEmission,
+		},
+		{
+			ID: "post-edit-reminder", Event: event, Mode: mode,
+			Tools: tools, Match: edited, Produce: disp.reminderEmission,
+		},
+	}
+}
+
+func (disp *Dispatcher) reminderEmission(in hookPayload) (trigger.Emission, error) {
+	hits := disp.reminders
+	disp.reminders = nil
+	if len(hits) == 0 || in.SessionID == "" {
+		return trigger.Emission{}, nil
+	}
+	file := in.ToolInput.FilePath
+	if !filepath.IsAbs(file) {
+		file = filepath.Join(cmp.Or(in.CWD, disp.projectDir), file)
+	}
+	after, err := os.ReadFile(filepath.Clean(file))
+	if err != nil {
+		disp.logger.Debug("reminder skipped", "path", file, "error", err.Error())
+		return trigger.Emission{}, nil
+	}
+	session := newSessionTracker(in.SessionID)
+	picked := remindonce.Pick(
+		hits, remindonce.Spans(in.editRequest(), string(after)), func(key string) bool {
+			return session.SayOnce(trigger.AgentKey(in.Agent()), key)
+		},
+	)
+	return trigger.Emission{Text: remindonce.Notice(picked)}, nil
 }
 
 func (disp *Dispatcher) autoCleanEdited(filePath string) string {
