@@ -1,6 +1,8 @@
 package clone
 
 import (
+	"maps"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -127,4 +129,101 @@ func TestAnalyze_BindingsSplitTheGroup(t *testing.T) {
 
 func scriptBody() string {
 	return "export function load(path: string): string { return config.Load(path); }\n"
+}
+
+func TestAnalyze_ImportedNamesSplitTheGroup(t *testing.T) {
+	t.Parallel()
+
+	const (
+		show = "export function show(path: string, extra: number): string " +
+			"{ return db.read(path) + extra * 2; }\n"
+		read = "\n\ndef read(path, fallback):\n" +
+			"    return load(path) or load(fallback) or fallback\n"
+		config = "\n\ndef read(path, fallback):\n" +
+			"    return conf.load(path) or conf.load(fallback) or fallback\n"
+		wrapped = "import {\n  store as db,\n} from '%s';\n"
+	)
+	testCases := []struct {
+		name, left, right string
+		body              string
+		paths             []string
+		extra             map[string]string
+		want              []string
+	}{
+		{
+			name: "named import from different folders", body: show,
+			left: "import { db } from './fake';\n", right: "import { db } from './fake';\n",
+			paths: []string{"aa/a.ts", "bb/b.ts"},
+		},
+		{
+			name: "wrapped import from different packages", body: show,
+			left:  strings.Replace(wrapped, "%s", "pkg-aa", 1),
+			right: strings.Replace(wrapped, "%s", "pkg-bb", 1),
+			paths: []string{"aa/a.ts", "bb/b.ts"},
+		},
+		{
+			name: "one local name for two exports", body: show,
+			left: "import { one as db } from 'pkg';\n", right: "import { two as db } from 'pkg';\n",
+			paths: []string{"aa/a.ts", "bb/b.ts"},
+		},
+		{
+			name: "Svelte named import from different folders", body: show,
+			left: "import { db } from './fake';\n", right: "import { db } from './fake';\n",
+			paths: []string{"aa/a.svelte", "bb/b.svelte"},
+		},
+		{
+			name: "named import from one package", body: show,
+			left: "import { db } from 'pkg';\n", right: "import { db } from 'pkg';\n",
+			paths: []string{"aa/a.ts", "bb/b.ts"},
+			want:  []string{"aa/a.ts:2", "bb/b.ts:2"},
+		},
+		{
+			name: "relative path and project alias reach one file", body: show,
+			left: "import db from './db.js';\n", right: "import db from '$lib/db';\n",
+			paths: []string{"src/lib/a.ts", "src/routes/b.ts"},
+			extra: map[string]string{"src/lib/db.ts": "export default 1;\n"},
+			want:  []string{"src/lib/a.ts:2", "src/routes/b.ts:2"},
+		},
+		{
+			name: "Python name from different modules", body: read,
+			left: "from alpha.settings import load", right: "from beta.settings import load",
+			paths: []string{"aa/a.py", "bb/b.py"},
+		},
+		{
+			name: "Python name from different relative modules", body: read,
+			left: "from .settings import load", right: "from .settings import load",
+			paths: []string{"aa/a.py", "bb/b.py"},
+		},
+		{
+			name: "Python alias of different modules", body: config,
+			left: "import alpha.settings as conf", right: "import beta.settings as conf",
+			paths: []string{"aa/a.py", "bb/b.py"},
+		},
+		{
+			name: "Python name from one module", body: read,
+			left: "from alpha.settings import load", right: "from alpha.settings import load",
+			paths: []string{"aa/a.py", "bb/b.py"},
+			want:  []string{"aa/a.py:3", "bb/b.py:3"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			files := map[string]string{
+				testCase.paths[0]: testCase.left + testCase.body,
+				testCase.paths[1]: testCase.right + testCase.body,
+			}
+			for path, content := range files {
+				if strings.HasSuffix(path, ".svelte") {
+					files[path] = svelteScript(content)
+				}
+			}
+			maps.Copy(files, testCase.extra)
+			got := spotsFor(t, fixtureScript, files)
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("got %q, want %q", got, testCase.want)
+			}
+		})
+	}
 }

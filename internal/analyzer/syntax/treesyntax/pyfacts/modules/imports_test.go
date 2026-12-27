@@ -24,9 +24,9 @@ func TestCollect_Imports(t *testing.T) {
 			name:  "plain statement with several names",
 			lines: []string{"import os, requests, helpers.util as util"},
 			want: []syntax.Import{
-				{Literal: "os", Line: 1, Group: GroupStdlib},
-				{Literal: "requests", Line: 1, Group: GroupThirdParty},
-				{Literal: "helpers.util", Line: 1, Group: GroupThirdParty},
+				{Literal: "os", Line: 1, Group: GroupStdlib, Binds: "os="},
+				{Literal: "requests", Line: 1, Group: GroupThirdParty, Binds: "requests="},
+				{Literal: "helpers.util", Line: 1, Group: GroupThirdParty, Binds: "util=*"},
 			},
 		},
 		{
@@ -38,17 +38,29 @@ func TestCollect_Imports(t *testing.T) {
 			},
 			want: []syntax.Import{
 				{Literal: "__future__", Line: 1, Group: GroupStdlib},
-				{Literal: "os.path", Line: 2, Group: GroupStdlib},
-				{Literal: "requests", Line: 3, Group: GroupThirdParty},
-				{Literal: ".", Line: 4, Group: GroupLocal},
-				{Literal: "..pkg", Line: 5, Group: GroupLocal},
-				{Literal: ".a.b", Line: 6, Group: GroupLocal},
+				{Literal: "os.path", Line: 2, Group: GroupStdlib, Binds: "join=join"},
+				{Literal: "requests", Line: 3, Group: GroupThirdParty, Binds: "get=get"},
+				{Literal: ".", Line: 4, Group: GroupLocal, Binds: "sibling=sibling"},
+				{Literal: "..pkg", Line: 5, Group: GroupLocal, Binds: "mod=mod"},
+				{Literal: ".a.b", Line: 6, Group: GroupLocal, Binds: "c=c"},
+			},
+		},
+		{
+			name: "aliased, wrapped and wildcard names",
+			lines: []string{
+				"from alpha import (", "    load as read,", "    dump,", ")", "from beta import *",
+				"import gamma.delta",
+			},
+			want: []syntax.Import{
+				{Literal: "alpha", Line: 1, Group: GroupThirdParty, Binds: "read=load dump=dump"},
+				{Literal: "beta", Line: 5, Group: GroupThirdParty},
+				{Literal: "gamma.delta", Line: 6, Group: GroupThirdParty, Binds: "gamma="},
 			},
 		},
 		{
 			name:  "only module level imports count",
 			lines: []string{"import sys", "def run():", "    import json"},
-			want:  []syntax.Import{{Literal: "sys", Line: 1, Group: GroupStdlib}},
+			want:  []syntax.Import{{Literal: "sys", Line: 1, Group: GroupStdlib, Binds: "sys="}},
 		},
 	}
 	for _, testCase := range testCases {

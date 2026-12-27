@@ -9,67 +9,75 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-func bindingsOf(file *syntax.File, names []string) string {
-	aliases := aliasPaths(file)
-	if len(aliases) == 0 {
+type binding struct {
+	literal, origin string
+}
+
+func bindingsOf(file *syntax.File, names []string, modules moduleIndex) string {
+	bound := importBindings(file)
+	if len(bound) == 0 {
 		return ""
 	}
 	seen := map[string]bool{}
 	var pairs []string
 	for _, name := range names {
-		literal, ok := aliases[name]
+		source, ok := bound[name]
 		if !ok || seen[name] {
 			continue
 		}
 		seen[name] = true
-		resolved := resolveImport(file.Path, file.Language, literal)
-		pairs = append(pairs, name+"="+resolved)
+		pair := name + "=" + modules.resolve(file, source.literal)
+		if source.origin != "" {
+			pair += "#" + source.origin
+		}
+		pairs = append(pairs, pair)
 	}
 	slices.Sort(pairs)
 	return strings.Join(pairs, ";")
 }
 
-func aliasPaths(file *syntax.File) map[string]string {
-	aliases := map[string]string{}
-	byLine := map[int][]string{}
-	for _, name := range file.Names {
-		if name.Kind == syntax.NameImportAlias {
-			byLine[name.Line] = append(byLine[name.Line], name.Name)
-		}
+func importBindings(file *syntax.File) map[string]binding {
+	if file.Language == language.Go {
+		return goBindings(file)
 	}
+	bound := map[string]binding{}
 	for _, imported := range file.Imports {
 		literal := cleanLiteral(imported.Literal)
-		if imported.Prefix != "" && imported.Prefix != "_" && imported.Prefix != "." {
-			aliases[imported.Prefix] = literal
+		if imported.Prefix != "" && imported.Prefix != "_" {
+			bound[imported.Prefix] = binding{literal: literal}
 		}
-		lineNames := byLine[imported.Line]
-		for _, alias := range lineNames {
-			if alias != "_" && alias != "." {
-				aliases[alias] = literal
+		for pair := range strings.FieldsSeq(imported.Binds) {
+			local, origin, _ := strings.Cut(pair, "=")
+			if origin == "" {
+				// A plain Python import binds the root package, whatever submodule it loads.
+				bound[local] = binding{literal: local}
+				continue
 			}
+			bound[local] = binding{literal: literal, origin: origin}
 		}
-		addDefaultAlias(aliases, file.Language, literal, lineNames)
 	}
-	return aliases
+	return bound
 }
 
-func addDefaultAlias(
-	aliases map[string]string, lang language.ID, literal string, lineNames []string,
-) {
-	switch lang {
-	case language.Go:
-		if len(lineNames) > 0 {
-			return
-		}
-		if alias := goImportName(literal); alias != "" {
-			aliases[alias] = literal
-		}
-	case language.Python:
-		root, _, _ := strings.Cut(literal, ".")
-		if root != "" {
-			aliases[root] = literal
+func goBindings(file *syntax.File) map[string]binding {
+	aliases := map[int]string{}
+	for _, name := range file.Names {
+		if name.Kind == syntax.NameImportAlias {
+			aliases[name.Line] = name.Name
 		}
 	}
+	bound := map[string]binding{}
+	for _, imported := range file.Imports {
+		literal := cleanLiteral(imported.Literal)
+		alias, ok := aliases[imported.Line]
+		if !ok {
+			alias = goImportName(literal)
+		}
+		if alias != "" && alias != "_" && alias != "." {
+			bound[alias] = binding{literal: literal}
+		}
+	}
+	return bound
 }
 
 func goImportName(literal string) string {
@@ -104,20 +112,4 @@ func cleanLiteral(literal string) string {
 		return literal[1 : len(literal)-1]
 	}
 	return literal
-}
-
-func resolveImport(filePath string, lang language.ID, literal string) string {
-	if literal == "" || !isRelativeImport(lang, literal) {
-		return literal
-	}
-	return path.Clean(path.Join(path.Dir(filePath), literal))
-}
-
-func isRelativeImport(lang language.ID, literal string) bool {
-	if lang == language.Dart {
-		return !strings.HasPrefix(literal, "dart:") &&
-			!strings.HasPrefix(literal, "package:") &&
-			!strings.HasPrefix(literal, "/")
-	}
-	return strings.HasPrefix(literal, ".")
 }

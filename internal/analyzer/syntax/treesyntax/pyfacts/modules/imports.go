@@ -16,6 +16,12 @@ const (
 	GroupLocal
 )
 
+const (
+	kindAliased = "aliased_import"
+	fieldName   = "name"
+	fieldAlias  = "alias"
+)
+
 type Facts struct {
 	Imports []syntax.Import
 	Groups  []string
@@ -50,7 +56,9 @@ func (run walk) statement(node *ts.Node) []syntax.Import {
 		return run.plain(node)
 	case kindFrom:
 		module := run.text(node.ChildByFieldName(fieldModule, run.lang))
-		return []syntax.Import{run.entry(module, node)}
+		found := run.entry(module, node)
+		found.Binds = run.fromBinds(node)
+		return []syntax.Import{found}
 	case kindFuture:
 		return []syntax.Import{run.entry("__future__", node)}
 	}
@@ -58,19 +66,40 @@ func (run walk) statement(node *ts.Node) []syntax.Import {
 }
 
 func (run walk) plain(node *ts.Node) []syntax.Import {
-	const (
-		kindAliased = "aliased_import"
-		fieldName   = "name"
-	)
 	found := make([]syntax.Import, 0, node.NamedChildCount())
 	for idx := range node.NamedChildCount() {
 		name := node.NamedChild(idx)
+		alias := run.text(name.ChildByFieldName(fieldAlias, run.lang))
 		if name.Type(run.lang) == kindAliased {
 			name = name.ChildByFieldName(fieldName, run.lang)
 		}
-		found = append(found, run.entry(run.text(name), node))
+		module := run.text(name)
+		entry := run.entry(module, node)
+		if root, _, _ := strings.Cut(module, "."); alias == "" {
+			entry.Binds = root + "="
+		} else {
+			entry.Binds = alias + "=*"
+		}
+		found = append(found, entry)
 	}
 	return found
+}
+
+func (run walk) fromBinds(node *ts.Node) string {
+	const kindName = "dotted_name"
+	var pairs []string
+	// The first named child is the module itself.
+	for idx := 1; idx < node.NamedChildCount(); idx++ {
+		name := node.NamedChild(idx)
+		switch name.Type(run.lang) {
+		case kindName:
+			pairs = append(pairs, run.text(name)+"="+run.text(name))
+		case kindAliased:
+			origin := run.text(name.ChildByFieldName(fieldName, run.lang))
+			pairs = append(pairs, run.text(name.ChildByFieldName(fieldAlias, run.lang))+"="+origin)
+		}
+	}
+	return strings.Join(pairs, " ")
 }
 
 func (run walk) entry(module string, node *ts.Node) syntax.Import {

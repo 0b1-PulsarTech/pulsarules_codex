@@ -37,6 +37,7 @@ type scanState struct {
 	ctx          *pass.Context
 	cfg          settings
 	own          ownNames
+	modules      moduleIndex
 	pending      map[groupKey][]pending
 	pendingOrder []groupKey
 	grouped      map[groupKey]*group
@@ -66,7 +67,7 @@ func (item group) others(self site) []string {
 
 func collect(ctx *pass.Context, cfg settings) []group {
 	state := &scanState{
-		ctx: ctx, cfg: cfg, own: ownNames{},
+		ctx: ctx, cfg: cfg, own: ownNames{}, modules: newModuleIndex(ctx.Sources),
 		pending: map[groupKey][]pending{}, grouped: map[groupKey]*group{},
 	}
 	state.gather()
@@ -133,7 +134,7 @@ func (state *scanState) addItem(key groupKey, item pending) {
 	}
 	finalKey := groupKey{
 		lang: key.lang, hash: key.hash, isTest: key.isTest,
-		bindings: bindingsOf(item.file, names),
+		bindings: bindingsOf(item.file, names, state.modules),
 	}
 	itemGroup := state.grouped[finalKey]
 	if itemGroup == nil {

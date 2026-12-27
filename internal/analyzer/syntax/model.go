@@ -120,7 +120,9 @@ type Number struct {
 type Import struct {
 	Literal, Prefer string
 	// Show and Hide are the space-joined names a Dart combinator narrows to.
-	Show, Hide, Prefix        string
+	Show, Hide, Prefix string
+	// Binds is the space-joined local=origin pairs a script or Python import names.
+	Binds                     string
 	Line, Group               int
 	Upward, Foreign, TypeOnly bool
 }
