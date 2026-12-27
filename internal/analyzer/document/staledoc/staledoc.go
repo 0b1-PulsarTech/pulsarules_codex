@@ -61,14 +61,16 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		}) {
 			continue
 		}
-		findings = append(findings, analyzer.about(
+		look := analyzer.about(
 			code[idx],
 			fmt.Sprintf(
 				"this code changed and %s, which describes it, did not",
 				strings.Join(item.docs, " or "),
 			),
 			"update the page if the change made it wrong; otherwise leave it as it is",
-		))
+		)
+		look.IsReminder = true
+		findings = append(findings, look)
 	}
 	return findings
 }

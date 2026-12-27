@@ -60,6 +60,8 @@ type Step struct {
 	Summary  string
 	Log      string
 	Tail     string
+	// Reminders are findings that decide nothing, so they show whatever the status.
+	Reminders string
 }
 
 type Report struct {
@@ -105,6 +107,7 @@ func (rep Report) Text() string {
 		if step.Status == Fail || step.Status == Untrusted || step.Status == Unavailable {
 			writeDetail(&out, step)
 		}
+		writeQuoted(&out, step.Reminders)
 	}
 	if rep.MemoryCap != "" {
 		fmt.Fprintf(&out, "memory cap: %s\n", rep.MemoryCap)
@@ -132,7 +135,11 @@ func writeDetail(out *strings.Builder, step Step) {
 	if step.Log != "" {
 		fmt.Fprintf(out, "    log: %s\n", step.Log)
 	}
-	for line := range strings.SplitSeq(strings.TrimSpace(Redact(step.Tail)), "\n") {
+	writeQuoted(out, step.Tail)
+}
+
+func writeQuoted(out *strings.Builder, text string) {
+	for line := range strings.SplitSeq(strings.TrimSpace(Redact(text)), "\n") {
 		if line != "" {
 			fmt.Fprintf(out, "    | %s\n", line)
 		}

@@ -2,6 +2,7 @@ package staledoc
 
 import (
 	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -101,6 +102,9 @@ func TestAnalyzer_Analyze(t *testing.T) {
 			for _, hit := range NewAnalyzer(testCase.isInstalled).Analyze(ctx) {
 				if !hit.IsAboutChange {
 					t.Errorf("finding %+v can be hidden by the merge base", hit)
+				}
+				if isStale := strings.HasSuffix(hit.Message, "did not"); hit.IsReminder != isStale {
+					t.Errorf("finding %+v: IsReminder = %v, want %v", hit, hit.IsReminder, isStale)
 				}
 				got = append(got, hit.File+": "+hit.Message)
 			}

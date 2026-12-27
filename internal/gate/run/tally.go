@@ -20,12 +20,26 @@ func (runner *Runner) judge(
 		return judgeLeak(step, diags)
 	}
 	threshold, _ := finding.ParseSeverity(runner.opts.Settings.FailOn)
-	var failing []string
+	var failing, reminders []string
 	for _, diag := range diags {
-		if diag.Severity >= threshold && !isScanNote(diag) {
+		switch {
+		case diag.IsReminder && diag.Severity < finding.SeverityError:
+			reminders = append(reminders, diagLine(diag))
+		case diag.Severity >= threshold && !isScanNote(diag):
 			failing = append(failing, diagLine(diag))
 		}
 	}
+	out := verdictOf(step, failing, threshold, stderr, runErr)
+	out.Reminders = lastLines(strings.Join(reminders, "\n"))
+	if out.Status == report.Pass && len(reminders) > 0 {
+		out.Summary = fmt.Sprintf("nothing to fix, %d to look at", len(reminders))
+	}
+	return out
+}
+
+func verdictOf(
+	step gate.Step, failing []string, threshold finding.Severity, stderr string, runErr error,
+) report.Step {
 	notRun, gaps := notRunLine(stderr), gapLines(stderr)
 	const exitUnjudged = 2
 	switch {

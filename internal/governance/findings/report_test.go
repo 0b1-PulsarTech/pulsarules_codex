@@ -104,10 +104,24 @@ func TestReport_HasErrors(t *testing.T) {
 			findings: severities(0, 1, 0), want: true,
 		},
 		{
-			name: "a baseline does not fail on a look at the change", isFailOnAny: true,
+			name: "a baseline does not fail on a reminder", isFailOnAny: true,
+			findings: []finding.Finding{
+				{Severity: finding.SeverityWarning, IsAboutChange: true, IsReminder: true},
+			},
+		},
+		{
+			name: "a baseline fails on a finding about the change", isFailOnAny: true,
 			findings: []finding.Finding{
 				{Severity: finding.SeverityWarning, IsAboutChange: true},
 			},
+			want: true,
+		},
+		{
+			name: "a reminder raised to error fails",
+			findings: []finding.Finding{
+				{Severity: finding.SeverityError, IsReminder: true},
+			},
+			want: true,
 		},
 		{name: "warnings and infos are not errors", findings: severities(0, 2, 2), want: false},
 		{name: "one error is enough", findings: severities(1, 2, 2), want: true},

@@ -17,7 +17,9 @@ type Finding struct {
 	IsBuildError bool
 	// The change itself is judged, so the same finding at the merge base is not an old one.
 	IsAboutChange bool
-	Size          Size
+	// Someone has to look and may find nothing to do, so below error it decides no verdict.
+	IsReminder bool
+	Size       Size
 }
 
 type Size struct {

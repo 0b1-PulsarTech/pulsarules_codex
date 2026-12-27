@@ -23,9 +23,8 @@ type Report struct {
 
 func (report Report) HasErrors() bool {
 	errors, _, _ := report.tally()
-	// A finding about the change only asks for a look, and no baseline could ever record it.
 	return errors > 0 || report.FailOnAny && slices.ContainsFunc(
-		report.Findings, func(hit finding.Finding) bool { return !hit.IsAboutChange },
+		report.Findings, func(hit finding.Finding) bool { return !hit.IsReminder },
 	)
 }
 

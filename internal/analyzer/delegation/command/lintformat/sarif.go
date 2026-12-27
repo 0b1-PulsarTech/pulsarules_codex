@@ -61,6 +61,9 @@ type sarifResult struct {
 			Text string `json:"text"`
 		} `json:"description"`
 	} `json:"fixes"`
+	Properties struct {
+		IsReminder bool `json:"reminder"`
+	} `json:"properties"`
 }
 
 func DecodeSARIF(output []byte) ([]Diagnostic, error) {
@@ -99,6 +102,8 @@ func sarifResultOf(run sarifRun, result sarifResult, tool string) (Diagnostic, b
 		Code:     sarifCode(tool, ruleID),
 		Severity: sarifSeverity(result.Level, defaultLevel),
 		Message:  cmpFirst(result.Message.Text, result.Message.ID),
+
+		IsReminder: result.Properties.IsReminder,
 	}
 	if len(result.Locations) > 0 {
 		location := result.Locations[0].PhysicalLocation

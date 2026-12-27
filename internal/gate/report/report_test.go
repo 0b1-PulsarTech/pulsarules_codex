@@ -84,3 +84,17 @@ verdict: fail
 		t.Errorf("Text() =\n%s\nwant\n%s", got, want)
 	}
 }
+
+func TestReport_TextShowsRemindersOfAPass(t *testing.T) {
+	t.Parallel()
+
+	rep := Report{Steps: []Step{{
+		ID: "governance", Status: Pass, Summary: "nothing to fix, 1 to look at",
+		Tail: "hidden on a pass", Reminders: "stale_doc [warning] look",
+	}}}
+	want := "PASS        governance  0s  nothing to fix, 1 to look at\n" +
+		"    | stale_doc [warning] look\nverdict: pass\n"
+	if got := rep.Text(); got != want {
+		t.Errorf("Text() =\n%s\nwant\n%s", got, want)
+	}
+}

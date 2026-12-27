@@ -9,4 +9,6 @@ type Diagnostic struct {
 	Line       int
 	Message    string
 	Suggestion string
+	// IsReminder comes from governance itself; no other tool sends it.
+	IsReminder bool
 }
