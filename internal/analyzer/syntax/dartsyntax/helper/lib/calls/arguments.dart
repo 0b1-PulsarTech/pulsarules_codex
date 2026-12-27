@@ -6,9 +6,30 @@ Map<String, Object> textFacts(Expression expr) {
   return {'isText': true, 'lead': edges.lead, 'trail': edges.trail};
 }
 
-({String lead, String trail, bool interpolated}) _edges(
-  StringLiteral literal,
-) {
+bool interpolated(Expression expr) {
+  final inner = expr.unParenthesized;
+  if (inner is StringLiteral) return _edges(inner).interpolated;
+  return inner is BinaryExpression &&
+      inner.operator.lexeme == '+' &&
+      _holdsText(inner) &&
+      !_isConstant(inner);
+}
+
+bool _holdsText(Expression expr) {
+  final inner = expr.unParenthesized;
+  if (inner is! BinaryExpression) return inner is StringLiteral;
+  return _holdsText(inner.leftOperand) || _holdsText(inner.rightOperand);
+}
+
+bool _isConstant(Expression expr) {
+  final inner = expr.unParenthesized;
+  if (inner is BinaryExpression) {
+    return _isConstant(inner.leftOperand) && _isConstant(inner.rightOperand);
+  }
+  return inner is StringLiteral && !interpolated(inner);
+}
+
+({String lead, String trail, bool interpolated}) _edges(StringLiteral literal) {
   if (literal is SimpleStringLiteral) {
     return (lead: literal.value, trail: literal.value, interpolated: false);
   }
@@ -55,4 +76,18 @@ int? intValue(Expression expr) {
     return sign * inner.value!;
   }
   return null;
+}
+
+String? pathOf(Expression? expr) {
+  if (expr is SimpleIdentifier) return expr.name;
+  if (expr is ThisExpression) return 'this';
+  if (expr is PrefixedIdentifier) return expr.toSource();
+  if (expr is PropertyAccess) {
+    final base = pathOf(expr.target);
+    return base == null ? null : '$base.${expr.propertyName.name}';
+  }
+  if (expr is! MethodInvocation) return null;
+  if (expr.target == null) return expr.methodName.name;
+  final base = pathOf(expr.target);
+  return base == null ? null : '$base.${expr.methodName.name}';
 }

@@ -4,14 +4,14 @@ type (
 	Call struct {
 		Line, EndLine int
 		Package, Name string
-		Receiver      string
+		// Via is the dotted path of a call made on the result of another call.
+		Receiver, Via string
 		Local         string
 		Assign        string
 		Member        string
 		IsStatement   bool
 		IsDaemon      bool
-		// Go handlers are known by their signature, so its front end leaves this unset.
-		IsReturned bool
+		IsReturned    bool // Go handlers are known by their signature, so Go leaves this unset.
 		// Only Go has defer.
 		DeferredInLoop bool
 		Compared       bool
@@ -30,8 +30,10 @@ type (
 		Text, Ident, Str string
 		Key              string
 		// A text argument carries its literal edges around interpolations for message shape.
-		Lead, Trail    string
-		IsText         bool
+		Lead, Trail string
+		IsText      bool
+		// Interpolated marks a text built from values: a template, a format call or a join.
+		Interpolated   bool
 		Idents         []string
 		Strs           []string
 		Inner          []Call

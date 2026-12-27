@@ -81,6 +81,9 @@ func (run *scan) call(call *ast.CallExpr) syntax.Call {
 		built.Name = fun.Sel.Name
 		built.Receiver = receiverText(fun.X)
 		built.Package = run.packageOf(fun.X)
+		if built.Receiver == "" {
+			built.Via = pathOf(fun)
+		}
 	}
 	for _, expr := range call.Args {
 		built.Args = append(built.Args, run.arg(expr))
@@ -107,6 +110,20 @@ func receiverText(expr ast.Expr) string {
 	switch expr.(type) {
 	case *ast.Ident, *ast.SelectorExpr:
 		return types.ExprString(expr)
+	}
+	return ""
+}
+
+func pathOf(expr ast.Expr) string {
+	switch typed := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		return typed.Name
+	case *ast.CallExpr:
+		return pathOf(typed.Fun)
+	case *ast.SelectorExpr:
+		if base := pathOf(typed.X); base != "" {
+			return base + "." + typed.Sel.Name
+		}
 	}
 	return ""
 }

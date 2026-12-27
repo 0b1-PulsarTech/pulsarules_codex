@@ -48,6 +48,20 @@ func (read reader) results(node *ast.Node) []syntax.Result {
 	return found
 }
 
+func (read reader) returns(node *ast.Node) string {
+	like := node.FunctionLikeData()
+	if like == nil || like.Type == nil {
+		return ""
+	}
+	return read.textOf(like.Type)
+}
+
+func isPrivate(node *ast.Node) bool {
+	name := node.Name()
+	return node.ModifierFlags()&ast.ModifierFlagsNonPublicAccessibilityModifier != 0 ||
+		name != nil && name.Kind == ast.KindPrivateIdentifier
+}
+
 func (read reader) element(element *ast.Node) syntax.Result {
 	if element.Kind != ast.KindNamedTupleMember {
 		return syntax.Result{Type: read.textOf(element)}

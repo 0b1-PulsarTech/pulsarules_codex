@@ -98,3 +98,18 @@ No comments inside test functions or helpers except directive-only groups and an
 ### no-workaround-comment
 
 No workaround comment (`workaround-comment`); fix the cause, or encode it as a type, test or lint.
+A workaround that has to stay says why in words, three or more after `because`, `since`, `due to`,
+`otherwise`, `so that` or `Reason:`; a card id is never the reason.
+
+- Forbidden: A workaround comment with no reason written in words.
+
+### no-tracker-reference
+
+No comment cites a card, an issue or a pull request (`tracker-reference`), a workaround comment
+included: no `ACME-42`, `#123`, `PR 45` or tracker URL. Say the reason in words; the id goes in the
+commit message, where the tracker links it. A public standard such as `RFC-7231` is not a card, and
+an id inside backticks is a sample.
+
+- Forbidden: A card, issue or pull request id, or its URL, in a comment.
+
+- Check: No comment cites a card, an issue or a pull request.

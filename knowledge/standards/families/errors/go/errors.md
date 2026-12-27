@@ -18,6 +18,7 @@ analyzers:
     - empty-wrap
     - error-message-shape
     - error-text-match
+    - swallowed-error
     - golangci-lint
 enforced_by:
     "match-by-kind": [error-text-match]
@@ -89,6 +90,8 @@ Fact: `errcheck` reports a dropped result.
 ### catch-at-boundary
 
 N/A: Go APIs return `error` values and nothing throws; a `panic` from a dependency is a bug, recovered only at the sites named by [[errors#raise-only-boot]].
+
+### no-silent-swallow
 
 ### raise-only-boot
 

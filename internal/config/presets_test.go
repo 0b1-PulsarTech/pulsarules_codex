@@ -185,15 +185,11 @@ func TestPresetTable(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name       string
-		preset     string
-		wantValid  bool
-		wantNilMap bool
+		name      string
+		preset    string
+		wantValid bool
 	}{
-		{
-			name: "recommended lists no override", preset: PresetRecommended,
-			wantValid: true, wantNilMap: true,
-		},
+		{name: "recommended lists overrides", preset: PresetRecommended, wantValid: true},
 		{name: "strict lists overrides", preset: PresetStrict, wantValid: true},
 		{name: "minimal lists overrides", preset: PresetMinimal, wantValid: true},
 		{name: "empty is not a preset", preset: ""},
@@ -208,7 +204,7 @@ func TestPresetTable(t *testing.T) {
 			}
 			cfg := &GovernanceConfig{Preset: testCase.preset}
 			cfg.ApplyPreset()
-			if (cfg.Analyzers == nil) != (testCase.wantNilMap || !testCase.wantValid) {
+			if (cfg.Analyzers == nil) == testCase.wantValid {
 				t.Errorf("Analyzers = %v after ApplyPreset(%q)", cfg.Analyzers, testCase.preset)
 			}
 		})
@@ -345,14 +341,15 @@ func TestApplyPreset_StrictMagicNumberWarning(t *testing.T) {
 	}
 }
 
-func TestApplyPreset_RecommendedAddsNothing(t *testing.T) {
+func TestApplyPreset_RecommendedDropsOnlyLooseDict(t *testing.T) {
 	t.Parallel()
 
 	cfg := Defaults()
 	cfg.Preset = PresetRecommended
 	cfg.ApplyPreset()
 
-	if len(cfg.Analyzers) != 0 || len(cfg.SeverityRules) != 0 {
+	_, isListed := cfg.Analyzers["loose-dict"]
+	if !isListed || len(cfg.Analyzers) != 1 || len(cfg.SeverityRules) != 0 {
 		t.Fatalf("recommended changed the config: %v %v", cfg.Analyzers, cfg.SeverityRules)
 	}
 }
@@ -428,6 +425,25 @@ func TestPresetParam(t *testing.T) {
 			)
 			if ok != testCase.wantOK || got != testCase.want {
 				t.Fatalf("got (%v, %v), want (%v, %v)", got, ok, testCase.want, testCase.wantOK)
+			}
+		})
+	}
+}
+
+func TestApplyPreset_LooseDictOnlyInStrict(t *testing.T) {
+	t.Parallel()
+
+	for name, want := range map[string]bool{
+		PresetMinimal: false, PresetRecommended: false, PresetStrict: true,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := Defaults()
+			cfg.Preset = name
+			cfg.ApplyPreset()
+			if got := isEnabled(cfg, "loose-dict"); got != want {
+				t.Fatalf("loose-dict enabled = %v, want %v", got, want)
 			}
 		})
 	}

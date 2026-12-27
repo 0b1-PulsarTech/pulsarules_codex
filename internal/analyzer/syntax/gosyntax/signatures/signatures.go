@@ -46,10 +46,34 @@ func describe(fset *token.FileSet, fn *syntax.Function, file *ast.File, decl *as
 	fn.Results = resultsOf(decl.Type.Results)
 	fn.ParamTypes = paramTypesOf(decl.Type.Params)
 	fn.FirstStatement = firstStatement(fset, decl.Body)
+	fn.Private = !decl.Name.IsExported() || !hasExportedReceiver(decl)
 	fn.Rest = restOf(fset, decl.Type, decl.Body)
 	fn.Test = testfunc.IsTestCode(file, decl)
 	kind, _ := testfunc.Kind(file, decl)
 	fn.Example = kind == testfunc.KindExample
+}
+
+func hasExportedReceiver(decl *ast.FuncDecl) bool {
+	if decl.Recv == nil || len(decl.Recv.List) == 0 {
+		return true
+	}
+	receiver := decl.Recv.List[0].Type
+	for {
+		switch typed := receiver.(type) {
+		case *ast.StarExpr:
+			receiver = typed.X
+		case *ast.ParenExpr:
+			receiver = typed.X
+		case *ast.IndexExpr:
+			receiver = typed.X
+		case *ast.IndexListExpr:
+			receiver = typed.X
+		case *ast.Ident:
+			return typed.IsExported()
+		default:
+			return true
+		}
+	}
 }
 
 func interfaceMethods(fset *token.FileSet, iface *ast.InterfaceType) []syntax.Signature {

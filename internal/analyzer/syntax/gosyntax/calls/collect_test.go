@@ -64,7 +64,7 @@ func TestCollectCalls(t *testing.T) {
 					Args: []syntax.Arg{{Text: "\"x\"", Str: "x", HasStr: true}},
 				},
 				{
-					Line: 6, EndLine: 6, Name: "Info",
+					Line: 6, EndLine: 6, Name: "Info", Via: "mk.Info",
 					Args: []syntax.Arg{{Text: "\"y\"", Str: "y", HasStr: true}},
 				},
 				{Line: 6, EndLine: 6, Name: "mk"},

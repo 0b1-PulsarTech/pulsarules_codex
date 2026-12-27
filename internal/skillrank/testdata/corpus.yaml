@@ -85,6 +85,7 @@ cases:
   - {split: paraphrase, prompt: "Add test coverage that boots the real server end to end", expect: [integration-tests]}
   - {split: paraphrase, prompt: "Mock the dependency and build fixtures for this table of cases", expect: [integration-tests]}
   - {split: paraphrase, prompt: "Add distributed tracing around the checkout flow", expect: [observability]}
+  - {split: paraphrase, prompt: "Let callers plug a metrics monitor into this driver without an if at every call", expect: [instrumentation-port]}
   - {split: paraphrase, prompt: "The suggested price must stay inside the allowed range and step", expect: [proposal-window]}
   - {split: paraphrase, prompt: "This helper is long and deeply nested, restructure it without changing behavior", expect: [refactoring]}
   - {split: paraphrase, prompt: "Publish this operation as an HTTP route with generated API docs", expect: [rest-adapter]}

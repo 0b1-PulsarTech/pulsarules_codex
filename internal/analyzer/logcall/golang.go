@@ -1,4 +1,4 @@
-package secretlog
+package logcall
 
 import (
 	"slices"
@@ -17,17 +17,20 @@ func (scan fileScan) isLogCall(call syntax.Call) bool {
 	if call.Package == "fmt" && slices.Contains(fmtWriters(), call.Name) {
 		return true
 	}
-	if call.Receiver == "" {
+	return scan.isStructured(call) || (scan.imports(logPackage) && isLogMethod(call.Name) &&
+		scan.isLogger(call))
+}
+
+func (scan fileScan) isStructured(call syntax.Call) bool {
+	if !scan.imports(slogPackage) || !isSlogMethod(call.Name) {
 		return false
 	}
-	isSlogName := scan.imports(slogPackage) && isSlogMethod(call.Name)
-	if isSlogName && call.Package == slogPackage {
-		return true
-	}
-	if !isLoggerReceiver(call.Receiver, scan.loggersAt(call.Line)) {
-		return false
-	}
-	return isSlogName || (scan.imports(logPackage) && isLogMethod(call.Name))
+	return isLoggerChain(call.Via) || (call.Receiver != "" &&
+		(call.Package == slogPackage || scan.isLogger(call)))
+}
+
+func (scan fileScan) isLogger(call syntax.Call) bool {
+	return call.Receiver != "" && isLoggerReceiver(call.Receiver, scan.loggersAt(call.Line))
 }
 
 func fmtWriters() []string {
@@ -46,17 +49,6 @@ func isSlogMethod(name string) bool {
 func isLogMethod(name string) bool {
 	switch name {
 	case "Print", "Printf", "Println", "Fatal", "Fatalf", "Fatalln", "Panic", "Panicf", "Panicln":
-		return true
-	}
-	return false
-}
-
-func isSlogAttr(call syntax.Call) bool {
-	if call.Package != slogPackage {
-		return false
-	}
-	switch call.Name {
-	case "String", "Any", "Group", "Int", "Bool", "Int64", "Uint64", "Float64", "Duration", "Time":
 		return true
 	}
 	return false

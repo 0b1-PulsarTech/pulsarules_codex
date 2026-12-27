@@ -141,3 +141,27 @@ func TestTrimBOM(t *testing.T) {
 		})
 	}
 }
+
+func TestWithoutCodeSpans(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		text string
+		want string
+	}{
+		{"no span", "reads the cache", "reads the cache"},
+		{"one span", "the `hack` option", "the  option"},
+		{"two spans", "`a` and `b`", " and "},
+		{"unclosed span", "the `hack option", "the "},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := WithoutCodeSpans(testCase.text); got != testCase.want {
+				t.Fatalf("WithoutCodeSpans = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}

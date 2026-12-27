@@ -8,6 +8,7 @@ tags:
     - python
     - errors
 enforced_by:
+    "no-silent-swallow": [swallowed-error]
     "match-by-kind": [error-text-match]
     "message-shape": [error-message-shape]
 ---
@@ -90,6 +91,8 @@ Fact: Catch the narrowest exception type, never a bare `except:` or `except Exce
 Forbidden: A bare `except:`; `except Exception: pass`.
 
 Check: Each wrapper catches the narrowest exception type.
+
+### no-silent-swallow
 
 ### raise-only-boot
 

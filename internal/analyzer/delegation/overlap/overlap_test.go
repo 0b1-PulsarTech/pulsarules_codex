@@ -56,6 +56,30 @@ func TestDrop(t *testing.T) {
 		want  []finding.Finding
 	}{
 		{
+			name: "ruff twins of the swallow, log and certificate checks go",
+			given: []finding.Finding{
+				delegated(
+					"ruff/ble001",
+					"ruff",
+					"a.py",
+					3,
+				),
+				delegated("ruff/s110", "ruff", "a.py", 3),
+				own("swallowed-error", "a.py", 3),
+				delegated("ruff/g004", "ruff", "a.py", 5),
+				own("interpolated-log", "a.py", 5),
+				delegated("ruff/s501", "ruff", "a.py", 7),
+				own("tls-verify-off", "a.py", 7),
+				delegated("ruff/s113", "ruff", "a.py", 9),
+				own("tls-verify-off", "a.py", 9),
+			},
+			want: []finding.Finding{
+				own("swallowed-error", "a.py", 3), own("interpolated-log", "a.py", 5),
+				own("tls-verify-off", "a.py", 7),
+				delegated("ruff/s113", "ruff", "a.py", 9), own("tls-verify-off", "a.py", 9),
+			},
+		},
+		{
 			name: "external twin on the same line goes",
 			given: []finding.Finding{
 				delegated("ruff/c901", "ruff", "a.py", 4), own("complexity", "a.py", 4),

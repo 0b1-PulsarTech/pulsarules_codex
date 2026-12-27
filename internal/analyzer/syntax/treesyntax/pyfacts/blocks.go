@@ -56,3 +56,21 @@ func (run *collector) isClause(kind string) bool {
 	}
 	return false
 }
+
+func (run *collector) blocksOf(node *ts.Node) []*ts.Node {
+	var found []*ts.Node
+	for idx := range node.NamedChildCount() {
+		if child := node.NamedChild(idx); child.Type(run.lang) == kindBlock {
+			found = append(found, child)
+		}
+	}
+	return found
+}
+
+func (run *collector) statementsOf(block *ts.Node) []*ts.Node {
+	statements := make([]*ts.Node, 0, block.NamedChildCount())
+	for idx := range block.NamedChildCount() {
+		statements = append(statements, block.NamedChild(idx))
+	}
+	return statements
+}

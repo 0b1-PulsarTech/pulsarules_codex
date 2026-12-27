@@ -20,12 +20,7 @@ func schema() pass.Schema[settings] {
 		pass.GlobList(
 			"boundary_paths",
 			"globs of transport and adapter code where a raw value is narrowed once",
-			[]string{
-				"**/transport/**", "**/infra/**", "**/interop/**", "**/adapter/**",
-				"**/adapters/**", "**/http/**", "**/rest/**", "**/server/**", "**/wire/**",
-				"**/client/**", "**/*_wire.*", "**/*.server.*", "**/+server.*",
-				"**/grpcport/**", "**/httpport/**", "**/restport/**",
-			},
+			BoundaryPaths(),
 			func(cfg *settings, value pass.Globs) { cfg.boundary = value },
 		),
 		pass.GlobList(
@@ -39,6 +34,15 @@ func schema() pass.Schema[settings] {
 			func(cfg *settings, value []string) { cfg.checks = value },
 		),
 	)
+}
+
+func BoundaryPaths() []string {
+	return []string{
+		"**/transport/**", "**/infra/**", "**/interop/**", "**/adapter/**",
+		"**/adapters/**", "**/http/**", "**/rest/**", "**/server/**", "**/wire/**",
+		"**/client/**", "**/*_wire.*", "**/*.server.*", "**/+server.*",
+		"**/grpcport/**", "**/httpport/**", "**/restport/**",
+	}
 }
 
 func (cfg settings) isBoundary(path string) bool {

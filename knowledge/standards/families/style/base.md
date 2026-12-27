@@ -108,7 +108,7 @@ Two or more interfaces declared in one file go in a single `type ( ... )` block 
 ### no-top-level-state
 
 No mutable top-level state: a top-level declaration is {{.top_ok}}.
-State lives in {{.state_in}}; exempt: {{.exempt}}.
+State that changes lives in {{.state_in}}, created once at startup and passed to whoever uses it; exempt: a module logger bound once, {{.exempt}}.
 
 - Forbidden: {{.top_forbid}}.
 - Check: No mutable top-level state.

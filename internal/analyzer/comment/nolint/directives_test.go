@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/lexcomments"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -310,4 +312,42 @@ func equalLines(got, want []int) bool {
 		}
 	}
 	return true
+}
+
+func TestForeignProblem_AgreesWithWaiver(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		lang language.ID
+		ext  string
+		text string
+		want bool
+	}{
+		{"go reason", language.Go, ".go", "//nolint:gosec // lab host", true},
+		{"go list", language.Go, ".go", "//nolint:gosec,errcheck // lab host", true},
+		{"go no reason", language.Go, ".go", "//nolint:gosec", false},
+		{"go blank reason", language.Go, ".go", "//nolint:gosec // ", false},
+		{"go no linter", language.Go, ".go", "//nolint // lab host", false},
+		{"go every linter", language.Go, ".go", "//nolint:all // lab host", false},
+		{"python reason", language.Python, ".py", "# noqa: S501  # lab host", true},
+		{"python no reason", language.Python, ".py", "# noqa: S501", false},
+		{"python dash", language.Python, ".py", "# noqa: S501 - lab host", false},
+		{"python no code", language.Python, ".py", "# noqa  # lab host", false},
+	}
+	waiver := lexcomments.Waiver{Marker: "none", Twins: []string{"gosec", "S501"}}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			spec := language.ForExtension(testCase.ext).Comments
+			comment := syntax.Comment{Line: 1, EndLine: 1, Text: testCase.text}
+			message, _ := judge(testCase.lang, spec, comment, "")
+			file := &syntax.File{Comments: []syntax.Comment{comment}}
+			_, isWaived := waiver.At(file, spec, 1)
+			if isSound := message == ""; isSound != testCase.want || isWaived != testCase.want {
+				t.Fatalf("sound = %v, waived = %v, want %v", isSound, isWaived, testCase.want)
+			}
+		})
+	}
 }

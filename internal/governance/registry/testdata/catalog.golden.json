@@ -10,6 +10,7 @@
 {"id":"commit-move-purity","group":"Content analyzers","scope":"commit"}
 {"id":"history-narration","group":"Content analyzers","scope":"commit","needs":["comments"]}
 {"id":"workaround-comment","group":"Content analyzers","scope":"commit","needs":["comments"]}
+{"id":"tracker-reference","group":"Content analyzers","scope":"commit","needs":["comments"]}
 {"id":"branch-name","group":"Content analyzers","scope":"full"}
 {"id":"golangci-lint","group":"Content analyzers","scope":"changed","languages":["go"]}
 {"id":"delegated-command","group":"Content analyzers","scope":"full","internal":true}
@@ -59,6 +60,11 @@
 {"id":"directory-name","group":"Style analyzers","scope":"commit"}
 {"id":"cross-package-src","group":"Style analyzers","scope":"commit","needs":["imports"],"languages":["python","typescript","javascript","svelte","dart"]}
 {"id":"missing-test-mirror","group":"Style analyzers","scope":"commit","needs":["functions"],"languages":["dart"]}
+{"id":"swallowed-error","group":"Style analyzers","scope":"commit","needs":["comments","calls","swallows"],"languages":["python","typescript","javascript","svelte","dart"]}
+{"id":"interpolated-log","group":"Style analyzers","scope":"commit","needs":["calls","refs"],"languages":["go","python","typescript","javascript","svelte","dart"]}
+{"id":"tls-verify-off","group":"Style analyzers","scope":"commit","needs":["imports","comments","calls","settings"],"languages":["go","python","typescript","javascript","svelte","dart"]}
+{"id":"loose-dict","group":"Style analyzers","scope":"commit","needs":["functions","names"],"languages":["go","python","typescript","javascript","svelte","dart"]}
+{"id":"port-nil-guard","group":"Style analyzers","scope":"commit","needs":["nil-guards"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"arch-boundary","group":"Architecture analyzers","scope":"changed","needs":["imports"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"import-cycle","group":"Architecture analyzers","scope":"changed","needs":["imports"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"commit-size","group":"History analyzers","scope":"commit"}

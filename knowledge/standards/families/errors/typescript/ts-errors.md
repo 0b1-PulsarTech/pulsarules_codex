@@ -12,6 +12,7 @@ analyzers:
     - error-message-shape
     - error-text-match
 enforced_by:
+    "no-silent-swallow": [swallowed-error]
     "caller-checks": [error-flow]
     "match-by-kind": [error-text-match]
     "message-shape": [error-message-shape]
@@ -89,6 +90,8 @@ Fact: The `error-flow` analyzer reports an ignored error.
 Forbidden: A `try`/`catch` at the call site standing in for the error check.
 
 ### catch-at-boundary
+
+### no-silent-swallow
 
 ### raise-only-boot
 

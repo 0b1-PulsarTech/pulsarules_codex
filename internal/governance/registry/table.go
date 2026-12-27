@@ -12,6 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/narration"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/simplification"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/testdoc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/trackerref"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comment/workaround"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/branch"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/message"
@@ -108,6 +109,7 @@ func contentSpecs() []entry {
 		}),
 		plain(narration.Describe(), GateStatic, narration.NewAnalyzer),
 		plain(workaround.Describe(), GateStatic, workaround.NewAnalyzer),
+		plain(trackerref.Describe(), GateStatic, trackerref.NewAnalyzer),
 		// Full-only gate, which the pre-push hook's history run includes. A branch name is not a
 		// property of a staged change, so gating a commit on it would block work that a
 		// rename before pushing fixes.
@@ -134,7 +136,7 @@ func syntaxSpecs(needs []syntaxreport.Need) []entry {
 }
 
 func styleSpecs() []entry {
-	return []entry{
+	return append([]entry{
 		plain(controlflow.Describe(), GateStatic, controlflow.NewAnalyzer),
 		plain(shadowing.Describe(), GateStatic, shadowing.NewAnalyzer),
 		plain(complexity.Describe(), GateStatic, complexity.NewAnalyzer),
@@ -174,5 +176,5 @@ func styleSpecs() []entry {
 		plain(dirname.Describe(), GateStatic, dirname.NewAnalyzer),
 		plain(crosssrc.Describe(), GateStatic, crosssrc.NewAnalyzer),
 		plain(testmirror.Describe(), GateStatic, testmirror.NewAnalyzer),
-	}
+	}, instrumentationSpecs()...)
 }

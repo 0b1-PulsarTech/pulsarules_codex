@@ -73,6 +73,19 @@ Pin container base images by digest (no `:latest`); pin dependencies (`go mod ti
 
 - Check: Container base images pinned by digest; deps pinned in `go.mod`.
 
+### verify-tls-certificates
+
+Every client verifies the certificate chain and the host name of its peer (`tls-verify-off`), and a
+test of a real peer does too; the check skips test files, so review covers those. A private authority goes into the trust store of that client;
+turning verification off is never the fix for a failing chain. A peer whose protocol encrypts with no
+certificate to check says so where the setting is: `pulsarules:unverified-tls <reason>`, or the
+reasoned suppression of the linter that reads the same line (`//nolint:gosec // <reason>`,
+`# noqa: S501  # <reason>`).
+
+- Forbidden: A setting that turns certificate or host name verification off with no written reason.
+
+- Check: No client or context runs with verification off and no reason beside it (`tls-verify-off`).
+
 ### obey-gosec
 
 Obey gosec; justify any suppression inline: `// #nosec G<n>: <reason>`.

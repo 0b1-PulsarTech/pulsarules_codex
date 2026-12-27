@@ -18,6 +18,7 @@ func (run *scan) arg(expr ast.Expr) syntax.Arg {
 	}
 	built.Str, built.HasStr = stringLiteral(expr)
 	built.Int, built.HasInt = intLiteral(expr)
+	built.Interpolated = run.interpolated(expr)
 	measure := duration.Go(expr)
 	built.Millis, built.Unit, built.HasMillis = measure.Millis, measure.Unit, measure.HasMillis
 	if call, ok := expr.(*ast.CallExpr); ok && !isConversion(call) {

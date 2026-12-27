@@ -15,11 +15,13 @@ wrapper logger.
 ### slog-only-injected
 
 Use `log/slog` only. Convenience funcs (`slog.Info`) only at the top of `main()`/boot; inside
-libraries and handlers take a `*slog.Logger` from the constructor or context (see [[logging]]).
+libraries and handlers take a `*slog.Logger` from the constructor or context, or use a package logger
+bound once (see [[logging#inject-the-logger]]).
 
 - Forbidden: `fmt.Println`/`log.Printf`/third-party loggers in production code.
 
-- Forbidden: Positional slog args; a global logger inside libraries instead of an injected/context logger.
+- Forbidden: Positional slog args; `slog.Info` and its siblings inside libraries, since they read the
+  global logger at each call.
 
 ### typed-attributes-only
 
@@ -46,4 +48,4 @@ Set `slog.SetDefault` in `main()` before any other call; never in a library.
 
 - Forbidden: `slog.SetDefault` in a library.
 
-- Check: Libraries take a `*slog.Logger`; `slog.SetDefault` set in `main()` first.
+- Check: Libraries take a `*slog.Logger` or bind one once; `slog.SetDefault` set in `main()` first.

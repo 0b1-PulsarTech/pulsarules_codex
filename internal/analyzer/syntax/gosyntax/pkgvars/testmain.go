@@ -3,6 +3,7 @@ package pkgvars
 import (
 	"go/ast"
 	"go/token"
+	"maps"
 )
 
 type assignTracker struct {
@@ -18,6 +19,25 @@ func collectAssigned(body *ast.BlockStmt, into map[string]bool) {
 			into[name] = true
 		}
 	}
+}
+
+func collectRebound(fn *ast.FuncDecl, into map[string]bool) {
+	if fn.Body == nil {
+		return
+	}
+	assigned := make(map[string]bool)
+	collectAssigned(fn.Body, assigned)
+	for _, fields := range []*ast.FieldList{fn.Recv, fn.Type.Params, fn.Type.Results} {
+		if fields == nil {
+			continue
+		}
+		for _, field := range fields.List {
+			for _, name := range field.Names {
+				delete(assigned, name.Name)
+			}
+		}
+	}
+	maps.Copy(into, assigned)
 }
 
 func (tracker assignTracker) visit(node ast.Node) bool {

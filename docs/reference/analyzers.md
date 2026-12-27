@@ -44,6 +44,7 @@ group, then their params with defaults.
 | `commit-move-purity` | commit | `commits` | warning |
 | `history-narration` | commit | `comments` | warning |
 | `workaround-comment` | commit | `comments` | warning |
+| `tracker-reference` | commit | `comments` | warning |
 | `branch-name` | full | `commits` | error |
 | `golangci-lint` | changed | `code-smells` | error |
 | `go-syntax` | commit | - | warning, info |
@@ -92,6 +93,11 @@ group, then their params with defaults.
 | `directory-name` | commit | `dart-style` | warning |
 | `cross-package-src` | commit | `dart-placement` | warning |
 | `missing-test-mirror` | commit | `dart-testing` | warning |
+| `swallowed-error` | commit | `errors` | warning |
+| `interpolated-log` | commit | `logging` | warning |
+| `tls-verify-off` | commit | `security` | error |
+| `loose-dict` | commit | `types` | warning |
+| `port-nil-guard` | commit | `instrumentation-port` | warning |
 | `arch-boundary` | changed | `dependency-rule` | error |
 | `import-cycle` | changed | `module-boundaries` | error |
 
@@ -114,6 +120,9 @@ group, then their params with defaults.
 | `history-narration` | `extensions` | every source extension | file extensions the analyzer reads |
 | `workaround-comment` | `extensions` | every source extension | file extensions the analyzer reads |
 | `workaround-comment` | `phrases` | for now,temporary,workaround,hack,quick fix,do not remove,don't touch,IMPORTANT:,too risky,fine for now | words and phrases that mark a workaround comment; an all-caps entry matches that case only |
+| `workaround-comment` | `reasons` | because,since,due to,otherwise,so that,reason: | words that open a written reason; three words of prose after one accept the comment, and a card id does not count |
+| `tracker-reference` | `extensions` | every source extension | file extensions the analyzer reads |
+| `tracker-reference` | `standards` | ADR,AES,AGPL,ANSI,ARM,AVX,BASE,BCP,BLAKE,BSD,COVID,CP,CRC,CVE,CWE,DES,ECMA,EN,EPL,ES,FIPS,GB,GMT,GPL,GPT,HMAC,HTTP,IEC,IEEE,IP,IPV,ISO,KOI,LATIN,LGPL,MD,MIT,MP,MPEG,MPL,NIST,OAUTH,PBKDF,PCI,PEP,PKCS,RFC,RS,RSA,SEV,SHA,SOC,SQL,SSE,SSL,TLS,TOP,USB,UTC,UTF,UUID,WCAG,WIN,WINDOWS | prefixes of public standards, so UTF-8 or RFC-7231 is not read as a card id |
 | `branch-name` | `extra_types` | - | branch types allowed besides the commit and gitflow types |
 | `golangci-lint` | `config_path` | - | golangci-lint config file; empty lets the tool find its own |
 | `golangci-lint` | `linter` | auto | linter runner: auto, vxc, or golangci |
@@ -193,6 +202,13 @@ group, then their params with defaults.
 | `cross-package-src` | `extensions` | .dart,.ts,.tsx,.mts,.js,.jsx,.mjs,.svelte,.py | file extensions the analyzer reads |
 | `missing-test-mirror` | `exempt` | - | source path globs that need no mirrored test |
 | `missing-test-mirror` | `extensions` | .dart | file extensions the analyzer reads |
+| `swallowed-error` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/**,**/e2e/** | globs of test-support code judged like test files |
+| `interpolated-log` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `tls-verify-off` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `loose-dict` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `loose-dict` | `boundary_paths` | **/transport/**,**/infra/**,**/interop/**,**/adapter/**,**/adapters/**,**/http/**,**/rest/**,**/server/**,**/wire/**,**/client/**,**/*_wire.*,**/*.server.*,**/+server.*,**/grpcport/**,**/httpport/**,**/restport/**,**/routes/** | globs of transport and adapter code that reads the raw shape |
+| `port-nil-guard` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `port-nil-guard` | `ports` | monitor,observer,reporter,tracer,metrics,telemetry,instrumentation | last word of the names that hold an instrumentation port, lowercase |
 <!-- END GENERATED -->
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an
@@ -355,6 +371,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   form helpers and a protocol parser. A cast of a SvelteKit `result.data` is reported as a true
   positive: it narrows network data in many components. Python found no non-generated findings.
 - `ungrouped-interfaces`: a Go file with two or more interfaces outside one `type ( ... )` block.
+- `loose-dict`: a public signature that takes or returns a map of untyped values. Only `--preset strict`
+  runs it, since most open maps in existing code sit at an I/O edge; `enabled: true` turns it on under
+  another preset. Serializers are exempt (`toMap`, `from_dict`, `decode...`, and any name whose last word
+  is `json`), and so are the `boundary_paths`.
 
 ## Signatures and control flow
 
@@ -474,6 +494,11 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   and comparisons against a parameter, interpolated string or mutable variable are silent. Test
   and test-support files and generated files are skipped. In Svelte only the script blocks are
   read.
+- `swallowed-error`: a handler that takes every error and does nothing with it, in Python, TypeScript,
+  JavaScript, Svelte and Dart, outside test files and end-to-end scripts. A comment inside the handler
+  that says why silences it; above a one-line `.catch(() => {})` it counts on the line before too. A
+  reason has two words or more, one of them beyond `ignore`, `error`, `do`, `nothing` and the like, and
+  does not open with `TODO` or `FIXME`: `# Already disconnected` passes, `/* do nothing */` does not.
 
 ## Dart tests
 
@@ -599,6 +624,13 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   still blocks once full and the buffer size is not visible, so only a select clears the send.
 - `pprof-labels`: a `pprof.Labels` key that names personal data or a secret (`user`, `email`,
   `token`, `password`, ...), since label values reach panic tracebacks.
+- `tls-verify-off`: a client or context that turns certificate or host name verification off, in every
+  language, outside test files. A written reason silences it, on the line or on the line above:
+  `//nolint:gosec // <why>` (alone or in a list), `// #nosec G402 -- <why>`,
+  `# noqa: S501  # <why>` or `S323`, and `pulsarules:unverified-tls <why>` where no linter has a twin
+  rule. A reason is any text after the second mark, as `nolint-reason` asks; `//nolint`,
+  `//nolint:all` and a bare `# noqa` name no rule, so they silence nothing here. A `//nolint:gosec`
+  above a statement covers all its lines, as in golangci-lint. A marker with no reason is a finding.
 - `git-init-without-branch`: test files only. A call that names `git` (a helper such
   as `gitIn` or an `exec.Command("git", ...)` argument) with an `"init"` argument and no `-b` or
   `--initial-branch` argument. A list literal of strings counts as arguments, and a single string
@@ -1276,7 +1308,7 @@ switches on all but `forbidden-call` and `house-function`, which no preset confi
     as `testdata`, and files over 1 MiB. A type that only proves something at compile time, a class
     found by inheritance and a name built from text go in `allow`.
 
-`--preset strict` also turns on, beyond the three above: `control-flow` with `forbid_else`,
+`--preset strict` also turns on, beyond the three above: `loose-dict`, `control-flow` with `forbid_else`,
 `forbidden-token` with the tokens `util`, `utils`, `helper`, `common`, `misc` and `tt`,
 `tool-reference` with the terms `claude`, `anthropic`, `codex`, `opencode`, `copilot`, `chatgpt`,
 `co-authored-by` and `pulsarules` (exempting `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.agents/**`,

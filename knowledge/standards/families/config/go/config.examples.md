@@ -82,3 +82,34 @@ void main() {
   stdout.writeln(const JsonEncoder.withIndent('  ').convert(Config.defaults().toJson()));
 }
 ```
+
+{{clauses "validate-at-boot"}} - every bad key in one error, and no value in the text.
+
+Bad:
+
+```go
+func (conf Config) Validate() error {
+	if conf.Database.URL == "" {
+		return errors.New("database.url is required")
+	}
+	if conf.Workers < 1 {
+		return fmt.Errorf("invalid workers %d", conf.Workers)
+	}
+	return nil
+}
+```
+
+Good:
+
+```go
+func (conf Config) Validate() error {
+	var problems []error
+	if conf.Database.URL == "" {
+		problems = append(problems, errors.New("database.url is required"))
+	}
+	if conf.Workers < 1 {
+		problems = append(problems, errors.New("workers must be at least 1"))
+	}
+	return errors.Join(problems...)
+}
+```

@@ -61,9 +61,9 @@ hooks:
 - Precedence, lowest first: built-in defaults, the preset (`--preset`, else the highest layer
   that names one, else `recommended`), the layers below, the command line flags, then
   `overrides`.
-- `recommended` changes nothing. `strict` lowers the `complexity` limits to 10, 50 function lines
-  and 4 parameters. `minimal` turns off the architecture analyzers, golangci-lint and most AST and
-  comment checks, and limits `single-letter-name` to upper-case declaration names.
+- `recommended` turns off only `loose-dict`. `strict` lowers the `complexity` limits to 10, 50
+  function lines and 4 parameters. `minimal` turns off the architecture analyzers, golangci-lint and
+  most AST and comment checks, and limits `single-letter-name` to upper-case declaration names.
 - `layout` names the Go repository shape. It sets the `top-level-dirs` allowed set (`go-base`:
   cmd, internal, pkg, build, tools, docs; `go-service` adds database, api, test) and exempts
   `dbgen` directories up to `internal/<a>/<b>/dbgen` from `package-file-count`; deeper ones are
