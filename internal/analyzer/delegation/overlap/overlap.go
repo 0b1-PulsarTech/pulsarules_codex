@@ -81,7 +81,9 @@ func Drop(found []finding.Finding) []finding.Finding {
 	}
 	for index, hit := range kept {
 		if hit.Tool == "" {
-			kept[index].Severity = max(hit.Severity, loudest[spot{hit.File, hit.Line, ruleOf(hit)}])
+			if loud, recorded := loudest[spot{hit.File, hit.Line, ruleOf(hit)}]; recorded {
+				kept[index].Severity = max(hit.Severity, loud)
+			}
 		}
 	}
 	return kept

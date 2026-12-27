@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/overrides"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
 
@@ -38,6 +40,48 @@ func TestOnlyChanged(t *testing.T) {
 				if hit.AnalyzerID != testCase.want[idx] {
 					t.Fatalf("got %+v, want ids %v", got, testCase.want)
 				}
+			}
+		})
+	}
+}
+
+func TestKeepReported_ReminderKeepsBuildErrors(t *testing.T) {
+	t.Parallel()
+
+	rules := []pass.Override{{
+		Analyzers: map[string]pass.OverrideConfig{
+			"golangci-lint": {Severity: "reminder"},
+		},
+	}}
+	testCases := []struct {
+		name string
+		hit  finding.Finding
+	}{
+		{
+			name: "a build error",
+			hit: finding.Finding{
+				AnalyzerID: "golangci-lint/typecheck", File: "a.go", Line: 5,
+				Severity: finding.SeverityError, IsBuildError: true,
+			},
+		},
+		{
+			name: "a linter failure",
+			hit: finding.Finding{
+				AnalyzerID: "golangci-lint", File: "a.go",
+				Severity: finding.SeverityError,
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			applied := overrides.Apply(
+				[]finding.Finding{testCase.hit}, "golangci-lint", rules,
+			)
+			got := keepReported(applied, Request{})
+			if len(got) != 1 || got[0] != testCase.hit {
+				t.Fatalf("keepReported() = %+v, want [%+v]", got, testCase.hit)
 			}
 		})
 	}

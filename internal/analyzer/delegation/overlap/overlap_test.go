@@ -217,3 +217,16 @@ func TestDrop_Severity(t *testing.T) {
 		})
 	}
 }
+
+func TestDrop_ReminderKeepsItsSeverity(t *testing.T) {
+	t.Parallel()
+
+	hit := finding.Finding{
+		AnalyzerID: "loose-dict", File: "a.go", Line: 3,
+		Severity: finding.SeverityReminder, IsReminder: true,
+	}
+	got := Drop([]finding.Finding{hit})
+	if len(got) != 1 || got[0] != hit {
+		t.Fatalf("Drop() = %+v, want [%+v]", got, hit)
+	}
+}

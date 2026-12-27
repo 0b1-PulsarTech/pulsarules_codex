@@ -347,3 +347,52 @@ func TestGovernor_Changes_UsesItsLoader(t *testing.T) {
 		})
 	}
 }
+
+func TestGovernor_StopAndSubagentHideReminders(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	vcstest.Init(t, dir)
+	writeHookFile(
+		t,
+		dir,
+		".pulsarules.yaml",
+		"version: 1\nanalyzers:\n  loose-dict:\n    severity: reminder\n",
+	)
+	writeHookFile(t, dir, "a.go", "package demo\n")
+	commitAll(t, dir)
+	writeHookFile(
+		t,
+		dir,
+		"a.go",
+		"package demo\n\nfunc Fetch(id int) map[string]any { return nil }\n\nfunc use() { _ = Fetch(0) }\n",
+	)
+	repo, err := vcs.Open(dir)
+	if err != nil {
+		t.Fatalf("vcs.Open: %v", err)
+	}
+	status, err := repo.WorktreeStatus()
+	if err != nil {
+		t.Fatalf("WorktreeStatus: %v", err)
+	}
+	gov := governor{loader: testLoader()}
+	stopBlock, stopCount := gov.changes(dir, status, testEmojiCatalog(t))
+	sub := gov.subagent(dir, dir, testEmojiCatalog(t))
+	testCases := []struct {
+		name  string
+		text  string
+		count int
+	}{
+		{name: "stop", text: stopBlock, count: stopCount},
+		{name: "subagent-stop", text: sub.Text, count: sub.Total},
+	}
+	for _, testCase := range testCases {
+		if strings.Contains(testCase.text, "loose-dict") ||
+			strings.Contains(testCase.text, "Fetch") {
+			t.Errorf("%s shows the reminder:\n%s", testCase.name, testCase.text)
+		}
+		if testCase.count != 0 {
+			t.Errorf("%s count = %d, want 0:\n%s", testCase.name, testCase.count, testCase.text)
+		}
+	}
+}

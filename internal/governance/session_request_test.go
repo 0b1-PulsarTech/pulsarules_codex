@@ -204,3 +204,74 @@ func TestSession_Analyze_RangeSelectsTheCommitsJudged(t *testing.T) {
 		})
 	}
 }
+
+func TestSession_RemindersOnlyWhenAsked(t *testing.T) {
+	t.Parallel()
+
+	const body = "package demo\n\nfunc Fetch(id int) map[string]any { return nil }\n"
+	dir := t.TempDir()
+	vcstest.Init(t, dir)
+	writeFileAtDir(t, dir, "pkg/a.go", body)
+	vcstest.Git(t, dir, "add", "pkg/a.go")
+	repo, err := vcs.Open(dir)
+	if err != nil {
+		t.Fatalf("vcs.Open: %v", err)
+	}
+	cfg := config.Defaults()
+	cfg.ApplyPreset()
+	cfg.SetSeverity("loose-dict", "reminder")
+	sess := NewSession(repo, nil, testCatalog(t), cfg)
+
+	quiet := sess.Analyze(Request{Scope: ScopeFull, Files: FileSetAll})
+	if slices.ContainsFunc(quiet.Findings, func(hit finding.Finding) bool {
+		return hit.AnalyzerID == "loose-dict"
+	}) {
+		t.Fatalf("reminder appears without being asked: %+v", quiet.Findings)
+	}
+	asked := sess.Analyze(Request{Scope: ScopeFull, Files: FileSetAll, Reminders: true})
+	found := false
+	for _, hit := range asked.Findings {
+		if hit.AnalyzerID == "loose-dict" {
+			found = true
+			if hit.Severity != finding.SeverityReminder || !hit.IsReminder {
+				t.Fatalf("loose-dict = %+v, want a reminder", hit)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("reminder missing when asked: %+v", asked.Findings)
+	}
+}
+
+func TestSession_StaleDocKeepsShowingWithoutReminders(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	vcstest.Init(t, dir)
+	writeFileAtDir(t, dir, "pkg/a.go", "package demo\n")
+	writeFileAtDir(t, dir, "docs/a.md", "old page\n")
+	vcstest.Git(t, dir, "add", "-A")
+	commitAllowEmpty(t, dir, ":seedling: feat: Seed")
+	writeFileAtDir(t, dir, "pkg/a.go", "package demo\n\nvar Changed = 1\n")
+	repo, err := vcs.Open(dir)
+	if err != nil {
+		t.Fatalf("vcs.Open: %v", err)
+	}
+	cfg := config.Defaults()
+	cfg.ApplyPreset()
+	cfg.SetParam("stale-doc", "owners", []any{map[string]any{
+		"code": []any{"pkg/a.go"}, "docs": []any{"docs/a.md"},
+	}})
+	sess := NewSession(repo, nil, testCatalog(t), cfg).
+		WithInstalledSkills(func(id string) bool { return id == "documentation" })
+	report := sess.Analyze(Request{Scope: ScopeChanged})
+	found := false
+	for _, hit := range report.Findings {
+		if hit.AnalyzerID == "stale-doc" && hit.IsReminder {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("stale-doc reminder hidden without --reminders: %+v", report.Findings)
+	}
+}

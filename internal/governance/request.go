@@ -32,4 +32,5 @@ type Request struct {
 	Lines     *vcs.ChangedLines
 	Origin    Origin
 	Gaps      []string
+	Reminders bool
 }

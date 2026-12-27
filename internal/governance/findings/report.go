@@ -1,8 +1,10 @@
 package findings
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -19,6 +21,34 @@ type Report struct {
 	Staged map[string][]byte
 	// Syntax is the IR the run built, for a reader that needs the code around a finding.
 	Syntax *syntax.Cache
+}
+
+func (report Report) WithoutReminders() (Report, []finding.Finding) {
+	judged, reminders := report, []finding.Finding(nil)
+	judged.Findings = nil
+	for _, hit := range report.Findings {
+		if hit.Severity != finding.SeverityReminder {
+			judged.Findings = append(judged.Findings, hit)
+			continue
+		}
+		reminders = append(reminders, hit)
+	}
+	return judged, reminders
+}
+
+func (report Report) WithReminders(reminders []finding.Finding) Report {
+	if len(reminders) == 0 {
+		return report
+	}
+	report.Findings = append(report.Findings, reminders...)
+	slices.SortStableFunc(report.Findings, func(left, right finding.Finding) int {
+		return cmp.Or(
+			cmp.Compare(right.Severity, left.Severity),
+			strings.Compare(left.File, right.File),
+			cmp.Compare(left.Line, right.Line),
+		)
+	})
+	return report
 }
 
 func (report Report) HasErrors() bool {
@@ -42,7 +72,7 @@ func (report Report) Summary() string {
 		errors,
 		warnings,
 		infos,
-		report.suppressedTail(),
+		report.reminderTail()+report.suppressedTail(),
 	)
 }
 
@@ -52,6 +82,19 @@ func (report Report) Suppression() string {
 		return ""
 	}
 	return fmt.Sprintf("%d suppressed in generated files", report.Suppressed)
+}
+
+func (report Report) reminderTail() string {
+	count := 0
+	for _, hit := range report.Findings {
+		if hit.Severity == finding.SeverityReminder {
+			count++
+		}
+	}
+	if count == 0 {
+		return ""
+	}
+	return fmt.Sprintf(", %d reminder(s)", count)
 }
 
 func (report Report) suppressedTail() string {
