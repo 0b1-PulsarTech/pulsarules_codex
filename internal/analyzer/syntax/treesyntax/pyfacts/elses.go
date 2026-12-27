@@ -4,6 +4,7 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/deadstatements"
 )
 
 func (run *collector) addElses(node *ts.Node) {
@@ -52,19 +53,14 @@ func (run *collector) firstExit(clause *ts.Node) syntax.Exit {
 }
 
 func (run *collector) exitOf(stmt *ts.Node) (syntax.Exit, bool) {
+	if exit, ok := deadstatements.Leaving(run.kindOf(stmt)); ok {
+		return exit, true
+	}
 	switch run.kindOf(stmt) {
-	case kindReturn:
-		return syntax.Exit{Kind: syntax.ExitReturn, Token: "return"}, true
-	case kindRaise:
-		return syntax.Exit{Kind: syntax.ExitPanic, Token: "raise"}, true
 	case kindFor:
 		return syntax.Exit{Kind: syntax.ExitLoop, Token: "for"}, true
 	case kindWhile:
 		return syntax.Exit{Kind: syntax.ExitLoop, Token: "while"}, true
-	case kindContinue:
-		return syntax.Exit{Kind: syntax.ExitBranch, Token: "continue"}, true
-	case kindBreak:
-		return syntax.Exit{Kind: syntax.ExitBranch, Token: "break"}, true
 	}
 	return syntax.Exit{}, false
 }
