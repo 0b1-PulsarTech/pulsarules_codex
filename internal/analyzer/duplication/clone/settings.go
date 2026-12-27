@@ -6,32 +6,44 @@ import (
 )
 
 type settings struct {
-	minPackages   int
-	minStatements int
-	allowed       []string
+	minPackages, minTestPackages, minStatements, minWords int
+	allowed                                               []string
 }
 
 func schema() pass.Schema[settings] {
 	const (
-		defaultPackages   = 3
-		defaultStatements = 4
+		defaultPackages     = 2
+		defaultTestPackages = 3
+		defaultWords        = 8
 	)
 	return pass.NewSchema(
 		pass.Count(
 			paramMinPackages, "packages a copied func must span; 0 is off", defaultPackages,
 			func(cfg *settings, value int) { cfg.minPackages = value },
 		).LoosensWhenRaised().ZeroDisables(),
-		pass.Int(
-			paramMinStatement, "statements a func needs to count as a copy", defaultStatements,
+		pass.Count(
+			paramMinTestPackages, "test packages a copied test func must span; 0 is off",
+			defaultTestPackages,
+			func(cfg *settings, value int) { cfg.minTestPackages = value },
+		).LoosensWhenRaised().ZeroDisables(),
+		pass.Count(
+			paramMinStatement, "statements a func needs to count as a copy", 0,
 			func(cfg *settings, value int) { cfg.minStatements = value },
 		).LoosensWhenRaised(),
+		pass.Count(
+			"min_words", "words a copied func needs to count as a copy", defaultWords,
+			func(cfg *settings, value int) { cfg.minWords = value },
+		).LoosensWhenRaised(),
 		pass.Strings(
-			paramAllow, "func names that may be copied across packages", nil,
+			"allow", "func names that may be copied across packages", nil,
 			func(cfg *settings, value []string) { cfg.allowed = value },
 		),
 	).Across(func(cfg settings) string {
 		if cfg.minPackages == 1 {
 			return paramMinPackages + ": must be 0 or at least 2"
+		}
+		if cfg.minTestPackages == 1 {
+			return paramMinTestPackages + ": must be 0 or at least 2"
 		}
 		return ""
 	})

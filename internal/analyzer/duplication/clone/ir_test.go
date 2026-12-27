@@ -37,12 +37,14 @@ func (provider irProvider) Summarize(
 		if file == nil {
 			file = &syntax.File{
 				Path: unit.path, Language: unit.lang, ParseError: unit.parseError,
-				Caps: syntax.CapFunctions | syntax.CapFingerprint,
+				Caps: syntax.CapFunctions | syntax.CapFingerprint | syntax.CapNames |
+					syntax.CapImports | syntax.CapComments,
 			}
 			files[unit.path] = file
 		}
 		file.Functions = append(file.Functions, syntax.Function{
-			Name: unit.name, Line: 7, Statements: unit.statements, Fingerprint: unit.hash,
+			Name: unit.name, Kind: syntax.FuncFunction, TopLevel: true, Line: 7,
+			BodyEnd: 7, Statements: unit.statements, Fingerprint: unit.hash,
 		})
 	}
 	return files, nil
@@ -52,7 +54,7 @@ func irContext(units []irUnit) *pass.Context {
 	contents := map[string]string{}
 	sources := make([]syntax.Source, 0, len(units))
 	for _, unit := range units {
-		contents[unit.path] = "text\n"
+		contents[unit.path] = "\n\n\n\n\n\none two three four five six seven eight\n"
 		sources = append(sources, syntax.Source{Path: unit.path})
 	}
 	cache := syntax.NewCache([]syntax.Provider{irProvider{units: units}}, syntax.Corpus{
@@ -104,15 +106,19 @@ func TestAnalyze_ReadsTheIR(t *testing.T) {
 		{
 			"languages are never compared with each other",
 			slices.Concat(
-				copiesOf(language.Go, "format", ".go", 5, "aa", "bb"),
-				copiesOf(language.Python, "format", ".py", 5, "cc", "dd"),
+				copiesOf(language.Go, "format", ".go", 5, "aa"),
+				copiesOf(language.Python, "format", ".py", 5, "bb"),
 			),
 			0,
 		},
-		{"too few statements", copiesOf(language.Go, "format", ".go", 3, "aa", "bb", "cc"), 0},
+		{
+			"statements are off by default",
+			copiesOf(language.Go, "format", ".go", 3, "aa", "bb", "cc"),
+			3,
+		},
 		{"skipped name", threeOf(language.Go, "String", ".go"), 0},
 		{"parse error drops the file", append(
-			copiesOf(language.Go, "format", ".go", 5, "aa", "bb"),
+			copiesOf(language.Go, "format", ".go", 5, "aa"),
 			irUnit{
 				path: "cc/cc.go", name: "format", hash: "h-format", lang: language.Go,
 				statements: 5, parseError: "broken",
@@ -140,7 +146,7 @@ func TestCollect_SortsSitesOnce(t *testing.T) {
 			path: name, name: "format", hash: "h-format", lang: language.Go, statements: 5,
 		})
 	}
-	groups := collect(irContext(units), 1, nil)
+	groups := collect(irContext(units), settings{minPackages: 2})
 	if len(groups) != 1 {
 		t.Fatalf("groups = %d, want 1", len(groups))
 	}

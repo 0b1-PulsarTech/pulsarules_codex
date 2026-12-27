@@ -11,10 +11,10 @@ import (
 )
 
 const (
-	ID                = "cross-package-clone"
-	paramMinPackages  = "min_packages"
-	paramMinStatement = "min_statements"
-	paramAllow        = "allow"
+	ID                   = "cross-package-clone"
+	paramMinPackages     = "min_packages"
+	paramMinTestPackages = "min_test_packages"
+	paramMinStatement    = "min_statements"
 )
 
 type Analyzer struct {
@@ -22,7 +22,7 @@ type Analyzer struct {
 }
 
 func NewAnalyzer() *Analyzer {
-	return &Analyzer{reporter: finding.NewReporter(ID, finding.SeverityInfo, finding.CatArch)}
+	return &Analyzer{reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatArch)}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
@@ -38,15 +38,12 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	}
 
 	var findings []finding.Finding
-	for _, group := range collect(ctx, config.minStatements, config.allowed) {
-		if len(group.packages()) < config.minPackages {
-			continue
-		}
+	for _, group := range collect(ctx, config) {
 		for _, found := range group.sites {
 			findings = append(findings, analyzer.reporter.At(
 				found.file, found.line,
 				fmt.Sprintf("func %s is copied across packages", found.name),
-				"move the helper into one shared package and import it; other sites: "+
+				"move the helper into one shared home and import it; other sites: "+
 					listSites(group.others(found)),
 			))
 		}
@@ -81,7 +78,7 @@ func Describe() pass.Descriptor {
 		ID:       ID,
 		Rule:     "code-smells",
 		Summary:  "a func copied across min_packages or more packages",
-		Severity: "info",
+		Severity: "warning",
 		Schema:   schema(),
 	}
 }

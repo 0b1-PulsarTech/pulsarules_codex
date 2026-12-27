@@ -76,15 +76,18 @@ func TestAnalyze(t *testing.T) {
 			},
 		},
 		{
-			name:  "two packages are under the default",
+			name:  "two packages are flagged by default",
 			files: copies(helperBody, "aa", "bb"),
+			want: []string{
+				"aa/aa.go:5:func formatTime is copied across packages",
+				"bb/bb.go:5:func formatTime is copied across packages",
+			},
 		},
 		{
 			name: "a changed body breaks the group",
 			files: map[string]string{
 				"aa/aa.go": pkgFile("aa", helperBody),
-				"bb/bb.go": pkgFile("bb", helperBody),
-				"cc/cc.go": pkgFile("cc", renamed),
+				"bb/bb.go": pkgFile("bb", renamed),
 			},
 		},
 		{
@@ -152,16 +155,22 @@ func TestAnalyze_Config(t *testing.T) {
 			want:   []string{configRow("min_packages: want a whole number, 0 or more")},
 		},
 		{
-			name:   "min_statements zero is a config finding",
+			name:   "min_test_packages one is a config finding",
 			files:  copies(helperBody, "aa", "bb", "cc"),
-			params: pass.ParamSet{"min_statements": 0},
-			want:   []string{configRow("min_statements: want a whole number above 0")},
+			params: pass.ParamSet{"min_test_packages": 1},
+			want:   []string{configRow("min_test_packages: must be 0 or at least 2")},
 		},
 		{
 			name:   "negative min_statements is a config finding",
 			files:  copies(helperBody, "aa", "bb", "cc"),
 			params: pass.ParamSet{"min_statements": -1},
-			want:   []string{configRow("min_statements: want a whole number above 0")},
+			want:   []string{configRow("min_statements: want a whole number, 0 or more")},
+		},
+		{
+			name:   "negative min_words is a config finding",
+			files:  copies(helperBody, "aa", "bb", "cc"),
+			params: pass.ParamSet{"min_words": -1},
+			want:   []string{configRow("min_words: want a whole number, 0 or more")},
 		},
 	}
 	for _, testCase := range testCases {
@@ -184,14 +193,6 @@ func TestAnalyze_Skips(t *testing.T) {
 		params pass.ParamSet
 		want   []string
 	}{
-		{
-			name: "test files are ignored",
-			files: map[string]string{
-				"aa/aa_test.go": pkgFile("aa", helperBody),
-				"bb/bb_test.go": pkgFile("bb", helperBody),
-				"cc/cc_test.go": pkgFile("cc", helperBody),
-			},
-		},
 		{
 			name: "generated files are ignored",
 			files: map[string]string{
@@ -223,8 +224,7 @@ func TestAnalyze_Skips(t *testing.T) {
 			name: "same package twice counts once",
 			files: map[string]string{
 				"aa/aa.go": pkgFile("aa", helperBody),
-				"aa/ab.go": pkgFile("aa", strings.Replace(helperBody, "formatTime", "other", 1)),
-				"bb/bb.go": pkgFile("bb", helperBody),
+				"aa/ab.go": pkgFile("aa", helperBody),
 			},
 		},
 	}
@@ -241,6 +241,11 @@ func TestAnalyze_Skips(t *testing.T) {
 
 func TestAnalyze_SkipPaths(t *testing.T) {
 	t.Parallel()
+
+	const testMainBody = `func TestMain(m *testing.M) {
+	os.Exit(m.Run())
+}
+`
 
 	testCases := []struct {
 		name   string
@@ -273,6 +278,14 @@ func TestAnalyze_SkipPaths(t *testing.T) {
 				"bb",
 				"cc",
 			),
+		},
+		{
+			name: "TestMain is skipped",
+			files: map[string]string{
+				"aa/aa_test.go": pkgFile("aa", testMainBody),
+				"bb/bb_test.go": pkgFile("bb", testMainBody),
+				"cc/cc_test.go": pkgFile("cc", testMainBody),
+			},
 		},
 	}
 	for _, testCase := range testCases {
@@ -348,7 +361,7 @@ func TestAnalyze_Counting(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			got := runClone(t, testCase.files, nil)
+			got := runClone(t, testCase.files, pass.ParamSet{"min_statements": 4})
 			if len(got) != testCase.want {
 				t.Fatalf("got %q, want %d rows", got, testCase.want)
 			}
@@ -373,23 +386,24 @@ func TestAnalyze_Grouping(t *testing.T) {
 		files map[string]string
 		want  int
 	}{
-		{name: "methods group by body", files: copies(methodBody, "aa", "bb", "cc"), want: 3},
 		{
-			name: "method and func with the same body group together",
+			name:  "methods are never candidates",
+			files: copies(methodBody, "aa", "bb", "cc"),
+		},
+		{
+			name: "method and func with the same body do not group",
 			files: map[string]string{
 				"aa/aa.go": pkgFile("aa", helperBody),
 				"bb/bb.go": pkgFile("bb", methodBody),
 				"cc/cc.go": pkgFile("cc", methodBody),
 			},
-			want: 3,
 		},
 		{
 			name: "different signatures do not group",
 			files: map[string]string{
 				"aa/aa.go": pkgFile("aa", helperBody),
-				"bb/bb.go": pkgFile("bb", helperBody),
-				"cc/cc.go": pkgFile(
-					"cc",
+				"bb/bb.go": pkgFile(
+					"bb",
 					strings.Replace(helperBody, "value int", "value int64", 1),
 				),
 			},
@@ -423,7 +437,7 @@ func TestAnalyze_Suggestion(t *testing.T) {
 	if len(found) != 3 {
 		t.Fatalf("got %d findings, want 3", len(found))
 	}
-	want := "move the helper into one shared package and import it; other sites: bb/bb.go:5, cc/cc.go:5"
+	want := "move the helper into one shared home and import it; other sites: bb/bb.go:5, cc/cc.go:5"
 	if found[0].Suggestion != want {
 		t.Fatalf("got %q, want %q", found[0].Suggestion, want)
 	}

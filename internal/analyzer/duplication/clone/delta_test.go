@@ -25,6 +25,20 @@ func TestAnalyze_ConfigProblemIsAWarning(t *testing.T) {
 	}
 }
 
+func TestAnalyze_FindingIsAWarning(t *testing.T) {
+	t.Parallel()
+
+	found := NewAnalyzer().Analyze(goContext(copies(helperBody, "aa", "bb")))
+	if len(found) != 2 {
+		t.Fatalf("findings = %+v, want two", found)
+	}
+	for _, item := range found {
+		if item.Severity != finding.SeverityWarning {
+			t.Fatalf("severity = %q, want warning", item.Severity)
+		}
+	}
+}
+
 func TestAnalyze_SuggestionCapsTheSiteList(t *testing.T) {
 	t.Parallel()
 
@@ -50,7 +64,7 @@ func TestAnalyze_SuggestionCapsTheSiteList(t *testing.T) {
 				t.Fatalf("got %d findings, want %d", len(found), testCase.count)
 			}
 			want := fmt.Sprintf(
-				"move the helper into one shared package and import it; other sites: %s",
+				"move the helper into one shared home and import it; other sites: %s",
 				testCase.want,
 			)
 			if found[0].Suggestion != want {

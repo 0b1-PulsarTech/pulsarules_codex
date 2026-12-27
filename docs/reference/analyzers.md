@@ -1329,13 +1329,15 @@ Analyzers in the clones group.
 <!-- BEGIN GENERATED: Clones analyzers -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
-| `cross-package-clone` | changed | `code-smells` | info |
+| `cross-package-clone` | changed | `code-smells` | warning |
 | `type-name-collision` | changed | `naming` | warning |
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
-| `cross-package-clone` | `min_packages` | 3 | packages a copied func must span; 0 is off |
-| `cross-package-clone` | `min_statements` | 4 | statements a func needs to count as a copy |
+| `cross-package-clone` | `min_packages` | 2 | packages a copied func must span; 0 is off |
+| `cross-package-clone` | `min_test_packages` | 3 | test packages a copied test func must span; 0 is off |
+| `cross-package-clone` | `min_statements` | 0 | statements a func needs to count as a copy |
+| `cross-package-clone` | `min_words` | 8 | words a copied func needs to count as a copy |
 | `cross-package-clone` | `allow` | - | func names that may be copied across packages |
 | `type-name-collision` | `allow` | - | type names that may repeat across packages |
 | `type-name-collision` | `min_packages` | 3 | packages that must declare a name to flag it; 0 is off |
