@@ -51,10 +51,14 @@ func (comparison Comparison) New(
 		past := comparison.Analyze(base, then)
 		result.Report.Findings = baseline.Since(
 			baseline.Past{
-				Hits: past.Findings, Source: baseline.NewDirSource(base.Root(), nil),
+				Hits: past.Findings, Units: past.Syntax.Get,
+				Source:  baseline.NewDirSource(base.Root(), nil),
 				Renames: namesNow(renames),
 			},
-			head.Findings, baseline.NewDirSource(comparison.Home.Root(), head.Staged),
+			baseline.Side{
+				Hits: head.Findings, Units: head.Syntax.Get,
+				Source: baseline.NewDirSource(comparison.Home.Root(), head.Staged),
+			},
 		)
 		result.Hidden = len(head.Findings) - len(result.Report.Findings)
 		result.NotRun = past.NotRun

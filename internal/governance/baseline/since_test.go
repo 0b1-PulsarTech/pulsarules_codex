@@ -75,8 +75,11 @@ func TestSince(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			past := Past{Hits: testCase.past, Source: oldSource, Renames: testCase.renames}
-			if got := Since(past, testCase.hits, newSource); !slices.Equal(got, testCase.want) {
+			past := Past{
+				Hits: testCase.past, Source: oldSource, Renames: testCase.renames,
+			}
+			got := Since(past, Side{Hits: testCase.hits, Source: newSource})
+			if !slices.Equal(got, testCase.want) {
 				t.Errorf("Since() = %+v, want %+v", got, testCase.want)
 			}
 		})

@@ -106,8 +106,11 @@ func TestSince_SizePairing(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			past := Past{Hits: testCase.past, Source: oldSource, Renames: testCase.renames}
-			if got := Since(past, testCase.hits, newSource); !slices.Equal(got, testCase.want) {
+			past := Past{
+				Hits: testCase.past, Source: oldSource, Renames: testCase.renames,
+			}
+			got := Since(past, Side{Hits: testCase.hits, Source: newSource})
+			if !slices.Equal(got, testCase.want) {
 				t.Errorf("Since() = %+v, want %+v", got, testCase.want)
 			}
 		})
@@ -180,8 +183,10 @@ func TestSince_Size(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			past := Past{Hits: testCase.past, Source: fakeSource{}, Renames: testCase.renames}
-			got := Since(past, []finding.Finding{testCase.hit}, fakeSource{})
+			past := Past{
+				Hits: testCase.past, Source: fakeSource{}, Renames: testCase.renames,
+			}
+			got := Since(past, Side{Hits: []finding.Finding{testCase.hit}, Source: fakeSource{}})
 			if !slices.Equal(got, testCase.want) {
 				t.Errorf("Since() = %+v, want %+v", got, testCase.want)
 			}

@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
 type Report struct {
@@ -16,6 +17,8 @@ type Report struct {
 	FailOnAny  bool
 	// Content the run read from the index where it differs from disk, keyed by path.
 	Staged map[string][]byte
+	// Syntax is the IR the run built, for a reader that needs the code around a finding.
+	Syntax *syntax.Cache
 }
 
 func (report Report) HasErrors() bool {
