@@ -1,6 +1,10 @@
 package lexer
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
+)
 
 type StringSyntax struct {
 	Delims       []StringDelim
@@ -59,7 +63,7 @@ func (scan *literalScan) step() {
 	}
 	before := scan.pos
 	scan.consume(rest)
-	if !isSpace(scan.src[before]) {
+	if !ascii.IsSpace(scan.src[before]) {
 		scan.lastEnd = scan.pos
 	}
 }

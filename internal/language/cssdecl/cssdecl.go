@@ -1,6 +1,10 @@
 package cssdecl
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
+)
 
 type Declaration struct {
 	Property, Value string
@@ -111,7 +115,7 @@ func (scan *scanner) parenStep(char byte, idx int) int {
 }
 
 func (scan *scanner) add(char byte, offset int) {
-	if scan.start < 0 && !isSpace(char) {
+	if scan.start < 0 && !ascii.IsSpace(char) {
 		scan.start = offset
 	}
 	scan.buf.WriteByte(char)
@@ -136,8 +140,4 @@ func (scan *scanner) finish() {
 		}
 	}
 	scan.reset()
-}
-
-func isSpace(char byte) bool {
-	return char == ' ' || char == '\t' || char == '\r' || char == '\n'
 }

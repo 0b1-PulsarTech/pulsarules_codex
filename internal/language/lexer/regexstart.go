@@ -118,8 +118,6 @@ func (scan *literalScan) divide(resume, lineEnd int) {
 	scan.noRegexTo = lineEnd
 }
 
-func isSpace(char byte) bool { return char == ' ' || char == '\t' || char == '\r' || char == '\n' }
-
 func StartsExpression(word string) bool {
 	switch word {
 	case "return", "typeof", "case", "in", "of", "void", "yield", "await", "delete",

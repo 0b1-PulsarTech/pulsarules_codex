@@ -8,6 +8,10 @@ func IsIdentStart(char byte) bool {
 	return char == '_' || char == '$' || IsLetter(char)
 }
 
+func IsSpace(char byte) bool {
+	return char == ' ' || char == '\t' || char == '\r' || char == '\n'
+}
+
 func IsScreaming(name string) bool {
 	if name == "" || name[0] < 'A' || name[0] > 'Z' {
 		return false
