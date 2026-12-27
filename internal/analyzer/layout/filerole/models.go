@@ -75,7 +75,7 @@ func (analyzer *Analyzer) unitHits(
 			findings = append(findings, analyzer.modelHit(fc, name, structs[name.Name], site))
 		}
 		if site.active[rolePorts] && site.home != rolePorts && name.Interface && !name.Alias &&
-			!site.constraints[name.Name] && !name.Implicit {
+			!site.constraints[name.Name] && (!name.Implicit || file.Language != language.Go) {
 			findings = append(findings, analyzer.reporter.At(
 				fc.Path, name.Line,
 				fmt.Sprintf("interface %s is declared outside ports%s", name.Name, site.extension),
