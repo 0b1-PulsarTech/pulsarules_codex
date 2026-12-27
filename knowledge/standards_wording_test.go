@@ -36,6 +36,11 @@ func TestStandards_Wording(t *testing.T) {
 			path: "standards/families/minimalism/base.md",
 			want: "A value compared with itself and a variable assigned to itself do nothing (`same-sides`).",
 		},
+		{
+			name: "the dead-code clause names unreachable-code",
+			path: "standards/families/minimalism/base.md",
+			want: "A statement after `return`, `throw`, `raise`, `break` or `continue` in the same block never runs (`unreachable-code`).",
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
