@@ -161,3 +161,20 @@ func TestCollect_TypeScriptOnly(t *testing.T) {
 		})
 	}
 }
+
+func TestCollect_JSDocCast(t *testing.T) {
+	t.Parallel()
+
+	const source = "function keep(value) {\n  value = /** @type {string} */ (value);\n}\n"
+	root := tsparse.Parse(source, core.ScriptKindJS)
+	if got := Collect(root, source); len(got) != 0 {
+		t.Fatalf("SelfPairs = %+v, want none", got)
+	}
+
+	const control = "function keep(value) {\n  value = (value);\n}\n"
+	root = tsparse.Parse(control, core.ScriptKindJS)
+	want := []syntax.SelfPair{{Line: 2, Op: "=", Text: "value", Plain: true}}
+	if got := Collect(root, control); !slices.Equal(got, want) {
+		t.Fatalf("control SelfPairs = %+v, want %+v", got, want)
+	}
+}

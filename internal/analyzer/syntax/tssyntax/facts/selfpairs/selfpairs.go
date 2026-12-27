@@ -50,6 +50,9 @@ func (run *scan) binary(node *ast.Node) {
 	if op == "=" && (node.Parent == nil || node.Parent.Kind != ast.KindExpressionStatement) {
 		return
 	}
+	if op == "=" && run.isTypeCast(binary.Right) {
+		return
+	}
 	left, ok := namechain.Of(ast.SkipParentheses(binary.Left))
 	if !ok {
 		return
@@ -64,6 +67,14 @@ func (run *scan) binary(node *ast.Node) {
 		Text:  strings.Join(left, "."),
 		Plain: len(left) == 1 && left[0] != "this",
 	})
+}
+
+func (run *scan) isTypeCast(node *ast.Node) bool {
+	if node.Kind != ast.KindParenthesizedExpression {
+		return false
+	}
+	start := scanner.SkipTrivia(run.text, node.Pos())
+	return strings.Contains(run.text[node.Pos():start], "@type")
 }
 
 func operatorText(kind ast.Kind) (string, bool) {
