@@ -25,7 +25,10 @@ func moduleKey(file string, lang language.ID) string {
 }
 
 func loaderNames() []string {
-	return []string{"importlib", "pkgutil", "__import__"}
+	return []string{
+		"import_module", "spec_from_file_location", "SourceFileLoader",
+		"iter_modules", "walk_packages", "run_path", "__import__",
+	}
 }
 
 func (counts mentions) loadsByPath(module string) bool {

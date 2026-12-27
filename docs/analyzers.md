@@ -1231,7 +1231,8 @@ switches on all but `forbidden-call` and `house-function`, which no preset confi
     and `internal`. A manifest that
     does not parse silences the rule. A library that also ships a command, or a Python library
     without that table, lists its paths in `public`.
-  - A Python module that no file imports is skipped when the repository uses `importlib`, `pkgutil`
+  - A Python module that no file imports is skipped when the repository uses `import_module`,
+    `spec_from_file_location`, `SourceFileLoader`, `iter_modules`, `walk_packages`, `run_path`
     or `__import__`, since a plugin loader finds it by path.
   - It runs at the end of a turn and in the full run, not after an edit nor at commit, so an export
     written before its first caller is reported until that caller exists.
