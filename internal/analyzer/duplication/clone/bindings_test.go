@@ -65,6 +65,46 @@ func TestAnalyze_BindingsSplitTheGroup(t *testing.T) {
 			want: []string{"aa/a.ts:3", "bb/b.ts:3"},
 		},
 		{
+			name: "one relative literal from two folders stays apart",
+			kind: fixtureScript,
+			files: map[string]string{
+				"aa/a.ts": "import config from './config';\n\n" + scriptBody(),
+				"bb/b.ts": "import config from './config';\n\n" + scriptBody(),
+			},
+		},
+		{
+			name: "Go major version suffix keeps the package name",
+			kind: fixtureGo,
+			files: map[string]string{
+				"aa/aa.go": "package aa\n\n" + strings.ReplaceAll(
+					goConfig,
+					"%s/config",
+					"aa/config/v2",
+				),
+				"bb/bb.go": "package bb\n\n" + strings.ReplaceAll(
+					goConfig,
+					"%s/config",
+					"bb/config/v2",
+				),
+			},
+		},
+		{
+			name: "Go dotted version suffix keeps the package name",
+			kind: fixtureGo,
+			files: map[string]string{
+				"aa/aa.go": "package aa\n\n" + strings.ReplaceAll(
+					goConfig,
+					"%s/config",
+					"aa/config.v3",
+				),
+				"bb/bb.go": "package bb\n\n" + strings.ReplaceAll(
+					goConfig,
+					"%s/config",
+					"bb/config.v3",
+				),
+			},
+		},
+		{
 			name: "relative imports pointing elsewhere stay apart",
 			kind: fixtureScript,
 			files: map[string]string{

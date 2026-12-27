@@ -265,6 +265,24 @@ func scriptLanguageCases() []languageCase {
 			files: repeatedFiles([]string{"src/a.js", "src/b.js"}, jsProp),
 		},
 		{
+			name: "SvelteKit verb is dictated by the server file", kind: fixtureScript,
+			files: repeatedFiles(
+				[]string{"src/routes/a/+server.ts", "src/routes/b/+server.ts"}, routeFunc("GET"),
+			),
+		},
+		{
+			name: "SvelteKit handle is dictated by the hooks file", kind: fixtureScript,
+			files: repeatedFiles(
+				[]string{"apps/a/src/hooks.server.ts", "apps/b/src/hooks.server.ts"},
+				routeFunc("handle"),
+			),
+		},
+		{
+			name: "SvelteKit verb in a plain file is a copy", kind: fixtureScript,
+			files: repeatedFiles([]string{"src/a.ts", "src/b.ts"}, routeFunc("GET")),
+			want:  []string{"src/a.ts:1", "src/b.ts:1"},
+		},
+		{
 			name: "Svelte handler in two components", kind: fixtureScript,
 			files: repeatedFiles([]string{"src/a.svelte", "src/b.svelte"}, svelteEnter),
 			want:  []string{"src/a.svelte:2", "src/b.svelte:2"},
@@ -298,4 +316,9 @@ func mixedLanguageCases() []languageCase {
 
 func packageGo(name, body string) string {
 	return "package " + name + "\n\n" + body
+}
+
+func routeFunc(name string) string {
+	return "export function " + name + "(event: unknown, extra: string) " +
+		"{ return { event, extra, now: Date.now() }; }\n"
 }
