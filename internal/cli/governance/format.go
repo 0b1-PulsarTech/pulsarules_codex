@@ -24,6 +24,13 @@ func (cmd *Command) bindFormat(fs *flag.FlagSet) {
 		"report format (`"+formatText+"|"+formatSARIF+"`); sarif writes SARIF 2.1.0 to stdout "+
 			"and keeps the exit code",
 	)
+	fs.BoolVar(
+		&cmd.reminders,
+		"reminders",
+		false,
+		"also list the findings of analyzers at severity reminder; they never fail the run "+
+			"(the strict preset lists them outside --scope commit, --scope history and --pre-push)",
+	)
 }
 
 func (cmd *Command) checkFormat() error {

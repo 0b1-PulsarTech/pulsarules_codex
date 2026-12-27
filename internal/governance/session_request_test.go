@@ -1,12 +1,15 @@
 package governance
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -84,6 +87,83 @@ func (repo *rangeRepo) RangeCommits(rng string) ([]vcs.Commit, error) {
 	}, nil
 }
 
+func TestSession_EditedRunSkipsRepoReaders(t *testing.T) {
+	t.Parallel()
+
+	const body = `package demo
+
+type Product struct {
+	ID        string
+	PriceMin  int
+	PriceMax  int
+	PriceStep int
+}
+
+func Fetch(id int) map[string]any { return nil }
+`
+	dir := t.TempDir()
+	vcstest.Init(t, dir)
+	writeFileAtDir(t, dir, "pkg/a.go", body)
+	vcstest.Git(t, dir, "add", "pkg/a.go")
+	repo, err := vcs.Open(dir)
+	if err != nil {
+		t.Fatalf("vcs.Open: %v", err)
+	}
+	status := &vcs.Status{Changes: []vcs.Change{{
+		Path: "pkg/a.go", Extension: ".go", Staging: 'M', Worktree: ' ', Staged: true,
+	}}}
+	testCases := []struct {
+		name           string
+		scope          Scope
+		files          FileSet
+		wantFieldShape bool
+		wantRepoSyntax bool
+	}{
+		{
+			name: "edited skips repository readers", scope: ScopeCommit, files: FileSetEdited,
+		},
+		{
+			name: "changed keeps repository readers", scope: ScopeCommit,
+			files: FileSetChanged, wantFieldShape: true, wantRepoSyntax: true,
+		},
+		{
+			name: "all keeps repository readers", scope: ScopeChanged, files: FileSetAll,
+			wantFieldShape: true,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := config.Defaults()
+			cfg.ApplyPreset()
+			req := Request{Scope: testCase.scope, Status: status, Files: testCase.files}
+			sess := NewSession(repo, nil, testCatalog(t), cfg)
+			ctx := sess.load(req)
+			report := sess.Analyze(req)
+			assertFinding(t, report, "loose-dict", "pkg/a.go", true)
+			assertFinding(t, report, "field-shape", "pkg/a.go", testCase.wantFieldShape)
+			if (ctx.RepoSyntax != nil) != testCase.wantRepoSyntax {
+				t.Fatalf(
+					"RepoSyntax built = %v, want %v",
+					ctx.RepoSyntax != nil, testCase.wantRepoSyntax,
+				)
+			}
+		})
+	}
+}
+
+func assertFinding(t *testing.T, report findings.Report, id, file string, want bool) {
+	t.Helper()
+
+	got := slices.ContainsFunc(report.Findings, func(hit finding.Finding) bool {
+		return hit.AnalyzerID == id && hit.File == file
+	})
+	if got != want {
+		t.Fatalf("%s on %s reported = %v, want %v: %+v", id, file, got, want, report.Findings)
+	}
+}
+
 func TestSession_Analyze_RangeSelectsTheCommitsJudged(t *testing.T) {
 	t.Parallel()
 
@@ -122,5 +202,76 @@ func TestSession_Analyze_RangeSelectsTheCommitsJudged(t *testing.T) {
 				t.Fatalf("range read = %q, want %q", repo.gotRange, testCase.wantRange)
 			}
 		})
+	}
+}
+
+func TestSession_RemindersOnlyWhenAsked(t *testing.T) {
+	t.Parallel()
+
+	const body = "package demo\n\nfunc Fetch(id int) map[string]any { return nil }\n"
+	dir := t.TempDir()
+	vcstest.Init(t, dir)
+	writeFileAtDir(t, dir, "pkg/a.go", body)
+	vcstest.Git(t, dir, "add", "pkg/a.go")
+	repo, err := vcs.Open(dir)
+	if err != nil {
+		t.Fatalf("vcs.Open: %v", err)
+	}
+	cfg := config.Defaults()
+	cfg.ApplyPreset()
+	cfg.SetSeverity("loose-dict", "reminder")
+	sess := NewSession(repo, nil, testCatalog(t), cfg)
+
+	quiet := sess.Analyze(Request{Scope: ScopeFull, Files: FileSetAll})
+	if slices.ContainsFunc(quiet.Findings, func(hit finding.Finding) bool {
+		return hit.AnalyzerID == "loose-dict"
+	}) {
+		t.Fatalf("reminder appears without being asked: %+v", quiet.Findings)
+	}
+	asked := sess.Analyze(Request{Scope: ScopeFull, Files: FileSetAll, Reminders: true})
+	found := false
+	for _, hit := range asked.Findings {
+		if hit.AnalyzerID == "loose-dict" {
+			found = true
+			if hit.Severity != finding.SeverityReminder || !hit.IsReminder {
+				t.Fatalf("loose-dict = %+v, want a reminder", hit)
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("reminder missing when asked: %+v", asked.Findings)
+	}
+}
+
+func TestSession_StaleDocKeepsShowingWithoutReminders(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	vcstest.Init(t, dir)
+	writeFileAtDir(t, dir, "pkg/a.go", "package demo\n")
+	writeFileAtDir(t, dir, "docs/a.md", "old page\n")
+	vcstest.Git(t, dir, "add", "-A")
+	commitAllowEmpty(t, dir, ":seedling: feat: Seed")
+	writeFileAtDir(t, dir, "pkg/a.go", "package demo\n\nvar Changed = 1\n")
+	repo, err := vcs.Open(dir)
+	if err != nil {
+		t.Fatalf("vcs.Open: %v", err)
+	}
+	cfg := config.Defaults()
+	cfg.ApplyPreset()
+	cfg.SetParam("stale-doc", "owners", []any{map[string]any{
+		"code": []any{"pkg/a.go"}, "docs": []any{"docs/a.md"},
+	}})
+	sess := NewSession(repo, nil, testCatalog(t), cfg).
+		WithInstalledSkills(func(id string) bool { return id == "documentation" })
+	report := sess.Analyze(Request{Scope: ScopeChanged})
+	found := false
+	for _, hit := range report.Findings {
+		if hit.AnalyzerID == "stale-doc" && hit.IsReminder {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("stale-doc reminder hidden without --reminders: %+v", report.Findings)
 	}
 }

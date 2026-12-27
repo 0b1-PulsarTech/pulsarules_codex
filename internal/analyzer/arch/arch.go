@@ -126,8 +126,9 @@ func DescribeBoundary() pass.Descriptor {
 	return pass.Descriptor{
 		ID: PackageBoundaryID, Rule: "dependency-rule",
 		Needs: dartNeeds, Languages: language.ScriptLanguages(),
-		Summary:  "an inner-layer package importing an outer-layer one",
-		Severity: "error",
+		Summary:   "an inner-layer package importing an outer-layer one",
+		Severity:  "error",
+		ReadsRepo: true,
 	}
 }
 
@@ -135,7 +136,8 @@ func DescribeCycle() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ImportCycleID, Rule: "module-boundaries",
 		Needs: dartNeeds, Languages: language.ScriptLanguages(),
-		Summary:  "a cycle among the project's packages",
-		Severity: "error",
+		Summary:   "a cycle among the project's packages",
+		Severity:  "error",
+		ReadsRepo: true,
 	}
 }

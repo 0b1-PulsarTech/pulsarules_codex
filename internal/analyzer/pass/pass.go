@@ -19,6 +19,8 @@ type (
 		Summary  string
 		Severity string
 		Schema   ParamSchema
+		// ReadsRepo reads units outside what changed, so the edit check skips it.
+		ReadsRepo bool
 	}
 
 	Analyzer interface {

@@ -22,6 +22,15 @@ error in every scope, and `--changed-lines`, a baseline or a generated file head
 
 `governance: judging N commit(s) since REF (sha) and the worktree` says which commits were read.
 
+To list the reminder findings a normal run keeps quiet, run the full sweep with `--reminders`:
+
+```sh
+pulsarules_cli governance --project . --scope full --all-files --reminders
+```
+
+A reminder never fails the run. `preset: strict` also lists them outside `--scope commit`,
+`--scope history` and `--pre-push`; the gate shows them under the step without failing it.
+
 ### Complement for exit 2
 
 | `not checked:` line | Run |

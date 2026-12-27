@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
@@ -54,10 +55,13 @@ func (gov governor) file(dir, file string, catalog *emoji.Catalog) review.Findin
 	}}}
 	// The commit scope runs only the static gate, over exactly the one listed file.
 	report := gov.analyze(repo, governance.Request{
-		Scope: governance.ScopeCommit, Status: &status, Files: governance.FileSetChanged,
+		Scope: governance.ScopeCommit, Status: &status, Files: governance.FileSetEdited,
+		Reminders: true,
 	}, catalog)
 	report.Findings = onlyFile(report.Findings, rel)
+	report, reminders := report.WithoutReminders()
 	found := summarize(report)
+	found.Reminders = remindersOf(reminders, report.Syntax)
 	if gov.formatChecked(repo.Root(), rel) && unformatted(abs) {
 		if found.Text == "" {
 			found.Text = "\n" + governanceHeader + "\n"
@@ -66,6 +70,33 @@ func (gov governor) file(dir, file string, catalog *emoji.Catalog) review.Findin
 		found.Total++
 	}
 	return found
+}
+
+func remindersOf(hits []finding.Finding, units *syntax.Cache) []review.Reminder {
+	reminders := make([]review.Reminder, 0, len(hits))
+	for _, hit := range hits {
+		reminders = append(reminders, review.Reminder{
+			Analyzer: hit.AnalyzerID, FilePath: hit.File, Scope: scopeOf(hit, units),
+			LineNumber: hit.Line, Text: hit.Message, Hint: hit.Suggestion,
+		})
+	}
+	return reminders
+}
+
+func scopeOf(hit finding.Finding, units *syntax.Cache) string {
+	file, isRead := units.Get(hit.File)
+	if !isRead {
+		return hit.Message
+	}
+	if name := file.Enclosing(hit.Line); name != "" {
+		return name
+	}
+	for _, shape := range file.Shapes {
+		if shape.Span().Line <= hit.Line && hit.Line <= shape.Span().EndLine {
+			return shape.Name
+		}
+	}
+	return hit.Message
 }
 
 func onlyFile(hits []finding.Finding, rel string) []finding.Finding {

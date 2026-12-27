@@ -8,6 +8,14 @@ type Findings struct {
 	Total  int
 	// TimedOut marks a run that gave no result inside its budget, so zero findings mean unknown.
 	TimedOut bool
+	// Reminders are kept apart from Text: they are said once and count for no threshold.
+	Reminders []Reminder
+}
+
+type Reminder struct {
+	Analyzer, FilePath, Scope string
+	LineNumber                int
+	Text, Hint                string
 }
 
 type Set struct {

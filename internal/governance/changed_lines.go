@@ -17,5 +17,10 @@ func onlyChanged(hits []finding.Finding, lines *vcs.ChangedLines) []finding.Find
 }
 
 func keepReported(hits []finding.Finding, req Request) []finding.Finding {
+	if !req.Reminders {
+		hits = slices.DeleteFunc(slices.Clone(hits), func(hit finding.Finding) bool {
+			return hit.Severity == finding.SeverityReminder
+		})
+	}
 	return outsideModules(onlyChanged(hits, req.Lines), req.Modules)
 }

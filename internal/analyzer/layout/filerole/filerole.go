@@ -67,6 +67,7 @@ func Describe() pass.Descriptor {
 		Severity:  "warning",
 		Schema:    schema(),
 		Needs:     unitCaps,
+		ReadsRepo: true,
 		Languages: unitLanguages(),
 	}
 }

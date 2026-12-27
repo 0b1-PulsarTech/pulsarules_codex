@@ -99,9 +99,11 @@ project lowered to `info` stays `info`. A renamed directory keeps its file count
 second run happens only when the first one finds something, and stderr says how many findings are
 not listed. `--scope full` lists everything.
 
-A reminder asks for a look and may need no change; `stale-doc` gives one when code changed and its
-page did not. The gate prints it under the step and passes, whatever `fail_on` says. Set the
-severity of the analyzer to `error` to make it fail.
+A reminder asks for a look and may need no change. There are two kinds: `stale-doc` gives one when
+code changed and its page did not, and it shows under every preset; an analyzer configured at
+severity `reminder` shows only under `preset: strict` (never in `--scope commit`, `--scope history`
+or `--pre-push`) or when the run passes `--reminders`. The gate prints a reminder under the step
+and passes, whatever `fail_on` says. Set the severity of the analyzer to `error` to make it fail.
 
 `BASE` is the start of `--range`, else the target branch. A changed run skips the checks that need
 the whole repository, so `merge` can pass less than `gate` did, never more: `merge --scope changed`

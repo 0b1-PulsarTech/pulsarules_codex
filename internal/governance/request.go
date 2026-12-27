@@ -10,6 +10,7 @@ type FileSet int
 const (
 	FileSetChanged FileSet = iota
 	FileSetAll
+	FileSetEdited
 )
 
 type Origin = pass.Origin
@@ -31,4 +32,5 @@ type Request struct {
 	Lines     *vcs.ChangedLines
 	Origin    Origin
 	Gaps      []string
+	Reminders bool
 }

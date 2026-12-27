@@ -1,6 +1,8 @@
 package marker
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,6 +17,7 @@ const (
 	DeniedPrefix   = "skill-denied-"
 	FollowedPrefix = "skill-followed-"
 	InputPrefix    = "skill-input-"
+	SaidPrefix     = "skill-said-"
 )
 
 type Reminders struct {
@@ -83,4 +86,11 @@ func (store Reminders) FollowedBy(agent, tool string, span time.Duration) bool {
 
 func (store Reminders) Spend(agent string) bool {
 	return os.Remove(store.path(FollowedPrefix+agent)) == nil
+}
+
+func (store Reminders) SayOnce(agent, key string) bool {
+	const digestChars = 32
+	sum := sha256.Sum256([]byte(key))
+	digest := hex.EncodeToString(sum[:])[:digestChars]
+	return Once(store.path(SaidPrefix + agent + "-" + digest))
 }

@@ -85,12 +85,13 @@ func defaultExtensions() []string {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:       ID,
-		Rule:     "code-placement-go",
-		Summary:  "a package directory with more than max_files non-test source files",
-		Severity: "warning",
-		Schema:   schema(),
-		Needs:    unitNeeds,
+		ID:        ID,
+		Rule:      "code-placement-go",
+		Summary:   "a package directory with more than max_files non-test source files",
+		Severity:  "warning",
+		Schema:    schema(),
+		Needs:     unitNeeds,
+		ReadsRepo: true,
 		// Package-name voting and build-ignore detection exist only in the Go facts.
 		Languages: []language.ID{language.Go},
 	}

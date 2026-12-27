@@ -36,6 +36,7 @@ type Command struct {
 	full             bool
 	changedLines     bool
 	newFindings      bool
+	reminders        bool
 	base             string
 	requireTools     bool
 	maxLocations     int
@@ -111,7 +112,8 @@ func (cmd *Command) judge(
 			WithSummaries(summarycache.Open(cmd.env.SummaryLimit, slog.Default())).
 			Analyze(asked)
 	}
-	report := analyze(repo, req)
+	req.Reminders = cmd.listsReminders(run.cfg.Preset, req.Scope)
+	report, reminders := analyze(repo, req).WithoutReminders()
 	if cmd.baseline.mode == baselineWrite {
 		return cmd.writeBaseline(os.Stderr, run.repo.Root(), report)
 	}
@@ -123,6 +125,7 @@ func (cmd *Command) judge(
 	if err != nil {
 		return err
 	}
+	report = report.WithReminders(reminders)
 	if cmd.format == formatSARIF {
 		return cmd.finishSARIF(os.Stdout, os.Stderr, report)
 	}

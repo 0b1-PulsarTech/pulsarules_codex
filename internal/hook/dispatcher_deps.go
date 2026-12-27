@@ -44,6 +44,7 @@ type Dispatcher struct {
 	facts         trigger.Facts
 	steer         *steer.Steerer
 	outcome       stopOutcome
+	reminders     []review.Reminder
 	skillMemo     map[string][]string
 	trackerServer string
 	profile       profile.Name

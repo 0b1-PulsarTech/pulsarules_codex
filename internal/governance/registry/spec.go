@@ -64,8 +64,9 @@ type entry struct {
 }
 
 type Built struct {
-	ID       string
-	Analyzer pass.Analyzer
+	ID        string
+	Analyzer  pass.Analyzer
+	ReadsRepo bool
 }
 
 func Analyzers(deps Deps, maxGate Gate) []Built {
@@ -79,7 +80,9 @@ func build(table []entry, deps Deps, maxGate Gate) []Built {
 		if spec.gate > maxGate {
 			continue
 		}
-		built = append(built, Built{ID: spec.ID, Analyzer: spec.build(deps)})
+		built = append(built, Built{
+			ID: spec.ID, Analyzer: spec.build(deps), ReadsRepo: spec.ReadsRepo,
+		})
 	}
 	return built
 }

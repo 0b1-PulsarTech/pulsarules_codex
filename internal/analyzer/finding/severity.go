@@ -10,7 +10,8 @@ import (
 type Severity int
 
 const (
-	SeverityInfo Severity = iota
+	SeverityReminder Severity = iota - 1
+	SeverityInfo
 	SeverityWarning
 	SeverityError
 )
@@ -29,6 +30,8 @@ var ErrUnknownSeverity = errors.New("unknown severity")
 
 func (severity Severity) String() string {
 	switch severity {
+	case SeverityReminder:
+		return "reminder"
 	case SeverityWarning:
 		return "warning"
 	case SeverityError:
@@ -44,8 +47,14 @@ func SeverityNames() []string {
 	return names
 }
 
+func AssignableNames() []string {
+	return append(SeverityNames(), SeverityReminder.String())
+}
+
 func ParseSeverity(name string) (Severity, bool) {
-	for _, severity := range []Severity{SeverityInfo, SeverityWarning, SeverityError} {
+	for _, severity := range []Severity{
+		SeverityReminder, SeverityInfo, SeverityWarning, SeverityError,
+	} {
 		if severity.String() == name {
 			return severity, true
 		}
@@ -57,7 +66,7 @@ func ValidateSeverityName(name string) error {
 	if name == "" {
 		return nil
 	}
-	if _, known := ParseSeverity(name); !known {
+	if severity, known := ParseSeverity(name); !known || severity == SeverityReminder {
 		return fmt.Errorf(
 			"%w %q (want %s)", ErrUnknownSeverity, name, strings.Join(SeverityNames(), "|"),
 		)

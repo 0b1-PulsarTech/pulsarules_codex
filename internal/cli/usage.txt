@@ -252,6 +252,9 @@ package clause, because that line is correct Go, not a defect to report).
 The governance report groups findings by analyzer: the rule sentence and the
 hint print once per group, followed by at most --max-locations (default 5)
 locations and "... and N more". --full lists every finding with its rule.
+--reminders also lists findings of analyzers configured at severity reminder;
+they are silent by default in the normal preset and never fail a run. The
+strict preset lists them outside --scope commit, --scope history and --pre-push.
 --changed-lines keeps only findings on lines changed against HEAD; findings
 without a line, or in files the diff does not name, stay.
 --new-findings (with --scope changed) judges the changed files at the merge base

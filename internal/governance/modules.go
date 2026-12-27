@@ -26,6 +26,15 @@ func scopeToModules(ctx *pass.Context, root string) {
 	})
 }
 
+func editedAnalyzers(built []registry.Built, files FileSet) []registry.Built {
+	if files != FileSetEdited {
+		return built
+	}
+	return slices.DeleteFunc(built, func(item registry.Built) bool {
+		return item.ReadsRepo
+	})
+}
+
 func moduleAnalyzers(built []registry.Built, scope ModuleScope) []registry.Built {
 	if !scope.Active() {
 		return built

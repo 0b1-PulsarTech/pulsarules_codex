@@ -27,7 +27,7 @@ type ruleFile struct {
 }
 
 func severityRank(name string) (int, bool) {
-	rank, ok := map[string]int{"off": -1, "info": 0, "warning": 1, "error": 2}[name]
+	rank, ok := map[string]int{"off": -2, "reminder": -1, "info": 0, "warning": 1, "error": 2}[name]
 	return rank, ok
 }
 

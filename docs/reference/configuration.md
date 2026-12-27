@@ -18,7 +18,7 @@ skip_dirs: [vendor]         # directory basenames
 tests: ["**/fixtures/**"]   # extra globs that count as test files
 analyzers:                  # keyed by analyzer id
   file-size:
-    severity: warning       # error | warning | info
+    severity: warning       # error | warning | info | reminder
     params: {max_lines: 220}
   doc-comment: {enabled: false}
 overrides:                  # per-path settings
@@ -64,6 +64,12 @@ hooks:
 - `recommended` changes nothing. `strict` lowers the `complexity` limits to 10, 50 function lines
   and 4 parameters. `minimal` turns off the architecture analyzers, golangci-lint and most AST and
   comment checks, and limits `single-letter-name` to upper-case declaration names.
+- `analyzers.<id>.severity` and an override's `severity` take `error`, `warning`, `info` or
+  `reminder`. A `reminder` rule is never judged: a normal `governance` or gate run stays silent
+  about it, while `--reminders` or `preset: strict` (outside `--scope commit`, `--scope history`
+  and `--pre-push`) lists its findings and passes. The edit hook says one once per session and agent for its rule,
+  file and function. `fail_on` and `min_severity` take only `error`, `warning` or `info`;
+  `stale-doc` keeps its own reminder and still shows in every gate.
 - `layout` names the Go repository shape. It sets the `top-level-dirs` allowed set (`go-base`:
   cmd, internal, pkg, build, tools, docs; `go-service` adds database, api, test) and exempts
   `dbgen` directories up to `internal/<a>/<b>/dbgen` from `package-file-count`; deeper ones are

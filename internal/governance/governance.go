@@ -80,7 +80,9 @@ func (sess *Session) Analyze(req Request) findings.Report {
 
 		IsInstalled: sess.installed,
 	}
-	analyzers := moduleAnalyzers(registry.Analyzers(deps, maxGateFor(req)), req.Modules)
+	analyzers := editedAnalyzers(
+		moduleAnalyzers(registry.Analyzers(deps, maxGateFor(req)), req.Modules), req.Files,
+	)
 	pipe := newPipeline(sess.cfgAnalysis, analyzers, sess.transforms())
 	reported := keepReported(pipe.run(ctx, slices.Clone(sess.seed)), req)
 
@@ -133,7 +135,7 @@ func (sess *Session) load(req Request) *pass.Context {
 			},
 		)
 	}
-	if req.Files != FileSetAll && ctx.Sources != nil {
+	if req.Files != FileSetAll && req.Files != FileSetEdited && ctx.Sources != nil {
 		ctx.RepoSyntax = sess.wholeRepo(ctx)
 	}
 	if ctx.Sources != nil {

@@ -29,7 +29,7 @@ func applyRules(
 }
 
 func resolve(hit finding.Finding, owner string, rules []pass.Override) (finding.Finding, bool) {
-	enabled := true
+	enabled, level := true, hit.Severity
 	for _, item := range rules {
 		override, found := lookup(item.Analyzers, hit.AnalyzerID, owner)
 		if !found || !item.Covers(hit.File) {
@@ -39,10 +39,17 @@ func resolve(hit finding.Finding, owner string, rules []pass.Override) (finding.
 			enabled = *override.Enabled
 		}
 		if severity, known := finding.ParseSeverity(override.Severity); known {
-			hit.Severity = severity
+			level = severity
 		}
 	}
-	return hit, enabled
+	if level == finding.SeverityReminder && keepsSeverity(hit) {
+		return hit, enabled
+	}
+	return hit.WithSeverity(level), enabled
+}
+
+func keepsSeverity(hit finding.Finding) bool {
+	return hit.IsBuildError || hit.AnalyzerID == "golangci-lint"
 }
 
 func lookup(

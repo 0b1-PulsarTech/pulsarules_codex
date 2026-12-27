@@ -1,10 +1,14 @@
 package hook
 
 import (
+	"context"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
@@ -57,6 +61,90 @@ func TestGovernor_File(t *testing.T) {
 			}
 			if strings.Contains(got.Text, "other.go") {
 				t.Errorf("Findings = %+v, want only the edited file", got)
+			}
+		})
+	}
+}
+
+func TestGovernor_FileKeepsSingleFileRules(t *testing.T) {
+	t.Parallel()
+
+	const body = `package demo
+
+type Product struct {
+	ID        string
+	PriceMin  int
+	PriceMax  int
+	PriceStep int
+}
+
+func Fetch(id int) map[string]any { return nil }
+`
+	dir := t.TempDir()
+	vcstest.Init(t, dir)
+	writeHookFile(t, dir, "a.go", body)
+	path := filepath.Join(dir, "a.go")
+
+	got := governor{loader: testLoader()}.file(dir, path, testEmojiCatalog(t))
+
+	if !strings.Contains(got.Text, "loose-dict") || !strings.Contains(got.Text, "Fetch") {
+		t.Fatalf("Findings = %+v, want loose-dict on Fetch", got)
+	}
+	if strings.Contains(got.Text, "field-shape") {
+		t.Errorf("Findings = %+v, want no repository-wide field-shape on the edit", got)
+	}
+}
+
+type scopeProvider struct{ file syntax.File }
+
+func (scopeProvider) Languages() []language.ID { return []language.ID{language.Go} }
+
+func (provider scopeProvider) Summarize(
+	_ context.Context, corpus syntax.Corpus,
+) (map[string]*syntax.File, error) {
+	file := provider.file
+	file.Path = corpus.Sources[0].Path
+	return map[string]*syntax.File{file.Path: &file}, nil
+}
+
+func scopeUnits() *syntax.Cache {
+	return syntax.NewCache(
+		[]syntax.Provider{scopeProvider{file: syntax.File{
+			Functions: []syntax.Function{{Name: "Fetch", Line: 3, BodyEnd: 7}},
+			Shapes:    []syntax.Shape{{Name: "Product", Line: 10, EndLine: 15}},
+		}}},
+		syntax.Corpus{
+			Sources: []syntax.Source{{Path: "a.go"}},
+			Read: func(path string) ([]byte, bool) {
+				return []byte("package demo\n"), path == "a.go"
+			},
+		},
+	)
+}
+
+func TestScopeOf(t *testing.T) {
+	t.Parallel()
+
+	units := scopeUnits()
+	testCases := []struct {
+		name string
+		line int
+		want string
+	}{
+		{"inside a function", 5, "Fetch"},
+		{"inside a type", 12, "Product"},
+		{"outside both", 20, "the finding message"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			hit := finding.Finding{
+				AnalyzerID: "loose-dict", File: "a.go", Line: testCase.line,
+				Message: "the finding message",
+			}
+			if got := scopeOf(hit, units); got != testCase.want {
+				t.Fatalf("scopeOf() = %q, want %q", got, testCase.want)
 			}
 		})
 	}

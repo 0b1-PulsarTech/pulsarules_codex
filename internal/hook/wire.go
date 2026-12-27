@@ -99,12 +99,7 @@ func decodeHookPayloads(payload []byte, dialectName string) []hookPayload {
 }
 
 func isCodexEditTool(name string) bool {
-	switch name {
-	case "apply_patch", "Edit", "Write", "MultiEdit":
-		return true
-	default:
-		return false
-	}
+	return name == "apply_patch" || name == "Edit" || name == "Write" || name == "MultiEdit"
 }
 
 func (in hookPayload) Agent() string { return in.AgentID }
@@ -146,11 +141,15 @@ func (in hookPayload) editRequest() steer.EditRequest {
 	req := steer.EditRequest{
 		CWD: in.CWD, Path: in.ToolInput.FilePath,
 		Content: in.ToolInput.Content, IsWrite: in.ToolName == "Write",
+		WholeFile: in.patchOp == applypatch.Add,
 	}
-	if in.ToolInput.OldString != "" {
+	if in.ToolInput.OldString != "" || in.ToolInput.NewString != "" {
 		req.Replacements = []steer.Replacement{{
 			Old: in.ToolInput.OldString, New: in.ToolInput.NewString, All: in.ToolInput.ReplaceAll,
 		}}
+		if in.ToolInput.OldString == "" {
+			req.WholeFile = true
+		}
 	}
 	for _, edit := range in.ToolInput.Edits {
 		req.Replacements = append(req.Replacements, steer.Replacement{
