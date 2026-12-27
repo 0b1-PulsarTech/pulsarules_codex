@@ -107,6 +107,9 @@ router:
     - signal: Domain terminology / ubiquitous language / ADR
       skills: [ domain-modeling ]
       note: sharpen the glossary; record ADRs sparingly
+    - signal: Writing, moving or reviewing documentation pages
+      skills: [ documentation ]
+      note: one need per page; every link resolves; no stub after a move
     - signal: Planning / stress-testing a decision before building
       skills: [ grilling ]
       note: one question at a time; do not build before shared understanding

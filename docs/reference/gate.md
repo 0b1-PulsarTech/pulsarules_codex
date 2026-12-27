@@ -76,10 +76,32 @@ The built-in governance step judges what the command is for:
 
 | Command | Runs | Judges |
 | --- | --- | --- |
-| `gate` | `governance --scope changed --base BASE` | the files changed since `BASE`, the worktree included |
+| `gate` | `governance --scope changed --base BASE --new-findings` | the files changed since `BASE`, the worktree included |
 | `gate --scope full` | `governance --scope full --all-files` | the whole repository |
 | `gate --stage release` | `governance --scope full --all-files` | the whole repository |
 | `merge` | `governance --scope full --all-files` | the whole repository |
+
+`--new-findings` judges the same files at the merge base too, in a temporary checkout under the
+system temp dir that is removed at the end, and lists only what the branch added. A finding is old
+when the merge base has the same check, file and message, on the same line of code wherever it
+moved to, or on an edited line when the message is the same to the letter. A renamed file keeps its
+old findings; code moved to another file does not. Neither does code that moved to another function,
+when both functions exist at the merge base and now: a fix in `List` does not pay for the same
+mistake in `Remove`. A function that was renamed, split or inlined keeps its old findings, and so
+does a file whose functions are not read (YAML, Markdown, code that does not parse). A callback
+counts as the named function around it. Code at the top of the file, callbacks there included,
+matches as before. A mistake that leaves one function and shows up in a function the branch
+created also stays hidden. The size checks (`file-size`, `complexity` and
+`package-file-count`) compare the size instead: over the limit since this branch is an error, over
+it before and larger now is a warning that names the old size, and the rest is not listed. The
+nesting limits of `control-flow` compare sizes too and stay warnings when crossed. A check the
+project lowered to `info` stays `info`. A renamed directory keeps its file count. Code that does not compile is always listed. The
+second run happens only when the first one finds something, and stderr says how many findings are
+not listed. `--scope full` lists everything.
+
+A reminder asks for a look and may need no change; `stale-doc` gives one when code changed and its
+page did not. The gate prints it under the step and passes, whatever `fail_on` says. Set the
+severity of the analyzer to `error` to make it fail.
 
 `BASE` is the start of `--range`, else the target branch. A changed run skips the checks that need
 the whole repository, so `merge` can pass less than `gate` did, never more: `merge --scope changed`
@@ -282,57 +304,5 @@ The default message is `:volcano: Merge branch '{branch}'`; `gate.merge.message`
 removed after the merge unless `gate.merge.remove_worktree: false` or `--keep-worktree`. Backups
 live at `refs/pulsarules/backup/<branch>/<short-oid>` and `refs/pulsarules/backup/<target>/<short-oid>`.
 
-## Replacing a hand-written merge script
-
-A repository that merged with a script (rebase, vet each commit, race tests, lint, governance, a
-leak scan, `--no-ff`) declares the same checks in its private file, `<git-common-dir>/pulsarules.yaml`.
-The file is yours and is never committed. This sample is for a Go repository with build tags:
-
-```yaml
-version: 1
-gate:
-  target: main
-  parallel: 4
-  memory_max: 8G
-  flake_reruns: 1
-  leak: required
-  governance:
-    fail_on: info
-    require_tools: true
-  steps:
-    - id: go-vet
-      kind: build
-      run: [go, vet, ./...]
-      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,gotreesitter_no_copyleft"]
-    - id: go-test
-      kind: test
-      run: [go, test, -race, -count=1, -p, "4", -json, ./...]
-      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,gotreesitter_no_copyleft"]
-      decoder: go-test-json
-    - id: golangci-lint
-      kind: lint
-      run: [golangci-lint, run, --allow-parallel-runners, ./...]
-    - id: validate
-      kind: validate
-      run: [go, run, ./cmd/pulsarules_cli, validate]
-      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,gotreesitter_no_copyleft"]
-  merge:
-    message: ":volcano: Merge branch '{branch}'"
-analyzers:
-  history-leak:
-    params:
-      private_terms: [acme]
-      detect: [home-path, ipv4]
-      detect_exempt:
-        - "**/testdata/**"
-        - internal/analyzer/commit/historyleak/detect_test.go
-        - internal/analyzer/commit/historyleak/detect_analyze_test.go
-```
-
-- `fail_on: info` makes any governance finding fail, as "no findings" did.
-- `detect` turns on the home-path and IPv4 detectors; `detect_exempt` lists the files whose
-  fixtures name such paths on purpose. Put real terms in `private_terms` of that same file.
-- With `-p 4` the race tests run four packages at once; the step is killed past `gate.timeout`.
-- The `go-vet` build step runs once on the branch tip, not once per commit.
-- Run `go run -tags ... ./cmd/pulsarules_cli gate` and `... merge BRANCH` to judge a branch with its
-  own code; a stale installed binary would judge it with the old analyzers.
+To move an existing script to the gate, see
+[Replace a merge script with the gate](../how-to/replace-a-merge-script.md).

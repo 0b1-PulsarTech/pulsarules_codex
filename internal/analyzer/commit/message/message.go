@@ -26,6 +26,8 @@ type Analyzer struct {
 	catalog   *emoji.Catalog
 	ruleCfg   ruleConfig
 	windowCfg emojiWindowConfig
+	repo      historyReader
+	rng       string
 
 	reporters ruleReporters
 }
@@ -41,31 +43,40 @@ func NewAnalyzer(catalog *emoji.Catalog) *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	if ctx.CommitMsg == "" {
-		return nil
-	}
-
-	msg := commitmsg.Parse(ctx.CommitMsg)
 	windowCfg := analyzer.windowCfg.merge(ctx.Params(ID))
+	findings := analyzer.judgeRange(ctx, windowCfg)
+	if ctx.CommitMsg != "" {
+		findings = append(findings, analyzer.judge(ctx, draft{
+			text: ctx.CommitMsg, history: historySubjects(ctx.GitHistory), window: windowCfg,
+		})...)
+	}
+	for index := range findings {
+		findings[index].RuleID = commitRule
+	}
+	return findings
+}
 
+type draft struct {
+	text    string
+	history []string
+	window  emojiWindowConfig
+}
+
+func (analyzer *Analyzer) judge(ctx *pass.Context, candidate draft) []finding.Finding {
+	msg := commitmsg.Parse(candidate.text)
 	findings := make([]finding.Finding, 0, typicalFindingCapacity)
 	findings = append(findings, validate(msg, analyzer.ruleCfg, analyzer.reporters)...)
 	findings = append(findings, emojiCheck{
 		message:   msg,
 		catalog:   analyzer.catalog,
-		history:   historySubjects(ctx.GitHistory),
-		config:    windowCfg,
+		history:   candidate.history,
+		config:    candidate.window,
 		reporters: analyzer.reporters,
 	}.validate()...)
-	findings = append(findings, validateToolMention(
+	return append(findings, validateToolMention(
 		msg, wordmatch.New(ctx.Params(toolref.ID).Strings(toolref.ParamTerms, nil)),
 		analyzer.reporters,
 	)...)
-	for index := range findings {
-		findings[index].RuleID = commitRule
-	}
-
-	return findings
 }
 
 func historySubjects(entries []pass.GitCommitEntry) []string {

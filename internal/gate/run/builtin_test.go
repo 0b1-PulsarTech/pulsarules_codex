@@ -277,11 +277,13 @@ func TestRunner_Argv(t *testing.T) {
 			name: "a changed governance names its base",
 			step: gate.Step{
 				Source: gate.SourceBuiltin, Kind: gate.KindGovernance,
-				Options: map[string]string{"scope": "changed", "base": "main"},
+				Options: map[string]string{
+					"scope": "changed", "base": "main", "new_findings": "true",
+				},
 			},
 			want: []string{
 				"pulsarules_cli", "governance", "--project", "/repo", "--scope", "changed",
-				"--base", "main", "--format", "sarif",
+				"--base", "main", "--new-findings", "--format", "sarif",
 			},
 		},
 	}

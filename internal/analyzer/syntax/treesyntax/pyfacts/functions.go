@@ -89,7 +89,7 @@ func (run *collector) identify(kind string, node *ts.Node) identity {
 }
 
 func (run *collector) lambdaIdentity(node *ts.Node) identity {
-	who := identity{name: "lambda", kind: syntax.FuncClosure}
+	who := identity{name: syntax.LambdaName, kind: syntax.FuncClosure}
 	parent := node.Parent()
 	if parent == nil || run.kindOf(parent) != kindAssignment {
 		return who

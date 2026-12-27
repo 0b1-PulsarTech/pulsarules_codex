@@ -23,6 +23,7 @@ func TestRuns(t *testing.T) {
 			false,
 		},
 		{"help", "git rebase --help", []string{"git", "rebase"}, false},
+		{"inside an input", "diff <(git commit -m x) y", []string{"git", "commit"}, true},
 		{"commit help", "git commit --help", []string{"git", "commit"}, false},
 		{"abort", "git cherry-pick --abort", []string{"git", "cherry-pick"}, false},
 		{"quit", "git cherry-pick --quit", []string{"git", "cherry-pick"}, false},

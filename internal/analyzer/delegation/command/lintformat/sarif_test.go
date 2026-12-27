@@ -119,6 +119,14 @@ func TestDecodeSARIFMapping(t *testing.T) {
 			want: []Diagnostic{{Code: "c", Severity: finding.SeverityWarning, Message: "c"}},
 		},
 		{
+			name: "a reminder is marked",
+			body: `{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"t"}},"results":[
+				{"ruleId":"A","message":{"text":"a"},"properties":{"reminder":true}}]}]}`,
+			want: []Diagnostic{
+				{Code: "a", Severity: finding.SeverityWarning, Message: "a", IsReminder: true},
+			},
+		},
+		{
 			name: "several tools prefix the code with the tool name",
 			body: `{"version":"2.1.0","runs":[
 				{"tool":{"driver":{"name":"Alpha"}},"results":[{"ruleId":"R1","message":{"text":"a"}}]},

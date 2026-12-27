@@ -51,6 +51,8 @@ type Deps struct {
 	Emoji   *emoji.Catalog
 	History string
 	Linter  golangcilint.Selection
+	// Nil when the caller does not know which skills the project installed.
+	IsInstalled func(skill string) bool
 }
 
 type entry struct {

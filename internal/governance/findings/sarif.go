@@ -56,7 +56,8 @@ type sarifResult struct {
 }
 
 type sarifProperties struct {
-	Skills string `json:"skills"`
+	Skills     string `json:"skills,omitempty"`
+	IsReminder bool   `json:"reminder,omitempty"`
 }
 
 type sarifLocation struct {
@@ -112,8 +113,9 @@ func sarifResultOf(hit finding.Finding) sarifResult {
 		Level:   sarifLevel(hit.Severity),
 		Message: sarifMessage{Text: text},
 	}
-	if hit.Skills != "" {
-		result.Properties = &sarifProperties{Skills: hit.Skills}
+	properties := sarifProperties{Skills: hit.Skills, IsReminder: hit.IsReminder}
+	if properties != (sarifProperties{}) {
+		result.Properties = &properties
 	}
 	if hit.File == "" {
 		return result

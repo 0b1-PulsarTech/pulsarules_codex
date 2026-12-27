@@ -9,7 +9,8 @@
 # truth (the templates), not a copy baked into this script.
 #
 # Non-blocking by design: if the binary is not present (or not executable) it
-# exits 0 so a missing tool never blocks an edit. See README.md for the rationale.
+# exits 0 so a missing tool never blocks an edit; only the session start says so,
+# once. See README.md for the rationale.
 {{- if .DeferTo}}
 
 # A project install has its own hook; running both would remind twice. The project hook runs
@@ -31,7 +32,16 @@ case "$CLAUDE_PROJECT_DIR" in
 esac
 {{- end}}
 bin={{.Bin}}
-[ -x "$bin" ] || exit 0
+if [ ! -x "$bin" ]; then
+  [ "$1" = session-start ] || exit 0
+  notice='The pulsarules binary is missing, so none of its agent hooks run in this session. Tell the user, and run pulsarules_cli install again to restore it.'
+  if [ "$PULSARULES_HOOK_DIALECT" = antigravity ]; then
+    printf '{"injectSteps":[{"systemMessage":{"systemMessage":"%s"}}]}\n' "$notice"
+    exit 0
+  fi
+  printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$notice"
+  exit 0
+fi
 
 # Generic Go reads only the host-neutral PULSARULES_PROJECT_DIR,
 # PULSARULES_SKILLS_DIR, PULSARULES_MCP_CONFIG and PULSARULES_LOG_PATH; this

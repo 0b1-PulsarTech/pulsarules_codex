@@ -96,3 +96,73 @@ func TestGate_Needed_AgentPreloadedSkill(t *testing.T) {
 		})
 	}
 }
+
+func TestAgents_IsReadOnly(t *testing.T) {
+	t.Parallel()
+
+	project := t.TempDir()
+	writeAgent(t, project, "barred", "disallowedTools: Agent, Write, Edit\n")
+	writeAgent(t, project, "reader", "tools: Read, Bash\n")
+	writeAgent(t, project, "writer", "tools: Read, Edit\n")
+	writeAgent(t, project, "creator", "tools: Read, Write\n")
+	writeAgent(t, project, "wildcard", "tools: \"*\"\n")
+	writeAgent(t, project, "inherits", "model: sonnet\n")
+	writeAgent(t, project, "broken", "tools: [Read\n")
+	agents := Agents{ProjectDir: project}
+	testCases := []struct {
+		name      string
+		agentID   string
+		agentType string
+		want      bool
+	}{
+		{name: "the main agent", agentType: "barred"},
+		{name: "Edit disallowed", agentID: "a1", agentType: "barred", want: true},
+		{name: "a tools list without Edit", agentID: "a1", agentType: "reader", want: true},
+		{name: "a tools list with Edit", agentID: "a1", agentType: "writer"},
+		{name: "a tools list with Write", agentID: "a1", agentType: "creator"},
+		{name: "a tools list with every tool", agentID: "a1", agentType: "wildcard"},
+		{name: "every tool inherited", agentID: "a1", agentType: "inherits"},
+		{name: "unreadable frontmatter", agentID: "a1", agentType: "broken"},
+		{name: "built-in Explore", agentID: "a1", agentType: "Explore", want: true},
+		{name: "built-in Plan", agentID: "a1", agentType: "Plan", want: true},
+		{name: "an unknown type", agentID: "a1", agentType: "acme-plugin:helper"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			got := agents.IsReadOnly(testCase.agentID, testCase.agentType)
+			if got != testCase.want {
+				t.Fatalf("IsReadOnly(%q, %q) = %v, want %v",
+					testCase.agentID, testCase.agentType, got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestAgents_PinsModel(t *testing.T) {
+	t.Parallel()
+
+	project := t.TempDir()
+	writeAgent(t, project, "pinned", "model: sonnet\n")
+	writeAgent(t, project, "inherits", "model: inherit\n")
+	writeAgent(t, project, "unset", "tools: Read\n")
+	agents := Agents{ProjectDir: project}
+	testCases := []struct {
+		agentType string
+		want      bool
+	}{
+		{"pinned", true},
+		{"inherits", false},
+		{"unset", false},
+		{"general-purpose", false},
+		{"", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.agentType, func(t *testing.T) {
+			t.Parallel()
+			if got := agents.PinsModel(testCase.agentType); got != testCase.want {
+				t.Fatalf("PinsModel(%q) = %v, want %v", testCase.agentType, got, testCase.want)
+			}
+		})
+	}
+}

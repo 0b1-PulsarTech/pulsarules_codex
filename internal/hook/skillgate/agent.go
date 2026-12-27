@@ -22,6 +22,7 @@ type agentTools struct {
 	Tools      toolList `yaml:"tools"`
 	Disallowed toolList `yaml:"disallowedTools"`
 	Skills     toolList `yaml:"skills"`
+	Model      string   `yaml:"model"`
 	listed     bool
 }
 
@@ -55,6 +56,30 @@ func (agents Agents) HasSkillTool(agentID, agentType string) bool {
 	tools, ok := frontmatterTools(body)
 	return ok && (!tools.listed || slices.Contains(tools.Tools, skillTool)) &&
 		!slices.Contains(tools.Disallowed, skillTool)
+}
+
+func (agents Agents) IsReadOnly(agentID, agentType string) bool {
+	if agentID == "" {
+		return false
+	}
+	body, found := agents.file(agentType)
+	if !found {
+		return agentType == "Explore" || agentType == "Plan"
+	}
+	tools, ok := frontmatterTools(body)
+	return ok && (slices.Contains(tools.Disallowed, "Edit") ||
+		tools.listed && !slices.ContainsFunc(tools.Tools, func(tool string) bool {
+			return tool == "Edit" || tool == "Write" || tool == "*"
+		}))
+}
+
+func (agents Agents) PinsModel(agentType string) bool {
+	body, found := agents.file(agentType)
+	if !found {
+		return false
+	}
+	tools, _ := frontmatterTools(body)
+	return tools.Model != "" && tools.Model != "inherit"
 }
 
 func (agents Agents) Preloaded(agentID, agentType string) []string {

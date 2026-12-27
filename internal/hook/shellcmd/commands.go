@@ -9,14 +9,19 @@ type Command struct {
 	Words []string
 	// Redirects holds the unquoted redirect operators, kept out of Words with their targets.
 	Redirects []Redirect
+	// Inputs holds the commands of each `<(...)`, which stays in Words as `<()`.
+	Inputs []Command
 	// Piped marks a command that reads the output of the one before it.
 	Piped bool
+	// Opens and Closes count the subshells that start before and end after this command.
+	Opens, Closes int
 }
 
 type scanner struct {
 	commands  []Command
 	words     []string
 	redirects []Redirect
+	inputs    []Command
 	word      strings.Builder
 	started   bool
 	quoted    bool
@@ -25,10 +30,11 @@ type scanner struct {
 	pending   []heredoc
 	doubt     bool
 	operator  string
+	depth     nesting
 }
 
 // simplification: understands quotes, backslash escapes, heredoc bodies and the separators only;
-// no expansion or subshell. An unfinished heredoc returns no commands. Upgrade path: a full
+// no expansion. An unfinished heredoc returns no commands. Upgrade path: a full
 // shell parser.
 func Commands(command string) []Command {
 	var scan scanner
@@ -55,6 +61,10 @@ func (scan *scanner) feed(runes []rune, idx int) int {
 		return scan.escape(runes, idx)
 	case '<':
 		return scan.angle(runes, idx)
+	case '(', ')':
+		scan.parenthesis(char)
+	case '#':
+		return scan.comment(runes, idx)
 	default:
 		return scan.separator(runes, idx)
 	}
@@ -69,18 +79,6 @@ func (scan *scanner) escape(runes []rune, idx int) int {
 	if runes[idx+1] != '\n' {
 		scan.add(runes[idx+1])
 		scan.quoted = true
-	}
-	return 1
-}
-
-func (scan *scanner) angle(runes []rune, idx int) int {
-	if !startsHeredoc(runes, idx) {
-		return scan.redirect(runes, idx, "")
-	}
-	scan.add('<')
-	scan.add('<')
-	if hd, ok := readHeredoc(runes, idx+2); ok {
-		scan.pending = append(scan.pending, hd)
 	}
 	return 1
 }
@@ -168,8 +166,10 @@ func (scan *scanner) endCommand() {
 	scan.quote, scan.operator = 0, ""
 	if len(scan.words) > 0 || len(scan.redirects) > 0 {
 		scan.commands = append(scan.commands, Command{
-			Words: scan.words, Redirects: scan.redirects, Piped: scan.piped,
+			Words: scan.words, Redirects: scan.redirects, Inputs: scan.inputs,
+			Piped: scan.piped, Opens: scan.depth.opens, Closes: scan.depth.closes,
 		})
-		scan.words, scan.redirects, scan.piped = nil, nil, false
+		scan.depth.opens, scan.depth.closes = 0, 0
+		scan.words, scan.redirects, scan.inputs, scan.piped = nil, nil, nil, false
 	}
 }

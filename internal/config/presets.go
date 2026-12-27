@@ -68,6 +68,7 @@ func minimalAnalyzers() map[string]pass.AnalyzerConfig {
 		"ungrouped-interfaces": {Enabled: false},
 		"package-level-var":    {Enabled: false},
 		"package-file-count":   {Enabled: false},
+		"markdown-link":        {Enabled: false},
 		// Minimal keeps upper-case single letters on funcs, methods, types, consts,
 		// vars and fields.
 		"single-letter-name": {Enabled: true, Params: map[string]any{"exported_only": true}},

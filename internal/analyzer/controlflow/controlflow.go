@@ -81,7 +81,10 @@ func (analyzer *Analyzer) checkBlocks(
 			block.Line,
 			fmt.Sprintf("nesting depth %d exceeds max %d", block.Depth, analyzer.maxNesting),
 			"extract inner logic into helper functions",
-		))
+		).Sized(finding.Size{
+			Of: "nesting depth in " + file.Enclosing(block.Line), Value: block.Depth,
+			IsAdvisory: true,
+		}))
 	}
 	for _, rest := range inline {
 		findings = append(findings, rest.hit)

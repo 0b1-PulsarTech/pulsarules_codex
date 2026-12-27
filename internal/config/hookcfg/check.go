@@ -17,6 +17,7 @@ func (entry Entry) Check(root *strictyaml.Field, problems *strictyaml.Problems) 
 	entry.SkillGate.check(hooks.Key("skill-gate"), problems)
 	entry.WholeRead.check(hooks.Key("whole-read"), problems)
 	entry.LoopGuard.check(hooks.Key("loop-guard"), problems)
+	entry.Guards.check(hooks.Key("guards"), problems)
 	checkChoice(problems, hooks.Key("subagent-stop").Key("mode"), "mode",
 		entry.SubagentStop.Mode, SubagentStopModes())
 	checkChoice(problems, hooks.Key("post-edit-analysis").Key("mode"), "mode",

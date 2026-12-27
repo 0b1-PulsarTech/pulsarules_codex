@@ -88,8 +88,9 @@ func unwrapWrapper(head string, args []string) (rest []string, wrapped bool) {
 		return args, true
 	case "capped.sh":
 		return skipOptions(args), true
+	default:
+		return unwrapRunner(head, args)
 	}
-	return nil, false
 }
 
 func skipOptions(args []string, valued ...string) []string {

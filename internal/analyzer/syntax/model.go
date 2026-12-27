@@ -16,6 +16,13 @@ const (
 	FuncClosure     FunctionKind = "closure"
 )
 
+const (
+	// ClosureName is the name a reader gives to an anonymous closure.
+	ClosureName = "closure"
+	// LambdaName is the name a reader gives to an anonymous lambda.
+	LambdaName = "lambda"
+)
+
 type NameKind string
 
 const (
@@ -143,4 +150,22 @@ type Source struct {
 type Provider interface {
 	Languages() []language.ID
 	Summarize(ctx context.Context, corpus Corpus) (map[string]*File, error)
+}
+
+func (fn Function) QualifiedName() string {
+	if fn.Class == "" {
+		return fn.Name
+	}
+	return fn.Class + "." + fn.Name
+}
+
+func (file *File) Enclosing(line int) string {
+	// Functions are listed as they open, so the last one around the line is the innermost.
+	name := ""
+	for _, fn := range file.Functions {
+		if fn.Line <= line && line <= fn.BodyEnd {
+			name = fn.QualifiedName()
+		}
+	}
+	return name
 }

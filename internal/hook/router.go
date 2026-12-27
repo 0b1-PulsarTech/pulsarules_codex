@@ -8,6 +8,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/digestrows"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/guard"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -103,6 +104,20 @@ func fileLanguages(ext string) []string {
 
 func (disp *Dispatcher) digestRows() []hookRow {
 	return digestrows.Rows(disp.digestSpec())
+}
+
+func (disp *Dispatcher) guardRows() []hookRow {
+	spec := guard.Spec[hookPayload]{
+		Texts:      disp.templates,
+		Tool:       func(in hookPayload) string { return in.ToolName },
+		Input:      func(in hookPayload) []byte { return in.rawToolInput },
+		IsReadOnly: disp.isReadOnlyAgent, PinsModel: disp.pinsModel,
+	}
+	// Events() builds rows on a zero Dispatcher, which has no facts to read.
+	if disp.facts != nil {
+		spec.Settings = disp.facts.Hooks().Guards
+	}
+	return guard.Rows(spec)
 }
 
 func (disp *Dispatcher) digestSpec() digestrows.Spec[hookPayload] {

@@ -10,7 +10,7 @@ import (
 func TestMatrixDoc_MatchesFamilies(t *testing.T) {
 	t.Parallel()
 
-	const docPath = "../docs/go-dart-matrix.md"
+	const docPath = "../docs/reference/go-dart-matrix.md"
 	idx, _, err := Load("")
 	if err != nil {
 		t.Fatalf("Load: %v", err)

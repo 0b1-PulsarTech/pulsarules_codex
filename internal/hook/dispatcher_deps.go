@@ -170,3 +170,9 @@ func (set factSet) Hooks() hookcfg.Entry { return set.resolver().Hooks() }
 func (set factSet) HasMCP(name string) bool { return set.resolver().MCP().Has(name) }
 
 func (set factSet) SkillInstalled(id string) bool { return set.resolver().Skills().Installed(id) }
+
+func (disp *Dispatcher) steeredTo(in hookPayload) {
+	newSessionTracker(in.SessionID).Steered(
+		trigger.AgentKey(in.Agent()), "mcp__"+disp.lspServer()+"__",
+	)
+}

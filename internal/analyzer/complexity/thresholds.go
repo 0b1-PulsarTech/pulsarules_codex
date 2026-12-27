@@ -52,7 +52,7 @@ func (th thresholds) checkFunction(fc pass.FileChange, fn syntax.Function) []fin
 				fn.Name, fn.Complexity, th.maxComplexity,
 			),
 			"extract conditionals into helper functions or simplify logic",
-		))
+		).Sized(finding.Size{Of: "complexity of " + fn.QualifiedName(), Value: fn.Complexity}))
 	}
 
 	funcLines := fn.BodyEnd - fn.BodyStart + 1
@@ -64,7 +64,7 @@ func (th thresholds) checkFunction(fc pass.FileChange, fn syntax.Function) []fin
 			fn.Line,
 			fmt.Sprintf("%s is %d lines, max %d", fn.Name, funcLines, maxFuncLines),
 			"extract helper functions to reduce size",
-		))
+		).Sized(finding.Size{Of: "lines of " + fn.QualifiedName(), Value: funcLines}))
 	}
 
 	if positional := fn.Params - fn.NamedOnly; positional > th.maxParams {
@@ -73,7 +73,7 @@ func (th thresholds) checkFunction(fc pass.FileChange, fn syntax.Function) []fin
 			fn.Line,
 			fmt.Sprintf("%s has %d parameters, max %d", fn.Name, positional, th.maxParams),
 			"use a parameter struct or split the function",
-		))
+		).Sized(finding.Size{Of: "parameters of " + fn.QualifiedName(), Value: positional}))
 	}
 	return findings
 }

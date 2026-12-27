@@ -77,6 +77,8 @@ func (sess *Session) Analyze(req Request) findings.Report {
 		Emoji:   sess.catalog,
 		History: req.Range,
 		Linter:  sess.linterFor(req.Scope),
+
+		IsInstalled: sess.installed,
 	}
 	analyzers := moduleAnalyzers(registry.Analyzers(deps, maxGateFor(req)), req.Modules)
 	pipe := newPipeline(sess.cfgAnalysis, analyzers, sess.transforms())
@@ -85,6 +87,7 @@ func (sess *Session) Analyze(req Request) findings.Report {
 	report := findings.Report{
 		Findings: reported, NotRun: ctx.NotRun.Items(), Waived: ctx.Waived.Count(),
 		Gaps: slices.Concat(req.Gaps, ctx.Gaps.Items()), Staged: ctx.Staged,
+		Syntax: ctx.Syntax,
 	}
 	if sess.cfgAnalysis.IncludeGenerated {
 		return report

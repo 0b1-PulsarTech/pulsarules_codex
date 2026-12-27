@@ -15,6 +15,25 @@ type Finding struct {
 	Tool        string
 	// The code does not compile, so no filter may hide the finding.
 	IsBuildError bool
+	// The change itself is judged, so the same finding at the merge base is not an old one.
+	IsAboutChange bool
+	// Someone has to look and may find nothing to do, so below error it decides no verdict.
+	IsReminder bool
+	Size       Size
+}
+
+type Size struct {
+	Of    string
+	Value int
+	// The directory that was measured, when it is not the file of the finding.
+	In string
+	// IsAdvisory keeps the severity of the check when the limit is crossed for the first time.
+	IsAdvisory bool
+}
+
+func (hit Finding) Sized(size Size) Finding {
+	hit.Size = size
+	return hit
 }
 
 type Reporter struct {

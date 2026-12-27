@@ -24,7 +24,7 @@ func coreGroups() []string {
 }
 
 func docsPath() string {
-	return filepath.Join("..", "..", "..", "docs", "analyzers.md")
+	return filepath.Join("..", "..", "..", "docs", "reference", "analyzers.md")
 }
 
 func blockListings(label string) []Listing {
@@ -107,18 +107,20 @@ func TestAnalyzerDocs_Generated(t *testing.T) {
 
 	raw, err := os.ReadFile(docsPath())
 	if err != nil {
-		t.Fatalf("read docs/analyzers.md: %v", err)
+		t.Fatalf("read docs/reference/analyzers.md: %v", err)
 	}
 	doc := string(raw)
 	want := regenerate(doc, findBlocks(doc))
 	if os.Getenv("UPDATE_GOLDEN") != "" {
 		if err = os.WriteFile(docsPath(), []byte(want), 0o644); err != nil {
-			t.Fatalf("write docs/analyzers.md: %v", err)
+			t.Fatalf("write docs/reference/analyzers.md: %v", err)
 		}
 		return
 	}
 	if doc != want {
-		t.Errorf("generated tables in docs/analyzers.md are stale; run task gen:docs and review")
+		t.Errorf(
+			"generated tables in docs/reference/analyzers.md are stale; run task gen:docs and review",
+		)
 	}
 }
 
@@ -127,7 +129,7 @@ func TestAnalyzerDocs_CoverEveryGroup(t *testing.T) {
 
 	raw, err := os.ReadFile(docsPath())
 	if err != nil {
-		t.Fatalf("read docs/analyzers.md: %v", err)
+		t.Fatalf("read docs/reference/analyzers.md: %v", err)
 	}
 	labels := map[string]bool{}
 	for _, block := range findBlocks(string(raw)) {

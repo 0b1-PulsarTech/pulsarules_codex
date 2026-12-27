@@ -51,6 +51,7 @@ cases:
   - {split: copy, prompt: "review the codebase for architectural friction", expect: [improve-codebase-architecture]}
   - {split: copy, prompt: "pin down domain terminology and the ubiquitous language", expect: [domain-modeling]}
   - {split: copy, prompt: "record an architectural decision as an ADR", expect: [domain-modeling]}
+  - {split: copy, prompt: "move a documentation page and restructure docs/", expect: [documentation]}
   - {split: copy, prompt: "stress-test this plan before we build it", expect: [grilling]}
   - {split: copy, prompt: "read the briefing and claim an issue in the tracker", expect: [tracker-workflow]}
   - {split: copy, prompt: "message another agent session about the open decision", expect: [multi-session-workflow]}
@@ -97,6 +98,7 @@ cases:
   - {split: paraphrase, prompt: "Make this module shallow-free: a small surface hiding lots of behavior", expect: [codebase-design]}
   - {split: paraphrase, prompt: "This area keeps breaking and is hard to test, find where to deepen it", expect: [improve-codebase-architecture]}
   - {split: paraphrase, prompt: "We use the word account for two things; sharpen the vocabulary", expect: [domain-modeling]}
+  - {split: paraphrase, prompt: "Our README explains, teaches and lists options at once; sort the pages out", expect: [documentation]}
   - {split: paraphrase, prompt: "Quiz me one question at a time about this design until it holds up", expect: [grilling]}
   - {split: paraphrase, prompt: "Close the ticket and log what was decided with real dates", expect: [tracker-workflow]}
   - {split: paraphrase, prompt: "I am stopping for the day, write down the state for the other session", expect: [multi-session-workflow]}

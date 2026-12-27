@@ -45,7 +45,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 						fmt.Sprintf(
 							"split into smaller files (hard cap %d lines per file)", hardLimit,
 						),
-					),
+					).Sized(finding.Size{Of: "lines", Value: lines}),
 				}
 			case lines <= limit:
 				return nil
@@ -55,7 +55,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 				0,
 				fmt.Sprintf("file is %d lines, max %d", lines, limit),
 				fmt.Sprintf("split into smaller files (max %d lines per file)", limit),
-			)}
+			).Sized(finding.Size{Of: "lines", Value: lines})}
 		},
 	)
 }

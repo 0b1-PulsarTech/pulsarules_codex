@@ -76,3 +76,19 @@ func (hd heredoc) skip(runes []rune, from int) (int, bool) {
 	}
 	return 0, false
 }
+
+func (scan *scanner) angle(runes []rune, idx int) int {
+	if end, isInput := substitutionEnd(runes, idx); isInput {
+		scan.substitute(string(runes[idx+2 : end]))
+		return end - idx
+	}
+	if !startsHeredoc(runes, idx) {
+		return scan.redirect(runes, idx, "")
+	}
+	scan.add('<')
+	scan.add('<')
+	if hd, ok := readHeredoc(runes, idx+2); ok {
+		scan.pending = append(scan.pending, hd)
+	}
+	return 1
+}

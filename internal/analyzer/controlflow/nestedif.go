@@ -25,7 +25,9 @@ func checkNestedIfs(
 			tree.Line,
 			fmt.Sprintf("nested if complexity %d, limit %d", weight, limit),
 			"return early or move the inner ifs into a function",
-		))
+		).Sized(finding.Size{
+			Of: "nested ifs in " + file.Enclosing(tree.Line), Value: weight, IsAdvisory: true,
+		}))
 	}
 	return findings
 }

@@ -90,6 +90,9 @@ func (runner *Runner) builtinArgs(step gate.Step) []string {
 	if base := step.Options["base"]; base != "" {
 		args = append(args, "--base", base)
 	}
+	if step.Options["new_findings"] == "true" {
+		args = append(args, "--new-findings")
+	}
 	if rng := step.Options["range"]; rng != "" {
 		args = append(args, "--range", rng)
 	}

@@ -244,8 +244,9 @@ names; a plugin can register handlers for them, but they will never fire.
 Before shelling out, the plugin exports `PULSARULES_SKILLS_DIR=<root>/.opencode/skills` and
 `PULSARULES_LOG_PATH=<root>/.opencode/hook-execution.log` via its `.env({...})` call, then guards on
 the binary's existence via a plain `accessSync` syscall (mirroring `skill-router-reminder.sh`'s
-`[ -x "$bin" ] || exit 0` without spawning a subprocess to do it), since `.opencode/bin/` is
-gitignored and a fresh clone has the plugin installed with no binary yet.
+`[ ! -x "$bin" ]` without spawning a subprocess to do it), since `.opencode/bin/` is
+gitignored and a fresh clone has the plugin installed with no binary yet. Like the script, it then
+says so once per session and does nothing else.
 
 opencode's own hooks map onto the shared modes like this:
 
@@ -386,3 +387,27 @@ tool and a short digest of the path, so compliance can be counted.
 
 Known gaps, not judged: `python` or any script that opens the file, `git show`, `grep ''`, `bat`,
 `less` and `more`.
+
+## Guards
+
+The `guard` rows run in the mode `pre-search` (`subagent-model` in `tool-calls`, which already sees
+every tool, so an installed hook block needs no new matcher) and deny a call by what it does, not by how often it
+happens. `hooks.guards.<name>` takes `deny` or `off`; there is no nudge, because a note that arrives
+with the secret already printed protects nothing.
+
+- `env-read` (on by default) denies `Read`, a content `Grep` and the common printing shell commands on
+  `.env` and `.env.<name>`. The deny text names the ways that do not print a value, so the agent has
+  a next step and does not retry.
+- `read-only-git` (off by default) denies a git command outside a list of reading ones when the calling
+  subagent cannot edit files. The host already removes the edit tools from such an agent; this closes
+  the shell. The allowed commands are the list, not the forbidden ones, because an alias can hide a
+  writing command.
+- `publish` (off by default) denies `git push`, the writing `gh` and `glab` commands and the publish
+  command of the common registries, from any agent. The hook can only deny, not ask, so the text tells
+  the agent to hand the command to the user.
+- `subagent-model` (off by default) denies an `Agent` call with no `model` unless the agent's own
+  frontmatter names one other than `inherit`. The agents this tool installs name theirs.
+
+Known gaps, not judged: an interpreter that opens the file, `bash -c`, `git show`, `git diff`, a
+`while read` loop, `docker compose config`, `find -exec`, command substitution, a name such as
+`prod.env`, and hosts whose hook has no shell or read event (opencode, Antigravity).

@@ -11,7 +11,7 @@ steps:
     - pin Go version; CGO_ENABLED=0 default
     - add the Taskfile with standard entrypoints
     - add golangci-lint v2 config with the enforceable subset + gofumpt/goimports/golines
-    - add the docs tree (rules/patterns; domain specs in the app repo); AGENTS stop signs
+    - add the docs tree, one directory per reader need; AGENTS stop signs
     - set up the data layer (ent, atlas, sqlc, goverter)
     - container build (multi-stage, distroless, digest-pinned)
     - install the standards skills (pulsarules_cli install --project .)
@@ -19,6 +19,7 @@ steps:
 composes_rules:
     - code-placement
     - build
+    - documentation
     - database
     - commits
     - agent-tooling-files
@@ -52,10 +53,10 @@ composes_patterns:
    noctx, prealloc, predeclared, sloglint, tagalign, unconvert, unparam, whitespace, wrapcheck) and
    formatters gofumpt + goimports + golines. `testpackage` disabled (tests are same-package).
    (rule: [[build]])
-5. **Add the docs tree:** `docs/rules/`, `docs/patterns/` (seed from this standards repo; keep
-   domain specs under `docs/specs/` in the app repo). Put the stop signs in a tracked `docs/`
+5. **Add the docs tree:** `docs/README.md` as the index, then one directory per reader need with its first
+   page: `docs/tutorials/`, `docs/how-to/`, `docs/reference/`, `docs/explanation/`; ADRs go to `docs/adr/`. Put the stop signs in a tracked `docs/`
    file, not in `AGENTS.md`: `AGENTS.md`, `CLAUDE.md` and the other agent files stay local and out of git: list them in `.git/info/exclude`
-   unless the project allowlists them in `.pulsarules.yaml`. (rules: [[code-placement]],
+   unless the project allowlists them in `.pulsarules.yaml`. (rules: [[documentation]], [[code-placement]],
    [[agent-tooling-files]])
 6. **Set up the data layer** (if persistent): `ent` schema dir, Atlas migrations, `sqlc.yaml`,
    goverter. (rule: [[database]])

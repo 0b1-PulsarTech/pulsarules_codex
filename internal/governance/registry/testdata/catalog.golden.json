@@ -84,6 +84,8 @@
 {"id":"agent-tooling-files","group":"Repo analyzers","scope":"commit"}
 {"id":"foreign-source","group":"Repo analyzers","scope":"commit"}
 {"id":"override-reason","group":"Repo analyzers","scope":"commit"}
+{"id":"markdown-link","group":"Repo analyzers","scope":"commit"}
+{"id":"stale-doc","group":"Repo analyzers","scope":"changed"}
 {"id":"top-level-dirs","group":"Layout analyzers","scope":"commit"}
 {"id":"raw-ui-element","group":"Layout analyzers","scope":"commit","needs":["markup"],"languages":["svelte","typescript","javascript","dart"]}
 {"id":"each-without-key","group":"Layout analyzers","scope":"commit"}

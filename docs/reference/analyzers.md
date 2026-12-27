@@ -623,7 +623,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   it is info. `emoji_suggestions` (default 7) caps the suggested replacements. When the
   `tool-reference` `terms` are set (the strict preset), a message that names one of them as a whole
   word is a `commit-tool-mention` error; a merge subject and a message already reported for an
-  attribution trailer are skipped.
+  attribution trailer are skipped. With `--scope history --range` it judges the message of every
+  commit of the range too, and the finding names the short hash; a merge commit is skipped, an
+  emoji is compared only with the earlier commits of the range, because a rebase changes what comes
+  before it, and the soft emoji advice is not given.
 - `commit-move-purity`: a staged rename below `min_similarity` (default 90) percent, a rename that
   carries an edit beyond its package clause and imports, renames mixed with unrelated edits, and
   moves that change build inclusion or what a `//go:embed` pattern includes. A Dart move is pure
@@ -1030,6 +1033,8 @@ Analyzers in the repo group.
 | `agent-tooling-files` | commit | `agent-tooling-files` | error |
 | `foreign-source` | commit | `foreign-source` | error |
 | `override-reason` | commit | `lint-config-change` | warning |
+| `markdown-link` | commit | `documentation` | warning |
+| `stale-doc` | changed | `documentation` | warning |
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
@@ -1037,7 +1042,37 @@ Analyzers in the repo group.
 | `agent-tooling-files` | `allow` | - | globs of tracked agent files that are accepted |
 | `foreign-source` | `forbidden_languages` | - | languages whose source files must not be tracked; empty is off |
 | `foreign-source` | `allow` | - | globs of tracked files that are accepted |
+| `stale-doc` | `owners` | none | the pages that describe each part of the code, as {code: globs, docs: paths}; none keeps the analyzer idle |
 <!-- END GENERATED -->
+
+- `markdown-link`: a relative link or link definition in a Markdown file whose target is not in the
+  repository, or whose `#anchor` names no heading of the target page. A changed page is checked
+  whole. An untouched page is checked only for links to a path the change edited, removed or
+  renamed, so deleting a page reports every page that still links to it. Anchors follow the GitHub
+  form (lower case, punctuation dropped, spaces as `-`, a repeated title numbered `-1`) and also
+  match an explicit `id` or `name` attribute and a `{#id}` after the title. Not judged: a link in an
+  HTML comment, a line anchor (`#L3`), a URL with a scheme or host, a path that
+  starts with `/` or leaves the repository, a target holding a placeholder (`{`, `}`, `$`, `<`,
+  `>`), and anything any Markdown reading takes for code. A target without its extension, or with
+  `.html`, matches the `.md` page of that name. `--preset minimal` turns it off.
+- `stale-doc`: code that changed while none of the pages listed as describing it did. Idle unless the
+  project does both things that ask for it: installs the `documentation` skill and sets `owners`, a
+  list of `{code: [globs], docs: [paths]}` entries. An entry gives at most one finding, on the first
+  changed file its `code` matches; test and generated files do not count, and a change to any one of
+  its `docs` is enough. That finding is a reminder: it is printed and does not fail
+  the gate, unless the project sets the severity to `error`. A page that does not exist is an
+  ordinary finding and fails it. It judges the change and not the
+  tree, so `--new-findings` never hides it, and a run over every file finds nothing. In CI the skill
+  has to be installed as well, since a checkout does not carry it.
+
+  ```yaml
+  analyzers:
+    stale-doc:
+      params:
+        owners:
+          - code: ["internal/cli/**"]
+            docs: [docs/reference/commands.md]
+  ```
 
 ### Layout analyzers
 

@@ -204,6 +204,14 @@ func TestClassify_TargetsFollowTheShellCdAndThePath(t *testing.T) {
 			[]string{"/work/acme/wt/pkg/a.go"},
 		},
 		{
+			"cd inside a subshell that ended",
+			Request{
+				Tool: "Bash", CWD: "/work/acme",
+				Command: "(cd wt && ls) && grep -rn HandlerSet pkg/a.go",
+			},
+			[]string{"/work/acme/pkg/a.go"},
+		},
+		{
 			"cd inside a subshell",
 			Request{
 				Tool:    "Bash",
@@ -236,35 +244,6 @@ func TestClassify_TargetsFollowTheShellCdAndThePath(t *testing.T) {
 			got, ok := Classify(testCase.req, fakeScope{})
 			if !ok || !slices.Equal(strings.Split(got.Targets, "\n"), testCase.want) {
 				t.Errorf("Targets = %v (hit %v), want %v", got.Targets, ok, testCase.want)
-			}
-		})
-	}
-}
-
-func TestUnparen(t *testing.T) {
-	t.Parallel()
-
-	testCases := []struct {
-		name       string
-		words      []string
-		want       []string
-		opens, end int
-	}{
-		{"a bare command", []string{"grep", "x"}, []string{"grep", "x"}, 0, 0},
-		{"a fused open", []string{"(cd", "wt"}, []string{"cd", "wt"}, 1, 0},
-		{"a lone open", []string{"(", "cd", "wt"}, []string{"cd", "wt"}, 1, 0},
-		{"a fused close", []string{"grep", "x)"}, []string{"grep", "x"}, 0, 1},
-		{"a lone close", []string{"grep", "x", ")"}, []string{"grep", "x"}, 0, 1},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			got, opens, closes := unparen(testCase.words)
-			if !slices.Equal(got, testCase.want) || opens != testCase.opens ||
-				closes != testCase.end {
-				t.Errorf("unparen = %v %d %d, want %v %d %d",
-					got, opens, closes, testCase.want, testCase.opens, testCase.end)
 			}
 		})
 	}

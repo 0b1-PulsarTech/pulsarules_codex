@@ -23,6 +23,13 @@ func TestTargets(t *testing.T) {
 			"cat > /abs/x_test.go <<'EOF'\npackage x\nEOF",
 			[]string{"/abs/x_test.go"},
 		},
+		{
+			"after a subshell that moved",
+			"(cd sub && ls > b.go); echo x > a.go",
+			[]string{"/w/a.go"},
+		},
+		{"piped from a subshell", "(cd sub && go test) 2>&1 | tee a.go", []string{"/w/a.go"}},
+		{"after a cd", "cd sub && echo x > a.go", []string{}},
 		{"tee", "echo x | tee -a one.go two.go", []string{"/w/one.go", "/w/two.go"}},
 		{"sed in place", "sed -i 's/a/b/' x_test.go", []string{"/w/x_test.go"}},
 		{"sed with -e", "sed -i.bak -e 's/a/b/' x.go y.go", []string{"/w/x.go", "/w/y.go"}},

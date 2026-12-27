@@ -102,3 +102,20 @@ func TestSARIF_SkillsProperty(t *testing.T) {
 		t.Errorf("a finding without a skill must carry no properties:\n%s", without)
 	}
 }
+
+func TestSARIF_ReminderProperty(t *testing.T) {
+	t.Parallel()
+
+	hit := skilledFinding("a.go")
+	hit.IsReminder = true
+	doc, err := Report{Findings: []finding.Finding{hit}}.SARIF("v")
+	if err != nil {
+		t.Fatalf("sarif: %v", err)
+	}
+	if want := `"properties": {` + "\n" + `            "reminder": true`; !strings.Contains(
+		string(doc),
+		want,
+	) {
+		t.Errorf("reminder property missing:\n%s", doc)
+	}
+}
