@@ -75,6 +75,8 @@ func TestArgs_OneOwnerPerSubject(t *testing.T) {
 			false,
 		},
 		{"ruff owns the cause of a raise", []string{"B904"}, true, false},
+		{"secret names have no useful check", []string{"S105", "S106", "S107"}, false, false},
+		{"frameworks dictate unused arguments", []string{"ARG001", "ARG002"}, false, false},
 		{"ruff owns certificate checks", []string{"S323", "S501"}, true, false},
 	}
 	for _, testCase := range testCases {
