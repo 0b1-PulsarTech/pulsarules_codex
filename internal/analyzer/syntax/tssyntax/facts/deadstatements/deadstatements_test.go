@@ -90,6 +90,7 @@ func sharedCases() []deadCase {
 		sharedHoistCases(),
 		sharedCommentCases(),
 		sharedBlockCases(),
+		sharedModuleCases(),
 	)
 }
 
@@ -243,6 +244,33 @@ func sharedHoistCases() []deadCase {
 	}
 }
 
+func sharedModuleCases() []deadCase {
+	return []deadCase{
+		{
+			name: "import still loads after a module throw",
+			text: "throw failure;\n" +
+				"import './setup';\n",
+		},
+		{
+			name: "export list after a module throw is calm",
+			text: "throw failure;\n" +
+				"export {};\n",
+		},
+		{
+			name: "re-export still loads after a module throw",
+			text: "throw failure;\n" +
+				"export * from './entry';\n",
+		},
+		{
+			name: "call after an export list",
+			text: "throw failure;\n" +
+				"export {};\n" +
+				"log(failure);\n",
+			want: []syntax.DeadStatement{deadAt(3, 1, syntax.ExitPanic, "throw")},
+		},
+	}
+}
+
 func sharedCommentCases() []deadCase {
 	return []deadCase{
 		{
@@ -288,6 +316,14 @@ func sharedCommentCases() []deadCase {
 
 func sharedBlockCases() []deadCase {
 	return []deadCase{
+		{
+			name: "bare block after return",
+			text: "function run() {\n" +
+				"  return 1;\n" +
+				"  { log(1); }\n" +
+				"}\n",
+			want: []syntax.DeadStatement{deadAt(3, 2, syntax.ExitReturn, "return")},
+		},
 		{
 			name: "top level throw then call",
 			text: "throw failure;\n" +
@@ -377,6 +413,32 @@ func TestCollect_TypeScriptOnly(t *testing.T) {
 				"  return 1;\n" +
 				"  declare const late: number;\n" +
 				"}\n",
+		},
+		{
+			name: "const enum is inlined where it is used",
+			text: "function run() {\n" +
+				"  return Mode.On;\n" +
+				"  const enum Mode { Off, On }\n" +
+				"}\n",
+		},
+		{
+			name: "plain enum does not hoist its value",
+			text: "function run() {\n" +
+				"  return 1;\n" +
+				"  enum Mode { Off, On }\n" +
+				"}\n",
+			want: []syntax.DeadStatement{deadAt(3, 2, syntax.ExitReturn, "return")},
+		},
+		{
+			name: "types-only namespace is calm",
+			text: "throw failure;\n" +
+				"namespace Types { export interface Local {} }\n",
+		},
+		{
+			name: "namespace with a value runs",
+			text: "throw failure;\n" +
+				"namespace Values { export const late = 1; }\n",
+			want: []syntax.DeadStatement{deadAt(2, 1, syntax.ExitPanic, "throw")},
 		},
 		{
 			name: "type alias before call",

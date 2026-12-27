@@ -58,7 +58,7 @@ func (run *scan) block(node *ast.Node) {
 	}
 	inClause := node.Kind == ast.KindCaseClause || node.Kind == ast.KindDefaultClause
 	for _, stmt := range statements[exitIndex+1:] {
-		if run.isIgnored(stmt, inClause) {
+		if isIgnored(stmt, inClause) {
 			continue
 		}
 		run.found = append(run.found, syntax.DeadStatement{Line: run.lineOf(stmt), Exit: exit})
@@ -66,32 +66,21 @@ func (run *scan) block(node *ast.Node) {
 	}
 }
 
-func (run *scan) isIgnored(stmt *ast.Node, inClause bool) bool {
-	switch stmt.Kind {
-	case ast.KindFunctionDeclaration, ast.KindInterfaceDeclaration,
-		ast.KindTypeAliasDeclaration, ast.KindEmptyStatement,
-		ast.KindSingleLineCommentTrivia, ast.KindMultiLineCommentTrivia:
+func isIgnored(stmt *ast.Node, inClause bool) bool {
+	if ast.HasSyntacticModifier(stmt, ast.ModifierFlagsAmbient) {
 		return true
+	}
+	switch stmt.Kind {
+	case ast.KindBlock:
+		return false
 	case ast.KindBreakStatement:
 		return inClause
-	case ast.KindVariableStatement:
-		return ast.HasSyntacticModifier(stmt, ast.ModifierFlagsAmbient) ||
-			isUninitializedVar(stmt)
+	case ast.KindEnumDeclaration:
+		return ast.IsEnumConst(stmt)
+	case ast.KindModuleDeclaration:
+		return !ast.IsInstantiatedModule(stmt, false)
 	}
-	return ast.HasSyntacticModifier(stmt, ast.ModifierFlagsAmbient)
-}
-
-func isUninitializedVar(stmt *ast.Node) bool {
-	list := stmt.AsVariableStatement().DeclarationList
-	if list.Flags&ast.NodeFlagsBlockScoped != 0 {
-		return false
-	}
-	for _, decl := range list.AsVariableDeclarationList().Declarations.Nodes {
-		if decl.Initializer() != nil {
-			return false
-		}
-	}
-	return true
+	return !ast.IsPotentiallyExecutableNode(stmt)
 }
 
 func (run *scan) lineOf(node *ast.Node) int {
