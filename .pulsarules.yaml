@@ -4,6 +4,13 @@ analyzers:
     severity: error
     params:
       allow_tests: false
+  house-function:
+    severity: error
+    params:
+      homes:
+        - home: "internal/vcs/vcstest/*.go"
+          files: ["**/*_test.go"]
+          message: "call vcstest; it scrubs the git environment"
 overrides:
   # The list is Go's module set; the Dart and TypeScript helpers have their own manifests.
   - files: ["**/*.go"]
