@@ -4,6 +4,8 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/shapes"
 )
 
 func (scan fileScan) isAssertion(vs *ast.ValueSpec) bool {
@@ -44,7 +46,7 @@ func (scan fileScan) isAssertCall(call *ast.CallExpr) bool {
 			return scan.isTypeExpr(arg)
 		}
 	case *ast.SelectorExpr:
-		return scan.isImportedSel(fun) && isNil(arg)
+		return scan.isImportedSel(fun) && shapes.IsNil(arg)
 	}
 	return scan.isConversionType(call.Fun) &&
 		(isLiteralArg(arg) || scan.isConversionOrComposite(arg))
@@ -108,11 +110,6 @@ func isLiteralArg(expr ast.Expr) bool {
 
 func isSignOp(op token.Token) bool {
 	return op == token.SUB || op == token.ADD
-}
-
-func isNil(expr ast.Expr) bool {
-	ident, ok := expr.(*ast.Ident)
-	return ok && ident.Name == "nil"
 }
 
 func isTypeLiteral(expr ast.Expr) bool {
