@@ -6,6 +6,7 @@ import (
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/namechain"
 )
 
 func (run *scan) producedRefs(node *ast.Node) {
@@ -38,7 +39,7 @@ func valueOf(node *ast.Node) *ast.Node {
 
 func (run *scan) ref(expr *ast.Node) {
 	expr = unparen(expr)
-	chain, ok := run.chain(expr)
+	chain, ok := namechain.Of(expr)
 	if !ok {
 		return
 	}

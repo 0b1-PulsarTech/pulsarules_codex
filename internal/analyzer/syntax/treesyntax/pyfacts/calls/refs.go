@@ -6,6 +6,7 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/namechain"
 )
 
 func (run *scan) producedRefs(node *ts.Node) {
@@ -34,7 +35,7 @@ func (run *scan) ref(expr *ts.Node) {
 	if expr == nil {
 		return
 	}
-	chain, ok := run.chain(expr)
+	chain, ok := namechain.Of(expr, run.lang, run.source)
 	if !ok {
 		return
 	}

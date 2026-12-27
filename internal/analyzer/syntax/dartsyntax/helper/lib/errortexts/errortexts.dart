@@ -3,6 +3,7 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
 import 'package:pulsarules_dart_summary/core/lines.dart';
+import 'package:pulsarules_dart_summary/names/name_chain.dart';
 
 part 'alias.dart';
 part 'known_text.dart';
@@ -83,8 +84,10 @@ class _ErrorTextCollector extends RecursiveAstVisitor<void> {
     final depth = scopes.length - 1;
     final exception = node.exceptionParameter?.name.lexeme;
     final stackTrace = node.stackTraceParameter?.name.lexeme;
-    if (exception != null && !isBlankName(exception)) scope.bind(exception, null, 0);
-    if (stackTrace != null && !isBlankName(stackTrace)) scope.bind(stackTrace, null, 0);
+    if (exception != null && !isBlankName(exception))
+      scope.bind(exception, null, 0);
+    if (stackTrace != null && !isBlankName(stackTrace))
+      scope.bind(stackTrace, null, 0);
     final added = exception != null && !isBlankName(exception);
     if (added) catches.add(_CatchBinding(exception, depth));
     super.visitCatchClause(node);

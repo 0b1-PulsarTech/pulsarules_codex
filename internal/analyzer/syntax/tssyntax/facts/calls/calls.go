@@ -7,6 +7,7 @@ import (
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/scanner"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/namechain"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/tsparse"
 )
 
@@ -78,7 +79,7 @@ func (run *scan) call(node *ast.Node) syntax.Call {
 		built.Via = pathOf(node.Expression())
 	}
 	if built.Package != "" {
-		chain, _ := run.chain(node.Expression())
+		chain, _ := namechain.Of(node.Expression())
 		built.Local = chain[0]
 	}
 	for _, arg := range node.Arguments() {
@@ -89,7 +90,7 @@ func (run *scan) call(node *ast.Node) syntax.Call {
 }
 
 func (run *scan) callee(fun *ast.Node) (pkg, name, receiver string) {
-	chain, ok := run.chain(fun)
+	chain, ok := namechain.Of(fun)
 	if !ok {
 		return "", "", ""
 	}
@@ -100,22 +101,6 @@ func (run *scan) callee(fun *ast.Node) (pkg, name, receiver string) {
 		return pkg, name, receiver
 	}
 	return "", chain[len(chain)-1], receiver
-}
-
-func (run *scan) chain(node *ast.Node) ([]string, bool) {
-	switch node.Kind {
-	case ast.KindIdentifier:
-		return []string{node.Text()}, true
-	case ast.KindThisKeyword:
-		return []string{"this"}, true
-	case ast.KindPropertyAccessExpression:
-		base, ok := run.chain(node.Expression())
-		if !ok {
-			return nil, false
-		}
-		return append(base, node.Name().Text()), true
-	}
-	return nil, false
 }
 
 func pathOf(node *ast.Node) string {
