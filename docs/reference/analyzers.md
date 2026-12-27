@@ -1264,8 +1264,9 @@ switches on all but `forbidden-call` and `house-function`, which no preset confi
   config edit, `files` limits the changed files, `allow` exempts paths and `message` is the
   suggestion shown. Methods, constructors, accessors, object properties and constants that are
   not functions are not judged. Test files count, but Go `_test.go` files are not read as a home,
-  and a file matched by any home glob is never reported. Two homes exporting one name cite the
-  first path alphabetically. A home glob matching no file, a home glob whose files export no
+  and a file matched by any home glob is never reported. When one entry matches several files
+  exporting a name, the finding cites the first path alphabetically; when several entries do, the
+  first entry in the list wins. A home glob matching no file, a home glob whose files export no
   function or a matched file that cannot be read is a warning at `.pulsarules.yaml:0`. Idle with
   no `homes`; no preset configures it.
 - `file-role`: with `ports`, a non-test interface declaration outside `ports.go` (a type constraint,
