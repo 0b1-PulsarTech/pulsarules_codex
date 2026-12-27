@@ -40,17 +40,33 @@ func (run *scan) walk(node *ts.Node) {
 }
 
 func (run *scan) comparison(node *ts.Node) {
-	if node.NamedChildCount() != 2 {
+	var operands []*ts.Node
+	var operator []string
+	for idx := range node.ChildCount() {
+		child := node.Child(idx)
+		if child.IsNamed() {
+			switch child.Type(run.lang) {
+			case "comment", "line_continuation":
+				continue
+			}
+			operands = append(operands, child)
+			continue
+		}
+		token := strings.Join(strings.Fields(child.Text(run.source)), " ")
+		if token != "" {
+			operator = append(operator, token)
+		}
+	}
+	if len(operands) != 2 {
 		return
 	}
-	left, right := node.NamedChild(0), node.NamedChild(1)
-	op := strings.Join(strings.Fields(string(run.source[left.EndByte():right.StartByte()])), " ")
+	op := strings.Join(operator, " ")
 	switch op {
 	case "==", "!=", "<", "<=", ">", ">=", "is", "is not":
 	default:
 		return
 	}
-	run.add(node, op, run.unwrap(left), run.unwrap(right))
+	run.add(node, op, run.unwrap(operands[0]), run.unwrap(operands[1]))
 }
 
 func (run *scan) assignment(node *ts.Node) {

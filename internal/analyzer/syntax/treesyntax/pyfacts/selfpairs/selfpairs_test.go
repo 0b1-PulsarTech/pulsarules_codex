@@ -143,3 +143,76 @@ func TestCollect(t *testing.T) {
 		})
 	}
 }
+
+func TestCollect_Operators(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name  string
+		lines []string
+		want  []syntax.SelfPair
+	}{
+		{
+			name: "backslash continuation equality",
+			lines: []string{
+				"if user.id == \\",
+				"        user.id:",
+				"    pass",
+			},
+			want: []syntax.SelfPair{{Line: 1, Op: "==", Text: "user.id"}},
+		},
+		{
+			name: "comment between operands",
+			lines: []string{
+				"if (user.id ==  # note",
+				"        user.id):",
+				"    pass",
+			},
+			want: []syntax.SelfPair{{Line: 1, Op: "==", Text: "user.id"}},
+		},
+		{
+			name: "backslash continuation negative identity",
+			lines: []string{
+				"if user.id is not \\",
+				"        user.id:",
+				"    pass",
+			},
+			want: []syntax.SelfPair{{Line: 1, Op: "is not", Text: "user.id"}},
+		},
+		{
+			name: "plain operators",
+			lines: []string{
+				"a.id == a.id",
+				"a.id != a.id",
+				"a.id is a.id",
+				"a.id is not a.id",
+				"a.id < a.id",
+			},
+			want: []syntax.SelfPair{
+				{Line: 1, Op: "==", Text: "a.id"},
+				{Line: 2, Op: "!=", Text: "a.id"},
+				{Line: 3, Op: "is", Text: "a.id"},
+				{Line: 4, Op: "is not", Text: "a.id"},
+				{Line: 5, Op: "<", Text: "a.id"},
+			},
+		},
+		{
+			name: "membership is silent",
+			lines: []string{
+				"a.id in a.id",
+				"a.id not in a.id",
+			},
+		},
+		{name: "three operands", lines: []string{"low < value < low"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := collect(t, testCase.lines...)
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("SelfPairs = %+v, want %+v", got, testCase.want)
+			}
+		})
+	}
+}
