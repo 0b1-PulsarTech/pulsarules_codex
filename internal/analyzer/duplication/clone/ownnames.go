@@ -17,10 +17,8 @@ func (own ownNames) add(file *syntax.File) {
 	}
 	for _, name := range file.Names {
 		switch name.Kind {
-		case syntax.NameType, syntax.NameFunction:
-			names[name.Name] = true
-		case syntax.NameConstant, syntax.NameVariable:
-			if !insideFunction(file, name) {
+		case syntax.NameType, syntax.NameFunction, syntax.NameConstant, syntax.NameVariable:
+			if name.Name != "_" && !insideFunction(file, name) {
 				names[name.Name] = true
 			}
 		}
@@ -37,14 +35,22 @@ func insideFunction(file *syntax.File, name syntax.Name) bool {
 	})
 }
 
-func crossesOwn(names []string, self string, own map[string]bool) bool {
-	if len(own) == 0 {
-		return false
-	}
-	for _, name := range names {
-		if name != self && own[name] {
-			return true
+func outerNames(file *syntax.File, fn syntax.Function, names []string) []string {
+	declared := map[string]bool{fn.Name: true}
+	for _, name := range file.Names {
+		if name.Line < fn.Line || name.Line > fn.BodyEnd {
+			continue
+		}
+		switch name.Kind {
+		case syntax.NameParameter, syntax.NameConstant, syntax.NameVariable,
+			syntax.NameLoopVariable, syntax.NameCatchParameter, syntax.NameResult,
+			syntax.NameSwitchBinding, syntax.NameTypeParam, syntax.NameFunction, syntax.NameType:
+			declared[name.Name] = true
 		}
 	}
-	return false
+	return slices.DeleteFunc(names, func(name string) bool { return declared[name] })
+}
+
+func crossesOwn(names []string, own map[string]bool) bool {
+	return slices.ContainsFunc(names, func(name string) bool { return own[name] })
 }

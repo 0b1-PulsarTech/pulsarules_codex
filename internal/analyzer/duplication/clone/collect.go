@@ -124,7 +124,11 @@ func (state *scanState) addItem(key groupKey, item pending) {
 		return
 	}
 	names, size := wordscan.Measure(item.file.Language, functionText(item.file, item.fn, src))
-	if size < state.cfg.minWords || crossesOwn(names, item.fn.Name, state.own[item.unit]) {
+	if size < state.cfg.minWords {
+		return
+	}
+	names = outerNames(item.file, item.fn, names)
+	if crossesOwn(names, state.own[item.unit]) {
 		return
 	}
 	finalKey := groupKey{

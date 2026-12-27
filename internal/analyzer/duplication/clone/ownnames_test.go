@@ -157,3 +157,124 @@ func TestAnalyze_FunctionValuesAreOwnNames(t *testing.T) {
 }
 
 func svelteScript(code string) string { return "<script lang=\"ts\">\n" + code + "</script>\n" }
+
+func TestAnalyze_LocalNamesAreNotOwnNames(t *testing.T) {
+	t.Parallel()
+
+	const (
+		isPath = "func isPath(err error) bool {\n\t_, ok := errors.AsType[*fs.PathError](err)\n" +
+			"\treturn ok || errors.Is(err, fs.ErrExist)\n}\n"
+		pathImports = "import (\n\t\"errors\"\n\t\"io/fs\"\n)\n\n"
+		double      = "func double(size, extra int) int { return size*2 + extra*3 + extra }\n"
+		mapAll      = "func mapAll[Item any](rows []Item, extra int) int " +
+			"{ var first Item; return len(append(rows, first)) + extra*2 }\n"
+		scriptWait = "export function wait(page: string, extra: number): string " +
+			"{ return page.trim() + extra * 2 + page; }\n"
+		scriptLoop = "export function log(rows: string[]): void {\n  for (const item of rows) {\n" +
+			"    console.log(item.trim() + rows.length + item);\n  }\n}\n"
+		scriptNested = "export function sum(left: number, right: number): number {\n" +
+			"  function scale(value: number): number {\n    return value * 2;\n  }\n" +
+			"  return scale(left) + scale(right);\n}\n"
+		pyLocal = "\n\ndef read(path, other):\n    text = path.strip()\n" +
+			"    return text or other or text.lower()\n"
+		dartLocal = "String clean(String raw, String other) {\n  final text = raw.trim();\n" +
+			"  return text.isEmpty ? other : text;\n}\n"
+	)
+	testCases := []struct {
+		name  string
+		kind  fixtureKind
+		files map[string]string
+		want  []string
+	}{
+		{
+			name: "blank name of a package assertion",
+			kind: fixtureGo,
+			files: map[string]string{
+				"aa/aa.go": packageGo("aa", pathImports+isPath),
+				"aa/ok.go": packageGo("aa", "type Kind struct{}\n\nvar _ error = Kind{}\n"),
+				"bb/bb.go": packageGo("bb", pathImports+isPath),
+			},
+			want: []string{"aa/aa.go:8", "bb/bb.go:8"},
+		},
+		{
+			name: "Go parameter spelled like a package func",
+			kind: fixtureGo,
+			files: map[string]string{
+				"aa/aa.go": packageGo("aa", "func size() int { return 1 }\n\n"+double),
+				"bb/bb.go": packageGo("bb", double),
+			},
+			want: []string{"aa/aa.go:5", "bb/bb.go:3"},
+		},
+		{
+			name: "Go type parameter spelled like a package type",
+			kind: fixtureGo,
+			files: map[string]string{
+				"aa/aa.go": packageGo("aa", "type Item struct{}\n\n"+mapAll),
+				"bb/bb.go": packageGo("bb", mapAll),
+			},
+			want: []string{"aa/aa.go:5", "bb/bb.go:3"},
+		},
+		{
+			name: "TypeScript parameter spelled like a file constant",
+			kind: fixtureScript,
+			files: map[string]string{
+				"src/a.ts": "const page = 'home';\n" + scriptWait,
+				"src/b.ts": scriptWait,
+			},
+			want: []string{"src/a.ts:2", "src/b.ts:1"},
+		},
+		{
+			name: "TypeScript loop variable spelled like a file constant",
+			kind: fixtureScript,
+			files: map[string]string{
+				"src/a.ts": "const item = 'home';\n" + scriptLoop,
+				"src/b.ts": scriptLoop,
+			},
+			want: []string{"src/a.ts:2", "src/b.ts:1"},
+		},
+		{
+			name: "TypeScript func declared in the body", kind: fixtureScript,
+			files: repeatedFiles([]string{"src/a.ts", "src/b.ts"}, scriptNested),
+			want:  []string{"src/a.ts:1", "src/b.ts:1"},
+		},
+		{
+			name: "Python local spelled like a module name",
+			kind: fixtureScript,
+			files: map[string]string{
+				"src/a.py": "text = 'home'" + pyLocal,
+				"src/b.py": "home = 'home'" + pyLocal,
+			},
+			want: []string{"src/a.py:3", "src/b.py:3"},
+		},
+		{
+			name: "Dart local spelled like a library name",
+			kind: fixtureDart,
+			files: map[string]string{
+				"lib/a.dart": "const text = 'home';\n" + dartLocal,
+				"lib/b.dart": dartLocal,
+			},
+			want: []string{"lib/a.dart:2", "lib/b.dart:1"},
+		},
+		{
+			name: "Svelte parameter spelled like component state",
+			kind: fixtureScript,
+			files: map[string]string{
+				"src/a.svelte": svelteScript(
+					"  let page = 'home';\n  " + scriptWait[len("export "):],
+				),
+				"src/b.svelte": svelteScript("  " + scriptWait[len("export "):]),
+			},
+			want: []string{"src/a.svelte:3", "src/b.svelte:2"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := spotsFor(t, testCase.kind, testCase.files)
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("got %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
