@@ -26,19 +26,23 @@ func judge(name *syntax.Name, derived ...string) {
 	})
 }
 
-func (run *collector) addSignatureNames(who identity, line int, params []param) {
-	run.addFunctionName(who, line)
+func (run *collector) addSignatureNames(
+	who identity, line int, params []param, decorators []string,
+) {
+	run.addFunctionName(who, line, decorators)
 	for _, item := range params {
 		run.addParameterName(item)
 	}
 }
 
-func (run *collector) addFunctionName(who identity, line int) {
+func (run *collector) addFunctionName(who identity, line int, decorators []string) {
 	kind := syntax.NameMethod
 	if who.kind == syntax.FuncFunction {
 		kind = syntax.NameFunction
 	}
-	judge(run.appendName(who.name, kind, line))
+	added := run.appendName(who.name, kind, line)
+	added.Implicit = len(decorators) > 0
+	judge(added)
 }
 
 func (run *collector) addParameterName(item param) {
@@ -58,7 +62,22 @@ func (run *collector) addParameterName(item param) {
 func (run *collector) addType(node *ts.Node) {
 	added := run.appendName(run.text(run.field(node, fieldName)), syntax.NameType, run.line(node))
 	added.Interface = run.isInterface(node)
+	added.Local = run.inClass(node)
+	added.Implicit = hasImplicitDecorator(run.decorators(node))
 	judge(added)
+}
+
+func hasImplicitDecorator(decorators []string) bool {
+	for _, decorator := range decorators {
+		text, _, _ := strings.Cut(decorator, "(")
+		switch strings.TrimSpace(text) {
+		case "dataclass", "dataclasses.dataclass", "total_ordering", "final",
+			"runtime_checkable":
+			continue
+		}
+		return true
+	}
+	return false
 }
 
 func (run *collector) addAssignment(node *ts.Node) {

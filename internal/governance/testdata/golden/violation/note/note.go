@@ -14,3 +14,7 @@ func (card Card) Render() string {
 	}
 	return card.Text
 }
+
+func (card Card) Copy() Card {
+	return NewCard(card.Text)
+}

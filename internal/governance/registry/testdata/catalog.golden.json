@@ -94,5 +94,6 @@
 {"id":"house-function","group":"Strict analyzers","scope":"commit","needs":["functions","names"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"file-role","group":"Strict analyzers","scope":"changed","needs":["names","comments","declarations"],"languages":["go","dart","typescript","javascript","python"]}
 {"id":"assertion-position","group":"Strict analyzers","scope":"commit"}
+{"id":"unused-export","group":"Strict analyzers","scope":"changed","needs":["functions","names"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"cross-package-clone","group":"Clones analyzers","scope":"changed"}
 {"id":"type-name-collision","group":"Clones analyzers","scope":"changed","needs":["names"],"languages":["dart","typescript","javascript","svelte","python"]}

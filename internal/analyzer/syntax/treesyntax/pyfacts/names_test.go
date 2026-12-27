@@ -1,6 +1,7 @@
 package pyfacts
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -58,5 +59,94 @@ func TestCollect_Names(t *testing.T) {
 				t.Fatalf("names %+v, want %+v", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestNames_Implicit(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		lines  []string
+		target string
+		want   bool
+	}{
+		{
+			name:   "decorated function",
+			lines:  []string{`@router.get("/x")`, "async def list_things():", "    pass"},
+			target: "list_things",
+			want:   true,
+		},
+		{
+			name:   "plain function",
+			lines:  []string{"def example_usage():", "    pass"},
+			target: "example_usage",
+			want:   false,
+		},
+		{
+			name:   "decorated class",
+			lines:  []string{"@register_plugin", "class Panel:", "    pass"},
+			target: "Panel",
+			want:   true,
+		},
+		{
+			name:   "dataclass class",
+			lines:  []string{"@dataclass", "class Orphan:", "    pass"},
+			target: "Orphan",
+			want:   false,
+		},
+		{
+			name:   "plain class",
+			lines:  []string{"class SpreadsheetsResponse(BaseModel):", "    pass"},
+			target: "SpreadsheetsResponse",
+			want:   false,
+		},
+		{
+			name: "allowed class decorators",
+			lines: []string{
+				"@dataclasses.dataclass", "@total_ordering", "@final", "@runtime_checkable",
+				"class Kept:", "    pass",
+			},
+			target: "Kept",
+			want:   false,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			names := collect(t, testCase.lines...).Names
+			found := false
+			for _, name := range names {
+				if name.Name != testCase.target {
+					continue
+				}
+				found = true
+				if name.Implicit != testCase.want {
+					t.Fatalf("%s Implicit = %v, want %v", testCase.target,
+						name.Implicit, testCase.want)
+				}
+			}
+			if !found {
+				t.Fatalf("name %q not collected: %+v", testCase.target, names)
+			}
+		})
+	}
+}
+
+func TestNames_NestedClassIsLocal(t *testing.T) {
+	t.Parallel()
+
+	got := map[string]bool{}
+	for _, name := range collect(t,
+		"class Form:", "    class Meta:", "        size = 1", "", "class Lone:", "    size = 1",
+	).Names {
+		if name.Kind == syntax.NameType {
+			got[name.Name] = name.Local
+		}
+	}
+	want := map[string]bool{"Form": false, "Meta": true, "Lone": false}
+	if !maps.Equal(got, want) {
+		t.Fatalf("local types = %v, want %v", got, want)
 	}
 }

@@ -73,3 +73,65 @@ func TestExportedNames(t *testing.T) {
 		})
 	}
 }
+
+func TestExports_Implicit(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		text   string
+		target string
+		want   bool
+	}{
+		{
+			name:   "decorated exported class",
+			text:   "@Component({}) export class Panel {}\n",
+			target: "Panel",
+			want:   true,
+		},
+		{
+			name:   "plain exported class",
+			text:   "export class Plain {}\n",
+			target: "Plain",
+			want:   false,
+		},
+		{
+			name:   "default function",
+			text:   "export default function run() {}\n",
+			target: "run",
+			want:   true,
+		},
+		{
+			name:   "default class",
+			text:   "export default class Plain {}\n",
+			target: "Plain",
+			want:   true,
+		},
+		{
+			name:   "exported function",
+			text:   "export function run() {}\n",
+			target: "run",
+			want:   false,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			found := false
+			for _, name := range namesOf(t, testCase.text) {
+				if name.Name != testCase.target {
+					continue
+				}
+				found = true
+				if !name.Exported || name.Implicit != testCase.want {
+					t.Fatalf("%s = %+v, want exported Implicit=%v",
+						testCase.target, name, testCase.want)
+				}
+			}
+			if !found {
+				t.Fatalf("name %q not collected", testCase.target)
+			}
+		})
+	}
+}

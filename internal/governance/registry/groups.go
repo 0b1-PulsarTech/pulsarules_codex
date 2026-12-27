@@ -15,6 +15,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddencall"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddenimport"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/housefunction"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/unusedexport"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/formatdrift"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/duplication/clone"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gomodfile/buildtag"
@@ -124,6 +125,7 @@ func strictSpecs() []entry {
 		plain(housefunction.Describe(), GateStatic, housefunction.NewAnalyzer),
 		plain(filerole.Describe(), GateArch, filerole.NewAnalyzer),
 		plain(assertionposition.Describe(), GateStatic, assertionposition.NewAnalyzer),
+		plain(unusedexport.Describe(), GateArch, unusedexport.NewAnalyzer),
 	}
 }
 

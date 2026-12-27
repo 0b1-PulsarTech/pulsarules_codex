@@ -10,3 +10,7 @@ func (card Card) Render() string {
 func (card Card) IsAddressed() bool {
 	return card.Recipient != ""
 }
+
+func (card Card) Copy() Card {
+	return NewCard(card.Recipient, card.Message)
+}

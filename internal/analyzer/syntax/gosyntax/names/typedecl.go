@@ -20,6 +20,7 @@ func (scan *collector) typeSpec(spec *ast.TypeSpec) {
 	}
 	if iface, isInterface := spec.Type.(*ast.InterfaceType); isInterface {
 		name.Interface = true
+		name.Implicit = top && isConverter(decl, spec)
 		name.Constraint, name.Embeds = constraintFacts(iface)
 	}
 }

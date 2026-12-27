@@ -56,7 +56,8 @@ func TestDecodeFiles_AnalyzerFacts(t *testing.T) {
 
 	const raw = `{"lib/a.dart": {
 	  "functions": [{"name": "run", "line": 3, "firstStatement": 5, "example": true}],
-	  "names": [{"name": "manager", "kind": "variable", "line": 4, "typeDerived": true}],
+	  "names": [{"name": "manager", "kind": "variable", "line": 4, "typeDerived": true,
+	    "implicit": true}],
 	  "calls": [{"line": 6, "endLine": 6, "name": "info", "receiver": "logger",
 	    "assign": "out", "args": [{"text": "pw", "idents": ["pw", "token"], "hasStr": true,
 	      "inner": [{"line": 6, "endLine": 6, "name": "string"}]}]}],
@@ -69,8 +70,8 @@ func TestDecodeFiles_AnalyzerFacts(t *testing.T) {
 	if fn := file.Functions[0]; fn.FirstStatement != 5 || !fn.Example {
 		t.Errorf("function = %+v, want FirstStatement 5 and Example", fn)
 	}
-	if !file.Names[0].TypeDerived {
-		t.Errorf("name = %+v, want TypeDerived", file.Names[0])
+	if !file.Names[0].TypeDerived || !file.Names[0].Implicit {
+		t.Errorf("name = %+v, want TypeDerived and Implicit", file.Names[0])
 	}
 	call := file.Calls[0]
 	arg := call.Args[0]
