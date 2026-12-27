@@ -17,7 +17,7 @@ func TestPhysicalTempDir(t *testing.T) {
 	if err = os.Symlink(target, link); err != nil {
 		t.Skipf("no symlinks here: %v", err)
 	}
-	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} {
+	for _, name := range []string{"TMPDIR", "TMP", "TEMP", "GOTMPDIR"} {
 		t.Setenv(name, link)
 	}
 	t.Run("a linked temp root", func(t *testing.T) {
