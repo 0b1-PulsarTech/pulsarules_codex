@@ -47,7 +47,10 @@ partial-parse span covering it drops the flow.
 | `File.Settings`  | `CapSettings`  | a key set to a constant; a callback that always accepts reads as `() true`                         | Go, Python, TypeScript, Dart   |
 | `File.NilGuards` | `CapNilGuards` | an absent check around a method call on the same value, or a bare return before one, `?.` included | Go, Python, TypeScript, Dart   |
 
-Go has no Swallows: its errors are values, and `errcheck` reports a dropped one.
+Go has no Swallows: its errors are values, so a dropped one is an expression, not a handler. `errcheck`
+reports a call whose error nobody takes, `nilerr` a branch on `err != nil` that returns a nil error, and
+`staticcheck` an empty branch. A blank assignment (`_ = run()`) is reported only with `check-blank`, and
+`_ = err` by none of them.
 
 `Function.Returns` is the return type as written; Go keeps its own in `Results`. `Function.Private` is
 set for an unexported Go name or receiver and for a TypeScript `private`, `protected` or `#` member.
