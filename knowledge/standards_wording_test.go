@@ -31,6 +31,11 @@ func TestStandards_Wording(t *testing.T) {
 			path: "standards/families/minimalism/base.md",
 			want: "`unused-export`",
 		},
+		{
+			name: "the dead-code clause names same-sides",
+			path: "standards/families/minimalism/base.md",
+			want: "A value compared with itself and a variable assigned to itself do nothing (`same-sides`).",
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

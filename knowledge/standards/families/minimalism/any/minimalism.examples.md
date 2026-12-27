@@ -12,3 +12,21 @@ Good:
 ```js
 import { waitFor } from './harness/wait.mjs';
 ```
+
+{{clauses "delete-dead-code"}} - a value compared with itself or assigned to itself decides nothing.
+
+Bad:
+
+```ts
+export function isSameUser(left: User, right: User): boolean {
+  return left.id === left.id;
+}
+```
+
+Good:
+
+```ts
+export function isSameUser(left: User, right: User): boolean {
+  return left.id === right.id;
+}
+```
