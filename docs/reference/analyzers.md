@@ -98,6 +98,7 @@ group, then their params with defaults.
 | `tls-verify-off` | commit | `security` | error |
 | `loose-dict` | commit | `types` | warning |
 | `port-nil-guard` | commit | `instrumentation-port` | warning |
+| `same-sides` | commit | `minimalism` | warning |
 | `arch-boundary` | changed | `dependency-rule` | error |
 | `import-cycle` | changed | `module-boundaries` | error |
 
@@ -209,6 +210,7 @@ group, then their params with defaults.
 | `loose-dict` | `boundary_paths` | **/transport/**,**/infra/**,**/interop/**,**/adapter/**,**/adapters/**,**/http/**,**/rest/**,**/server/**,**/wire/**,**/client/**,**/*_wire.*,**/*.server.*,**/+server.*,**/grpcport/**,**/httpport/**,**/restport/**,**/routes/** | globs of transport and adapter code that reads the raw shape |
 | `port-nil-guard` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `port-nil-guard` | `ports` | monitor,observer,reporter,tracer,metrics,telemetry,instrumentation | last word of the names that hold an instrumentation port, lowercase |
+| `same-sides` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 <!-- END GENERATED -->
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an
@@ -431,6 +433,18 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   comparing the whole struct, or a named key struct, says it. The value under test is the left
   operand, or the right one behind a literal; comparisons against a zero literal (`""`, `0`, `nil`,
   `false`) are presence checks and do not count. It runs on test and production files alike.
+- `same-sides`: a value compared with itself or a local variable assigned to itself, in Python,
+  TypeScript, JavaScript, Svelte and Dart. A comparison warns only on a property chain
+  (`user.id == user.id`); a bare name (`x == x`) is a NaN check and stays silent. An assignment
+  warns only on a plain local variable (`name = name`): a property assignment
+  (`user.name = user.name`), a Dart field or setter target, a Python class or module assignment,
+  an annotated assignment, a parameter default and a destructuring default are silent. Svelte
+  assignment (`items = items`) is silent because it signals change, and Go is left to `vet` and
+  `staticcheck`. It skips generated files, test files and `test_support` paths. Known limits: a
+  getter that changes on each read warns wrongly; a property NaN check (`point.x != point.x`)
+  warns (the advice names `isNaN`); a bare-name comparison stays silent; and `this.id == this.id`
+  in Dart, Svelte markup, multiple assignment, `&&`/`||` chains, arithmetic like `x - x` and Go
+  are out of scope.
 
 ## Errors
 
