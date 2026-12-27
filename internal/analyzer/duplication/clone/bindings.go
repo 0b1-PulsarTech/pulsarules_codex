@@ -35,7 +35,8 @@ func bindingsOf(item pending, names []string, modules moduleIndex) string {
 		}
 	}
 	slices.Sort(pairs)
-	return strings.Join(pairs, ";")
+	// Two imports of one package bind its root name twice.
+	return strings.Join(slices.Compact(pairs), ";")
 }
 
 func importBindings(item pending) map[string][]binding {

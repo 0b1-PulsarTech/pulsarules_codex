@@ -144,6 +144,8 @@ func TestAnalyze_ImportedNamesSplitTheGroup(t *testing.T) {
 		lazy = "def read(path, fallback):\n    from .settings import load\n\n" +
 			"    return load(path) or load(fallback) or fallback\n"
 		guarded = "try:\n    from %s import load\nexcept ImportError:\n    from slow import load"
+		quoted  = "\n\n\ndef quote(path, extra):\n" +
+			"    return urllib.parse.quote(path.strip().lower() + extra, safe=extra)\n"
 		wrapped = "import {\n  store as db,\n} from '%s';\n"
 	)
 	testCases := []struct {
@@ -211,6 +213,12 @@ func TestAnalyze_ImportedNamesSplitTheGroup(t *testing.T) {
 			left:  strings.Replace(guarded, "%s", "fast_a", 1),
 			right: strings.Replace(guarded, "%s", "fast_b", 1),
 			paths: []string{"aa/a.py", "bb/b.py"},
+		},
+		{
+			name: "Python submodule imported beside another one", body: quoted,
+			left: "import urllib.parse\nimport urllib.request", right: "import urllib.parse",
+			paths: []string{"aa/a.py", "bb/b.py"},
+			want:  []string{"aa/a.py:5", "bb/b.py:4"},
 		},
 		{
 			name: "Python name from one module", body: read,
