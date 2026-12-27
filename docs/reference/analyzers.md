@@ -371,10 +371,9 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   form helpers and a protocol parser. A cast of a SvelteKit `result.data` is reported as a true
   positive: it narrows network data in many components. Python found no non-generated findings.
 - `ungrouped-interfaces`: a Go file with two or more interfaces outside one `type ( ... )` block.
-- `loose-dict`: a public signature that takes or returns a map of untyped values. Only `--preset strict`
-  runs it, since most open maps in existing code sit at an I/O edge; `enabled: true` turns it on under
-  another preset. Serializers are exempt (`toMap`, `from_dict`, `decode...`, and any name whose last word
-  is `json`), and so are the `boundary_paths`.
+- `loose-dict`: a public signature that takes or returns a map of untyped values. Serializers are exempt
+  (`toMap`, `from_dict`, `decode...`, and any name whose last word is `json`), and so are the
+  `boundary_paths`.
 
 ## Signatures and control flow
 
@@ -1309,7 +1308,7 @@ switches on all but `forbidden-call` and `house-function`, which no preset confi
     as `testdata`, and files over 1 MiB. A type that only proves something at compile time, a class
     found by inheritance and a name built from text go in `allow`.
 
-`--preset strict` also turns on, beyond the three above: `loose-dict`, `control-flow` with `forbid_else`,
+`--preset strict` also turns on, beyond the three above: `control-flow` with `forbid_else`,
 `forbidden-token` with the tokens `util`, `utils`, `helper`, `common`, `misc` and `tt`,
 `tool-reference` with the terms `claude`, `anthropic`, `codex`, `opencode`, `copilot`, `chatgpt`,
 `co-authored-by` and `pulsarules` (exempting `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.agents/**`,
