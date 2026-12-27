@@ -88,7 +88,10 @@ moved to, or on an edited line when the message is the same to the letter. A ren
 old findings; code moved to another file does not. Neither does code that moved to another function,
 when both functions exist at the merge base and now: a fix in `List` does not pay for the same
 mistake in `Remove`. A function that was renamed, split or inlined keeps its old findings, and so
-does a file whose functions are not read (YAML, Markdown, code that does not parse). The size checks (`file-size`, `complexity` and
+does a file whose functions are not read (YAML, Markdown, code that does not parse). A callback
+counts as the named function around it. Code at the top of the file, callbacks there included,
+matches as before. A mistake that leaves one function and shows up in a function the branch
+created also stays hidden. The size checks (`file-size`, `complexity` and
 `package-file-count`) compare the size instead: over the limit since this branch is an error, over
 it before and larger now is a warning that names the old size, and the rest is not listed. The
 nesting limits of `control-flow` compare sizes too and stay warnings when crossed. A check the
