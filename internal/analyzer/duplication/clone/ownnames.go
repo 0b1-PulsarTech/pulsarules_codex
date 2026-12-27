@@ -2,18 +2,25 @@ package clone
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-type ownNames map[string]map[string]bool
+type owner struct {
+	unit   string
+	inTest bool
+}
+
+type ownNames map[owner]map[string]bool
 
 func (own ownNames) add(file *syntax.File) {
-	unit := unitOf(file)
-	names := own[unit]
+	key := owner{unit: unitOf(file), inTest: isGoTest(file)}
+	names := own[key]
 	if names == nil {
 		names = map[string]bool{}
-		own[unit] = names
+		own[key] = names
 	}
 	for _, name := range file.Names {
 		switch name.Kind {
@@ -51,6 +58,16 @@ func outerNames(file *syntax.File, fn syntax.Function, names []string) []string 
 	return slices.DeleteFunc(names, func(name string) bool { return declared[name] })
 }
 
-func crossesOwn(names []string, own map[string]bool) bool {
-	return slices.ContainsFunc(names, func(name string) bool { return own[name] })
+func (own ownNames) crossedBy(file *syntax.File, names []string) bool {
+	unit := unitOf(file)
+	production, tests := own[owner{unit: unit}], own[owner{unit: unit, inTest: true}]
+	inTest := isGoTest(file)
+	return slices.ContainsFunc(names, func(name string) bool {
+		// Production code cannot reach a name that only the tests declare.
+		return production[name] || (inTest && tests[name])
+	})
+}
+
+func isGoTest(file *syntax.File) bool {
+	return file.Language == language.Go && strings.HasSuffix(file.Path, "_test.go")
 }

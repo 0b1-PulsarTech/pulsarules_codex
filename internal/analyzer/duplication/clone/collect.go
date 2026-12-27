@@ -38,6 +38,7 @@ type scanState struct {
 	cfg          settings
 	own          ownNames
 	modules      moduleIndex
+	seen         map[string]bool
 	pending      map[groupKey][]pending
 	pendingOrder []groupKey
 	grouped      map[groupKey]*group
@@ -67,10 +68,16 @@ func (item group) others(self site) []string {
 
 func collect(ctx *pass.Context, cfg settings) []group {
 	state := &scanState{
-		ctx: ctx, cfg: cfg, own: ownNames{}, modules: newModuleIndex(ctx.Sources),
-		pending: map[groupKey][]pending{}, grouped: map[groupKey]*group{},
+		ctx:     ctx,
+		cfg:     cfg,
+		own:     ownNames{},
+		modules: newModuleIndex(ctx.Sources),
+		seen:    map[string]bool{},
+		pending: map[groupKey][]pending{},
+		grouped: map[groupKey]*group{},
 	}
 	state.gather()
+	state.addUnseenSiblings()
 	for _, key := range state.pendingOrder {
 		items := state.pending[key]
 		if distinctUnits(items) < 2 {
@@ -87,6 +94,7 @@ func (state *scanState) gather() {
 	needs := syntax.CapFunctions | syntax.CapFingerprint | syntax.CapNames |
 		syntax.CapImports | syntax.CapComments
 	for file := range state.ctx.RepoUnits(needs) {
+		state.seen[file.Path] = true
 		state.own.add(file)
 		if !isCandidateFile(state.ctx, file.Path) {
 			continue
@@ -129,7 +137,7 @@ func (state *scanState) addItem(key groupKey, item pending) {
 		return
 	}
 	names = outerNames(item.file, item.fn, names)
-	if crossesOwn(names, state.own[item.unit]) {
+	if state.own.crossedBy(item.file, names) {
 		return
 	}
 	finalKey := groupKey{
