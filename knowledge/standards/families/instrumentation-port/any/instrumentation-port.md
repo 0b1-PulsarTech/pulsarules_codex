@@ -7,8 +7,10 @@ tags:
     - instrumentation
 analyzers:
     - port-nil-guard
+    - sdk-outside-adapter
 enforced_by:
     "call-the-port-always": [port-nil-guard]
+    "sdk-only-in-adapter": [sdk-outside-adapter]
 target: rules/infra/instrumentation-port.md
 ---
 
