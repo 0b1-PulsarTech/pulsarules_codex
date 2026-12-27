@@ -10,6 +10,7 @@ type FileSet int
 const (
 	FileSetChanged FileSet = iota
 	FileSetAll
+	FileSetEdited
 )
 
 type Origin = pass.Origin

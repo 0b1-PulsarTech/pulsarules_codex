@@ -50,7 +50,8 @@ func Describe() pass.Descriptor {
 		Schema: pass.TestSupportSchema(),
 		Summary: "a loop or goroutine no one can stop, an unreleased handle, or an async call " +
 			"nothing awaits",
-		Severity: "warning",
+		Severity:  "warning",
+		ReadsRepo: true,
 		Languages: []language.ID{
 			language.TypeScript, language.JavaScript, language.Svelte, language.Dart,
 			language.Python,

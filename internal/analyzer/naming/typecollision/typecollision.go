@@ -95,12 +95,13 @@ func isGenerated(ctx *pass.Context, file string) bool {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:       ID,
-		Rule:     "naming",
-		Summary:  "a role-suffixed type name declared in several packages",
-		Severity: "warning",
-		Schema:   schema(),
-		Needs:    syntax.CapNames,
+		ID:        ID,
+		Rule:      "naming",
+		Summary:   "a role-suffixed type name declared in several packages",
+		Severity:  "warning",
+		Schema:    schema(),
+		Needs:     syntax.CapNames,
+		ReadsRepo: true,
 		Languages: []language.ID{
 			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Python,

@@ -83,12 +83,13 @@ func judgeOf(ctx *pass.Context, units []unit, cfg settings) mirror.Judge {
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:       ID,
-		Rule:     "types",
-		Summary:  "fields that share a prefix, repeat in parallel or repeat in another shape",
-		Severity: "warning",
-		Schema:   schema(),
-		Needs:    syntax.CapShapes | syntax.CapTypeFlows,
+		ID:        ID,
+		Rule:      "types",
+		Summary:   "fields that share a prefix, repeat in parallel or repeat in another shape",
+		Severity:  "warning",
+		Schema:    schema(),
+		Needs:     syntax.CapShapes | syntax.CapTypeFlows,
+		ReadsRepo: true,
 		Languages: []language.ID{
 			language.Go, language.TypeScript, language.JavaScript, language.Svelte,
 			language.Python, language.Dart,

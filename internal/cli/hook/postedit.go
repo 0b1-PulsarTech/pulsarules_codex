@@ -54,7 +54,7 @@ func (gov governor) file(dir, file string, catalog *emoji.Catalog) review.Findin
 	}}}
 	// The commit scope runs only the static gate, over exactly the one listed file.
 	report := gov.analyze(repo, governance.Request{
-		Scope: governance.ScopeCommit, Status: &status, Files: governance.FileSetChanged,
+		Scope: governance.ScopeCommit, Status: &status, Files: governance.FileSetEdited,
 	}, catalog)
 	report.Findings = onlyFile(report.Findings, rel)
 	found := summarize(report)

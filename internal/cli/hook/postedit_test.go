@@ -62,6 +62,32 @@ func TestGovernor_File(t *testing.T) {
 	}
 }
 
+func TestGovernor_FileKeepsSingleFileRules(t *testing.T) {
+	t.Parallel()
+
+	const body = `package demo
+
+type Product struct {
+	ID        string
+	PriceMin  int
+	PriceMax  int
+	PriceStep int
+}
+
+func Fetch(id int) map[string]any { return nil }
+`
+	dir := t.TempDir()
+	vcstest.Init(t, dir)
+	writeHookFile(t, dir, "a.go", body)
+	path := filepath.Join(dir, "a.go")
+
+	got := governor{loader: testLoader()}.file(dir, path, testEmojiCatalog(t))
+
+	if !strings.Contains(got.Text, "loose-dict") || !strings.Contains(got.Text, "Fetch") {
+		t.Fatalf("Findings = %+v, want loose-dict on Fetch", got)
+	}
+}
+
 func TestGovernor_File_Unreadable(t *testing.T) {
 	t.Parallel()
 

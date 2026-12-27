@@ -84,6 +84,7 @@ func Describe() pass.Descriptor {
 		Severity: "warning",
 		Needs: syntax.CapFunctions | syntax.CapFingerprint | syntax.CapNames |
 			syntax.CapImports | syntax.CapComments,
-		Schema: schema(),
+		Schema:    schema(),
+		ReadsRepo: true,
 	}
 }

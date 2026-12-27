@@ -71,12 +71,13 @@ func (analyzer *Analyzer) checkFile(
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:       ID,
-		Rule:     "flag-arguments",
-		Needs:    needs,
-		Summary:  "a bool parameter that selects a branch and is passed a literal by a caller",
-		Severity: "warning",
-		Schema:   schema(),
+		ID:        ID,
+		Rule:      "flag-arguments",
+		Needs:     needs,
+		Summary:   "a bool parameter that selects a branch and is passed a literal by a caller",
+		Severity:  "warning",
+		Schema:    schema(),
+		ReadsRepo: true,
 		Languages: []language.ID{
 			language.Go, language.Python, language.TypeScript, language.JavaScript,
 			language.Svelte, language.Dart,

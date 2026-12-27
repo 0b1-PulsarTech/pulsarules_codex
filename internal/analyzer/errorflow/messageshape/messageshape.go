@@ -69,12 +69,13 @@ func (analyzer *Analyzer) checkFile(
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:       ID,
-		Rule:     "errors",
-		Summary:  "an error message that starts with a capital or ends with punctuation",
-		Severity: "warning",
-		Schema:   schema(),
-		Needs:    needs,
+		ID:        ID,
+		Rule:      "errors",
+		Summary:   "an error message that starts with a capital or ends with punctuation",
+		Severity:  "warning",
+		Schema:    schema(),
+		Needs:     needs,
+		ReadsRepo: true,
 		Languages: []language.ID{
 			language.TypeScript, language.JavaScript, language.Svelte,
 			language.Python, language.Dart,

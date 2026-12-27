@@ -1,12 +1,15 @@
 package governance
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
@@ -82,6 +85,83 @@ func (repo *rangeRepo) RangeCommits(rng string) ([]vcs.Commit, error) {
 			Files:   []vcs.NumstatEntry{{Path: "a.go", Added: 901}},
 		},
 	}, nil
+}
+
+func TestSession_EditedRunSkipsRepoReaders(t *testing.T) {
+	t.Parallel()
+
+	const body = `package demo
+
+type Product struct {
+	ID        string
+	PriceMin  int
+	PriceMax  int
+	PriceStep int
+}
+
+func Fetch(id int) map[string]any { return nil }
+`
+	dir := t.TempDir()
+	vcstest.Init(t, dir)
+	writeFileAtDir(t, dir, "pkg/a.go", body)
+	vcstest.Git(t, dir, "add", "pkg/a.go")
+	repo, err := vcs.Open(dir)
+	if err != nil {
+		t.Fatalf("vcs.Open: %v", err)
+	}
+	status := &vcs.Status{Changes: []vcs.Change{{
+		Path: "pkg/a.go", Extension: ".go", Staging: 'M', Worktree: ' ', Staged: true,
+	}}}
+	testCases := []struct {
+		name           string
+		scope          Scope
+		files          FileSet
+		wantFieldShape bool
+		wantRepoSyntax bool
+	}{
+		{
+			name: "edited skips repository readers", scope: ScopeCommit, files: FileSetEdited,
+		},
+		{
+			name: "changed keeps repository readers", scope: ScopeCommit,
+			files: FileSetChanged, wantFieldShape: true, wantRepoSyntax: true,
+		},
+		{
+			name: "all keeps repository readers", scope: ScopeChanged, files: FileSetAll,
+			wantFieldShape: true,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			cfg := config.Defaults()
+			cfg.ApplyPreset()
+			req := Request{Scope: testCase.scope, Status: status, Files: testCase.files}
+			sess := NewSession(repo, nil, testCatalog(t), cfg)
+			ctx := sess.load(req)
+			report := sess.Analyze(req)
+			assertFinding(t, report, "loose-dict", "pkg/a.go", true)
+			assertFinding(t, report, "field-shape", "pkg/a.go", testCase.wantFieldShape)
+			if (ctx.RepoSyntax != nil) != testCase.wantRepoSyntax {
+				t.Fatalf(
+					"RepoSyntax built = %v, want %v",
+					ctx.RepoSyntax != nil, testCase.wantRepoSyntax,
+				)
+			}
+		})
+	}
+}
+
+func assertFinding(t *testing.T, report findings.Report, id, file string, want bool) {
+	t.Helper()
+
+	got := slices.ContainsFunc(report.Findings, func(hit finding.Finding) bool {
+		return hit.AnalyzerID == id && hit.File == file
+	})
+	if got != want {
+		t.Fatalf("%s on %s reported = %v, want %v: %+v", id, file, got, want, report.Findings)
+	}
 }
 
 func TestSession_Analyze_RangeSelectsTheCommitsJudged(t *testing.T) {

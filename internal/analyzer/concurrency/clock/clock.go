@@ -119,11 +119,12 @@ func (analyzer *Analyzer) seams(path string, file *syntax.File, words words) []f
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
-		ID:       ID,
-		Rule:     "concurrency",
-		Needs:    needs,
-		Summary:  "a time.Sleep outside a synctest file, or a func() time.Time clock field",
-		Severity: "warning",
+		ID:        ID,
+		Rule:      "concurrency",
+		Needs:     needs,
+		Summary:   "a time.Sleep outside a synctest file, or a func() time.Time clock field",
+		Severity:  "warning",
+		ReadsRepo: true,
 		Languages: []language.ID{
 			language.Go, language.Python, language.TypeScript, language.JavaScript,
 			language.Svelte, language.Dart,
