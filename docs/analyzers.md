@@ -1225,7 +1225,8 @@ switches on all but `forbidden-call` and `house-function`, which no preset confi
   skipped like test files; a declaration is only judged in a changed file.
   - A published library is not judged, since its callers live elsewhere. The nearest manifest says
     so: a `package.json` that is not `private` and sets `exports`, `types`, `typings`, `module` or
-    `publishConfig`; a `pubspec.yaml` without `publish_to: none` and without `lib/main.dart`; a
+    `publishConfig`; a `pubspec.yaml` without `publish_to: none`, without `lib/main.dart` and without
+    a direct `path:` dependency; a
     `pyproject.toml` with `[project.urls]`; a `go.mod` whose path starts with a host, in a repository
     with no `package main` outside tools, bench, benchmark, benchmarks, examples, scripts, tests
     and `internal`. A manifest that

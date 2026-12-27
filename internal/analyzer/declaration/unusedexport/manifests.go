@@ -61,16 +61,31 @@ func isPublishedPython(_ string, content []byte) verdict {
 
 func (libs *libraries) isPublishedDart(dir string, content []byte) verdict {
 	var doc struct {
-		PublishTo string `yaml:"publish_to"`
+		PublishTo    string               `yaml:"publish_to"`
+		Dependencies map[string]yaml.Node `yaml:"dependencies"`
 	}
 	if err := yaml.Unmarshal(content, &doc); err != nil {
 		return published
 	}
-	if doc.PublishTo == "none" {
+	if doc.PublishTo == "none" || hasPathDependency(doc.Dependencies) {
 		return unpublished
 	}
 	if _, isApp := libs.sources.Read(path.Join(dir, "lib", "main.dart")); isApp {
 		return unpublished
 	}
 	return published
+}
+
+func hasPathDependency(dependencies map[string]yaml.Node) bool {
+	for _, dependency := range dependencies {
+		if dependency.Kind != yaml.MappingNode {
+			continue
+		}
+		for idx := 0; idx+1 < len(dependency.Content); idx += 2 {
+			if dependency.Content[idx].Value == "path" {
+				return true
+			}
+		}
+	}
+	return false
 }
