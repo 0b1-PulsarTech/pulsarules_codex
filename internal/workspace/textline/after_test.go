@@ -2,7 +2,7 @@ package textline
 
 import "testing"
 
-func TestMarker(t *testing.T) {
+func TestTrimCR(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
@@ -20,8 +20,8 @@ func TestMarker(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := Marker(testCase.line); got != testCase.want {
-				t.Fatalf("Marker(%q) = %q, want %q", testCase.line, got, testCase.want)
+			if got := TrimCR(testCase.line); got != testCase.want {
+				t.Fatalf("TrimCR(%q) = %q, want %q", testCase.line, got, testCase.want)
 			}
 		})
 	}

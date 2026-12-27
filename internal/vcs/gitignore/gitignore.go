@@ -91,7 +91,7 @@ func Remove(dir string, entries ...string) (removed []string, err error) {
 		return nil, nil
 	}
 	kept = slices.DeleteFunc(kept, func(line string) bool {
-		return textline.Marker(line) == markerLine
+		return textline.TrimCR(line) == markerLine
 	})
 
 	if len(kept) == 0 {

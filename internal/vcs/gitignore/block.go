@@ -11,7 +11,7 @@ import (
 func trimLines(lines []string) []string {
 	trimmed := make([]string, len(lines))
 	for index, line := range lines {
-		trimmed[index] = textline.Marker(line)
+		trimmed[index] = textline.TrimCR(line)
 	}
 	return trimmed
 }
@@ -23,8 +23,8 @@ func dropOwned(lines, entries []string) (kept, removed []string) {
 	})
 	kept = make([]string, 0, len(lines))
 	for index, line := range lines {
-		if index > start && start >= 0 && slices.Contains(entries, textline.Marker(line)) {
-			removed = append(removed, textline.Marker(line))
+		if index > start && start >= 0 && slices.Contains(entries, textline.TrimCR(line)) {
+			removed = append(removed, textline.TrimCR(line))
 			continue
 		}
 		kept = append(kept, line)
@@ -34,6 +34,6 @@ func dropOwned(lines, entries []string) (kept, removed []string) {
 
 func onlyMarker(lines []string) bool {
 	return !slices.ContainsFunc(lines, func(line string) bool {
-		return textline.Marker(line) != markerLine
+		return textline.TrimCR(line) != markerLine
 	})
 }
