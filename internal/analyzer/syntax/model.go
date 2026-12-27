@@ -16,6 +16,13 @@ const (
 	FuncClosure     FunctionKind = "closure"
 )
 
+const (
+	// ClosureName is the name a reader gives to an anonymous closure.
+	ClosureName = "closure"
+	// LambdaName is the name a reader gives to an anonymous lambda.
+	LambdaName = "lambda"
+)
+
 type NameKind string
 
 const (

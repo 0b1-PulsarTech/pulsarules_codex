@@ -58,7 +58,7 @@ func findWrappers(
 	file := gauge.file
 	var wrappers []wrapper
 	for _, fn := range file.Functions {
-		if fn.Name == "" || fn.Name == "closure" || fn.Kind == syntax.FuncMethod ||
+		if fn.Name == "" || fn.Name == syntax.ClosureName || fn.Kind == syntax.FuncMethod ||
 			fn.Statements > 1 || fn.Test || fn.Example {
 			continue
 		}

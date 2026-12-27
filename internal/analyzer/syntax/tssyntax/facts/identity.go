@@ -8,8 +8,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/dictated"
 )
 
-const anonymousClosure = "closure"
-
 type identity struct {
 	name  string
 	kind  syntax.FunctionKind
@@ -43,7 +41,7 @@ func (src source) closureIdentity(node *ast.Node) identity {
 		case ast.KindVariableDeclaration, ast.KindPropertyDeclaration,
 			ast.KindPropertyAssignment:
 			return identity{
-				name:  src.nameOr(owner.Name(), anonymousClosure),
+				name:  src.nameOr(owner.Name(), syntax.ClosureName),
 				kind:  syntax.FuncClosure,
 				bound: true,
 			}
@@ -53,20 +51,20 @@ func (src source) closureIdentity(node *ast.Node) identity {
 			return src.assignedIdentity(owner)
 		}
 	}
-	return identity{name: anonymousClosure, kind: syntax.FuncClosure}
+	return identity{name: syntax.ClosureName, kind: syntax.FuncClosure}
 }
 
 func (src source) assignedIdentity(assignment *ast.Node) identity {
 	assign := assignment.AsBinaryExpression()
 	target := assign.Left
 	if assign.OperatorToken.Kind != ast.KindEqualsToken {
-		return identity{name: anonymousClosure, kind: syntax.FuncClosure}
+		return identity{name: syntax.ClosureName, kind: syntax.FuncClosure}
 	}
 	if target.Kind == ast.KindPropertyAccessExpression {
 		target = target.Name()
 	}
 	return identity{
-		name:  src.nameOr(target, anonymousClosure),
+		name:  src.nameOr(target, syntax.ClosureName),
 		kind:  syntax.FuncClosure,
 		bound: true,
 	}

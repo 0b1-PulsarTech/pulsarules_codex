@@ -24,11 +24,27 @@ func scopeOf(hit finding.Finding, own Units, otherFile string, other Units) scop
 	if !isRead {
 		return scope{}
 	}
-	name := unit.Enclosing(hit.Line)
+	name := namedAround(unit, hit.Line)
 	peer, isRead := other.read(otherFile)
 	return scope{name: name, isOnBothSides: isRead && slices.ContainsFunc(
 		peer.Functions, func(fn syntax.Function) bool { return fn.QualifiedName() == name },
 	)}
+}
+
+func namedAround(unit *syntax.File, line int) string {
+	name := ""
+	// Functions are listed as they open, so the last one around the line is the innermost.
+	for _, fn := range unit.Functions {
+		if fn.Line <= line && line <= fn.BodyEnd && !isUnnamed(fn) {
+			name = fn.QualifiedName()
+		}
+	}
+	return name
+}
+
+func isUnnamed(fn syntax.Function) bool {
+	return fn.Kind == syntax.FuncClosure &&
+		(fn.Name == syntax.ClosureName || fn.Name == syntax.LambdaName)
 }
 
 func (units Units) read(file string) (*syntax.File, bool) {
