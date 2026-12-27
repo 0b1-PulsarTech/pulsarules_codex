@@ -2,8 +2,6 @@ package swallowed
 
 import (
 	"slices"
-	"strings"
-	"unicode"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -13,7 +11,7 @@ import (
 
 const (
 	ID    = "swallowed-error"
-	needs = syntax.CapSwallows
+	needs = syntax.CapSwallows | syntax.CapCalls | syntax.CapComments
 )
 
 type Analyzer struct {
@@ -25,14 +23,14 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	support := ctx.TestSupport(ID)
+	cfg, _ := schema().Decode(ctx.Params(ID))
 	return ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
-		if fc.Generated || fc.WithTestSupport(support).IsTest {
+		if fc.Generated || fc.WithTestSupport(cfg.testSupport).IsTest {
 			return nil
 		}
 		var findings []finding.Finding
 		for _, swallow := range file.Swallows {
-			if !isBroad(file.Language, swallow) || isExplained(swallow, file.Comments) {
+			if !isBroad(file.Language, swallow) || isExplained(swallow, file) {
 				continue
 			}
 			findings = append(findings, analyzer.reporter.At(
@@ -40,7 +38,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 				swallow.Line,
 				"the handler takes every error and drops it",
 				"catch the type you expect, or return, report or raise the error; "+
-					"when dropping it is right, say why in a comment inside the handler",
+					"when dropping it is right, say why in a comment inside the handler, "+
+					"in two words or more (\"ignore\" and \"do nothing\" say what, not why)",
 			))
 		}
 		return findings
@@ -64,74 +63,10 @@ func isRootType(name string) bool {
 	return false
 }
 
-func isExplained(swallow syntax.Swallow, comments []syntax.Comment) bool {
-	return slices.ContainsFunc(comments, func(comment syntax.Comment) bool {
-		return swallow.Line <= comment.Line && comment.Line <= swallow.EndLine &&
-			isSentence(withoutDirectives(comment.Text))
-	})
-}
-
-func withoutDirectives(text string) string {
-	directives := []string{
-		"noqa",
-		"pragma:",
-		"pragma no ",
-		"type: ignore",
-		"type:ignore",
-		"nosec",
-		"nosemgrep",
-		"pylint:",
-		"pyright:",
-		"mypy:",
-		"ruff:",
-		"eslint-",
-		"@ts-",
-		"istanbul ignore",
-		"c8 ignore",
-		"v8 ignore",
-	}
-	var kept []string
-	for part := range strings.SplitSeq(strings.ReplaceAll(text, "//", "#"), "#") {
-		body := withoutLintIDs(strings.TrimLeft(part, "/* \t"))
-		if slices.ContainsFunc(directives, func(prefix string) bool {
-			return strings.HasPrefix(body, prefix)
-		}) {
-			_, reason, _ := strings.Cut(strings.ReplaceAll(body, " -- ", " - "), " - ")
-			body = reason
-		}
-		kept = append(kept, body)
-	}
-	return strings.Join(kept, " ")
-}
-
-func withoutLintIDs(body string) string {
-	for _, prefix := range []string{"ignore:", "ignore_for_file:"} {
-		if rest, isIgnore := strings.CutPrefix(body, prefix); isIgnore {
-			// A Dart lint id is snake_case, and prose after the same word is a reason.
-			words := slices.DeleteFunc(strings.Fields(rest), func(word string) bool {
-				return strings.Contains(word, "_")
-			})
-			return strings.Join(words, " ")
-		}
-	}
-	return body
-}
-
-func isSentence(text string) bool {
-	const minWords = 3
-	count := 0
-	for word := range strings.FieldsSeq(text) {
-		if strings.ContainsFunc(word, unicode.IsLetter) {
-			count++
-		}
-	}
-	return count >= minWords
-}
-
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "errors", Needs: needs,
-		Schema:   pass.TestSupportSchema(),
+		Schema:   schema(),
 		Summary:  "a handler that takes every error and drops it with no reason given",
 		Severity: "warning",
 		Languages: []language.ID{

@@ -202,7 +202,7 @@ group, then their params with defaults.
 | `cross-package-src` | `extensions` | .dart,.ts,.tsx,.mts,.js,.jsx,.mjs,.svelte,.py | file extensions the analyzer reads |
 | `missing-test-mirror` | `exempt` | - | source path globs that need no mirrored test |
 | `missing-test-mirror` | `extensions` | .dart | file extensions the analyzer reads |
-| `swallowed-error` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `swallowed-error` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/**,**/e2e/** | globs of test-support code judged like test files |
 | `interpolated-log` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `tls-verify-off` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `loose-dict` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
@@ -494,6 +494,11 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   and comparisons against a parameter, interpolated string or mutable variable are silent. Test
   and test-support files and generated files are skipped. In Svelte only the script blocks are
   read.
+- `swallowed-error`: a handler that takes every error and does nothing with it, in Python, TypeScript,
+  JavaScript, Svelte and Dart, outside test files and end-to-end scripts. A comment inside the handler
+  that says why silences it; above a one-line `.catch(() => {})` it counts on the line before too. A
+  reason has two words or more, one of them beyond `ignore`, `error`, `do`, `nothing` and the like, and
+  does not open with `TODO` or `FIXME`: `# Already disconnected` passes, `/* do nothing */` does not.
 
 ## Dart tests
 

@@ -80,6 +80,14 @@ func TestAnalyze_Python(t *testing.T) {
 			[]string{"app/a.py:3"},
 		},
 		{
+			"a reason in two words",
+			map[string]string{
+				"app/a.py": "try:\n    run()\nexcept Exception:\n    pass  # Already disconnected\n" +
+					"try:\n    run()\nexcept Exception:\n    pass  # do nothing\n",
+			},
+			[]string{"app/a.py:7"},
+		},
+		{
 			"test file",
 			map[string]string{"app/a_test.py": "try:\n    run()\nexcept Exception:\n    pass\n"},
 			nil,
@@ -125,6 +133,22 @@ func TestAnalyze_Script(t *testing.T) {
 			[]string{"src/a.ts:1", "src/a.ts:4"},
 		},
 		{
+			"reason above a one-line rejection",
+			map[string]string{
+				"src/a.ts": "// Autoplay is refused before a click.\nchime.play().catch(() => {});\n" +
+					"// ignore this\nchime.play().catch(() => {});\n" +
+					"// Restores the panel layout.\ntry { restore(); } catch {}\n" +
+					"// Autoplay is refused before a click.\n\nchime.play().catch(() => {});\n" +
+					"chime.stop(); // Autoplay is refused.\nchime.play().catch(() => {});\n",
+			},
+			[]string{"src/a.ts:11", "src/a.ts:4", "src/a.ts:6", "src/a.ts:9"},
+		},
+		{
+			"end-to-end script",
+			map[string]string{"scripts/e2e/run.mjs": "try { run(); } catch {}\n"},
+			nil,
+		},
+		{
 			"svelte",
 			map[string]string{"src/a.svelte": "<script>\n  try { run(); } catch {}\n</script>\n"},
 			[]string{"src/a.svelte:2"},
@@ -150,6 +174,8 @@ func TestAnalyze_Dart(t *testing.T) {
   try { go(); } catch (_) {
     // ignore: avoid_print - the socket is already closed
   }
+  // The socket is already closed.
+  go().catchError((_) {});
 }
 `
 	ctx := dartfixture.Context(t, map[string]string{"lib/a.dart": source})
