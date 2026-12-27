@@ -103,7 +103,9 @@ A reminder asks for a look and may need no change. There are two kinds: `stale-d
 code changed and its page did not, and it shows under every preset; an analyzer configured at
 severity `reminder` shows only under `preset: strict` (never in `--scope commit`, `--scope history`
 or `--pre-push`) or when the run passes `--reminders`. The gate prints a reminder under the step
-and passes, whatever `fail_on` says. Set the severity of the analyzer to `error` to make it fail.
+and passes, whatever `fail_on` says. It lists at most three findings per rule and ten lines in all,
+then `... and N more in the step log`; the step log keeps every finding. Set the severity of the
+analyzer to `error` to make it fail.
 
 `BASE` is the start of `--range`, else the target branch. A changed run skips the checks that need
 the whole repository, so `merge` can pass less than `gate` did, never more: `merge --scope changed`

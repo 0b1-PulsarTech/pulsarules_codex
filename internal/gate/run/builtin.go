@@ -3,7 +3,6 @@ package run
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -142,12 +141,4 @@ func (runner *Runner) writeLog(
 		return ""
 	}
 	return runner.relative(path)
-}
-
-func diagLine(diag lintformat.Diagnostic) string {
-	where := ""
-	if diag.File != "" {
-		where = fmt.Sprintf(" %s:%d", diag.File, diag.Line)
-	}
-	return fmt.Sprintf("%s [%s]%s %s", diag.Code, diag.Severity, where, diag.Message)
 }
