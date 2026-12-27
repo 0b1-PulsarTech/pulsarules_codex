@@ -13,12 +13,12 @@ Applies to: all production logging, in any language or logging library.
 
 ### inject-the-logger
 
-Take the logger from the constructor or the request context; a library or handler never reaches
-for a global/ambient logger.
+Take the logger from the constructor or the request context. A module logger bound once and never
+rebound is accepted (`package-level-var` exempts it); a logger looked up or swapped at the call is not.
 
-- Forbidden: A global logger inside a library instead of an injected/context logger.
+- Forbidden: Looking up a global logger at the call, or rebinding a module logger.
 
-- Check: The logger is injected (constructor/context), never a library-global.
+- Check: The logger is injected (constructor/context), or bound once at the top of the module.
 
 ### typed-attributes
 
