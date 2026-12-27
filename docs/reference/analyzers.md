@@ -1329,25 +1329,30 @@ Analyzers in the clones group.
 <!-- BEGIN GENERATED: Clones analyzers -->
 | ID | Scope | Rule | Severity |
 | --- | --- | --- | --- |
-| `cross-package-clone` | changed | `code-smells` | info |
+| `cross-package-clone` | changed | `code-smells` | warning |
 | `type-name-collision` | changed | `naming` | warning |
 
 | ID | Param | Default | Notes |
 | --- | --- | --- | --- |
-| `cross-package-clone` | `min_packages` | 3 | packages a copied func must span; 0 is off |
-| `cross-package-clone` | `min_statements` | 4 | statements a func needs to count as a copy |
+| `cross-package-clone` | `min_packages` | 2 | packages a copied func must span; 0 is off |
+| `cross-package-clone` | `min_test_packages` | 3 | test packages a copied test func must span; 0 is off |
+| `cross-package-clone` | `min_statements` | 0 | statements a func needs to count as a copy |
+| `cross-package-clone` | `min_words` | 8 | words a copied func needs to count as a copy |
 | `cross-package-clone` | `allow` | - | func names that may be copied across packages |
 | `type-name-collision` | `allow` | - | type names that may repeat across packages |
 | `type-name-collision` | `min_packages` | 3 | packages that must declare a name to flag it; 0 is off |
 | `type-name-collision` | `suffixes` | Request,Response,Query,Result,Row,Item,Entry | role suffixes that make a type name a collision candidate |
 <!-- END GENERATED -->
 
-- `cross-package-clone`: a func or method body, hashed with identifiers and literals kept and
-  comments dropped, found in `min_packages` or more packages. Test and generated files, vendor
-  paths, `Error()`, `String()`, `main` and `init` are skipped. Only top-level statements and
-  control-flow bodies count toward `min_statements`; case clauses, empty statements and func
-  literal bodies do not. Every copy is its own finding, anchored at its own position; the other
-  sites are listed in the suggestion.
+- `cross-package-clone`: a top-level function body, hashed with identifiers and literals kept and
+  comments dropped, found in 2 or more units (a package in Go, a file elsewhere) and in at least
+  `min_words` words (default 8); test helpers need `min_test_packages` units (default 3). Bodies
+  that use a name of their own unit, or a name imported from different modules, are skipped; a name
+  the function declares itself does not count. Methods, overrides, class members, generated files,
+  vendor paths, `Error()`, `String()`, `main`, `init`, `TestMain` and the names SvelteKit reads from
+  each `+page*`, `+layout*`, `+server*`, `hooks*` and `src/params` file are skipped too.
+  `min_statements` is an optional statement floor (default 0). Every copy is its own
+  finding, anchored at its own position; the other sites are listed in the suggestion.
 - `type-name-collision`: an exported type named a qualifier plus one of `suffixes`, declared in
   `min_packages` or more packages. A bare role name never qualifies, and a type alias
   (`type X = Y`) is not a declaration. Every declaration is its own finding.

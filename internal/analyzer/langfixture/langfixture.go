@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
@@ -14,6 +15,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
@@ -51,7 +53,17 @@ func Context(t *testing.T, contents map[string]string) *pass.Context {
 			Module: func() string { return "" },
 		},
 	)
-	return &pass.Context{Syntax: cache, ChangedFiles: changed}
+	mapFS := make(fstest.MapFS, len(contents))
+	for path, content := range contents {
+		mapFS[path] = &fstest.MapFile{Data: []byte(content)}
+	}
+	return &pass.Context{
+		ProjectDir:     "proj",
+		Sources:        source.NewFSProvider(mapFS, "", source.SkipSet{}),
+		TestClassifier: classifier,
+		Syntax:         cache,
+		ChangedFiles:   changed,
+	}
 }
 
 func Spots(hits []finding.Finding) []string {

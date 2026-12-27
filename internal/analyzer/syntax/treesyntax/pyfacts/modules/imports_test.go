@@ -15,18 +15,19 @@ func TestCollect_Imports(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name  string
-		lines []string
-		want  []syntax.Import
+		name       string
+		lines      []string
+		want       []syntax.Import
+		wantNested []syntax.Import
 	}{
 		{name: "no imports", lines: []string{"x = 1"}},
 		{
 			name:  "plain statement with several names",
 			lines: []string{"import os, requests, helpers.util as util"},
 			want: []syntax.Import{
-				{Literal: "os", Line: 1, Group: GroupStdlib},
-				{Literal: "requests", Line: 1, Group: GroupThirdParty},
-				{Literal: "helpers.util", Line: 1, Group: GroupThirdParty},
+				{Literal: "os", Line: 1, Group: GroupStdlib, Binds: "os="},
+				{Literal: "requests", Line: 1, Group: GroupThirdParty, Binds: "requests="},
+				{Literal: "helpers.util", Line: 1, Group: GroupThirdParty, Binds: "util=*"},
 			},
 		},
 		{
@@ -38,17 +39,47 @@ func TestCollect_Imports(t *testing.T) {
 			},
 			want: []syntax.Import{
 				{Literal: "__future__", Line: 1, Group: GroupStdlib},
-				{Literal: "os.path", Line: 2, Group: GroupStdlib},
-				{Literal: "requests", Line: 3, Group: GroupThirdParty},
-				{Literal: ".", Line: 4, Group: GroupLocal},
-				{Literal: "..pkg", Line: 5, Group: GroupLocal},
-				{Literal: ".a.b", Line: 6, Group: GroupLocal},
+				{Literal: "os.path", Line: 2, Group: GroupStdlib, Binds: "join=join"},
+				{Literal: "requests", Line: 3, Group: GroupThirdParty, Binds: "get=get"},
+				{Literal: ".", Line: 4, Group: GroupLocal, Binds: "sibling=sibling"},
+				{Literal: "..pkg", Line: 5, Group: GroupLocal, Binds: "mod=mod"},
+				{Literal: ".a.b", Line: 6, Group: GroupLocal, Binds: "c=c"},
+			},
+		},
+		{
+			name: "aliased, wrapped and wildcard names",
+			lines: []string{
+				"from alpha import (", "    load as read,", "    dump,", ")", "from beta import *",
+				"import gamma.delta",
+			},
+			want: []syntax.Import{
+				{Literal: "alpha", Line: 1, Group: GroupThirdParty, Binds: "read=load dump=dump"},
+				{Literal: "beta", Line: 5, Group: GroupThirdParty},
+				{Literal: "gamma.delta", Line: 6, Group: GroupThirdParty, Binds: "gamma="},
 			},
 		},
 		{
 			name:  "only module level imports count",
 			lines: []string{"import sys", "def run():", "    import json"},
-			want:  []syntax.Import{{Literal: "sys", Line: 1, Group: GroupStdlib}},
+			want:  []syntax.Import{{Literal: "sys", Line: 1, Group: GroupStdlib, Binds: "sys="}},
+			wantNested: []syntax.Import{
+				{Literal: "json", Line: 3, Group: GroupStdlib, Binds: "json="},
+			},
+		},
+		{
+			name: "nested imports stay out of Imports",
+			lines: []string{
+				"def load():", "    from .lazy import local",
+				"try:", "    from fast import engine", "except ImportError:",
+				"    from slow import engine",
+				"if TYPE_CHECKING:", "    from types_mod import Shape",
+			},
+			wantNested: []syntax.Import{
+				{Literal: ".lazy", Line: 2, Group: GroupLocal, Binds: "local=local"},
+				{Literal: "fast", Line: 4, Group: GroupThirdParty, Binds: "engine=engine"},
+				{Literal: "slow", Line: 6, Group: GroupThirdParty, Binds: "engine=engine"},
+				{Literal: "types_mod", Line: 8, Group: GroupThirdParty, Binds: "Shape=Shape"},
+			},
 		},
 	}
 	for _, testCase := range testCases {
@@ -65,6 +96,9 @@ func TestCollect_Imports(t *testing.T) {
 			got := Collect(tree.RootNode(), lang, source)
 			if !slices.Equal(got.Imports, testCase.want) {
 				t.Fatalf("Imports = %+v, want %+v", got.Imports, testCase.want)
+			}
+			if !slices.Equal(got.Nested, testCase.wantNested) {
+				t.Fatalf("Nested = %+v, want %+v", got.Nested, testCase.wantNested)
 			}
 			wantGroups := []string{"stdlib", "third-party", "local"}
 			if len(testCase.want) == 0 {

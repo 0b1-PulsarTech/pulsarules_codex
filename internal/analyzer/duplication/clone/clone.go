@@ -8,13 +8,14 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
 const (
-	ID                = "cross-package-clone"
-	paramMinPackages  = "min_packages"
-	paramMinStatement = "min_statements"
-	paramAllow        = "allow"
+	ID                   = "cross-package-clone"
+	paramMinPackages     = "min_packages"
+	paramMinTestPackages = "min_test_packages"
+	paramMinStatement    = "min_statements"
 )
 
 type Analyzer struct {
@@ -22,7 +23,7 @@ type Analyzer struct {
 }
 
 func NewAnalyzer() *Analyzer {
-	return &Analyzer{reporter: finding.NewReporter(ID, finding.SeverityInfo, finding.CatArch)}
+	return &Analyzer{reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatArch)}
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
@@ -38,26 +39,25 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	}
 
 	var findings []finding.Finding
-	for _, group := range collect(ctx, config.minStatements, config.allowed) {
-		if len(group.packages()) < config.minPackages {
-			continue
-		}
+	for _, group := range collect(ctx, config) {
 		for _, found := range group.sites {
 			findings = append(findings, analyzer.reporter.At(
 				found.file, found.line,
 				fmt.Sprintf("func %s is copied across packages", found.name),
-				"move the helper into one shared package and import it; other sites: "+
+				"move the helper into one shared home and import it; other sites: "+
 					listSites(group.others(found)),
 			))
 		}
 	}
 	// A hook run is time-boxed by wall clock, so a partial scan there is noise, not a signal.
 	if ctx.Origin == pass.OriginCLI && ctx.RepoUnitsPartial() {
-		findings = append(findings, analyzer.reporter.NewWithSuggestion(
+		notice := analyzer.reporter.NewWithSuggestion(
 			"clone check was partial: the repo-wide scan ran out of time, so only changed "+
 				"files were compared outside Go",
 			"run the check on a smaller scope, or rerun it with a warm cache",
-		))
+		)
+		notice.Severity = finding.SeverityInfo
+		findings = append(findings, notice)
 	}
 	slices.SortFunc(findings, func(left, right finding.Finding) int {
 		return cmp.Or(
@@ -81,7 +81,9 @@ func Describe() pass.Descriptor {
 		ID:       ID,
 		Rule:     "code-smells",
 		Summary:  "a func copied across min_packages or more packages",
-		Severity: "info",
-		Schema:   schema(),
+		Severity: "warning",
+		Needs: syntax.CapFunctions | syntax.CapFingerprint | syntax.CapNames |
+			syntax.CapImports | syntax.CapComments,
+		Schema: schema(),
 	}
 }

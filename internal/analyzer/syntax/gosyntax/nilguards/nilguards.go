@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/shapes"
 )
 
 const Caps = syntax.CapNilGuards
@@ -104,18 +105,13 @@ func compared(cond ast.Expr, equality, join token.Token) []string {
 		return nil
 	}
 	left, right := ast.Unparen(binary.X), ast.Unparen(binary.Y)
-	if isNil(left) {
+	if shapes.IsNil(left) {
 		left, right = right, left
 	}
-	if !isNil(right) {
+	if !shapes.IsNil(right) {
 		return nil
 	}
 	return []string{types.ExprString(left)}
-}
-
-func isNil(expr ast.Expr) bool {
-	ident, ok := expr.(*ast.Ident)
-	return ok && ident.Name == "nil"
 }
 
 func calledOn(body ast.Node, operand string) string {

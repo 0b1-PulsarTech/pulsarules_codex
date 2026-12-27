@@ -32,10 +32,36 @@ func (imports *importFacts) collect(statements []*ast.Node) {
 			Literal: imports.sourceOf(spec),
 			Line:    imports.lineAt(stmt.Pos()),
 			Group:   imports.importGroup(spec),
+			Binds:   boundNames(stmt),
 
 			TypeOnly: isTypeOnlyImport(stmt),
 		})
 	}
+}
+
+func boundNames(stmt *ast.Node) string {
+	if stmt.Kind == ast.KindImportEqualsDeclaration {
+		return stmt.Name().Text() + "=*"
+	}
+	clause := stmt.AsImportDeclaration().ImportClause
+	if clause == nil {
+		return ""
+	}
+	var pairs []string
+	if clause.Name() != nil {
+		pairs = append(pairs, clause.Name().Text()+"=default")
+	}
+	named := clause.AsImportClause().NamedBindings
+	switch {
+	case named == nil:
+	case named.Kind == ast.KindNamespaceImport:
+		pairs = append(pairs, named.Name().Text()+"=*")
+	default:
+		for _, item := range named.AsNamedImports().Elements.Nodes {
+			pairs = append(pairs, item.Name().Text()+"="+item.PropertyNameOrName().Text())
+		}
+	}
+	return strings.Join(pairs, " ")
 }
 
 func isTypeOnlyImport(stmt *ast.Node) bool {

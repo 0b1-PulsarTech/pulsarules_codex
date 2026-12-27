@@ -12,8 +12,8 @@ func TestCollect_ImportsReachTheFile(t *testing.T) {
 
 	file := collect(t, "import os", "from . import sibling")
 	want := []syntax.Import{
-		{Literal: "os", Line: 1, Group: 0},
-		{Literal: ".", Line: 2, Group: 2},
+		{Literal: "os", Line: 1, Group: 0, Binds: "os="},
+		{Literal: ".", Line: 2, Group: 2, Binds: "sibling=sibling"},
 	}
 	if !slices.Equal(file.Imports, want) {
 		t.Fatalf("Imports = %+v, want %+v", file.Imports, want)

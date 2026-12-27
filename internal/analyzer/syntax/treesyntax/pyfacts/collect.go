@@ -61,6 +61,7 @@ func (run *collector) attachFamilies(root *ts.Node) {
 	run.out.Signatures = signatures.Collect(root, run.lang, run.source, run.out.Functions)
 	imported := modules.Collect(root, run.lang, run.source)
 	run.out.Imports, run.out.ImportGroups = imported.Imports, imported.Groups
+	run.out.NestedImports = imported.Nested
 	run.out.DocSites = docs.Collect(root, run.lang, run.source)
 	run.out.Declarations = declarations.Collect(root, run.lang, run.source)
 	run.out.Constants = declarations.Constants(root, run.lang, run.source)

@@ -6,10 +6,13 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/dartsyntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
 func Context(t *testing.T, contents map[string]string) *pass.Context {
@@ -45,5 +48,15 @@ func Context(t *testing.T, contents map[string]string) *pass.Context {
 	if _, ok := cache.Get(changed[0].Path); !ok {
 		t.Skip("dart helper cannot be built here")
 	}
-	return &pass.Context{Syntax: cache, ChangedFiles: changed}
+	mapFS := make(fstest.MapFS, len(contents))
+	for path, content := range contents {
+		mapFS[path] = &fstest.MapFile{Data: []byte(content)}
+	}
+	return &pass.Context{
+		ProjectDir:     "proj",
+		Sources:        source.NewFSProvider(mapFS, "", source.SkipSet{}),
+		TestClassifier: testfile.Defaults(),
+		Syntax:         cache,
+		ChangedFiles:   changed,
+	}
 }
