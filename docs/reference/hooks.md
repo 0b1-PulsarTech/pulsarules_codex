@@ -25,6 +25,25 @@ plain text, log and doc files, pipe filters and paths outside the project are ne
 `knowledge/templates/hooks/README.md` explains the design. `--no-hooks` skips the Claude and Codex
 hooks and `--print-hooks` prints the block without writing it.
 
+### Post-edit reminders
+
+The post-edit hook runs two rows over the edited file: `post-edit-analysis` adds the ordinary
+findings, and `post-edit-reminder` says a finding of an analyzer configured at severity `reminder`
+once per session and agent for its rule, file and function. The notice names the line, the rule
+and the clean way, lists at most three findings and then `... and N more`; the findings counted
+there count as said too. A repeated edit in the same function, a later edit elsewhere in the
+file, the end of the turn and the git hooks stay silent about it. A host with no session id gets
+no reminder. `stale-doc` keeps its own reminder and still shows in every gate. `--reminders` or
+`preset: strict` lists reminder findings again in a manual governance run.
+
+| Host | Edit reminder | Why |
+| --- | --- | --- |
+| Claude Code | yes | the post-edit payload carries the edit |
+| Codex | yes | the patch carries the edit |
+| opencode | no | the plugin sends only the path; it gets no edit reminder |
+| Antigravity | no | post-edit output does not come back to the model |
+| Cursor | no | rules only, no hooks |
+
 ### Guards
 
 A guard refuses a tool call before it runs and tells the agent what to do instead. Each one is a key

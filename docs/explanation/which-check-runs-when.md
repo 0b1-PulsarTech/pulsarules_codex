@@ -15,6 +15,14 @@ blocks there teaches it to work around the check.
 The git hooks are where a finding starts to stop work. They run for a person as well as for an
 agent, and they do not depend on which agent host is in use.
 
+Some rules are only a reminder. An analyzer configured at severity `reminder` asks for a look and
+never fails a run. The edit hook says one once per session and agent for its rule, file and
+function, then stays quiet for that function; the end of the turn and the git hooks do not mention
+it at all. A manual sweep with `governance --reminders`, or `preset: strict` for the governance
+step, lists reminders again: a reminder can be silent after an edit and still show up in a full
+check. `stale-doc`'s own reminder is different: it does not run on the edit and keeps showing at
+the end of the turn and in every gate.
+
 ## Why the scopes differ
 
 | Moment | Scope | What it leaves out, and why |
