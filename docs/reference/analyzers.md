@@ -1275,6 +1275,27 @@ switches on all but `forbidden-call` and `house-function`, which no preset confi
         - {path: database/sql, message: declare a port, files: ["**/internal/domain/**"]}
   # good: internal/infra/store.go imports "database/sql", and golang.org/x/term is listed
   ```
+- `sdk-outside-adapter`: an import of a metrics, tracing or error-reporting SDK root (or one of
+  its subpaths) outside the adapter that implements the port, in a non-generated file of Go,
+  Python, TypeScript, JavaScript, Svelte or Dart. One finding per file, at the first listed
+  import. The file is skipped when it is a test or test support, is the entry point (`package
+  main`, `__main__.py`, or a Dart `main` or `bin` file), or when its path or package path matches
+  `adapters` (compared lowercase); an import is skipped when it is type-only or matches `wiring`.
+  `modules` replaces the SDK roots, `wiring` replaces the SDK paths that only expose or wire
+  instrumentation, `adapters` replaces the adapter and startup globs, and `test_support` follows
+  the other rules. Logging SDKs are left out. It is a reminder: a normal run stays silent, while
+  `--reminders` or a strict full run lists it. Known false positives: reading a trace context
+  (`trace.SpanContext`) for a header or log, a public option that receives a provider, wiring
+  outside `bootstrap` or `cmd`, and an adapter package with no adapter word in its name (add the
+  path to `adapters` to accept it).
+
+  ```yaml
+  # bad: internal/orders/place.go imports "go.opentelemetry.io/otel"
+  # good: the adapter under internal/infra/metrics imports the SDK; the use case calls its port
+  sdk-outside-adapter:
+    params:
+      adapters: ["internal/ocgremlin/**"]
+  ```
 - `forbidden-call`: a call whose callee equals a listed entry, in a non-generated file of any
   language with call facts (Go, Python, TypeScript, JavaScript, Svelte, Dart). An entry is a plain
   callee or a `{callee, message, allow, files}` map. A bare callee (`setTimeout`) matches the call with no
