@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 type Entry struct {
@@ -108,4 +109,12 @@ func decodeMap(item map[string]any, nameKey string) (Entry, string) {
 	files, fileProblems := pass.ParamSet{keyFiles: item[keyFiles]}.Globs(keyFiles)
 	entry := Entry{Name: strings.TrimSpace(name), Message: message, Allow: allow, Files: files}
 	return entry, strings.Join(append(problems, fileProblems...), "; ")
+}
+
+func IsWithin(path, root string, lang language.ID) bool {
+	separator := "/"
+	if lang == language.Python {
+		separator = "."
+	}
+	return path == root || strings.HasPrefix(path, root+separator)
 }
