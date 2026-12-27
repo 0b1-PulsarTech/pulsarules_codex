@@ -53,7 +53,8 @@ func TestInstall_TierModels(t *testing.T) {
 			if err := Install(req, Dest{testCase.host, dir}, &rep); err != nil {
 				t.Fatalf("Install: %v", err)
 			}
-			got := strings.Contains(disktest.ReadFile(t, filepath.Join(dir, testCase.file)), "model: acme-x")
+			body := disktest.ReadFile(t, filepath.Join(dir, testCase.file))
+			got := strings.Contains(body, "model: acme-x")
 			if got != testCase.wantModel {
 				t.Errorf("model: acme-x present = %v, want %v", got, testCase.wantModel)
 			}

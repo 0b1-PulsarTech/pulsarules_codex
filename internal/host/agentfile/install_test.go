@@ -171,7 +171,8 @@ func TestInstall_EditedOwnedFileIsBackedUp(t *testing.T) {
 		t.Fatalf("install: %v", err)
 	}
 	path := filepath.Join(dir, "scout.md")
-	if err := os.WriteFile(path, []byte(disktest.ReadFile(t, path)+"\nmy edit\n"), 0o600); err != nil {
+	edited := disktest.ReadFile(t, path) + "\nmy edit\n"
+	if err := os.WriteFile(path, []byte(edited), 0o600); err != nil {
 		t.Fatalf("edit: %v", err)
 	}
 	var againRep report.Report
