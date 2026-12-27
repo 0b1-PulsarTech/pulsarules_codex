@@ -49,9 +49,9 @@ review even though no linter fires.
 
 ### cross-package-clone
 
-A helper body copied into 3 or more packages (`cross-package-clone`, 4+ statements) moves into one
-shared package that every site imports; a copy per package is the same defect `dupl` finds, spread
-past the linter's one-package view. Skip `Error()`, `String()`, `main` and `init`, and list a
+A function body copied into 2 or more units (a package in Go, a file elsewhere) moves into one shared
+home that every site imports (`cross-package-clone`, 8+ words; test helpers count from 3 units). A
+body that uses its own unit's names, a method and a name the framework dictates are not copies. List a
 deliberate copy in the analyzer's `allow` param.
 
 ### sweep-touched-files

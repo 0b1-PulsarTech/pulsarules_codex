@@ -1344,12 +1344,14 @@ Analyzers in the clones group.
 | `type-name-collision` | `suffixes` | Request,Response,Query,Result,Row,Item,Entry | role suffixes that make a type name a collision candidate |
 <!-- END GENERATED -->
 
-- `cross-package-clone`: a func or method body, hashed with identifiers and literals kept and
-  comments dropped, found in `min_packages` or more packages. Test and generated files, vendor
-  paths, `Error()`, `String()`, `main` and `init` are skipped. Only top-level statements and
-  control-flow bodies count toward `min_statements`; case clauses, empty statements and func
-  literal bodies do not. Every copy is its own finding, anchored at its own position; the other
-  sites are listed in the suggestion.
+- `cross-package-clone`: a top-level function body, hashed with identifiers and literals kept and
+  comments dropped, found in 2 or more units (a package in Go, a file elsewhere) and in at least
+  `min_words` words (default 8); test helpers need `min_test_packages` units (default 3). Bodies
+  that use a name of their own unit, import aliases resolving to different modules, methods,
+  overrides, class members, generated files, vendor paths, `Error()`, `String()`, `main`, `init`,
+  `TestMain` and framework-dictated names in `+page*`, `+layout*`, `+server*` and `hooks.*` files
+  are skipped. `min_statements` is an optional statement floor (default 0). Every copy is its own
+  finding, anchored at its own position; the other sites are listed in the suggestion.
 - `type-name-collision`: an exported type named a qualifier plus one of `suffixes`, declared in
   `min_packages` or more packages. A bare role name never qualifies, and a type alias
   (`type X = Y`) is not a declaration. Every declaration is its own finding.

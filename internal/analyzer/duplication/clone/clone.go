@@ -8,6 +8,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
 const (
@@ -79,6 +80,8 @@ func Describe() pass.Descriptor {
 		Rule:     "code-smells",
 		Summary:  "a func copied across min_packages or more packages",
 		Severity: "warning",
-		Schema:   schema(),
+		Needs: syntax.CapFunctions | syntax.CapFingerprint | syntax.CapNames |
+			syntax.CapImports | syntax.CapComments,
+		Schema: schema(),
 	}
 }
