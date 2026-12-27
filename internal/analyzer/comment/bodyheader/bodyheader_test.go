@@ -3,22 +3,11 @@ package bodyheader
 import (
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
-
-func summaries(cache *astcache.Cache, path string, content []byte) *syntax.Cache {
-	return syntax.NewCache(
-		[]syntax.Provider{gosyntax.New(cache)},
-		syntax.Corpus{
-			Sources: []syntax.Source{{Path: path}},
-			Read:    func(string) ([]byte, bool) { return content, true },
-			Module:  func() string { return "" },
-		},
-	)
-}
 
 func summarize(t *testing.T, path, content string) *syntax.File {
 	t.Helper()
@@ -27,7 +16,7 @@ func summarize(t *testing.T, path, content string) *syntax.File {
 	if _, err := cache.Parse(path, []byte(content)); err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	file, ok := summaries(cache, path, []byte(content)).Get(path)
+	file, ok := gofixture.SummariesWithContent(t, cache, path, []byte(content)).Get(path)
 	if !ok {
 		t.Fatalf("no summary for %s", path)
 	}
@@ -93,7 +82,7 @@ func TestAnalyze(t *testing.T) {
 				t.Fatalf("parse: %v", err)
 			}
 			ctx := &pass.Context{
-				Syntax:       summaries(cache, "p.go", source),
+				Syntax:       gofixture.SummariesWithContent(t, cache, "p.go", source),
 				ChangedFiles: []pass.FileChange{testCase.change},
 			}
 			if got := NewAnalyzer().Analyze(ctx); len(got) != testCase.expect {

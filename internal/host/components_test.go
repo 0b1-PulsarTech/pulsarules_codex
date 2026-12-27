@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 )
@@ -19,7 +20,7 @@ func TestClaudeInstall_KeepSkillsLeavesTheSkillTreeAlone(t *testing.T) {
 	if _, err := (claudeTarget{}).Install(ctx); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
-	assertMissing(t, filepath.Join(base, ".claude", "skills", "go-style", "SKILL.md"))
+	disktest.AssertMissing(t, filepath.Join(base, ".claude", "skills", "go-style", "SKILL.md"))
 	assertPresent(t, filepath.Join(base, ".claude", "settings.json"))
 }
 
@@ -45,7 +46,7 @@ func TestOpencodeInstall_NoRulesSkipsTheAgentsFile(t *testing.T) {
 			}
 			path := filepath.Join(base, "AGENTS.md")
 			if testCase.noRules {
-				assertMissing(t, path)
+				disktest.AssertMissing(t, path)
 				return
 			}
 			assertPresent(t, path)
@@ -70,6 +71,6 @@ func TestInstallSkills_NeutralOnlyPrunesLanguageSkills(t *testing.T) {
 	if _, err := (claudeTarget{}).Install(second); err != nil {
 		t.Fatalf("second Install: %v", err)
 	}
-	assertMissing(t, goStyle)
+	disktest.AssertMissing(t, goStyle)
 	assertPresent(t, filepath.Join(base, ".claude", "skills", "commits", "SKILL.md"))
 }

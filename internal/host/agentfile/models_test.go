@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -52,7 +53,7 @@ func TestInstall_TierModels(t *testing.T) {
 			if err := Install(req, Dest{testCase.host, dir}, &rep); err != nil {
 				t.Fatalf("Install: %v", err)
 			}
-			got := strings.Contains(readAll(t, filepath.Join(dir, testCase.file)), "model: acme-x")
+			got := strings.Contains(disktest.ReadFile(t, filepath.Join(dir, testCase.file)), "model: acme-x")
 			if got != testCase.wantModel {
 				t.Errorf("model: acme-x present = %v, want %v", got, testCase.wantModel)
 			}

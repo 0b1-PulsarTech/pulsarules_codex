@@ -52,15 +52,6 @@ func assertNote(tb testing.TB, entries []string, substr string) {
 	}
 }
 
-func readAll(tb testing.TB, path string) string {
-	tb.Helper()
-	content, err := os.ReadFile(path)
-	if err != nil {
-		tb.Fatalf("read %q: %v", path, err)
-	}
-	return string(content)
-}
-
 func TestInstall_WritesOwnedFilePerHost(t *testing.T) {
 	t.Parallel()
 
@@ -86,11 +77,11 @@ func TestInstall_WritesOwnedFilePerHost(t *testing.T) {
 				t.Fatalf("Install: %v", err)
 			}
 			path := filepath.Join(dir, testCase.file)
-			if !strings.Contains(readAll(t, path), ownedfile.Marker) {
+			if !strings.Contains(disktest.ReadFile(t, path), ownedfile.Marker) {
 				t.Errorf("%s lacks the ownership marker", path)
 			}
 			assertNote(t, rep.Notes, "installed subagent: "+path)
-			if got := readAll(
+			if got := disktest.ReadFile(
 				t,
 				filepath.Join(dir, ".gitignore"),
 			); !strings.Contains(
@@ -134,7 +125,7 @@ func TestInstall_KeepsForeignFileOfTheSameName(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Install: %v", err)
 	}
-	if got := readAll(t, foreign); got != "my own scout\n" {
+	if got := disktest.ReadFile(t, foreign); got != "my own scout\n" {
 		t.Errorf("foreign file was changed: %q", got)
 	}
 	assertNote(t, rep.Warnings, "left "+foreign+" alone: not written by pulsarules")
@@ -153,16 +144,16 @@ func TestInstall_ReinstallIsIdempotent(t *testing.T) {
 	if err := Install(req, Dest{subagent.HostCodex, dir}, &firstRep); err != nil {
 		t.Fatalf("first install: %v", err)
 	}
-	before := readAll(t, filepath.Join(dir, "scout.toml"))
-	ignore := readAll(t, filepath.Join(dir, ".gitignore"))
+	before := disktest.ReadFile(t, filepath.Join(dir, "scout.toml"))
+	ignore := disktest.ReadFile(t, filepath.Join(dir, ".gitignore"))
 	var secondRep report.Report
 	if err := Install(req, Dest{subagent.HostCodex, dir}, &secondRep); err != nil {
 		t.Fatalf("second install: %v", err)
 	}
-	if got := readAll(t, filepath.Join(dir, "scout.toml")); got != before {
+	if got := disktest.ReadFile(t, filepath.Join(dir, "scout.toml")); got != before {
 		t.Errorf("reinstall changed scout.toml")
 	}
-	if got := readAll(t, filepath.Join(dir, ".gitignore")); got != ignore {
+	if got := disktest.ReadFile(t, filepath.Join(dir, ".gitignore")); got != ignore {
 		t.Errorf("reinstall changed .gitignore: %q", got)
 	}
 	if len(secondRep.Warnings) != 0 {
@@ -180,7 +171,7 @@ func TestInstall_EditedOwnedFileIsBackedUp(t *testing.T) {
 		t.Fatalf("install: %v", err)
 	}
 	path := filepath.Join(dir, "scout.md")
-	if err := os.WriteFile(path, []byte(readAll(t, path)+"\nmy edit\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(disktest.ReadFile(t, path)+"\nmy edit\n"), 0o600); err != nil {
 		t.Fatalf("edit: %v", err)
 	}
 	var againRep report.Report
@@ -188,7 +179,7 @@ func TestInstall_EditedOwnedFileIsBackedUp(t *testing.T) {
 		t.Fatalf("reinstall: %v", err)
 	}
 	assertNote(t, againRep.Warnings, ".pulsarules-backup")
-	if strings.Contains(readAll(t, path), "my edit") {
+	if strings.Contains(disktest.ReadFile(t, path), "my edit") {
 		t.Errorf("edit survived in the live file")
 	}
 }
@@ -261,7 +252,7 @@ func TestInstall_NeverOverwritesFilesThatOnlyMentionTheMarker(t *testing.T) {
 			if err := Install(request(t, "scout"), Dest{testCase.host, dir}, &rep); err != nil {
 				t.Fatalf("Install: %v", err)
 			}
-			if got := readAll(t, path); got != testCase.seed {
+			if got := disktest.ReadFile(t, path); got != testCase.seed {
 				t.Errorf("user file changed: %q", got)
 			}
 			assertNote(t, rep.Warnings, "left "+path+" alone")

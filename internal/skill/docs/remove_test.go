@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 )
 
@@ -173,10 +174,10 @@ func assertRemoveOutcome(t *testing.T, root string, testCase removeCase, result 
 		assertPresent(t, filepath.Join(root, filepath.FromSlash(rel)))
 	}
 	for _, rel := range testCase.missing {
-		assertMissing(t, filepath.Join(root, filepath.FromSlash(rel)))
+		disktest.AssertMissing(t, filepath.Join(root, filepath.FromSlash(rel)))
 	}
 	for rel, want := range testCase.content {
-		assertContent(t, filepath.Join(root, filepath.FromSlash(rel)), want)
+		disktest.AssertContent(t, filepath.Join(root, filepath.FromSlash(rel)), want)
 	}
 }
 
@@ -189,7 +190,7 @@ func TestRemove_LeavesUserGitignoreAndSkipsRestore(t *testing.T) {
 	seedFile(t, ignorePath, "keep-me\n")
 	mustWrite(t, dir, "body\n"+ownedfile.Marker+"\n")
 	backupPath := ignorePath + ownedfile.BackupSuffix
-	assertContent(t, backupPath, "keep-me\n")
+	disktest.AssertContent(t, backupPath, "keep-me\n")
 	rendered, err := os.ReadFile(ignorePath) //nolint:gosec // test fixture.
 	if err != nil {
 		t.Fatalf("read gitignore: %v", err)
@@ -205,6 +206,6 @@ func TestRemove_LeavesUserGitignoreAndSkipsRestore(t *testing.T) {
 	if len(result.Restored) != 0 {
 		t.Errorf("restored = %v, want none while a user gitignore stands", result.Restored)
 	}
-	assertContent(t, ignorePath, "mine/\n")
-	assertContent(t, backupPath, "keep-me\n")
+	disktest.AssertContent(t, ignorePath, "mine/\n")
+	disktest.AssertContent(t, backupPath, "keep-me\n")
 }

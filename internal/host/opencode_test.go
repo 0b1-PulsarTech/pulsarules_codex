@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcp"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/opencode"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
@@ -202,7 +203,7 @@ func TestOpencodeInstall_LegacyAgents(t *testing.T) {
 		t.Fatalf("Install: %v", err)
 	}
 
-	assertMissing(t, legacyPath)
+	disktest.AssertMissing(t, legacyPath)
 	assertPresent(t, filepath.Join(base, "AGENTS.md"))
 	config := readOpencodeConfig(t, configPath)
 	if slices.Contains(config.Instructions, ".opencode/AGENTS.md") {
@@ -244,12 +245,12 @@ func TestOpencodeTargetUninstall(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Uninstall: %v", err)
 	}
-	assertMissing(t, skillDoc)
-	assertMissing(t, agentsDoc)
-	assertMissing(t, filepath.Join(base, ".opencode", "plugins"))
+	disktest.AssertMissing(t, skillDoc)
+	disktest.AssertMissing(t, agentsDoc)
+	disktest.AssertMissing(t, filepath.Join(base, ".opencode", "plugins"))
 	assertNote(t, report.Notes, "unwired")
 	assertNote(t, report.Notes, "removed opencode governance plugin")
-	assertMissing(t, filepath.Join(base, ".opencode"))
+	disktest.AssertMissing(t, filepath.Join(base, ".opencode"))
 
 	if _, err = (opencodeTarget{}).Uninstall(uctx); err != nil {
 		t.Fatalf("second Uninstall: %v", err)

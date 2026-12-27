@@ -1,8 +1,6 @@
 package host
 
 import (
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -70,13 +68,6 @@ func requirePresent(tb testing.TB, filePath string) {
 	tb.Helper()
 	if _, err := os.Stat(filePath); err != nil {
 		tb.Fatalf("expected %q to exist, stat err = %v", filePath, err)
-	}
-}
-
-func assertMissing(tb testing.TB, filePath string) {
-	tb.Helper()
-	if _, err := os.Stat(filePath); !errors.Is(err, fs.ErrNotExist) {
-		tb.Errorf("expected %q to be absent, stat err = %v", filePath, err)
 	}
 }
 

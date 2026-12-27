@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 )
 
 func TestPrune(t *testing.T) {
@@ -62,7 +64,7 @@ func TestPrune(t *testing.T) {
 				}
 				return
 			}
-			if got := readFile(t, path); got != testCase.wantContent {
+			if got := disktest.ReadFile(t, path); got != testCase.wantContent {
 				t.Errorf("content = %q, want %q", got, testCase.wantContent)
 			}
 		})

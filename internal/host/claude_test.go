@@ -191,8 +191,8 @@ func TestClaudeTargetUninstall(t *testing.T) {
 	}{
 		{
 			name:       "removes skills and hook wiring by default",
-			checkSkill: assertMissing,
-			checkDir:   assertMissing,
+			checkSkill: disktest.AssertMissing,
+			checkDir:   disktest.AssertMissing,
 		},
 		{
 			name:       "keep-skills leaves the doc but still unwires hooks",
@@ -227,7 +227,7 @@ func TestClaudeTargetUninstall(t *testing.T) {
 			if len(report.Notes) == 0 {
 				t.Error("expected at least one note describing what was removed/unwired")
 			}
-			assertMissing(t, filepath.Join(base, ".claude", "settings.json"))
+			disktest.AssertMissing(t, filepath.Join(base, ".claude", "settings.json"))
 			testCase.checkDir(t, filepath.Join(base, ".claude"))
 
 			if _, err = (claudeTarget{}).Uninstall(uctx); err != nil {

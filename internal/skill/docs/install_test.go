@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 )
 
@@ -68,12 +69,12 @@ func TestInstall_RouterAndUnknown(t *testing.T) {
 	assertIDs(t, "installed", result.Installed, "project-router")
 	assertIDs(t, "skipped", result.Skipped, "ghost")
 	assertPresent(t, filepath.Join(dest, "project-router", "SKILL.md"))
-	assertContent(
+	disktest.AssertContent(
 		t,
 		filepath.Join(dest, "project-router", ".gitignore"),
 		"# "+ownedfile.Marker+"\nSKILL.md\n.gitignore\n",
 	)
-	assertMissing(t, filepath.Join(dest, "ghost"))
+	disktest.AssertMissing(t, filepath.Join(dest, "ghost"))
 }
 
 func TestInstallDocs_RenderFailureLeavesPriorFiles(t *testing.T) {

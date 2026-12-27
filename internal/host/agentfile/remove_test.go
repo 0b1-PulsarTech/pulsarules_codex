@@ -71,7 +71,7 @@ func TestRemove_EditedFileKeepsTheEdits(t *testing.T) {
 		t.Fatalf("seed: %v", err)
 	}
 	path := filepath.Join(dir, "scout.md")
-	seedFile(t, path, readAll(t, path)+"\nmy edit\n")
+	seedFile(t, path, disktest.ReadFile(t, path)+"\nmy edit\n")
 	var rep report.Report
 	if err := Remove(request(t).Index, dir, &rep); err != nil {
 		t.Fatalf("removeSubagents: %v", err)
@@ -81,7 +81,7 @@ func TestRemove_EditedFileKeepsTheEdits(t *testing.T) {
 	if strings.Contains(strings.Join(rep.Notes, "\n"), "removed subagent") {
 		t.Errorf("notes = %v, an edited file is not reported as removed", rep.Notes)
 	}
-	if !strings.Contains(readAll(t, path), "my edit") {
+	if !strings.Contains(disktest.ReadFile(t, path), "my edit") {
 		t.Errorf("the user's edit was lost")
 	}
 }
@@ -117,7 +117,7 @@ func TestRemove_NeverTouchesFilesThatOnlyMentionTheMarker(t *testing.T) {
 			if err := Remove(request(t).Index, dir, &rep); err != nil {
 				t.Fatalf("Remove: %v", err)
 			}
-			if got := readAll(t, path); got != testCase.seed {
+			if got := disktest.ReadFile(t, path); got != testCase.seed {
 				t.Errorf("user file changed: %q", got)
 			}
 			disktest.AssertMissing(t, filepath.Join(dir, "reviewer.md"))
@@ -138,7 +138,7 @@ func TestRemove_OnlyConsidersNamesWeCouldHaveWritten(t *testing.T) {
 	if err := Remove(request(t).Index, dir, &rep); err != nil {
 		t.Fatalf("Remove: %v", err)
 	}
-	if got := readAll(t, renamed); got != stamped {
+	if got := disktest.ReadFile(t, renamed); got != stamped {
 		t.Errorf("a renamed file was touched: %q", got)
 	}
 }
@@ -174,7 +174,7 @@ func TestRemove_KeepsHandAuthoredGitignore(t *testing.T) {
 	if err := Remove(request(t).Index, dir, &rep); err != nil {
 		t.Fatalf("Remove: %v", err)
 	}
-	if got := readAll(t, filepath.Join(dir, ".gitignore")); got != "reviewer.md\n" {
+	if got := disktest.ReadFile(t, filepath.Join(dir, ".gitignore")); got != "reviewer.md\n" {
 		t.Errorf("a hand-authored .gitignore changed: %q", got)
 	}
 }

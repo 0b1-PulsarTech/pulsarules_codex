@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 )
 
@@ -266,7 +267,7 @@ func TestCursorInstall_WritesSubagentsOnlyWhenRequested(t *testing.T) {
 			if strings.Contains(strings.Join(report.Notes, "\n"), unsupported) {
 				t.Errorf("cursor supports subagents, notes = %v", report.Notes)
 			}
-			assertMissing(t, filepath.Join(base, ".claude"))
+			disktest.AssertMissing(t, filepath.Join(base, ".claude"))
 		})
 	}
 }
