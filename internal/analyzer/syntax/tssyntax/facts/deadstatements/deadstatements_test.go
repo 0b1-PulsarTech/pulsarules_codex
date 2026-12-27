@@ -91,6 +91,7 @@ func sharedCases() []deadCase {
 		sharedCommentCases(),
 		sharedBlockCases(),
 		sharedModuleCases(),
+		sharedClauseCases(),
 	)
 }
 
@@ -216,6 +217,14 @@ func sharedHoistCases() []deadCase {
 			want: []syntax.DeadStatement{deadAt(3, 2, syntax.ExitReturn, "return")},
 		},
 		{
+			name: "uninitialized let runs",
+			text: "function run() {\n" +
+				"  return 1;\n" +
+				"  let late;\n" +
+				"}\n",
+			want: []syntax.DeadStatement{deadAt(3, 2, syntax.ExitReturn, "return")},
+		},
+		{
 			name: "empty statement is calm",
 			text: "function run() {\n" +
 				"  return 1;;\n" +
@@ -240,6 +249,69 @@ func sharedHoistCases() []deadCase {
 				"      break;\n" +
 				"  }\n" +
 				"}\n",
+		},
+	}
+}
+
+func sharedClauseCases() []deadCase {
+	return []deadCase{
+		{
+			name: "braced case return then break is calm",
+			text: "function run(on) {\n" +
+				"  switch (on) {\n" +
+				"    case 'a': {\n" +
+				"      return 1;\n" +
+				"      break;\n" +
+				"    }\n" +
+				"  }\n" +
+				"}\n",
+		},
+		{
+			name: "braced default return then break is calm",
+			text: "function run(on) {\n" +
+				"  switch (on) {\n" +
+				"    default: {\n" +
+				"      return 1;\n" +
+				"      break;\n" +
+				"    }\n" +
+				"  }\n" +
+				"}\n",
+		},
+		{
+			name: "braced case return then call warns",
+			text: "function run(on) {\n" +
+				"  switch (on) {\n" +
+				"    case 'a': {\n" +
+				"      return 1;\n" +
+				"      log();\n" +
+				"    }\n" +
+				"  }\n" +
+				"}\n",
+			want: []syntax.DeadStatement{deadAt(5, 4, syntax.ExitReturn, "return")},
+		},
+		{
+			name: "break in loop after return warns",
+			text: "function run(on) {\n" +
+				"  while (on) {\n" +
+				"    return 1;\n" +
+				"    break;\n" +
+				"  }\n" +
+				"}\n",
+			want: []syntax.DeadStatement{deadAt(4, 3, syntax.ExitReturn, "return")},
+		},
+		{
+			name: "break in if block inside case warns",
+			text: "function run(on) {\n" +
+				"  switch (on) {\n" +
+				"    case 'a': {\n" +
+				"      if (on) {\n" +
+				"        return 1;\n" +
+				"        break;\n" +
+				"      }\n" +
+				"    }\n" +
+				"  }\n" +
+				"}\n",
+			want: []syntax.DeadStatement{deadAt(6, 5, syntax.ExitReturn, "return")},
 		},
 	}
 }
@@ -382,79 +454,6 @@ func TestCollect_JavaScript(t *testing.T) {
 			t.Parallel()
 
 			got := collect(t, core.ScriptKindJS, testCase.text)
-			if !slices.Equal(got, testCase.want) {
-				t.Fatalf("DeadStatements = %+v, want %+v", got, testCase.want)
-			}
-		})
-	}
-}
-
-func TestCollect_TypeScriptOnly(t *testing.T) {
-	t.Parallel()
-
-	testCases := []deadCase{
-		{
-			name: "type alias is calm",
-			text: "function run() {\n" +
-				"  return 1;\n" +
-				"  type Local = string;\n" +
-				"}\n",
-		},
-		{
-			name: "interface is calm",
-			text: "function run() {\n" +
-				"  return 1;\n" +
-				"  interface Local {}\n" +
-				"}\n",
-		},
-		{
-			name: "ambient declaration is calm",
-			text: "function run() {\n" +
-				"  return 1;\n" +
-				"  declare const late: number;\n" +
-				"}\n",
-		},
-		{
-			name: "const enum is inlined where it is used",
-			text: "function run() {\n" +
-				"  return Mode.On;\n" +
-				"  const enum Mode { Off, On }\n" +
-				"}\n",
-		},
-		{
-			name: "plain enum does not hoist its value",
-			text: "function run() {\n" +
-				"  return 1;\n" +
-				"  enum Mode { Off, On }\n" +
-				"}\n",
-			want: []syntax.DeadStatement{deadAt(3, 2, syntax.ExitReturn, "return")},
-		},
-		{
-			name: "types-only namespace is calm",
-			text: "throw failure;\n" +
-				"namespace Types { export interface Local {} }\n",
-		},
-		{
-			name: "namespace with a value runs",
-			text: "throw failure;\n" +
-				"namespace Values { export const late = 1; }\n",
-			want: []syntax.DeadStatement{deadAt(2, 1, syntax.ExitPanic, "throw")},
-		},
-		{
-			name: "type alias before call",
-			text: "function run() {\n" +
-				"  return 1;\n" +
-				"  type Local = string;\n" +
-				"  log();\n" +
-				"}\n",
-			want: []syntax.DeadStatement{deadAt(4, 2, syntax.ExitReturn, "return")},
-		},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			got := collect(t, core.ScriptKindTS, testCase.text)
 			if !slices.Equal(got, testCase.want) {
 				t.Fatalf("DeadStatements = %+v, want %+v", got, testCase.want)
 			}

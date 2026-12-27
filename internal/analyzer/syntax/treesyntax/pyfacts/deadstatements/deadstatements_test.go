@@ -147,6 +147,15 @@ func pythonExitCases() []pythonCase {
 			want: []syntax.DeadStatement{deadAt(3, 2, syntax.ExitReturn, "return")},
 		},
 		{
+			name: "yield in lambda does not calm",
+			lines: []string{
+				"def run():",
+				"    return 1",
+				"    late = lambda: (yield 1)",
+			},
+			want: []syntax.DeadStatement{deadAt(3, 2, syntax.ExitReturn, "return")},
+		},
+		{
 			name: "comment between return and call",
 			lines: []string{
 				"def run():",

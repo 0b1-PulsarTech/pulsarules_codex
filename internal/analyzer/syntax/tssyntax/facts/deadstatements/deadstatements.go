@@ -57,6 +57,10 @@ func (run *scan) block(node *ast.Node) {
 		return
 	}
 	inClause := node.Kind == ast.KindCaseClause || node.Kind == ast.KindDefaultClause
+	if node.Kind == ast.KindBlock && node.Parent != nil {
+		inClause = node.Parent.Kind == ast.KindCaseClause ||
+			node.Parent.Kind == ast.KindDefaultClause
+	}
 	for _, stmt := range statements[exitIndex+1:] {
 		if isIgnored(stmt, inClause) {
 			continue
