@@ -137,7 +137,9 @@ func Fetch(id int) map[string]any { return nil }
 
 			cfg := config.Defaults()
 			cfg.ApplyPreset()
-			req := Request{Scope: testCase.scope, Status: status, Files: testCase.files}
+			req := Request{
+				Scope: testCase.scope, Status: status, Files: testCase.files, Reminders: true,
+			}
 			sess := NewSession(repo, nil, testCatalog(t), cfg)
 			ctx := sess.load(req)
 			report := sess.Analyze(req)

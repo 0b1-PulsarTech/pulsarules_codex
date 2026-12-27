@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 )
 
 func TestIDs_NoDuplicates(t *testing.T) {
@@ -51,6 +52,48 @@ func TestConfigurableIDs(t *testing.T) {
 		if slices.Contains(listed, hidden) {
 			t.Fatalf("configurableIDs() = %v, want %q hidden", listed, hidden)
 		}
+	}
+}
+
+func TestSpecs_ReminderRulesFitTheEdit(t *testing.T) {
+	t.Parallel()
+
+	strict := config.Defaults()
+	strict.Preset = config.PresetStrict
+	strict.ApplyPreset()
+	raised := map[string]bool{}
+	for _, rule := range strict.SeverityRules {
+		for id := range rule.Analyzers {
+			raised[id] = true
+		}
+	}
+	found := 0
+	var problems []string
+	for _, spec := range specs() {
+		if spec.Severity != "reminder" {
+			continue
+		}
+		found++
+		if spec.gate.Scope() != "commit" {
+			problems = append(problems, fmt.Sprintf(
+				"%s: scope = %q, want commit", spec.ID, spec.gate.Scope(),
+			))
+		}
+		if spec.ReadsRepo {
+			problems = append(problems, fmt.Sprintf("%s: ReadsRepo is true", spec.ID))
+		}
+		if raised[spec.ID] {
+			problems = append(problems, fmt.Sprintf(
+				"%s: listed in strictSeverities", spec.ID,
+			))
+		}
+	}
+	if found == 0 {
+		t.Fatal("no analyzer is born reminder")
+	}
+	slices.Sort(problems)
+	if len(problems) > 0 {
+		t.Fatalf("reminder rules do not fit the edit:\n%s", strings.Join(problems, "\n"))
 	}
 }
 

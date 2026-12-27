@@ -3,12 +3,14 @@ package hook
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/remindonce"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
@@ -89,8 +91,11 @@ func Fetch(id int) map[string]any { return nil }
 
 	got := governor{loader: testLoader()}.file(dir, path, testEmojiCatalog(t))
 
-	if !strings.Contains(got.Text, "loose-dict") || !strings.Contains(got.Text, "Fetch") {
-		t.Fatalf("Findings = %+v, want loose-dict on Fetch", got)
+	found := slices.ContainsFunc(got.Reminders, func(reminder review.Reminder) bool {
+		return reminder.Analyzer == "loose-dict" && reminder.Scope == "Fetch"
+	})
+	if !found {
+		t.Fatalf("Findings = %+v, want loose-dict reminder on Fetch", got)
 	}
 	if strings.Contains(got.Text, "field-shape") {
 		t.Errorf("Findings = %+v, want no repository-wide field-shape on the edit", got)

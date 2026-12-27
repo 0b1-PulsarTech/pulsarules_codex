@@ -23,7 +23,7 @@ type Analyzer struct {
 func NewAnalyzer() *Analyzer {
 	return &Analyzer{
 		schema:   schema(),
-		reporter: finding.NewReporter(ID, finding.SeverityWarning, finding.CatAST),
+		reporter: finding.NewReporter(ID, finding.SeverityReminder, finding.CatAST),
 	}
 }
 
@@ -57,7 +57,7 @@ func Describe() pass.Descriptor {
 		ID: ID, Rule: "types", Needs: needs,
 		Schema:   schema(),
 		Summary:  "a public signature with a map of untyped values instead of a named type",
-		Severity: "warning",
+		Severity: "reminder",
 		Languages: []language.ID{
 			language.Go, language.Python, language.TypeScript, language.JavaScript,
 			language.Svelte, language.Dart,

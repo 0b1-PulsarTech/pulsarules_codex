@@ -16,6 +16,53 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
+//nolint:paralleltest // captureGovernanceRun swaps os.Stdout and os.Stderr.
+func TestLooseDict_ByPreset(t *testing.T) {
+	dir := writeReminderRepo(t, map[string]string{
+		"pkg/a.go": "package demo\n\nfunc Fetch(id int) map[string]any { return nil }\n" +
+			"\nfunc use() { _ = Fetch(0) }\n",
+	}, true)
+	testCases := []struct {
+		name, preset string
+		wantReminder bool
+	}{
+		{"minimal hides it", config.PresetMinimal, false},
+		{"recommended hides it", config.PresetRecommended, false},
+		{"strict lists it", config.PresetStrict, true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			stdout, stderr, err := captureGovernanceRun(t, func() error {
+				return runGovernanceCommand(
+					t,
+					dir,
+					"--scope",
+					"full",
+					"--all-files",
+					"--preset",
+					testCase.preset,
+				)
+			})
+			if err != nil {
+				t.Fatalf(
+					"governance --preset %s: %v\nstdout=%s\nstderr=%s",
+					testCase.preset, err, stdout, stderr,
+				)
+			}
+			text := stdout + stderr
+			if !testCase.wantReminder {
+				if text != "governance: no findings\n" {
+					t.Fatalf("preset %s output = %q, want no findings", testCase.preset, text)
+				}
+				return
+			}
+			if !strings.Contains(text, "loose-dict") || !strings.Contains(text, "1 reminder(s)") {
+				t.Fatalf("strict output lacks the reminder:\n%s", text)
+			}
+		})
+	}
+}
+
 func TestCommand_ListsReminders(t *testing.T) {
 	t.Parallel()
 
@@ -244,14 +291,14 @@ func staleDocBaselineKeepsCountAndOrder(t *testing.T) {
 		t.Fatalf("write pkg/a.go: %v", err)
 	}
 	stdout, stderr, runErr := captureGovernanceRun(t, func() error {
-		return runGovernanceCommand(t, dir, "--scope", "changed")
+		return runGovernanceCommand(t, dir, "--scope", "changed", "--reminders")
 	})
-	if runErr == nil {
-		t.Fatalf("governance --scope changed: want findings\nstdout=%s\nstderr=%s", stdout, stderr)
+	if runErr != nil {
+		t.Fatalf("governance --scope changed: %v\nstdout=%s\nstderr=%s", runErr, stdout, stderr)
 	}
 	text := stdout + stderr
 	if !strings.Contains(
-		text, "governance: 2 new findings (the baseline fails on any new finding)",
+		text, "governance: 1 new findings (the baseline fails on any new finding)",
 	) {
 		t.Fatalf("baseline count changed:\n%s", text)
 	}
