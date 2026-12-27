@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
@@ -207,6 +208,10 @@ func TestAnalyze_ReportsAPartialScan(t *testing.T) {
 			}
 			if testCase.wantRows == 4 && !strings.Contains(rows[0], "clone check was partial") {
 				t.Fatalf("first row = %q, want the partial notice", rows[0])
+			}
+			if found := NewAnalyzer().Analyze(ctx); testCase.wantRows == 4 &&
+				found[0].Severity != finding.SeverityInfo {
+				t.Fatalf("notice severity = %q, want info", found[0].Severity)
 			}
 		})
 	}

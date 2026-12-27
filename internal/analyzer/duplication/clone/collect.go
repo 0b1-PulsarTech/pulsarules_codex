@@ -136,7 +136,7 @@ func (state *scanState) addItem(key groupKey, item pending) {
 	if size < state.cfg.minWords {
 		return
 	}
-	names = outerNames(item.file, item.fn, names)
+	names = outerNames(item.file, item.fn, withStores(item.file, names))
 	if state.own.crossedBy(item.file, names) {
 		return
 	}

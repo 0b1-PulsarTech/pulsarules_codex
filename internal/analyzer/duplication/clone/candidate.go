@@ -44,23 +44,6 @@ func isSkippedName(name string) bool {
 	return slices.Contains([]string{"Error", "String", "TestMain", "main", "init"}, name)
 }
 
-func isFrameworkName(file, name string) bool {
-	base := path.Base(file)
-	isRoute := strings.HasPrefix(base, "+page") ||
-		strings.HasPrefix(base, "+layout") ||
-		strings.HasPrefix(base, "+server") ||
-		strings.HasPrefix(base, "hooks.")
-	if !isRoute {
-		return false
-	}
-	if slices.Contains([]string{"load", "actions", "handle"}, name) {
-		return true
-	}
-	return slices.Contains([]string{
-		"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS",
-	}, name)
-}
-
 func isCandidateFile(ctx *pass.Context, file string) bool {
 	if slices.Contains(strings.Split(file, "/"), "vendor") {
 		return false

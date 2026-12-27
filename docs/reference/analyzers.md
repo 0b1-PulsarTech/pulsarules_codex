@@ -1347,10 +1347,11 @@ Analyzers in the clones group.
 - `cross-package-clone`: a top-level function body, hashed with identifiers and literals kept and
   comments dropped, found in 2 or more units (a package in Go, a file elsewhere) and in at least
   `min_words` words (default 8); test helpers need `min_test_packages` units (default 3). Bodies
-  that use a name of their own unit, import aliases resolving to different modules, methods,
-  overrides, class members, generated files, vendor paths, `Error()`, `String()`, `main`, `init`,
-  `TestMain` and framework-dictated names in `+page*`, `+layout*`, `+server*` and `hooks.*` files
-  are skipped. `min_statements` is an optional statement floor (default 0). Every copy is its own
+  that use a name of their own unit, or a name imported from different modules, are skipped; a name
+  the function declares itself does not count. Methods, overrides, class members, generated files,
+  vendor paths, `Error()`, `String()`, `main`, `init`, `TestMain` and the names SvelteKit reads from
+  each `+page*`, `+layout*`, `+server*`, `hooks*` and `src/params` file are skipped too.
+  `min_statements` is an optional statement floor (default 0). Every copy is its own
   finding, anchored at its own position; the other sites are listed in the suggestion.
 - `type-name-collision`: an exported type named a qualifier plus one of `suffixes`, declared in
   `min_packages` or more packages. A bare role name never qualifies, and a type alias
