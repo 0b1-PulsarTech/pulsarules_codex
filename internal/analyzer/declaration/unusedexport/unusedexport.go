@@ -25,7 +25,7 @@ func NewAnalyzer() *Analyzer {
 }
 
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
-	const suggestion = "delete it; if another repository uses it, list its path under public"
+	const suggestion = "if another repository uses it, list its path under public; otherwise delete it"
 	cfg, _ := schema().Decode(ctx.Params(ID))
 	var found []candidate
 	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {

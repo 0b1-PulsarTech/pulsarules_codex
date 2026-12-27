@@ -213,7 +213,8 @@ func TestAnalyze_FindingShape(t *testing.T) {
 			want := finding.Finding{
 				AnalyzerID: ID, Severity: finding.SeverityWarning, Category: hit.Category,
 				File: testCase.file, Line: 1, Message: testCase.message,
-				Suggestion: "delete it; if another repository uses it, list its path under public",
+				Suggestion: "if another repository uses it, list its path under public; " +
+					"otherwise delete it",
 			}
 			if hit != want {
 				t.Fatalf("finding = %+v, want %+v", hit, want)
