@@ -3,6 +3,7 @@ package complexity
 import (
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
@@ -29,7 +30,7 @@ func TestMagicNumberAnalyzer_SkipsTestSupport(t *testing.T) {
 				t.Fatalf("parse: %v", err)
 			}
 			got := NewMagicNumberAnalyzer().Analyze(&pass.Context{
-				Syntax:       summaries(cache, testCase.path),
+				Syntax:       gofixture.Summaries(t, cache, testCase.path),
 				ChangedFiles: []pass.FileChange{{Path: testCase.path, Extension: ".go"}},
 			})
 			if len(got) != testCase.want {

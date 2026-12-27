@@ -11,6 +11,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestRunGit_FailureNamesTheFile(t *testing.T) {
@@ -99,8 +100,8 @@ func TestReads_IgnoreReplaceRefs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("rev-parse: %v", err)
 	}
-	runGitOrFatal(t, dir, "replace", secret, fine)
-	runGitOrFatal(t, dir, "replace", "HEAD~1", "HEAD")
+	vcstest.Git(t, dir, "replace", secret, fine)
+	vcstest.Git(t, dir, "replace", "HEAD~1", "HEAD")
 	repo, err := Open(dir)
 	if err != nil {
 		t.Fatalf("Open: %v", err)
@@ -129,11 +130,11 @@ func TestRangeMessages_LocalUpstreamIsNotTrusted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("branch: %v", err)
 	}
-	runGitOrFatal(t, clone, "checkout", "-q", "-b", "feat", "--track", base)
-	runGitOrFatal(t, clone, "checkout", "-q", base)
+	vcstest.Git(t, clone, "checkout", "-q", "-b", "feat", "--track", base)
+	vcstest.Git(t, clone, "checkout", "-q", base)
 	writeAndCommit(t, clone, "never pushed", map[string]string{"b.txt": "b\n"})
-	runGitOrFatal(t, clone, "checkout", "-q", "feat")
-	runGitOrFatal(t, clone, "merge", "-q", "--no-ff", "-m", "join", base)
+	vcstest.Git(t, clone, "checkout", "-q", "feat")
+	vcstest.Git(t, clone, "merge", "-q", "--no-ff", "-m", "join", base)
 	repo, err := Open(clone)
 	if err != nil {
 		t.Fatalf("Open: %v", err)
@@ -158,12 +159,12 @@ func TestRangeMessages_RemoteUpstreamIsUsedAsGiven(t *testing.T) {
 	src := t.TempDir()
 	initRepo(t, src)
 	writeAndCommit(t, src, "published", map[string]string{"a.txt": "a\n"})
-	runGitOrFatal(t, src, "checkout", "-q", "-b", "other")
+	vcstest.Git(t, src, "checkout", "-q", "-b", "other")
 	writeAndCommit(t, src, "on another branch", map[string]string{"o.txt": "o\n"})
-	runGitOrFatal(t, src, "checkout", "-q", "-")
+	vcstest.Git(t, src, "checkout", "-q", "-")
 	clone := cloneOf(t, src)
-	runGitOrFatal(t, clone, "fetch", "-q", "origin", "other:refs/remotes/origin/other")
-	runGitOrFatal(t, clone, "merge", "-q", "--ff-only", "origin/other")
+	vcstest.Git(t, clone, "fetch", "-q", "origin", "other:refs/remotes/origin/other")
+	vcstest.Git(t, clone, "merge", "-q", "--ff-only", "origin/other")
 	writeAndCommit(t, clone, "local", map[string]string{"b.txt": "b\n"})
 	repo, err := Open(clone)
 	if err != nil {
@@ -240,9 +241,9 @@ func trunkCheckout(t *testing.T) *Repository {
 	t.Helper()
 
 	dir := filepath.Join(t.TempDir(), "acme")
-	runGitOrFatal(t, t.TempDir(), "init", "-q", "-b", "main", dir)
-	runGitOrFatal(t, dir, "config", "user.email", "test@example.com")
-	runGitOrFatal(t, dir, "config", "user.name", "Test")
+	vcstest.Git(t, t.TempDir(), "init", "-q", "-b", "main", dir)
+	vcstest.Git(t, dir, "config", "user.email", "test@example.com")
+	vcstest.Git(t, dir, "config", "user.name", "Test")
 	writeAndCommit(t, dir, "first", map[string]string{"acme.txt": "a\n"})
 	repo, err := Open(dir)
 	if err != nil {
@@ -256,9 +257,9 @@ func trunkClone(t *testing.T, origin *Repository, flags ...string) *Repository {
 
 	dir := filepath.Join(t.TempDir(), "clone")
 	args := append([]string{"clone", "-q"}, flags...)
-	runGitOrFatal(t, t.TempDir(), append(args, "file://"+origin.Root(), dir)...)
-	runGitOrFatal(t, dir, "config", "user.email", "test@example.com")
-	runGitOrFatal(t, dir, "config", "user.name", "Test")
+	vcstest.Git(t, t.TempDir(), append(args, "file://"+origin.Root(), dir)...)
+	vcstest.Git(t, dir, "config", "user.email", "test@example.com")
+	vcstest.Git(t, dir, "config", "user.name", "Test")
 	repo, err := Open(dir)
 	if err != nil {
 		t.Fatal(err)
@@ -284,7 +285,7 @@ func TestRepository_TrunkBase(t *testing.T) {
 			open: func(t *testing.T) *Repository {
 				t.Helper()
 				repo := trunkCheckout(t)
-				runGitOrFatal(t, repo.Root(), "checkout", "-q", "-b", "feat")
+				vcstest.Git(t, repo.Root(), "checkout", "-q", "-b", "feat")
 				writeAndCommit(t, repo.Root(), "work", map[string]string{"work.txt": "w\n"})
 				return repo
 			},
@@ -296,9 +297,9 @@ func TestRepository_TrunkBase(t *testing.T) {
 				t.Helper()
 				repo := trunkCheckout(t)
 				writeAndCommit(t, repo.Root(), "by mistake", map[string]string{"work.txt": "w\n"})
-				runGitOrFatal(t, repo.Root(), "branch", "feat")
-				runGitOrFatal(t, repo.Root(), "reset", "-q", "--hard", "HEAD~1")
-				runGitOrFatal(t, repo.Root(), "checkout", "-q", "feat")
+				vcstest.Git(t, repo.Root(), "branch", "feat")
+				vcstest.Git(t, repo.Root(), "reset", "-q", "--hard", "HEAD~1")
+				vcstest.Git(t, repo.Root(), "checkout", "-q", "feat")
 				return repo
 			},
 		},
@@ -332,7 +333,7 @@ func TestRepository_TrunkBase_CutHistory(t *testing.T) {
 	t.Parallel()
 
 	origin := trunkCheckout(t)
-	runGitOrFatal(t, origin.Root(), "checkout", "-q", "-b", "feat")
+	vcstest.Git(t, origin.Root(), "checkout", "-q", "-b", "feat")
 	writeAndCommit(t, origin.Root(), "one", map[string]string{"one.txt": "1\n"})
 	writeAndCommit(t, origin.Root(), "two", map[string]string{"two.txt": "2\n"})
 	shallow := trunkClone(t, origin, "--depth", "1", "--no-single-branch")
@@ -346,7 +347,7 @@ func TestRepository_TrunkBase_GitFails(t *testing.T) {
 	t.Parallel()
 
 	repo := trunkCheckout(t)
-	runGitOrFatal(t, repo.Root(), "checkout", "-q", "--orphan", "empty")
+	vcstest.Git(t, repo.Root(), "checkout", "-q", "--orphan", "empty")
 
 	if got, err := repo.TrunkBase(); err == nil || errors.Is(err, ErrNoBase) {
 		t.Fatalf("TrunkBase() = %+v (%v), want git's own failure", got, err)

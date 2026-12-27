@@ -3,6 +3,8 @@ package vcs
 import (
 	"slices"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestRangeChanges(t *testing.T) {
@@ -14,9 +16,9 @@ func TestRangeChanges(t *testing.T) {
 	writeAndCommit(t, dir, "base", map[string]string{
 		"kept.go": "kept\n", "moved.go": body, "gone.go": "gone\n", "other.go": "other\n",
 	})
-	runGitOrFatal(t, dir, "tag", "base")
-	runGitOrFatal(t, dir, "mv", "moved.go", "renamed.go")
-	runGitOrFatal(t, dir, "rm", "-q", "gone.go")
+	vcstest.Git(t, dir, "tag", "base")
+	vcstest.Git(t, dir, "mv", "moved.go", "renamed.go")
+	vcstest.Git(t, dir, "rm", "-q", "gone.go")
 	writeAndCommit(t, dir, "edit", map[string]string{"kept.go": "kept\nmore\n", "fresh.go": "x\n"})
 	repo, err := Open(dir)
 	if err != nil {

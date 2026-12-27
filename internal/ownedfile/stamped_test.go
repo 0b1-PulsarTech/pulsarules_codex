@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 )
 
 const codexBody = "# " + Marker + "; re-run install.\nname = \"x\"\n"
@@ -133,7 +135,7 @@ func TestWriteStamped(t *testing.T) {
 			if err != nil || outcome != testCase.wantOutcome {
 				t.Fatalf("WriteStamped = %v, %v, want %v", outcome, err, testCase.wantOutcome)
 			}
-			if got := readString(t, path); got != testCase.wantBody {
+			if got := disktest.ReadFile(t, path); got != testCase.wantBody {
 				t.Errorf("body = %q, want %q", got, testCase.wantBody)
 			}
 			if (len(ledger.BackedUp) == 1) != testCase.wantBackedUp {
@@ -247,13 +249,4 @@ func TestRemoveStamped_CheckFails(t *testing.T) {
 		outcome != Kept {
 		t.Errorf("RemoveStamped = %v, %v, want Kept and an error", outcome, err)
 	}
-}
-
-func readString(tb testing.TB, path string) string {
-	tb.Helper()
-	content, err := os.ReadFile(path)
-	if err != nil {
-		tb.Fatalf("read %q: %v", path, err)
-	}
-	return string(content)
 }

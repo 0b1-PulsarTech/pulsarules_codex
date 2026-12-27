@@ -3,26 +3,22 @@ package steer
 import (
 	"cmp"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 )
 
 type cliCommands struct{ Symbol, Refs, Def string }
 
 type Linked struct{ Root, Rel string }
 
-func onPath(binary string) bool {
-	_, err := exec.LookPath(binary)
-	return err == nil
-}
-
 func (st *Steerer) which(binary string) bool {
 	if st.deps.Which != nil {
 		return st.deps.Which(binary)
 	}
-	return onPath(binary)
+	return process.OnPath(binary)
 }
 
 func (set Facts) Worktree(cwd, target string) (Linked, bool) {

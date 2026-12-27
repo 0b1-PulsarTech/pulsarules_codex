@@ -3,6 +3,7 @@ package antigravity
 import (
 	"path/filepath"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcporigin"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/jsondoc"
 )
@@ -30,7 +31,7 @@ func recordOrigin(target tracked) error {
 	if err != nil {
 		return err
 	}
-	if err = makeDir(filepath.Dir(target.origin)); err != nil {
+	if err = disk.MakePrivateDir(filepath.Dir(target.origin)); err != nil {
 		return err
 	}
 	return mcporigin.Record(target.origin, state)

@@ -15,13 +15,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 )
 
-func fingerprintLanguages() []language.ID {
-	return []language.ID{
-		language.Go, language.Python, language.TypeScript, language.JavaScript, language.Svelte,
-		language.Dart,
-	}
-}
-
 func (sess *Session) repoPassBudget() time.Duration {
 	const defaultBudget = 2 * time.Second
 	if sess.repoBudget != 0 {
@@ -42,7 +35,7 @@ func (sess *Session) repoFiles(ctx *pass.Context) []pass.FileChange {
 		func(file pass.FileChange) bool {
 			lang := language.ForExtension(language.Extension(file.Path)).ID
 			if file.IsTest || changed[file.Path] || ctx.Skips.SkipsPath(file.Path) ||
-				!slices.Contains(fingerprintLanguages(), lang) {
+				!slices.Contains(language.ScriptLanguages(), lang) {
 				return true
 			}
 			src, ok := ctx.Sources.Read(file.Path)

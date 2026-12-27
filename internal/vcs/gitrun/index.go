@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 )
 
 const indexVariable = "GIT_INDEX_FILE"
@@ -33,7 +35,7 @@ func InheritedIndex(root string) (string, error) {
 	}
 	parent := filepath.Dir(index)
 	// Nothing can be read behind an absent directory or a .git that is a file.
-	if !isDir(parent) {
+	if !disk.IsDir(parent) {
 		return "", nil
 	}
 	const timeout = 2 * time.Second
@@ -58,12 +60,6 @@ func hasHead(gitDir string) bool {
 	//nolint:gosec // G703: the path is git's own variable and is only stat'ed.
 	_, err := os.Stat(filepath.Join(gitDir, "HEAD"))
 	return err == nil
-}
-
-func isDir(path string) bool {
-	//nolint:gosec // G703: the path is git's own variable and is only stat'ed.
-	stat, err := os.Stat(path)
-	return err == nil && stat.IsDir()
 }
 
 func sameDir(first, second string) bool {

@@ -6,23 +6,12 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/banlist"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
-
-func summaries(cache *astcache.Cache, path string, content []byte) *syntax.Cache {
-	return syntax.NewCache(
-		[]syntax.Provider{gosyntax.New(cache)},
-		syntax.Corpus{
-			Sources: []syntax.Source{{Path: path}},
-			Read:    func(string) ([]byte, bool) { return content, true },
-			Module:  func() string { return "" },
-		},
-	)
-}
 
 func analyze(
 	t *testing.T, change pass.FileChange, source string, params pass.ParamSet,
@@ -35,7 +24,7 @@ func analyze(
 	}
 	change.Extension = ".go"
 	return NewAnalyzer().Analyze(&pass.Context{
-		Syntax:       summaries(cache, change.Path, []byte(source)),
+		Syntax:       gofixture.SummariesWithContent(t, cache, change.Path, []byte(source)),
 		ChangedFiles: []pass.FileChange{change},
 		Config: &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
 			ID: {Enabled: true, Params: params},
@@ -293,8 +282,11 @@ func TestAnalyze_PathOverride(t *testing.T) {
 			if _, err := cache.Parse(testCase.path, []byte(source)); err != nil {
 				t.Fatal(err)
 			}
+			summary := gofixture.SummariesWithContent(
+				t, cache, testCase.path, []byte(source),
+			)
 			got := NewAnalyzer().Analyze(&pass.Context{
-				Syntax:       summaries(cache, testCase.path, []byte(source)),
+				Syntax:       summary,
 				ChangedFiles: []pass.FileChange{{Path: testCase.path, Extension: ".go"}},
 				Config:       &pass.AnalysisConfig{Overrides: []pass.Override{overridden}},
 			})

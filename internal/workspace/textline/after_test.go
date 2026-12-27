@@ -2,6 +2,31 @@ package textline
 
 import "testing"
 
+func TestTrimCR(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		line string
+		want string
+	}{
+		{"plain line", "key=value", "key=value"},
+		{"crlf line", "key=value\r", "key=value"},
+		{"repeated carriage returns", "key=value\r\r", "key=value"},
+		{"only carriage return", "\r", ""},
+		{"empty line", "", ""},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := TrimCR(testCase.line); got != testCase.want {
+				t.Fatalf("TrimCR(%q) = %q, want %q", testCase.line, got, testCase.want)
+			}
+		})
+	}
+}
+
 func TestAfter(t *testing.T) {
 	t.Parallel()
 

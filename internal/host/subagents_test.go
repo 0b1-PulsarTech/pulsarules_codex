@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 )
 
 type subagentTarget struct {
@@ -46,7 +48,7 @@ func TestSubagents_InstallThenUninstallKeepsForeignAgents(t *testing.T) {
 			if _, err := testCase.target.Uninstall(uctx); err != nil {
 				t.Fatalf("uninstall: %v", err)
 			}
-			assertMissing(t, filepath.Join(dir, testCase.file))
+			disktest.AssertMissing(t, filepath.Join(dir, testCase.file))
 			assertPresent(t, foreign)
 		})
 	}
@@ -141,11 +143,11 @@ func TestSubagents_GlobalPaths(t *testing.T) {
 			}
 			path := filepath.Join(userDir, "agents", testCase.file)
 			assertPresent(t, path)
-			assertMissing(t, filepath.Join(userDir, "agents", ".gitignore"))
+			disktest.AssertMissing(t, filepath.Join(userDir, "agents", ".gitignore"))
 			if _, err := testCase.target.Uninstall(uctx); err != nil {
 				t.Fatalf("uninstall: %v", err)
 			}
-			assertMissing(t, path)
+			disktest.AssertMissing(t, path)
 		})
 	}
 }
@@ -165,7 +167,7 @@ func TestSubagents_AntigravityGlobalPath(t *testing.T) {
 	if _, err := (antigravityTarget{}).Uninstall(uctx); err != nil {
 		t.Fatalf("uninstall: %v", err)
 	}
-	assertMissing(t, path)
+	disktest.AssertMissing(t, path)
 }
 
 func TestSubagents_CodexReportsTheLimitsNote(t *testing.T) {

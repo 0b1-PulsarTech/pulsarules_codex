@@ -88,15 +88,10 @@ func (analyzer *Analyzer) units() ([]unit, []finding.Finding) {
 	}
 	perCommit := make([]unit, 0, len(commits))
 	for _, commit := range commits {
-		label := fmt.Sprintf("commit %s (%s)", shortHash(commit.Hash), commit.Subject)
+		label := fmt.Sprintf("commit %s (%s)", vcs.ShortHash(commit.Hash), commit.Subject)
 		perCommit = append(perCommit, unit{label: label, hash: commit.Hash, files: commit.Files})
 	}
 	return perCommit, nil
-}
-
-func shortHash(hash string) string {
-	const shortLen = 7
-	return hash[:min(len(hash), shortLen)]
 }
 
 func (analyzer *Analyzer) judge(each unit, got tally, cfg settings) []finding.Finding {

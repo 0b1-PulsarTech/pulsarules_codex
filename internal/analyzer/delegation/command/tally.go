@@ -57,7 +57,7 @@ func (rep reports) dropped(lost drops) finding.Finding {
 		code = "diagnostic"
 	}
 	file := lost.first.file
-	file = file[:printable.HeadEnd(file, maxPathBytes, quotedSize)]
+	file = file[:printable.HeadEnd(file, maxPathBytes, printable.QuotedWidth)]
 	first := strconv.Quote(file)
 	if lost.first.line > 0 {
 		first += ":" + strconv.Itoa(lost.first.line)

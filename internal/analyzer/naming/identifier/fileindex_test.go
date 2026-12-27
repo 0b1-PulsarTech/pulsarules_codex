@@ -3,8 +3,8 @@ package identifier
 import (
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
 
@@ -168,17 +168,6 @@ func indexSource(t *testing.T, source string) *fileIndex {
 	return newFileIndex(summarize(t, "foo.go", source))
 }
 
-func summaries(cache *astcache.Cache, path string, content []byte) *syntax.Cache {
-	return syntax.NewCache(
-		[]syntax.Provider{gosyntax.New(cache)},
-		syntax.Corpus{
-			Sources: []syntax.Source{{Path: path}},
-			Read:    func(string) ([]byte, bool) { return content, true },
-			Module:  func() string { return "" },
-		},
-	)
-}
-
 func summarize(t *testing.T, path, source string) *syntax.File {
 	t.Helper()
 
@@ -186,7 +175,7 @@ func summarize(t *testing.T, path, source string) *syntax.File {
 	if _, err := cache.Parse(path, []byte(source)); err != nil {
 		t.Fatalf("parse: %v", err)
 	}
-	file, ok := summaries(cache, path, []byte(source)).Get(path)
+	file, ok := gofixture.SummariesWithContent(t, cache, path, []byte(source)).Get(path)
 	if !ok {
 		t.Fatalf("no summary for %s", path)
 	}

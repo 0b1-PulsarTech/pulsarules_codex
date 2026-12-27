@@ -9,23 +9,14 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/clause"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/knowledgetest"
 )
-
-func loadIndex(tb testing.TB) *knowledge.Index {
-	tb.Helper()
-
-	idx, _, err := knowledge.Load("")
-	if err != nil {
-		tb.Fatalf("Load: %v", err)
-	}
-	return idx
-}
 
 func TestWriteList_UnenforcedText(t *testing.T) {
 	t.Parallel()
 
 	var out strings.Builder
-	req := request{idx: loadIndex(t), kind: "rules", unenforced: true}
+	req := request{idx: knowledgetest.Index(t), kind: "rules", unenforced: true}
 	if err := writeList(&out, req); err != nil {
 		t.Fatalf("writeList: %v", err)
 	}
@@ -54,7 +45,7 @@ func TestWriteList_UnenforcedJSON(t *testing.T) {
 	t.Parallel()
 
 	var out strings.Builder
-	req := request{idx: loadIndex(t), kind: "rules", unenforced: true, format: formatJSON}
+	req := request{idx: knowledgetest.Index(t), kind: "rules", unenforced: true, format: formatJSON}
 	if err := writeList(&out, req); err != nil {
 		t.Fatalf("writeList: %v", err)
 	}

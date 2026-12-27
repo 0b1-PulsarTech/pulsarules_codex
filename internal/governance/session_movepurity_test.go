@@ -14,7 +14,7 @@ import (
 func writeCommittedFile(t *testing.T, dir, name, content string) {
 	t.Helper()
 	writeFileAt(t, dir, name, content)
-	runGitAt(t, dir, "add", name)
+	vcstest.Git(t, dir, "add", name)
 	commitAllowEmpty(t, dir, ":seedling: feat: Seed "+name)
 }
 
@@ -23,15 +23,15 @@ func stageRename(t *testing.T, dir, newContent string) {
 	if err := os.Remove(filepath.Join(dir, "old.go")); err != nil {
 		t.Fatalf("remove old.go: %v", err)
 	}
-	runGitAt(t, dir, "add", "old.go")
+	vcstest.Git(t, dir, "add", "old.go")
 	writeFileAt(t, dir, "new.go", newContent)
-	runGitAt(t, dir, "add", "new.go")
+	vcstest.Git(t, dir, "add", "new.go")
 }
 
 func stageModify(t *testing.T, dir, name, content string) {
 	t.Helper()
 	writeFileAt(t, dir, name, content)
-	runGitAt(t, dir, "add", name)
+	vcstest.Git(t, dir, "add", name)
 }
 
 func writeFileAt(t *testing.T, dir, name, content string) {
@@ -39,11 +39,6 @@ func writeFileAt(t *testing.T, dir, name, content string) {
 	if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o600); err != nil {
 		t.Fatalf("write %s: %v", name, err)
 	}
-}
-
-func runGitAt(t *testing.T, dir string, args ...string) {
-	t.Helper()
-	vcstest.Git(t, dir, args...)
 }
 
 type movePurityFixture struct {
@@ -84,11 +79,11 @@ func noUnrelatedEditCases() []movePurityFixture {
 			setup: func(t *testing.T, dir string) {
 				t.Helper()
 				writeCommittedFile(t, dir, "old.go", "a\nb\nc\nd\n")
-				runGitAt(t, dir, "checkout", "-q", "-b", "topic")
+				vcstest.Git(t, dir, "checkout", "-q", "-b", "topic")
 				stageRename(t, dir, "a\nb\nc\nz\n")
-				runGitAt(t, dir, "commit", "-q", "-m", ":truck: refactor: Rename old")
-				runGitAt(t, dir, "checkout", "-q", "-")
-				runGitAt(t, dir, "merge", "-q", "--no-ff", "--no-commit", "topic")
+				vcstest.Git(t, dir, "commit", "-q", "-m", ":truck: refactor: Rename old")
+				vcstest.Git(t, dir, "checkout", "-q", "-")
+				vcstest.Git(t, dir, "merge", "-q", "--no-ff", "--no-commit", "topic")
 			},
 			wantFinding: false,
 		},
@@ -160,7 +155,7 @@ func TestSession_MovePurity_StagedRename(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			gitInitRepo(t, dir)
+			vcstest.Init(t, dir)
 			testCase.setup(t, dir)
 
 			repo, err := vcs.Open(dir)

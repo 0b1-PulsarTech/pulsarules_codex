@@ -6,44 +6,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/langfixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
-
-func goContext(t *testing.T, files map[string]string) *pass.Context {
-	t.Helper()
-
-	cache := astcache.New()
-	sources := make([]syntax.Source, 0, len(files))
-	changed := make([]pass.FileChange, 0, len(files))
-	for path, content := range files {
-		if _, err := cache.Parse(path, []byte(content)); err != nil {
-			t.Fatal(err)
-		}
-		sources = append(sources, syntax.Source{Path: path})
-		changed = append(changed, pass.FileChange{
-			Path: path, Extension: ".go", IsTest: strings.HasSuffix(path, "_test.go"),
-		})
-	}
-	slices.SortFunc(changed, func(left, right pass.FileChange) int {
-		return strings.Compare(left.Path, right.Path)
-	})
-	return &pass.Context{
-		Syntax: syntax.NewCache(
-			[]syntax.Provider{gosyntax.New(cache)},
-			syntax.Corpus{
-				Sources: sources,
-				Read:    func(path string) ([]byte, bool) { return []byte(files[path]), true },
-				Module:  func() string { return "" },
-			},
-		),
-		ChangedFiles: changed,
-	}
-}
 
 func spotsOf(t *testing.T, ctx *pass.Context) []string {
 	t.Helper()
@@ -108,7 +76,7 @@ func TestAnalyze_Go(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			ctx := goContext(t, map[string]string{"lib/a.go": head + testCase.body})
+			ctx := gofixture.Context(t, map[string]string{"lib/a.go": head + testCase.body})
 			if got := spotsOf(t, ctx); !slices.Equal(got, testCase.want) {
 				t.Fatalf("findings = %v, want %v", got, testCase.want)
 			}
@@ -121,7 +89,7 @@ func TestAnalyze_TestFilesExempt(t *testing.T) {
 
 	const body = "package lib\n\nfunc keys(m map[string]int) []string {\n\tvar out []string\n" +
 		"\tfor k := range m {\n\t\tout = append(out, k)\n\t}\n\treturn out\n}\n"
-	ctx := goContext(t, map[string]string{"lib/a_test.go": body, "lib/b.go": body})
+	ctx := gofixture.Context(t, map[string]string{"lib/a_test.go": body, "lib/b.go": body})
 	if got := spotsOf(t, ctx); !slices.Equal(got, []string{"lib/b.go:5"}) {
 		t.Fatalf("findings = %v, want only lib/b.go:5", got)
 	}

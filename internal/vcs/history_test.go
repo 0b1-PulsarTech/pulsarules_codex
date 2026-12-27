@@ -18,7 +18,7 @@ func TestRangeMessages(t *testing.T) {
 	initRepo(t, dir)
 	writeAndCommit(t, dir, "first\n\nbody line", map[string]string{"a.txt": "a\n"})
 	writeFile(t, dir, "b.txt", "b\n")
-	runGitOrFatal(t, dir, "add", "-A")
+	vcstest.Git(t, dir, "add", "-A")
 	other := append(commitEnv(), "GIT_AUTHOR_EMAIL=other@example.test")
 	vcstest.GitWithEnv(t, dir, other, "commit", "-q", "-m", "second")
 	repo, err := Open(dir)
@@ -112,7 +112,7 @@ func TestRangeMessages_Identity(t *testing.T) {
 	dir := t.TempDir()
 	initRepo(t, dir)
 	writeFile(t, dir, "a.txt", "a\n")
-	runGitOrFatal(t, dir, "add", "-A")
+	vcstest.Git(t, dir, "add", "-A")
 	identity := append(commitEnv(),
 		"GIT_AUTHOR_NAME=Ana Author", "GIT_AUTHOR_EMAIL=ana@example.test",
 		"GIT_COMMITTER_NAME=Cy Committer", "GIT_COMMITTER_EMAIL=cy@example.test")
@@ -204,12 +204,12 @@ func TestAddedBlobs_BadRange(t *testing.T) {
 func cloneOf(t *testing.T, src string, args ...string) string {
 	t.Helper()
 	dst := filepath.Join(t.TempDir(), "clone")
-	runGitOrFatal(
+	vcstest.Git(
 		t,
 		filepath.Dir(dst),
 		append(append([]string{"clone", "-q"}, args...), "file://"+src, dst)...)
-	runGitOrFatal(t, dst, "config", "user.email", "test@example.com")
-	runGitOrFatal(t, dst, "config", "user.name", "Test")
+	vcstest.Git(t, dst, "config", "user.email", "test@example.com")
+	vcstest.Git(t, dst, "config", "user.name", "Test")
 	return dst
 }
 
@@ -259,24 +259,24 @@ func TestAddedBlobs_LeakBlindSpots(t *testing.T) {
 
 	dir := t.TempDir()
 	initRepo(t, dir)
-	runGitOrFatal(t, dir, "config", "log.showRoot", "false")
+	vcstest.Git(t, dir, "config", "log.showRoot", "false")
 	writeAndCommit(t, dir, "root", map[string]string{"root.txt": "root-blob\n"})
 	base := "HEAD"
 	if err := os.Symlink("root.txt", filepath.Join(dir, "link")); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
 	}
-	runGitOrFatal(t, dir, "add", "-A")
-	runGitOrFatal(t, dir, "commit", "-q", "-m", "link")
-	runGitOrFatal(t, dir, "checkout", "-q", "-b", "side")
+	vcstest.Git(t, dir, "add", "-A")
+	vcstest.Git(t, dir, "commit", "-q", "-m", "link")
+	vcstest.Git(t, dir, "checkout", "-q", "-b", "side")
 	writeAndCommit(t, dir, "side", map[string]string{"side.txt": "side-blob\n"})
-	runGitOrFatal(t, dir, "rm", "-q", "side.txt")
-	runGitOrFatal(t, dir, "commit", "-q", "-m", "drop side")
-	runGitOrFatal(t, dir, "checkout", "-q", "-")
-	runGitOrFatal(t, dir, "merge", "-q", "--no-ff", "--no-commit", "side")
+	vcstest.Git(t, dir, "rm", "-q", "side.txt")
+	vcstest.Git(t, dir, "commit", "-q", "-m", "drop side")
+	vcstest.Git(t, dir, "checkout", "-q", "-")
+	vcstest.Git(t, dir, "merge", "-q", "--no-ff", "--no-commit", "side")
 	writeFile(t, dir, "evil.txt", "evil-blob\n")
-	runGitOrFatal(t, dir, "add", "-A")
-	runGitOrFatal(t, dir, "commit", "-q", "-m", "merge")
-	runGitOrFatal(t, dir, "rm", "-q", "link")
+	vcstest.Git(t, dir, "add", "-A")
+	vcstest.Git(t, dir, "commit", "-q", "-m", "merge")
+	vcstest.Git(t, dir, "rm", "-q", "link")
 	writeAndCommit(t, dir, "retype", map[string]string{"link": "typed-blob\n"})
 	repo, err := Open(dir)
 	if err != nil {
@@ -340,7 +340,7 @@ func TestRangeMessages_NoUpstreamFallsBack(t *testing.T) {
 	initRepo(t, src)
 	writeAndCommit(t, src, "published", map[string]string{"a.txt": "a\n"})
 	clone := cloneOf(t, src)
-	runGitOrFatal(t, clone, "branch", "--unset-upstream")
+	vcstest.Git(t, clone, "branch", "--unset-upstream")
 	writeAndCommit(t, clone, "local one", map[string]string{"b.txt": "b\n"})
 	local := t.TempDir()
 	initRepo(t, local)
@@ -382,8 +382,8 @@ func TestAddedBlobs_EveryPathOfABlob(t *testing.T) {
 	writeAndCommit(t, dir, "base", map[string]string{"base.txt": "base\n"})
 	writeAndCommit(t, dir, "twins", map[string]string{"a/.keep": "", "b/.keep": ""})
 	writeAndCommit(t, dir, "plain", map[string]string{"p.txt": "plain\n"})
-	runGitOrFatal(t, dir, "mv", "p.txt", "moved.txt")
-	runGitOrFatal(t, dir, "commit", "-q", "-m", "move")
+	vcstest.Git(t, dir, "mv", "p.txt", "moved.txt")
+	vcstest.Git(t, dir, "commit", "-q", "-m", "move")
 	repo, err := Open(dir)
 	if err != nil {
 		t.Fatalf("Open: %v", err)

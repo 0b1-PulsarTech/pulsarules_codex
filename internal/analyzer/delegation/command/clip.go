@@ -11,8 +11,6 @@ const (
 	maxCodeBytes = 64
 )
 
-func quotedSize(unit string) int { return len(strconv.Quote(unit)) - len(`""`) }
-
 func lineRoom(id string) int {
 	const lineFrameBytes = 14
 
@@ -22,7 +20,8 @@ func lineRoom(id string) int {
 func codeSuffix(code string) string {
 	quoted := strconv.Quote(code)
 	if len(quoted) > maxCodeBytes {
-		quoted = strconv.Quote(code[:printable.HeadEnd(code, maxCodeBytes-len(`""`), quotedSize)])
+		limit := maxCodeBytes - len(`""`)
+		quoted = strconv.Quote(code[:printable.HeadEnd(code, limit, printable.QuotedWidth)])
 	}
 	return " (code " + quoted + ")"
 }

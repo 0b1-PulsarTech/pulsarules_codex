@@ -8,6 +8,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/shapes"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
 )
 
 func (run *collector) appendName(name string, kind syntax.NameKind, line int) *syntax.Name {
@@ -87,11 +88,11 @@ func (run *collector) addAssignment(node *ts.Node) {
 	}
 	name := run.text(target)
 	kind := syntax.NameVariable
-	if isScreaming(name) && len(run.frames) == 0 {
+	if ascii.IsScreaming(name) && len(run.frames) == 0 {
 		kind = syntax.NameConstant
 	}
 	added := run.appendName(name, kind, run.line(target))
-	if run.isClassField(node) && !isScreaming(name) {
+	if run.isClassField(node) && !ascii.IsScreaming(name) {
 		return
 	}
 	judge(added, typeNameOf(run.text(run.field(node, fieldType))), run.builtType(node))

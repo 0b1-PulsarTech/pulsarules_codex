@@ -10,9 +10,9 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
@@ -144,7 +144,7 @@ func TestAnalyze_HonoursConfiguredThresholds(t *testing.T) {
 	cache, path := fourLineFixture(t)
 
 	ctx := &pass.Context{
-		Syntax:       summaries(cache, path),
+		Syntax:       gofixture.Summaries(t, cache, path),
 		ChangedFiles: []pass.FileChange{{Path: path, Extension: ".go"}},
 	}
 	if got := len(analyzer.Analyze(ctx)); got != 0 {
@@ -184,7 +184,7 @@ func TestAnalyze_HonoursConfiguredSeverity(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			got := analyzer.Analyze(&pass.Context{
-				Syntax:       summaries(cache, path),
+				Syntax:       gofixture.Summaries(t, cache, path),
 				ChangedFiles: changedFiles,
 				Config:       testCase.config,
 			})
@@ -223,7 +223,7 @@ func TestAnalyze_BoolParameterIsNotReported(t *testing.T) {
 				t.Fatalf("parse source: %v", err)
 			}
 			got := NewAnalyzer().Analyze(&pass.Context{
-				Syntax:       summaries(cache, path),
+				Syntax:       gofixture.Summaries(t, cache, path),
 				ChangedFiles: []pass.FileChange{{Path: path, Extension: ".go"}},
 			})
 			if len(got) != 0 {
@@ -274,7 +274,7 @@ func TestCheckFile(t *testing.T) {
 			cache, file := parseSourceFile(t, testCase.source)
 			fc := pass.FileChange{Path: "foo.go", Extension: ".go"}
 			path := cache.FileSet().Position(file.Pos()).Filename
-			summary := summaries(cache, path)
+			summary := gofixture.Summaries(t, cache, path)
 			neutral, _ := summary.Get(path)
 			got := th.checkFile(fc, neutral)
 			if len(got) != testCase.expect {
@@ -341,17 +341,6 @@ func checkFileCasesThresholds() []checkFileTestCase {
 			expect: 1,
 		},
 	}
-}
-
-func summaries(cache *astcache.Cache, path string) *syntax.Cache {
-	read := func(string) ([]byte, bool) { return nil, true }
-	return syntax.NewCache(
-		[]syntax.Provider{gosyntax.New(cache)},
-		syntax.Corpus{
-			Sources: []syntax.Source{{Path: path}}, Read: read,
-			Module: func() string { return "" },
-		},
-	)
 }
 
 func parseSourceFile(t *testing.T, source string) (*astcache.Cache, *ast.File) {

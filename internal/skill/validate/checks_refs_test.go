@@ -5,12 +5,13 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/knowledgetest"
 )
 
 func TestCrossReferences(t *testing.T) {
 	t.Parallel()
 
-	embedded := embeddedIndex(t)
+	embedded := knowledgetest.Index(t)
 	testCases := []struct {
 		name        string
 		idx         *knowledge.Index

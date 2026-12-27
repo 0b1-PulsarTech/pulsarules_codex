@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 )
 
 func TestClaudeTargetName(t *testing.T) {
@@ -189,8 +191,8 @@ func TestClaudeTargetUninstall(t *testing.T) {
 	}{
 		{
 			name:       "removes skills and hook wiring by default",
-			checkSkill: assertMissing,
-			checkDir:   assertMissing,
+			checkSkill: disktest.AssertMissing,
+			checkDir:   disktest.AssertMissing,
 		},
 		{
 			name:       "keep-skills leaves the doc but still unwires hooks",
@@ -225,7 +227,7 @@ func TestClaudeTargetUninstall(t *testing.T) {
 			if len(report.Notes) == 0 {
 				t.Error("expected at least one note describing what was removed/unwired")
 			}
-			assertMissing(t, filepath.Join(base, ".claude", "settings.json"))
+			disktest.AssertMissing(t, filepath.Join(base, ".claude", "settings.json"))
 			testCase.checkDir(t, filepath.Join(base, ".claude"))
 
 			if _, err = (claudeTarget{}).Uninstall(uctx); err != nil {
@@ -374,15 +376,6 @@ func TestClaudeInstall_ProjectAtTheUserDirIsAGlobalInstall(t *testing.T) {
 	}
 }
 
-func readFile(tb testing.TB, path string) string {
-	tb.Helper()
-	body, err := os.ReadFile(path) //nolint:gosec // test fixture path.
-	if err != nil {
-		tb.Fatalf("read %q: %v", path, err)
-	}
-	return string(body)
-}
-
 func TestClaudeInstall_ShadowCheckNeverAbortsTheInstall(t *testing.T) {
 	t.Parallel()
 
@@ -412,8 +405,8 @@ type hookStyle struct {
 
 func observeHookStyle(tb testing.TB, claudeDir string, report Report) hookStyle {
 	tb.Helper()
-	settings := readFile(tb, filepath.Join(claudeDir, "settings.json"))
-	script := readFile(tb, filepath.Join(claudeDir, "hooks", "skill-router-reminder.sh"))
+	settings := disktest.ReadFile(tb, filepath.Join(claudeDir, "settings.json"))
+	script := disktest.ReadFile(tb, filepath.Join(claudeDir, "hooks", "skill-router-reminder.sh"))
 	wantNote := "is the user Claude directory; the hook was wired as a global install"
 	return hookStyle{
 		settingsGlobal: !strings.Contains(settings, `"$CLAUDE_PROJECT_DIR/.claude/hooks`),

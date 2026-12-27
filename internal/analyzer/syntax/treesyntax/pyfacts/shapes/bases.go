@@ -4,6 +4,8 @@ import (
 	"slices"
 
 	ts "github.com/odvcencio/gotreesitter"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/nodes"
 )
 
 type base struct {
@@ -18,7 +20,7 @@ func basesOf(lang *ts.Language, source []byte, class *ts.Node) []base {
 		return nil
 	}
 	found := make([]base, 0, list.NamedChildCount())
-	for _, node := range named(list) {
+	for _, node := range nodes.Named(list) {
 		entry := base{node: node}
 		if node.Type(lang) == "keyword_argument" {
 			entry.node, entry.keyword = node.ChildByFieldName("value", lang), true
@@ -38,7 +40,7 @@ func (qual *Qualifier) decoratorTexts(class *ts.Node) []string {
 		return nil
 	}
 	var texts []string
-	for _, child := range named(parent) {
+	for _, child := range nodes.Named(parent) {
 		if child.Type(qual.lang) != "decorator" || child.NamedChildCount() == 0 {
 			continue
 		}

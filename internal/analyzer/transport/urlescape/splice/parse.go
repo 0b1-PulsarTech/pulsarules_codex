@@ -1,6 +1,10 @@
 package splice
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
+)
 
 type Part struct {
 	Text string
@@ -46,7 +50,7 @@ func splitTop(text string, dialect Dialect) []string {
 
 func operandParts(operand string, dialect Dialect) []Part {
 	quote := 0
-	for quote < len(operand) && isLetter(operand[quote]) {
+	for quote < len(operand) && ascii.IsLetter(operand[quote]) {
 		quote++
 	}
 	if quote >= len(operand) || strings.IndexByte(dialect.Quotes, operand[quote]) < 0 ||
@@ -171,8 +175,4 @@ func identRun(text string) string {
 	return text[:end]
 }
 
-func isLetter(char byte) bool {
-	return char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z'
-}
-
-func isIdentStart(char byte) bool { return isLetter(char) || char == '_' }
+func isIdentStart(char byte) bool { return ascii.IsLetter(char) || char == '_' }

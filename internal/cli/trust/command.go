@@ -56,7 +56,7 @@ func (cmd *Command) Run(
 		}
 		applied = len(plan.Commands)
 	}
-	return say(out, describe(plan, isApply, applied))
+	return command.Write(out, describe(plan, isApply, applied))
 }
 
 func describe(plan record.Plan, isApply bool, applied int) string {
@@ -92,11 +92,4 @@ func describe(plan record.Plan, isApply bool, applied int) string {
 		text.WriteString("review the commands above, then run: pulsarules_cli trust --apply\n")
 	}
 	return text.String()
-}
-
-func say(out io.Writer, text string) error {
-	if _, err := io.WriteString(out, text); err != nil {
-		return fmt.Errorf("print: %w", err)
-	}
-	return nil
 }

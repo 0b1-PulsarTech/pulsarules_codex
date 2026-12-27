@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/gosrc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
 type declScope struct {
@@ -26,7 +27,7 @@ func (moves *moveContext) captureSets(
 }
 
 func newDeclScope(edit fileEdit) declScope {
-	return declScope{dirPair: edit.dirs(), isTest: isTestFile(edit.newPath)}
+	return declScope{dirPair: edit.dirs(), isTest: testfile.IsGoTest(edit.newPath)}
 }
 
 func (scope declScope) includes(file string) bool {

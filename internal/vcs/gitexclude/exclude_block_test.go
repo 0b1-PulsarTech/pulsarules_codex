@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 type mergeStep struct {
@@ -41,7 +43,7 @@ func TestExcludeAgentFilesMerges(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			runGit(t, dir, "init", "-q")
+			vcstest.Git(t, dir, "init", "-q")
 			if err := os.MkdirAll(filepath.Join(dir, "sub"), 0o750); err != nil {
 				t.Fatal(err)
 			}
@@ -77,7 +79,7 @@ func TestExcludeAgentFilesCRLF(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	runGit(t, dir, "init", "-q")
+	vcstest.Git(t, dir, "init", "-q")
 	exclude := filepath.Join(dir, ".git", "info", "exclude")
 	old := "head\r\n# pulsarules_cli\r\n/old\r\n# end pulsarules_cli\r\nuser\r\n"
 	if err := os.WriteFile(exclude, []byte(old), 0o600); err != nil {
@@ -126,7 +128,7 @@ func TestRemove(t *testing.T) {
 
 			dir := t.TempDir()
 			if !testCase.notRepo {
-				runGit(t, dir, "init", "-q")
+				vcstest.Git(t, dir, "init", "-q")
 			}
 			exclude := filepath.Join(dir, ".git", "info", "exclude")
 			if testCase.existing != "" {

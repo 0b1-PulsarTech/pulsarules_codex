@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
@@ -32,10 +33,10 @@ func TestRemove_RemovesOnlyOwnedFiles(t *testing.T) {
 	if err := Remove(request(t).Index, dir, &rep); err != nil {
 		t.Fatalf("removeSubagents: %v", err)
 	}
-	assertMissing(t, filepath.Join(dir, "scout.md"))
-	assertMissing(t, filepath.Join(dir, "reviewer.md"))
+	disktest.AssertMissing(t, filepath.Join(dir, "scout.md"))
+	disktest.AssertMissing(t, filepath.Join(dir, "reviewer.md"))
 	assertPresent(t, foreign)
-	assertMissing(t, filepath.Join(dir, ".gitignore"))
+	disktest.AssertMissing(t, filepath.Join(dir, ".gitignore"))
 	assertNote(t, rep.Notes, "removed subagent: "+filepath.Join(dir, "scout.md"))
 }
 
@@ -56,7 +57,7 @@ func TestRemove_DropsEmptyDirAndToleratesAbsence(t *testing.T) {
 	if err := Remove(request(t).Index, dir, &rep); err != nil {
 		t.Fatalf("removeSubagents: %v", err)
 	}
-	assertMissing(t, dir)
+	disktest.AssertMissing(t, dir)
 }
 
 func TestRemove_EditedFileKeepsTheEdits(t *testing.T) {
@@ -70,7 +71,7 @@ func TestRemove_EditedFileKeepsTheEdits(t *testing.T) {
 		t.Fatalf("seed: %v", err)
 	}
 	path := filepath.Join(dir, "scout.md")
-	seedFile(t, path, readAll(t, path)+"\nmy edit\n")
+	seedFile(t, path, disktest.ReadFile(t, path)+"\nmy edit\n")
 	var rep report.Report
 	if err := Remove(request(t).Index, dir, &rep); err != nil {
 		t.Fatalf("removeSubagents: %v", err)
@@ -80,7 +81,7 @@ func TestRemove_EditedFileKeepsTheEdits(t *testing.T) {
 	if strings.Contains(strings.Join(rep.Notes, "\n"), "removed subagent") {
 		t.Errorf("notes = %v, an edited file is not reported as removed", rep.Notes)
 	}
-	if !strings.Contains(readAll(t, path), "my edit") {
+	if !strings.Contains(disktest.ReadFile(t, path), "my edit") {
 		t.Errorf("the user's edit was lost")
 	}
 }
@@ -116,11 +117,11 @@ func TestRemove_NeverTouchesFilesThatOnlyMentionTheMarker(t *testing.T) {
 			if err := Remove(request(t).Index, dir, &rep); err != nil {
 				t.Fatalf("Remove: %v", err)
 			}
-			if got := readAll(t, path); got != testCase.seed {
+			if got := disktest.ReadFile(t, path); got != testCase.seed {
 				t.Errorf("user file changed: %q", got)
 			}
-			assertMissing(t, filepath.Join(dir, "reviewer.md"))
-			assertMissing(t, path+ownedfile.BackupSuffix)
+			disktest.AssertMissing(t, filepath.Join(dir, "reviewer.md"))
+			disktest.AssertMissing(t, path+ownedfile.BackupSuffix)
 		})
 	}
 }
@@ -137,7 +138,7 @@ func TestRemove_OnlyConsidersNamesWeCouldHaveWritten(t *testing.T) {
 	if err := Remove(request(t).Index, dir, &rep); err != nil {
 		t.Fatalf("Remove: %v", err)
 	}
-	if got := readAll(t, renamed); got != stamped {
+	if got := disktest.ReadFile(t, renamed); got != stamped {
 		t.Errorf("a renamed file was touched: %q", got)
 	}
 }
@@ -159,8 +160,8 @@ func TestRemove_DropsEveryAgentNameFromOurGitignore(t *testing.T) {
 		t.Fatalf("Remove: %v", err)
 	}
 	assertPresent(t, userFile)
-	assertMissing(t, filepath.Join(dir, "scout.toml"))
-	assertMissing(t, filepath.Join(dir, ".gitignore"))
+	disktest.AssertMissing(t, filepath.Join(dir, "scout.toml"))
+	disktest.AssertMissing(t, filepath.Join(dir, ".gitignore"))
 }
 
 func TestRemove_KeepsHandAuthoredGitignore(t *testing.T) {
@@ -173,7 +174,7 @@ func TestRemove_KeepsHandAuthoredGitignore(t *testing.T) {
 	if err := Remove(request(t).Index, dir, &rep); err != nil {
 		t.Fatalf("Remove: %v", err)
 	}
-	if got := readAll(t, filepath.Join(dir, ".gitignore")); got != "reviewer.md\n" {
+	if got := disktest.ReadFile(t, filepath.Join(dir, ".gitignore")); got != "reviewer.md\n" {
 		t.Errorf("a hand-authored .gitignore changed: %q", got)
 	}
 }

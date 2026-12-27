@@ -4,6 +4,7 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/docshape"
 )
 
 const Caps = syntax.CapDocs
@@ -45,7 +46,7 @@ func (run *walk) definition(node *ts.Node, owner string) {
 	case kindClass:
 		run.site(node, owner, syntax.DocType)
 		if body := node.ChildByFieldName(fieldBody, run.lang); body != nil {
-			run.statements(body, qualified(owner, run.name(node)))
+			run.statements(body, docshape.Qualified(owner, run.name(node)))
 		}
 	}
 }
@@ -71,7 +72,7 @@ func (run *walk) site(node *ts.Node, owner string, kind syntax.DocKind) {
 		return
 	}
 	run.out = append(run.out, syntax.DocSite{
-		Symbol: qualified(owner, run.name(node)),
+		Symbol: docshape.Qualified(owner, run.name(node)),
 		Kind:   kind,
 		Line:   int(doc.StartPoint().Row) + 1,
 		Exempt: isExempt(body),
@@ -81,11 +82,4 @@ func (run *walk) site(node *ts.Node, owner string, kind syntax.DocKind) {
 func (run *walk) name(node *ts.Node) string {
 	const fieldName = "name"
 	return node.ChildByFieldName(fieldName, run.lang).Text(run.source)
-}
-
-func qualified(owner, name string) string {
-	if owner == "" {
-		return name
-	}
-	return owner + "." + name
 }

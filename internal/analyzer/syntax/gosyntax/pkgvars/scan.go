@@ -7,6 +7,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/goast"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
 const (
@@ -44,7 +45,7 @@ func Collect(
 		embeds:   embedGroups(file),
 		enums:    enumNames(file, imports, pkg.consts),
 	}
-	if IsTestFile(path) {
+	if testfile.IsGoTest(path) {
 		scan.assigned = pkg.assigned
 	}
 	return scan.run()

@@ -3,7 +3,6 @@ package command
 import (
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -11,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/tools"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
@@ -56,18 +56,13 @@ func resolveDir(root, name string) (string, error) {
 		return "", fmt.Errorf("dir %q must stay inside the project", name)
 	}
 	dir, err := filepath.EvalSymlinks(filepath.Join(root, name))
-	if err != nil || !isDir(dir) {
+	if err != nil || !disk.IsDir(dir) {
 		return "", fmt.Errorf("dir %q is not a directory", name)
 	}
 	if rel, relErr := filepath.Rel(root, dir); relErr != nil || !filepath.IsLocal(rel) {
 		return "", fmt.Errorf("dir %q resolves outside the project", name)
 	}
 	return dir, nil
-}
-
-func isDir(path string) bool {
-	stat, err := os.Stat(path)
-	return err == nil && stat.IsDir()
 }
 
 func (analyzer *Analyzer) missingTool(root string, entry pass.DelegatedCommand) (string, bool) {

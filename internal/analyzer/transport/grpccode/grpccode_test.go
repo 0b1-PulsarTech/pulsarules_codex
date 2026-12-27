@@ -6,9 +6,8 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
 
@@ -20,7 +19,7 @@ func TestAnalyze(t *testing.T) {
 		ctx  *pass.Context
 	}{
 		{name: "no cache and no files", ctx: &pass.Context{}},
-		{name: "test file skipped", ctx: testFileContext()},
+		{name: "test file skipped", ctx: testFileContext(t)},
 		{
 			name: "non-go file skipped",
 			ctx: &pass.Context{
@@ -78,23 +77,13 @@ func analyzeSource(t *testing.T, source string) []finding.Finding {
 		t.Fatal(err)
 	}
 	return NewAnalyzer().Analyze(&pass.Context{
-		Syntax:       summaries(cache, "foo.go"),
+		Syntax:       gofixture.Summaries(t, cache, "foo.go"),
 		ChangedFiles: []pass.FileChange{{Path: "foo.go", Extension: ".go"}},
 	})
 }
 
-func summaries(cache *astcache.Cache, path string) *syntax.Cache {
-	read := func(string) ([]byte, bool) { return nil, true }
-	return syntax.NewCache(
-		[]syntax.Provider{gosyntax.New(cache)},
-		syntax.Corpus{
-			Sources: []syntax.Source{{Path: path}}, Read: read,
-			Module: func() string { return "" },
-		},
-	)
-}
-
-func testFileContext() *pass.Context {
+func testFileContext(t *testing.T) *pass.Context {
+	t.Helper()
 	cache := astcache.New()
 	if _, err := cache.Parse("x_test.go", []byte(
 		"package p\nimport \"google.golang.org/grpc/codes\"\nvar c = codes.Unknown\n",
@@ -102,7 +91,7 @@ func testFileContext() *pass.Context {
 		return &pass.Context{}
 	}
 	return &pass.Context{
-		Syntax:       summaries(cache, "x_test.go"),
+		Syntax:       gofixture.Summaries(t, cache, "x_test.go"),
 		ChangedFiles: []pass.FileChange{{Path: "x_test.go", Extension: ".go", IsTest: true}},
 	}
 }

@@ -14,6 +14,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/dartsyntax/helperbin"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestDispatcher_SkillInstalled(t *testing.T) {
@@ -263,7 +264,7 @@ func dispatchStopWithDirtyFile(t *testing.T, delay time.Duration) stopRun {
 	t.Helper()
 
 	dir := t.TempDir()
-	gitInit(t, dir)
+	vcstest.Init(t, dir)
 	slowFile := filepath.Join(dir, "slow.go")
 	if err := os.WriteFile(slowFile, []byte("package x\n"), 0o600); err != nil {
 		t.Fatalf("write: %v", err)
@@ -448,7 +449,7 @@ func TestNewDispatcher_NoGovernanceStaysSilent(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInit(t, dir)
+	vcstest.Init(t, dir)
 	if err := os.WriteFile(
 		filepath.Join(dir, "dirty.go"),
 		[]byte("package x\n"),

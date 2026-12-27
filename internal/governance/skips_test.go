@@ -7,6 +7,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func writeFileAtDir(t *testing.T, dir, name, content string) {
@@ -24,14 +25,14 @@ func TestSession_SkipDirs_ConfiguredUnion(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 
 	emDash := "\u2014"
 	body := "package x\n\n// bad note " + emDash + " trips typographic-markers\n"
 	writeFileAtDir(t, dir, "vendor/lib.go", body)
 	writeFileAtDir(t, dir, "thirdparty/gen.go", body)
 	writeFileAt(t, dir, "main.go", body)
-	runGitAt(t, dir, "add", "-A")
+	vcstest.Git(t, dir, "add", "-A")
 	commitAllowEmpty(t, dir, ":sparkles: feat: Add fixtures")
 
 	repo, err := vcs.Open(dir)
@@ -72,12 +73,12 @@ func TestSession_SkipDirs_SharedByLoad(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 
 	emDash := "\u2014"
 	body := "package x\n\n// bad note " + emDash + " trips typographic-markers\n"
 	writeFileAtDir(t, dir, "thirdparty/gen.go", body)
-	runGitAt(t, dir, "add", "-A")
+	vcstest.Git(t, dir, "add", "-A")
 
 	repo, err := vcs.Open(dir)
 	if err != nil {

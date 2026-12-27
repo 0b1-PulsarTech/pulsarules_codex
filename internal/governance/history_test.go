@@ -10,13 +10,14 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/message"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestSessionGitHistoryDropsHeadOnReword(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 	commitAllowEmpty(t, dir, ":wrench: feat: The tip")
 
 	testCases := []struct {
@@ -73,7 +74,7 @@ func TestSessionReplacesHead_AuthorDate(t *testing.T) {
 	const headAuthorEpoch = "1704067200"
 
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 	commitAllowEmptyAt(t, dir, ":wrench: feat: The tip", headAuthorDate)
 
 	testCases := []struct {

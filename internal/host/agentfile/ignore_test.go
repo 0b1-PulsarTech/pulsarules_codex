@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/subagent"
@@ -22,7 +23,7 @@ func TestInstall_GlobalWritesNoGitignore(t *testing.T) {
 		t.Fatalf("Install: %v", err)
 	}
 	assertPresent(t, filepath.Join(dir, "scout.md"))
-	assertMissing(t, filepath.Join(dir, ".gitignore"))
+	disktest.AssertMissing(t, filepath.Join(dir, ".gitignore"))
 }
 
 func TestInstall_DropsGitignoreEntriesOfFilesItDoesNotOwn(t *testing.T) {
@@ -59,7 +60,7 @@ func TestInstall_DropsGitignoreEntriesOfFilesItDoesNotOwn(t *testing.T) {
 			if err := Install(req, Dest{subagent.HostCodex, dir}, &rep); err != nil {
 				t.Fatalf("Install: %v", err)
 			}
-			got := readAll(t, filepath.Join(dir, ".gitignore"))
+			got := disktest.ReadFile(t, filepath.Join(dir, ".gitignore"))
 			if strings.Contains(got, "reviewer.toml") {
 				t.Errorf(".gitignore still ignores the user's agent: %q", got)
 			}
@@ -84,7 +85,8 @@ func TestInstall_KeepsAnIgnoreEntryForAnOwnedFileItSkips(t *testing.T) {
 	if err := Install(req, Dest{subagent.HostCodex, dir}, &rep); err != nil {
 		t.Fatalf("Install: %v", err)
 	}
-	if got := readAll(t, filepath.Join(dir, ".gitignore")); !strings.Contains(got, "scout.toml") {
+	got := disktest.ReadFile(t, filepath.Join(dir, ".gitignore"))
+	if !strings.Contains(got, "scout.toml") {
 		t.Errorf("our own scout.toml is no longer ignored: %q", got)
 	}
 }
@@ -102,7 +104,8 @@ func TestInstall_PartialFailureStillIgnoresWrittenFiles(t *testing.T) {
 		t.Fatal("expected the unreadable reviewer.toml to fail the install")
 	}
 	assertPresent(t, filepath.Join(dir, "scout.toml"))
-	if got := readAll(t, filepath.Join(dir, ".gitignore")); !strings.Contains(got, "scout.toml") {
+	got := disktest.ReadFile(t, filepath.Join(dir, ".gitignore"))
+	if !strings.Contains(got, "scout.toml") {
 		t.Errorf(".gitignore = %q, want the file already written", got)
 	}
 }

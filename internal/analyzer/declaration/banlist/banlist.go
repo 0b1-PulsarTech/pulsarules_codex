@@ -41,7 +41,7 @@ func listOf(raw any) ([]any, bool) {
 	case nil:
 		return nil, true
 	case string:
-		return textItems(typed), true
+		return TextItems(typed), true
 	case []string:
 		return slices.Collect(func(yield func(any) bool) {
 			for _, text := range typed {
@@ -64,7 +64,7 @@ func listOf(raw any) ([]any, bool) {
 	return nil, false
 }
 
-func textItems(text string) []any {
+func TextItems(text string) []any {
 	var items []any
 	for part := range strings.SplitSeq(text, ",") {
 		if trimmed := strings.TrimSpace(part); trimmed != "" {

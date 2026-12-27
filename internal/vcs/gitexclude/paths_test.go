@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestAddPaths(t *testing.T) {
@@ -130,7 +132,7 @@ func TestAddPaths_EscapesGitPatternCharacters(t *testing.T) {
 			if err := AddPaths(target, testCase.entry); err != nil {
 				t.Fatalf("AddPaths: %v", err)
 			}
-			runGit(t, dir, "check-ignore", "-q", "--no-index", testCase.file)
+			vcstest.Git(t, dir, "check-ignore", "-q", "--no-index", testCase.file)
 			if _, err := Remove(dir); err != nil {
 				t.Fatalf("Remove: %v", err)
 			}

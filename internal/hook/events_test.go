@@ -11,13 +11,14 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func rowProject(t *testing.T) (dir, skillsDir string) {
 	t.Helper()
 
 	dir, skillsDir = t.TempDir(), t.TempDir()
-	gitInit(t, dir)
+	vcstest.Init(t, dir)
 	files := map[string]string{
 		"go.mod": "module x\n", "dirty.go": "package x\n",
 		".mcp.json": `{"mcpServers":{"nav":{"command":"gopls"}}}`,

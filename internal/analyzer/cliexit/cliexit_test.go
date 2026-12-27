@@ -6,9 +6,8 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
 
@@ -85,7 +84,7 @@ func TestCheckFile(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			cache, fc := parse(t, "cmd/x/main.go", testCase.source)
-			file, ok := summaries(cache, fc.Path).Get(fc.Path)
+			file, ok := gofixture.Summaries(t, cache, fc.Path).Get(fc.Path)
 			if !ok {
 				t.Fatal("no summary")
 			}
@@ -109,23 +108,12 @@ func analyze(
 	cache, parsed := parse(t, fc.Path, exitSource(call))
 	fc.Extension = parsed.Extension
 	return NewAnalyzer().Analyze(&pass.Context{
-		Syntax:       summaries(cache, fc.Path),
+		Syntax:       gofixture.Summaries(t, cache, fc.Path),
 		ChangedFiles: []pass.FileChange{fc},
 		Config: &pass.AnalysisConfig{Analyzers: map[string]pass.AnalyzerConfig{
 			ID: {Enabled: true, Params: params},
 		}},
 	})
-}
-
-func summaries(cache *astcache.Cache, path string) *syntax.Cache {
-	read := func(string) ([]byte, bool) { return nil, true }
-	return syntax.NewCache(
-		[]syntax.Provider{gosyntax.New(cache)},
-		syntax.Corpus{
-			Sources: []syntax.Source{{Path: path}}, Read: read,
-			Module: func() string { return "" },
-		},
-	)
 }
 
 func TestAnalyze(t *testing.T) {

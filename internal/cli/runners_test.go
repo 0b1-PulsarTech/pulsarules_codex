@@ -14,14 +14,15 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func seedGovernanceRepo(t *testing.T, dir, source string) {
 	t.Helper()
 
 	writeFile(t, filepath.Join(dir, "alpha.go"), source)
-	gitIn(t, dir, "init", "-q")
-	gitIn(t, dir, "add", "alpha.go")
+	vcstest.Git(t, dir, "init", "-q")
+	vcstest.Git(t, dir, "add", "alpha.go")
 }
 
 func outcome(err error) string {
@@ -112,10 +113,10 @@ func TestParse_HookReceivesTheEnvironment(t *testing.T) {
 func repoWithHistory(t *testing.T, dir string) {
 	t.Helper()
 
-	gitIn(t, dir, "init", "-q")
+	vcstest.Git(t, dir, "init", "-q")
 	writeFile(t, filepath.Join(dir, "alpha.go"), "package alpha\n")
-	gitIn(t, dir, "add", "alpha.go")
-	gitIn(t, dir, "commit", "-q", "-m", ":scissors: refactor(alpha): Start the package")
+	vcstest.Git(t, dir, "add", "alpha.go")
+	vcstest.Git(t, dir, "commit", "-q", "-m", ":scissors: refactor(alpha): Start the package")
 }
 
 func writeUnlistedAnalyzer(t *testing.T, dir string) {
@@ -148,7 +149,7 @@ func writeIgnoredMarker(t *testing.T, dir string) {
 	writeFile(t, filepath.Join(dir, "tracked.md"), "a \u2014 b\n")
 	writeFile(t, filepath.Join(dir, "ignored.md"), "a \u2014 b\n")
 	writeFile(t, filepath.Join(dir, ".gitignore"), "ignored.md\n")
-	gitIn(t, dir, "add", "tracked.md", ".gitignore")
+	vcstest.Git(t, dir, "add", "tracked.md", ".gitignore")
 }
 
 func writeArtifact(t *testing.T, dir string) {

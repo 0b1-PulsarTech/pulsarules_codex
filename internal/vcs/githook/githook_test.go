@@ -1,13 +1,12 @@
 package githook
 
 import (
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 )
 
@@ -164,8 +163,8 @@ func TestInstall_ExistingBackupNextSlot(t *testing.T) {
 	if len(ledger.BackedUp) != 1 || ledger.BackedUp[0] != wantMsg {
 		t.Fatalf("backedUp = %v, want [%q]", ledger.BackedUp, wantMsg)
 	}
-	assertContent(t, priorBackup, priorContent)
-	assertContent(t, newBackup, current)
+	disktest.AssertContent(t, priorBackup, priorContent)
+	disktest.AssertContent(t, newBackup, current)
 }
 
 func seedFile(tb testing.TB, path, content string, mode os.FileMode) {
@@ -176,26 +175,6 @@ func seedFile(tb testing.TB, path, content string, mode os.FileMode) {
 	}
 	if err := os.WriteFile(path, []byte(content), mode); err != nil {
 		tb.Fatalf("seed %q: %v", path, err)
-	}
-}
-
-func assertContent(tb testing.TB, path, want string) {
-	tb.Helper()
-
-	got, err := os.ReadFile(path) //nolint:gosec // test fixture.
-	if err != nil {
-		tb.Fatalf("read %q: %v", path, err)
-	}
-	if string(got) != want {
-		tb.Errorf("%q content = %q, want %q", path, got, want)
-	}
-}
-
-func assertMissing(tb testing.TB, path string) {
-	tb.Helper()
-
-	if _, err := os.Stat(path); !errors.Is(err, fs.ErrNotExist) {
-		tb.Errorf("expected %q to be absent, stat err = %v", path, err)
 	}
 }
 
@@ -223,12 +202,12 @@ func TestUninstall_FingerprintedHooks(
 	}
 	wantRemoved := []string{"commit-msg", "pre-commit"}
 	for _, name := range wantRemoved {
-		assertMissing(t, filepath.Join(dir, ".git", "hooks", name))
+		disktest.AssertMissing(t, filepath.Join(dir, ".git", "hooks", name))
 	}
 	if len(res.Removed) != len(wantRemoved) {
 		t.Errorf("removed = %v, want 2 hooks", res.Removed)
 	}
-	assertMissing(t, filepath.Join(dir, ".git", "hooks", "pulsarules_cli"))
+	disktest.AssertMissing(t, filepath.Join(dir, ".git", "hooks", "pulsarules_cli"))
 	if _, statErr := os.Stat(foreign); statErr != nil {
 		t.Errorf("expected foreign pre-push hook to survive, stat err = %v", statErr)
 	}
@@ -284,8 +263,8 @@ func TestUninstall_RestoresBackup(
 	if len(res.Restored) != 1 || res.Restored[0] != wantMsg {
 		t.Fatalf("restored = %v, want [%q]", res.Restored, wantMsg)
 	}
-	assertContent(t, preCommit, foreign)
-	assertMissing(t, preCommit+ownedfile.BackupSuffix)
+	disktest.AssertContent(t, preCommit, foreign)
+	disktest.AssertMissing(t, preCommit+ownedfile.BackupSuffix)
 }
 
 func TestHookNames(t *testing.T) {

@@ -59,7 +59,7 @@ func (run *scan) collectBindings(node *ast.Node) {
 		}
 		run.collectBinding(node.Name(), origin)
 	case ast.KindParameter:
-		if !isThisParam(node) {
+		if !IsThisParam(node) {
 			run.collectBinding(node.Name(), fieldBinding)
 		}
 	}
@@ -108,7 +108,7 @@ func unrenamedObjectField(pattern *ast.Node, elem *ast.BindingElement) bool {
 		elem.PropertyName == nil && elem.DotDotDotToken == nil
 }
 
-func isThisParam(param *ast.Node) bool {
+func IsThisParam(param *ast.Node) bool {
 	name := param.Name()
 	return name != nil && name.Kind == ast.KindIdentifier && name.Text() == "this"
 }

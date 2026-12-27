@@ -7,6 +7,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/declledger"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/naming"
 )
 
 const Caps = syntax.CapDeclarations
@@ -95,7 +96,7 @@ func (run *scan) add(node *ts.Node) {
 }
 
 func declKind(name, init string) string {
-	if !isScreaming(name) {
+	if !naming.IsScreaming(name) {
 		return "var"
 	}
 	if init == "call" || init == "composite" {
@@ -108,12 +109,6 @@ func isDunder(name string) bool {
 	const mark = "__"
 	return len(name) > len(mark+mark) && strings.HasPrefix(name, mark) &&
 		strings.HasSuffix(name, mark)
-}
-
-func isScreaming(name string) bool {
-	trimmed := strings.TrimLeft(name, "_")
-	return trimmed != "" && strings.ToUpper(trimmed) == trimmed &&
-		strings.ToLower(trimmed) != trimmed
 }
 
 func (run *scan) text(node *ts.Node) string {

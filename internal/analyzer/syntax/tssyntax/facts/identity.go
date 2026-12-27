@@ -5,6 +5,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/branchreads"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/dictated"
 )
 
 const anonymousClosure = "closure"
@@ -34,7 +35,7 @@ func (src source) closureIdentity(node *ast.Node) identity {
 		return identity{name: src.nameOr(own, ""), kind: syntax.FuncClosure, bound: true}
 	}
 	owner := node.Parent
-	for owner != nil && isWrapper(owner.Kind) {
+	for owner != nil && dictated.IsWrapper(owner.Kind) {
 		owner = owner.Parent
 	}
 	if owner != nil {
@@ -71,15 +72,6 @@ func (src source) assignedIdentity(assignment *ast.Node) identity {
 	}
 }
 
-func isWrapper(kind ast.Kind) bool {
-	switch kind {
-	case ast.KindParenthesizedExpression, ast.KindAsExpression, ast.KindSatisfiesExpression,
-		ast.KindNonNullExpression, ast.KindTypeAssertionExpression:
-		return true
-	}
-	return false
-}
-
 func (src source) ownerName(constructor *ast.Node) string {
 	owner := constructor.Parent
 	if owner == nil {
@@ -96,7 +88,7 @@ func (src source) ownerName(constructor *ast.Node) string {
 func countParams(node *ast.Node) int {
 	total := 0
 	for _, param := range node.Parameters() {
-		if !isThisParam(param) {
+		if !dictated.IsThisParam(param) {
 			total++
 		}
 	}
@@ -108,7 +100,7 @@ func (src source) boolParams(node, body *ast.Node) []syntax.Param {
 	var branched map[string]bool
 	pos := -1
 	for _, param := range node.Parameters() {
-		if !isThisParam(param) {
+		if !dictated.IsThisParam(param) {
 			pos++
 		}
 		name := param.Name()
@@ -128,11 +120,6 @@ func (src source) boolParams(node, body *ast.Node) []syntax.Param {
 		})
 	}
 	return flags
-}
-
-func isThisParam(param *ast.Node) bool {
-	name := param.Name()
-	return name != nil && name.Kind == ast.KindIdentifier && name.Text() == "this"
 }
 
 func isTestCallback(node *ast.Node) bool {

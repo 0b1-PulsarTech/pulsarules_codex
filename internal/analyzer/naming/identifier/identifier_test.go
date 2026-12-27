@@ -8,6 +8,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/dartfixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/scriptfixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
@@ -238,7 +239,7 @@ func ruleContext(t *testing.T, path, source string) *pass.Context {
 		t.Fatalf("parse: %v", err)
 	}
 	return &pass.Context{
-		Syntax:       summaries(cache, path, []byte(source)),
+		Syntax:       gofixture.SummariesWithContent(t, cache, path, []byte(source)),
 		ChangedFiles: []pass.FileChange{{Path: path, Extension: ".go"}},
 	}
 }

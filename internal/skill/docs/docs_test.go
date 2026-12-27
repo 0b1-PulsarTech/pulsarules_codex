@@ -1,8 +1,6 @@
 package docs
 
 import (
-	"errors"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -47,24 +45,6 @@ func assertPresent(tb testing.TB, filePath string) {
 	tb.Helper()
 	if _, err := os.Stat(filePath); err != nil {
 		tb.Errorf("expected %q to exist, stat err = %v", filePath, err)
-	}
-}
-
-func assertMissing(tb testing.TB, filePath string) {
-	tb.Helper()
-	if _, err := os.Stat(filePath); !errors.Is(err, fs.ErrNotExist) {
-		tb.Errorf("expected %q to be absent, stat err = %v", filePath, err)
-	}
-}
-
-func assertContent(tb testing.TB, filePath, want string) {
-	tb.Helper()
-	got, err := os.ReadFile(filePath) //nolint:gosec // test fixture.
-	if err != nil {
-		tb.Fatalf("read %q: %v", filePath, err)
-	}
-	if string(got) != want {
-		tb.Errorf("%q content = %q, want %q", filePath, got, want)
 	}
 }
 

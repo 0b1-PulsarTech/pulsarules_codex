@@ -4,6 +4,7 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
 )
 
 func (run *collector) addNumber(node *ts.Node) {
@@ -21,23 +22,11 @@ func (run *collector) currentFunction() string {
 
 func (run *collector) isConstant(node *ts.Node) bool {
 	target := run.field(node, fieldLeft)
-	return target != nil && run.kindOf(target) == kindIdentifier && isScreaming(run.text(target))
+	return target != nil && run.kindOf(target) == kindIdentifier &&
+		ascii.IsScreaming(run.text(target))
 }
 
 func (run *collector) isLogicValue(assignment *ts.Node) bool {
 	value := run.field(assignment, fieldRight)
 	return value != nil && (run.kindOf(value) == kindLambda || run.kindOf(value) == kindTernary)
-}
-
-func isScreaming(name string) bool {
-	if name == "" || name[0] < 'A' || name[0] > 'Z' {
-		return false
-	}
-	for _, char := range []byte(name) {
-		isUpper := char >= 'A' && char <= 'Z'
-		if !isUpper && (char < '0' || char > '9') && char != '_' {
-			return false
-		}
-	}
-	return true
 }

@@ -2,47 +2,13 @@ package strayoutput
 
 import (
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/dartfixture"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/langfixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
-
-func goContext(t *testing.T, files map[string]string) *pass.Context {
-	t.Helper()
-
-	cache := astcache.New()
-	sources := make([]syntax.Source, 0, len(files))
-	changed := make([]pass.FileChange, 0, len(files))
-	for path, content := range files {
-		if _, err := cache.Parse(path, []byte(content)); err != nil {
-			t.Fatal(err)
-		}
-		sources = append(sources, syntax.Source{Path: path})
-		changed = append(changed, pass.FileChange{
-			Path: path, Extension: ".go", IsTest: strings.HasSuffix(path, "_test.go"),
-		})
-	}
-	slices.SortFunc(changed, func(left, right pass.FileChange) int {
-		return strings.Compare(left.Path, right.Path)
-	})
-	return &pass.Context{
-		Syntax: syntax.NewCache(
-			[]syntax.Provider{gosyntax.New(cache)},
-			syntax.Corpus{
-				Sources: sources,
-				Read:    func(path string) ([]byte, bool) { return []byte(files[path]), true },
-				Module:  func() string { return "" },
-			},
-		),
-		ChangedFiles: changed,
-	}
-}
 
 func spotsOf(t *testing.T, ctx *pass.Context) []string {
 	t.Helper()
@@ -58,7 +24,7 @@ func TestAnalyze_Go(t *testing.T) {
 
 	const body = "\nimport \"fmt\"\n\nfunc run(w io.Writer) {\n\tfmt.Println(1)\n" +
 		"\tfmt.Fprintln(w, 2)\n\tprintln(3)\n\tfmt.Sprintf(\"x\")\n\tlog.Println(4)\n}\n"
-	ctx := goContext(t, map[string]string{
+	ctx := gofixture.Context(t, map[string]string{
 		"lib/a.go":          "package lib\n" + body,
 		"cmd/tool/m.go":     "package main\n" + body,
 		"lib/a_test.go":     "package lib\n" + body,

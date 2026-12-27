@@ -10,6 +10,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
 )
 
@@ -41,7 +42,7 @@ func TestNewHookDispatcher_WiresTheReviews(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			initGitRepo(t, dir)
+			vcstest.Init(t, dir)
 			writeHookFile(t, dir, "hand.go", "package demo\n\n// a "+dash+" b\n")
 			var out bytes.Buffer
 			synctest.Test(t, func(t *testing.T) {

@@ -1,13 +1,11 @@
 package interfacegroup
 
 import (
-	"go/ast"
-	"go/token"
-	"go/types"
 	"testing"
 	"testing/fstest"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
@@ -148,7 +146,7 @@ func analyzeSource(t *testing.T, src string) []finding.Finding {
 	if err != nil {
 		t.Fatal(err)
 	}
-	typeCheck(t, cache.FileSet(), file)
+	gofixture.TypeCheck(t, cache.FileSet(), file)
 	reporter := finding.NewReporter("ungrouped-interfaces", finding.SeverityWarning, finding.CatAST)
 	return checkFile(
 		cache.FileSet(),
@@ -156,15 +154,6 @@ func analyzeSource(t *testing.T, src string) []finding.Finding {
 		file,
 		reporter,
 	)
-}
-
-func typeCheck(t *testing.T, fset *token.FileSet, file *ast.File) {
-	t.Helper()
-
-	config := types.Config{}
-	if _, err := config.Check("foo", fset, []*ast.File{file}, nil); err != nil {
-		t.Fatalf("test input does not compile: %v", err)
-	}
 }
 
 func TestAnalyze_EndToEnd(t *testing.T) {

@@ -75,6 +75,31 @@ func TestDefaultsIsTestOther(t *testing.T) {
 	assertIsTest(t, testCases)
 }
 
+func TestIsGoTest(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		path string
+		want bool
+	}{
+		{"test suffix", "pkg/foo_test.go", true},
+		{"plain source", "pkg/foo.go", false},
+		{"suffix in directory", "pkg/foo_test.go/file.go", false},
+		{"case sensitive", "pkg/foo_TEST.go", false},
+		{"other extension", "pkg/foo_test.ts", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := IsGoTest(testCase.path); got != testCase.want {
+				t.Fatalf("IsGoTest(%q) = %v, want %v", testCase.path, got, testCase.want)
+			}
+		})
+	}
+}
+
 func TestNew(t *testing.T) {
 	t.Parallel()
 

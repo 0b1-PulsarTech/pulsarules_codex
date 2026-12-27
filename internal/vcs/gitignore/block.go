@@ -5,14 +5,13 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/textline"
 )
-
-func trimCR(line string) string { return strings.TrimRight(line, "\r") }
 
 func trimLines(lines []string) []string {
 	trimmed := make([]string, len(lines))
 	for index, line := range lines {
-		trimmed[index] = trimCR(line)
+		trimmed[index] = textline.TrimCR(line)
 	}
 	return trimmed
 }
@@ -24,8 +23,8 @@ func dropOwned(lines, entries []string) (kept, removed []string) {
 	})
 	kept = make([]string, 0, len(lines))
 	for index, line := range lines {
-		if index > start && start >= 0 && slices.Contains(entries, trimCR(line)) {
-			removed = append(removed, trimCR(line))
+		if index > start && start >= 0 && slices.Contains(entries, textline.TrimCR(line)) {
+			removed = append(removed, textline.TrimCR(line))
 			continue
 		}
 		kept = append(kept, line)
@@ -35,6 +34,6 @@ func dropOwned(lines, entries []string) (kept, removed []string) {
 
 func onlyMarker(lines []string) bool {
 	return !slices.ContainsFunc(lines, func(line string) bool {
-		return trimCR(line) != markerLine
+		return textline.TrimCR(line) != markerLine
 	})
 }

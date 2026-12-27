@@ -276,6 +276,34 @@ func blockAndMarkerCases() []classifyCase {
 	}
 }
 
+func TestQualified(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name  string
+		owner string
+		part  string
+		want  string
+	}{
+		{"no owner", "", "run", "run"},
+		{"owner and name", "Box", "fill", "Box.fill"},
+		{"nested owner", "pkg.Box", "fill", "pkg.Box.fill"},
+		{"empty name", "Box", "", "Box."},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := Qualified(testCase.owner, testCase.part); got != testCase.want {
+				t.Fatalf(
+					"Qualified(%q, %q) = %q, want %q",
+					testCase.owner, testCase.part, got, testCase.want,
+				)
+			}
+		})
+	}
+}
+
 func TestClassify_Prose(t *testing.T) {
 	t.Parallel()
 

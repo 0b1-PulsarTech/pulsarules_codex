@@ -29,11 +29,11 @@ func lintAfterHistory(t *testing.T, configYAML string, history []string, message
 	t.Helper()
 
 	dir := t.TempDir()
-	runGit(t, dir, "init", "-q")
-	runGit(t, dir, "config", "user.email", "test@test.com")
-	runGit(t, dir, "config", "user.name", "Test")
+	vcstest.Git(t, dir, "init", "-q")
+	vcstest.Git(t, dir, "config", "user.email", "test@test.com")
+	vcstest.Git(t, dir, "config", "user.name", "Test")
 	for _, subject := range history {
-		runGit(t, dir, "commit", "-q", "--allow-empty", "-m", subject)
+		vcstest.Git(t, dir, "commit", "-q", "--allow-empty", "-m", subject)
 	}
 	if configYAML != "" {
 		path := filepath.Join(dir, projectfile.Name)
@@ -57,12 +57,6 @@ func lintIn(t *testing.T, dir, message string, newLayered func() *loader.Layered
 	}
 	open := func() (*vcs.Repository, error) { return vcs.Open(dir) }
 	return (&Command{msg: message}).Run(open, index, emoji.NewCatalog, newLayered)
-}
-
-func runGit(t *testing.T, dir string, args ...string) {
-	t.Helper()
-
-	vcstest.Git(t, dir, args...)
 }
 
 func TestCommand_Run_EmojiWindowFallsBack(t *testing.T) {
@@ -250,7 +244,7 @@ func TestCommand_Run_UsesTheGivenLoader(t *testing.T) {
 			t.Parallel()
 
 			dir := t.TempDir()
-			runGit(t, dir, "init", "-q")
+			vcstest.Git(t, dir, "init", "-q")
 			yaml := "version: 1\nanalyzers: {not-an-analyzer: {enabled: false}}\n"
 			path := filepath.Join(dir, projectfile.Name)
 			if err := os.WriteFile(path, []byte(yaml), disk.ModeFile); err != nil {

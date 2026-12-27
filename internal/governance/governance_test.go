@@ -14,11 +14,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
-func gitInitRepo(t *testing.T, dir string) {
-	t.Helper()
-	vcstest.Init(t, dir)
-}
-
 func commitAllowEmpty(t *testing.T, dir, msg string) {
 	t.Helper()
 	vcstest.Git(t, dir, "commit", "-q", "--allow-empty", "-m", msg)
@@ -158,11 +153,11 @@ func TestSession_SkipDirs_GitMode(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 	body := "package demo\n\n// bad note \u2014 trips typographic-markers\n"
 	writeFileAtDir(t, dir, "target/x.go", body)
 	writeFileAtDir(t, dir, "vendor/v.go", body)
-	runGitAt(t, dir, "add", "-A")
+	vcstest.Git(t, dir, "add", "-A")
 
 	repo, err := vcs.Open(dir)
 	if err != nil {
@@ -216,9 +211,9 @@ func TestSession_ScopeCommit_FileList(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 	writeFileAtDir(t, dir, "target/x.go", emDashBody)
-	runGitAt(t, dir, "add", "-A")
+	vcstest.Git(t, dir, "add", "-A")
 	repo, err := vcs.Open(dir)
 	if err != nil {
 		t.Fatalf("vcs.Open: %v", err)

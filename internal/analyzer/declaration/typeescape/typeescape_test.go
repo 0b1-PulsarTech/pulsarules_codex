@@ -7,43 +7,10 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/dartfixture"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/gofixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/langfixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
 )
-
-func goContext(t *testing.T, files map[string]string) *pass.Context {
-	t.Helper()
-
-	cache := astcache.New()
-	sources := make([]syntax.Source, 0, len(files))
-	changed := make([]pass.FileChange, 0, len(files))
-	for path, content := range files {
-		if _, err := cache.Parse(path, []byte(content)); err != nil {
-			t.Fatal(err)
-		}
-		sources = append(sources, syntax.Source{Path: path})
-		changed = append(changed, pass.FileChange{
-			Path: path, Extension: ".go", IsTest: strings.HasSuffix(path, "_test.go"),
-		})
-	}
-	slices.SortFunc(changed, func(left, right pass.FileChange) int {
-		return strings.Compare(left.Path, right.Path)
-	})
-	return &pass.Context{
-		Syntax: syntax.NewCache(
-			[]syntax.Provider{gosyntax.New(cache)},
-			syntax.Corpus{
-				Sources: sources,
-				Read:    func(path string) ([]byte, bool) { return []byte(files[path]), true },
-				Module:  func() string { return "" },
-			},
-		),
-		ChangedFiles: changed,
-	}
-}
 
 func run(ctx *pass.Context, params map[string]any) []string {
 	withChecks := map[string]any{"checks": []any{"untyped", "cast"}}
@@ -78,7 +45,7 @@ func TestAnalyze_Go(t *testing.T) {
 
 	const body = "package lib\n\nfunc load(raw any) {}\n\ntype Box struct{ Items []any }\n\n" +
 		"func keys[T any](items []T) {\n\tvar local any\n\t_ = local\n\t_ = items.(string)\n}\n"
-	ctx := goContext(t, map[string]string{
+	ctx := gofixture.Context(t, map[string]string{
 		"lib/a.go":                body,
 		"internal/transport/a.go": body,
 		"lib/a_test.go":           body,
@@ -272,7 +239,7 @@ func TestAnalyze_GoFixtureAndPorts(t *testing.T) {
 	t.Parallel()
 
 	const body = "package lib\n\nfunc load(raw any) {}\n"
-	ctx := goContext(t, map[string]string{
+	ctx := gofixture.Context(t, map[string]string{
 		"lib/a.go":               body,
 		"apps/svc/grpcport/a.go": body,
 		"cmd/dbseed/rows/a.go":   body,

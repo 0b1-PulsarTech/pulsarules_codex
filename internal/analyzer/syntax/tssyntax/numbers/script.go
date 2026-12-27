@@ -6,6 +6,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/tsparse"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
 )
 
 type finder struct {
@@ -79,17 +80,5 @@ func isNamedConstant(node *ast.Node) bool {
 	list := node.Parent
 	name := node.Name()
 	return list != nil && list.Flags&ast.NodeFlagsConst != 0 &&
-		name != nil && name.Kind == ast.KindIdentifier && isScreaming(name.Text())
-}
-
-func isScreaming(name string) bool {
-	if name == "" || name[0] < 'A' || name[0] > 'Z' {
-		return false
-	}
-	for _, char := range []byte(name) {
-		if (char < 'A' || char > 'Z') && !isDigit(char) && char != '_' {
-			return false
-		}
-	}
-	return true
+		name != nil && name.Kind == ast.KindIdentifier && ascii.IsScreaming(name.Text())
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/projectfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
@@ -159,7 +160,7 @@ func TestLoad_LocalLayersNeedNoGrant(t *testing.T) {
 			name: "private layer",
 			place: func(t *testing.T, probe spawnProbe) {
 				t.Helper()
-				gitRun(t, probe.root, "init", "-q")
+				vcstest.Git(t, probe.root, "init", "-q")
 				moveConfig(t, probe.root, filepath.Join(probe.root, ".git", privateFileName))
 			},
 		},

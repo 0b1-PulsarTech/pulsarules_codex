@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -319,25 +320,16 @@ func TestRun_GlobalStaysInsideTheClaudeConfigDir(t *testing.T) {
 		t.Errorf("stdout = %q, want the git hook skip note", stdout)
 	}
 	slashDir := filepath.ToSlash(configDir)
-	settings := readFile(t, filepath.Join(configDir, "settings.json"))
+	settings := disktest.ReadFile(t, filepath.Join(configDir, "settings.json"))
 	wantCommand := "bash '" + slashDir + "/hooks/skill-router-reminder.sh' post-edit"
 	if !strings.Contains(settings, wantCommand) {
 		t.Errorf("settings.json = %s, want the absolute quoted command %q", settings, wantCommand)
 	}
-	script := readFile(t, filepath.Join(configDir, "hooks", "skill-router-reminder.sh"))
+	script := disktest.ReadFile(t, filepath.Join(configDir, "hooks", "skill-router-reminder.sh"))
 	wantBin := "\nbin='" + slashDir + "/bin/pulsarules_cli'\n"
 	if !strings.Contains(script, wantBin) {
 		t.Errorf("hook script = %s, want the absolute %q", script, wantBin)
 	}
-}
-
-func readFile(tb testing.TB, path string) string {
-	tb.Helper()
-	body, err := os.ReadFile(path) //nolint:gosec // test fixture path.
-	if err != nil {
-		tb.Fatalf("read %q: %v", path, err)
-	}
-	return string(body)
 }
 
 //nolint:paralleltest // captureStreams swaps os.Stdout and os.Stderr.

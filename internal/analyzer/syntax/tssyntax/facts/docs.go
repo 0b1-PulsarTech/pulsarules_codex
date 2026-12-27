@@ -8,6 +8,8 @@ import (
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/scanner"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/docshape"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/dictated"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/jsdoc"
 )
 
@@ -42,7 +44,7 @@ func (docs *docFacts) docDeclaration(node *ast.Node, owner string) {
 
 func (docs *docFacts) docType(node *ast.Node, owner string, members []*ast.Node) {
 	docs.docSite(node, node.Name(), syntax.DocType, owner)
-	scope := qualified(owner, docs.nameOr(node.Name(), ""))
+	scope := docshape.Qualified(owner, docs.nameOr(node.Name(), ""))
 	docs.docStatements(members, scope)
 }
 
@@ -52,7 +54,7 @@ func (docs *docFacts) docModule(node *ast.Node, owner string) {
 	if body == nil {
 		return
 	}
-	scope := qualified(owner, docs.nameOr(node.Name(), ""))
+	scope := docshape.Qualified(owner, docs.nameOr(node.Name(), ""))
 	if body.Kind == ast.KindModuleBlock {
 		docs.docStatements(body.Statements(), scope)
 		return
@@ -86,7 +88,7 @@ func (docs *docFacts) docVariable(node *ast.Node, owner string) {
 }
 
 func isFunctionValue(value *ast.Node) bool {
-	for value != nil && isWrapper(value.Kind) {
+	for value != nil && dictated.IsWrapper(value.Kind) {
 		value = value.Expression()
 	}
 	return value != nil &&
@@ -105,19 +107,12 @@ func (docs *docFacts) docSiteNamed(
 		return
 	}
 	docs.out = append(docs.out, syntax.DocSite{
-		Symbol:         qualified(owner, name),
+		Symbol:         docshape.Qualified(owner, name),
 		Kind:           kind,
 		Line:           docs.lines.Of(doc.start),
 		Exempt:         doc.exempt,
 		MixedDirective: doc.mixed,
 	})
-}
-
-func qualified(owner, name string) string {
-	if owner == "" {
-		return name
-	}
-	return owner + "." + name
 }
 
 type docShape struct {

@@ -17,6 +17,8 @@ type Classifier struct {
 	globs    []glob.Pattern
 }
 
+func IsGoTest(file string) bool { return strings.HasSuffix(file, "_test.go") }
+
 func Defaults() Classifier {
 	return Classifier{rules: languageRules(), fallback: fallbackRule()}
 }

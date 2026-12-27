@@ -10,6 +10,11 @@ import (
 
 var ErrNoRepository = errors.New("vcs: not a git repository")
 
+func ShortHash(hash string) string {
+	const shortLen = 7
+	return hash[:min(len(hash), shortLen)]
+}
+
 type Repository struct {
 	root  string
 	index string

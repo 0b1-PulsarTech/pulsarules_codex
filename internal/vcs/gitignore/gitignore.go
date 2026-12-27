@@ -11,6 +11,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/textline"
 )
 
 const markerLine = "# " + ownedfile.Marker
@@ -89,7 +90,9 @@ func Remove(dir string, entries ...string) (removed []string, err error) {
 	if len(removed) == 0 {
 		return nil, nil
 	}
-	kept = slices.DeleteFunc(kept, func(line string) bool { return trimCR(line) == markerLine })
+	kept = slices.DeleteFunc(kept, func(line string) bool {
+		return textline.TrimCR(line) == markerLine
+	})
 
 	if len(kept) == 0 {
 		if err = os.Remove(path); err != nil {

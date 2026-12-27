@@ -4,6 +4,8 @@ import (
 	"strings"
 
 	ts "github.com/odvcencio/gotreesitter"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/naming"
 )
 
 func constantsOf(root *ts.Node, lang *ts.Language, source []byte) map[string]string {
@@ -22,7 +24,7 @@ func constantsOf(root *ts.Node, lang *ts.Language, source []byte) map[string]str
 			continue
 		}
 		name := left.Text(source)
-		if !isScreaming(name) {
+		if !naming.IsScreaming(name) {
 			continue
 		}
 		if text, ok := stringLiteral(right, lang, source); ok {
@@ -32,12 +34,6 @@ func constantsOf(root *ts.Node, lang *ts.Language, source []byte) map[string]str
 		}
 	}
 	return values
-}
-
-func isScreaming(name string) bool {
-	trimmed := strings.TrimLeft(name, "_")
-	return trimmed != "" && strings.ToUpper(trimmed) == trimmed &&
-		strings.ToLower(trimmed) != trimmed
 }
 
 func stringLiteral(node *ts.Node, lang *ts.Language, source []byte) (string, bool) {

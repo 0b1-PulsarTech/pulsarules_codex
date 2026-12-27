@@ -4,6 +4,8 @@ import (
 	"net/netip"
 	"path"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ascii"
 )
 
 const (
@@ -16,15 +18,13 @@ func isDetector(name string) bool {
 }
 
 func isNameByte(char byte) bool {
-	return isDigit(char) || char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' ||
+	return ascii.IsDigit(char) || char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' ||
 		char == '.' || char == '_' || char == '-'
 }
 
-func isDigit(char byte) bool { return char >= '0' && char <= '9' }
-
-func isLetter(char byte) bool { return char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z' }
-
-func isLetterOrDigit(char byte) bool { return isLetter(char) || isDigit(char) || char == '_' }
+func isLetterOrDigit(char byte) bool {
+	return ascii.IsLetter(char) || ascii.IsDigit(char) || char == '_'
+}
 
 func hasHomePath(text string) bool {
 	for _, layout := range []string{"/home/", "/var/home/", "/Users/"} {
@@ -53,7 +53,7 @@ func hasWindowsHome(text string) bool {
 			if !strings.EqualFold(text[at:at+len(marker)], marker) {
 				continue
 			}
-			if isLetter(text[at-1]) && isRealUser(text[at+len(marker):]) {
+			if ascii.IsLetter(text[at-1]) && isRealUser(text[at+len(marker):]) {
 				return true
 			}
 		}
@@ -84,12 +84,12 @@ func isRealUser(rest string) bool {
 
 func hasIPv4(text string) bool {
 	for pos := 0; pos < len(text); {
-		if !isDigit(text[pos]) {
+		if !ascii.IsDigit(text[pos]) {
 			pos++
 			continue
 		}
 		end := pos
-		for end < len(text) && (isDigit(text[end]) || text[end] == '.') {
+		for end < len(text) && (ascii.IsDigit(text[end]) || text[end] == '.') {
 			end++
 		}
 		isBounded := (pos == 0 || !isLetterOrDigit(text[pos-1]) && text[pos-1] != '.') &&

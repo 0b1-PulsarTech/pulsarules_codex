@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
 type File struct {
@@ -30,14 +32,12 @@ func NewPackage(files []File) Package {
 	}
 	for _, file := range files {
 		pkg.collectDecls(file.AST)
-		if IsTestFile(file.Path) {
+		if testfile.IsGoTest(file.Path) {
 			pkg.collectMain(file.AST)
 		}
 	}
 	return pkg
 }
-
-func IsTestFile(file string) bool { return strings.HasSuffix(file, "_test.go") }
 
 func (pkg Package) collectDecls(file *ast.File) {
 	for _, decl := range file.Decls {
@@ -105,7 +105,7 @@ func newImportIndex(files map[packageKey][]File, wanted map[string]bool) importI
 func exportedErrFuncs(files []File) map[string]bool {
 	funcs := make(map[string]bool)
 	for _, file := range files {
-		if IsTestFile(file.Path) {
+		if testfile.IsGoTest(file.Path) {
 			continue
 		}
 		for _, decl := range file.AST.Decls {

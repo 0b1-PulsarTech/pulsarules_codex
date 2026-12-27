@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 )
 
 func TestAgentsTargetName(t *testing.T) {
@@ -277,7 +279,7 @@ func TestAgentsInstall_NotesUnsupportedSubagents(t *testing.T) {
 			if got != testCase.want {
 				t.Errorf("note present = %v, want %v (%v)", got, testCase.want, report.Notes)
 			}
-			assertMissing(t, filepath.Join(base, ".claude"))
+			disktest.AssertMissing(t, filepath.Join(base, ".claude"))
 		})
 	}
 }

@@ -3,21 +3,21 @@ package gitexclude
 import (
 	"slices"
 	"strings"
-)
 
-func marker(line string) string { return strings.TrimRight(line, "\r") }
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/textline"
+)
 
 func blockEntries(content string) []string {
 	var entries []string
 	inside := false
 	for line := range strings.SplitSeq(content, "\n") {
-		switch marker(line) {
+		switch textline.TrimCR(line) {
 		case excludeBegin:
 			inside = true
 		case excludeEnd:
 			inside = false
 		default:
-			if entry := marker(line); inside && entry != "" {
+			if entry := textline.TrimCR(line); inside && entry != "" {
 				entries = append(entries, entry)
 			}
 		}
@@ -42,7 +42,7 @@ func stripBlocks(content string) (out []string, at int) {
 	at = -1
 	inside := false
 	for line := range strings.SplitSeq(content, "\n") {
-		switch marker(line) {
+		switch textline.TrimCR(line) {
 		case excludeBegin:
 			inside = true
 			if at < 0 {

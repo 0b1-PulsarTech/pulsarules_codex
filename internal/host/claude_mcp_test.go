@@ -19,6 +19,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
@@ -182,8 +183,8 @@ func TestClaudeInstall_GoplsLanguages(t *testing.T) {
 		{
 			name:      "go project gets the skill when gopls is on PATH",
 			languages: detect.NewSet(language.Go),
-			wantSkill: mcp.OnPath(mcp.GoplsBinary),
-			wantWarn:  !mcp.OnPath(mcp.GoplsBinary),
+			wantSkill: process.OnPath(mcp.GoplsBinary),
+			wantWarn:  !process.OnPath(mcp.GoplsBinary),
 		},
 	}
 	for _, testCase := range testCases {

@@ -13,7 +13,7 @@ import (
 func rangeFixture(t *testing.T) *Session {
 	t.Helper()
 	dir := t.TempDir()
-	gitInitRepo(t, dir)
+	vcstest.Init(t, dir)
 	body := "package demo\n\n// bad note \xe2\x80\x94 trips typographic-markers\n"
 	for _, name := range []string{"outside.go", "inside.go", "renamed_from.go", "gone.go"} {
 		writeFileAtDir(t, dir, name, body)

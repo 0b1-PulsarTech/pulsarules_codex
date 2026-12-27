@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ordered"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
@@ -124,7 +125,7 @@ func navigationSkills(ctx Context, dest string, report *Report) error {
 	planned, missing := mcp.Planned(ctx.Index, ctx.Languages, wiredLanguages(ctx))
 	for _, skill := range missing {
 		// Any other missing binary is already warned about with its MCP server.
-		if skill.Binary == mcp.GoplsBinary && !mcp.OnPath(mcp.GoplsBinary) {
+		if skill.Binary == mcp.GoplsBinary && !process.OnPath(mcp.GoplsBinary) {
 			report.Warn("%s", noGoplsWarning())
 		}
 	}

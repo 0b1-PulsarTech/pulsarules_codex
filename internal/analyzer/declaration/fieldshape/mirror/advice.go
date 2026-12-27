@@ -2,9 +2,9 @@ package mirror
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 )
 
 type wording struct {
@@ -50,16 +50,9 @@ func wordingOf(lang language.ID) wording {
 }
 
 func EmbedAdvice(lang language.ID, small string, others []string) string {
-	return fmt.Sprintf(wordingOf(lang).embed, small, joinAnd(others))
+	return fmt.Sprintf(wordingOf(lang).embed, small, printable.JoinAnd(others))
 }
 
 func ExtractAdvice(lang language.ID) string { return wordingOf(lang).extract }
 
 func StampAdvice(lang language.ID) string { return wordingOf(lang).stamp }
-
-func joinAnd(items []string) string {
-	if len(items) < 2 {
-		return strings.Join(items, "")
-	}
-	return strings.Join(items[:len(items)-1], ", ") + " and " + items[len(items)-1]
-}

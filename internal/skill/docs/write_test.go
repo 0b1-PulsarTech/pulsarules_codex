@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 )
@@ -134,8 +135,8 @@ func TestWrite_NextNumberedSlot(t *testing.T) {
 	}
 	newBackup := docPath + ownedfile.BackupSuffix + ".1"
 	assertIDs(t, "backedUp", backedUp, ownedfile.BackupMessage(docPath, newBackup))
-	assertContent(t, priorBackup, priorContent)
-	assertContent(t, newBackup, current)
+	disktest.AssertContent(t, priorBackup, priorContent)
+	disktest.AssertContent(t, newBackup, current)
 }
 
 func TestWrite_PreMarkerDoc(t *testing.T) {
@@ -237,7 +238,7 @@ func TestWrite_KeepsUserGitignoreLines(t *testing.T) {
 	if len(backedUp) != 0 {
 		t.Errorf("backedUp = %v, want none", backedUp)
 	}
-	assertContent(t, ignorePath, userLines)
+	disktest.AssertContent(t, ignorePath, userLines)
 }
 
 func TestWrite_ExcludeModeWritesNoGitignore(t *testing.T) {
@@ -253,7 +254,7 @@ func TestWrite_ExcludeModeWritesNoGitignore(t *testing.T) {
 		t.Fatalf("Write: %v", err)
 	}
 	assertPresent(t, filepath.Join(dir, "SKILL.md"))
-	assertMissing(t, filepath.Join(dir, ".gitignore"))
+	disktest.AssertMissing(t, filepath.Join(dir, ".gitignore"))
 }
 
 func TestBackupIfPresent_Errors(t *testing.T) {

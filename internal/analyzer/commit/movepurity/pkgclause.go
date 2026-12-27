@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/gosrc"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/testfile"
 )
 
 const testSuffix = "_test"
@@ -65,7 +66,7 @@ func (moves *moveContext) packagesOf(dir string) dirPackages {
 		var names dirPackages
 		if staged, err := moves.staged.dir(dir); err == nil {
 			for _, file := range staged {
-				if !moves.moved[file] && !isTestFile(file) {
+				if !moves.moved[file] && !testfile.IsGoTest(file) {
 					names.staying = names.staying.merge(moves.cleanPackage(file))
 				}
 			}

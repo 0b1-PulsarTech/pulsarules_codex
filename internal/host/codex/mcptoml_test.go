@@ -9,17 +9,9 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 )
-
-func readText(tb testing.TB, path string) string {
-	tb.Helper()
-	body, err := os.ReadFile(path)
-	if err != nil {
-		tb.Fatalf("read %q: %v", path, err)
-	}
-	return string(body)
-}
 
 func TestWriteMCP_ThenRemove(t *testing.T) {
 	t.Parallel()
@@ -48,11 +40,11 @@ func TestWriteMCP_ThenRemove(t *testing.T) {
 			if err != nil || !slices.Equal(wired, []string{"gopls"}) || clashed != nil {
 				t.Fatalf("WriteMCP = %v, %v, %v", wired, clashed, err)
 			}
-			first := readText(t, path)
+			first := disktest.ReadFile(t, path)
 			if _, _, err = WriteMCP(dir, []mcpserver.Server{goplsServer()}); err != nil {
 				t.Fatalf("second WriteMCP: %v", err)
 			}
-			if again := readText(t, path); again != first {
+			if again := disktest.ReadFile(t, path); again != first {
 				t.Errorf("a rewrite changed the file:\n%s\nvs\n%s", first, again)
 			}
 			assertMode(t, path, testCase.seed)
@@ -82,7 +74,7 @@ func assertRemoved(tb testing.TB, dir, wantText string) {
 		if _, statErr := os.Stat(path); !errors.Is(statErr, fs.ErrNotExist) {
 			tb.Errorf("a file we created must go, stat err = %v", statErr)
 		}
-	} else if got := readText(tb, path); got != wantText {
+	} else if got := disktest.ReadFile(tb, path); got != wantText {
 		tb.Errorf("after remove = %q, want %q", got, wantText)
 	}
 	if changed, err = RemoveMCP(dir); err != nil || changed {
@@ -118,7 +110,7 @@ func TestWriteMCP_ClashLeavesTheFileAlone(t *testing.T) {
 	if err != nil || wired != nil || !slices.Equal(clashed, []string{"gopls"}) {
 		t.Fatalf("WriteMCP = %v, %v, %v", wired, clashed, err)
 	}
-	if got := readText(t, path); got != seed {
+	if got := disktest.ReadFile(t, path); got != seed {
 		t.Errorf("file = %q, want it untouched", got)
 	}
 }
@@ -232,7 +224,7 @@ func assertLinkAndTarget(tb testing.TB, path, target, wantTarget string) {
 	if stat, err := os.Lstat(path); err != nil || stat.Mode()&os.ModeSymlink == 0 {
 		tb.Errorf("the symlink must survive, got %v, %v", stat, err)
 	}
-	if wantTarget != "" && readText(tb, target) != wantTarget {
+	if wantTarget != "" && disktest.ReadFile(tb, target) != wantTarget {
 		tb.Errorf("the target was written through")
 	}
 }

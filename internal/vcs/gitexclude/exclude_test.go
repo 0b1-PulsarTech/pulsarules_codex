@@ -9,12 +9,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
-func runGit(t *testing.T, dir string, args ...string) {
-	t.Helper()
-
-	vcstest.Git(t, dir, args...)
-}
-
 func readExclude(t *testing.T, path string) string {
 	t.Helper()
 
@@ -94,7 +88,7 @@ func (testCase excludeCase) seed(t *testing.T, dir string) {
 	t.Helper()
 
 	if !testCase.notRepo {
-		runGit(t, dir, "init", "-q")
+		vcstest.Git(t, dir, "init", "-q")
 	}
 	files := map[string]string{
 		filepath.Join(dir, ".git", "info", "exclude"): testCase.existing,
@@ -153,8 +147,8 @@ func TestExcludeAgentFilesSubdirAndWorktree(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	runGit(t, dir, "init", "-q")
-	runGit(
+	vcstest.Git(t, dir, "init", "-q")
+	vcstest.Git(
 		t,
 		dir,
 		"-c",
@@ -168,7 +162,7 @@ func TestExcludeAgentFilesSubdirAndWorktree(t *testing.T) {
 		"x",
 	)
 	work := filepath.Join(dir, "wt")
-	runGit(t, dir, "worktree", "add", "-q", work)
+	vcstest.Git(t, dir, "worktree", "add", "-q", work)
 	sub := filepath.Join(work, "pkg")
 	if err := os.MkdirAll(sub, 0o755); err != nil {
 		t.Fatal(err)
@@ -247,7 +241,7 @@ func initRepo(t *testing.T) (dir, exclude string) {
 	t.Helper()
 
 	dir = t.TempDir()
-	runGit(t, dir, "init", "-q")
+	vcstest.Git(t, dir, "init", "-q")
 	return dir, filepath.Join(dir, ".git", "info", "exclude")
 }
 

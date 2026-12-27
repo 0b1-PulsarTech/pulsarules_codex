@@ -17,7 +17,6 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
 )
@@ -93,11 +92,6 @@ func installSkillFixture(t *testing.T, skillsDir, id string) {
 	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("stub\n"), 0o600); err != nil {
 		t.Fatalf("write SKILL.md: %v", err)
 	}
-}
-
-func gitInit(t *testing.T, dir string) {
-	t.Helper()
-	vcstest.Init(t, dir)
 }
 
 func TestDispatchSessionStart(t *testing.T) {

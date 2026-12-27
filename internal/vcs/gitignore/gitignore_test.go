@@ -8,6 +8,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 )
 
 func seedGitignore(tb testing.TB, dir, rawSeed string, seedEntries []string) {
@@ -36,8 +38,8 @@ func assertEntriesOnce(t *testing.T, path string, entries []string) {
 	t.Helper()
 
 	for _, entry := range entries {
-		if count := strings.Count(readFile(t, path), entry); count != 1 {
-			content := readFile(t, path)
+		if count := strings.Count(disktest.ReadFile(t, path), entry); count != 1 {
+			content := disktest.ReadFile(t, path)
 			t.Errorf("expected exactly one %q entry, got %d in %q", entry, count, content)
 		}
 	}
@@ -87,8 +89,8 @@ func TestEnsure_AndRerunNeverDuplicatesAnEntry(t *testing.T) {
 				t.Fatalf("Ensure: %v", err)
 			}
 			for _, want := range testCase.wantHas {
-				if !slices.Contains(splitLines(readFile(t, path)), want) {
-					t.Errorf("gitignore %q missing %q", readFile(t, path), want)
+				if !slices.Contains(splitLines(disktest.ReadFile(t, path)), want) {
+					t.Errorf("gitignore %q missing %q", disktest.ReadFile(t, path), want)
 				}
 			}
 			if err := Ensure(dir, testCase.entries...); err != nil {
@@ -199,7 +201,7 @@ func assertRemoveResult(tb testing.TB, dir string, removed []string, testCase re
 	if statErr != nil {
 		tb.Fatalf("expected %q to survive, stat err = %v", path, statErr)
 	}
-	if got := readFile(tb, path); got != testCase.wantContent {
+	if got := disktest.ReadFile(tb, path); got != testCase.wantContent {
 		tb.Errorf("content = %q, want %q", got, testCase.wantContent)
 	}
 }
@@ -225,15 +227,6 @@ func TestRemove_SecondRun(t *testing.T) {
 	}
 }
 
-func readFile(tb testing.TB, path string) string {
-	tb.Helper()
-	raw, err := os.ReadFile(path) //nolint:gosec // temp dir.
-	if err != nil {
-		tb.Fatalf("read %q: %v", path, err)
-	}
-	return string(raw)
-}
-
 func TestEnsure_StampsTheMarkerOnce(t *testing.T) {
 	t.Parallel()
 
@@ -244,7 +237,7 @@ func TestEnsure_StampsTheMarkerOnce(t *testing.T) {
 		}
 	}
 	want := markerLine + "\n/bin/\n/hooks/\n"
-	if got := readFile(t, filepath.Join(dir, ".gitignore")); got != want {
+	if got := disktest.ReadFile(t, filepath.Join(dir, ".gitignore")); got != want {
 		t.Errorf("content = %q, want %q", got, want)
 	}
 }
@@ -332,7 +325,7 @@ func TestEnsure_ReadsCRLFLines(t *testing.T) {
 		t.Fatalf("Ensure: %v", err)
 	}
 	want := seed + "/hooks/\n"
-	if got := readFile(t, filepath.Join(dir, ".gitignore")); got != want {
+	if got := disktest.ReadFile(t, filepath.Join(dir, ".gitignore")); got != want {
 		t.Fatalf("content = %q, want %q", got, want)
 	}
 }

@@ -4,26 +4,28 @@ import (
 	"errors"
 	"path/filepath"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func staleCheckouts(t *testing.T) (main, agent *Repository, history string) {
 	t.Helper()
 	dir := t.TempDir()
 	mainDir := filepath.Join(dir, "main")
-	runGitOrFatal(t, dir, "init", "-q", "-b", "main", mainDir)
-	runGitOrFatal(t, mainDir, "config", "user.email", "test@example.com")
-	runGitOrFatal(t, mainDir, "config", "user.name", "Test")
+	vcstest.Git(t, dir, "init", "-q", "-b", "main", mainDir)
+	vcstest.Git(t, mainDir, "config", "user.email", "test@example.com")
+	vcstest.Git(t, mainDir, "config", "user.name", "Test")
 	writeAndCommit(t, mainDir, "first", map[string]string{"acme.txt": "a\n"})
-	runGitOrFatal(t, mainDir, "branch", "old")
+	vcstest.Git(t, mainDir, "branch", "old")
 	writeAndCommit(t, mainDir, "history", map[string]string{"past.txt": "p\n"})
 	var revErr error
 	history, revErr = runGit(mainDir, "rev-parse", "HEAD")
 	if revErr != nil {
 		t.Fatalf("rev-parse: %v", revErr)
 	}
-	runGitOrFatal(t, mainDir, "checkout", "-q", "old")
+	vcstest.Git(t, mainDir, "checkout", "-q", "old")
 	agentDir := filepath.Join(dir, "agent")
-	runGitOrFatal(t, mainDir, "worktree", "add", "-q", "-b", "agent", agentDir, "main")
+	vcstest.Git(t, mainDir, "worktree", "add", "-q", "-b", "agent", agentDir, "main")
 	opened := make([]*Repository, 0, 2)
 	for _, at := range []string{mainDir, agentDir} {
 		repo, openErr := Open(at)

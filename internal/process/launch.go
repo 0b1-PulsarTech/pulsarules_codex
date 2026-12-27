@@ -89,6 +89,11 @@ func launch(execCmd *exec.Cmd, lim limiter, outs outputs) error {
 	return runErr
 }
 
+func OnPath(binary string) bool {
+	_, err := exec.LookPath(binary)
+	return err == nil
+}
+
 func start(execCmd *exec.Cmd, lim limiter) error {
 	if err := execCmd.Start(); err != nil {
 		return err //nolint:wrapcheck // Run and Stream wrap it in *Error.

@@ -21,7 +21,13 @@ func (moves *moveContext) renameRules(
 ) []gosrc.QualRule {
 	oldDir, newDir := dirs.oldDir, dirs.newDir
 	oldFull, newFull := scope.OldMod.ImportPath(oldDir), scope.NewMod.ImportPath(newDir)
-	scope.DropOK, scope.AddOK = nonEmpty(newFull), nonEmpty(oldFull)
+	scope.DropOK, scope.AddOK = nil, nil
+	if newFull != "" {
+		scope.DropOK = []string{newFull}
+	}
+	if oldFull != "" {
+		scope.AddOK = []string{oldFull}
+	}
 	var rules []gosrc.QualRule
 	if name := gosrc.LocalName(newFile.Imports, oldFull, oldFile.Pkg); name != "" {
 		rules = append(rules, gosrc.QualRule{
@@ -47,8 +53,12 @@ func (moves *moveContext) dependantRules(
 ) []gosrc.QualRule {
 	var rules []gosrc.QualRule
 	for _, moved := range moves.moveInfos() {
-		scope.DropOK = append(scope.DropOK, nonEmpty(moved.Old.Full)...)
-		scope.AddOK = append(scope.AddOK, nonEmpty(moved.New.Full)...)
+		if moved.Old.Full != "" {
+			scope.DropOK = append(scope.DropOK, moved.Old.Full)
+		}
+		if moved.New.Full != "" {
+			scope.AddOK = append(scope.AddOK, moved.New.Full)
+		}
 		oldName := gosrc.LocalName(oldFile.Imports, moved.Old.Full, moved.Old.Pkg)
 		newName := gosrc.LocalName(newFile.Imports, moved.New.Full, moved.New.Pkg)
 		declared := func(ident string) bool { return moved.Decls[ident] }
@@ -66,13 +76,6 @@ func (moves *moveContext) dependantRules(
 		}
 	}
 	return slices.Clip(rules)
-}
-
-func nonEmpty(value string) []string {
-	if value == "" {
-		return nil
-	}
-	return []string{value}
 }
 
 type settings struct {

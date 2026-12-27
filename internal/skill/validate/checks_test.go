@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/knowledgetest"
 )
 
 func TestRouterPresent_Required(t *testing.T) {
@@ -40,16 +41,6 @@ func TestRuleSummaries(t *testing.T) {
 	}
 }
 
-func embeddedIndex(tb testing.TB) *knowledge.Index {
-	tb.Helper()
-
-	idx, _, err := knowledge.Load("")
-	if err != nil {
-		tb.Fatalf("Load: %v", err)
-	}
-	return idx
-}
-
 func assertSingleProblem(t *testing.T, check Check, idx *knowledge.Index, wantProblem string) {
 	t.Helper()
 
@@ -68,7 +59,7 @@ func assertSingleProblem(t *testing.T, check Check, idx *knowledge.Index, wantPr
 func TestSkillBodies_EmptyOrMissing(t *testing.T) {
 	t.Parallel()
 
-	embedded := embeddedIndex(t)
+	embedded := knowledgetest.Index(t)
 	testCases := []struct {
 		name        string
 		idx         *knowledge.Index
