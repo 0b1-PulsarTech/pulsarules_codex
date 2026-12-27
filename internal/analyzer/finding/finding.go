@@ -31,6 +31,16 @@ type Size struct {
 	IsAdvisory bool
 }
 
+func (hit Finding) WithSeverity(severity Severity) Finding {
+	if severity == SeverityReminder || hit.Severity == SeverityReminder {
+		hit.IsReminder = severity == SeverityReminder
+	}
+	hit.Severity = severity
+	return hit
+}
+
+func (hit Finding) IsJudged() bool { return !hit.IsReminder || hit.Severity >= SeverityError }
+
 func (hit Finding) Sized(size Size) Finding {
 	hit.Size = size
 	return hit
@@ -55,6 +65,7 @@ func (reporter Reporter) At(file string, line int, message, suggestion string) F
 		Line:       line,
 		Message:    message,
 		Suggestion: suggestion,
+		IsReminder: reporter.severity == SeverityReminder,
 	}
 }
 
@@ -64,6 +75,7 @@ func (reporter Reporter) New(message string) Finding {
 		Severity:   reporter.severity,
 		Category:   reporter.category,
 		Message:    message,
+		IsReminder: reporter.severity == SeverityReminder,
 	}
 }
 

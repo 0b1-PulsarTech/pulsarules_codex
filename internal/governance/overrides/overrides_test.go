@@ -259,3 +259,100 @@ func TestApplyMatchesTheOwningAnalyzer(t *testing.T) {
 		})
 	}
 }
+
+func TestApply_ReminderSeverity(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		hit      finding.Finding
+		severity string
+		want     finding.Finding
+	}{
+		{
+			name: "a warning set to reminder carries IsReminder",
+			hit: finding.Finding{
+				AnalyzerID: "loose-dict", File: "a.go", Severity: finding.SeverityWarning,
+			},
+			severity: "reminder",
+			want: finding.Finding{
+				AnalyzerID: "loose-dict", File: "a.go", Severity: finding.SeverityReminder,
+				IsReminder: true,
+			},
+		},
+		{
+			name: "a reminder moved to warning drops IsReminder",
+			hit: finding.Finding{
+				AnalyzerID: "loose-dict", File: "a.go", Severity: finding.SeverityReminder,
+				IsReminder: true,
+			},
+			severity: "warning",
+			want: finding.Finding{
+				AnalyzerID: "loose-dict", File: "a.go", Severity: finding.SeverityWarning,
+			},
+		},
+		{
+			name: "stale-doc keeps its own reminder at info",
+			hit: finding.Finding{
+				AnalyzerID: "stale-doc", File: "a.go", Severity: finding.SeverityWarning,
+				IsReminder: true, Message: "page did not change",
+			},
+			severity: "info",
+			want: finding.Finding{
+				AnalyzerID: "stale-doc", File: "a.go", Severity: finding.SeverityInfo,
+				IsReminder: true, Message: "page did not change",
+			},
+		},
+		{
+			name: "stale-doc keeps its own reminder at reminder",
+			hit: finding.Finding{
+				AnalyzerID: "stale-doc", File: "a.go", Severity: finding.SeverityWarning,
+				IsReminder: true, Message: "page did not change",
+			},
+			severity: "reminder",
+			want: finding.Finding{
+				AnalyzerID: "stale-doc", File: "a.go", Severity: finding.SeverityReminder,
+				IsReminder: true, Message: "page did not change",
+			},
+		},
+		{
+			name: "a build error keeps its original severity",
+			hit: finding.Finding{
+				AnalyzerID: "golangci-lint/typecheck", File: "a.go",
+				Severity: finding.SeverityError, IsBuildError: true,
+				Message: "func Bad redeclared",
+			},
+			severity: "reminder",
+			want: finding.Finding{
+				AnalyzerID: "golangci-lint/typecheck", File: "a.go",
+				Severity: finding.SeverityError, IsBuildError: true,
+				Message: "func Bad redeclared",
+			},
+		},
+		{
+			name: "a linter failure keeps its original severity",
+			hit: finding.Finding{
+				AnalyzerID: "golangci-lint", Severity: finding.SeverityError,
+				Message: "golangci-lint failed: boom",
+			},
+			severity: "reminder",
+			want: finding.Finding{
+				AnalyzerID: "golangci-lint", Severity: finding.SeverityError,
+				Message: "golangci-lint failed: boom",
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			rules := []pass.Override{{Analyzers: map[string]pass.OverrideConfig{
+				testCase.hit.AnalyzerID: {Severity: testCase.severity},
+			}}}
+			got := Apply([]finding.Finding{testCase.hit}, testCase.hit.AnalyzerID, rules)
+			if len(got) != 1 || got[0] != testCase.want {
+				t.Fatalf("Apply() = %+v, want [%+v]", got, testCase.want)
+			}
+		})
+	}
+}

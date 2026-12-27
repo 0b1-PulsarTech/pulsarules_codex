@@ -97,9 +97,9 @@ func (val *validator) checkOverrideAnalyzer(field *strictyaml.Field, id string) 
 }
 
 func (val *validator) checkSeverity(field *strictyaml.Field, severity string) {
-	if err := finding.ValidateSeverityName(severity); err != nil {
+	if _, known := finding.ParseSeverity(severity); severity != "" && !known {
 		val.fail(field, "invalid severity %q (want %s)",
-			strictyaml.ClipValue(severity), strings.Join(finding.SeverityNames(), "|"))
+			strictyaml.ClipValue(severity), strings.Join(finding.AssignableNames(), "|"))
 	}
 }
 

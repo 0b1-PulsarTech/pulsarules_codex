@@ -97,6 +97,11 @@ func TestValidateAnalyzers(t *testing.T) {
 			"analyzers.file-size.severity: invalid severity",
 		},
 		{
+			"reminder severity",
+			"version: 1\nanalyzers: {file-size: {severity: reminder}}\n",
+			"",
+		},
+		{
 			"unknown param",
 			"version: 1\nanalyzers: {file-size: {params: {max_line: 1}}}\n",
 			"analyzers.file-size.params.max_line: unknown param",

@@ -29,6 +29,11 @@ func TestValidateOverrides(t *testing.T) {
 			"overrides[0].analyzers.file-size.severity: invalid severity",
 		},
 		{
+			"reminder severity",
+			head + "[{files: [a], analyzers: {file-size: {severity: reminder}}}]\n",
+			"",
+		},
+		{
 			"params",
 			head + "[{files: [a], analyzers: {big-comment: {params: {max_lines: 1}}}}]\n",
 			"overrides[0].analyzers.big-comment.params: " +
