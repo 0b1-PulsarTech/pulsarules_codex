@@ -166,6 +166,45 @@ func TestAnalyze_FunctionValuesAreOwnNames(t *testing.T) {
 	}
 }
 
+func TestAnalyze_StateWritersAreNotCopies(t *testing.T) {
+	t.Parallel()
+
+	const (
+		script = "let last = '';\nexport function keep(raw: string, extra: string): void " +
+			"{ last = raw.trim() + extra + raw.toLowerCase(); }\n"
+		svelte = "  let last = $state('');\n  function keep(event) " +
+			"{ event.preventDefault(); last = event.target.value.trim(); }\n"
+		python = "_pool = None\n\n\ndef pool(size, name):\n    global _pool\n" +
+			"    if _pool is None:\n        _pool = connect(size, name)\n    return _pool\n"
+		golang = "var last string\n\nfunc keep(raw, extra string) string " +
+			"{ last = raw + extra + raw[1:]; return extra + raw }\n"
+	)
+	testCases := []struct {
+		name  string
+		kind  fixtureKind
+		files map[string]string
+	}{
+		{"TypeScript", fixtureScript, repeatedFiles([]string{"src/a.ts", "src/b.ts"}, script)},
+		{"Svelte", fixtureScript, repeatedFiles(
+			[]string{"src/a.svelte", "src/b.svelte"}, svelteScript(svelte),
+		)},
+		{"Python", fixtureScript, repeatedFiles([]string{"src/a.py", "src/b.py"}, python)},
+		{"Go", fixtureGo, map[string]string{
+			"aa/aa.go": "package aa\n\n" + golang, "bb/bb.go": "package bb\n\n" + golang,
+		}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := spotsFor(t, testCase.kind, testCase.files)
+			if len(got) != 0 {
+				t.Fatalf("got %q, want no finding", got)
+			}
+		})
+	}
+}
+
 func svelteScript(code string) string { return "<script lang=\"ts\">\n" + code + "</script>\n" }
 
 func TestAnalyze_LocalNamesAreNotOwnNames(t *testing.T) {

@@ -46,10 +46,11 @@ func isValuePart(file *syntax.File, fn syntax.Function) bool {
 	return fn.Anonymous || (file.Language != language.Go && !fn.TopLevel)
 }
 
-func outerNames(file *syntax.File, fn syntax.Function, names []string) []string {
+func outerNames(item pending, names []string, text string) []string {
+	file, fn := item.file, item.fn
 	declared := map[string]bool{fn.Name: true}
 	for _, name := range file.Names {
-		if name.Line < fn.Line || name.Line > fn.BodyEnd {
+		if name.Line < fn.Line || name.Line > fn.BodyEnd || isPlainAssignment(name) {
 			continue
 		}
 		switch name.Kind {
@@ -59,7 +60,28 @@ func outerNames(file *syntax.File, fn syntax.Function, names []string) []string 
 			declared[name.Name] = true
 		}
 	}
+	if file.Language == language.Python {
+		for _, name := range globalNames(text) {
+			delete(declared, name)
+		}
+	}
 	return slices.DeleteFunc(names, func(name string) bool { return declared[name] })
+}
+
+func globalNames(text string) []string {
+	var names []string
+	for line := range strings.Lines(text) {
+		if listed, ok := strings.CutPrefix(strings.TrimSpace(line), "global "); ok {
+			for name := range strings.SplitSeq(listed, ",") {
+				names = append(names, strings.TrimSpace(name))
+			}
+		}
+	}
+	return names
+}
+
+func isPlainAssignment(name syntax.Name) bool {
+	return name.Kind == syntax.NameVariable && name.Exempt && name.Sibling
 }
 
 func (own ownNames) crossedBy(file *syntax.File, names []string) bool {

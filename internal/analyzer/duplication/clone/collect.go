@@ -132,11 +132,12 @@ func (state *scanState) addItem(key groupKey, item pending) {
 	if !ok {
 		return
 	}
-	names, size := wordscan.Measure(item.file.Language, functionText(item.file, item.fn, src))
+	text := functionText(item.file, item.fn, src)
+	names, size := wordscan.Measure(item.file.Language, text)
 	if size < state.cfg.minWords {
 		return
 	}
-	names = outerNames(item.file, item.fn, withStores(item.file, names))
+	names = outerNames(item, withStores(item.file, names), text)
 	if state.own.crossedBy(item.file, names) {
 		return
 	}
