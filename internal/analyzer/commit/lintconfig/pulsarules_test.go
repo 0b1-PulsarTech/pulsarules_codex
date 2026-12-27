@@ -3,6 +3,8 @@ package lintconfig
 import (
 	"slices"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 )
 
 func TestPulsarulesWeakened(t *testing.T) {
@@ -73,5 +75,35 @@ func TestPulsarulesWeakened(t *testing.T) {
 				t.Fatalf("got %q, want %q", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestWeakening_RaisingAReminder(t *testing.T) {
+	t.Parallel()
+
+	judge := paramJudge{severities: func(analyzerID string) (finding.Severity, bool) {
+		return finding.SeverityReminder, analyzerID == "loose-dict"
+	}}
+	got, narrow, err := judge.weakened(
+		"", "analyzers:\n  loose-dict:\n    severity: warning\n",
+	)
+	if err != nil {
+		t.Fatalf("weakened: %v", err)
+	}
+	if len(got) != 0 || len(narrow) != 0 {
+		t.Fatalf("weakened = %q, narrow = %q, want none", got, narrow)
+	}
+	repo := fakeRepo{
+		numstat: changed(".pulsarules.yaml"),
+		head:    map[string]string{},
+		staged: map[string]string{
+			".pulsarules.yaml": "analyzers:\n  loose-dict:\n    severity: warning\n",
+		},
+	}
+	analyzer := NewAnalyzer(repo).WithSeverities(func(analyzerID string) (finding.Severity, bool) {
+		return finding.SeverityReminder, analyzerID == "loose-dict"
+	})
+	if findings := analyzer.Analyze(nil); len(findings) != 0 {
+		t.Fatalf("findings = %+v, want none", findings)
 	}
 }

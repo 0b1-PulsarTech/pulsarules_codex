@@ -49,7 +49,8 @@ func (file ruleFile) flatten() map[string]ruleEntry {
 }
 
 type paramJudge struct {
-	schemas SchemaLookup
+	schemas    SchemaLookup
+	severities SeverityLookup
 }
 
 func (judge paramJudge) weakened(base, staged string) (weakened, narrow []string, err error) {
@@ -66,7 +67,9 @@ func (judge paramJudge) weakened(base, staged string) (weakened, narrow []string
 	}
 	presets := []string{before.Preset, after.Preset}
 	for key, entry := range now {
-		if reason := weakening(had[key], entry); reason != "" {
+		if reason := weakening(
+			had[key], entry, judge.defaultSeverity(entry.id),
+		); reason != "" {
 			weakened = append(weakened, key+": "+reason)
 		}
 		wide, tight := judge.changedParams(had[key], entry, presets)
@@ -82,11 +85,25 @@ func (judge paramJudge) weakened(base, staged string) (weakened, narrow []string
 	return weakened, narrow, nil
 }
 
-func weakening(was, now ruleEntry) string {
+func (judge paramJudge) defaultSeverity(analyzerID string) string {
+	if judge.severities == nil {
+		return ""
+	}
+	severity, known := judge.severities(analyzerID)
+	if !known {
+		return ""
+	}
+	return severity.String()
+}
+
+func weakening(was, now ruleEntry, defaultSeverity string) string {
 	isOffNow := now.Enabled != nil && !*now.Enabled
 	wasOff := was.Enabled != nil && !*was.Enabled
 	if isOffNow && !wasOff {
 		return "disables the analyzer"
+	}
+	if was.Severity == "" {
+		was.Severity = defaultSeverity
 	}
 	return severityWeakening(was.Severity, now.Severity)
 }

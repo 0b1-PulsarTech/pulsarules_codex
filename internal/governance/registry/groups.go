@@ -73,7 +73,9 @@ func toolingSpecs() []entry {
 		plain(nolint.Describe(), GateStatic, nolint.NewAnalyzer),
 		plain(expiry.Describe(), GateStatic, expiry.NewAnalyzer),
 		viaDeps(lintconfig.Describe(), GateStatic, func(deps Deps) pass.Analyzer {
-			return lintconfig.NewAnalyzer(deps.Repo).WithSchemas(schemaLookup(paramSchemas()))
+			return lintconfig.NewAnalyzer(deps.Repo).
+				WithSchemas(schemaLookup(paramSchemas())).
+				WithSeverities(defaultSeverity)
 		}),
 		plain(buildtag.Describe(), GateStatic, buildtag.NewAnalyzer),
 		plain(siblingreplace.Describe(), GateArch, siblingreplace.NewAnalyzer),
