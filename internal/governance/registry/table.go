@@ -176,5 +176,5 @@ func styleSpecs() []entry {
 		plain(dirname.Describe(), GateStatic, dirname.NewAnalyzer),
 		plain(crosssrc.Describe(), GateStatic, crosssrc.NewAnalyzer),
 		plain(testmirror.Describe(), GateStatic, testmirror.NewAnalyzer),
-	}, instrumentationSpecs()...)
+	}, lateStyleSpecs()...)
 }

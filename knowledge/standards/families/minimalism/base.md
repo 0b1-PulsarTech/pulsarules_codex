@@ -133,6 +133,7 @@ Delete dead code rather than keeping it: no unused functions, variables, or para
  is just noise. Never silence a linter/analyzer finding just to keep a symbol nothing calls.
  An exported function or type whose name appears only at its declaration is dead too
  (`unused-export`).
+ A value compared with itself and a variable assigned to itself do nothing (`same-sides`).
 
 - Forbidden: Dead code: unused symbols/parameters or commented-out blocks left in the tree; a suppressed
   linter/analyzer finding used to retain an uncalled symbol.

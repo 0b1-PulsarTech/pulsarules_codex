@@ -6,6 +6,7 @@ import (
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/namechain"
 )
 
 func (run *scan) field(node *ast.Node) {
@@ -33,7 +34,7 @@ func (run *scan) memberTarget(call *ast.Node) string {
 		binary.Left.Kind != ast.KindPropertyAccessExpression {
 		return ""
 	}
-	chain, ok := run.chain(binary.Left)
+	chain, ok := namechain.Of(binary.Left)
 	if !ok {
 		return ""
 	}

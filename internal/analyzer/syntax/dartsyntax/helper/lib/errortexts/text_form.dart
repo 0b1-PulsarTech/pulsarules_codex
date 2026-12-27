@@ -7,21 +7,6 @@ class _TextForm {
   final bool conversion;
 }
 
-List<String>? _chainOf(Expression? expr) {
-  if (expr == null) return null;
-  if (expr is ParenthesizedExpression) return _chainOf(expr.expression);
-  if (expr is SimpleIdentifier) return [expr.name];
-  if (expr is PrefixedIdentifier) {
-    return [expr.prefix.name, expr.identifier.name];
-  }
-  if (expr is PropertyAccess) {
-    final base = _chainOf(expr.target);
-    if (base == null) return null;
-    return [...base, expr.propertyName.name];
-  }
-  return null;
-}
-
 _TextForm? _textForm(Expression? expr, List<_AliasScope> scopes) {
   if (expr == null) return null;
   if (expr is ParenthesizedExpression) {
@@ -40,17 +25,14 @@ _TextForm? _textForm(Expression? expr, List<_AliasScope> scopes) {
 }
 
 _TextForm? _messageForm(Expression expr) {
-  final chain = _chainOf(expr);
+  final chain = chainOf(expr);
   if (chain == null || chain.length < 2 || chain.last != 'message') {
     return null;
   }
   return _TextForm(chain.sublist(0, chain.length - 1).join('.'), false);
 }
 
-_TextForm? _invocationForm(
-  MethodInvocation expr,
-  List<_AliasScope> scopes,
-) {
+_TextForm? _invocationForm(MethodInvocation expr, List<_AliasScope> scopes) {
   if (expr.argumentList.arguments.isNotEmpty) return null;
   final name = expr.methodName.name;
   if (name == 'toString') return _toStringForm(expr.target);
@@ -61,7 +43,7 @@ _TextForm? _invocationForm(
 }
 
 _TextForm? _toStringForm(Expression? target) {
-  final chain = _chainOf(target);
+  final chain = chainOf(target);
   if (chain == null) return null;
   return _TextForm(chain.join('.'), true);
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/nilguards"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/roles"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/scopes"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/selfpairs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/settings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/shapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/signatures"
@@ -30,7 +31,7 @@ const (
 	FamilyCaps   = calls.Caps | signatures.Caps | fingerprint.Caps | roles.Caps |
 		declarations.Caps | comparisons.Caps | scopes.Caps | declarations.ConstantCaps | shapes.Caps |
 		typeflows.Caps | typeescapes.Caps | errortexts.Caps | jsxmarkup.Caps |
-		swallows.Caps | settings.Caps | nilguards.Caps
+		swallows.Caps | settings.Caps | nilguards.Caps | selfpairs.Caps
 )
 
 var errTooDeep = errors.New("syntax tree is nested too deeply")
@@ -86,6 +87,7 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 		Refs:          called.Refs,
 		Fields:        called.Fields,
 		Comparisons:   comparisons.Collect(root, text),
+		SelfPairs:     selfpairs.Collect(root, text),
 		ErrorTexts:    errortexts.Collect(root, text),
 		Escapes:       called.Escapes,
 		Blocks:        functions.blocks,

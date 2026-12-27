@@ -10,11 +10,12 @@ analyzers:
     - forbidden-call
     - house-function
     - unused-export
+    - same-sides
 enforced_by:
     "prefer-deletion": [forbidden-call]
     "single-use-declaration": [single-use-declaration]
     "search-before-writing": [house-function]
-    "delete-dead-code": [unused-export]
+    "delete-dead-code": [unused-export, same-sides]
 target: rules/style/minimalism.md
 ---
 

@@ -6,6 +6,7 @@ import (
 	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/namechain"
 )
 
 const Caps = syntax.CapCalls | syntax.CapRefs | syntax.CapFields
@@ -74,7 +75,7 @@ func (run *scan) call(node *ts.Node) syntax.Call {
 			built.Via = run.pathOf(fun)
 		}
 		if built.Package != "" {
-			chain, _ := run.chain(fun)
+			chain, _ := namechain.Of(fun, run.lang, run.source)
 			built.Local = chain[0]
 		}
 	}
@@ -86,7 +87,7 @@ func (run *scan) call(node *ts.Node) syntax.Call {
 }
 
 func (run *scan) callee(fun *ts.Node) (pkg, name, receiver string) {
-	chain, ok := run.chain(fun)
+	chain, ok := namechain.Of(fun, run.lang, run.source)
 	if !ok {
 		return "", "", ""
 	}
@@ -97,23 +98,6 @@ func (run *scan) callee(fun *ts.Node) (pkg, name, receiver string) {
 		return pkg, name, receiver
 	}
 	return "", chain[len(chain)-1], receiver
-}
-
-func (run *scan) chain(node *ts.Node) ([]string, bool) {
-	if node == nil {
-		return nil, false
-	}
-	switch node.Type(run.lang) {
-	case kindIdent:
-		return []string{run.text(node)}, true
-	case kindAttribute:
-		base, ok := run.chain(node.ChildByFieldName(fieldObject, run.lang))
-		if !ok {
-			return nil, false
-		}
-		return append(base, run.text(node.ChildByFieldName(fieldAttr, run.lang))), true
-	}
-	return nil, false
 }
 
 func (run *scan) pathOf(node *ts.Node) string {

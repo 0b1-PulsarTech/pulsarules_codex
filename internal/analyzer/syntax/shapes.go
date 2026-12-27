@@ -68,6 +68,13 @@ type MarkupNode struct {
 	Attrs []MarkupAttr
 }
 
+type SelfPair struct {
+	Line  int
+	Op    string
+	Text  string
+	Plain bool
+}
+
 func markupFilters() []factFilter {
 	return []factFilter{
 		lineFilter(
@@ -85,6 +92,10 @@ func markupFilters() []factFilter {
 		lineFilter(
 			func(file *File) *[]NilGuard { return &file.NilGuards },
 			func(item NilGuard) int { return item.Line },
+		),
+		lineFilter(
+			func(file *File) *[]SelfPair { return &file.SelfPairs },
+			func(item SelfPair) int { return item.Line },
 		),
 	}
 }

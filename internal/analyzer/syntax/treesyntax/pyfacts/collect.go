@@ -15,6 +15,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/modules"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/nilguards"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/scopes"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/selfpairs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/settings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/shapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/signatures"
@@ -30,7 +31,8 @@ const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syn
 	syntax.CapThrows | syntax.CapNameRoles | syntax.CapTypeDerived | docs.Caps | modules.Caps |
 	calls.Caps | signatures.Caps | fingerprint.Caps | declarations.Caps | comparisons.Caps |
 	scopes.Caps | declarations.ConstantCaps | shapes.Caps | typeflows.Caps | typeescapes.Caps |
-	unorderedloops.Caps | errortexts.Caps | swallows.Caps | settings.Caps | nilguards.Caps
+	unorderedloops.Caps | errortexts.Caps | swallows.Caps | settings.Caps | nilguards.Caps |
+	selfpairs.Caps
 
 type collector struct {
 	lang   *ts.Language
@@ -66,6 +68,7 @@ func (run *collector) attachFamilies(root *ts.Node) {
 	run.out.Declarations = declarations.Collect(root, run.lang, run.source)
 	run.out.Constants = declarations.Constants(root, run.lang, run.source)
 	run.out.Comparisons = comparisons.Collect(root, run.lang, run.source)
+	run.out.SelfPairs = selfpairs.Collect(root, run.lang, run.source)
 	run.out.ErrorTexts = errortexts.Collect(root, run.lang, run.source)
 	run.out.Scopes = scopes.Collect(root, run.lang, run.source)
 	run.out.TypeEscapes = typeescapes.Collect(root, run.lang, run.source)
