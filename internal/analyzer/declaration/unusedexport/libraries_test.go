@@ -37,6 +37,21 @@ func TestAnalyze_PublishedLibraries(t *testing.T) {
 		},
 		{"go application", module(map[string]string{"cmd/app/main.go": program}), flaggedGo},
 		{
+			"go library with a benchmark command",
+			module(map[string]string{"benchmark/cmd/x/main.go": program}),
+			nil,
+		},
+		{
+			"go library with a bench program",
+			module(map[string]string{"bench/main.go": program}),
+			nil,
+		},
+		{
+			"go library with a benchmarks program",
+			module(map[string]string{"benchmarks/main.go": program}),
+			nil,
+		},
+		{
 			"go module without a host",
 			map[string]string{"go.mod": "module app\n", "a.go": golang},
 			flaggedGo,

@@ -1227,7 +1227,8 @@ switches on all but `forbidden-call` and `house-function`, which no preset confi
     so: a `package.json` that is not `private` and sets `exports`, `types`, `typings`, `module` or
     `publishConfig`; a `pubspec.yaml` without `publish_to: none` and without `lib/main.dart`; a
     `pyproject.toml` with `[project.urls]`; a `go.mod` whose path starts with a host, in a repository
-    with no `package main` outside tools, examples, scripts, tests and `internal`. A manifest that
+    with no `package main` outside tools, bench, benchmark, benchmarks, examples, scripts, tests
+    and `internal`. A manifest that
     does not parse silences the rule. A library that also ships a command, or a Python library
     without that table, lists its paths in `public`.
   - A Python module that no file imports is skipped when the repository uses `importlib`, `pkgutil`

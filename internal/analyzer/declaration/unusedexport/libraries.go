@@ -95,7 +95,7 @@ func (libs *libraries) isProgram(file string) bool {
 func canHoldProgram(dir string) bool {
 	support := []string{
 		"tool", "tools", "example", "examples", "_examples", "script", "scripts",
-		"test", "tests", "internal",
+		"bench", "benchmark", "benchmarks", "test", "tests", "internal",
 	}
 	return gomod.IsPackageDir(dir) &&
 		!slices.ContainsFunc(strings.Split(dir, "/"), func(segment string) bool {
