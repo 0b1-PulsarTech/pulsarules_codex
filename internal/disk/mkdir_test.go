@@ -1,8 +1,10 @@
 package disk
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -10,6 +12,10 @@ func TestMakePrivateDir(t *testing.T) {
 	t.Parallel()
 
 	root := t.TempDir()
+	existing := filepath.Join(root, "existing")
+	if err := os.Mkdir(existing, ModeDirPrivate); err != nil {
+		t.Fatalf("mkdir existing: %v", err)
+	}
 	blocked := filepath.Join(root, "blocked")
 	if err := os.WriteFile(blocked, nil, ModeFilePrivate); err != nil {
 		t.Fatalf("write file: %v", err)
@@ -20,7 +26,7 @@ func TestMakePrivateDir(t *testing.T) {
 		wantErr bool
 	}{
 		{"creates nested directories", filepath.Join(root, "a", "b"), false},
-		{"keeps existing directory", root, false},
+		{"keeps existing directory", existing, false},
 		{"fails on a file path", blocked, true},
 	}
 	for _, testCase := range testCases {
@@ -34,8 +40,28 @@ func TestMakePrivateDir(t *testing.T) {
 					testCase.dir, err, testCase.wantErr,
 				)
 			}
-			if !testCase.wantErr && !IsDir(testCase.dir) {
+			if testCase.wantErr {
+				wantPrefix := fmt.Sprintf("mkdir %q: ", testCase.dir)
+				if !strings.HasPrefix(err.Error(), wantPrefix) {
+					t.Fatalf(
+						"MakePrivateDir(%q) err = %q, want prefix %q",
+						testCase.dir, err, wantPrefix,
+					)
+				}
+				return
+			}
+			if !IsDir(testCase.dir) {
 				t.Fatalf("MakePrivateDir(%q) did not create a directory", testCase.dir)
+			}
+			stat, statErr := os.Stat(testCase.dir)
+			if statErr != nil {
+				t.Fatalf("stat %q: %v", testCase.dir, statErr)
+			}
+			if stat.Mode().Perm() != ModeDirPrivate {
+				t.Fatalf(
+					"MakePrivateDir(%q) mode = %v, want %v",
+					testCase.dir, stat.Mode().Perm(), ModeDirPrivate,
+				)
 			}
 		})
 	}
