@@ -75,6 +75,11 @@ type SelfPair struct {
 	Plain bool
 }
 
+type DeadStatement struct {
+	Line int
+	Exit Exit
+}
+
 func markupFilters() []factFilter {
 	return []factFilter{
 		lineFilter(
@@ -96,6 +101,10 @@ func markupFilters() []factFilter {
 		lineFilter(
 			func(file *File) *[]SelfPair { return &file.SelfPairs },
 			func(item SelfPair) int { return item.Line },
+		),
+		lineFilter(
+			func(file *File) *[]DeadStatement { return &file.DeadStatements },
+			func(item DeadStatement) int { return item.Line },
 		),
 	}
 }

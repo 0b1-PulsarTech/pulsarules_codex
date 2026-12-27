@@ -184,6 +184,12 @@ func factCases() []factCase {
 		factKind("self pairs", func(file *File) *[]SelfPair { return &file.SelfPairs },
 			func(at int) SelfPair { return SelfPair{Line: at} },
 			func(item SelfPair) int { return item.Line }),
+		factKind(
+			"dead statements",
+			func(file *File) *[]DeadStatement { return &file.DeadStatements },
+			func(at int) DeadStatement { return DeadStatement{Line: at} },
+			func(item DeadStatement) int { return item.Line },
+		),
 	}
 }
 

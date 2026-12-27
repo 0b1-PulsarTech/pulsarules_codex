@@ -8,6 +8,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/calls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/comparisons"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/deadstatements"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/declarations"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/dictated"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/errortexts"
@@ -31,7 +32,7 @@ const (
 	FamilyCaps   = calls.Caps | signatures.Caps | fingerprint.Caps | roles.Caps |
 		declarations.Caps | comparisons.Caps | scopes.Caps | declarations.ConstantCaps | shapes.Caps |
 		typeflows.Caps | typeescapes.Caps | errortexts.Caps | jsxmarkup.Caps |
-		swallows.Caps | settings.Caps | nilguards.Caps | selfpairs.Caps
+		swallows.Caps | settings.Caps | nilguards.Caps | selfpairs.Caps | deadstatements.Caps
 )
 
 var errTooDeep = errors.New("syntax tree is nested too deeply")
@@ -80,32 +81,33 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 	fingerprint.Annotate(functions.nodes, functions.out)
 	called := calls.Collect(root, text)
 	file := syntax.File{
-		Functions:     functions.out,
-		Signatures:    signatures.Collect(root, text, functions.nodes, functions.out),
-		Calls:         called.Calls,
-		Constructions: called.Constructions,
-		Refs:          called.Refs,
-		Fields:        called.Fields,
-		Comparisons:   comparisons.Collect(root, text),
-		SelfPairs:     selfpairs.Collect(root, text),
-		ErrorTexts:    errortexts.Collect(root, text),
-		Escapes:       called.Escapes,
-		Blocks:        functions.blocks,
-		Names:         names.out,
-		Imports:       imports.out,
-		DocSites:      docs.out,
-		Elses:         elses.out,
-		Ifs:           iftrees.Collect(root, text),
-		Throws:        errs.throws,
-		Catches:       errs.catches,
-		NullResults:   errs.nulls,
-		Swallows:      swallows.Collect(root, text),
-		Settings:      settings.Collect(root, text),
-		NilGuards:     nilguards.Collect(root, text),
-		Scopes:        scopes.Collect(root, text),
-		Shapes:        shapes.Collect(root, text),
-		TypeFlows:     typeflows.Collect(root, text),
-		TypeEscapes:   typeescapes.Collect(root, text),
+		Functions:      functions.out,
+		Signatures:     signatures.Collect(root, text, functions.nodes, functions.out),
+		Calls:          called.Calls,
+		Constructions:  called.Constructions,
+		Refs:           called.Refs,
+		Fields:         called.Fields,
+		Comparisons:    comparisons.Collect(root, text),
+		SelfPairs:      selfpairs.Collect(root, text),
+		DeadStatements: deadstatements.Collect(root, text),
+		ErrorTexts:     errortexts.Collect(root, text),
+		Escapes:        called.Escapes,
+		Blocks:         functions.blocks,
+		Names:          names.out,
+		Imports:        imports.out,
+		DocSites:       docs.out,
+		Elses:          elses.out,
+		Ifs:            iftrees.Collect(root, text),
+		Throws:         errs.throws,
+		Catches:        errs.catches,
+		NullResults:    errs.nulls,
+		Swallows:       swallows.Collect(root, text),
+		Settings:       settings.Collect(root, text),
+		NilGuards:      nilguards.Collect(root, text),
+		Scopes:         scopes.Collect(root, text),
+		Shapes:         shapes.Collect(root, text),
+		TypeFlows:      typeflows.Collect(root, text),
+		TypeEscapes:    typeescapes.Collect(root, text),
 		Markup: jsxmarkup.Collect(root.AsNode(), func(pos int) int {
 			return src.lineAt(pos)
 		}),
