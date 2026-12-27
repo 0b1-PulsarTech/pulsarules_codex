@@ -101,10 +101,9 @@ func (analyzer *Analyzer) judgeRange(want string) []finding.Finding {
 			"pass a --range git can resolve, such as main..HEAD",
 		)}
 	}
-	const shortHash = 7
 	var findings []finding.Finding
 	for _, commit := range commits {
-		lead := "commit " + commit.Hash[:min(len(commit.Hash), shortHash)]
+		lead := "commit " + vcs.ShortHash(commit.Hash)
 		if !strings.EqualFold(commit.Author.Email, want) {
 			findings = append(findings, analyzer.mismatch(lead+" author email"))
 		}

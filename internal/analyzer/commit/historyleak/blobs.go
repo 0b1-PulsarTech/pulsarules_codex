@@ -31,7 +31,7 @@ func (analyzer *Analyzer) blobs(rng string, found scan) (findings []finding.Find
 			redacted[blob.OID] = true
 			findings = append(findings, analyzer.reporter.NewWithSuggestion(
 				fmt.Sprintf("commit %s adds a path naming a private term (blob %s)",
-					short(blob.Commit), short(blob.OID)),
+					vcs.ShortHash(blob.Commit), vcs.ShortHash(blob.OID)),
 				"rename the path and rewrite the history that added it",
 			))
 		}
@@ -76,7 +76,7 @@ func listed(oids []string, what string) string {
 	}
 	shown := make([]string, 0, maxListedIDs)
 	for _, oid := range oids[:min(len(oids), maxListedIDs)] {
-		shown = append(shown, short(oid))
+		shown = append(shown, vcs.ShortHash(oid))
 	}
 	text := fmt.Sprintf("%d %s %s: %s", len(oids), noun, what, strings.Join(shown, ", "))
 	if len(oids) > maxListedIDs {
@@ -106,13 +106,17 @@ func (analyzer *Analyzer) lines(
 
 func (analyzer *Analyzer) hitAt(blob vcs.AddedBlob, line int, label string) finding.Finding {
 	return analyzer.reporter.At(
-		blob.Path, line, fmt.Sprintf("commit %s adds %s", short(blob.Commit), label), advice,
+		blob.Path,
+		line,
+		fmt.Sprintf("commit %s adds %s", vcs.ShortHash(blob.Commit), label),
+		advice,
 	)
 }
 
 func (analyzer *Analyzer) redactedHit(blob vcs.AddedBlob, line int, label string) finding.Finding {
 	return analyzer.reporter.NewWithSuggestion(fmt.Sprintf(
-		"commit %s adds %s (blob %s, line %d)", short(blob.Commit), label, short(blob.OID), line,
+		"commit %s adds %s (blob %s, line %d)",
+		vcs.ShortHash(blob.Commit), label, vcs.ShortHash(blob.OID), line,
 	), advice)
 }
 

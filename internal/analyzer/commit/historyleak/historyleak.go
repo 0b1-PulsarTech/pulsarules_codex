@@ -120,7 +120,7 @@ func (analyzer *Analyzer) messages(commits []vcs.Message, found scan) []finding.
 				findings = append(findings, analyzer.reporter.NewWithSuggestion(
 					fmt.Sprintf(
 						"commit %s %s names a private term",
-						short(commit.Hash),
+						vcs.ShortHash(commit.Hash),
 						field.name,
 					),
 					"rewrite the identity before the commit is published",
@@ -129,7 +129,7 @@ func (analyzer *Analyzer) messages(commits []vcs.Message, found scan) []finding.
 		}
 		if label, isHit := found.hit(commit.Text, ""); isHit {
 			findings = append(findings, analyzer.reporter.NewWithSuggestion(
-				fmt.Sprintf("commit %s message names %s", short(commit.Hash), label),
+				fmt.Sprintf("commit %s message names %s", vcs.ShortHash(commit.Hash), label),
 				"reword the commit before it is published",
 			))
 		}
@@ -146,9 +146,4 @@ func identityFields(commit vcs.Message) []identityField {
 		{"committer name", commit.Committer.Name},
 		{"committer email", commit.Committer.Email},
 	}
-}
-
-func short(hash string) string {
-	const shortHash = 7
-	return hash[:min(len(hash), shortHash)]
 }

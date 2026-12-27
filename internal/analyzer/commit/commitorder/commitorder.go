@@ -110,10 +110,5 @@ func anyPath(commit vcs.Commit, wanted func(path string) bool) bool {
 }
 
 func describe(commit vcs.Commit) string {
-	const shortLen = 7
-	return fmt.Sprintf(
-		"commit %s (%s)",
-		commit.Hash[:min(len(commit.Hash), shortLen)],
-		commit.Subject,
-	)
+	return fmt.Sprintf("commit %s (%s)", vcs.ShortHash(commit.Hash), commit.Subject)
 }

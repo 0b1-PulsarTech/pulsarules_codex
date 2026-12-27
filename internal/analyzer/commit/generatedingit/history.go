@@ -26,7 +26,7 @@ func (analyzer *Analyzer) judgeRange(cfg rules) []finding.Finding {
 		))
 	}
 	for _, commit := range commits {
-		label := fmt.Sprintf("commit %s (%s)", shortHash(commit.Hash), commit.Subject)
+		label := fmt.Sprintf("commit %s (%s)", vcs.ShortHash(commit.Hash), commit.Subject)
 		findings = append(
 			findings,
 			analyzer.report(label, cfg.committedGenerated(commit, heads))...)
@@ -62,9 +62,4 @@ func candidates(commits []vcs.Commit, cfg rules) []vcs.BlobRef {
 		}
 	}
 	return refs
-}
-
-func shortHash(hash string) string {
-	const shortLen = 7
-	return hash[:min(len(hash), shortLen)]
 }
