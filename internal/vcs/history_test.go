@@ -141,9 +141,9 @@ func TestRangeMessages_Parents(t *testing.T) {
 	dir := t.TempDir()
 	initRepo(t, dir)
 	writeAndCommit(t, dir, "root", map[string]string{"a.txt": "a\n"})
-	runGitOrFatal(t, dir, "checkout", "-q", "-b", "side")
+	vcstest.Git(t, dir, "checkout", "-q", "-b", "side")
 	writeAndCommit(t, dir, "side", map[string]string{"b.txt": "b\n"})
-	runGitOrFatal(t, dir, "checkout", "-q", "-")
+	vcstest.Git(t, dir, "checkout", "-q", "-")
 	vcstest.GitWithEnv(t, dir, commitEnv(), "merge", "-q", "--no-ff", "-m", "joined", "side")
 	repo, err := Open(dir)
 	if err != nil {
