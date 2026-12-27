@@ -15,7 +15,7 @@ func schema() pass.Schema[settings] {
 		pass.TestSupport(func(cfg *settings, value pass.Globs) { cfg.testSupport = value }),
 		pass.GlobList(
 			"boundary_paths", "globs of transport and adapter code that reads the raw shape",
-			typeescape.BoundaryPaths(),
+			append(typeescape.BoundaryPaths(), "**/routes/**"),
 			func(cfg *settings, value pass.Globs) { cfg.boundary = value },
 		),
 	)

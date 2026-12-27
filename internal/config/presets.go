@@ -26,7 +26,7 @@ type preset struct {
 func presetTable() []preset {
 	// Only overrides relative to the default are listed; absent analyzers stay enabled.
 	return []preset{
-		{name: PresetRecommended},
+		{name: PresetRecommended, analyzers: recommendedAnalyzers},
 		{
 			name:       PresetStrict,
 			analyzers:  strictAnalyzers,

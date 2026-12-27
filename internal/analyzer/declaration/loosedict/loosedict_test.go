@@ -47,6 +47,21 @@ func TestAnalyze(t *testing.T) {
 				"func Encoder(row map[string]any) {}\n",
 			[]string{"a.go:5"},
 		},
+		{
+			"names that end in json", "a.go",
+			"package a\n\nfunc RowJSON(row map[string]any) {}\n" +
+				"func Json() map[string]any { return nil }\n" +
+				"func JsonStore(row map[string]any) {}\n",
+			[]string{"a.go:5"},
+		},
+		{
+			"python name that ends in json", "a.py",
+			"def error_json(row: dict) -> dict:\n    return {}\n", nil,
+		},
+		{
+			"route module", "web/src/routes/chat/thread.ts",
+			"export function load(extra: Record<string, any>): void {}\n", nil,
+		},
 		{"go test", "a_test.go", "package a\n\nfunc Load(extra map[string]any) {}\n", nil},
 		{
 			"python loose dicts", "a.py",
@@ -115,10 +130,12 @@ class Repo {
 class _Hidden {
   void put(Map row) {}
 }
+Map<String, Object?> rosterCellJson(Row row) => {};
+Map<String, Object?> jsonOrder(Row row) => {};
 `
 	ctx := dartfixture.Context(t, map[string]string{"lib/a.dart": source})
 	got := langfixture.Spots(NewAnalyzer().Analyze(ctx))
-	want := []string{"lib/a.dart:1", "lib/a.dart:2", "lib/a.dart:6"}
+	want := []string{"lib/a.dart:1", "lib/a.dart:16", "lib/a.dart:2", "lib/a.dart:6"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("Analyze() = %v, want %v", got, want)
 	}

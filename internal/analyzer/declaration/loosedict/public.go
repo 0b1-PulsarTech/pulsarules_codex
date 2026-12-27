@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/identwords"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
@@ -43,6 +44,10 @@ func isSerializer(name string) bool {
 	switch strings.ToLower(strings.ReplaceAll(name, "_", "")) {
 	case "todict", "fromdict", "asdict", "tojson", "fromjson", "tomap", "frommap",
 		"serialize", "deserialize", "modeldump", "modelvalidate":
+		return true
+	}
+	words := identwords.SplitLiteralLower(name)
+	if len(words) > 0 && words[len(words)-1] == "json" {
 		return true
 	}
 	verbs := []string{"decode", "encode", "marshal", "unmarshal"}
