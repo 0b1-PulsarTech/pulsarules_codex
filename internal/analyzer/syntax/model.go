@@ -95,6 +95,7 @@ type File struct {
 	Refs             []Ref
 	Fields           []Field
 	Comparisons      []Comparison
+	SelfPairs        []SelfPair
 	Declarations     []Declaration
 	Scopes           []Scope
 	Constants        []Constant

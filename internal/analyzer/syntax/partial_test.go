@@ -181,6 +181,9 @@ func factCases() []factCase {
 		factKind("markup", func(file *File) *[]MarkupNode { return &file.Markup },
 			func(at int) MarkupNode { return MarkupNode{Line: at} },
 			func(item MarkupNode) int { return item.Line }),
+		factKind("self pairs", func(file *File) *[]SelfPair { return &file.SelfPairs },
+			func(at int) SelfPair { return SelfPair{Line: at} },
+			func(item SelfPair) int { return item.Line }),
 	}
 }
 

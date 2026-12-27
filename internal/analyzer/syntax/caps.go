@@ -45,6 +45,7 @@ const (
 	CapSwallows
 	CapSettings
 	CapNilGuards
+	CapSelfPairs
 )
 
 func (caps Caps) Has(needs Caps) bool { return caps&needs == needs }
@@ -68,7 +69,7 @@ func (caps Caps) Names() []string {
 		"comparisons", "declarations", "scopes", "constants",
 		"shapes", "type-flows", "unordered-loops", "type-escapes",
 		"lifetimes", "header", "statements", "deferred-commits", "error-texts", "markup",
-		"swallows", "settings", "nil-guards",
+		"swallows", "settings", "nil-guards", "self-pairs",
 	}
 	var names []string
 	for idx, label := range labels {
