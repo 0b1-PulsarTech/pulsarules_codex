@@ -24,6 +24,7 @@ const (
 
 type Facts struct {
 	Imports []syntax.Import
+	Nested  []syntax.Import
 	Groups  []string
 }
 
@@ -35,13 +36,33 @@ type walk struct {
 func Collect(root *ts.Node, lang *ts.Language, source []byte) Facts {
 	run := walk{lang: lang, source: source}
 	found := make([]syntax.Import, 0, root.NamedChildCount())
+	var nested []syntax.Import
 	for idx := range root.NamedChildCount() {
-		found = append(found, run.statement(root.NamedChild(idx))...)
+		child := root.NamedChild(idx)
+		direct := run.statement(child)
+		found = append(found, direct...)
+		if len(direct) == 0 {
+			nested = run.nested(child, nested)
+		}
 	}
 	if len(found) == 0 {
-		return Facts{}
+		return Facts{Nested: nested}
 	}
-	return Facts{Imports: found, Groups: []string{"stdlib", "third-party", "local"}}
+	return Facts{
+		Imports: found, Nested: nested, Groups: []string{"stdlib", "third-party", "local"},
+	}
+}
+
+func (run walk) nested(node *ts.Node, found []syntax.Import) []syntax.Import {
+	for idx := range node.NamedChildCount() {
+		child := node.NamedChild(idx)
+		if direct := run.statement(child); len(direct) > 0 {
+			found = append(found, direct...)
+			continue
+		}
+		found = run.nested(child, found)
+	}
+	return found
 }
 
 func (run walk) statement(node *ts.Node) []syntax.Import {

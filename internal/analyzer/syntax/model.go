@@ -69,6 +69,7 @@ type File struct {
 	Closures         []Function
 	Blocks           []Block
 	Imports          []Import
+	NestedImports    []Import
 	ImportGroups     []string
 	Names            []Name
 	Bindings         []Binding

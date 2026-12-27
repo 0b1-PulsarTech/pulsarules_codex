@@ -15,9 +15,10 @@ func TestCollect_Imports(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name  string
-		lines []string
-		want  []syntax.Import
+		name       string
+		lines      []string
+		want       []syntax.Import
+		wantNested []syntax.Import
 	}{
 		{name: "no imports", lines: []string{"x = 1"}},
 		{
@@ -61,6 +62,24 @@ func TestCollect_Imports(t *testing.T) {
 			name:  "only module level imports count",
 			lines: []string{"import sys", "def run():", "    import json"},
 			want:  []syntax.Import{{Literal: "sys", Line: 1, Group: GroupStdlib, Binds: "sys="}},
+			wantNested: []syntax.Import{
+				{Literal: "json", Line: 3, Group: GroupStdlib, Binds: "json="},
+			},
+		},
+		{
+			name: "nested imports stay out of Imports",
+			lines: []string{
+				"def load():", "    from .lazy import local",
+				"try:", "    from fast import engine", "except ImportError:",
+				"    from slow import engine",
+				"if TYPE_CHECKING:", "    from types_mod import Shape",
+			},
+			wantNested: []syntax.Import{
+				{Literal: ".lazy", Line: 2, Group: GroupLocal, Binds: "local=local"},
+				{Literal: "fast", Line: 4, Group: GroupThirdParty, Binds: "engine=engine"},
+				{Literal: "slow", Line: 6, Group: GroupThirdParty, Binds: "engine=engine"},
+				{Literal: "types_mod", Line: 8, Group: GroupThirdParty, Binds: "Shape=Shape"},
+			},
 		},
 	}
 	for _, testCase := range testCases {
@@ -77,6 +96,9 @@ func TestCollect_Imports(t *testing.T) {
 			got := Collect(tree.RootNode(), lang, source)
 			if !slices.Equal(got.Imports, testCase.want) {
 				t.Fatalf("Imports = %+v, want %+v", got.Imports, testCase.want)
+			}
+			if !slices.Equal(got.Nested, testCase.wantNested) {
+				t.Fatalf("Nested = %+v, want %+v", got.Nested, testCase.wantNested)
 			}
 			wantGroups := []string{"stdlib", "third-party", "local"}
 			if len(testCase.want) == 0 {

@@ -141,6 +141,9 @@ func TestAnalyze_ImportedNamesSplitTheGroup(t *testing.T) {
 			"    return load(path) or load(fallback) or fallback\n"
 		config = "\n\ndef read(path, fallback):\n" +
 			"    return conf.load(path) or conf.load(fallback) or fallback\n"
+		lazy = "def read(path, fallback):\n    from .settings import load\n\n" +
+			"    return load(path) or load(fallback) or fallback\n"
+		guarded = "try:\n    from %s import load\nexcept ImportError:\n    from slow import load"
 		wrapped = "import {\n  store as db,\n} from '%s';\n"
 	)
 	testCases := []struct {
@@ -197,6 +200,16 @@ func TestAnalyze_ImportedNamesSplitTheGroup(t *testing.T) {
 		{
 			name: "Python alias of different modules", body: config,
 			left: "import alpha.settings as conf", right: "import beta.settings as conf",
+			paths: []string{"aa/a.py", "bb/b.py"},
+		},
+		{
+			name: "Python import inside the func", body: lazy,
+			paths: []string{"aa/a.py", "bb/b.py"},
+		},
+		{
+			name: "Python import inside a try", body: read,
+			left:  strings.Replace(guarded, "%s", "fast_a", 1),
+			right: strings.Replace(guarded, "%s", "fast_b", 1),
 			paths: []string{"aa/a.py", "bb/b.py"},
 		},
 		{

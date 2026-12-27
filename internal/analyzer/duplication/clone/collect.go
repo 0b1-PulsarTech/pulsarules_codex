@@ -143,7 +143,7 @@ func (state *scanState) addItem(key groupKey, item pending) {
 	}
 	finalKey := groupKey{
 		lang: key.lang, hash: key.hash, isTest: key.isTest,
-		bindings: bindingsOf(item.file, names, state.modules),
+		bindings: bindingsOf(item, names, state.modules),
 	}
 	itemGroup := state.grouped[finalKey]
 	if itemGroup == nil {

@@ -13,60 +13,75 @@ type binding struct {
 	literal, origin string
 }
 
-func bindingsOf(file *syntax.File, names []string, modules moduleIndex) string {
-	bound := importBindings(file)
+func bindingsOf(item pending, names []string, modules moduleIndex) string {
+	file := item.file
+	bound := importBindings(item)
 	if len(bound) == 0 {
 		return ""
 	}
 	seen := map[string]bool{}
 	var pairs []string
 	for _, name := range names {
-		source, ok := bound[name]
-		if !ok || seen[name] {
+		if seen[name] {
 			continue
 		}
 		seen[name] = true
-		pair := name + "=" + modules.resolve(file, source.literal)
-		if source.origin != "" {
-			pair += "#" + source.origin
+		for _, source := range bound[name] {
+			pair := name + "=" + modules.resolve(file, source.literal)
+			if source.origin != "" {
+				pair += "#" + source.origin
+			}
+			pairs = append(pairs, pair)
 		}
-		pairs = append(pairs, pair)
 	}
 	slices.Sort(pairs)
 	return strings.Join(pairs, ";")
 }
 
-func importBindings(file *syntax.File) map[string]binding {
+func importBindings(item pending) map[string][]binding {
+	file := item.file
 	if file.Language == language.Go {
 		return goBindings(file)
 	}
-	bound := map[string]binding{}
-	for _, imported := range file.Imports {
+	bound := map[string][]binding{}
+	for _, imported := range slices.Concat(file.Imports, reachableImports(item)) {
 		literal := cleanLiteral(imported.Literal)
 		if imported.Prefix != "" && imported.Prefix != "_" {
-			bound[imported.Prefix] = binding{literal: literal}
+			bound[imported.Prefix] = append(bound[imported.Prefix], binding{literal: literal})
 		}
 		for pair := range strings.FieldsSeq(imported.Binds) {
 			local, origin, _ := strings.Cut(pair, "=")
 			if origin == "" {
 				// A plain Python import binds the root package, whatever submodule it loads.
-				bound[local] = binding{literal: local}
+				bound[local] = append(bound[local], binding{literal: local})
 				continue
 			}
-			bound[local] = binding{literal: literal, origin: origin}
+			bound[local] = append(bound[local], binding{literal: literal, origin: origin})
 		}
 	}
 	return bound
 }
 
-func goBindings(file *syntax.File) map[string]binding {
+func reachableImports(item pending) []syntax.Import {
+	var reached []syntax.Import
+	for _, imported := range item.file.NestedImports {
+		// A function reaches its own imports and those a module-level block runs.
+		within := item.fn.Line <= imported.Line && imported.Line <= item.fn.BodyEnd
+		if within || !insideFunction(item.file, syntax.Name{Line: imported.Line}) {
+			reached = append(reached, imported)
+		}
+	}
+	return reached
+}
+
+func goBindings(file *syntax.File) map[string][]binding {
 	aliases := map[int]string{}
 	for _, name := range file.Names {
 		if name.Kind == syntax.NameImportAlias {
 			aliases[name.Line] = name.Name
 		}
 	}
-	bound := map[string]binding{}
+	bound := map[string][]binding{}
 	for _, imported := range file.Imports {
 		literal := cleanLiteral(imported.Literal)
 		alias, ok := aliases[imported.Line]
@@ -74,7 +89,7 @@ func goBindings(file *syntax.File) map[string]binding {
 			alias = goImportName(literal)
 		}
 		if alias != "" && alias != "_" && alias != "." {
-			bound[alias] = binding{literal: literal}
+			bound[alias] = append(bound[alias], binding{literal: literal})
 		}
 	}
 	return bound
