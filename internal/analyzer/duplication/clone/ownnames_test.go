@@ -87,3 +87,73 @@ func TestAnalyze_OwnNamesAreNotCopies(t *testing.T) {
 		})
 	}
 }
+
+func TestAnalyze_FunctionValuesAreOwnNames(t *testing.T) {
+	t.Parallel()
+
+	const (
+		early = "  function early(node) { if (node.complete && node.width === 0) mark(); }\n"
+		total = "  function total(extra) { return label + extra * 2 + extra; }\n"
+		shown = "export function show(left: number, right: number): number " +
+			"{ return scale(left) + scale(right) + left; }\n"
+		pyShow = "\n\ndef show(left, right):\n    return scale(left) + scale(right) + left\n"
+		dart   = "int show(int left, int right) => scale(left) + scale(right) + left;\n"
+	)
+	testCases := []struct {
+		name  string
+		kind  fixtureKind
+		files map[string]string
+	}{
+		{
+			name: "Svelte arrow of the component",
+			kind: fixtureScript,
+			files: map[string]string{
+				"src/a.svelte": svelteScript("  const mark = () => (failed = url);\n" + early),
+				"src/b.svelte": svelteScript("  const mark = () => (broken = src);\n" + early),
+			},
+		},
+		{
+			name: "Svelte derived value with a callback",
+			kind: fixtureScript,
+			files: repeatedFiles([]string{"src/a.svelte", "src/b.svelte"}, svelteScript(
+				"  const label = $derived(rows.reduce((sum, row) => sum + row.size, 0));\n"+total,
+			)),
+		},
+		{
+			name: "TypeScript arrow",
+			kind: fixtureScript,
+			files: map[string]string{
+				"src/a.ts": "const scale = (value: number) => value * 2;\n" + shown,
+				"src/b.ts": "const scale = (value: number) => value * 3;\n" + shown,
+			},
+		},
+		{
+			name: "Python lambda",
+			kind: fixtureScript,
+			files: map[string]string{
+				"src/a.py": "scale = lambda value: value * 2" + pyShow,
+				"src/b.py": "scale = lambda value: value * 3" + pyShow,
+			},
+		},
+		{
+			name: "Dart closure",
+			kind: fixtureDart,
+			files: map[string]string{
+				"lib/a.dart": "final scale = (int value) => value * 2;\n" + dart,
+				"lib/b.dart": "final scale = (int value) => value * 3;\n" + dart,
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := spotsFor(t, testCase.kind, testCase.files)
+			if len(got) != 0 {
+				t.Fatalf("got %q, want no finding", got)
+			}
+		})
+	}
+}
+
+func svelteScript(code string) string { return "<script lang=\"ts\">\n" + code + "</script>\n" }
