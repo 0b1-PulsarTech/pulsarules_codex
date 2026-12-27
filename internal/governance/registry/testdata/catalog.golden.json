@@ -62,7 +62,7 @@
 {"id":"missing-test-mirror","group":"Style analyzers","scope":"commit","needs":["functions"],"languages":["dart"]}
 {"id":"swallowed-error","group":"Style analyzers","scope":"commit","needs":["swallows"],"languages":["python","typescript","javascript","svelte","dart"]}
 {"id":"interpolated-log","group":"Style analyzers","scope":"commit","needs":["calls","refs"],"languages":["go","python","typescript","javascript","svelte","dart"]}
-{"id":"tls-verify-off","group":"Style analyzers","scope":"commit","needs":["imports","calls","settings"],"languages":["go","python","typescript","javascript","svelte","dart"]}
+{"id":"tls-verify-off","group":"Style analyzers","scope":"commit","needs":["imports","comments","calls","settings"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"loose-dict","group":"Style analyzers","scope":"commit","needs":["functions","names"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"port-nil-guard","group":"Style analyzers","scope":"commit","needs":["nil-guards"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"arch-boundary","group":"Architecture analyzers","scope":"changed","needs":["imports"],"languages":["go","python","typescript","javascript","svelte","dart"]}

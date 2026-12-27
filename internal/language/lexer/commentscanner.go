@@ -112,10 +112,13 @@ const (
 	MarkerProcessLifetime = "process-lifetime"
 	MarkerReferenceSeed   = "reference-seed"
 	MarkerStreaming       = "streaming"
+	MarkerUnverifiedTLS   = "unverified-tls"
 )
 
 func pulsarulesMarkerNames() []string {
-	return []string{MarkerProcessLifetime, MarkerReferenceSeed, MarkerStreaming}
+	return []string{
+		MarkerProcessLifetime, MarkerReferenceSeed, MarkerStreaming, MarkerUnverifiedTLS,
+	}
 }
 
 func PulsarulesMarker(body string) (string, bool) {

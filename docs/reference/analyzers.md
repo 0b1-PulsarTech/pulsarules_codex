@@ -615,6 +615,13 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   still blocks once full and the buffer size is not visible, so only a select clears the send.
 - `pprof-labels`: a `pprof.Labels` key that names personal data or a secret (`user`, `email`,
   `token`, `password`, ...), since label values reach panic tracebacks.
+- `tls-verify-off`: a client or context that turns certificate or host name verification off, in every
+  language, outside test files. A written reason silences it, on the line or on the line above:
+  `//nolint:gosec // <why>` (alone or in a list), `// #nosec G402 -- <why>`,
+  `# noqa: S501  # <why>` or `S323`, and `pulsarules:unverified-tls <why>` where no linter has a twin
+  rule. A reason is any text after the second mark, as `nolint-reason` asks; `//nolint`,
+  `//nolint:all` and a bare `# noqa` name no rule, so they silence nothing here. A `//nolint:gosec`
+  above a statement covers all its lines, as in golangci-lint. A marker with no reason is a finding.
 - `git-init-without-branch`: test files only. A call that names `git` (a helper such
   as `gitIn` or an `exec.Command("git", ...)` argument) with an `"init"` argument and no `-b` or
   `--initial-branch` argument. A list literal of strings counts as arguments, and a single string
