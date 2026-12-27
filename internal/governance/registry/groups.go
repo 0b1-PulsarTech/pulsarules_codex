@@ -12,6 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/lintconfig"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/commit/rootcommit"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/comparison/samesides"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/controlflow/unreachable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/assertionposition"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddencall"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddenimport"
@@ -147,5 +148,6 @@ func lateStyleSpecs() []entry {
 	return append(
 		instrumentationSpecs(),
 		plain(samesides.Describe(), GateStatic, samesides.NewAnalyzer),
+		plain(unreachable.Describe(), GateStatic, unreachable.NewAnalyzer),
 	)
 }
