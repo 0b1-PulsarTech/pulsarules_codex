@@ -1,6 +1,8 @@
 package deadstatements
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	ts "github.com/odvcencio/gotreesitter"
@@ -70,6 +72,180 @@ func TestYields(t *testing.T) {
 
 			if got := yieldsInFirstBlock(t, testCase.source); got != testCase.want {
 				t.Fatalf("Yields() = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
+
+type pythonCase struct {
+	name  string
+	lines []string
+	want  []syntax.DeadStatement
+}
+
+func deadAt(line, exitLine int, kind syntax.ExitKind, token string) syntax.DeadStatement {
+	return syntax.DeadStatement{
+		Line: line,
+		Exit: syntax.Exit{Line: exitLine, Kind: kind, Token: token},
+	}
+}
+
+func pythonCases() []pythonCase {
+	return slices.Concat(pythonExitCases(), pythonCalmCases())
+}
+
+func pythonExitCases() []pythonCase {
+	return []pythonCase{
+		{
+			name:  "return then call",
+			lines: []string{"def run(total):", "    return total", "    audit(total)"},
+			want:  []syntax.DeadStatement{deadAt(3, 2, syntax.ExitReturn, "return")},
+		},
+		{
+			name:  "raise then return",
+			lines: []string{"def run(failure):", "    raise failure", "    return"},
+			want:  []syntax.DeadStatement{deadAt(3, 2, syntax.ExitPanic, "raise")},
+		},
+		{
+			name: "continue then call",
+			lines: []string{
+				"def run(items):",
+				"    for item in items:",
+				"        continue",
+				"        print(item)",
+			},
+			want: []syntax.DeadStatement{deadAt(4, 3, syntax.ExitBranch, "continue")},
+		},
+		{
+			name: "break then call",
+			lines: []string{
+				"def run(items):",
+				"    for item in items:",
+				"        break",
+				"        print(item)",
+			},
+			want: []syntax.DeadStatement{deadAt(4, 3, syntax.ExitBranch, "break")},
+		},
+		{
+			name: "function definition does not hoist",
+			lines: []string{
+				"def run():",
+				"    return 1",
+				"    def late():",
+				"        pass",
+			},
+			want: []syntax.DeadStatement{deadAt(3, 2, syntax.ExitReturn, "return")},
+		},
+		{
+			name: "inner function with yield does not calm",
+			lines: []string{
+				"def run():",
+				"    return 1",
+				"    def late():",
+				"        yield 1",
+			},
+			want: []syntax.DeadStatement{deadAt(3, 2, syntax.ExitReturn, "return")},
+		},
+		{
+			name: "comment between return and call",
+			lines: []string{
+				"def run():",
+				"    return 1",
+				"    # note",
+				"    log()",
+			},
+			want: []syntax.DeadStatement{deadAt(4, 2, syntax.ExitReturn, "return")},
+		},
+		{
+			name: "two statements after return report the first",
+			lines: []string{
+				"def run():",
+				"    return 1",
+				"    log(1)",
+				"    log(2)",
+			},
+			want: []syntax.DeadStatement{deadAt(3, 2, syntax.ExitReturn, "return")},
+		},
+		{
+			name:  "module raise then call",
+			lines: []string{"raise SystemExit", "log()"},
+			want:  []syntax.DeadStatement{deadAt(2, 1, syntax.ExitPanic, "raise")},
+		},
+	}
+}
+
+func pythonCalmCases() []pythonCase {
+	return []pythonCase{
+		{
+			name:  "empty generator",
+			lines: []string{"def run():", "    return", "    yield"},
+		},
+		{
+			name:  "abstract generator",
+			lines: []string{"def run():", "    raise NotImplementedError", "    yield b\"\""},
+		},
+		{
+			name: "yield after a dead statement",
+			lines: []string{
+				"def run():",
+				"    return",
+				"    log()",
+				"    yield",
+			},
+		},
+		{
+			name:  "comment after return",
+			lines: []string{"def run():", "    return 1", "    # note"},
+		},
+		{
+			name:  "return in if then call",
+			lines: []string{"def run(on):", "    if on:", "        return 1", "    log()"},
+		},
+		{
+			name:  "return only",
+			lines: []string{"def run():", "    return 1"},
+		},
+		{
+			name: "two dead blocks",
+			lines: []string{
+				"def first():",
+				"    return 1",
+				"    log(1)",
+				"def second():",
+				"    return 2",
+				"    log(2)",
+			},
+			want: []syntax.DeadStatement{
+				deadAt(3, 2, syntax.ExitReturn, "return"),
+				deadAt(6, 5, syntax.ExitReturn, "return"),
+			},
+		},
+	}
+}
+
+func collect(t *testing.T, lines ...string) []syntax.DeadStatement {
+	t.Helper()
+
+	source := []byte(strings.Join(lines, "\n") + "\n")
+	lang := python.Language()
+	tree, err := ts.NewParser(lang).ParseStrict(source)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	defer tree.Release()
+	return Collect(tree.RootNode(), lang, source)
+}
+
+func TestCollect(t *testing.T) {
+	t.Parallel()
+
+	for _, testCase := range pythonCases() {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := collect(t, testCase.lines...)
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("DeadStatements = %+v, want %+v", got, testCase.want)
 			}
 		})
 	}
