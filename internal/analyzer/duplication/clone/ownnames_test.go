@@ -96,6 +96,8 @@ func TestAnalyze_FunctionValuesAreOwnNames(t *testing.T) {
 		total = "  function total(extra) { return label + extra * 2 + extra; }\n"
 		shown = "export function show(left: number, right: number): number " +
 			"{ return scale(left) + scale(right) + left; }\n"
+		rated = "export function show(left: number, right: number): number " +
+			"{ return rate.scale(left) + rate.scale(right) + left; }\n"
 		pyShow = "\n\ndef show(left, right):\n    return scale(left) + scale(right) + left\n"
 		dart   = "int show(int left, int right) => scale(left) + scale(right) + left;\n"
 	)
@@ -125,6 +127,14 @@ func TestAnalyze_FunctionValuesAreOwnNames(t *testing.T) {
 			files: map[string]string{
 				"src/a.ts": "const scale = (value: number) => value * 2;\n" + shown,
 				"src/b.ts": "const scale = (value: number) => value * 3;\n" + shown,
+			},
+		},
+		{
+			name: "TypeScript object holding an arrow",
+			kind: fixtureScript,
+			files: map[string]string{
+				"src/a.ts": "const rate = { scale: (value: number) => value * 2 };\n" + rated,
+				"src/b.ts": "const rate = { scale: (value: number) => value * 3 };\n" + rated,
 			},
 		},
 		{

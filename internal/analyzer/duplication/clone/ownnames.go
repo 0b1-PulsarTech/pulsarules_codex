@@ -35,11 +35,15 @@ func (own ownNames) add(file *syntax.File) {
 func insideFunction(file *syntax.File, name syntax.Name) bool {
 	return slices.ContainsFunc(file.Functions, func(fn syntax.Function) bool {
 		// A function bound to a name starts on the line that declares the name.
-		if fn.Name == name.Name || (fn.Anonymous && fn.Line == name.Line) {
+		if fn.Name == name.Name || (fn.Line == name.Line && isValuePart(file, fn)) {
 			return false
 		}
 		return fn.Line <= name.Line && name.Line <= fn.BodyEnd
 	})
+}
+
+func isValuePart(file *syntax.File, fn syntax.Function) bool {
+	return fn.Anonymous || (file.Language != language.Go && !fn.TopLevel)
 }
 
 func outerNames(file *syntax.File, fn syntax.Function, names []string) []string {
