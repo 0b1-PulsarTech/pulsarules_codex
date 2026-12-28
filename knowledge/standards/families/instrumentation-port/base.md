@@ -76,7 +76,8 @@ implementation that can raise or throw is contained in the adapter, not at each 
 
 ### call-outside-locks
 
-Never call the port while holding a lock; an implementation accepts concurrent calls.
+Never call the port while holding a lock; an implementation accepts concurrent calls
+(`port-call-under-lock`, Go only).
 
 - Forbidden: An instrumentation call inside a critical section.
 - Check: The port contract is exercised by concurrent callers.

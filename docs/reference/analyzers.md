@@ -1310,6 +1310,24 @@ switches on all but `forbidden-call` and `house-function`, which no preset confi
     params:
       adapters: ["internal/ocgremlin/**"]
   ```
+- `port-call-under-lock`: a method call made while the same function still holds a `Lock` or
+  `RLock`, in a non-generated Go file. The receiver has a dot-separated part whose last word is in
+  `ports`, and the first word of the method is an event word: `record`, `observe`, `inc`, `emit`,
+  `report`, `trace`, `started`, `finished`, `succeeded` or `failed`. `reporter` is left out on
+  purpose: in Go it usually writes to the screen and holds the lock to keep output together.
+  `ports` replaces the receiver word list and `test_support` follows the other rules. A lock
+  released by `defer mu.Unlock()` stays held through the function, while a branch that releases and
+  leaves (`return`, `break`, `continue`, `goto` or `panic`) does not free the rest. It does not
+  see a port called through a helper function, a call inside `defer func() { ... }()`, `TryLock`,
+  `sync.Once`, locks with an argument or a port named outside `ports` (add the name to `ports`).
+
+  ```yaml
+  # bad: pool.monitor.Succeeded(event) is called while pool.mu is held
+  # good: copy what the event needs, release pool.mu, then call pool.monitor.Succeeded(event)
+  port-call-under-lock:
+    params:
+      ports: [monitor, observer, stats]
+  ```
 - `forbidden-call`: a call whose callee equals a listed entry, in a non-generated file of any
   language with call facts (Go, Python, TypeScript, JavaScript, Svelte, Dart). An entry is a plain
   callee or a `{callee, message, allow, files}` map. A bare callee (`setTimeout`) matches the call with no
