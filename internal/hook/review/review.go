@@ -13,9 +13,10 @@ type Findings struct {
 }
 
 type Reminder struct {
-	Analyzer, FilePath, Scope string
-	LineNumber                int
-	Text, Hint                string
+	Analyzer, FilePath, Scope    string
+	LineNumber                   int
+	SignatureStart, SignatureEnd int
+	Text, Hint                   string
 }
 
 type Set struct {

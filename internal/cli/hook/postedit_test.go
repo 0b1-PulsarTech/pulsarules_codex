@@ -3,11 +3,15 @@ package hook
 import (
 	"context"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/remindonce"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
@@ -87,8 +91,11 @@ func Fetch(id int) map[string]any { return nil }
 
 	got := governor{loader: testLoader()}.file(dir, path, testEmojiCatalog(t))
 
-	if !strings.Contains(got.Text, "loose-dict") || !strings.Contains(got.Text, "Fetch") {
-		t.Fatalf("Findings = %+v, want loose-dict on Fetch", got)
+	found := slices.ContainsFunc(got.Reminders, func(reminder review.Reminder) bool {
+		return reminder.Analyzer == "loose-dict" && reminder.Scope == "Fetch"
+	})
+	if !found {
+		t.Fatalf("Findings = %+v, want loose-dict reminder on Fetch", got)
 	}
 	if strings.Contains(got.Text, "field-shape") {
 		t.Errorf("Findings = %+v, want no repository-wide field-shape on the edit", got)
@@ -145,6 +152,139 @@ func TestScopeOf(t *testing.T) {
 			}
 			if got := scopeOf(hit, units); got != testCase.want {
 				t.Fatalf("scopeOf() = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestGovernor_FileReminderSignatureLines(t *testing.T) {
+	t.Parallel()
+
+	const config = "version: 1\nanalyzers:\n  loose-dict:\n    severity: reminder\n"
+	const goBefore = "package demo\n\nfunc Fetch(\n\tid int,\n\trow map[string]any,\n) error {\n\treturn nil\n}\n"
+	const goParam = "package demo\n\nfunc Fetch(\n\tid int,\n\trows map[string]any,\n) error {\n\treturn nil\n}\n"
+	const goBody = "package demo\n\nfunc Fetch(\n\tid int,\n\trow map[string]any,\n) error {\n\treturn (nil)\n}\n"
+	const goOneBefore = "package demo\n\nfunc Fetch(id int, row map[string]any) error { return nil }\n"
+	const goOneAfter = "package demo\n\nfunc Fetch(id int, rows map[string]any) error { return nil }\n"
+	const tsBefore = "export function fetch(\n  id: number,\n  row: Record<string, any>,\n): void {\n  return;\n}\n"
+	const tsParam = "export function fetch(\n  id: number,\n  rows: Record<string, any>,\n): void {\n  return;\n}\n"
+	const tsBody = "export function fetch(\n  id: number,\n  row: Record<string, any>,\n): void {\n  return void id;\n}\n"
+	const tsOneBefore = "export function fetch(id: number, row: Record<string, any>): void { return; }\n"
+	const tsOneAfter = "export function fetch(id: number, rows: Record<string, any>): void { return; }\n"
+	const dartBefore = "Map<String, dynamic> fetch(\n  String id,\n  Map<String, dynamic> row,\n) {\n  return {};\n}\n"
+	const dartParam = "Map<String, dynamic> fetch(\n  String id,\n  Map<String, dynamic> rows,\n) {\n  return {};\n}\n"
+	const dartBody = "Map<String, dynamic> fetch(\n  String id,\n  Map<String, dynamic> row,\n) {\n  return <String, dynamic>{};\n}\n"
+	const dartOneBefore = "Map<String, dynamic> fetch(String id, Map<String, dynamic> row) { return {}; }\n"
+	const dartOneAfter = "Map<String, dynamic> fetch(int id, Map<String, dynamic> row) { return {}; }\n"
+	testCases := []struct {
+		name, file, before, after string
+		want                      int
+	}{
+		{"go parameter line in a multiline signature", "a.go", goBefore, goParam, 1},
+		{"go body line stays quiet", "a.go", goBefore, goBody, 0},
+		{"go one-line signature", "a.go", goOneBefore, goOneAfter, 1},
+		{"typescript parameter line in a multiline signature", "a.ts", tsBefore, tsParam, 1},
+		{"typescript body line stays quiet", "a.ts", tsBefore, tsBody, 0},
+		{"typescript one-line signature", "a.ts", tsOneBefore, tsOneAfter, 1},
+		{"dart parameter line in a multiline signature", "a.dart", dartBefore, dartParam, 1},
+		{"dart body line stays quiet", "a.dart", dartBefore, dartBody, 0},
+		{"dart one-line signature", "a.dart", dartOneBefore, dartOneAfter, 1},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			vcstest.Init(t, dir)
+			writeHookFile(t, dir, ".pulsarules.yaml", config)
+			writeHookFile(t, dir, testCase.file, testCase.after)
+			path := filepath.Join(dir, testCase.file)
+			found := governor{loader: testLoader()}.file(dir, path, testEmojiCatalog(t))
+			if len(found.Reminders) == 0 {
+				t.Fatalf("Reminders = %+v, want loose-dict", found)
+			}
+			req := steer.EditRequest{
+				CWD: dir, Path: testCase.file,
+				Replacements: []steer.Replacement{{
+					Old: testCase.before, New: testCase.after,
+				}},
+			}
+			spans := remindonce.Spans(req, testCase.after)
+			claimed := map[string]bool{}
+			claim := func(key string) bool {
+				if claimed[key] {
+					return false
+				}
+				claimed[key] = true
+				return true
+			}
+			got := remindonce.Pick(found.Reminders, spans, claim)
+			if len(got) != testCase.want {
+				t.Fatalf("Pick() = %d reminders %+v, want %d", len(got), got, testCase.want)
+			}
+			if again := remindonce.Pick(found.Reminders, spans, claim); len(again) != 0 {
+				t.Fatalf("second Pick() = %+v, want none", again)
+			}
+		})
+	}
+}
+
+func TestGovernor_FileReminderBodyFinding(t *testing.T) {
+	t.Parallel()
+
+	const config = "version: 1\nanalyzers:\n  magic-number:\n    severity: reminder\n"
+	const goBefore = "package demo\n\nfunc Count() int {\n\treturn 42\n}\n"
+	const goBody = "package demo\n\nfunc Count() int {\n\treturn 42 + 0\n}\n"
+	const goSignature = "package demo\n\nfunc Total() int {\n\treturn 42\n}\n"
+	const tsBefore = "export function count(): number {\n  return 42;\n}\n"
+	const tsBody = "export function count(): number {\n  return 42 + 0;\n}\n"
+	const tsSignature = "export function total(): number {\n  return 42;\n}\n"
+	testCases := []struct {
+		name, file, before, after string
+		want                      int
+	}{
+		{"go body line is judged by its own line", "a.go", goBefore, goBody, 1},
+		{"go signature line stays quiet about the body number", "a.go", goBefore, goSignature, 0},
+		{"typescript body line is judged by its own line", "a.ts", tsBefore, tsBody, 1},
+		{
+			"typescript signature line stays quiet about the body number",
+			"a.ts", tsBefore, tsSignature, 0,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			vcstest.Init(t, dir)
+			writeHookFile(t, dir, ".pulsarules.yaml", config)
+			writeHookFile(t, dir, testCase.file, testCase.after)
+			path := filepath.Join(dir, testCase.file)
+			found := governor{loader: testLoader()}.file(dir, path, testEmojiCatalog(t))
+			if len(found.Reminders) == 0 {
+				t.Fatalf("Reminders = %+v, want magic-number", found)
+			}
+			req := steer.EditRequest{
+				CWD: dir, Path: testCase.file,
+				Replacements: []steer.Replacement{{
+					Old: testCase.before, New: testCase.after,
+				}},
+			}
+			spans := remindonce.Spans(req, testCase.after)
+			claimed := map[string]bool{}
+			claim := func(key string) bool {
+				if claimed[key] {
+					return false
+				}
+				claimed[key] = true
+				return true
+			}
+			got := remindonce.Pick(found.Reminders, spans, claim)
+			if len(got) != testCase.want {
+				t.Fatalf("Pick() = %d reminders %+v, want %d", len(got), got, testCase.want)
+			}
+			if again := remindonce.Pick(found.Reminders, spans, claim); len(again) != 0 {
+				t.Fatalf("second Pick() = %+v, want none", again)
 			}
 		})
 	}

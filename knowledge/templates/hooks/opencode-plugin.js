@@ -1,13 +1,20 @@
 import { accessSync, constants as fsConstants } from "node:fs";
 
 function makeRunHook({ bin, root, $ }) {
-  return async function runHook(mode, sessionId, filePath, promptText) {
+  return async function runHook(mode, sessionId, filePath, promptText, edit) {
     // The payload shape must match decodeHookPayload in internal/hook/wire.go.
     const payload = JSON.stringify({
       session_id: sessionId,
       prompt: promptText ?? "",
       per_call: true,
-      tool_input: { file_path: filePath ?? "" },
+      tool_name: edit?.toolName ?? "",
+      tool_input: {
+        file_path: filePath ?? "",
+        old_string: edit?.oldString ?? "",
+        new_string: edit?.newString ?? "",
+        replace_all: edit?.replaceAll ?? false,
+        content: edit?.content ?? "",
+      },
     });
     try {
       const result = await $`${bin} hook ${mode} < ${Buffer.from(payload)}`
@@ -95,7 +102,13 @@ export const PulsarulesGovernance = async ({ directory, worktree, $ }) => {
     // back - console.log would only reach the server log.
     "tool.execute.after": async (input, output) => {
       if (input.tool !== "write" && input.tool !== "edit") return;
-      const ctx = await runHook("post-edit", input.sessionID, input.args?.filePath ?? "");
+      const ctx = await runHook("post-edit", input.sessionID, input.args?.filePath ?? "", "", {
+        toolName: input.tool === "write" ? "Write" : "Edit",
+        oldString: input.args?.oldString,
+        newString: input.args?.newString,
+        replaceAll: input.args?.replaceAll,
+        content: input.args?.content,
+      });
       if (!ctx) return;
       if (typeof output.output === "string") {
         output.output += `\n\n${ctx}`;

@@ -287,6 +287,34 @@ func TestPluginScript_DispatchedHooksOnly(
 	}
 }
 
+func TestPlugin_PostEditSendsTheEdit(t *testing.T) {
+	t.Parallel()
+
+	script := pluginScriptSource(t)
+	testCases := []struct {
+		name, substr string
+	}{
+		{"sends the tool name", "tool_name:"},
+		{"sends the old text", "old_string:"},
+		{"sends the new text", "new_string:"},
+		{"sends replace-all", "replace_all:"},
+		{"sends written content", "content:"},
+		{"reads the edit old text", "input.args?.oldString"},
+		{"reads the edit new text", "input.args?.newString"},
+		{"reads replace-all", "input.args?.replaceAll"},
+		{"reads written content", "input.args?.content"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if !strings.Contains(script, testCase.substr) {
+				t.Errorf("plugin text lacks %q", testCase.substr)
+			}
+		})
+	}
+}
+
 func TestUninstall_RestoresForeignPlugin(t *testing.T) {
 	t.Parallel()
 

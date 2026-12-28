@@ -96,7 +96,7 @@ group, then their params with defaults.
 | `swallowed-error` | commit | `errors` | warning |
 | `interpolated-log` | commit | `logging` | warning |
 | `tls-verify-off` | commit | `security` | error |
-| `loose-dict` | commit | `types` | warning |
+| `loose-dict` | commit | `types` | reminder |
 | `sdk-outside-adapter` | commit | `instrumentation-port` | reminder |
 | `port-nil-guard` | commit | `instrumentation-port` | warning |
 | `same-sides` | commit | `minimalism` | warning |
@@ -379,8 +379,10 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   form helpers and a protocol parser. A cast of a SvelteKit `result.data` is reported as a true
   positive: it narrows network data in many components. Python found no non-generated findings.
 - `ungrouped-interfaces`: a Go file with two or more interfaces outside one `type ( ... )` block.
-- `loose-dict`: a public signature that takes or returns a map of untyped values. Serializers are exempt
-  (`toMap`, `from_dict`, `decode...`, and any name whose last word is `json`), and so are the
+- `loose-dict`: a public signature that takes or returns a map of untyped values. It is a
+  reminder: said once to the agent that writes it, then listed only by the strict preset or
+  `governance --reminders`, and it never fails a run. Serializers are exempt (`toMap`,
+  `from_dict`, `decode...`, and any name whose last word is `json`), and so are the
   `boundary_paths`.
 
 ## Signatures and control flow

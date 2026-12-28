@@ -16,14 +16,20 @@ var _ pass.Analyzer = (*Analyzer)(nil)
 const ID = "lint-config-change"
 
 type Analyzer struct {
-	repo     stagedReader
-	reporter finding.Reporter
-	narrow   finding.Reporter
-	schemas  SchemaLookup
+	repo       stagedReader
+	reporter   finding.Reporter
+	narrow     finding.Reporter
+	schemas    SchemaLookup
+	severities SeverityLookup
 }
 
 func (analyzer *Analyzer) WithSchemas(lookup SchemaLookup) *Analyzer {
 	analyzer.schemas = lookup
+	return analyzer
+}
+
+func (analyzer *Analyzer) WithSeverities(lookup SeverityLookup) *Analyzer {
+	analyzer.severities = lookup
 	return analyzer
 }
 
@@ -98,7 +104,9 @@ func (analyzer *Analyzer) comparator(base string) compareFunc {
 			return weakened, nil, err
 		}
 	case ".pulsarules.yaml":
-		return paramJudge{schemas: analyzer.schemas}.weakened
+		return paramJudge{
+			schemas: analyzer.schemas, severities: analyzer.severities,
+		}.weakened
 	}
 	return langconfig.Comparator(strings.ToLower(base))
 }

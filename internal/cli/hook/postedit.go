@@ -75,28 +75,49 @@ func (gov governor) file(dir, file string, catalog *emoji.Catalog) review.Findin
 func remindersOf(hits []finding.Finding, units *syntax.Cache) []review.Reminder {
 	reminders := make([]review.Reminder, 0, len(hits))
 	for _, hit := range hits {
+		scope, start, end := scopeBounds(hit, units)
 		reminders = append(reminders, review.Reminder{
-			Analyzer: hit.AnalyzerID, FilePath: hit.File, Scope: scopeOf(hit, units),
-			LineNumber: hit.Line, Text: hit.Message, Hint: hit.Suggestion,
+			Analyzer: hit.AnalyzerID, FilePath: hit.File, Scope: scope,
+			LineNumber: hit.Line, SignatureStart: start, SignatureEnd: end,
+			Text: hit.Message, Hint: hit.Suggestion,
 		})
 	}
 	return reminders
 }
 
 func scopeOf(hit finding.Finding, units *syntax.Cache) string {
+	scope, _, _ := scopeBounds(hit, units)
+	return scope
+}
+
+func scopeBounds(hit finding.Finding, units *syntax.Cache) (name string, start, end int) {
 	file, isRead := units.Get(hit.File)
 	if !isRead {
-		return hit.Message
+		return hit.Message, 0, 0
 	}
-	if name := file.Enclosing(hit.Line); name != "" {
-		return name
+	if fn, found := enclosingFunction(file, hit.Line); found {
+		if fn.Line <= hit.Line && hit.Line <= fn.BodyStart {
+			return fn.QualifiedName(), fn.Line, max(fn.Line, fn.BodyStart)
+		}
+		return fn.QualifiedName(), 0, 0
 	}
 	for _, shape := range file.Shapes {
 		if shape.Span().Line <= hit.Line && hit.Line <= shape.Span().EndLine {
-			return shape.Name
+			return shape.Name, 0, 0
 		}
 	}
-	return hit.Message
+	return hit.Message, 0, 0
+}
+
+func enclosingFunction(file *syntax.File, line int) (syntax.Function, bool) {
+	var around syntax.Function
+	found := false
+	for _, fn := range file.Functions {
+		if fn.Line <= line && line <= fn.BodyEnd {
+			around, found = fn, true
+		}
+	}
+	return around, found
 }
 
 func onlyFile(hits []finding.Finding, rel string) []finding.Finding {

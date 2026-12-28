@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/dartfixture"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/langfixture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
@@ -105,9 +106,15 @@ func TestAnalyze(t *testing.T) {
 			t.Parallel()
 
 			ctx := langfixture.Context(t, map[string]string{testCase.path: testCase.content})
-			got := langfixture.Spots(NewAnalyzer().Analyze(ctx))
+			hits := NewAnalyzer().Analyze(ctx)
+			got := langfixture.Spots(hits)
 			if !slices.Equal(got, testCase.want) {
 				t.Fatalf("Analyze() = %v, want %v", got, testCase.want)
+			}
+			for _, hit := range hits {
+				if hit.Severity != finding.SeverityReminder || !hit.IsReminder {
+					t.Errorf("finding = %+v, want a reminder", hit)
+				}
 			}
 		})
 	}
