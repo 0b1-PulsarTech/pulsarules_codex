@@ -210,6 +210,7 @@ group, then their params with defaults.
 | `tls-verify-off` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `loose-dict` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `loose-dict` | `boundary_paths` | **/transport/**,**/infra/**,**/interop/**,**/adapter/**,**/adapters/**,**/http/**,**/rest/**,**/server/**,**/wire/**,**/client/**,**/*_wire.*,**/*.server.*,**/+server.*,**/grpcport/**,**/httpport/**,**/restport/**,**/routes/** | globs of transport and adapter code that reads the raw shape |
+| `loose-dict` | `shapes` | field,type,method,key | places judged besides signatures: field, type, method, key, or none |
 | `sdk-outside-adapter` | `modules` | go.opentelemetry.io/otel,github.com/prometheus/client_golang,github.com/VictoriaMetrics/metrics,github.com/getsentry/sentry-go,github.com/DataDog/dd-trace-go,github.com/DataDog/datadog-go,gopkg.in/DataDog/dd-trace-go.v1,github.com/newrelic/go-agent,github.com/opentracing/opentracing-go,go.opencensus.io,github.com/hashicorp/go-metrics,github.com/armon/go-metrics,github.com/posthog/posthog-go,opentelemetry,prometheus_client,sentry_sdk,ddtrace,datadog,statsd,newrelic,elasticapm,logfire,posthog,@opentelemetry,@effect/opentelemetry,prom-client,@sentry,dd-trace,@datadog,hot-shots,posthog-js,posthog-node,firebase/analytics,@firebase/analytics,applicationinsights,package:opentelemetry,package:opentelemetry_api,package:sentry,package:sentry_flutter,package:firebase_crashlytics,package:firebase_performance,package:firebase_analytics,package:posthog_flutter,package:datadog_flutter_plugin | metrics, tracing and error-reporting SDK roots, with their subpaths (per path) |
 | `sdk-outside-adapter` | `wiring` | go.opentelemetry.io/otel/attribute,go.opentelemetry.io/otel/baggage,go.opentelemetry.io/otel/codes,go.opentelemetry.io/otel/propagation,go.opentelemetry.io/otel/semconv,github.com/prometheus/client_golang/prometheus/promhttp,@sentry/vite-plugin,@sentry/webpack-plugin,@sentry/rollup-plugin,@sentry/esbuild-plugin,@opentelemetry/semantic-conventions | SDK paths that expose or wire instrumentation and emit nothing by hand (per path) |
 | `sdk-outside-adapter` | `adapters` | **/*metric*/**,**/*metric*,**/*telemetry*/**,**/*telemetry*,**/*trac*/**,**/*trac*,**/*otel*/**,**/*otel*,**/*observability*/**,**/*observability*,**/*monitoring*/**,**/*monitoring*,**/*instrument*/**,**/*instrument*,**/*prom*/**,**/*prom*,**/*sentry*/**,**/*sentry*,**/*datadog*/**,**/*datadog*,**/*analytics*/**,**/*analytics*,**/*posthog*/**,**/*posthog*,**/*crashlytics*/**,**/*crashlytics*,**/bootstrap/**,**/cmd/**,**/main.*,**/entry.*,**/*.config.* | globs, lowercase, of the adapter and of the code that builds it at startup |
@@ -379,11 +380,19 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   form helpers and a protocol parser. A cast of a SvelteKit `result.data` is reported as a true
   positive: it narrows network data in many components. Python found no non-generated findings.
 - `ungrouped-interfaces`: a Go file with two or more interfaces outside one `type ( ... )` block.
-- `loose-dict`: a public signature that takes or returns a map of untyped values. It is a
-  reminder: said once to the agent that writes it, then listed only by the strict preset or
-  `governance --reminders`, and it never fails a run. Serializers are exempt (`toMap`,
-  `from_dict`, `decode...`, and any name whose last word is `json`), and so are the
-  `boundary_paths`.
+- `loose-dict`: a public signature, exported field, named type or interface method that holds a
+  map of untyped values. It is a reminder: said once to the agent that writes it, then listed only
+  by the strict preset or `governance --reminders`, and it never fails a run. Serializers are
+  exempt (`toMap`, `from_dict`, `decode...`, and any name whose last word is `json`), and so are
+  the `boundary_paths`. Signatures are always judged; `shapes` chooses the rest: `field`, `type`
+  (the declaration, once), `method` (a method of an interface or an abstract one) and `key` (a Go
+  map with a key that is not `string`, in every place judged). The list replaces the default one,
+  an empty list keeps it, and `[none]` leaves only the signatures. An interface method and its
+  implementation are two findings. Read a finding as a question: on 39 real repos a type with known
+  fields was missing in 50 of 156 sampled fields (32%), 9 of 72 named types (12%) and 8 of 39
+  interface methods (21%). A field that holds a list of maps did better, 36 of 46 (78%, counting 46
+  more libraries). The rest was open on purpose: error metadata, analyzer parameters, log fields,
+  JSON Schema, a body passed through.
 
 ## Signatures and control flow
 

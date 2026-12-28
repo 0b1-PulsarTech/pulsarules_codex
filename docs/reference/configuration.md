@@ -70,6 +70,9 @@ hooks:
   and `--pre-push`) lists its findings and passes. The edit hook says one once per session and agent for its rule,
   file and function. `fail_on` and `min_severity` take only `error`, `warning` or `info`;
   `stale-doc` keeps its own reminder and still shows in every gate.
+  Raising a reminder rule changes what it reports in every run: `loose-dict` at `warning` lists its
+  fields, named types and interface methods too, many of them open on purpose, so trim `shapes` in
+  the same entry (`shapes: [none]` keeps the signatures alone).
 - `layout` names the Go repository shape. It sets the `top-level-dirs` allowed set (`go-base`:
   cmd, internal, pkg, build, tools, docs; `go-service` adds database, api, test) and exempts
   `dbgen` directories up to `internal/<a>/<b>/dbgen` from `package-file-count`; deeper ones are

@@ -1,6 +1,7 @@
 package loosedict
 
 import (
+	"go/ast"
 	"slices"
 	"strings"
 
@@ -29,6 +30,22 @@ func isPublic(file *syntax.File, fn syntax.Function) bool {
 	return isReachable(fn) && slices.ContainsFunc(file.Names, func(declared syntax.Name) bool {
 		return declared.Exported && declared.Name == name
 	})
+}
+
+func isOpenField(file *syntax.File, field syntax.ShapeField) bool {
+	// A field declared by a constructor parameter is judged with the constructor.
+	isParameter := slices.ContainsFunc(file.Functions, func(fn syntax.Function) bool {
+		return fn.Kind == syntax.FuncConstructor && fn.Line <= field.Line &&
+			field.Line <= fn.BodyStart
+	})
+	return !field.Private && !isParameter && isOpenMember(file.Language, field.Name)
+}
+
+func isOpenMember(lang language.ID, name string) bool {
+	if lang == language.Go {
+		return ast.IsExported(name)
+	}
+	return !strings.HasPrefix(name, "_")
 }
 
 func isReachable(fn syntax.Function) bool {
