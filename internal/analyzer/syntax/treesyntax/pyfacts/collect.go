@@ -142,6 +142,8 @@ func (run *collector) note(kind string, node *ts.Node) {
 		run.addLoopVariable(node)
 	case kindAssignment:
 		run.addAssignment(node)
+	case "type_alias_statement":
+		run.addTypeAlias(node)
 	}
 }
 

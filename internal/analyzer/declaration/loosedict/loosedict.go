@@ -12,7 +12,7 @@ import (
 
 const (
 	ID    = "loose-dict"
-	needs = syntax.CapFunctions | syntax.CapNames
+	needs = syntax.CapFunctions | syntax.CapNames | syntax.CapShapes | syntax.CapResults
 )
 
 type Analyzer struct {
@@ -36,6 +36,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		}
 		var findings []finding.Finding
 		shape := shapeOf(file.Language)
+		shape.anyKey = file.Language == language.Go && cfg.judges(shapeKey)
 		for _, fn := range file.Functions {
 			loose := shape.firstLoose(fn)
 			if loose == "" || !isPublic(file, fn) || isSerializer(fn.Name) {
@@ -48,6 +49,15 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 				"name the fields in a type and pass that; an untyped map stays at the I/O edge",
 			))
 		}
+		for _, item := range shape.sites(file, cfg) {
+			findings = append(findings, analyzer.reporter.At(
+				fc.Path,
+				item.line,
+				item.text,
+				"name the fields in a type; a map that is open on purpose can stay, "+
+					"or go behind a boundary_paths file",
+			))
+		}
 		return findings
 	})
 }
@@ -56,7 +66,7 @@ func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "types", Needs: needs,
 		Schema:   schema(),
-		Summary:  "a public signature with a map of untyped values instead of a named type",
+		Summary:  "a public signature, field or named type with a map of untyped values",
 		Severity: "reminder",
 		Languages: []language.ID{
 			language.Go, language.Python, language.TypeScript, language.JavaScript,

@@ -101,12 +101,29 @@ func scopeBounds(hit finding.Finding, units *syntax.Cache) (name string, start, 
 		}
 		return fn.QualifiedName(), 0, 0
 	}
+	if name, start, end = declaredAt(file, hit.Line); name != "" {
+		return name, start, end
+	}
 	for _, shape := range file.Shapes {
 		if shape.Span().Line <= hit.Line && hit.Line <= shape.Span().EndLine {
 			return shape.Name, 0, 0
 		}
 	}
 	return hit.Message, 0, 0
+}
+
+func declaredAt(file *syntax.File, line int) (name string, start, end int) {
+	for _, method := range file.Contracts {
+		if method.Line == line {
+			return method.QualifiedName(), method.Line, method.EndLine
+		}
+	}
+	for _, declared := range file.Names {
+		if declared.Target != "" && declared.Line == line {
+			return declared.Name, 0, 0
+		}
+	}
+	return "", 0, 0
 }
 
 func enclosingFunction(file *syntax.File, line int) (syntax.Function, bool) {

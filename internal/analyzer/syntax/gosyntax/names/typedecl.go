@@ -3,6 +3,7 @@ package names
 import (
 	"go/ast"
 	"go/token"
+	"go/types"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
@@ -15,6 +16,7 @@ func (scan *collector) typeSpec(spec *ast.TypeSpec) {
 	name.Alias = spec.Assign.IsValid()
 	decl, top := scan.topTypes[spec]
 	name.Local = !top
+	name.Target = targetOf(spec.Type)
 	if top && decl.Lparen.IsValid() {
 		name.BlockLine = scan.fset.Position(decl.Pos()).Line
 	}
@@ -23,6 +25,14 @@ func (scan *collector) typeSpec(spec *ast.TypeSpec) {
 		name.Implicit = top && isConverter(decl, spec)
 		name.Constraint, name.Embeds = constraintFacts(iface)
 	}
+}
+
+func targetOf(expr ast.Expr) string {
+	switch expr.(type) {
+	case *ast.StructType, *ast.InterfaceType:
+		return ""
+	}
+	return types.ExprString(expr)
 }
 
 func topLevelTypes(file *ast.File) map[*ast.TypeSpec]*ast.GenDecl {

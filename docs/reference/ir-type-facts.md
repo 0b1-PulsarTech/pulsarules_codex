@@ -56,6 +56,15 @@ reports a call whose error nobody takes, `nilerr` a branch on `err != nil` that 
 set for an unexported Go name or receiver and for a TypeScript `private`, `protected` or `#` member.
 Python and Dart say privacy in the name.
 
+`Name.Target` is the type a name stands for, as written: a Go defined type or alias, a TypeScript
+`type`, a Python `X = dict[...]` or `type X = ...`, a Dart `typedef`. It is empty for a struct, a
+class, an interface and a literal with members. In Python it also holds a subscript of a plain value.
+
+`File.Contracts` lists the methods an interface asks for, each with its `Owner`: Go interface
+methods, TypeScript interface and `abstract` methods, Dart abstract methods. A Python `Protocol` or
+abstract method has a body, so it is a `Function`. They stay out of `File.Signatures`, which
+`flag-parameter` and the cancel position read as dictated by a type.
+
 `Call.Via` is the dotted path of a call made on the result of another call, arguments left out:
 `slog.Default().Info(...)` reads `slog.Default.Info`. `Setting.Owner` is the object of a Python member
 and `Setting.Beside` lists every key of the Go literal.

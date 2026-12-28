@@ -118,7 +118,14 @@ func scopeUnits() *syntax.Cache {
 	return syntax.NewCache(
 		[]syntax.Provider{scopeProvider{file: syntax.File{
 			Functions: []syntax.Function{{Name: "Fetch", Line: 3, BodyEnd: 7}},
-			Shapes:    []syntax.Shape{{Name: "Product", Line: 10, EndLine: 15}},
+			Shapes: []syntax.Shape{
+				{Name: "Product", Line: 10, EndLine: 15}, {Name: "Port", Line: 30, EndLine: 34},
+			},
+			Contracts: []syntax.Signature{{Name: "Send", Owner: "Port", Line: 31, EndLine: 33}},
+			Names: []syntax.Name{
+				{Name: "Bag", Kind: syntax.NameType, Line: 40, Target: "map[string]any"},
+				{Name: "limit", Kind: syntax.NameVariable, Line: 41},
+			},
 		}}},
 		syntax.Corpus{
 			Sources: []syntax.Source{{Path: "a.go"}},
@@ -141,6 +148,10 @@ func TestScopeOf(t *testing.T) {
 		{"inside a function", 5, "Fetch"},
 		{"inside a type", 12, "Product"},
 		{"outside both", 20, "the finding message"},
+		{"interface method", 31, "Port.Send"},
+		{"inside an interface, off its methods", 34, "Port"},
+		{"named type", 40, "Bag"},
+		{"plain variable", 41, "the finding message"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -176,6 +187,11 @@ func TestGovernor_FileReminderSignatureLines(t *testing.T) {
 	const dartBody = "Map<String, dynamic> fetch(\n  String id,\n  Map<String, dynamic> row,\n) {\n  return <String, dynamic>{};\n}\n"
 	const dartOneBefore = "Map<String, dynamic> fetch(String id, Map<String, dynamic> row) { return {}; }\n"
 	const dartOneAfter = "Map<String, dynamic> fetch(int id, Map<String, dynamic> row) { return {}; }\n"
+	const goPortBefore = "package demo\n\ntype Port interface {\n\tSend(\n\t\trow map[string]any,\n\t) error\n}\n"
+	const goPortParam = "package demo\n\ntype Port interface {\n\tSend(\n\t\trows map[string]any,\n\t) error\n}\n"
+	const goFieldBefore = "package demo\n\ntype Order struct {\n\tID   int\n\tRows []map[string]any\n}\n"
+	const goFieldAfter = "package demo\n\ntype Order struct {\n\tID   int\n\tMore []map[string]any\n}\n"
+	const goFieldOther = "package demo\n\ntype Order struct {\n\tKey  int\n\tRows []map[string]any\n}\n"
 	testCases := []struct {
 		name, file, before, after string
 		want                      int
@@ -189,6 +205,9 @@ func TestGovernor_FileReminderSignatureLines(t *testing.T) {
 		{"dart parameter line in a multiline signature", "a.dart", dartBefore, dartParam, 1},
 		{"dart body line stays quiet", "a.dart", dartBefore, dartBody, 0},
 		{"dart one-line signature", "a.dart", dartOneBefore, dartOneAfter, 1},
+		{"go interface method parameter line", "a.go", goPortBefore, goPortParam, 1},
+		{"go field of the edited type", "a.go", goFieldBefore, goFieldAfter, 1},
+		{"go other line of the type stays quiet", "a.go", goFieldBefore, goFieldOther, 0},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

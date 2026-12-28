@@ -15,6 +15,8 @@ type shape struct {
 	open, end  rune
 	looseBare  bool
 	looseTexts []string
+	// anyKey is Go only: the other languages already accept every key.
+	anyKey bool
 }
 
 func shapeOf(lang language.ID) shape {
@@ -51,11 +53,7 @@ func (shape shape) firstLoose(fn syntax.Function) string {
 		texts = append(texts, result.Type)
 	}
 	texts = append(texts, fn.Returns)
-	idx := slices.IndexFunc(texts, shape.isLoose)
-	if idx < 0 {
-		return ""
-	}
-	return texts[idx]
+	return shape.firstLooseText(texts)
 }
 
 func (shape shape) isLoose(text string) bool {

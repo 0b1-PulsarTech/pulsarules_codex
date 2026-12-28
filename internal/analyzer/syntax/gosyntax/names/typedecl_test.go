@@ -1,6 +1,7 @@
 package names
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -56,5 +57,24 @@ func TestCollect_TypeDecls(t *testing.T) {
 				t.Fatalf("types = %+v, want %+v", got, testCase.want)
 			}
 		})
+	}
+}
+
+func TestCollect_TypeTargets(t *testing.T) {
+	t.Parallel()
+
+	const source = "package pkg\n\ntype (\n\tBag map[string]any\n\tRows = []map[string]any\n" +
+		"\tOrder struct{}\n\tPort interface{}\n)\n"
+	got := map[string]string{}
+	for _, name := range collectNames(t, source) {
+		if name.Kind == syntax.NameType {
+			got[name.Name] = name.Target
+		}
+	}
+	want := map[string]string{
+		"Bag": "map[string]any", "Rows": "[]map[string]any", "Order": "", "Port": "",
+	}
+	if !maps.Equal(got, want) {
+		t.Fatalf("targets = %v, want %v", got, want)
 	}
 }

@@ -1,6 +1,7 @@
 package dartsyntax
 
 import (
+	"maps"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -58,5 +59,19 @@ class EntryType {}
 				t.Fatalf("name %q not collected: %+v", testCase.target, file.Names)
 			}
 		})
+	}
+}
+
+func TestNames_AliasTargets(t *testing.T) {
+	t.Parallel()
+
+	const source = "typedef Rows = List<Map<String, Object?>>;\ntypedef Pair = (int, String);\nclass Order {}\n"
+	got := map[string]string{}
+	for _, name := range summarizeInline(t, map[string]string{"lib/a.dart": source})["lib/a.dart"].Names {
+		got[name.Name] = name.Target
+	}
+	want := map[string]string{"Rows": "List<Map<String, Object?>>", "Pair": "", "Order": ""}
+	if !maps.Equal(got, want) {
+		t.Fatalf("targets = %v, want %v", got, want)
 	}
 }

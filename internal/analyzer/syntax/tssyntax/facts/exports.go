@@ -1,6 +1,9 @@
 package facts
 
 import (
+	"slices"
+	"strings"
+
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -60,4 +63,17 @@ func declarationOf(name *ast.Node) *ast.Node {
 		}
 	}
 	return nil
+}
+
+func (names *nameFacts) aliasOf(typed *ast.Node) syntax.Name {
+	alias := syntax.Name{Kind: syntax.NameType}
+	// A literal with members is a shape, so its fields are judged one by one.
+	isShape := typed.Kind == ast.KindTypeLiteral &&
+		slices.ContainsFunc(typed.Members(), func(member *ast.Node) bool {
+			return member.Kind != ast.KindIndexSignature
+		})
+	if !isShape {
+		alias.Target = strings.Join(strings.Fields(names.text[typed.Pos():typed.End()]), " ")
+	}
+	return alias
 }

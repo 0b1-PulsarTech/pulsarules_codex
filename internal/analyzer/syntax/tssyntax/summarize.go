@@ -95,6 +95,7 @@ func merge(target *syntax.File, part syntax.File, block int) {
 	target.NullResults = append(target.NullResults, part.NullResults...)
 	target.Numbers = append(target.Numbers, part.Numbers...)
 	target.Signatures = append(target.Signatures, part.Signatures...)
+	target.Contracts = append(target.Contracts, part.Contracts...)
 	target.Calls = append(target.Calls, part.Calls...)
 	target.Constructions = append(target.Constructions, part.Constructions...)
 	target.Refs = append(target.Refs, part.Refs...)

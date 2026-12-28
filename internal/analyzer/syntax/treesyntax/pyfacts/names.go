@@ -92,10 +92,24 @@ func (run *collector) addAssignment(node *ts.Node) {
 		kind = syntax.NameConstant
 	}
 	added := run.appendName(name, kind, run.line(target))
+	if value := run.field(node, fieldRight); value != nil && len(run.frames) == 0 &&
+		run.kindOf(value) == "subscript" {
+		added.Target = run.text(value)
+	}
 	if run.isClassField(node) && !ascii.IsScreaming(name) {
 		return
 	}
 	judge(added, typeNameOf(run.text(run.field(node, fieldType))), run.builtType(node))
+}
+
+func (run *collector) addTypeAlias(node *ts.Node) {
+	left, right := run.field(node, fieldLeft), run.field(node, fieldRight)
+	if left == nil || right == nil {
+		return
+	}
+	alias := run.appendName(run.text(left), syntax.NameType, run.line(node))
+	// The naming rules never saw this statement, so the name stays out of them.
+	alias.Exempt, alias.Target = true, run.text(right)
 }
 
 func (run *collector) isClassField(assignment *ts.Node) bool {

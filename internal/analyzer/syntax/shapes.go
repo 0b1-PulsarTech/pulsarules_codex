@@ -42,6 +42,7 @@ type ShapeField struct {
 	Line     int
 	Bool     bool
 	Embedded bool
+	Private  bool
 	Tags     []string
 	Kind     TypeKind
 	Refs     []TypeRef

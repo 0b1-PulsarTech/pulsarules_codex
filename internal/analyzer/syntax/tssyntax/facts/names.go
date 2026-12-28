@@ -52,8 +52,10 @@ func (names *nameFacts) collect(node *ast.Node) {
 			node.Name(), syntax.Name{Kind: syntax.NameType, Interface: declaresMethods(node)},
 		)
 	case ast.KindClassDeclaration, ast.KindClassExpression,
-		ast.KindTypeAliasDeclaration, ast.KindEnumDeclaration, ast.KindModuleDeclaration:
+		ast.KindEnumDeclaration, ast.KindModuleDeclaration:
 		names.addExported(node.Name(), syntax.Name{Kind: syntax.NameType})
+	case ast.KindTypeAliasDeclaration:
+		names.addExported(node.Name(), names.aliasOf(node.Type()))
 	case ast.KindEnumMember:
 		names.addName(node.Name(), syntax.Name{Kind: syntax.NameEnumValue})
 	case ast.KindPropertyDeclaration, ast.KindPropertySignature:

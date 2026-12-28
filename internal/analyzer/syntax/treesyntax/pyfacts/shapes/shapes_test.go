@@ -238,3 +238,16 @@ func TestCollect_Frameworks(t *testing.T) {
 	}}
 	runShapeCases(t, testCases)
 }
+
+func TestCollect_TypedDictIsWire(t *testing.T) {
+	t.Parallel()
+
+	runShapeCases(t, []shapeCase{{
+		name:  "typed dict",
+		lines: []string{"from typing import TypedDict", "", "class Row(TypedDict):", "    id: int"},
+		want: []syntax.Shape{{
+			Name: "Row", Line: 3, EndLine: 4, Kind: syntax.ShapeClass, Wire: true,
+			Fields: []syntax.ShapeField{{Name: "id", Type: "int", Line: 4, Kind: syntax.KindBasic}},
+		}},
+	}})
+}

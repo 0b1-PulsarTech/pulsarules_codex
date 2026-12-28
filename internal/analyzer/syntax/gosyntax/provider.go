@@ -115,6 +115,7 @@ func summarizeFile(
 		WithoutLogic:  len(funcs) == 0,
 		Functions:     funcs,
 		Signatures:    signatures.Collect(fset, file, funcs),
+		Contracts:     signatures.Contracts(fset, file),
 		Closures:      signatures.Closures(fset, file),
 		Calls:         called.Calls,
 		Constructions: called.Constructions,

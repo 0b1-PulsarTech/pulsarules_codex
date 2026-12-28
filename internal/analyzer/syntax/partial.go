@@ -87,6 +87,7 @@ func sourceFilters() []factFilter {
 			func(file *File) *[]Signature { return &file.Signatures },
 			func(item Signature) int { return item.Line },
 		),
+		contractFilter(),
 		spanFilter(
 			func(file *File) *[]Call { return &file.Calls },
 			func(item Call) Span { return Span{Line: item.Line, EndLine: item.EndLine} },

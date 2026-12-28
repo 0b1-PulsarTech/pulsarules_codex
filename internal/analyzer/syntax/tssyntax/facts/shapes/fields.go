@@ -14,6 +14,8 @@ func (scope *Scope) field(member, name, typed *ast.Node) (syntax.ShapeField, boo
 	return syntax.ShapeField{
 		Name: name.Text(), Type: text, Line: scope.Line(member), Bool: text == "boolean",
 		Kind: scope.Kind(typed), Refs: scope.Refs(typed),
+		Private: name.Kind == ast.KindPrivateIdentifier || ast.HasSyntacticModifier(
+			member, ast.ModifierFlagsPrivate|ast.ModifierFlagsProtected),
 	}, true
 }
 
