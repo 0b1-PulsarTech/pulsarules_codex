@@ -42,7 +42,13 @@ class NameCollector extends RecursiveAstVisitor<void>
       addName(token, kind, member: true, derived: derived);
 
   @override
-  void addAlias(Token? name) => _member(name, 'type');
+  void addAlias(Token? name, [TypeAnnotation? target]) {
+    final before = names.length;
+    _member(name, 'type');
+    if (target != null && names.length > before) {
+      names.last['target'] = target.toSource();
+    }
+  }
 
   @override
   void visitEnumConstantDeclaration(EnumConstantDeclaration node) {

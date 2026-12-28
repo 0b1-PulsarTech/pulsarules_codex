@@ -150,3 +150,24 @@ func TestNames_NestedClassIsLocal(t *testing.T) {
 		t.Fatalf("local types = %v, want %v", got, want)
 	}
 }
+
+func TestNames_AliasTargets(t *testing.T) {
+	t.Parallel()
+
+	got := map[string]string{}
+	for _, name := range collect(t,
+		"Bag = dict[str, Any]", "type Rows = list[dict[str, Any]]", "limit = load()", "",
+		"def run():", "    row = table[0]",
+	).Names {
+		got[name.Name] = name.Target
+		if name.Kind == syntax.NameType && !name.Exempt {
+			t.Errorf("name = %+v, want it out of the naming rules", name)
+		}
+	}
+	want := map[string]string{
+		"Bag": "dict[str, Any]", "Rows": "list[dict[str, Any]]", "limit": "", "run": "", "row": "",
+	}
+	if !maps.Equal(got, want) {
+		t.Fatalf("targets = %v, want %v", got, want)
+	}
+}

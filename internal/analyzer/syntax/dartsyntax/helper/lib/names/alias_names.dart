@@ -3,11 +3,11 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
 mixin AliasNames on RecursiveAstVisitor<void> {
-  void addAlias(Token? name);
+  void addAlias(Token? name, [TypeAnnotation? target]);
 
   @override
   void visitGenericTypeAlias(GenericTypeAlias node) {
-    addAlias(node.name);
+    addAlias(node.name, node.type is RecordTypeAnnotation ? null : node.type);
     super.visitGenericTypeAlias(node);
   }
 

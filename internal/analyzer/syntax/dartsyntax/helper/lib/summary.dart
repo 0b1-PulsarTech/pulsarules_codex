@@ -7,6 +7,7 @@ import 'package:pulsarules_dart_summary/calls/self_pairs.dart';
 import 'package:pulsarules_dart_summary/loops/unordered_loops.dart';
 import 'package:pulsarules_dart_summary/names/constants.dart';
 import 'package:pulsarules_dart_summary/names/declarations.dart';
+import 'package:pulsarules_dart_summary/docs/contracts.dart';
 import 'package:pulsarules_dart_summary/docs/docs.dart';
 import 'package:pulsarules_dart_summary/docs/elses.dart';
 import 'package:pulsarules_dart_summary/docs/errors.dart';
@@ -83,6 +84,7 @@ Map<String, Object> summarize(Source source) {
         )
         .toList(),
     'signatures': signaturesOf(unit, lines),
+    'contracts': contractsOf(unit, lines),
     'calls': callsOf(unit, lines),
     'escapes': escapesOf(unit, lines),
     'refs': refsOf(unit, lines),

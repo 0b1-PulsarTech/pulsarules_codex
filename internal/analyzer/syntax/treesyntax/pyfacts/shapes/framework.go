@@ -59,6 +59,8 @@ func classifyBase(ref syntax.TypeRef) framework {
 		return framework{shape: isModel, wire: isModel}
 	case (ref.Package == "typing" || ref.Package == "typing_extensions") && ref.Name == "NamedTuple":
 		return framework{shape: true}
+	case (ref.Package == "typing" || ref.Package == "typing_extensions") && ref.Name == "TypedDict":
+		return framework{shape: true, wire: true}
 	}
 	return framework{}
 }
