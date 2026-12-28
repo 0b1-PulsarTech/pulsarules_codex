@@ -1,5 +1,22 @@
 package syntax
 
+type FunctionKind string
+
+const (
+	FuncFunction    FunctionKind = "function"
+	FuncMethod      FunctionKind = "method"
+	FuncConstructor FunctionKind = "constructor"
+	FuncAccessor    FunctionKind = "accessor"
+	FuncClosure     FunctionKind = "closure"
+)
+
+const (
+	// ClosureName is the name a reader gives to an anonymous closure.
+	ClosureName = "closure"
+	// LambdaName is the name a reader gives to an anonymous lambda.
+	LambdaName = "lambda"
+)
+
 type (
 	Result struct{ Name, Type string }
 
