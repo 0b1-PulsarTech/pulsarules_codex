@@ -1317,7 +1317,10 @@ switches on all but `forbidden-call` and `house-function`, which no preset confi
   purpose: in Go it usually writes to the screen and holds the lock to keep output together.
   `ports` replaces the receiver word list and `test_support` follows the other rules. A lock
   released by `defer mu.Unlock()` stays held through the function, while a branch that releases and
-  leaves (`return`, `break`, `continue`, `goto` or `panic`) does not free the rest. It does not
+  leaves (`return`, `goto` or `panic`) does not free the rest. After a loop, switch, type switch or
+  select, a lock stays held only if it is held on every way out: each body or clause end, each
+  `break` or `continue` that belongs to it, and for a loop, a switch or type switch without
+  `default`, or a select, the state on entry. It does not
   see a port called through a helper function, a call inside `defer func() { ... }()`, `TryLock`,
   `sync.Once`, locks with an argument or a port named outside `ports` (add the name to `ports`).
 

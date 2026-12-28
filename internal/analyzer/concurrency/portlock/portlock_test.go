@@ -16,6 +16,13 @@ func TestAnalyze(t *testing.T) {
 		want                []string
 	}{
 		{
+			name: "switch that releases in every clause",
+			path: "a.go",
+			content: goHead + "\tpool.mu.Lock()\n\tswitch pool.mode {\n\tcase 1:\n" +
+				"\t\tpool.mu.Unlock()\n\tdefault:\n\t\tpool.mu.Unlock()\n\t}\n" +
+				"\tpool.monitor.Succeeded(event)\n}\n",
+		},
+		{
 			name: "deferred unlock",
 			path: "a.go",
 			content: goHead + "\tpool.mu.Lock()\n\tdefer pool.mu.Unlock()\n" +

@@ -18,6 +18,7 @@ type scan struct {
 	found []syntax.LockedCall
 	// imports holds the local name of each import.
 	imports map[string]bool
+	targets []*target
 }
 
 func Collect(fset *token.FileSet, file *ast.File) []syntax.LockedCall {
@@ -47,6 +48,9 @@ func Collect(fset *token.FileSet, file *ast.File) []syntax.LockedCall {
 func (run *scan) block(list []ast.Stmt, held []string) (after []string, leaves bool) {
 	held = slices.Clone(held)
 	for _, stmt := range list {
+		if branch, ok := stmt.(*ast.BranchStmt); ok {
+			run.branch(branch, held)
+		}
 		held = run.stmt(stmt, held)
 		if exits(stmt) {
 			return held, true
@@ -75,7 +79,7 @@ func (run *scan) stmt(stmt ast.Stmt, held []string) []string {
 	case *ast.IfStmt:
 		return run.branches(typed, held)
 	default:
-		run.nested(stmt, held)
+		return run.nested(stmt, held)
 	}
 	return held
 }
@@ -92,25 +96,26 @@ func (run *scan) expr(stmt *ast.ExprStmt, held []string) []string {
 	return held
 }
 
-func (run *scan) nested(stmt ast.Stmt, held []string) {
+func (run *scan) nested(stmt ast.Stmt, held []string) []string {
 	switch typed := stmt.(type) {
 	case *ast.ForStmt:
 		run.calls(typed.Init, held)
 		run.calls(typed.Cond, held)
-		run.block(typed.Body.List, held)
+		return run.loop(held, typed.Body)
 	case *ast.RangeStmt:
 		run.calls(typed.X, held)
-		run.block(typed.Body.List, held)
+		return run.loop(held, typed.Body)
 	case *ast.SwitchStmt:
 		run.calls(typed.Init, held)
 		run.calls(typed.Tag, held)
-		run.clauses(typed.Body, held)
+		return run.switchClauses(held, typed.Body)
 	case *ast.TypeSwitchStmt:
-		run.clauses(typed.Body, held)
+		return run.switchClauses(held, typed.Body)
 	case *ast.SelectStmt:
-		run.clauses(typed.Body, held)
+		return run.selectClauses(held, typed.Body)
 	default:
 		run.calls(stmt, held)
+		return held
 	}
 }
 
@@ -131,17 +136,6 @@ func (run *scan) branches(stmt *ast.IfStmt, held []string) []string {
 		merged = both(merged, run.branches(other, held))
 	}
 	return merged
-}
-
-func (run *scan) clauses(body *ast.BlockStmt, held []string) {
-	for _, clause := range body.List {
-		switch typed := clause.(type) {
-		case *ast.CaseClause:
-			run.block(typed.Body, held)
-		case *ast.CommClause:
-			run.block(typed.Body, held)
-		}
-	}
 }
 
 func (run *scan) calls(node ast.Node, held []string) {

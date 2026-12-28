@@ -97,31 +97,61 @@ func TestCollect_Scopes(t *testing.T) {
 			},
 		},
 		{
-			name: "a loop body receives the lock and does not return it",
+			name: "a lock released in a loop body is free after the loop",
 			body: "\tpool.mu.Lock()\n\tfor index := 0; index < 2; index++ {\n" +
 				"\t\tpool.monitor.Inside()\n\t\tpool.mu.Unlock()\n\t}\n\tpool.monitor.After()\n",
 			want: []syntax.LockedCall{
 				{Line: 8, Receiver: "pool.monitor", Method: "Inside", Lock: "pool.mu"},
-				{Line: 11, Receiver: "pool.monitor", Method: "After", Lock: "pool.mu"},
 			},
 		},
 		{
-			name: "a switch body receives the lock and does not return it",
+			name: "a lock released in a switch clause is free after the switch",
 			body: "\tpool.mu.Lock()\n\tswitch pool.mode {\n\tcase 1:\n" +
 				"\t\tpool.monitor.Inside()\n\t\tpool.mu.Unlock()\n\t}\n\tpool.monitor.After()\n",
 			want: []syntax.LockedCall{
 				{Line: 9, Receiver: "pool.monitor", Method: "Inside", Lock: "pool.mu"},
-				{Line: 12, Receiver: "pool.monitor", Method: "After", Lock: "pool.mu"},
 			},
 		},
 		{
-			name: "a select body receives the lock and does not return it",
+			name: "a lock released in a select clause is free after the select",
 			body: "\tpool.mu.Lock()\n\tselect {\n\tcase <-pool.ch:\n" +
 				"\t\tpool.monitor.Inside()\n\t\tpool.mu.Unlock()\n\t}\n\tpool.monitor.After()\n",
 			want: []syntax.LockedCall{
 				{Line: 9, Receiver: "pool.monitor", Method: "Inside", Lock: "pool.mu"},
+			},
+		},
+		{
+			name: "a switch that releases in every clause frees the rest",
+			body: "\tpool.mu.Lock()\n\tswitch pool.mode {\n\tcase 1:\n\t\tpool.mu.Unlock()\n" +
+				"\tdefault:\n\t\tpool.mu.Unlock()\n\t}\n\tpool.monitor.After()\n",
+		},
+		{
+			name: "a switch that unlocks and returns in one clause keeps the rest",
+			body: "\tpool.mu.Lock()\n\tswitch pool.mode {\n\tcase 1:\n\t\tpool.mu.Unlock()\n" +
+				"\t\treturn\n\tdefault:\n\t\tpool.monitor.Inside()\n\t}\n\tpool.monitor.After()\n",
+			want: []syntax.LockedCall{
+				{Line: 12, Receiver: "pool.monitor", Method: "Inside", Lock: "pool.mu"},
+				{Line: 14, Receiver: "pool.monitor", Method: "After", Lock: "pool.mu"},
+			},
+		},
+		{
+			name: "a loop that unlocks before a break frees the rest",
+			body: "\tpool.mu.Lock()\n\tfor index := 0; index < 2; index++ {\n" +
+				"\t\tif pool.done {\n\t\t\tpool.mu.Unlock()\n\t\t\tbreak\n\t\t}\n\t}\n\tpool.monitor.After()\n",
+		},
+		{
+			name: "a loop that unlocks and locks again keeps the lock after",
+			body: "\tpool.mu.Lock()\n\tfor index := 0; index < 2; index++ {\n" +
+				"\t\tpool.mu.Unlock()\n\t\tpool.monitor.Inside()\n\t\tpool.mu.Lock()\n" +
+				"\t}\n\tpool.monitor.After()\n",
+			want: []syntax.LockedCall{
 				{Line: 12, Receiver: "pool.monitor", Method: "After", Lock: "pool.mu"},
 			},
+		},
+		{
+			name: "a select that releases in one clause frees the rest",
+			body: "\tpool.mu.Lock()\n\tselect {\n\tcase <-pool.ch:\n" +
+				"\t\tpool.mu.Unlock()\n\t}\n\tpool.monitor.After()\n",
 		},
 		{
 			name: "a nested function literal starts with no lock",
