@@ -88,6 +88,7 @@ type File struct {
 	Classes          []Class
 	Exports          []Import
 	Signatures       []Signature
+	Contracts        []Signature
 	Calls            []Call
 	Constructions    []Call
 	Escapes          []Escape
@@ -140,6 +141,7 @@ type Name struct {
 	Interface, Alias, Local bool
 	Dictated, Implicit      bool
 	Embeds                  string
+	Target                  string
 	BlockLine               int
 }
 
@@ -159,13 +161,6 @@ type Source struct {
 type Provider interface {
 	Languages() []language.ID
 	Summarize(ctx context.Context, corpus Corpus) (map[string]*File, error)
-}
-
-func (fn Function) QualifiedName() string {
-	if fn.Class == "" {
-		return fn.Name
-	}
-	return fn.Class + "." + fn.Name
 }
 
 func (file *File) Enclosing(line int) string {

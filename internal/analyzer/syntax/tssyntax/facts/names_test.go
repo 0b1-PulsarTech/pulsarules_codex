@@ -32,7 +32,7 @@ func declarationNameCasesHead() []nameCase {
 				{Name: "run", Kind: syntax.NameFunction, Line: 1, Exported: true},
 				{Name: "Box", Kind: syntax.NameType, Line: 2, Exported: true},
 				{Name: "Shape", Kind: syntax.NameType, Line: 3, Exported: true},
-				{Name: "Id", Kind: syntax.NameType, Line: 4, Exported: true},
+				{Name: "Id", Kind: syntax.NameType, Line: 4, Exported: true, Target: "string"},
 				{Name: "Color", Kind: syntax.NameType, Line: 5, Exported: true},
 				{Name: "Red", Kind: syntax.NameEnumValue, Line: 5},
 				{Name: "limit", Kind: syntax.NameConstant, Line: 6, Exported: true},

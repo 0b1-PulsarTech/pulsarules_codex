@@ -1,6 +1,7 @@
 package shapes
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -145,4 +146,21 @@ func TestCollect_Declarations(t *testing.T) {
 		},
 	}
 	runCases(t, testCases)
+}
+
+func TestCollect_PrivateFields(t *testing.T) {
+	t.Parallel()
+
+	const text = "class Box {\n  open: string;\n  private own: string;\n  protected kept: string;\n" +
+		"  #hidden: string;\n  constructor(private given: string) {}\n}\n"
+	got := map[string]bool{}
+	for _, field := range collect(t, text)[0].Fields {
+		got[field.Name] = field.Private
+	}
+	want := map[string]bool{
+		"open": false, "own": true, "kept": true, "#hidden": true, "given": true,
+	}
+	if !maps.Equal(got, want) {
+		t.Fatalf("private fields = %v, want %v", got, want)
+	}
 }

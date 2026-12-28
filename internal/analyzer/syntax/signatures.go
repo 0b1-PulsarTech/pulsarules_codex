@@ -10,11 +10,13 @@ type (
 	}
 
 	Signature struct {
-		Name       string
-		Line       int
-		Results    []Result
-		ParamTypes []ParamType
-		Anonymous  bool
+		Name          string
+		Line, EndLine int
+		Results       []Result
+		ParamTypes    []ParamType
+		Anonymous     bool
+		// Owner and Returns are set on File.Contracts only.
+		Owner, Returns string
 	}
 
 	Function struct {
@@ -62,4 +64,20 @@ type TypeFlow struct {
 	Inputs  []TypeRef
 	Outputs []TypeRef
 	Builds  []TypeRef
+}
+
+func (fn Function) QualifiedName() string {
+	if fn.Class == "" {
+		return fn.Name
+	}
+	return fn.Class + "." + fn.Name
+}
+
+func (sign Signature) QualifiedName() string { return sign.Owner + "." + sign.Name }
+
+func contractFilter() factFilter {
+	return spanFilter(
+		func(file *File) *[]Signature { return &file.Contracts },
+		func(item Signature) Span { return Span{Line: item.Line, EndLine: item.EndLine} },
+	)
 }
