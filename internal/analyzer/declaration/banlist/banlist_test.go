@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 func names(entries []Entry) []string {
@@ -113,5 +115,30 @@ func TestEntry_Allows(t *testing.T) {
 		if has := got[testCase.entry].Allows(testCase.path); has != testCase.want {
 			t.Errorf("entry %d Allows(%q) = %v", testCase.entry, testCase.path, has)
 		}
+	}
+}
+
+func TestIsWithin(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name, path, root string
+		lang             language.ID
+		want             bool
+	}{
+		{"same path", "statsd", "statsd", language.Python, true},
+		{"python submodule", "statsd.client", "statsd", language.Python, true},
+		{"python longer name", "statsdata", "statsd", language.Python, false},
+		{"go subpath", "example.com/otel/trace", "example.com/otel", language.Go, true},
+		{"go longer name", "example.com/otelgin", "example.com/otel", language.Go, false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := IsWithin(testCase.path, testCase.root, testCase.lang); got != testCase.want {
+				t.Fatalf("IsWithin() = %t, want %t", got, testCase.want)
+			}
+		})
 	}
 }

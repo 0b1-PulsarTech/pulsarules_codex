@@ -84,10 +84,11 @@ Never call the port while holding a lock; an implementation accepts concurrent c
 ### sdk-only-in-adapter
 
 A metrics, tracing or logging SDK is imported only by the adapter that implements the port, and
-that adapter is built at startup and injected, never a global and never registered on import.
+that adapter is built at startup and injected, never a global and never registered on import
+(`sdk-outside-adapter` checks the import, not the global).
 
 - Forbidden: A global monitor.
-- Check: Only the adapter package imports the SDK.
+- Check: Only the adapter package imports the SDK (`sdk-outside-adapter`).
 
 ### fan-out-isolates-sinks
 

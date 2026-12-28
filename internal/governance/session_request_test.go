@@ -243,6 +243,83 @@ func TestSession_RemindersOnlyWhenAsked(t *testing.T) {
 	}
 }
 
+func TestSession_SDKOutsideAdapterListsPerPreset(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		preset   string
+		reminder bool
+		want     bool
+	}{
+		{name: "recommended hides the reminder", preset: config.PresetRecommended},
+		{
+			name:     "recommended lists when asked",
+			preset:   config.PresetRecommended,
+			reminder: true,
+			want:     true,
+		},
+		{
+			name:     "strict lists the reminder",
+			preset:   config.PresetStrict,
+			reminder: true,
+			want:     true,
+		},
+		{
+			name:     "minimal keeps the reminder",
+			preset:   config.PresetMinimal,
+			reminder: true,
+			want:     true,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			vcstest.Init(t, dir)
+			writeFileAtDir(
+				t,
+				dir,
+				"internal/orders/place.go",
+				"package orders\n\nimport \"go.opentelemetry.io/otel\"\n",
+			)
+			vcstest.Git(t, dir, "add", "-A")
+			repo, err := vcs.Open(dir)
+			if err != nil {
+				t.Fatalf("vcs.Open: %v", err)
+			}
+			cfg := config.Defaults()
+			cfg.Preset = testCase.preset
+			cfg.ApplyPreset()
+			report := NewSession(repo, nil, testCatalog(t), cfg).Analyze(
+				Request{
+					Scope:     ScopeFull,
+					Files:     FileSetAll,
+					Reminders: testCase.reminder,
+				},
+			)
+			var found []finding.Finding
+			for _, hit := range report.Findings {
+				if hit.AnalyzerID == "sdk-outside-adapter" {
+					found = append(found, hit)
+				}
+			}
+			if (len(found) > 0) != testCase.want {
+				t.Fatalf(
+					"sdk-outside-adapter findings = %+v, want present %v",
+					found,
+					testCase.want,
+				)
+			}
+			if testCase.want &&
+				(found[0].Severity != finding.SeverityReminder || !found[0].IsReminder) {
+				t.Fatalf("sdk-outside-adapter = %+v, want a reminder", found[0])
+			}
+		})
+	}
+}
+
 func TestSession_StaleDocKeepsShowingWithoutReminders(t *testing.T) {
 	t.Parallel()
 

@@ -97,6 +97,7 @@ group, then their params with defaults.
 | `interpolated-log` | commit | `logging` | warning |
 | `tls-verify-off` | commit | `security` | error |
 | `loose-dict` | commit | `types` | warning |
+| `sdk-outside-adapter` | commit | `instrumentation-port` | reminder |
 | `port-nil-guard` | commit | `instrumentation-port` | warning |
 | `same-sides` | commit | `minimalism` | warning |
 | `unreachable-code` | commit | `minimalism` | warning |
@@ -209,6 +210,10 @@ group, then their params with defaults.
 | `tls-verify-off` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `loose-dict` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `loose-dict` | `boundary_paths` | **/transport/**,**/infra/**,**/interop/**,**/adapter/**,**/adapters/**,**/http/**,**/rest/**,**/server/**,**/wire/**,**/client/**,**/*_wire.*,**/*.server.*,**/+server.*,**/grpcport/**,**/httpport/**,**/restport/**,**/routes/** | globs of transport and adapter code that reads the raw shape |
+| `sdk-outside-adapter` | `modules` | go.opentelemetry.io/otel,github.com/prometheus/client_golang,github.com/VictoriaMetrics/metrics,github.com/getsentry/sentry-go,github.com/DataDog/dd-trace-go,github.com/DataDog/datadog-go,gopkg.in/DataDog/dd-trace-go.v1,github.com/newrelic/go-agent,github.com/opentracing/opentracing-go,go.opencensus.io,github.com/hashicorp/go-metrics,github.com/armon/go-metrics,github.com/posthog/posthog-go,opentelemetry,prometheus_client,sentry_sdk,ddtrace,datadog,statsd,newrelic,elasticapm,logfire,posthog,@opentelemetry,@effect/opentelemetry,prom-client,@sentry,dd-trace,@datadog,hot-shots,posthog-js,posthog-node,firebase/analytics,@firebase/analytics,applicationinsights,package:opentelemetry,package:opentelemetry_api,package:sentry,package:sentry_flutter,package:firebase_crashlytics,package:firebase_performance,package:firebase_analytics,package:posthog_flutter,package:datadog_flutter_plugin | metrics, tracing and error-reporting SDK roots, with their subpaths (per path) |
+| `sdk-outside-adapter` | `wiring` | go.opentelemetry.io/otel/attribute,go.opentelemetry.io/otel/baggage,go.opentelemetry.io/otel/codes,go.opentelemetry.io/otel/propagation,go.opentelemetry.io/otel/semconv,github.com/prometheus/client_golang/prometheus/promhttp,@sentry/vite-plugin,@sentry/webpack-plugin,@sentry/rollup-plugin,@sentry/esbuild-plugin,@opentelemetry/semantic-conventions | SDK paths that expose or wire instrumentation and emit nothing by hand (per path) |
+| `sdk-outside-adapter` | `adapters` | **/*metric*/**,**/*metric*,**/*telemetry*/**,**/*telemetry*,**/*trac*/**,**/*trac*,**/*otel*/**,**/*otel*,**/*observability*/**,**/*observability*,**/*monitoring*/**,**/*monitoring*,**/*instrument*/**,**/*instrument*,**/*prom*/**,**/*prom*,**/*sentry*/**,**/*sentry*,**/*datadog*/**,**/*datadog*,**/*analytics*/**,**/*analytics*,**/*posthog*/**,**/*posthog*,**/*crashlytics*/**,**/*crashlytics*,**/bootstrap/**,**/cmd/**,**/main.*,**/entry.*,**/*.config.* | globs, lowercase, of the adapter and of the code that builds it at startup |
+| `sdk-outside-adapter` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `port-nil-guard` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `port-nil-guard` | `ports` | monitor,observer,reporter,tracer,metrics,telemetry,instrumentation | last word of the names that hold an instrumentation port, lowercase |
 | `same-sides` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
@@ -1269,6 +1274,27 @@ switches on all but `forbidden-call` and `house-function`, which no preset confi
       imports:
         - {path: database/sql, message: declare a port, files: ["**/internal/domain/**"]}
   # good: internal/infra/store.go imports "database/sql", and golang.org/x/term is listed
+  ```
+- `sdk-outside-adapter`: an import of a metrics, tracing or error-reporting SDK root (or one of
+  its subpaths) outside the adapter that implements the port, in a non-generated file of Go,
+  Python, TypeScript, JavaScript, Svelte or Dart. One finding per file, at the first listed
+  import. The file is skipped when it is a test or test support, is the entry point (`package
+  main`, `__main__.py`, or a Dart `main` or `bin` file), or when its path or package path matches
+  `adapters` (compared lowercase); an import is skipped when it is type-only or matches `wiring`.
+  `modules` replaces the SDK roots, `wiring` replaces the SDK paths that only expose or wire
+  instrumentation, `adapters` replaces the adapter and startup globs, and `test_support` follows
+  the other rules. Logging SDKs are left out. It is a reminder: a normal run stays silent, while
+  `--reminders` or a strict full run lists it. Known false positives: reading a trace context
+  (`trace.SpanContext`) for a header or log, a public option that receives a provider, wiring
+  outside `bootstrap` or `cmd`, and an adapter package with no adapter word in its name (add the
+  path to `adapters` to accept it).
+
+  ```yaml
+  # bad: internal/orders/place.go imports "go.opentelemetry.io/otel"
+  # good: the adapter under internal/infra/metrics imports the SDK; the use case calls its port
+  sdk-outside-adapter:
+    params:
+      adapters: ["internal/ocgremlin/**"]
   ```
 - `forbidden-call`: a call whose callee equals a listed entry, in a non-generated file of any
   language with call facts (Go, Python, TypeScript, JavaScript, Svelte, Dart). An entry is a plain
