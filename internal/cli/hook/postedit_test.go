@@ -229,6 +229,67 @@ func TestGovernor_FileReminderSignatureLines(t *testing.T) {
 	}
 }
 
+func TestGovernor_FileReminderBodyFinding(t *testing.T) {
+	t.Parallel()
+
+	const config = "version: 1\nanalyzers:\n  magic-number:\n    severity: reminder\n"
+	const goBefore = "package demo\n\nfunc Count() int {\n\treturn 42\n}\n"
+	const goBody = "package demo\n\nfunc Count() int {\n\treturn 42 + 0\n}\n"
+	const goSignature = "package demo\n\nfunc Total() int {\n\treturn 42\n}\n"
+	const tsBefore = "export function count(): number {\n  return 42;\n}\n"
+	const tsBody = "export function count(): number {\n  return 42 + 0;\n}\n"
+	const tsSignature = "export function total(): number {\n  return 42;\n}\n"
+	testCases := []struct {
+		name, file, before, after string
+		want                      int
+	}{
+		{"go body line is judged by its own line", "a.go", goBefore, goBody, 1},
+		{"go signature line stays quiet about the body number", "a.go", goBefore, goSignature, 0},
+		{"typescript body line is judged by its own line", "a.ts", tsBefore, tsBody, 1},
+		{
+			"typescript signature line stays quiet about the body number",
+			"a.ts", tsBefore, tsSignature, 0,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			vcstest.Init(t, dir)
+			writeHookFile(t, dir, ".pulsarules.yaml", config)
+			writeHookFile(t, dir, testCase.file, testCase.after)
+			path := filepath.Join(dir, testCase.file)
+			found := governor{loader: testLoader()}.file(dir, path, testEmojiCatalog(t))
+			if len(found.Reminders) == 0 {
+				t.Fatalf("Reminders = %+v, want magic-number", found)
+			}
+			req := steer.EditRequest{
+				CWD: dir, Path: testCase.file,
+				Replacements: []steer.Replacement{{
+					Old: testCase.before, New: testCase.after,
+				}},
+			}
+			spans := remindonce.Spans(req, testCase.after)
+			claimed := map[string]bool{}
+			claim := func(key string) bool {
+				if claimed[key] {
+					return false
+				}
+				claimed[key] = true
+				return true
+			}
+			got := remindonce.Pick(found.Reminders, spans, claim)
+			if len(got) != testCase.want {
+				t.Fatalf("Pick() = %d reminders %+v, want %d", len(got), got, testCase.want)
+			}
+			if again := remindonce.Pick(found.Reminders, spans, claim); len(again) != 0 {
+				t.Fatalf("second Pick() = %+v, want none", again)
+			}
+		})
+	}
+}
+
 func TestGovernor_File_Unreadable(t *testing.T) {
 	t.Parallel()
 

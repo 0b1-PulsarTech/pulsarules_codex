@@ -96,7 +96,10 @@ func scopeBounds(hit finding.Finding, units *syntax.Cache) (name string, start, 
 		return hit.Message, 0, 0
 	}
 	if fn, found := enclosingFunction(file, hit.Line); found {
-		return fn.QualifiedName(), fn.Line, max(fn.Line, fn.BodyStart)
+		if fn.Line <= hit.Line && hit.Line <= fn.BodyStart {
+			return fn.QualifiedName(), fn.Line, max(fn.Line, fn.BodyStart)
+		}
+		return fn.QualifiedName(), 0, 0
 	}
 	for _, shape := range file.Shapes {
 		if shape.Span().Line <= hit.Line && hit.Line <= shape.Span().EndLine {
