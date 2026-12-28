@@ -107,5 +107,9 @@ func markupFilters() []factFilter {
 			func(file *File) *[]DeadStatement { return &file.DeadStatements },
 			func(item DeadStatement) int { return item.Line },
 		),
+		lineFilter(
+			func(file *File) *[]LockedCall { return &file.LockedCalls },
+			func(item LockedCall) int { return item.Line },
+		),
 	}
 }

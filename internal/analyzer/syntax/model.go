@@ -66,6 +66,7 @@ type File struct {
 	Swallows         []Swallow
 	Settings         []Setting
 	NilGuards        []NilGuard
+	LockedCalls      []LockedCall
 	Matchers         []Matcher
 	NullResults      []NullResult
 	Classes          []Class

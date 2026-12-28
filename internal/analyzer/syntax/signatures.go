@@ -98,3 +98,10 @@ func contractFilter() factFilter {
 		func(item Signature) Span { return Span{Line: item.Line, EndLine: item.EndLine} },
 	)
 }
+
+type LockedCall struct {
+	Line             int
+	Receiver, Method string
+	// Lock is the held lock as written.
+	Lock string
+}
