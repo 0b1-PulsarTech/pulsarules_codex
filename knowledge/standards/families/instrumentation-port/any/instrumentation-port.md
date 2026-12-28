@@ -8,8 +8,10 @@ tags:
 analyzers:
     - port-nil-guard
     - sdk-outside-adapter
+    - port-call-under-lock
 enforced_by:
     "call-the-port-always": [port-nil-guard]
+    "call-outside-locks": [port-call-under-lock]
     "sdk-only-in-adapter": [sdk-outside-adapter]
 target: rules/infra/instrumentation-port.md
 ---

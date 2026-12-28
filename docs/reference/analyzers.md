@@ -98,6 +98,7 @@ group, then their params with defaults.
 | `tls-verify-off` | commit | `security` | error |
 | `loose-dict` | commit | `types` | reminder |
 | `sdk-outside-adapter` | commit | `instrumentation-port` | reminder |
+| `port-call-under-lock` | commit | `instrumentation-port` | warning |
 | `port-nil-guard` | commit | `instrumentation-port` | warning |
 | `same-sides` | commit | `minimalism` | warning |
 | `unreachable-code` | commit | `minimalism` | warning |
@@ -215,6 +216,8 @@ group, then their params with defaults.
 | `sdk-outside-adapter` | `wiring` | go.opentelemetry.io/otel/attribute,go.opentelemetry.io/otel/baggage,go.opentelemetry.io/otel/codes,go.opentelemetry.io/otel/propagation,go.opentelemetry.io/otel/semconv,github.com/prometheus/client_golang/prometheus/promhttp,@sentry/vite-plugin,@sentry/webpack-plugin,@sentry/rollup-plugin,@sentry/esbuild-plugin,@opentelemetry/semantic-conventions | SDK paths that expose or wire instrumentation and emit nothing by hand (per path) |
 | `sdk-outside-adapter` | `adapters` | **/*metric*/**,**/*metric*,**/*telemetry*/**,**/*telemetry*,**/*trac*/**,**/*trac*,**/*otel*/**,**/*otel*,**/*observability*/**,**/*observability*,**/*monitoring*/**,**/*monitoring*,**/*instrument*/**,**/*instrument*,**/*prom*/**,**/*prom*,**/*sentry*/**,**/*sentry*,**/*datadog*/**,**/*datadog*,**/*analytics*/**,**/*analytics*,**/*posthog*/**,**/*posthog*,**/*crashlytics*/**,**/*crashlytics*,**/bootstrap/**,**/cmd/**,**/main.*,**/entry.*,**/*.config.* | globs, lowercase, of the adapter and of the code that builds it at startup |
 | `sdk-outside-adapter` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `port-call-under-lock` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `port-call-under-lock` | `ports` | monitor,observer,tracer,metric,metrics,telemetry,instrumentation | last word of a name in the receiver that holds an instrumentation port, lowercase |
 | `port-nil-guard` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `port-nil-guard` | `ports` | monitor,observer,reporter,tracer,metrics,telemetry,instrumentation | last word of the names that hold an instrumentation port, lowercase |
 | `same-sides` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
