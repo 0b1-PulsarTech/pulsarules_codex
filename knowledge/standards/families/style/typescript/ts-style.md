@@ -11,6 +11,7 @@ judgment: [command-error-only, infer-generics]
 enforced_by:
     "acronyms": [naming]
     "await-owned": [context-discipline]
+    "close-what-you-open": [unclosed-resource]
     "early-return": [control-flow, complexity]
     "field-groups": [field-shape]
     "file-size": [file-size]

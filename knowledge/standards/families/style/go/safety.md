@@ -13,7 +13,9 @@ linters:
 analyzers:
     - golangci-lint
     - loop-defer
+    - unclosed-resource
 enforced_by:
+    "close-what-you-open": [unclosed-resource]
     "loop-defer": [loop-defer]
     "narrowing": ["golangci-lint:gosec"]
 ---

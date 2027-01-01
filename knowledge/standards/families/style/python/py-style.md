@@ -9,10 +9,12 @@ tags:
     - style
 analyzers:
     - map-order-leak
+    - unclosed-resource
 judgment: [command-error-only]
 enforced_by:
     "acronyms": [naming]
     "await-owned": [context-discipline]
+    "close-what-you-open": [unclosed-resource]
     "deterministic-output": [map-order-leak]
     "early-return": [control-flow, complexity]
     "few-results": [too-many-results]

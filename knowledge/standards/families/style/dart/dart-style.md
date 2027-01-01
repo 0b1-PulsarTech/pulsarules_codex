@@ -12,10 +12,12 @@ references:
 analyzers:
     - directory-name
     - map-order-leak
+    - unclosed-resource
 judgment: [command-error-only, infer-generics]
 enforced_by:
     "acronyms": [naming]
     "await-owned": [context-discipline]
+    "close-what-you-open": [unclosed-resource]
     "colocated-tests": [missing-test-mirror]
     "deterministic-output": [map-order-leak]
     "early-return": [control-flow, complexity]

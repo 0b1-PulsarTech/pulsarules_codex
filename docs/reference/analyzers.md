@@ -100,6 +100,7 @@ group, then their params with defaults.
 | `sdk-outside-adapter` | commit | `instrumentation-port` | reminder |
 | `port-call-under-lock` | commit | `instrumentation-port` | warning |
 | `port-nil-guard` | commit | `instrumentation-port` | warning |
+| `unclosed-resource` | commit | `safety` | warning |
 | `same-sides` | commit | `minimalism` | warning |
 | `unreachable-code` | commit | `minimalism` | warning |
 | `arch-boundary` | changed | `dependency-rule` | error |
@@ -220,6 +221,7 @@ group, then their params with defaults.
 | `port-call-under-lock` | `ports` | monitor,observer,tracer,metric,metrics,telemetry,instrumentation | last word of a name in the receiver that holds an instrumentation port, lowercase |
 | `port-nil-guard` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `port-nil-guard` | `ports` | monitor,observer,reporter,tracer,metrics,telemetry,instrumentation | last word of the names that hold an instrumentation port, lowercase |
+| `unclosed-resource` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `same-sides` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 <!-- END GENERATED -->
 
