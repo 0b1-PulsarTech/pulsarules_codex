@@ -183,3 +183,25 @@ func fingerprints(t *testing.T, report Report) []string {
 	}
 	return out
 }
+
+func TestReport_SARIF_SaysWhatWasNotRead(t *testing.T) {
+	t.Parallel()
+
+	gap := "1 dart files could not be read: boom"
+	got, err := Report{Gaps: []string{gap}}.SARIF("1.2.3")
+	if err != nil {
+		t.Fatalf("SARIF: %v", err)
+	}
+	var doc sarifLog
+	if err = json.Unmarshal(got, &doc); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	want := []sarifInvocation{{
+		Notifications: []sarifNotification{{
+			Level: "error", Message: sarifMessage{Text: "not checked: " + gap},
+		}},
+	}}
+	if !reflect.DeepEqual(doc.Runs[0].Invocations, want) {
+		t.Errorf("Invocations = %+v, want %+v", doc.Runs[0].Invocations, want)
+	}
+}
