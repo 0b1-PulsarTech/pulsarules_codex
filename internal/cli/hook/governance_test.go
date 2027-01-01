@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
@@ -29,7 +30,7 @@ func TestGovernChanges_EmptyRepo(t *testing.T) {
 		t.Fatalf("WorktreeStatus: %v", err)
 	}
 
-	got, count := governor{loader: testLoader()}.changes(dir, status, testEmojiCatalog(t))
+	got, count := blockOf(governor{loader: testLoader()}.changes(dir, status, testEmojiCatalog(t)))
 	if got != "" {
 		t.Errorf("block = %q, want empty for an empty repo", got)
 	}
@@ -41,13 +42,13 @@ func TestGovernChanges_EmptyRepo(t *testing.T) {
 func TestGovernChanges_NotARepository(t *testing.T) {
 	t.Parallel()
 
-	block, count := governor{
+	block, count := blockOf(governor{
 		loader: testLoader(),
 	}.changes(
 		t.TempDir(),
 		vcs.Status{},
 		testEmojiCatalog(t),
-	)
+	))
 	if count != 1 || !strings.Contains(block, "open repository:") {
 		t.Fatalf("changes() = %q, %d, want the open-repository error", block, count)
 	}
@@ -74,7 +75,9 @@ func TestGovernChanges_SuppressionBlock(t *testing.T) {
 		t.Fatalf("WorktreeStatus: %v", err)
 	}
 
-	block, count := governor{loader: testLoader()}.changes(dir, status, testEmojiCatalog(t))
+	block, count := blockOf(
+		governor{loader: testLoader()}.changes(dir, status, testEmojiCatalog(t)),
+	)
 	if count != 1 {
 		t.Fatalf("count = %d, want 1 (the generated file's finding is suppressed)", count)
 	}
@@ -100,7 +103,7 @@ func runDirtyCheck(t *testing.T, configYAML string) (string, int) {
 	if err != nil {
 		t.Fatalf("WorktreeStatus: %v", err)
 	}
-	return governor{loader: testLoader()}.changes(dir, status, testEmojiCatalog(t))
+	return blockOf(governor{loader: testLoader()}.changes(dir, status, testEmojiCatalog(t)))
 }
 
 type projectConfigCase struct {
@@ -250,7 +253,7 @@ func TestGovernanceCheck_CatalogFailureYieldsNothing(t *testing.T) {
 		block string
 		count int
 	)
-	stderr := captureStderr(t, func() { block, count = check(t.TempDir(), vcs.Status{}) })
+	stderr := captureStderr(t, func() { block, count = blockOf(check(t.TempDir(), vcs.Status{})) })
 
 	if block != "" || count != 0 {
 		t.Errorf("check() = %q, %d, want no block and no findings", block, count)
@@ -314,7 +317,7 @@ func TestGovernChanges_ChangedLinesOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WorktreeStatus: %v", err)
 	}
-	block, _ := governor{loader: testLoader()}.changes(dir, status, testEmojiCatalog(t))
+	block, _ := blockOf(governor{loader: testLoader()}.changes(dir, status, testEmojiCatalog(t)))
 
 	if !strings.Contains(block, "hand.go:7 ") {
 		t.Errorf("the finding on the changed line is missing:\n%s", block)
@@ -352,9 +355,9 @@ func TestGovernor_Changes_UsesItsLoader(t *testing.T) {
 			dir := t.TempDir()
 			vcstest.Init(t, dir)
 			writeHookFile(t, dir, ".pulsarules.yaml", unlistedAnalyzer)
-			block, _ := governor{loader: testCase.loader}.changes(
+			block, _ := blockOf(governor{loader: testCase.loader}.changes(
 				dir, vcs.Status{}, testEmojiCatalog(t),
-			)
+			))
 			if got := strings.Contains(block, "unknown analyzer"); got != testCase.wantFinding {
 				t.Fatalf("block = %q, unknown-analyzer finding = %v, want %v",
 					block, got, testCase.wantFinding)
@@ -391,7 +394,7 @@ func TestGovernor_StopAndSubagentHideReminders(t *testing.T) {
 		t.Fatalf("WorktreeStatus: %v", err)
 	}
 	gov := governor{loader: testLoader()}
-	stopBlock, stopCount := gov.changes(dir, status, testEmojiCatalog(t))
+	stopBlock, stopCount := blockOf(gov.changes(dir, status, testEmojiCatalog(t)))
 	sub := gov.subagent(dir, dir, testEmojiCatalog(t))
 	testCases := []struct {
 		name  string
@@ -411,3 +414,5 @@ func TestGovernor_StopAndSubagentHideReminders(t *testing.T) {
 		}
 	}
 }
+
+func blockOf(found review.Findings) (block string, count int) { return found.Text, found.Total }

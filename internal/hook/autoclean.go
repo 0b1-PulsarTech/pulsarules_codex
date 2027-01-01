@@ -76,7 +76,15 @@ func (disp *Dispatcher) fileAnalysisEmission(in hookPayload) (trigger.Emission, 
 		return trigger.Emission{}, nil
 	}
 	disp.reminders = found.Reminders
-	return trigger.Emission{Text: found.Text}, nil
+	return trigger.Emission{Text: disp.newsOf(in, found)}, nil
+}
+
+func (disp *Dispatcher) newsOf(in hookPayload, found review.Findings) string {
+	if found.News == nil || in.SessionID == "" {
+		return found.Text
+	}
+	session, agent := newSessionTracker(in.SessionID), trigger.AgentKey(in.Agent())
+	return found.News(func(key string) bool { return session.Tell(agent, key) })
 }
 
 func (disp *Dispatcher) editReviewRows() []hookRow {
@@ -89,7 +97,10 @@ func (disp *Dispatcher) editReviewRows() []hookRow {
 		{
 			ID: "post-edit-analysis", Event: event, Mode: mode,
 			Tools: tools, Frequency: trigger.OncePerContent, Match: edited,
-			Key:     func(in hookPayload) string { return in.ToolInput.FilePath },
+			// Per agent too: a subagent has not read what the main agent was told.
+			Key: func(in hookPayload) string {
+				return trigger.AgentKey(in.Agent()) + " " + in.ToolInput.FilePath
+			},
 			Produce: disp.fileAnalysisEmission,
 		},
 		{

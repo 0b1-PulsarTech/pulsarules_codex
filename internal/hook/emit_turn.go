@@ -60,7 +60,7 @@ func (disp *Dispatcher) stopEmission(payload hookPayload) (trigger.Emission, err
 	if status.IsClean() {
 		return trigger.Emission{}, nil
 	}
-	result := disp.governanceWithin(repo.Root(), status, entered)
+	result := disp.governanceWithin(payload, repo.Root(), status, entered)
 	disp.outcome = stopOutcome{findings: result.count, timedOut: result.timedOut}
 	if result.block == "" {
 		// Nothing actionable: stay silent rather than nagging about a

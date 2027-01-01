@@ -156,6 +156,7 @@ func TestDispatch_CodexPostEditFansOutToOneObject(t *testing.T) {
 	dir := t.TempDir()
 	skills := t.TempDir()
 	installSkillFixture(t, skills, "go-style")
+	installSkillFixture(t, skills, "integration-tests")
 	idx, _, err := knowledge.Load("")
 	if err != nil {
 		t.Fatalf("load knowledge: %v", err)
@@ -166,7 +167,7 @@ func TestDispatch_CodexPostEditFansOutToOneObject(t *testing.T) {
 	payload := `{"session_id":"` + uniqueSessionID(
 		t,
 	) + `","cwd":"` + dir + `","tool_name":"apply_patch",` +
-		`"tool_input":{"command":"*** Update File: a.go\n*** Update File: b.go\n"}}`
+		`"tool_input":{"command":"*** Update File: a.go\n*** Update File: b_test.go\n"}}`
 
 	_ = disp.Dispatch("post-edit", []byte(payload))
 
@@ -175,7 +176,7 @@ func TestDispatch_CodexPostEditFansOutToOneObject(t *testing.T) {
 		t.Errorf("output has %d extra lines: %q", lines, out.String())
 	}
 	reminder := extractContext(t, out.String())
-	for _, want := range []string{"checklist for a.go", "checklist for b.go"} {
+	for _, want := range []string{"checklist for a.go", "checklist for b_test.go"} {
 		if !strings.Contains(reminder, want) {
 			t.Errorf("missing %q in %q", want, reminder)
 		}

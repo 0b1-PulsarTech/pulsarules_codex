@@ -90,5 +90,8 @@ func summarize(report findings.Report) review.Findings {
 			fatal++
 		}
 	}
-	return review.Findings{Text: text, Errors: fatal, Total: total}
+	return review.Findings{
+		Text: text, Errors: fatal, Total: total,
+		News: func(isNew func(key string) bool) string { return newsOf(report, isNew) },
+	}
 }

@@ -63,11 +63,8 @@ func (gov governor) file(dir, file string, catalog *emoji.Catalog) review.Findin
 	found := summarize(report)
 	found.Reminders = remindersOf(reminders, report.Syntax)
 	if gov.formatChecked(repo.Root(), rel) && unformatted(abs) {
-		if found.Text == "" {
-			found.Text = "\n" + governanceHeader + "\n"
-		}
-		found.Text += "  gofmt: " + printable.Path(rel) + " is not formatted; run gofmt -w\n"
-		found.Total++
+		found = withNote(found, "gofmt\x00"+rel,
+			"  gofmt: "+printable.Path(rel)+" is not formatted; run gofmt -w\n")
 	}
 	return found
 }

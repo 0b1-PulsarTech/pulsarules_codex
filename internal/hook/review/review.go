@@ -10,6 +10,8 @@ type Findings struct {
 	TimedOut bool
 	// Reminders are kept apart from Text: they are said once and count for no threshold.
 	Reminders []Reminder
+	// News is Text without what isNew says was told before; nil means Text has no parts to drop.
+	News func(isNew func(key string) bool) string
 }
 
 type Reminder struct {

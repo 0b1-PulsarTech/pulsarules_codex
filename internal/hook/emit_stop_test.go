@@ -12,6 +12,7 @@ import (
 	"testing/fstest"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge/templates"
@@ -394,7 +395,9 @@ func TestDispatchStop_DedupeKey(t *testing.T) {
 			block := "\nfindings one\n"
 			disp, out := dispatchCapture(Deps{
 				ProjectDir: dir, Dialect: testCase.dialect,
-				Governance: func(string, vcs.Status) (string, int) { return block, 1 },
+				Governance: func(string, vcs.Status) review.Findings {
+					return review.Findings{Text: block, Total: 1}
+				},
 			})
 			payload := newSessionPayload(t)
 

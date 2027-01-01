@@ -3,6 +3,7 @@ package hook
 import (
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/skillgate"
@@ -113,11 +114,9 @@ func (disp *Dispatcher) postEditRows() []hookRow {
 			Produce: disp.throwEmission,
 		},
 		{
-			ID:      "post-edit-generic",
-			Event:   event,
-			Mode:    mode,
-			Tools:   tools,
-			Match:   routedWith(false),
+			ID: "post-edit-generic", Event: event, Mode: mode, Tools: tools,
+			Match: routedWith(false), Frequency: trigger.OncePerContent,
+			Key:     func(in hookPayload) string { return filepath.Ext(in.ToolInput.FilePath) },
 			Produce: disp.genericEmission,
 		},
 		{
@@ -127,6 +126,7 @@ func (disp *Dispatcher) postEditRows() []hookRow {
 			Tools:     tools,
 			Match:     routedWith(true),
 			Frequency: trigger.OncePerContent,
+			Key:       func(in hookPayload) string { return disp.checklistKey(in.ToolInput.FilePath) },
 			Produce:   disp.checklistEmission,
 		},
 	}
@@ -148,7 +148,12 @@ func (disp *Dispatcher) checklistEmission(in hookPayload) (trigger.Emission, err
 		SkillIDs: disp.relevantSkills(filePath),
 		IsGo:     isGoFile(filePath),
 	})
-	return trigger.Emission{Text: text}, err
+	return trigger.Emission{Text: text, Key: disp.checklistKey(filePath)}, err
+}
+
+func (disp *Dispatcher) checklistKey(filePath string) string {
+	// The text names the file, but what it asks for changes only with the skills.
+	return filepath.Ext(filePath) + " " + strings.Join(disp.relevantSkills(filePath), ",")
 }
 
 func preEditFileEvent(filePath string) string { return fileEvent("pre-edit-file-", filePath) }

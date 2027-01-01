@@ -25,15 +25,15 @@ func TestNewHookDispatcher_WiresTheReviews(t *testing.T) {
 		{
 			name: "subagent-stop", mode: "subagent-stop",
 			payload: func(dir string) string {
-				return fmt.Sprintf(`{"session_id":"wire-sub-%d","cwd":%q}`, len(dir), dir)
+				return fmt.Sprintf(`{"session_id":%q,"cwd":%q}`, dir, dir)
 			},
 		},
 		{
 			name: "post-edit", mode: "post-edit",
 			payload: func(dir string) string {
-				const shape = `{"session_id":"wire-edit-%d","cwd":%q,` +
+				const shape = `{"session_id":%q,"cwd":%q,` +
 					`"tool_name":"Edit","tool_input":{"file_path":%q}}`
-				return fmt.Sprintf(shape, len(dir), dir, filepath.Join(dir, "hand.go"))
+				return fmt.Sprintf(shape, dir, dir, filepath.Join(dir, "hand.go"))
 			},
 		},
 	}

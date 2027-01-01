@@ -10,6 +10,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -23,12 +24,12 @@ type governor struct {
 
 func (gov governor) check(
 	catalog func() (*emoji.Catalog, error),
-) func(root string, status vcs.Status) (string, int) {
-	return func(root string, status vcs.Status) (string, int) {
+) func(root string, status vcs.Status) review.Findings {
+	return func(root string, status vcs.Status) review.Findings {
 		resolved, err := catalog()
 		if err != nil {
 			printHookError(os.Stderr, "get emoji catalog", err)
-			return "", 0
+			return review.Findings{}
 		}
 		return gov.changes(root, status, resolved)
 	}
@@ -40,25 +41,26 @@ func (gov governor) changes(
 	root string,
 	status vcs.Status,
 	catalog *emoji.Catalog,
-) (string, int) {
+) review.Findings {
 	repo, err := vcs.Open(root)
 	if err != nil {
-		return "\n" + governanceHeader + "\n  open repository: " + printable.Line(
-			err.Error(),
-		) + "\n", 1
+		return brokenCheck("open repository", err)
 	}
 	lines, err := repo.ChangedLines()
 	if err != nil {
-		return "\n" + governanceHeader + "\n  read changed lines: " + printable.Line(
-			err.Error(),
-		) + "\n", 1
+		return brokenCheck("read changed lines", err)
 	}
-	return governanceBlock(gov.analyze(repo, governance.Request{
+	return summarize(gov.analyze(repo, governance.Request{
 		Scope:  governance.ScopeChanged,
 		Status: &status,
 		Files:  governance.FileSetChanged,
 		Lines:  &lines,
 	}, catalog))
+}
+
+func brokenCheck(action string, err error) review.Findings {
+	text := "\n" + governanceHeader + "\n  " + action + ": " + printable.Line(err.Error()) + "\n"
+	return review.Findings{Text: text, Total: 1}
 }
 
 func (gov governor) analyze(

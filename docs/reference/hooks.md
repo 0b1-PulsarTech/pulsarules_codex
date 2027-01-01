@@ -46,6 +46,15 @@ no reminder. `stale-doc` keeps its own reminder and still shows in every gate. `
 | Antigravity | no | post-edit output does not come back to the model |
 | Cursor | no | rules only, no hooks |
 
+### Findings told once
+
+After an edit and at the end of the turn, an agent is told only the findings it was not told yet in
+the session. A finding is the same when its rule, file and message match, whatever its line, and a
+second finding of the same kind in the same file counts as new. What is still open is one line with
+the count, and a run that finds nothing new says nothing. A compaction forgets what was told, and a
+subagent is counted apart. The edit checklist is told once per file extension and skill set. The
+git hooks, the gate and a manual run always list everything.
+
 ### Guards
 
 A guard refuses a tool call before it runs and tells the agent what to do instead. Each one is a key
