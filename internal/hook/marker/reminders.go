@@ -93,10 +93,6 @@ func (store Reminders) SayOnce(agent, key string) bool {
 	return Once(store.path(SaidPrefix + agent + "-" + digest(key)))
 }
 
-func (store Reminders) Tell(agent, key string) bool {
-	return Once(store.path(ToldPrefix + agent + "-" + digest(key)))
-}
-
 func digest(key string) string {
 	const digestChars = 32
 	sum := sha256.Sum256([]byte(key))

@@ -8,6 +8,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/packagevar"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/overrides"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/registry"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/rulesummary"
@@ -19,6 +20,7 @@ type pipeline struct {
 	analyzers  []registry.Built
 	cfg        *pass.AnalysisConfig
 	transforms []transform
+	ran        []string
 }
 
 func newPipeline(
@@ -28,18 +30,37 @@ func newPipeline(
 }
 
 func (pipe *pipeline) run(ctx *pass.Context, seed []finding.Finding) []finding.Finding {
-	findings := slices.Clone(seed)
+	reported := slices.Clone(seed)
 	for _, entry := range pipe.analyzers {
 		if !pipe.cfg.Enabled(entry.ID) {
 			continue
 		}
-		reported := entry.Analyzer.Analyze(ctx)
-		findings = append(findings, pipe.overridden(entry.ID, reported)...)
+		found := entry.Analyzer.Analyze(ctx)
+		pipe.ran = append(pipe.ran, entry.ID)
+		reported = append(reported, pipe.overridden(entry.ID, found)...)
 	}
 	for _, apply := range pipe.transforms {
-		findings = apply(findings)
+		reported = apply(reported)
 	}
-	return findings
+	return reported
+}
+
+func (pipe *pipeline) judged(ctx *pass.Context, all []finding.Finding) findings.Judged {
+	unrun := ctx.NotRun.Items()
+	judged := findings.Judged{All: all, Analyzers: slices.DeleteFunc(
+		slices.Clone(pipe.ran),
+		func(id string) bool {
+			return slices.ContainsFunc(unrun, func(item finding.Unavailable) bool {
+				return item.Analyzer == id
+			})
+		},
+	)}
+	for _, file := range ctx.ChangedFiles {
+		if !ctx.Skips.SkipsPath(file.Path) {
+			judged.Files = append(judged.Files, file.Path)
+		}
+	}
+	return judged
 }
 
 func (pipe *pipeline) overridden(id string, findings []finding.Finding) []finding.Finding {

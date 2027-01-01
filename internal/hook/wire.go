@@ -116,13 +116,14 @@ func (sink hookSink) Warn(text string) {
 	sink.disp.logger.Warn(text)
 }
 
-func (disp *Dispatcher) flushOutput() {
+func (disp *Dispatcher) flushOutput() bool {
 	line, err := disp.output.Take()
 	if err != nil {
 		_, _ = disp.errOut.Write([]byte("hook: " + err.Error() + "\n"))
-		return
+		return false
 	}
-	_, _ = disp.out.Write(line)
+	_, err = disp.out.Write(line)
+	return err == nil
 }
 
 func (in hookPayload) searchRequest() searchintent.Request {

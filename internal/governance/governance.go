@@ -84,7 +84,8 @@ func (sess *Session) Analyze(req Request) findings.Report {
 		moduleAnalyzers(registry.Analyzers(deps, maxGateFor(req)), req.Modules), req.Files,
 	)
 	pipe := newPipeline(sess.cfgAnalysis, analyzers, sess.transforms())
-	reported := keepReported(pipe.run(ctx, slices.Clone(sess.seed)), req)
+	all := pipe.run(ctx, slices.Clone(sess.seed))
+	reported := keepReported(slices.Clone(all), req)
 
 	report := findings.Report{
 		Findings: reported,
@@ -98,6 +99,7 @@ func (sess *Session) Analyze(req Request) findings.Report {
 		),
 		Staged: ctx.Staged,
 		Syntax: ctx.Syntax,
+		Judged: pipe.judged(ctx, all),
 	}
 	if sess.cfgAnalysis.IncludeGenerated {
 		return report

@@ -52,6 +52,7 @@ type Dispatcher struct {
 	open          func(dir string) (worktree, error)
 	reviews       review.Set
 	spawnCheck    func(job asynccheck.Job) error
+	ledger        review.Ledger
 }
 
 type Deps struct {

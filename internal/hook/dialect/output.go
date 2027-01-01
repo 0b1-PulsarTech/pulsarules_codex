@@ -36,6 +36,7 @@ type Output struct {
 	event    string
 	contexts []string
 	denials  []string
+	sent     []string
 }
 
 func NewOutput(dialect string) *Output {
@@ -62,7 +63,7 @@ func (out *Output) Deny(event, reason string) {
 
 func (out *Output) Take() ([]byte, error) {
 	event, contexts, denials := out.event, out.contexts, out.denials
-	out.event, out.contexts, out.denials = "", nil, nil
+	out.event, out.contexts, out.denials, out.sent = "", nil, nil, nil
 	if len(contexts) == 0 && len(denials) == 0 {
 		return nil, nil
 	}
@@ -74,8 +75,11 @@ func (out *Output) Take() ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("marshal hook output: %w", err)
 	}
+	out.sent = slices.Concat(contexts, denials)
 	return append(encoded, '\n'), nil
 }
+
+func (out *Output) Delivered() string { return strings.Join(out.sent, "\n") }
 
 func (out *Output) shape(event string, contexts, denials []string) any {
 	if out.dialect == Antigravity {

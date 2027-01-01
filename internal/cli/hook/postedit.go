@@ -12,6 +12,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/marker"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/lexer"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
@@ -60,11 +61,11 @@ func (gov governor) file(dir, file string, catalog *emoji.Catalog) review.Findin
 	}, catalog)
 	report.Findings = onlyFile(report.Findings, rel)
 	report, reminders := report.WithoutReminders()
-	found := summarize(report)
+	found := summarize(repo.Root(), report)
 	found.Reminders = remindersOf(reminders, report.Syntax)
-	if gov.formatChecked(repo.Root(), rel) && unformatted(abs) {
-		found = withNote(found, "gofmt\x00"+rel,
-			"  gofmt: "+printable.Path(rel)+" is not formatted; run gofmt -w\n")
+	if note, isJudged := formatNote(abs, rel); isJudged && gov.formatChecked(repo.Root(), rel) {
+		scope := marker.Scope{Root: repo.Root(), File: rel, Analyzer: "gofmt"}
+		found = withFormat(found, scope, note)
 	}
 	return found
 }
@@ -141,16 +142,22 @@ func onlyFile(hits []finding.Finding, rel string) []finding.Finding {
 	})
 }
 
-func unformatted(abs string) bool {
+func formatNote(abs, rel string) (note string, isJudged bool) {
 	if filepath.Ext(abs) != ".go" {
-		return false
+		return "", false
 	}
 	src, err := os.ReadFile(filepath.Clean(abs))
 	if err != nil {
-		return false
+		return "", false
 	}
 	formatted, err := format.Source(src)
-	return err == nil && !bytes.Equal(formatted, src) && !lexer.IsGeneratedSource(src)
+	if err != nil {
+		return "", false
+	}
+	if bytes.Equal(formatted, src) || lexer.IsGeneratedSource(src) {
+		return "", true
+	}
+	return "  gofmt: " + printable.Path(rel) + " is not formatted; run gofmt -w\n", true
 }
 
 func (gov governor) formatChecked(root, rel string) bool {

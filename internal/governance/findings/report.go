@@ -21,6 +21,14 @@ type Report struct {
 	Staged map[string][]byte
 	// Syntax is the IR the run built, for a reader that needs the code around a finding.
 	Syntax *syntax.Cache
+	Judged Judged
+}
+
+type Judged struct {
+	// All is every finding before the changed-line filter.
+	All       []finding.Finding
+	Analyzers []string
+	Files     []string
 }
 
 func (report Report) WithoutReminders() (Report, []finding.Finding) {

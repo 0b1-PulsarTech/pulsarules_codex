@@ -22,9 +22,14 @@ func (disp *Dispatcher) Dispatch(mode string, payload []byte) error {
 
 	disp.outcome = stopOutcome{}
 	disp.skillMemo = nil
+	disp.ledger = review.Ledger{}
 	err := disp.run(session, mode, payloads)
 
-	disp.flushOutput()
+	sent := ""
+	if disp.flushOutput() {
+		sent = disp.output.Delivered()
+	}
+	disp.ledger.Settle(sent)
 	disp.record(session, dispatchRecord{mode: mode, start: start, outcome: disp.outcome, err: err})
 	// A hook must never block: a handler failure surfaces only through the log.
 	return nil

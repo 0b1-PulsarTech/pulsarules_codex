@@ -2,47 +2,51 @@ package hook
 
 import (
 	"fmt"
-	"strconv"
-	"strings"
 
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/baseline"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/marker"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 )
 
-type noLines struct{}
-
-func (noLines) Line(string, int) string { return "" }
-
-func newsOf(report findings.Report, isNew func(key string) bool) string {
+func newsOf(root string, report findings.Report, isTold func(marker.Mark) bool) review.News {
+	marks := numbered(root, report)
+	news := review.News{Judged: judgedScopes(root, report)}
 	fresh := report
 	fresh.Findings, fresh.Gaps = nil, nil
-	seen := map[string]int{}
+	untold := map[hitID][]marker.Mark{}
 	for _, hit := range report.Findings {
-		// Without the source line, an edit near a known finding does not make it a new one.
-		entry := baseline.Fingerprint(hit, noLines{})
-		name := strings.Join([]string{entry.Analyzer, entry.File, entry.Message}, "\x00")
-		seen[name]++
-		if isNew(name + "\x00" + strconv.Itoa(seen[name])) {
+		if mark := marks.take(hit); !isTold(mark) {
 			fresh.Findings = append(fresh.Findings, hit)
+			untold[idOf(hit)] = append(untold[idOf(hit)], mark)
 		}
 	}
+	news.Kept = marks.every
+	// Only what is listed is told; the rest stays for the next answer.
+	for _, hit := range findings.Listed(fresh.Findings, hookLocations) {
+		news.Tell = append(news.Tell, untold[idOf(hit)][0])
+		untold[idOf(hit)] = untold[idOf(hit)][1:]
+	}
 	for _, gap := range report.Gaps {
-		if isNew("gap\x00" + gap) {
+		mark := marker.Mark{Root: root, Analyzer: "gap", Rest: gap}
+		if !isTold(mark) {
 			fresh.Gaps = append(fresh.Gaps, gap)
+			news.Tell = append(news.Tell, mark)
 		}
 	}
 	if len(fresh.Findings)+len(fresh.Gaps) == 0 {
-		return ""
+		return news
 	}
-	text, _ := governanceBlock(fresh)
+	news.Text, _ = governanceBlock(fresh)
 	if told := len(report.Findings) - len(fresh.Findings); told > 0 {
-		text += fmt.Sprintf("  %d finding(s) told earlier in this session are still open\n", told)
+		news.Text += fmt.Sprintf(
+			"  %d finding(s) told earlier in this session are still open\n",
+			told,
+		)
 	}
-	return text
+	return news
 }
 
-func withNote(found review.Findings, key, note string) review.Findings {
+func withFormat(found review.Findings, scope marker.Scope, note string) review.Findings {
 	add := func(text string) string {
 		if text == "" {
 			text = "\n" + governanceHeader + "\n"
@@ -50,14 +54,22 @@ func withNote(found review.Findings, key, note string) review.Findings {
 		return text + note
 	}
 	news := found.News
-	found.Text = add(found.Text)
-	found.Total++
-	found.News = func(isNew func(key string) bool) string {
-		text := news(isNew)
-		if !isNew(key) {
-			return text
+	if note != "" {
+		found.Text = add(found.Text)
+		found.Total++
+	}
+	found.News = func(isTold func(marker.Mark) bool) review.News {
+		told := news(isTold)
+		told.Judged = append(told.Judged, scope)
+		if note == "" {
+			return told
 		}
-		return add(text)
+		mark := marker.Mark{Scope: scope}
+		told.Kept = append(told.Kept, mark)
+		if !isTold(mark) {
+			told.Text, told.Tell = add(told.Text), append(told.Tell, mark)
+		}
+		return told
 	}
 	return found
 }

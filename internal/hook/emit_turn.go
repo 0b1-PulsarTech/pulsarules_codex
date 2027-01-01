@@ -63,9 +63,7 @@ func (disp *Dispatcher) stopEmission(payload hookPayload) (trigger.Emission, err
 	result := disp.governanceWithin(payload, repo.Root(), status, entered)
 	disp.outcome = stopOutcome{findings: result.count, timedOut: result.timedOut}
 	if result.block == "" {
-		// Nothing actionable: stay silent rather than nagging about a
-		// dirty tree the governance checks have nothing to say about.
-		disp.outcome = stopOutcome{}
+		// Nothing new to say: stay silent, and leave the outcome for the log.
 		return trigger.Emission{}, nil
 	}
 	header, err := disp.stopHeader(result)

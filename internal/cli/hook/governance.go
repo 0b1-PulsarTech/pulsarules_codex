@@ -35,7 +35,10 @@ func (gov governor) check(
 	}
 }
 
-const governanceHeader = "Governance checks:"
+const (
+	governanceHeader = "Governance checks:"
+	hookLocations    = 5
+)
 
 func (gov governor) changes(
 	root string,
@@ -50,7 +53,7 @@ func (gov governor) changes(
 	if err != nil {
 		return brokenCheck("read changed lines", err)
 	}
-	return summarize(gov.analyze(repo, governance.Request{
+	return summarize(repo.Root(), gov.analyze(repo, governance.Request{
 		Scope:  governance.ScopeChanged,
 		Status: &status,
 		Files:  governance.FileSetChanged,
@@ -76,7 +79,6 @@ func (gov governor) analyze(
 }
 
 func governanceBlock(report findings.Report) (block string, count int) {
-	const hookLocations = 5
 	var unread strings.Builder
 	for _, gap := range report.Gaps {
 		unread.WriteString("  not checked: " + printable.Line(gap) + "\n")
