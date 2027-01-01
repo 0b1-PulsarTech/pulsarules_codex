@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -65,9 +64,12 @@ func TestParseVXCIssues(t *testing.T) {
 			want:   want,
 		},
 		{
-			name:   "nolint-unused rows are dropped",
+			name:   "a nolint-unused row takes the golangci-lint name nolintlint",
 			stdout: `[{"file":"b.go","line":1,"rule":"nolint-unused","message":"x"},` + row + "]",
-			want:   want,
+			want: []lintIssue{
+				{FromLinter: "nolintlint", Text: "x", Pos: lintPos{Filename: "b.go", Line: 1}},
+				want[0],
+			},
 		},
 		{name: "empty stdout", stdout: "", wantErr: errNoArray},
 		{name: "null", stdout: "null\n", wantErr: errNoArray},
@@ -184,22 +186,6 @@ func readGolden(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return string(content)
-}
-
-func TestDisabledVXCLinters(t *testing.T) {
-	t.Parallel()
-
-	for _, disabled := range disabledVXCLinters() {
-		if strings.TrimSpace(disabled.reason) == "" {
-			t.Errorf("disabled vxc linter %q has no reason", disabled.name)
-		}
-	}
-	if !isDisabledVXCLinter("nolint-unused") {
-		t.Errorf("nolint-unused is enabled for vxc: %+v", disabledVXCLinters())
-	}
-	if isDisabledVXCLinter("errcheck") {
-		t.Fatalf("errcheck is disabled for vxc: %+v", disabledVXCLinters())
-	}
 }
 
 func TestVXCRunner_invocation(t *testing.T) {

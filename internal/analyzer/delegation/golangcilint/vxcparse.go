@@ -22,19 +22,6 @@ type vxcIssue struct {
 	Message string `json:"message"`
 }
 
-type disabledVXCLinter struct {
-	name   string
-	reason string
-}
-
-func disabledVXCLinters() []disabledVXCLinter {
-	return []disabledVXCLinter{{
-		name: "nolint-unused",
-		reason: "vxc#817: vxc v0.5.1 calls a //nolint directive unused even where it suppresses " +
-			"a finding, and golangci-lint has no such rule while nolintlint stays off",
-	}}
-}
-
 func parseVXCIssues(stdout []byte) ([]lintIssue, error) {
 	array, err := extractArray(stdout)
 	if err != nil {
@@ -46,13 +33,10 @@ func parseVXCIssues(stdout []byte) ([]lintIssue, error) {
 	}
 	issues := make([]lintIssue, 0, len(rows))
 	for _, row := range rows {
-		if isDisabledVXCLinter(row.Rule) {
-			continue
-		}
 		// vxc v0.5.1 prints "error" for every row and ignores the config's severity section,
 		// so the field carries nothing golangci-lint would have reported.
 		issues = append(issues, lintIssue{
-			FromLinter: row.Rule,
+			FromLinter: golangciName(row.Rule),
 			Text:       row.Message,
 			Pos:        lintPos{Filename: row.File, Line: row.Line},
 		})
@@ -60,13 +44,11 @@ func parseVXCIssues(stdout []byte) ([]lintIssue, error) {
 	return issues, nil
 }
 
-func isDisabledVXCLinter(name string) bool {
-	for _, disabled := range disabledVXCLinters() {
-		if disabled.name == name {
-			return true
-		}
+func golangciName(rule string) string {
+	if rule == "nolint-unused" {
+		return "nolintlint"
 	}
-	return false
+	return rule
 }
 
 func extractArray(stdout []byte) ([]byte, error) {
