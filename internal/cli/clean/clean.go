@@ -47,7 +47,7 @@ func sweep(
 		return fmt.Errorf("clean %q: %w", root, walkErr)
 	}
 
-	_, _ = fmt.Fprintln(out, how.summary(tally))
+	_, _ = fmt.Fprintln(out, how.summary(&tally))
 	return nil
 }
 

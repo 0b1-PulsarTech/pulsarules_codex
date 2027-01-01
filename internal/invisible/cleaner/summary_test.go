@@ -60,13 +60,13 @@ type lineCase struct {
 	want  string
 }
 
-func runLineCases(t *testing.T, line func(Tally) string, testCases []lineCase) {
+func runLineCases(t *testing.T, line func(*Tally) string, testCases []lineCase) {
 	t.Helper()
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := line(testCase.tally); got != testCase.want {
+			if got := line(&testCase.tally); got != testCase.want {
 				t.Errorf("line = %q, want %q", got, testCase.want)
 			}
 		})
@@ -98,7 +98,7 @@ func TestTally_ReportLine(t *testing.T) {
 			"1 marker(s) found" + rerun + "; 3 more " + tail,
 		},
 	}
-	runLineCases(t, Tally.ReportLine, testCases)
+	runLineCases(t, (*Tally).ReportLine, testCases)
 }
 
 func TestTally_WriteLine(t *testing.T) {
@@ -124,7 +124,7 @@ func TestTally_WriteLine(t *testing.T) {
 			"removed 1 carrier(s); 5 marker(s) left for a human; 3 of them " + tail,
 		},
 	}
-	runLineCases(t, Tally.WriteLine, testCases)
+	runLineCases(t, (*Tally).WriteLine, testCases)
 }
 
 func TestMarkerLines(t *testing.T) {
