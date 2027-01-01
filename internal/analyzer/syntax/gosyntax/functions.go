@@ -25,23 +25,25 @@ func functions(fset *token.FileSet, file *ast.File) []syntax.Function {
 }
 
 func summarizeFunc(fset *token.FileSet, fn *ast.FuncDecl) syntax.Function {
-	kind, class := syntax.FuncFunction, ""
+	kind, class, isPointer := syntax.FuncFunction, "", false
 	if fn.Recv != nil {
 		kind = syntax.FuncMethod
 		if len(fn.Recv.List) > 0 {
 			class = receiverType(fn.Recv.List[0].Type)
+			_, isPointer = ast.Unparen(fn.Recv.List[0].Type).(*ast.StarExpr)
 		}
 	}
 	summary := syntax.Function{
-		Name:       fn.Name.Name,
-		Kind:       kind,
-		Class:      class,
-		Line:       lineOf(fset, fn.Pos()),
-		BodyStart:  lineOf(fset, fn.Body.Lbrace),
-		BodyEnd:    lineOf(fset, fn.Body.Rbrace),
-		Complexity: cyclomaticComplexity(fn),
-		Params:     goast.FieldCount(fn.Type.Params),
-		Flags:      boolParams(fset, fn.Type.Params, branchReads(fn.Body)),
+		Name:            fn.Name.Name,
+		Kind:            kind,
+		Class:           class,
+		PointerReceiver: isPointer,
+		Line:            lineOf(fset, fn.Pos()),
+		BodyStart:       lineOf(fset, fn.Body.Lbrace),
+		BodyEnd:         lineOf(fset, fn.Body.Rbrace),
+		Complexity:      cyclomaticComplexity(fn),
+		Params:          goast.FieldCount(fn.Type.Params),
+		Flags:           boolParams(fset, fn.Type.Params, branchReads(fn.Body)),
 	}
 	return summary
 }

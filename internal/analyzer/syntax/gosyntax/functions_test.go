@@ -12,13 +12,13 @@ type functionKey struct {
 	name, class                                  string
 	kind                                         syntax.FunctionKind
 	line, bodyStart, bodyEnd, params, complexity int
-	isTestContainer, isNested                    bool
+	isTestContainer, isNested, isPointer         bool
 }
 
 func keyOf(fn syntax.Function) functionKey {
 	return functionKey{
 		fn.Name, fn.Class, fn.Kind, fn.Line, fn.BodyStart, fn.BodyEnd, fn.Params,
-		fn.Complexity, fn.TestContainer, fn.Nested,
+		fn.Complexity, fn.TestContainer, fn.Nested, fn.PointerReceiver,
 	}
 }
 
@@ -99,11 +99,36 @@ func TestFunctions(t *testing.T) {
 			want: []syntax.Function{
 				{
 					Name: "add", Class: "Set", Kind: syntax.FuncMethod,
-					Line: 3, BodyStart: 3, BodyEnd: 3, Complexity: 1,
+					Line: 3, BodyStart: 3, BodyEnd: 3, Complexity: 1, PointerReceiver: true,
 				},
 				{
 					Name: "add", Class: "Pair", Kind: syntax.FuncMethod,
-					Line: 4, BodyStart: 4, BodyEnd: 4, Complexity: 1,
+					Line: 4, BodyStart: 4, BodyEnd: 4, Complexity: 1, PointerReceiver: true,
+				},
+			},
+		},
+		{
+			name: "only a pointer receiver is marked",
+			body: "package x\n\nfunc (T) byValue() {}\n" +
+				"func (one *T) byPointer() {}\n" +
+				"func (two (*T)) parenthesized() {}\n" +
+				"func run(three *T) {}\n",
+			want: []syntax.Function{
+				{
+					Name: "byValue", Class: "T", Kind: syntax.FuncMethod,
+					Line: 3, BodyStart: 3, BodyEnd: 3, Complexity: 1,
+				},
+				{
+					Name: "byPointer", Class: "T", Kind: syntax.FuncMethod,
+					Line: 4, BodyStart: 4, BodyEnd: 4, Complexity: 1, PointerReceiver: true,
+				},
+				{
+					Name: "parenthesized", Class: "T", Kind: syntax.FuncMethod,
+					Line: 5, BodyStart: 5, BodyEnd: 5, Complexity: 1, PointerReceiver: true,
+				},
+				{
+					Name: "run", Kind: syntax.FuncFunction,
+					Line: 6, BodyStart: 6, BodyEnd: 6, Params: 1, Complexity: 1,
 				},
 			},
 		},
