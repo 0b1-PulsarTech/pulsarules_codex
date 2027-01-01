@@ -59,6 +59,37 @@ func onlyRule(id string) *config.GovernanceConfig {
 	return cfg
 }
 
+type brokenStatus struct{ Repository }
+
+func (brokenStatus) WorktreeStatus() (vcs.Status, error) {
+	return vcs.Status{}, errors.New("index file open failed")
+}
+
+func TestSession_Analyze_FailedStatusIsAGap(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name  string
+		scope Scope
+	}{
+		{name: "changed scope", scope: ScopeChanged},
+		{name: "commit scope", scope: ScopeCommit},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			sess := unreadSession(t, nil)
+			sess.repo = brokenStatus{sess.repo}
+			report := sess.Analyze(Request{Scope: testCase.scope})
+			want := []string{"the changed files: git status failed"}
+			if !slices.Equal(report.Gaps, want) {
+				t.Errorf("Gaps = %q, want %q", report.Gaps, want)
+			}
+		})
+	}
+}
+
 func lock(t *testing.T, path string) {
 	t.Helper()
 
@@ -205,6 +236,63 @@ func TestSession_Analyze_UnopenedFileIsAGap(t *testing.T) {
 				t.Fatalf("chmod: %v", err)
 			}
 			report := sess.Analyze(Request{Files: FileSetAll})
+			if !slices.Equal(report.Gaps, testCase.want) {
+				t.Errorf("Gaps = %q, want %q", report.Gaps, testCase.want)
+			}
+		})
+	}
+}
+
+func TestSession_Analyze_UnreadStagedContentIsAGap(t *testing.T) {
+	t.Parallel()
+
+	stagedThen := func(change func(path string) error) func(t *testing.T, root string) {
+		return func(t *testing.T, root string) {
+			t.Helper()
+			vcstest.Git(t, root, "add", "a.dart")
+			if err := change(filepath.Join(root, "a.dart")); err != nil {
+				t.Fatalf("change: %v", err)
+			}
+		}
+	}
+	rewrite := func(path string) error { return os.WriteFile(path, []byte("int b = 1;\n"), 0o600) }
+	becomeDir := func(path string) error {
+		return errors.Join(os.Remove(path), os.Mkdir(path, 0o700))
+	}
+	missing := []string{"1 files could not be read: a.dart: staged content is missing from git"}
+	testCases := []struct {
+		name  string
+		setUp func(t *testing.T, root string)
+		want  []string
+	}{
+		{name: "changed again on disk", setUp: stagedThen(rewrite), want: missing},
+		{name: "removed from disk", setUp: stagedThen(os.Remove), want: missing},
+		{name: "turned into a directory", setUp: stagedThen(becomeDir), want: missing},
+		{
+			name: "a submodule has no content to take",
+			setUp: func(t *testing.T, root string) {
+				t.Helper()
+				gitlink := "160000," + strings.Repeat("1", 40) + ",lib.dart"
+				vcstest.Git(t, root, "update-index", "--add", "--cacheinfo", gitlink)
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			sess := unreadSession(t, nil)
+			sess.providers = func() []syntax.Provider { return nil }
+			root := sess.repo.Root()
+			testCase.setUp(t, root)
+			objects := filepath.Join(root, ".git", "objects")
+			if err := os.RemoveAll(objects); err != nil {
+				t.Fatalf("remove objects: %v", err)
+			}
+			if err := os.MkdirAll(objects, 0o700); err != nil {
+				t.Fatalf("make objects: %v", err)
+			}
+			report := sess.Analyze(Request{Scope: ScopeCommit})
 			if !slices.Equal(report.Gaps, testCase.want) {
 				t.Errorf("Gaps = %q, want %q", report.Gaps, testCase.want)
 			}

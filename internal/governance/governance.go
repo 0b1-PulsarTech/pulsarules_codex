@@ -163,7 +163,7 @@ func (sess *Session) discover(ctx *pass.Context, req Request) {
 		return
 	}
 
-	ctx.ChangedFiles, ctx.Staged = sess.changedFiles(req)
+	ctx.ChangedFiles, ctx.Staged = sess.changedFiles(ctx, req)
 	// Commit scope only analyzes changed files; whole-tree analyzers on other scopes need Sources.
 	if len(ctx.ChangedFiles) > 0 || req.Scope != ScopeCommit {
 		sess.attachSources(ctx)

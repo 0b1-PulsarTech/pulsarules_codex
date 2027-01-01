@@ -87,7 +87,9 @@ func (sess *Session) unreadNoter(ctx *pass.Context, root string) func(rel string
 	}
 }
 
-func (sess *Session) changedFiles(req Request) ([]pass.FileChange, map[string][]byte) {
+func (sess *Session) changedFiles(
+	ctx *pass.Context, req Request,
+) ([]pass.FileChange, map[string][]byte) {
 	if changes, ranged := sess.rangeChanges(req); ranged {
 		return discovery.FromChanges(changes, sess.classifier), nil
 	}
@@ -96,6 +98,7 @@ func (sess *Session) changedFiles(req Request) ([]pass.FileChange, map[string][]
 		fetched, err := sess.repo.WorktreeStatus()
 		if err != nil {
 			sess.logger.Warn("worktree status unavailable", slog.Any("error", err))
+			ctx.Gaps.Report("the changed files: git status failed")
 			return nil, nil
 		}
 		status = &fetched
@@ -110,7 +113,24 @@ func (sess *Session) changedFiles(req Request) ([]pass.FileChange, map[string][]
 	if err != nil {
 		sess.logger.Warn("staged contents unavailable, reading disk", slog.Any("error", err))
 	}
+	sess.noteUnstaged(ctx, changes, staged)
 	return discovery.FromChanges(changes, sess.classifier), staged
+}
+
+func (sess *Session) noteUnstaged(
+	ctx *pass.Context, changes []vcs.Change, staged map[string][]byte,
+) {
+	for _, change := range changes {
+		if _, isRead := staged[change.Path]; isRead || !change.ReadsIndex() {
+			continue
+		}
+		// A submodule has no content to take, whether or not its directory is still on disk.
+		const gitlink = "160000"
+		if mode, _, err := sess.repo.Entry(vcs.Staged, change.Path); err == nil && mode == gitlink {
+			continue
+		}
+		ctx.Unread.Note(change.Path, "staged content is missing from git")
+	}
 }
 
 type Repository interface {
