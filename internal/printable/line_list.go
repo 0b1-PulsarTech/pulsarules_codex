@@ -17,9 +17,9 @@ func (list *LineList) Add(line int) {
 	list.lines = append(list.lines, line)
 }
 
-func (list LineList) Extra(limit int) int { return max(len(list.lines)-limit, 0) }
+func (list *LineList) Extra(limit int) int { return max(len(list.lines)-limit, 0) }
 
-func (list LineList) Label(limit int) string {
+func (list *LineList) Label(limit int) string {
 	noun := "line"
 	if len(list.lines) > 1 {
 		noun = "lines"
