@@ -12,6 +12,7 @@ const (
 	Codex  = "codex"
 
 	Antigravity = "antigravity"
+	Opencode    = "opencode"
 )
 
 type hookOutput struct {

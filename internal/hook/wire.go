@@ -65,7 +65,7 @@ func startsNewTurn(in hookPayload) bool {
 // path: return the error too if a handler needs "malformed" vs "empty".
 func decodeHookPayload(payload []byte) hookPayload {
 	var in hookPayload
-	// The JSON shape must match knowledge/templates/hooks/opencode-plugin.js runHook payload.
+	// Hosts with other field names are translated by dialect.Input before this point.
 	_ = json.Unmarshal(payload, &in)
 	var raw struct {
 		ToolInput json.RawMessage `json:"tool_input"`
@@ -77,11 +77,11 @@ func decodeHookPayload(payload []byte) hookPayload {
 
 func decodeHookPayloads(payload []byte, dialectName string) []hookPayload {
 	in := decodeHookPayload(dialect.Input(dialectName, payload))
-	if dialectName != dialect.Codex || in.ToolInput.FilePath != "" ||
+	if !dialect.SendsPatches(dialectName) || in.ToolInput.FilePath != "" ||
 		!isCodexEditTool(in.ToolName) {
 		return []hookPayload{in}
 	}
-	// Codex reports an edit as patch text in tool_input.command: fan a multi-file patch out.
+	// Codex and opencode report an edit as patch text in tool_input.command: fan a multi-file patch out.
 	edits := applypatch.Edits(in.ToolInput.Command, in.CWD)
 	if len(edits) == 0 {
 		return []hookPayload{in}

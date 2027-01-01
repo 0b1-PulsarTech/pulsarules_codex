@@ -85,7 +85,7 @@ func (disp *Dispatcher) trackerRows() []hookRow {
 		CommonDir: vcs.CommonDir,
 		Prompt:    func(in hookPayload) string { return in.Prompt },
 		Tool:      func(in hookPayload) string { return in.ToolName },
-		Held:      func(in hookPayload) bool { return in.StopHookActive },
+		Held:      disp.holdsTracker,
 		Texts:     disp.templates,
 	})
 }

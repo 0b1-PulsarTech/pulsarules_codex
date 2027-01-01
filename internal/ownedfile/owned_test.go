@@ -35,6 +35,18 @@ func TestInstallFile(t *testing.T) {
 			seedMode: 0o600,
 		},
 		{
+			name:       "edited stamped occupant is backed up",
+			seed:       "user line\n" + string(Stamp([]byte(ownedBody))),
+			seedMode:   0o600,
+			wantNote:   true,
+			wantBackup: true,
+		},
+		{
+			name:     "untouched stamped occupant is replaced without a backup",
+			seed:     string(Stamp([]byte(ownedBody))),
+			seedMode: 0o600,
+		},
+		{
 			name:     "read-only owned occupant is still replaced",
 			seed:     ownedBody,
 			seedMode: 0o500,

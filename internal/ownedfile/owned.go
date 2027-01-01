@@ -7,17 +7,22 @@ import (
 )
 
 func InstallFile(path string, body []byte, mode fs.FileMode) (note string, err error) {
-	var exists, ours bool
-	exists, ours, err = Check(path)
+	var content []byte
+	var exists bool
+	content, exists, err = readExisting(path)
 	if err != nil {
 		return "", fmt.Errorf("check %q: %w", path, err)
 	}
-	if exists && !ours {
+	ours := markerAt(content) >= 0
+	if exists && (!ours || Edited(content)) {
 		backupPath, backupErr := Backup(path)
 		if backupErr != nil {
 			return "", backupErr
 		}
 		note = BackupMessage(path, backupPath)
+		if ours {
+			note = EditedMessage(path, backupPath)
+		}
 	} else {
 		// An owned or absent file is removed so mode always applies, even over a
 		// read-only prior install; the error adds nothing the write would not say.
