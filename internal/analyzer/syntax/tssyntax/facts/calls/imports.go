@@ -4,6 +4,8 @@ import (
 	"strings"
 
 	"github.com/Zzzen/typescript-go/use-at-your-own-risk/ast"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
 type binding struct{ module, member string }
@@ -62,4 +64,16 @@ func (run *scan) resolve(chain []string) (pkg, name string, ok bool) {
 		return "", "", false
 	}
 	return bound.module, strings.Join(path, "."), true
+}
+
+func NewCallee(root *ast.SourceFile) func(*ast.Node) syntax.Call {
+	run := &scan{bound: map[string]binding{}}
+	run.bind(root.AsNode().Statements())
+	return func(node *ast.Node) (built syntax.Call) {
+		built.Package, built.Name, built.Receiver = run.callee(node.Expression())
+		if built.Name == "" {
+			built.Via = pathOf(node.Expression())
+		}
+		return built
+	}
 }
