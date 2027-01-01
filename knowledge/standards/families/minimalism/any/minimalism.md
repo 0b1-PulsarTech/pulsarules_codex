@@ -12,11 +12,13 @@ analyzers:
     - unused-export
     - same-sides
     - unreachable-code
+    - mirrored-if
 enforced_by:
     "prefer-deletion": [forbidden-call]
     "single-use-declaration": [single-use-declaration]
     "search-before-writing": [house-function]
     "delete-dead-code": [unused-export, same-sides, unreachable-code]
+    "no-mirrored-branches": [mirrored-if]
 target: rules/style/minimalism.md
 ---
 
@@ -59,5 +61,7 @@ target: rules/style/minimalism.md
 ### leave-a-check
 
 ### delete-dead-code
+
+### no-mirrored-branches
 
 ### single-use-declaration

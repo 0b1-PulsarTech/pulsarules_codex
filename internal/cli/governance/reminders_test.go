@@ -63,6 +63,50 @@ func TestLooseDict_ByPreset(t *testing.T) {
 	}
 }
 
+//nolint:paralleltest // captureGovernanceRun swaps os.Stdout and os.Stderr.
+func TestMirroredIf_ByPreset(t *testing.T) {
+	dir := writeReminderRepo(t, map[string]string{
+		"pkg/a.go": "package demo\n\nfunc label(isOn bool) string {\n\tvar text string\n" +
+			"\tif isOn {\n\t\ttext = \"a\"\n\t} else {\n\t\ttext = \"b\"\n\t}\n" +
+			"\treturn text\n}\n\nfunc use() { _ = label(true) }\n",
+	}, true)
+	testCases := []struct {
+		name, preset, flag string
+		wantRule, lacks    string
+	}{
+		{name: "recommended hides it", preset: config.PresetRecommended, lacks: "mirrored-if"},
+		{
+			name: "recommended lists it on demand", preset: config.PresetRecommended,
+			flag: "--reminders", wantRule: "mirrored-if",
+		},
+		{
+			name: "strict says it once through control-flow", preset: config.PresetStrict,
+			wantRule: "control-flow/else", lacks: "mirrored-if",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			args := []string{"--scope", "full", "--all-files", "--preset", testCase.preset}
+			if testCase.flag != "" {
+				args = append(args, testCase.flag)
+			}
+			stdout, stderr, err := captureGovernanceRun(t, func() error {
+				return runGovernanceCommand(t, dir, args...)
+			})
+			if err != nil {
+				t.Fatalf("governance %v: %v\nstdout=%s\nstderr=%s", args, err, stdout, stderr)
+			}
+			text := stdout + stderr
+			if !strings.Contains(text, testCase.wantRule) {
+				t.Errorf("output lacks %q:\n%s", testCase.wantRule, text)
+			}
+			if testCase.lacks != "" && strings.Contains(text, testCase.lacks) {
+				t.Errorf("output holds %q:\n%s", testCase.lacks, text)
+			}
+		})
+	}
+}
+
 func TestCommand_ListsReminders(t *testing.T) {
 	t.Parallel()
 

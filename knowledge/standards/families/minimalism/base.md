@@ -141,6 +141,15 @@ Delete dead code rather than keeping it: no unused functions, variables, or para
 
 - Check: No dead code: no unused symbols/parameters, no commented-out blocks.
 
+### no-mirrored-branches
+
+An `if` and its `else` that run the same statement with one difference say it twice: choose the
+ part that differs, then write the statement once (`mirrored-if`). In Go, the new form is never slower
+ and never allocates more than the `else` did: end the `if` with `continue` or `return` when nothing
+ runs after it, never take a pointer to choose the target, and keep the `else` when no form ties.
+
+- Check: No `if`/`else` pair repeats one statement with a single difference (`mirrored-if`).
+
 ### single-use-declaration
 
 A package-level const or var referenced from only one function is declared inside that function

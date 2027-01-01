@@ -1,6 +1,7 @@
 package controlflow
 
 import (
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/controlflow/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -41,4 +42,12 @@ func exitSyntaxElses(
 		))
 	}
 	return findings
+}
+
+func ForbidsElse(ctx *pass.Context, path string) bool {
+	if !ctx.Config.Enabled(ID) || !ctx.Config.Enabled(mirror.ID) {
+		return false
+	}
+	cfg, _ := schema().Decode(ctx.ParamsAt(ID, path))
+	return cfg.isElseForbidden
 }

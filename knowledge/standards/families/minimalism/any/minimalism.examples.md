@@ -50,3 +50,28 @@ export function totalOf(items: number[]): number {
   return items.length;
 }
 ```
+
+{{clauses "no-mirrored-branches"}} - two sides that differ in one value are one statement.
+
+Bad:
+
+```ts
+export function labelOf(isOpen: boolean): string {
+  let label: string;
+  if (isOpen) {
+    label = 'open';
+  } else {
+    label = 'closed';
+  }
+  return label;
+}
+```
+
+Good:
+
+```ts
+export function labelOf(isOpen: boolean): string {
+  const label = isOpen ? 'open' : 'closed';
+  return label;
+}
+```

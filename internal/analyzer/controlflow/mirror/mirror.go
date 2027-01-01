@@ -8,6 +8,8 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
+const ID = "mirrored-if"
+
 type Advice struct{ Message, Suggestion string }
 
 type side struct {

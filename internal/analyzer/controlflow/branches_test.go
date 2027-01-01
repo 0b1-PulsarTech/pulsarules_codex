@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/controlflow/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -172,6 +173,46 @@ func TestAnalyze_OneFindingPerElse(t *testing.T) {
 			}
 			if !slices.Equal(got, testCase.want) {
 				t.Fatalf("findings = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestForbidsElse(t *testing.T) {
+	t.Parallel()
+
+	forbid := pass.AnalyzerConfig{Enabled: true, Params: pass.ParamSet{paramForbidElse: true}}
+	testCases := []struct {
+		name      string
+		analyzers map[string]pass.AnalyzerConfig
+		want      bool
+	}{
+		{name: "nothing set"},
+		{
+			name:      "every else is forbidden",
+			analyzers: map[string]pass.AnalyzerConfig{ID: forbid},
+			want:      true,
+		},
+		{
+			name: "control-flow turned off forbids nothing",
+			analyzers: map[string]pass.AnalyzerConfig{
+				ID: {Enabled: false, Params: forbid.Params}, mirror.ID: {Enabled: true},
+			},
+		},
+		{
+			name: "the reminder turned off gives no mirrored form",
+			analyzers: map[string]pass.AnalyzerConfig{
+				ID: forbid, mirror.ID: {Enabled: false},
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			ctx := &pass.Context{Config: &pass.AnalysisConfig{Analyzers: testCase.analyzers}}
+			if got := ForbidsElse(ctx, "a.go"); got != testCase.want {
+				t.Errorf("ForbidsElse = %v, want %v", got, testCase.want)
 			}
 		})
 	}

@@ -42,6 +42,11 @@ func TestStandards_Wording(t *testing.T) {
 			want: "A statement after `return`, `throw`, `raise`, `break` or `continue` in the same block never runs (`unreachable-code`).",
 		},
 		{
+			name: "the mirrored-branches clause names mirrored-if",
+			path: "standards/families/minimalism/base.md",
+			want: "choose the\n part that differs, then write the statement once (`mirrored-if`).",
+		},
+		{
 			name: "the opened-file clause names unclosed-resource",
 			path: "standards/families/style/base.md",
 			want: "`unclosed-resource`",
