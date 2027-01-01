@@ -11,6 +11,7 @@ judgment: [command-error-only, infer-generics]
 enforced_by:
     "acronyms": [naming]
     "await-owned": [context-discipline]
+    "close-what-you-open": [unclosed-resource]
     "early-return": [control-flow, complexity]
     "field-groups": [field-shape]
     "file-size": [file-size]
@@ -307,6 +308,10 @@ N/A: TypeScript has no typed nil: `null` and `undefined` carry no static pointer
 ### loop-defer
 
 N/A: TypeScript has no `defer`; a `try`/`finally` in a loop body already runs once per iteration.
+
+### close-what-you-open
+
+Fact: Bind with `using` or `await using`, or release in a `finally` block.
 
 ### no-live-view
 

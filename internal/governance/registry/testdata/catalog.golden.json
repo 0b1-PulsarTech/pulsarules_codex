@@ -67,6 +67,7 @@
 {"id":"sdk-outside-adapter","group":"Style analyzers","scope":"commit","needs":["imports"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"port-call-under-lock","group":"Style analyzers","scope":"commit","needs":["locked-calls"],"languages":["go"]}
 {"id":"port-nil-guard","group":"Style analyzers","scope":"commit","needs":["nil-guards"],"languages":["go","python","typescript","javascript","svelte","dart"]}
+{"id":"unclosed-resource","group":"Style analyzers","scope":"commit","needs":["names","imports","calls","holds"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"same-sides","group":"Style analyzers","scope":"commit","needs":["self-pairs"],"languages":["python","typescript","javascript","svelte","dart"]}
 {"id":"unreachable-code","group":"Style analyzers","scope":"commit","needs":["dead-statements"],"languages":["python","typescript","javascript","svelte"]}
 {"id":"arch-boundary","group":"Architecture analyzers","scope":"changed","needs":["imports"],"languages":["go","python","typescript","javascript","svelte","dart"]}

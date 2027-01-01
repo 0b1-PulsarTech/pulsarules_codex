@@ -172,3 +172,31 @@ abstract interface class InvoiceStore {
   void save(String order);
 }
 ```
+
+{{clauses "close-what-you-open"}} - `finally` releases on every path.
+
+Bad:
+
+```dart
+import 'dart:io';
+
+Future<List<int>> head(String path) async {
+  final file = await File(path).open();
+  return file.read(16);
+}
+```
+
+Good:
+
+```dart
+import 'dart:io';
+
+Future<List<int>> head(String path) async {
+  final file = await File(path).open();
+  try {
+    return await file.read(16);
+  } finally {
+    await file.close();
+  }
+}
+```

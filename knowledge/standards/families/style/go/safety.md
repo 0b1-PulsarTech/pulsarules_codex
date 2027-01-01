@@ -13,7 +13,9 @@ linters:
 analyzers:
     - golangci-lint
     - loop-defer
+    - unclosed-resource
 enforced_by:
+    "close-what-you-open": [unclosed-resource]
     "loop-defer": [loop-defer]
     "narrowing": ["golangci-lint:gosec"]
 ---
@@ -47,6 +49,10 @@ enforced_by:
 ### typed-nil
 
 ### loop-defer
+
+### close-what-you-open
+
+Fact: `defer file.Close()` right after the error check of the open.
 
 ### no-live-view
 

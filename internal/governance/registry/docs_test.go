@@ -142,3 +142,34 @@ func TestAnalyzerDocs_CoverEveryGroup(t *testing.T) {
 		}
 	}
 }
+
+func TestAnalyzerDocs_ExplainLimits(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name, path, want string
+	}{
+		{
+			name: "the unclosed-resource paragraph",
+			path: docsPath(),
+			want: "- `unclosed-resource`: a file opened into a local",
+		},
+		{
+			name: "the hold fact row",
+			path: filepath.Join(filepath.Dir(docsPath()), "ir-type-facts.md"),
+			want: "| `File.Holds` | `CapHolds` |",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			raw, err := os.ReadFile(testCase.path)
+			if err != nil {
+				t.Fatalf("read %s: %v", testCase.path, err)
+			}
+			if !strings.Contains(string(raw), testCase.want) {
+				t.Errorf("%s lacks %q", testCase.path, testCase.want)
+			}
+		})
+	}
+}

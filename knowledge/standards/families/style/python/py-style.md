@@ -9,10 +9,12 @@ tags:
     - style
 analyzers:
     - map-order-leak
+    - unclosed-resource
 judgment: [command-error-only]
 enforced_by:
     "acronyms": [naming]
     "await-owned": [context-discipline]
+    "close-what-you-open": [unclosed-resource]
     "deterministic-output": [map-order-leak]
     "early-return": [control-flow, complexity]
     "few-results": [too-many-results]
@@ -318,6 +320,10 @@ N/A: Python has no typed nil: `None` carries no static pointer type.
 ### loop-defer
 
 N/A: Python has no `defer`; a `with` block in a loop body releases once per iteration.
+
+### close-what-you-open
+
+Fact: Open inside a `with` block.
 
 ### no-live-view
 

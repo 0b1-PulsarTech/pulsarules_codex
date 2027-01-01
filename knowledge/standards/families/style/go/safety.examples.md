@@ -57,3 +57,30 @@ func extend(head []int) []int {
 	return append(slices.Clip(head), 1)
 }
 ```
+
+{{clauses "close-what-you-open"}} - the release runs on the error path too.
+
+Bad:
+
+```go
+func load(path string) ([]byte, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("open config: %w", err)
+	}
+	return io.ReadAll(file)
+}
+```
+
+Good:
+
+```go
+func load(path string) ([]byte, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("open config: %w", err)
+	}
+	defer file.Close()
+	return io.ReadAll(file)
+}
+```

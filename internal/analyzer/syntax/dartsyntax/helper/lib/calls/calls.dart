@@ -17,6 +17,23 @@ Map<String, String> importPrefixes(CompilationUnit unit) => {
       directive.prefix!.name: directive.uri.stringValue ?? '',
 };
 
+Map<String, Object> calleeOf(
+  MethodInvocation node,
+  Map<String, String> prefixes,
+) {
+  final target = node.target;
+  final isPrefix =
+      target is SimpleIdentifier && prefixes.containsKey(target.name);
+  final via = target is MethodInvocation ? pathOf(node) : null;
+  return {
+    'name': node.methodName.name,
+    if (isPrefix) 'package': prefixes[target.name]!,
+    if (isPrefix) 'local': target.name,
+    if (!isPrefix && target != null) 'receiver': target.toSource(),
+    if (via != null) 'via': via,
+  };
+}
+
 class _CallCollector extends RecursiveAstVisitor<void> {
   _CallCollector(this.lines, this.prefixes);
 
@@ -52,20 +69,11 @@ class _CallCollector extends RecursiveAstVisitor<void> {
   }
 
   Map<String, Object> _call(MethodInvocation node) {
-    final target = node.target;
     final call = <String, Object>{
       'line': lines.at(node.offset),
       'endLine': lines.endOf(node),
-      'name': node.methodName.name,
+      ...calleeOf(node, prefixes),
     };
-    if (target is SimpleIdentifier && prefixes.containsKey(target.name)) {
-      call['package'] = prefixes[target.name]!;
-      call['local'] = target.name;
-    } else if (target != null) {
-      call['receiver'] = target.toSource();
-    }
-    final via = target is MethodInvocation ? pathOf(node) : null;
-    if (via != null) call['via'] = via;
     if (node.parent is ReturnStatement) call['isReturned'] = true;
     if (node.parent is ExpressionStatement) call['isStatement'] = true;
     final assign = _assignTarget(node);

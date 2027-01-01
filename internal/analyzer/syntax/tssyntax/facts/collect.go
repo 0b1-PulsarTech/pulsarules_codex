@@ -13,6 +13,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/dictated"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/errortexts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/fingerprint"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/holds"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/iftrees"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/jsxmarkup"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/tssyntax/facts/nilguards"
@@ -32,7 +33,8 @@ const (
 	FamilyCaps   = calls.Caps | signatures.Caps | fingerprint.Caps | roles.Caps |
 		declarations.Caps | comparisons.Caps | scopes.Caps | declarations.ConstantCaps | shapes.Caps |
 		typeflows.Caps | typeescapes.Caps | errortexts.Caps | jsxmarkup.Caps |
-		swallows.Caps | settings.Caps | nilguards.Caps | selfpairs.Caps | deadstatements.Caps
+		swallows.Caps | settings.Caps | nilguards.Caps | selfpairs.Caps | deadstatements.Caps |
+		holds.Caps
 )
 
 var errTooDeep = errors.New("syntax tree is nested too deeply")
@@ -90,6 +92,7 @@ func Collect(root *ast.SourceFile, text string, options Options) (syntax.File, e
 		Fields:         called.Fields,
 		Comparisons:    comparisons.Collect(root, text),
 		SelfPairs:      selfpairs.Collect(root, text),
+		Holds:          holds.Collect(root, text),
 		DeadStatements: deadstatements.Collect(root, text),
 		ErrorTexts:     errortexts.Collect(root, text),
 		Escapes:        called.Escapes,

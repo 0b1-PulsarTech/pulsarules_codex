@@ -12,10 +12,12 @@ references:
 analyzers:
     - directory-name
     - map-order-leak
+    - unclosed-resource
 judgment: [command-error-only, infer-generics]
 enforced_by:
     "acronyms": [naming]
     "await-owned": [context-discipline]
+    "close-what-you-open": [unclosed-resource]
     "colocated-tests": [missing-test-mirror]
     "deterministic-output": [map-order-leak]
     "early-return": [control-flow, complexity]
@@ -322,6 +324,10 @@ N/A: Dart has no typed nil: `null` is the one value of `Null`, not a typed point
 ### loop-defer
 
 N/A: Dart has no `defer`; a `try`/`finally` in a loop body runs once per iteration.
+
+### close-what-you-open
+
+Fact: Release in a `finally` block: `try { ... } finally { await file.close(); }`.
 
 ### no-live-view
 

@@ -4,6 +4,8 @@ import (
 	"strings"
 
 	ts "github.com/odvcencio/gotreesitter"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
 
 type binding struct{ module, member string }
@@ -64,4 +66,20 @@ func (run *scan) importName(node *ts.Node) (name, alias string) {
 	}
 	return run.text(node.ChildByFieldName("name", run.lang)),
 		run.text(node.ChildByFieldName("alias", run.lang))
+}
+
+func NewCallee(root *ts.Node, lang *ts.Language, source []byte) func(*ts.Node) syntax.Call {
+	run := &scan{lang: lang, source: source, bound: map[string]binding{}}
+	run.bind(root)
+	return func(call *ts.Node) (built syntax.Call) {
+		fun := call.ChildByFieldName(fieldFunction, run.lang)
+		if fun == nil {
+			return built
+		}
+		built.Package, built.Name, built.Receiver = run.callee(fun)
+		if built.Name == "" {
+			built.Via = run.pathOf(fun)
+		}
+		return built
+	}
 }

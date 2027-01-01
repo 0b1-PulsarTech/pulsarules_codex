@@ -398,6 +398,14 @@ Never place a `defer` inside a `for`/`range` loop body; extract the loop body in
 - Forbidden: A `defer` inside a `for`/`range` loop body.
 - Check: No `defer` in a loop body; per-iteration cleanup is its own function.
 
+### close-what-you-open
+
+Close a file in the function that opens it, on every path out of it, or hand it to one clear owner
+(`unclosed-resource`).
+
+- Forbidden: A file opened and never closed.
+- Check: Every opened file has a release that runs on the error path too.
+
 ### no-live-view
 
 Hand out an internal {{.collection}} as {{.view}} or a copy, never the live one.

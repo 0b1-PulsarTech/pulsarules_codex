@@ -81,6 +81,30 @@ type DeadStatement struct {
 	Exit Exit
 }
 
+type Hold struct {
+	Line          int
+	Package, Name string
+	Receiver, Via string
+	Handle        string
+	Uses          []string
+	Given         []string
+}
+
+func (call Call) CalleePath() string {
+	switch {
+	// A callee with no name gives no path, and no rule can judge it.
+	case call.Name == "":
+		return ""
+	case call.Package != "":
+		return call.Package + "." + call.Name
+	case call.Receiver != "":
+		return call.Receiver + "." + call.Name
+	case call.Via != "":
+		return call.Via
+	}
+	return call.Name
+}
+
 func markupFilters() []factFilter {
 	return []factFilter{
 		lineFilter(
@@ -110,6 +134,10 @@ func markupFilters() []factFilter {
 		lineFilter(
 			func(file *File) *[]LockedCall { return &file.LockedCalls },
 			func(item LockedCall) int { return item.Line },
+		),
+		lineFilter(
+			func(file *File) *[]Hold { return &file.Holds },
+			func(item Hold) int { return item.Line },
 		),
 	}
 }

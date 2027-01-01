@@ -2,6 +2,7 @@ package registry
 
 import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/portlock"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/concurrency/unclosed"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/controlflow/portguard"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/loosedict"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/sdkimport"
@@ -19,5 +20,6 @@ func instrumentationSpecs() []entry {
 		plain(sdkimport.Describe(), GateStatic, sdkimport.NewAnalyzer),
 		plain(portlock.Describe(), GateStatic, portlock.NewAnalyzer),
 		plain(portguard.Describe(), GateStatic, portguard.NewAnalyzer),
+		plain(unclosed.Describe(), GateStatic, unclosed.NewAnalyzer),
 	}
 }

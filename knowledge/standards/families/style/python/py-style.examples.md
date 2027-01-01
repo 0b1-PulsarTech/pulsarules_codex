@@ -206,3 +206,27 @@ from typing import Protocol
 class InvoiceStore(Protocol):
     def save(self, order: str) -> None: ...
 ```
+
+{{clauses "close-what-you-open"}} - a `with` block releases on every path.
+
+Bad:
+
+```python
+import json
+
+
+def load(path: str) -> object:
+    handle = open(path, encoding="utf-8")
+    return json.load(handle)
+```
+
+Good:
+
+```python
+import json
+
+
+def load(path: str) -> object:
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+```

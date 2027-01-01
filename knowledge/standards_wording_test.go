@@ -41,6 +41,11 @@ func TestStandards_Wording(t *testing.T) {
 			path: "standards/families/minimalism/base.md",
 			want: "A statement after `return`, `throw`, `raise`, `break` or `continue` in the same block never runs (`unreachable-code`).",
 		},
+		{
+			name: "the opened-file clause names unclosed-resource",
+			path: "standards/families/style/base.md",
+			want: "`unclosed-resource`",
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
