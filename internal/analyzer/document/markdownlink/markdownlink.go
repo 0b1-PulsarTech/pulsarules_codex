@@ -92,7 +92,7 @@ func canBreak(ctx *pass.Context, changed map[string]bool) bool {
 		if markdown.IsExt(language.Extension(file)) {
 			return true
 		}
-		if _, exists := ctx.Sources.Read(file); !exists {
+		if _, exists := ctx.Peek(file); !exists {
 			return true
 		}
 	}

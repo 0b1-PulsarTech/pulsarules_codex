@@ -3,6 +3,7 @@ package hook
 import (
 	"os"
 	"slices"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/overlap"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/loader"
@@ -74,7 +75,12 @@ func (gov governor) analyze(
 
 func governanceBlock(report findings.Report) (block string, count int) {
 	const hookLocations = 5
-	text := report.Text(findings.HookCompact(hookLocations), governanceHeader)
+	var unread strings.Builder
+	for _, gap := range report.Gaps {
+		unread.WriteString("  not checked: " + printable.Line(gap) + "\n")
+	}
+	// The gaps go first, so no finding above them takes them for its detail lines.
+	text := unread.String() + report.Text(findings.HookCompact(hookLocations), "")
 	if text == "" {
 		return "", 0
 	}
@@ -83,5 +89,5 @@ func governanceBlock(report findings.Report) (block string, count int) {
 		// rather than dropped: a filtered block must say it was filtered.
 		text += "  " + note + "\n"
 	}
-	return "\n" + text, len(report.Findings)
+	return "\n" + governanceHeader + "\n" + text, len(report.Findings)
 }

@@ -102,3 +102,77 @@ func TestJoin_MergesAndKeepsPartial(t *testing.T) {
 		t.Fatal("Partial = false, want true")
 	}
 }
+
+func TestCache_Failures(t *testing.T) {
+	t.Parallel()
+
+	failing := func() (*fakeProvider, *Cache) {
+		provider := &fakeProvider{languages: []language.ID{language.Dart}, noResults: true}
+		return provider, NewCache([]Provider{provider}, Corpus{
+			Sources: []Source{{Path: "a.dart"}},
+			Read:    func(string) ([]byte, bool) { return nil, true },
+		})
+	}
+	t.Run("a cache nothing read has no failure and stays unread", func(t *testing.T) {
+		t.Parallel()
+
+		provider, cache := failing()
+		if got := cache.Failures(); got != nil {
+			t.Errorf("Failures() = %+v, want none", got)
+		}
+		if len(provider.calls) != 0 {
+			t.Errorf("provider calls = %d, want 0", len(provider.calls))
+		}
+	})
+	t.Run("a cache that was read names what it lost", func(t *testing.T) {
+		t.Parallel()
+
+		_, cache := failing()
+		cache.Get("a.dart")
+		want := []Unavailable{{Language: language.Dart, Files: 1, Reason: "not summarised"}}
+		if got := cache.Failures(); !slices.Equal(got, want) {
+			t.Errorf("Failures() = %+v, want %+v", got, want)
+		}
+	})
+	t.Run("files the reader gave up on are named by their first", func(t *testing.T) {
+		t.Parallel()
+
+		cache := NewCache([]Provider{unreadProvider{}}, Corpus{
+			Sources: []Source{{Path: "b.py"}, {Path: "a.py"}, {Path: "broken.py"}},
+			Read:    func(string) ([]byte, bool) { return nil, true },
+		})
+		cache.Get("a.py")
+		want := []Unavailable{{
+			Language: language.Python, Files: 2,
+			Reason: "a.py: skipped: parse exceeded the 10s time limit",
+		}}
+		if got := cache.Failures(); !slices.Equal(got, want) {
+			t.Errorf("Failures() = %+v, want %+v", got, want)
+		}
+	})
+	t.Run("no cache has no failure", func(t *testing.T) {
+		t.Parallel()
+
+		var cache *Cache
+		if got := cache.Failures(); got != nil {
+			t.Errorf("Failures() = %+v, want none", got)
+		}
+	})
+}
+
+type unreadProvider struct{}
+
+func (unreadProvider) Languages() []language.ID { return []language.ID{language.Python} }
+
+func (unreadProvider) Summarize(_ context.Context, corpus Corpus) (map[string]*File, error) {
+	files := map[string]*File{}
+	for _, source := range corpus.Sources {
+		file := &File{Path: source.Path, ParseError: "line 1: invalid syntax"}
+		if source.Path != "broken.py" {
+			file.ParseError = "skipped: parse exceeded the 10s time limit"
+			file.IsUnread = true
+		}
+		files[source.Path] = file
+	}
+	return files, nil
+}

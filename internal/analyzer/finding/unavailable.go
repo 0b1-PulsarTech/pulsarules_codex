@@ -2,9 +2,12 @@ package finding
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
 )
 
 type Unavailable struct {
@@ -49,6 +52,45 @@ func (gaps *Gaps) Items() []string {
 	gaps.mu.Lock()
 	defer gaps.mu.Unlock()
 	return slices.Clone(gaps.items)
+}
+
+const UnreadMark = "files could not be read:"
+
+type Unread struct {
+	mu      sync.Mutex
+	reasons map[string]string
+}
+
+func (unread *Unread) Note(path, reason string) {
+	unread.mu.Lock()
+	defer unread.mu.Unlock()
+	if unread.reasons == nil {
+		unread.reasons = map[string]string{}
+	}
+	unread.reasons[path] = reason
+}
+
+func (unread *Unread) Items() []string {
+	const shown = 3
+	unread.mu.Lock()
+	defer unread.mu.Unlock()
+	byReason := map[string][]string{}
+	for _, path := range slices.Sorted(maps.Keys(unread.reasons)) {
+		byReason[unread.reasons[path]] = append(
+			byReason[unread.reasons[path]],
+			printable.Path(path),
+		)
+	}
+	lines := make([]string, 0, len(byReason))
+	for _, reason := range slices.Sorted(maps.Keys(byReason)) {
+		paths := byReason[reason]
+		named := strings.Join(paths[:min(shown, len(paths))], ", ")
+		if rest := len(paths) - shown; rest > 0 {
+			named += fmt.Sprintf(" and %d more", rest)
+		}
+		lines = append(lines, fmt.Sprintf("%d %s %s: %s", len(paths), UnreadMark, named, reason))
+	}
+	return lines
 }
 
 func NotRunLine(missing []Unavailable) string {

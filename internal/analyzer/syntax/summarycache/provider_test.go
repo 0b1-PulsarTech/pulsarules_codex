@@ -157,3 +157,41 @@ func TestWrap(t *testing.T) {
 		})
 	}
 }
+
+type partialFake struct {
+	parserFake
+	answers []string
+}
+
+func (fake *partialFake) Summarize(
+	_ context.Context, corpus syntax.Corpus,
+) (map[string]*syntax.File, error) {
+	files := map[string]*syntax.File{}
+	for _, source := range corpus.Sources {
+		fake.parsed = append(fake.parsed, source.Path)
+		if slices.Contains(fake.answers, source.Path) {
+			files[source.Path] = &syntax.File{Front: "front"}
+		}
+	}
+	return files, fake.err
+}
+
+func TestProvider_Summarize_PartialAnswer(t *testing.T) {
+	t.Parallel()
+
+	errParser := errors.New("parser gone")
+	fake := &partialFake{err: errParser, answers: []string{"a.dart"}}
+	wrapped := Wrap([]syntax.Provider{fake}, openTemp(t, LimitDefault))[0]
+	corpus := syntax.Corpus{Sources: dartSources("one", "two")}
+	if _, err := wrapped.Summarize(t.Context(), corpus); !errors.Is(err, errParser) {
+		t.Fatalf("first run err = %v, want %v", err, errParser)
+	}
+	fake.parsed, fake.answers, fake.err = nil, []string{"b.dart"}, nil
+	files, err := wrapped.Summarize(t.Context(), corpus)
+	if err != nil || files["a.dart"] == nil || files["b.dart"] == nil {
+		t.Fatalf("second run = %v, %v", files, err)
+	}
+	if want := []string{"b.dart"}; !slices.Equal(fake.parsed, want) {
+		t.Errorf("parsed again = %v, want %v", fake.parsed, want)
+	}
+}

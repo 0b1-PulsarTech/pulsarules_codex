@@ -42,6 +42,7 @@ func TestProviderSummarize(t *testing.T) {
 	}{
 		{name: "valid", text: "def run():\n    return 1\n"},
 		{name: "empty", text: ""},
+		{name: "broken", text: "def (:\n"},
 		{name: "oversize", text: strings.Repeat("x", budget.MaxFileBytes+1), skip: "byte limit"},
 	}
 	for _, testCase := range testCases {
@@ -57,6 +58,9 @@ func TestProviderSummarize(t *testing.T) {
 			if (testCase.skip == "") != (file.ParseError == "") ||
 				!strings.Contains(file.ParseError, testCase.skip) {
 				t.Fatalf("parse error %q, want %q", file.ParseError, testCase.skip)
+			}
+			if file.IsUnread {
+				t.Fatalf("IsUnread = true for %q, want false", file.ParseError)
 			}
 			if file.Front != frontName || file.Language != language.Python {
 				t.Fatalf("front %q language %q", file.Front, file.Language)
@@ -90,6 +94,9 @@ func TestProviderMemoryCeiling(t *testing.T) {
 	}
 	if reason := got["deep.py"].ParseError; !strings.Contains(reason, "24 MiB memory limit") {
 		t.Fatalf("reason %q, want the child killed at the ceiling", reason)
+	}
+	if !got["deep.py"].IsUnread {
+		t.Errorf("IsUnread = false, want true")
 	}
 }
 

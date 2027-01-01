@@ -188,6 +188,21 @@ func TestGovernanceBlock(t *testing.T) {
 			wantCount: 1,
 		},
 		{
+			name:      "a part that was not read is said, and counts for nothing",
+			report:    findings.Report{Gaps: []string{"1 dart files could not be read: boom"}},
+			wantBlock: "\nGovernance checks:\n  not checked: 1 dart files could not be read: boom\n",
+		},
+		{
+			name: "the gap comes before the findings",
+			report: findings.Report{
+				Findings: []finding.Finding{warning},
+				Gaps:     []string{"1 dart files could not be read: boom"},
+			},
+			wantBlock: "\nGovernance checks:\n  not checked: 1 dart files could not be read: boom\n" +
+				"  [warning] file-size: 1 finding(s)\n    a.go:3 too long\n",
+			wantCount: 1,
+		},
+		{
 			name:   "the suppression follows the findings in the report's own words",
 			report: findings.Report{Findings: []finding.Finding{warning}, Suppressed: 2},
 			wantBlock: "\nGovernance checks:\n  [warning] file-size: 1 finding(s)\n" +

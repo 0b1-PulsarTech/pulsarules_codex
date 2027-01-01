@@ -1,7 +1,11 @@
 package governance
 
 import (
+	"errors"
+	"io/fs"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"slices"
 	"sync"
 
@@ -52,13 +56,40 @@ func defaultProviders() []syntax.Provider {
 func (sess *Session) attachSources(ctx *pass.Context) {
 	ctx.Sources, ctx.Skips = discovery.Listed(
 		sess.repo, sess.skips, sess.gitSkips, sess.logger)
+	root := sess.repo.Root()
+	ctx.Probe = ctx.Sources
+	ctx.Sources = source.NewReportingProvider(ctx.Probe, root, sess.unreadNoter(ctx, root))
 	if len(ctx.Staged) > 0 {
-		ctx.Sources = source.NewOverlayProvider(ctx.Sources, sess.repo.Root(), ctx.Staged)
+		ctx.Sources = source.NewOverlayProvider(ctx.Sources, root, ctx.Staged)
+		ctx.Probe = source.NewOverlayProvider(ctx.Probe, root, ctx.Staged)
 	}
 	scopeToModules(ctx, sess.repo.Root())
 }
 
-func (sess *Session) changedFiles(req Request) ([]pass.FileChange, map[string][]byte) {
+func (sess *Session) unreadNoter(ctx *pass.Context, root string) func(rel string) {
+	var warned sync.Once
+	return func(rel string) {
+		// A removed file is still named by the change list and has nothing to read.
+		if !presentIn(root)(rel) {
+			return
+		}
+		isJudged := slices.ContainsFunc(ctx.ChangedFiles, func(file pass.FileChange) bool {
+			return file.Path == rel
+		})
+		if isJudged {
+			ctx.Unread.Note(rel, "file could not be opened")
+			return
+		}
+		// A neighbour only gives context to a rule, so it must not bar a change that leaves it alone.
+		warned.Do(func() {
+			sess.logger.Warn("a file outside the change could not be opened", "path", rel)
+		})
+	}
+}
+
+func (sess *Session) changedFiles(
+	ctx *pass.Context, req Request,
+) ([]pass.FileChange, map[string][]byte) {
 	if changes, ranged := sess.rangeChanges(req); ranged {
 		return discovery.FromChanges(changes, sess.classifier), nil
 	}
@@ -67,6 +98,7 @@ func (sess *Session) changedFiles(req Request) ([]pass.FileChange, map[string][]
 		fetched, err := sess.repo.WorktreeStatus()
 		if err != nil {
 			sess.logger.Warn("worktree status unavailable", slog.Any("error", err))
+			ctx.Gaps.Report("the changed files: git status failed")
 			return nil, nil
 		}
 		status = &fetched
@@ -81,7 +113,24 @@ func (sess *Session) changedFiles(req Request) ([]pass.FileChange, map[string][]
 	if err != nil {
 		sess.logger.Warn("staged contents unavailable, reading disk", slog.Any("error", err))
 	}
+	sess.noteUnstaged(ctx, changes, staged)
 	return discovery.FromChanges(changes, sess.classifier), staged
+}
+
+func (sess *Session) noteUnstaged(
+	ctx *pass.Context, changes []vcs.Change, staged map[string][]byte,
+) {
+	for _, change := range changes {
+		if _, isRead := staged[change.Path]; isRead || !change.ReadsIndex() {
+			continue
+		}
+		// A submodule has no content to take, whether or not its directory is still on disk.
+		const gitlink = "160000"
+		if mode, _, err := sess.repo.Entry(vcs.Staged, change.Path); err == nil && mode == gitlink {
+			continue
+		}
+		ctx.Unread.Note(change.Path, "staged content is missing from git")
+	}
 }
 
 type Repository interface {
@@ -110,4 +159,19 @@ func (sess *Session) languageProbe(root string) func(language.ID) bool {
 		return res.Set
 	})
 	return func(id language.ID) bool { return found().Has(id) }
+}
+
+func presentIn(root string) func(string) bool {
+	return func(path string) bool {
+		if !fs.ValidPath(path) {
+			return false
+		}
+		stat, err := os.Lstat(filepath.Join(root, path))
+		if err != nil {
+			return errors.Is(err, fs.ErrPermission)
+		}
+		// The commit takes a link itself, never its target; a directory or a submodule may carry
+		// a source extension and is never a file to read.
+		return stat.Mode().IsRegular()
+	}
 }

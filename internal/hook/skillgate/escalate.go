@@ -94,7 +94,7 @@ func firstFinding(text string) string {
 		switch {
 		case line == "" || strings.HasSuffix(line, ":"),
 			strings.HasPrefix(line, "hint: "), strings.HasPrefix(line, "rule: "),
-			strings.HasPrefix(line, "skill: "):
+			strings.HasPrefix(line, "skill: "), strings.HasPrefix(line, "not checked: "):
 		case strings.HasPrefix(line, "["):
 			// A "[warning] file-size: 1 finding(s)" header names the rule of the lines below it.
 			_, after, _ := strings.Cut(line, "] ")

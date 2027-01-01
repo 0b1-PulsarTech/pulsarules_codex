@@ -2,6 +2,7 @@ package run
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -92,7 +93,12 @@ func gapLines(stderr string) []string {
 
 func notJudged(step gate.Step, gaps []string, notRun string) report.Step {
 	summary := "not judged: governance did not check part of the change"
-	if step.Options["scope"] == string(gate.ScopeChanged) {
+	isUnread := func(gap string) bool { return strings.Contains(gap, " "+finding.UnreadMark+" ") }
+	switch {
+	case slices.ContainsFunc(gaps, isUnread):
+		// Every scope meets the same file, so a wider run would end the same way.
+		summary += "; fix the reason below and run again"
+	case step.Options["scope"] == string(gate.ScopeChanged):
 		summary += "; run the gate with --scope full"
 	}
 	if notRun != "" {

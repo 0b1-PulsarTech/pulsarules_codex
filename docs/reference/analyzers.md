@@ -798,9 +798,21 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 
 `go-syntax`, `dart-syntax`, `typescript-syntax`, `javascript-syntax`, `svelte-syntax`,
 `python-syntax` and `sql-syntax` report `<lang>-syntax/unparsed` (warning) for a file that does not
-parse or exceeds a parser limit, and `<lang>-syntax/unavailable` (info) once when the language's
-parser cannot run. The SQL front end reads statements only (kind, target table, sqlc query name,
+parse or exceeds a parser limit, and `<lang>-syntax/unavailable` (info) once when the tool the
+language's parser needs is not installed. The SQL front end reads statements only (kind, target table, sqlc query name,
 line), so `sql-syntax/uncovered` judges only the analyzers that name SQL among their languages.
+
+A file that should have been read and was not is not a finding, so no setting, baseline or
+`--new-findings` removes it. The report says `governance: not checked: ...` and the run exits 2, or
+1 when it also has an error finding. This covers a parser that ran out of time or memory, was
+killed, answered badly or could not be built, and a file that is there and cannot be opened, in a
+directory that cannot be entered included. A symbolic link whose target cannot be opened is not
+counted, since a commit takes the link itself. A file outside the change that a rule reads for
+context is not counted either; the run logs one warning with its path. One file that always runs
+past a parser limit keeps the run at exit 2 until `skip_dirs` leaves it out. `--baseline write`
+writes nothing on such a run. A run in which no enabled analyzer reads syntax parses nothing, so it
+reports no parser failure; a file its rules cannot open is still named. In SARIF the same text is a
+`toolExecutionNotifications` entry of the first run.
 
 ### History analyzers
 

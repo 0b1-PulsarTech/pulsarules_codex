@@ -171,3 +171,71 @@ func TestFilesThen_NewFileBringsASibling(t *testing.T) {
 		t.Errorf("filesThen() = %+v, want %+v", got, want)
 	}
 }
+
+func TestComparison_New_KeepsTheGaps(t *testing.T) {
+	t.Parallel()
+
+	repo, _ := openWith(t, tree{"a.go": "bad\n"}, tree{"a.go": "bad\nbad\n"})
+	gaps := []string{"1 go files could not be read: boom"}
+	analyze := func(repo governance.Repository, req governance.Request) findings.Report {
+		report := badLines(t)(repo, req)
+		report.Gaps = gaps
+		return report
+	}
+	status, err := repo.WorktreeStatus()
+	if err != nil {
+		t.Fatalf("WorktreeStatus: %v", err)
+	}
+	req := governance.Request{Scope: governance.ScopeChanged, Status: &status}
+	result, err := Comparison{Home: repo, Commit: "HEAD", Analyze: analyze}.New(
+		req, analyze(repo, req),
+	)
+	if err != nil {
+		t.Fatalf("New(): %v", err)
+	}
+	if !slices.Equal(result.Report.Gaps, gaps) {
+		t.Errorf("Gaps = %q, want %q", result.Report.Gaps, gaps)
+	}
+}
+
+func TestComparison_New_SaysTheBaseWasNotRead(t *testing.T) {
+	t.Parallel()
+
+	const gap = "1 go files could not be read: boom"
+	testCases := []struct {
+		name  string
+		after tree
+		want  []string
+	}{
+		{
+			name: "an old finding left in the list is explained", after: tree{"a.go": "bad\n\n"},
+			want: []string{"the merge base, so an old finding may be listed as new: " + gap},
+		},
+		{name: "a clean head needs no base", after: tree{"a.go": "good\n"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			repo, _ := openWith(t, tree{"a.go": "bad\n"}, testCase.after)
+			judge := badLines(t)
+			status, err := repo.WorktreeStatus()
+			if err != nil {
+				t.Fatalf("WorktreeStatus: %v", err)
+			}
+			req := governance.Request{Scope: governance.ScopeChanged, Status: &status}
+			unread := func(governance.Repository, governance.Request) findings.Report {
+				return findings.Report{Gaps: []string{gap}}
+			}
+			result, err := Comparison{Home: repo, Commit: "HEAD", Analyze: unread}.New(
+				req, judge(repo, req),
+			)
+			if err != nil {
+				t.Fatalf("New(): %v", err)
+			}
+			if !slices.Equal(result.Report.Gaps, testCase.want) {
+				t.Errorf("Gaps = %q, want %q", result.Report.Gaps, testCase.want)
+			}
+		})
+	}
+}

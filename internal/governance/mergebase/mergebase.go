@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
@@ -62,12 +63,26 @@ func (comparison Comparison) New(
 		)
 		result.Hidden = len(head.Findings) - len(result.Report.Findings)
 		result.NotRun = past.NotRun
+		if len(result.Report.Findings) > 0 {
+			result.Report.Gaps = slices.Concat(head.Gaps, baseGaps(past.Gaps, head.Gaps))
+		}
 		return nil
 	})
 	if err != nil {
 		return Result{}, fmt.Errorf("judge the merge base: %w", err)
 	}
 	return result, nil
+}
+
+func baseGaps(past, head []string) []string {
+	var found []string
+	for _, gap := range past {
+		// What the head could not read either has no finding to take for a new one.
+		if !slices.Contains(head, gap) {
+			found = append(found, "the merge base, so an old finding may be listed as new: "+gap)
+		}
+	}
+	return found
 }
 
 func namesNow(renames []vcs.Rename) map[string]string {

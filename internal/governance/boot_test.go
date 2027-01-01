@@ -296,3 +296,58 @@ func TestSession_BatchBudgetKeepsFindings(t *testing.T) {
 		})
 	}
 }
+
+func TestPresentIn(t *testing.T) {
+	t.Parallel()
+
+	if os.Geteuid() == 0 {
+		t.Skip("root enters a directory with no permission")
+	}
+
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "locked.dart"), nil, 0o000); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if err := os.Mkdir(filepath.Join(root, "chart.js"), 0o750); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.Symlink("nowhere", filepath.Join(root, "dangling.dart")); err != nil {
+		t.Fatalf("symlink: %v", err)
+	}
+
+	if err := os.Symlink("locked.dart", filepath.Join(root, "link.dart")); err != nil {
+		t.Fatalf("symlink: %v", err)
+	}
+	closed := filepath.Join(root, "closed")
+	if err := os.Mkdir(closed, 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	lock(t, closed)
+
+	testCases := []struct {
+		name string
+		path string
+		want bool
+	}{
+		{name: "a link to a file that does not open is not", path: "link.dart"},
+		{name: "a file in a closed directory is there", path: "closed/a.dart", want: true},
+		{
+			name: "a path that leaves the root is not",
+			path: "../" + filepath.Base(root) + "/locked.dart",
+		},
+		{name: "a file with no read permission is there", path: "locked.dart", want: true},
+		{name: "a removed file is not", path: "gone.dart"},
+		{name: "a directory named like a file is not", path: "chart.js"},
+		{name: "a dangling link is not", path: "dangling.dart"},
+		{name: "a path under a file is not", path: "locked.dart/x.dart"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := presentIn(root)(testCase.path); got != testCase.want {
+				t.Errorf("presentIn(%q) = %t, want %t", testCase.path, got, testCase.want)
+			}
+		})
+	}
+}

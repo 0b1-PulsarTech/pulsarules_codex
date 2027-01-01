@@ -24,12 +24,8 @@ func TestAnalyze_UnavailableProviderIsNotAlsoUncovered(t *testing.T) {
 
 	got := summarise(NewAnalyzer(language.Dart, needs).Analyze(ctx))
 
-	want := []row{{
-		ID: "dart-syntax/unavailable", Severity: finding.SeverityInfo,
-		Message: "2 dart files not analysed: no dart on PATH",
-	}}
-	if len(got) != len(want) || got[0] != want[0] {
-		t.Fatalf("Analyze() = %+v, want %+v", got, want)
+	if len(got) != 0 {
+		t.Fatalf("Analyze() = %+v, want nothing: the gap names these files", got)
 	}
 	file, ok := ctx.Syntax.Get("a.dart")
 	if !ok || !file.Caps.Has(syntax.CapComments) {

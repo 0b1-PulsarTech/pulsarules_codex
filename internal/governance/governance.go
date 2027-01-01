@@ -68,7 +68,7 @@ func NewSession(
 
 func (sess *Session) Analyze(req Request) findings.Report {
 	ctx := sess.load(req)
-	detector := generated.NewDetector(ctx.Sources)
+	detector := generated.NewDetector(ctx.Probe)
 	detector.Mark(ctx.ChangedFiles)
 
 	deps := registry.Deps{
@@ -87,8 +87,16 @@ func (sess *Session) Analyze(req Request) findings.Report {
 	reported := keepReported(pipe.run(ctx, slices.Clone(sess.seed)), req)
 
 	report := findings.Report{
-		Findings: reported, NotRun: ctx.NotRun.Items(), Waived: ctx.Waived.Count(),
-		Gaps: slices.Concat(req.Gaps, ctx.Gaps.Items()), Staged: ctx.Staged,
+		Findings: reported,
+		NotRun:   ctx.NotRun.Items(),
+		Waived:   ctx.Waived.Count(),
+		Gaps: slices.Concat(
+			req.Gaps,
+			ctx.Gaps.Items(),
+			findings.Unread(ctx.Syntax),
+			ctx.Unread.Items(),
+		),
+		Staged: ctx.Staged,
 		Syntax: ctx.Syntax,
 	}
 	if sess.cfgAnalysis.IncludeGenerated {
@@ -155,7 +163,7 @@ func (sess *Session) discover(ctx *pass.Context, req Request) {
 		return
 	}
 
-	ctx.ChangedFiles, ctx.Staged = sess.changedFiles(req)
+	ctx.ChangedFiles, ctx.Staged = sess.changedFiles(ctx, req)
 	// Commit scope only analyzes changed files; whole-tree analyzers on other scopes need Sources.
 	if len(ctx.ChangedFiles) > 0 || req.Scope != ScopeCommit {
 		sess.attachSources(ctx)

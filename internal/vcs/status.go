@@ -22,6 +22,14 @@ type Status struct {
 	Changes []Change
 }
 
+func (change Change) ReadsIndex() bool {
+	// A conflicted path has no single staged content, and no commit can take it.
+	pair := string([]byte{change.Staging, change.Worktree})
+	isConflicted := strings.Contains(pair, "U") || pair == "AA" || pair == "DD"
+	return change.Staged && change.Worktree != ' ' && !isConflicted &&
+		!strings.Contains(change.Path, "\n")
+}
+
 func (status Status) IsClean() bool {
 	return len(status.Changes) == 0
 }

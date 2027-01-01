@@ -149,3 +149,36 @@ func TestRepository_ListFiles(t *testing.T) {
 		})
 	}
 }
+
+func TestRepository_ListFiles_KeepsAClosedDirectory(t *testing.T) {
+	t.Parallel()
+
+	if os.Geteuid() == 0 {
+		t.Skip("root enters a directory with no permission")
+	}
+	dir := t.TempDir()
+	initRepo(t, dir)
+	closed := filepath.Join(dir, "closed")
+	if err := os.MkdirAll(closed, 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	if err := os.WriteFile(
+		filepath.Join(closed, "a.go"),
+		[]byte("package a\n"),
+		0o600,
+	); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	vcstest.Git(t, dir, "add", "-A")
+	if err := os.Chmod(closed, 0o000); err != nil {
+		t.Fatalf("chmod: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(closed, 0o700) })
+	got, err := (&Repository{root: dir}).ListFiles()
+	if err != nil {
+		t.Fatalf("ListFiles: %v", err)
+	}
+	if want := []string{"closed/a.go"}; !slices.Equal(got, want) {
+		t.Errorf("ListFiles = %q, want %q", got, want)
+	}
+}

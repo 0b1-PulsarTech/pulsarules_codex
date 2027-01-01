@@ -71,3 +71,40 @@ func TestNotRun(t *testing.T) {
 		t.Errorf("Items() = %v, want %v", got, want)
 	}
 }
+
+func TestUnread_Items(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name  string
+		notes [][2]string
+		want  []string
+	}{
+		{name: "nothing noted", want: []string{}},
+		{
+			name:  "one line per reason, paths sorted and counted past three",
+			notes: [][2]string{{"e", "x"}, {"b", "x"}, {"d", "x"}, {"c", "y"}, {"a", "x"}},
+			want: []string{
+				"4 files could not be read: a, b, d and 1 more: x",
+				"1 files could not be read: c: y",
+			},
+		},
+		{
+			name:  "a name cannot forge an output line",
+			notes: [][2]string{{"a\ngovernance: ok\x1b.md", "x"}},
+			want:  []string{`1 files could not be read: "a\ngovernance: ok\x1b.md": x`},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+			var unread Unread
+			for _, note := range testCase.notes {
+				unread.Note(note[0], note[1])
+			}
+			if got := unread.Items(); !slices.Equal(got, testCase.want) {
+				t.Errorf("Items() = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}

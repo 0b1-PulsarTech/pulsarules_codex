@@ -85,7 +85,7 @@ func summarize(
 		return nil, fmt.Errorf("parse in child: %w", err)
 	}
 	if outcome.File == nil {
-		summary.ParseError = outcome.Skip
+		summary.ParseError, summary.IsUnread = outcome.Skip, true
 		return summary, nil
 	}
 	return outcome.File, nil

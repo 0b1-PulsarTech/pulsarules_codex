@@ -44,7 +44,14 @@ func (provider *Provider) Summarize(
 	if len(requests) == 0 {
 		return map[string]*syntax.File{}, nil
 	}
-	files, err := summarizeWith(ctx, requests, provider.helper.Exe)
+	// Located once up front, so a missing SDK comes back as it is and no batch runs.
+	if _, err := provider.helper.Exe(ctx); err != nil {
+		return nil, err
+	}
+	files, err := summarizeBatches(ctx, requests,
+		func(ctx context.Context, part []request) (map[string]*syntax.File, error) {
+			return summarizeWith(ctx, part, provider.helper.Exe)
+		})
 	stamp(files)
 	return files, err
 }

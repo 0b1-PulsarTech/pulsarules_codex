@@ -3,9 +3,10 @@ package syntaxreport
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os/exec"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -168,24 +169,22 @@ func quietCases() []analyzeCase {
 }
 
 func unavailableCases() []analyzeCase {
+	missing := &exec.Error{Name: "dart", Err: exec.ErrNotFound}
 	return []analyzeCase{
 		{
-			name: "unavailable language reports one info", language: language.Dart,
-			provider: stubProvider{fail: errors.New("locate dart:\n  no dart on PATH")},
+			name: "a missing binary reports one info", language: language.Dart,
+			provider: stubProvider{fail: fmt.Errorf("locate dart:\n  %w", missing)},
 			paths:    []string{"a.dart", "b.dart"},
 			want: []row{{
 				ID: "dart-syntax/unavailable", Severity: finding.SeverityInfo,
-				Message: "2 dart files not analysed: locate dart: no dart on PATH",
+				Message: "2 dart files not analysed: locate dart: exec: \"dart\": " +
+					"executable file not found in $PATH",
 			}},
 		},
 		{
-			name: "long reason is clipped", language: language.Dart,
-			provider: stubProvider{fail: errors.New(strings.Repeat("\u00e9", 300))},
-			paths:    []string{"a.dart"},
-			want: []row{{
-				ID: "dart-syntax/unavailable", Severity: finding.SeverityInfo,
-				Message: "1 dart files not analysed: " + strings.Repeat("\u00e9", 120),
-			}},
+			name: "a reader that fails is not a finding", language: language.Dart,
+			provider: stubProvider{fail: errors.New("dart helper run: signal: killed")},
+			paths:    []string{"a.dart", "b.dart"},
 		},
 	}
 }

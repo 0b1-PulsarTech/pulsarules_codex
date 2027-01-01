@@ -388,3 +388,32 @@ func TestReads_GitFailuresAreErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestChange_ReadsIndex(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		pair string
+		want bool
+	}{
+		{"staged and changed again", "MM", true},
+		{"staged and gone from disk", "AD", true},
+		{"staged as it is on disk", "M ", false},
+		{"only changed on disk", " M", false},
+		{"untracked", "??", false},
+		{"both sides added", "AA", false},
+		{"both sides removed", "DD", false},
+		{"one side unmerged", "UD", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			change := newChange(testCase.pair+" a.go", "")
+			if got := change.ReadsIndex(); got != testCase.want {
+				t.Errorf("ReadsIndex() = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}
