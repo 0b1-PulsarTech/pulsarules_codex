@@ -15,7 +15,7 @@ func kinds() []string {
 	return []string{"build", "test", "lint", "governance", "leak", "validate"}
 }
 
-func (entry Entry) Check(root *strictyaml.Field, problems *strictyaml.Problems) {
+func (entry *Entry) Check(root *strictyaml.Field, problems *strictyaml.Problems) {
 	const maxParallel, maxFlakeReruns = 64, 3
 	gate := root.Key("gate")
 	if entry.Parallel < 0 || entry.Parallel > maxParallel {

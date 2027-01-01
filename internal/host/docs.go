@@ -96,7 +96,8 @@ func wiredLanguages(ctx Context) []language.ID {
 func vendoredSkills(ctx Context, dest string, report *Report) error {
 	plan := mcp.PlanVendored(servedLanguages(ctx))
 	backedUp, err := mcp.WriteVendored(dest, plan.Install, ctx.Ignore)
-	report.Merge(ownedfile.Ledger{BackedUp: backedUp}.Report())
+	ledger := ownedfile.Ledger{BackedUp: backedUp}
+	report.Merge(ledger.Report())
 	if err != nil {
 		return fmt.Errorf("write agent-lsp skills: %w", err)
 	}
@@ -124,7 +125,8 @@ func reportInstalled(
 	kind docKind, dest string, result docs.InstallResult, err error, report *Report,
 ) error {
 	// Backups made before a later id failed still reach the report.
-	report.Merge(ownedfile.Ledger{BackedUp: result.BackedUp}.Report())
+	ledger := ownedfile.Ledger{BackedUp: result.BackedUp}
+	report.Merge(ledger.Report())
 	if err != nil {
 		return fmt.Errorf("render %s to %q: %w", kind.noun, dest, err)
 	}

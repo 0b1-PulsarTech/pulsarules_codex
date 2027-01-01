@@ -99,7 +99,7 @@ type Skill struct {
 	Digest           []string            `yaml:"digest,omitempty"`
 }
 
-func (skill Skill) Merged() bool { return !skill.NoMerge }
+func (skill *Skill) Merged() bool { return !skill.NoMerge }
 
 type skillsFile struct {
 	Skills    []Skill `yaml:"skills"`

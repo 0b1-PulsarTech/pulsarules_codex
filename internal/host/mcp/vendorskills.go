@@ -41,11 +41,13 @@ func requiredTools() map[string][]string {
 }
 
 func ServedLanguages(languages detect.Set, settings mcpserver.Settings) []language.ID {
-	return mcpserver.Resolve(languages.Sorted(), settings).ServedLanguages(mcpserver.AgentLSP)
+	plan := mcpserver.Resolve(languages.Sorted(), settings)
+	return plan.ServedLanguages(mcpserver.AgentLSP)
 }
 
 func WiredLanguages(languages detect.Set, settings mcpserver.Settings) []language.ID {
-	return mcpserver.Resolve(languages.Sorted(), settings).WiredLanguages()
+	plan := mcpserver.Resolve(languages.Sorted(), settings)
+	return plan.WiredLanguages()
 }
 
 func PlanVendored(served []language.ID) Vendored {

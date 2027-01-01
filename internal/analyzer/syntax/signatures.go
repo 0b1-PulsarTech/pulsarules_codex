@@ -59,6 +59,8 @@ type (
 		// Async is set when the caller has something to await; generators are not.
 		Async bool
 		Class string
+		// PointerReceiver is set on a Go method declared on a pointer.
+		PointerReceiver bool
 		// BindsThis is set when this inside the body is not the enclosing one.
 		BindsThis bool
 		TopLevel  bool

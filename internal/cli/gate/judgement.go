@@ -44,7 +44,7 @@ func (judge *judgement) bind(fs *flag.FlagSet, targetFlag string) {
 	fs.Var(flags.NewRepeatable(&judge.skips), "skip", "skip this step `ID` (repeatable)")
 }
 
-func (judge judgement) check() error {
+func (judge *judgement) check() error {
 	if err := finding.ValidateSeverityName(judge.failOn); err != nil {
 		return fmt.Errorf("%w: --fail-on: %w", command.ErrUsage, err)
 	}
@@ -55,7 +55,7 @@ func (judge judgement) check() error {
 	return fmt.Errorf("%w: --scope must be changed or full", command.ErrUsage)
 }
 
-func (judge judgement) layers(
+func (judge *judgement) layers(
 	recorded map[gatecfg.Key]gatecfg.Layer, rng string,
 ) map[gatecfg.Key]gatecfg.Layer {
 	layers := maps.Clone(recorded)
@@ -76,19 +76,19 @@ func (judge judgement) layers(
 	return layers
 }
 
-func (judge judgement) selects(id string) bool {
+func (judge *judgement) selects(id string) bool {
 	return !slices.Contains(judge.skips, id) &&
 		(len(judge.steps) == 0 || slices.Contains(judge.steps, id))
 }
 
-func (judge judgement) dropKey(id string) gatecfg.Key {
+func (judge *judgement) dropKey(id string) gatecfg.Key {
 	if slices.Contains(judge.skips, id) {
 		return gatecfg.KeySkip
 	}
 	return gatecfg.KeyStep
 }
 
-func (judge judgement) planned(input gateplan.Input) (gateplan.Plan, error) {
+func (judge *judgement) planned(input gateplan.Input) (gateplan.Plan, error) {
 	plan := gateplan.Build(input)
 	if err := gateplan.CheckOverrides(input, plan); err != nil {
 		return nil, unjudged("apply the gate overrides", err)

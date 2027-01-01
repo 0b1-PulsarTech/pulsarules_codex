@@ -25,7 +25,7 @@ func NumberedIDs(resolved []Resolved) []string {
 	return ids
 }
 
-func (concept Concept) Sentence() string {
+func (concept *Concept) Sentence() string {
 	parts := make([]string, 0, len(concept.Text))
 	for _, line := range concept.Text {
 		parts = append(parts, line.text)
@@ -33,7 +33,7 @@ func (concept Concept) Sentence() string {
 	return strings.Join(parts, " ")
 }
 
-func (concept Concept) TextLine() int {
+func (concept *Concept) TextLine() int {
 	if len(concept.Text) == 0 {
 		return concept.Line
 	}

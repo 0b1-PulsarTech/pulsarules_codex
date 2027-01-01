@@ -80,7 +80,7 @@ func (lang *Lang) takeTitle(secs []section) {
 	}
 }
 
-func (lang Lang) complete() error {
+func (lang *Lang) complete() error {
 	if lang.Title.text == "" || len(lang.Summary) == 0 {
 		return fmt.Errorf("%s: needs an H1 and a summary blockquote", lang.Path)
 	}
@@ -107,7 +107,7 @@ func (lang *Lang) take(blk block) error {
 	return err
 }
 
-func (lang Lang) appliesOf(head section) (Concept, error) {
+func (lang *Lang) appliesOf(head section) (Concept, error) {
 	concepts, err := conceptsOf(lang.Path, []section{{
 		level: levelConcept, title: "applies-to", line: head.line, body: head.body,
 	}}, roleLang)
@@ -124,7 +124,7 @@ func (lang Lang) appliesOf(head section) (Concept, error) {
 	return concepts[0], nil
 }
 
-func (lang Lang) variantOf(head section) (Concept, error) {
+func (lang *Lang) variantOf(head section) (Concept, error) {
 	concepts, err := conceptsOf(lang.Path, []section{{
 		level: levelConcept, title: head.title, line: head.line, body: head.body,
 	}}, roleLang)

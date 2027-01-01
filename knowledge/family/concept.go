@@ -144,7 +144,7 @@ func (concept *Concept) absorb(path string, group labeled, side role) error {
 	return nil
 }
 
-func (concept Concept) validate(path string, side role) error {
+func (concept *Concept) validate(path string, side role) error {
 	switch {
 	case side == roleBase && len(concept.Text) == 0:
 		return fmt.Errorf("%s:%d: concept %q has no text", path, concept.Line, concept.ID)

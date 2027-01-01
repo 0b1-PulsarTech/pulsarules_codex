@@ -42,7 +42,7 @@ type (
 	}
 )
 
-func (sess session) printed(name string) printedPlan {
+func (sess *session) printed(name string) printedPlan {
 	runner := run.New(sess.opts)
 	plan := printedPlan{
 		Command: name, Branch: sess.branch, Target: sess.settings.Target,
@@ -76,7 +76,7 @@ func (sess session) printed(name string) printedPlan {
 	return plan
 }
 
-func (sess session) printedMerge(actions []integrate.Action) printedPlan {
+func (sess *session) printedMerge(actions []integrate.Action) printedPlan {
 	const kindIntegrate gateplan.Kind = "integrate"
 	keys := map[string][]gatecfg.Key{
 		"backup-target":   {gatecfg.KeyTarget},

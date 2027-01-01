@@ -42,7 +42,7 @@ func (call Invocation) BootstrapOptions() bootstrap.Options {
 	}
 }
 
-func (call *Invocation) RunFast(stdin io.Reader) bool {
+func (call Invocation) RunFast(stdin io.Reader) bool {
 	if call.Name != "hook" || len(call.args) == 0 || call.args[0] != "tool-calls" {
 		return false
 	}

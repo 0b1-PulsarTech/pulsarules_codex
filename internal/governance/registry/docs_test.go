@@ -159,6 +159,16 @@ func TestAnalyzerDocs_ExplainLimits(t *testing.T) {
 			path: filepath.Join(filepath.Dir(docsPath()), "ir-type-facts.md"),
 			want: "| `File.Holds` | `CapHolds` |",
 		},
+		{
+			name: "the mixed-receivers paragraph",
+			path: docsPath(),
+			want: "- `mixed-receivers`: a Go type whose methods",
+		},
+		{
+			name: "the pointer receiver fact",
+			path: filepath.Join(filepath.Dir(docsPath()), "ir-type-facts.md"),
+			want: "`Function.PointerReceiver`",
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

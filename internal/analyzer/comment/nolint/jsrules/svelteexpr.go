@@ -15,7 +15,7 @@ func union(left, right codeSet) codeSet {
 	return func(code string) bool { return left(code) || right(code) }
 }
 
-func (reader warningReader) matches(node *ast.Node) codeSet {
+func (reader *warningReader) matches(node *ast.Node) codeSet {
 	switch node.Kind {
 	case ast.KindParenthesizedExpression:
 		return reader.matches(node.Expression())
@@ -39,7 +39,7 @@ func (reader warningReader) matches(node *ast.Node) codeSet {
 	return noCodes
 }
 
-func (reader warningReader) falsifies(node *ast.Node) codeSet {
+func (reader *warningReader) falsifies(node *ast.Node) codeSet {
 	switch node.Kind {
 	case ast.KindFalseKeyword:
 		return func(string) bool { return true }
@@ -63,7 +63,7 @@ func (reader warningReader) falsifies(node *ast.Node) codeSet {
 	return noCodes
 }
 
-func (reader warningReader) comparesCode(binary *ast.BinaryExpression) codeSet {
+func (reader *warningReader) comparesCode(binary *ast.BinaryExpression) codeSet {
 	other := binary.Right
 	if !reader.isCode(binary.Left) {
 		if !reader.isCode(binary.Right) {
@@ -75,7 +75,7 @@ func (reader warningReader) comparesCode(binary *ast.BinaryExpression) codeSet {
 	return func(code string) bool { return isString && code == want }
 }
 
-func (reader warningReader) callMatches(call *ast.Node) codeSet {
+func (reader *warningReader) callMatches(call *ast.Node) codeSet {
 	callee := call.Expression()
 	arguments := call.Arguments()
 	if callee.Kind != ast.KindPropertyAccessExpression || len(arguments) != 1 {
@@ -96,7 +96,7 @@ func (reader warningReader) callMatches(call *ast.Node) codeSet {
 	return noCodes
 }
 
-func (reader warningReader) isCode(node *ast.Node) bool {
+func (reader *warningReader) isCode(node *ast.Node) bool {
 	switch node.Kind {
 	case ast.KindIdentifier:
 		return reader.code != "" && node.Text() == reader.code

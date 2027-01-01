@@ -69,7 +69,7 @@ func isExampleName(name string) bool {
 	return !unicode.IsLower(first)
 }
 
-func (goFile File) inExample(off int) bool {
+func (goFile *File) inExample(off int) bool {
 	return slices.ContainsFunc(goFile.examples, func(span [2]int) bool {
 		return off >= span[0] && off < span[1]
 	})

@@ -101,7 +101,7 @@ type located struct {
 	isGuide bool
 }
 
-func (one run) events(log eventlog.Log) (found []located, unmatched int) {
+func (one *run) events(log eventlog.Log) (found []located, unmatched int) {
 	for _, before := range one.guides {
 		found = append(found, located{at: before - 1, isGuide: true})
 	}
@@ -116,7 +116,7 @@ func (one run) events(log eventlog.Log) (found []located, unmatched int) {
 	return one.wholeReads(log, found)
 }
 
-func (one run) wholeReads(log eventlog.Log, found []located) (all []located, unmatched int) {
+func (one *run) wholeReads(log eventlog.Log, found []located) (all []located, unmatched int) {
 	from := 0
 	for _, event := range log.Read(one.session, one.agentID) {
 		if event.Kind != "whole-read" {
@@ -133,7 +133,7 @@ func (one run) wholeReads(log eventlog.Log, found []located) (all []located, unm
 	return found, unmatched
 }
 
-func (one run) firstRead(key string, from int) int {
+func (one *run) firstRead(key string, from int) int {
 	for at := from; at < len(one.calls); at++ {
 		if one.calls[at].reads(key) {
 			return at

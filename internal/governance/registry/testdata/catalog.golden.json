@@ -70,6 +70,7 @@
 {"id":"unclosed-resource","group":"Style analyzers","scope":"commit","needs":["names","imports","calls","holds"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"same-sides","group":"Style analyzers","scope":"commit","needs":["self-pairs"],"languages":["python","typescript","javascript","svelte","dart"]}
 {"id":"unreachable-code","group":"Style analyzers","scope":"commit","needs":["dead-statements"],"languages":["python","typescript","javascript","svelte"]}
+{"id":"mixed-receivers","group":"Style analyzers","scope":"changed","needs":["functions","results"],"languages":["go"]}
 {"id":"arch-boundary","group":"Architecture analyzers","scope":"changed","needs":["imports"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"import-cycle","group":"Architecture analyzers","scope":"changed","needs":["imports"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"commit-size","group":"History analyzers","scope":"commit"}

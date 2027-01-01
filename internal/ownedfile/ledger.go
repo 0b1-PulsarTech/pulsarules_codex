@@ -20,7 +20,7 @@ func (ledger *Ledger) addRestore(note string) {
 	}
 }
 
-func (ledger Ledger) Report() report.Report {
+func (ledger *Ledger) Report() report.Report {
 	var rpt report.Report
 	for _, msg := range ledger.BackedUp {
 		rpt.Warn("%s", msg)

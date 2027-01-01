@@ -49,7 +49,7 @@ func (report Report) EscapeAdvice(found invisible.Mark) string {
 	return EscapeAdvice(report.literals, found)
 }
 
-func (tally Tally) WriteLine() string {
+func (tally *Tally) WriteLine() string {
 	line := fmt.Sprintf(
 		"removed %d carrier(s); %d marker(s) left for a human",
 		tally.Acted, tally.Remaining+tally.Unreadable,
@@ -63,7 +63,7 @@ func (tally Tally) WriteLine() string {
 	return line
 }
 
-func (tally Tally) ReportLine() string {
+func (tally *Tally) ReportLine() string {
 	line := fmt.Sprintf("%d marker(s) found", tally.Remaining)
 	if tally.Removable > 0 {
 		line += "; re-run with --apply to remove the removable ones"

@@ -31,6 +31,7 @@ analyzers:
     - stray-output
     - map-order-leak
     - type-escape
+    - mixed-receivers
 judgment: [infer-generics]
 enforced_by:
     "any-spelling": ["golangci-lint:modernize"]
@@ -43,6 +44,7 @@ enforced_by:
     "no-print": [stray-output]
     "no-shadow-naked": [shadowing]
     "no-top-level-state": [package-level-var]
+    "receivers": [mixed-receivers]
 ---
 
 # Effective Go subset

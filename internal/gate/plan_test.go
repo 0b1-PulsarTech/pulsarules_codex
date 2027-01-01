@@ -14,7 +14,7 @@ func allTools(string) bool { return true }
 
 func baseInput() Input {
 	return Input{
-		Settings: gatecfg.Entry{}.Settings(),
+		Settings: (&gatecfg.Entry{}).Settings(),
 		Range:    "main..HEAD",
 		HasTool:  allTools,
 	}

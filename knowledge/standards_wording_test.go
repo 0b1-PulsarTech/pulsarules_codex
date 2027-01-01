@@ -46,6 +46,11 @@ func TestStandards_Wording(t *testing.T) {
 			path: "standards/families/style/base.md",
 			want: "`unclosed-resource`",
 		},
+		{
+			name: "the receivers clause names mixed-receivers",
+			path: "standards/families/style/base.md",
+			want: "`mixed-receivers`",
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

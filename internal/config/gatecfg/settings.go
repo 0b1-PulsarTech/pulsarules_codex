@@ -23,7 +23,7 @@ type Settings struct {
 	RemoveWorktree bool
 }
 
-func (entry Entry) Settings() Settings {
+func (entry *Entry) Settings() Settings {
 	const (
 		defaultParallel    = 4
 		defaultTimeout     = 20 * time.Minute

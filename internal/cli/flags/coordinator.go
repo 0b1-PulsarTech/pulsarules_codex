@@ -28,8 +28,8 @@ func (coordinator *Coordinator) Bind(fs *flag.FlagSet) {
 	)
 }
 
-func (coordinator Coordinator) Setting(global bool) (hookset.Coordinator, error) {
-	setting := hookset.Coordinator(coordinator)
+func (coordinator *Coordinator) Setting(global bool) (hookset.Coordinator, error) {
+	setting := hookset.Coordinator(*coordinator)
 	switch {
 	case setting == hookset.Coordinator{}:
 		return setting, nil

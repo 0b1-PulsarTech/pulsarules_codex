@@ -40,11 +40,12 @@ Reach for the newest fitting {{.newest_scope}} over a hand-rolled equivalent: {{
 
 ### receivers
 
-Pick value or pointer receivers and apply consistently per type.
+Pick value or pointer receivers and apply consistently per type (`mixed-receivers`).
+A method an interface dictates (`MarshalJSON`, `UnmarshalJSON`, `Scan`, `Value`, `String`) is always an exception: it never counts for either side.
 Design zero values to be safe.
 
-- Forbidden: Mixed value/pointer receivers on one type.
-- Check: Receivers consistent; zero values safe.
+- Forbidden: Mixed value/pointer receivers on one type, outside the methods an interface dictates.
+- Check: Receivers consistent, dictated methods aside; zero values safe.
 
 ### any-spelling
 

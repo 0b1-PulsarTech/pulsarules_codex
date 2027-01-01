@@ -114,7 +114,8 @@ func generateSkill(ctx Context, skill knowledge.Skill, dest string, report *Repo
 	}
 	backedUp, genErr := mcp.GenerateSkill(ctx.Templates, skill, reference, dest, ctx.Ignore)
 	// Backed-up foreign files must reach the report, or a hand-written skill is renamed silently.
-	report.Merge(ownedfile.Ledger{BackedUp: backedUp}.Report())
+	ledger := ownedfile.Ledger{BackedUp: backedUp}
+	report.Merge(ledger.Report())
 	if genErr != nil {
 		return fmt.Errorf("generate %s skill: %w", skill.ID, genErr)
 	}

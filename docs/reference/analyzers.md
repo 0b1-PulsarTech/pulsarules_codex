@@ -103,6 +103,7 @@ group, then their params with defaults.
 | `unclosed-resource` | commit | `safety` | warning |
 | `same-sides` | commit | `minimalism` | warning |
 | `unreachable-code` | commit | `minimalism` | warning |
+| `mixed-receivers` | changed | `effective-go` | warning |
 | `arch-boundary` | changed | `dependency-rule` | error |
 | `import-cycle` | changed | `module-boundaries` | error |
 
@@ -223,6 +224,8 @@ group, then their params with defaults.
 | `port-nil-guard` | `ports` | monitor,observer,reporter,tracer,metrics,telemetry,instrumentation | last word of the names that hold an instrumentation port, lowercase |
 | `unclosed-resource` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `same-sides` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `mixed-receivers` | `except` | Marshal*,Unmarshal*,Scan*,*Value,AppendText,AppendBinary,GobEncode,GobDecode,String,GoString,Format,Error,Unwrap,Is,As,IsZero,Len,Less,Swap,Set(string) error,Type() string,Get() any,IsBoolFlag() bool,ServeHTTP,EncodeMsgpack,DecodeMsgpack,EncodeMsg,DecodeMsg,Msgsize,CodecEncodeSelf,CodecDecodeSelf,EncodeRLP,DecodeRLP,EncodeValues,ProtoMessage(),ProtoReflect() protoreflect.Message,Push(any),Pop() any,Read([]byte) (int, error),Write([]byte) (int, error),Close() error,Seek(int64, int) (int64, error),ReadFrom(io.Reader) (int64, error),WriteTo(io.Writer) (int64, error),RoundTrip(*http.Request) (*http.Response, error),Enabled(context.Context, slog.Level) bool,Handle(context.Context, slog.Record) error,WithAttrs([]slog.Attr) slog.Handler,WithGroup(string) slog.Handler,SetDimensions([]ArrayDimension) error,SetDimensions([]pgtype.ArrayDimension) error,Dimensions() []ArrayDimension,Dimensions() []pgtype.ArrayDimension,Index(int) any,IndexType() any,SetLen(int) error,IsNull() bool,Bounds() (any, any),BoundTypes() (BoundType, BoundType),BoundTypes() (pgtype.BoundType, pgtype.BoundType),SetBoundTypes(BoundType, BoundType) error,SetBoundTypes(pgtype.BoundType, pgtype.BoundType) error | methods an interface dictates, never counted; adds to the default list |
+| `mixed-receivers` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 <!-- END GENERATED -->
 
 Delegated commands add their own ids (see the README). A `config` finding (error) reports an
@@ -385,6 +388,15 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   form helpers and a protocol parser. A cast of a SvelteKit `result.data` is reported as a true
   positive: it narrows network data in many components. Python found no non-generated findings.
 - `ungrouped-interfaces`: a Go file with two or more interfaces outside one `type ( ... )` block.
+- `mixed-receivers`: a Go type whose methods mix pointer and value receivers, one finding per type
+  on a changed method. It reads the other files of the same folder and package, and skips generated
+  and test code and a whole type that declares one method twice (build-tag variants). A method an
+  interface dictates never counts for either side, such as `MarshalJSON`, `Scan`, `String`,
+  `DecodeMsgpack`, `Push(any)` or `Read([]byte) (int, error)`; the whole default list is the
+  `except` row above. `except` adds to that list and never replaces it. An entry is a method name
+  with an optional `*` at the start or the end, and an optional signature of unnamed types. Limit:
+  methods that two of the project's own interfaces dictate still count, so list them in `except`.
+  Variants per operating system or build tag can still make it warn, or stay silent, wrongly.
 - `loose-dict`: a public signature, exported field, named type or interface method that holds a
   map of untyped values. It is a reminder: said once to the agent that writes it, then listed only
   by the strict preset or `governance --reminders`, and it never fails a run. Serializers are

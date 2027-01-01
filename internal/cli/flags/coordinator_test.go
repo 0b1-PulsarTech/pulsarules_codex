@@ -92,12 +92,16 @@ func TestCoordinator_Setting(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			coordinator, isGlobal := parseCoordinator(t, testCase.args)
+			parsed := coordinator
 			got, err := coordinator.Setting(isGlobal)
 			if !errors.Is(err, testCase.wantErr) {
 				t.Fatalf("err = %v, want %v", err, testCase.wantErr)
 			}
 			if got != testCase.want {
 				t.Fatalf("got %+v, want %+v", got, testCase.want)
+			}
+			if coordinator != parsed {
+				t.Fatalf("flags = %+v, want them left as %+v", coordinator, parsed)
 			}
 		})
 	}
