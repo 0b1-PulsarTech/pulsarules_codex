@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"slices"
 	"sync"
+	"sync/atomic"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
@@ -27,6 +28,7 @@ type Unavailable struct {
 
 type Cache struct {
 	once        sync.Once
+	isBuilt     atomic.Bool
 	build       func()
 	files       map[string]*File
 	unavailable []Unavailable
@@ -139,7 +141,10 @@ func (cache *Cache) recordMissing(missing []string, cause Unavailable) {
 }
 
 func (cache *Cache) ensure() {
-	cache.once.Do(cache.build)
+	cache.once.Do(func() {
+		cache.build()
+		cache.isBuilt.Store(true)
+	})
 }
 
 func (cache *Cache) Get(path string) (*File, bool) {

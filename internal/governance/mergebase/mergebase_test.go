@@ -171,3 +171,29 @@ func TestFilesThen_NewFileBringsASibling(t *testing.T) {
 		t.Errorf("filesThen() = %+v, want %+v", got, want)
 	}
 }
+
+func TestComparison_New_KeepsTheGaps(t *testing.T) {
+	t.Parallel()
+
+	repo, _ := openWith(t, tree{"a.go": "bad\n"}, tree{"a.go": "bad\nbad\n"})
+	gaps := []string{"1 go files could not be read: boom"}
+	analyze := func(repo governance.Repository, req governance.Request) findings.Report {
+		report := badLines(t)(repo, req)
+		report.Gaps = gaps
+		return report
+	}
+	status, err := repo.WorktreeStatus()
+	if err != nil {
+		t.Fatalf("WorktreeStatus: %v", err)
+	}
+	req := governance.Request{Scope: governance.ScopeChanged, Status: &status}
+	result, err := Comparison{Home: repo, Commit: "HEAD", Analyze: analyze}.New(
+		req, analyze(repo, req),
+	)
+	if err != nil {
+		t.Fatalf("New(): %v", err)
+	}
+	if !slices.Equal(result.Report.Gaps, gaps) {
+		t.Errorf("Gaps = %q, want %q", result.Report.Gaps, gaps)
+	}
+}

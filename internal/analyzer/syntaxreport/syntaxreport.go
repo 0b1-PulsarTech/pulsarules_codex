@@ -50,7 +50,7 @@ func (analyzer *Analyzer) unparsed(ctx *pass.Context) []finding.Finding {
 		findings = append(findings, reporter.At(
 			fc.Path,
 			reasonLine(file.ParseError),
-			fmt.Sprintf("%s was not analysed: %s", fc.Path, tidy(file.ParseError)),
+			fmt.Sprintf("%s was not analysed: %s", fc.Path, printable.Reason(file.ParseError)),
 			"make the file parse within the limits; until it does, no style rule checks it",
 		))
 	}
@@ -65,26 +65,20 @@ func (analyzer *Analyzer) unavailable(ctx *pass.Context) []finding.Finding {
 	)
 	var findings []finding.Finding
 	for _, entry := range ctx.Syntax.Unavailable() {
-		if entry.Language != analyzer.language {
+		// Any other failure to read is a gap of the report, which no config can silence.
+		if entry.Language != analyzer.language || entry.Tool == "" {
 			continue
 		}
-		if entry.Tool != "" {
-			ctx.NotRun.Report(idFor(analyzer.language), "binary not found: "+entry.Tool)
-		}
+		ctx.NotRun.Report(idFor(analyzer.language), "binary not found: "+entry.Tool)
 		message := fmt.Sprintf(
-			"%d %s files not analysed: %s", entry.Files, entry.Language, tidy(entry.Reason))
+			"%d %s files not analysed: %s",
+			entry.Files, entry.Language, printable.Reason(entry.Reason))
 		findings = append(findings, reporter.NewWithSuggestion(
 			message,
 			"fix the tool named in the reason and run again; these files were not checked",
 		))
 	}
 	return findings
-}
-
-func tidy(reason string) string {
-	const maxReasonBytes = 240
-
-	return printable.Head(strings.Join(strings.Fields(reason), " "), maxReasonBytes)
 }
 
 func reasonLine(reason string) int {

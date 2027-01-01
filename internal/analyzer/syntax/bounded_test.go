@@ -102,3 +102,44 @@ func TestJoin_MergesAndKeepsPartial(t *testing.T) {
 		t.Fatal("Partial = false, want true")
 	}
 }
+
+func TestCache_Failures(t *testing.T) {
+	t.Parallel()
+
+	failing := func() (*fakeProvider, *Cache) {
+		provider := &fakeProvider{languages: []language.ID{language.Dart}, noResults: true}
+		return provider, NewCache([]Provider{provider}, Corpus{
+			Sources: []Source{{Path: "a.dart"}},
+			Read:    func(string) ([]byte, bool) { return nil, true },
+		})
+	}
+	t.Run("a cache nothing read has no failure and stays unread", func(t *testing.T) {
+		t.Parallel()
+
+		provider, cache := failing()
+		if got := cache.Failures(); got != nil {
+			t.Errorf("Failures() = %+v, want none", got)
+		}
+		if len(provider.calls) != 0 {
+			t.Errorf("provider calls = %d, want 0", len(provider.calls))
+		}
+	})
+	t.Run("a cache that was read names what it lost", func(t *testing.T) {
+		t.Parallel()
+
+		_, cache := failing()
+		cache.Get("a.dart")
+		want := []Unavailable{{Language: language.Dart, Files: 1, Reason: "not summarised"}}
+		if got := cache.Failures(); !slices.Equal(got, want) {
+			t.Errorf("Failures() = %+v, want %+v", got, want)
+		}
+	})
+	t.Run("no cache has no failure", func(t *testing.T) {
+		t.Parallel()
+
+		var cache *Cache
+		if got := cache.Failures(); got != nil {
+			t.Errorf("Failures() = %+v, want none", got)
+		}
+	})
+}

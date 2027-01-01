@@ -45,3 +45,11 @@ func (cache *Cache) Partial() bool {
 	cache.ensure()
 	return cache.partial
 }
+
+func (cache *Cache) Failures() []Unavailable {
+	// A cache nothing asked for decided no verdict, so reading it here would only cost time.
+	if cache == nil || !cache.isBuilt.Load() {
+		return nil
+	}
+	return cache.Unavailable()
+}

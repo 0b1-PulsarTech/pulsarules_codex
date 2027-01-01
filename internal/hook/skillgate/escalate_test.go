@@ -178,6 +178,12 @@ func TestFirstFinding(t *testing.T) {
 			want: "package-level-var: probe.go:5 package-level var Counter",
 		},
 		{name: "nothing found", text: "\nGovernance checks:\n"},
+		{
+			name: "a part that was not read is not the finding",
+			text: "\nGovernance checks:\n  not checked: 1 dart files could not be read: boom\n" +
+				"  gofmt: long.go is not formatted; run gofmt -w\n",
+			want: "gofmt: long.go is not formatted; run gofmt -w",
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

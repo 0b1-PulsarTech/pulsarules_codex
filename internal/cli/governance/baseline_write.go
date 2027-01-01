@@ -24,6 +24,14 @@ func (cmd *Command) writeBaseline(out io.Writer, root string, report findings.Re
 			command.ErrUsage,
 		)
 	}
+	// A file that was not read would look resolved, and its entry would be dropped.
+	if len(report.Gaps) > 0 {
+		writeNotRun(out, report)
+		return fmt.Errorf(
+			"%w: --baseline write: part of the change was not checked, nothing written",
+			command.ErrUnjudged,
+		)
+	}
 	file, found, err := cmd.loadBaseline(root)
 	if err != nil {
 		return err

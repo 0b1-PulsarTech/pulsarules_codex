@@ -1,6 +1,9 @@
 package printable
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestPath(t *testing.T) {
 	t.Parallel()
@@ -70,6 +73,36 @@ func TestLine(t *testing.T) {
 
 			if got := Line(testCase.in); got != testCase.want {
 				t.Fatalf("Line(%q) = %q, want %q", testCase.in, got, testCase.want)
+			}
+		})
+	}
+}
+
+func TestReason(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name  string
+		input string
+		want  string
+	}{
+		{
+			name:  "white space is folded",
+			input: "locate dart:\n  no dart",
+			want:  "locate dart: no dart",
+		},
+		{
+			name:  "a long reason is clipped",
+			input: strings.Repeat("a", 300),
+			want:  strings.Repeat("a", 240),
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := Reason(testCase.input); got != testCase.want {
+				t.Errorf("Reason(%q) = %q, want %q", testCase.input, got, testCase.want)
 			}
 		})
 	}

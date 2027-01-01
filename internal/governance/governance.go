@@ -88,7 +88,8 @@ func (sess *Session) Analyze(req Request) findings.Report {
 
 	report := findings.Report{
 		Findings: reported, NotRun: ctx.NotRun.Items(), Waived: ctx.Waived.Count(),
-		Gaps: slices.Concat(req.Gaps, ctx.Gaps.Items()), Staged: ctx.Staged,
+		Gaps:   slices.Concat(req.Gaps, ctx.Gaps.Items(), findings.Unread(ctx.Syntax)),
+		Staged: ctx.Staged,
 		Syntax: ctx.Syntax,
 	}
 	if sess.cfgAnalysis.IncludeGenerated {

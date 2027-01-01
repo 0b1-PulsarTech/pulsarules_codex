@@ -371,3 +371,21 @@ func TestSettle_NewExternalErrorSurvivesABaselinedIRTwin(t *testing.T) {
 		t.Errorf("got %+v, want only %+v", got.Findings, external)
 	}
 }
+
+func TestWriteBaseline_RefusesAPartialRead(t *testing.T) {
+	t.Parallel()
+
+	root := projectWithSource(t)
+	cmd := baselineCommand(t, "--baseline", "write", "--apply", "--include-new", "--all-files")
+	report := findings.Report{
+		Findings: []finding.Finding{hitAt(3)},
+		Gaps:     []string{"1 dart files could not be read: boom"},
+	}
+	err := cmd.writeBaseline(&strings.Builder{}, root, report)
+	if !errors.Is(err, command.ErrUnjudged) {
+		t.Fatalf("err = %v, want %v", err, command.ErrUnjudged)
+	}
+	if got := baselineBytes(t, root); got != "" {
+		t.Errorf("a partial read wrote %q", got)
+	}
+}
