@@ -67,6 +67,7 @@ type File struct {
 	Settings         []Setting
 	NilGuards        []NilGuard
 	LockedCalls      []LockedCall
+	Holds            []Hold
 	Matchers         []Matcher
 	NullResults      []NullResult
 	Classes          []Class

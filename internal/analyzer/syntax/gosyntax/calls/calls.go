@@ -74,17 +74,9 @@ func (run *scan) call(call *ast.CallExpr) syntax.Call {
 		Compared:       run.compared[call],
 		DeferredInLoop: run.deferred[call],
 	}
-	switch fun := ast.Unparen(call.Fun).(type) {
-	case *ast.Ident:
-		built.Name = fun.Name
-	case *ast.SelectorExpr:
-		built.Name = fun.Sel.Name
-		built.Receiver = receiverText(fun.X)
-		built.Package = run.packageOf(fun.X)
-		if built.Receiver == "" {
-			built.Via = pathOf(fun)
-		}
-	}
+	named := run.callee(call)
+	built.Name, built.Package = named.Name, named.Package
+	built.Receiver, built.Via = named.Receiver, named.Via
 	for _, expr := range call.Args {
 		built.Args = append(built.Args, run.arg(expr))
 	}

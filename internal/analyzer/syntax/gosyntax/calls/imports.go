@@ -27,6 +27,27 @@ func importPaths(file *ast.File) (named map[string]string, dotted []string) {
 	return named, dotted
 }
 
+func NewCallee(file *ast.File) func(*ast.CallExpr) syntax.Call {
+	run := &scan{}
+	run.imports, run.dots = importPaths(file)
+	return run.callee
+}
+
+func (run *scan) callee(call *ast.CallExpr) (built syntax.Call) {
+	switch fun := ast.Unparen(call.Fun).(type) {
+	case *ast.Ident:
+		built.Name = fun.Name
+	case *ast.SelectorExpr:
+		built.Name = fun.Sel.Name
+		built.Receiver = receiverText(fun.X)
+		built.Package = run.packageOf(fun.X)
+		if built.Receiver == "" {
+			built.Via = pathOf(fun)
+		}
+	}
+	return built
+}
+
 func (run *scan) importRefs(file *ast.File) {
 	for _, spec := range file.Imports {
 		got, err := strconv.Unquote(spec.Path.Value)
