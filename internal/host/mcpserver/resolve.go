@@ -120,7 +120,7 @@ func (plan *Plan) admit(name string, settings Settings) (Server, bool) {
 	return srv, true
 }
 
-func (plan Plan) ServedLanguages(name string) []language.ID {
+func (plan *Plan) ServedLanguages(name string) []language.ID {
 	for _, srv := range plan.Servers {
 		if srv.Name == name {
 			return srv.Languages
@@ -129,7 +129,7 @@ func (plan Plan) ServedLanguages(name string) []language.ID {
 	return nil
 }
 
-func (plan Plan) WiredLanguages() []language.ID {
+func (plan *Plan) WiredLanguages() []language.ID {
 	var wired []language.ID
 	for _, srv := range plan.Servers {
 		wired = append(wired, srv.Languages...)

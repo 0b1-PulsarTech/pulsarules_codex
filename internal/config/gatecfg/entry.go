@@ -58,7 +58,7 @@ type Step struct {
 	Layer      Layer             `yaml:"-"`
 }
 
-func (entry Entry) Overlaid(private Entry) Entry {
+func (entry *Entry) Overlaid(private Entry) Entry {
 	return Entry{
 		Target:      cmp.Or(private.Target, entry.Target),
 		Parallel:    cmp.Or(private.Parallel, entry.Parallel),
@@ -98,7 +98,7 @@ func overlaid[Name comparable, Value any](base, private map[Name]Value) map[Name
 	return merged
 }
 
-func (entry Entry) PolicyKey() string {
+func (entry *Entry) PolicyKey() string {
 	switch {
 	case entry.Governance.FailOn != "":
 		return "gate.governance.fail_on"

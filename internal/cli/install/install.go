@@ -66,7 +66,8 @@ func (cmd *Command) install(shared host.Context, registry *host.Registry) error 
 	for _, name := range targets {
 		report, installErr := registry.Install(name, ctx)
 		// Two targets can raise the same warning from one shared check.
-		report.WithoutSeen(printed).Print(os.Stdout, os.Stderr)
+		fresh := report.WithoutSeen(printed)
+		fresh.Print(os.Stdout, os.Stderr)
 		if installErr != nil {
 			// The target registry's Install already wraps this as
 			// `install target %q: %w`; re-wrapping here would double it.

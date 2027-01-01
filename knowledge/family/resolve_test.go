@@ -37,7 +37,7 @@ func TestConceptSentence(t *testing.T) {
 	if got := concept.TextLine(); got != 7 {
 		t.Errorf("TextLine = %d, want 7", got)
 	}
-	if got := (Concept{Line: 3}).TextLine(); got != 3 {
+	if got := (&Concept{Line: 3}).TextLine(); got != 3 {
 		t.Errorf("empty TextLine = %d, want 3", got)
 	}
 }

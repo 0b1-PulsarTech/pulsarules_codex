@@ -140,7 +140,7 @@ func trimBlank(lines []sourceLine) []sourceLine {
 	return lines
 }
 
-func (base Base) FenceLines() []int {
+func (base *Base) FenceLines() []int {
 	var found []int
 	scan := func(lines []sourceLine) {
 		inFence := false
