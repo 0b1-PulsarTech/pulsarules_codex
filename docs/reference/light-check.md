@@ -42,6 +42,8 @@ A reminder never fails the run. `preset: strict` also lists them outside `--scop
 | `changed files no build on this platform reads: FILES` | for `//go:build windows` or `x_windows.go`, `GOOS=windows go vet PKG`; for `//go:build a && b`, `go vet -tags a,b PKG`; for `//go:build ignore`, `go vet FILE` |
 | `Go files outside any module: FILES` | `go vet FILE`, or add the missing `go.mod` |
 | `the Go lint: no linter was found` | the same command with `vxc` or `golangci-lint` on `PATH` |
+| `N files could not be read: FILES: REASON`, or `N LANGUAGE files could not be read: REASON` | fix the reason, such as a file mode or a parser that was killed, and run the same command again; no other scope helps |
+| `the changed files: git status failed` | run `git status`, fix what it reports, and run the same command again |
 | `whether DIR (PATTERNS) compiles: REASON` | `go vet PATTERNS` in DIR, with `go` on `PATH`; it was missing or ran past 5 minutes |
 
 A file behind one tag, such as `//go:build integration`, needs no complement: the check already runs

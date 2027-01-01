@@ -119,7 +119,8 @@ built-in governance step runs.
 
 A changed run can also meet a change it cannot judge, such as an edited `.golangci.yml`. The
 governance step is then UNAVAILABLE, `not judged`, the gate exits 2, and `gate --scope full` judges
-it.
+it. The step ends the same way when governance [could not read a file](analyzers.md#syntax), and
+there `--scope full` does not help: fix the reason the step prints.
 
 ### Delegated linters
 

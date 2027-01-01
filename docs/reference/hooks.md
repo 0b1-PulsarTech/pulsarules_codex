@@ -11,7 +11,9 @@ The agent hooks and the git hooks `install` writes. Why each kind exists is in
 permissions and unrelated hooks are kept. The script runs `pulsarules_cli hook <mode>`, which
 injects the routing contract at session start and reminds the agent once per routed file. The
 `Stop` hook runs `governance --scope changed` and reports findings as context; it never blocks,
-and stops waiting after 60 seconds. The post-edit check skips every analyzer that reads the whole
+and stops waiting after 60 seconds. Both the `Stop` and the post-edit hook add one
+`not checked: ...` line when a file [could not be read](analyzers.md#syntax); the line is no
+finding and holds no write. The post-edit check skips every analyzer that reads the whole
 repository (`field-shape`, `flag-parameter`, `package-file-count`, `time-discipline`,
 `context-discipline`, `error-message-shape`, `cross-package-clone`, `type-name-collision`,
 `file-role`, `arch-boundary` and `import-cycle`); they still run at the end of the turn, and the
@@ -108,6 +110,9 @@ The git hooks are the gate. They go into the repository's shared hooks directory
 | `commit-msg` | `commitlint` | by default |
 | `pre-commit` | `governance --scope commit` | by default |
 | `pre-push` | `governance --pre-push REMOTE` (the pushed commits) | with `--git-hooks commit-msg,pre-commit,pre-push` |
+
+`pre-commit` and `pre-push` refuse when a file [could not be read](analyzers.md#syntax), with
+exit 2 and the reason.
 
 `--no-git-hooks` skips them. A hook gets no flags from the person committing, so two governance
 flags are baked in at install time: `--typographic-severity error|warning|info` and
