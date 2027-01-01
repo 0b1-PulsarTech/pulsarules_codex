@@ -47,6 +47,7 @@ partial-parse span covering it drops the flow.
 | `File.Settings`  | `CapSettings`  | a key set to a constant; a callback that always accepts reads as `() true`                         | Go, Python, TypeScript, Dart   |
 | `File.NilGuards` | `CapNilGuards` | an absent check around a method call on the same value, or a bare return before one, `?.` included | Go, Python, TypeScript, Dart   |
 | `File.LockedCalls` | `CapLockedCalls` | a method call made while a lock is held, with receiver, method and held lock as written | Go |
+| `File.Holds` | `CapHolds` | a local of a function that keeps a call result, with the callee, the uses of the name and the calls it is handed to; an unreadable use drops it | Go, Python, TypeScript, Dart |
 
 Go has no Swallows: its errors are values, so a dropped one is an expression, not a handler. `errcheck`
 reports a call whose error nobody takes, `nilerr` a branch on `err != nil` that returns a nil error, and

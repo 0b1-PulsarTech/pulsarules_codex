@@ -439,6 +439,28 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   without starting another pass. An enclosing loop that can repeat still flags a defer in a
   nested loop. Test files are judged too; one finding per deferred call, with dot-import
   duplicates reported once.
+- `unclosed-resource`: a file opened into a local of a function and never closed there, in a
+  non-test, non-generated file of Go, Python, TypeScript, JavaScript, Svelte or Dart. It is silent
+  by default: the file has to be opened by a listed call, and every later use of the name has to be
+  a known one that only reads or writes it, or hands it to a listed standard-library function such
+  as `io.ReadAll` or `json.load`. A close, a return, a store, a send, a capture by an inner
+  function, a method taken as a value, a goroutine, a `with` or any other use silences it.
+  Connections, sockets, database handles and HTTP bodies are left out. Python `open` counts only
+  when the file neither defines nor imports another `open`, and `Path(...).open` only with `Path`
+  imported from `pathlib`. Dart counts a receiver named `file`, or ending in `File` or `_file`, and
+  a `File(...)` receiver. `Deno.open` counts when the file declares and imports no `Deno`. It does
+  not see an unnamed opening (`open(path).read()`, `os.ReadFile`), a file closed on one path and
+  forgotten on another, a file handed to a project function that does not close it either, two
+  blocks that reuse one name, a module- or class-level binding, a Python list comprehension over
+  the file, a Dart cascade on the opening, or a destructured JavaScript `require("fs")` or the
+  wrappers a transpiler puts around it. A JavaScript stream given a listener with `on` or `once`,
+  and a Dart file locked and never unlocked, stay silent too. `const fs = require("fs")` counts
+  like an import.
+
+  ```go
+  // bad: file, err := os.Open(path), then return io.ReadAll(file)
+  // good: defer file.Close() after the error check
+  ```
 - `unreachable-code`: a statement after `return`, `throw`, `raise`, `break` or `continue` in the
   same block, in Python, TypeScript, JavaScript and Svelte. It stays silent when a Python `yield`
   later in the block makes the function a generator, and in TypeScript and JavaScript for a
