@@ -158,6 +158,32 @@ func TestPlugin_LiveKeepsTheSystemTextAcrossACompaction(t *testing.T) {
 	}
 }
 
+func TestPlugin_LiveTellsAFindingOnce(t *testing.T) {
+	t.Parallel()
+
+	const long = `first
+SCRIPT
+edit {"path":"long.go","oldString":"// one","newString":"// two"}
+edit {"path":"long.go","oldString":"// two","newString":"// three"}`
+	live := newLiveHost(t, pluginScriptSource(t), "", "scripted")
+	if out, err := exec.CommandContext(
+		t.Context(), "go", "build", "-o", filepath.Join(live.project, binaryRel),
+		"github.com/0b1-PulsarTech/pulsarules_codex/cmd/pulsarules_cli",
+	).CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, out)
+	}
+	body := "package long\n" + strings.Repeat("\n", 200) + "// one\n"
+	if err := os.WriteFile(filepath.Join(live.project, "long.go"), []byte(body), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	live.run(t, long, false)
+
+	calls := live.provider.callsWithTools()
+	if got := strings.Count(calls[len(calls)-1], "file is 202 lines"); got != 1 {
+		t.Errorf("the finding is told %d times, want once", got)
+	}
+}
+
 const answeringStub = `#!/bin/sh
 payload=$(cat)
 count=$(($(cat hooks.log 2>/dev/null | wc -l) + 1))

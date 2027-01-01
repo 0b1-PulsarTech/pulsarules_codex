@@ -300,3 +300,29 @@ func TestRestoreVacated_RestoreFails(t *testing.T) {
 		t.Fatalf("RestoreVacated err = %v, want the restore failure worded as base did", err)
 	}
 }
+
+func TestUninstallFiles_KeepsItsOwnBackup(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "asset")
+	for name, body := range map[string]string{
+		path: ownedBody, path + BackupSuffix: "user line\n" + ownedBody,
+	} {
+		if err := os.WriteFile(name, []byte(body), 0o600); err != nil {
+			t.Fatalf("seed: %v", err)
+		}
+	}
+
+	removed, ledger, err := UninstallFiles(func(_ string, err error) error { return err }, path)
+	if err != nil || len(removed) != 1 || len(ledger.Restored) != 0 {
+		t.Fatalf("UninstallFiles() = %q, %+v, %v, want one removal and no restore",
+			removed, ledger, err)
+	}
+	want := []string{OrphanMessage(path, []string{path + BackupSuffix})}
+	if !slices.Equal(ledger.Orphaned, want) {
+		t.Errorf("Orphaned = %q, want %q", ledger.Orphaned, want)
+	}
+	if _, statErr := os.Lstat(path); statErr == nil {
+		t.Error("the removed file came back")
+	}
+}

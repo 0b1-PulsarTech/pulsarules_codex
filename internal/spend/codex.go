@@ -2,12 +2,14 @@ package spend
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"time"
 )
 
@@ -40,6 +42,7 @@ func ReadCodex(dir, project string, since time.Time) (turns []Turn, err error) {
 	if err != nil {
 		return nil, fmt.Errorf("glob codex sessions: %w", err)
 	}
+	project = resolved(project)
 	for _, name := range names {
 		found, readErr := readCodexFile(root, name, project, since)
 		if readErr != nil {
@@ -65,10 +68,12 @@ func readCodexFile(
 		var entry codexLine
 		// A line of another shape decodes to no type and is passed over.
 		_ = json.Unmarshal(raw, &entry)
-		if entry.Type == "session_meta" && entry.Payload.CWD != project {
+		if entry.Type == "session_meta" && resolved(entry.Payload.CWD) != project {
 			return nil, nil
 		}
 		if turn, ok := entry.turn(since); ok {
+			// Without a thread every session would be read as one conversation.
+			turn.Thread = cmp.Or(turn.Thread, name)
 			turns = append(turns, turn)
 		}
 		if errors.Is(readErr, io.EOF) {
@@ -78,6 +83,14 @@ func readCodexFile(
 			return nil, fmt.Errorf("read codex session: %w", readErr)
 		}
 	}
+}
+
+func resolved(dir string) string {
+	// A directory that is gone keeps the name it was recorded under.
+	if target, err := filepath.EvalSymlinks(dir); err == nil {
+		return target
+	}
+	return dir
 }
 
 func (entry codexLine) turn(since time.Time) (Turn, bool) {

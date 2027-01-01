@@ -89,9 +89,15 @@ func Orphans(path string) ([]string, error) {
 		serials = append(serials, serial)
 	}
 	slices.Sort(serials)
-	slots := make([]string, len(serials))
-	for idx, serial := range serials {
-		slots[idx] = fmt.Sprintf("%s.%d", path+BackupSuffix, serial)
+	var slots []string
+	// A base slot holding a copy of ours is never restored, so it stays behind too.
+	if _, ours, checkErr := Check(path + BackupSuffix); checkErr != nil {
+		return nil, checkErr
+	} else if ours {
+		slots = append(slots, path+BackupSuffix)
+	}
+	for _, serial := range serials {
+		slots = append(slots, fmt.Sprintf("%s.%d", path+BackupSuffix, serial))
 	}
 	return slots, nil
 }

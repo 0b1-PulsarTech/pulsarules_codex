@@ -46,6 +46,11 @@ func uninstallFile(path string) (removed bool, note string, err error) {
 	if err = os.Remove(path); err != nil {
 		return false, "", fmt.Errorf("remove %q: %w", path, err)
 	}
+	_, isOurCopy, checkErr := Check(path + BackupSuffix)
+	if checkErr != nil || isOurCopy {
+		// Restoring it would leave a live file of ours behind.
+		return true, "", checkErr
+	}
 	restoredOK, restoreErr := Restore(path)
 	if restoreErr != nil {
 		return true, "", restoreErr

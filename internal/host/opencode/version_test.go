@@ -12,6 +12,7 @@ func TestVersionWarning(t *testing.T) {
 		{name: "a later major", output: "3.0.1"},
 		{name: "opencode missing or silent"},
 		{name: "a development build", output: "opencode dev"},
+		{name: "a dated development build", output: "0.0.0-dev-202612"},
 		{
 			name: "the 1.x line", output: "1.18.29\n",
 			want: "opencode plugin: 1.18.29 refuses this plugin, which needs opencode 2.x; " +

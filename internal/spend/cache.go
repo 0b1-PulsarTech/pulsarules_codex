@@ -20,6 +20,10 @@ func CacheRows(turns []Turn) []CacheRow {
 	prompts := map[string]int64{}
 	var order []string
 	for _, turn := range turns {
+		// A host writes lines of its own with no usage; none of them called the model.
+		if turn.Tokens.Input+turn.Tokens.CacheRead+turn.Tokens.CacheWrite == 0 {
+			continue
+		}
 		row, seen := rows[turn.Session]
 		if !seen {
 			row = &CacheRow{Session: turn.Session}
@@ -47,6 +51,11 @@ func CacheRows(turns []Turn) []CacheRow {
 }
 
 func WriteCache(out io.Writer, rows []CacheRow) error {
+	if len(rows) == 0 {
+		if _, err := fmt.Fprintln(out, "no model call matched this project"); err != nil {
+			return fmt.Errorf("write cache report: %w", err)
+		}
+	}
 	for _, row := range rows {
 		if _, err := fmt.Fprintf(
 			out, "%s calls=%d losses=%d fresh/call=%d read/call=%d\n", row.Session, row.Calls,

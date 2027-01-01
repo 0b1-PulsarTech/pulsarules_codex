@@ -47,3 +47,40 @@ func TestReadCodex(t *testing.T) {
 		t.Error("a missing directory gave no error")
 	}
 }
+
+func TestReadCodex_ThreadAndProject(t *testing.T) {
+	t.Parallel()
+
+	const usage = `{"type":"token_usage_record","timestamp":"2026-12-20T06:00:22Z","payload":{` +
+		`"session_id":"s","model":"m","usage":{"input_tokens":9}}}` + "\n"
+	target, sessions := t.TempDir(), t.TempDir()
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatalf("symlink: %v", err)
+	}
+	day := filepath.Join(sessions, "2026", "12", "20")
+	if err := os.MkdirAll(day, 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	for name, cwd := range map[string]string{"one.jsonl": target, "two.jsonl": link} {
+		body := `{"type":"session_meta","payload":{"cwd":"` + cwd + `"}}` + "\n" + usage
+		if err := os.WriteFile(filepath.Join(day, name), []byte(body), 0o600); err != nil {
+			t.Fatalf("write: %v", err)
+		}
+	}
+
+	for _, project := range []string{target, link} {
+		turns, err := ReadCodex(sessions, project, time.Time{})
+		if err != nil {
+			t.Fatalf("ReadCodex(%q): %v", project, err)
+		}
+		threads := make([]string, 0, len(turns))
+		for _, turn := range turns {
+			threads = append(threads, turn.Thread)
+		}
+		want := []string{"2026/12/20/one.jsonl", "2026/12/20/two.jsonl"}
+		if !slices.Equal(threads, want) {
+			t.Errorf("threads of %q = %q, want %q", project, threads, want)
+		}
+	}
+}
