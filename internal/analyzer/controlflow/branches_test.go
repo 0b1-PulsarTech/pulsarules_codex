@@ -217,3 +217,70 @@ func TestForbidsElse(t *testing.T) {
 		})
 	}
 }
+
+func TestAnalyze_MirroredForm(t *testing.T) {
+	t.Parallel()
+
+	const generic = "invert the condition and return early, or assign a default first"
+	twin := func(elseLine int, then, other string) syntax.Twin {
+		write := func(value string) []syntax.Part {
+			target := syntax.Part{Kind: syntax.PartName, Text: "label"}
+			written := syntax.Part{Kind: syntax.PartLiteral, Name: "string", Text: value}
+			return []syntax.Part{{
+				Kind: syntax.PartAssign, Name: "=", Text: "label = " + value,
+				Parts: []syntax.Part{target, written},
+			}}
+		}
+		return syntax.Twin{
+			ElseLine: elseLine, Condition: syntax.Part{Kind: syntax.PartName, Text: "isOn"},
+			Then: write(then), Else: write(other),
+		}
+	}
+	testCases := []struct {
+		name     string
+		twins    []syntax.Twin
+		mirrored pass.AnalyzerConfig
+		want     string
+	}{
+		{
+			name:     "the mirrored form of the same else line",
+			twins:    []syntax.Twin{twin(3, "'a'", "'b'")},
+			mirrored: pass.AnalyzerConfig{Enabled: true},
+			want:     "write the assignment once with isOn ? 'a' : 'b'",
+		},
+		{
+			name:     "a twin on another line changes nothing",
+			twins:    []syntax.Twin{twin(9, "'a'", "'b'")},
+			mirrored: pass.AnalyzerConfig{Enabled: true},
+			want:     generic,
+		},
+		{
+			name:     "no advice keeps the generic suggestion",
+			twins:    []syntax.Twin{twin(3, "'a'", "'a'")},
+			mirrored: pass.AnalyzerConfig{Enabled: true},
+			want:     generic,
+		},
+		{
+			name:  "the reminder turned off keeps the generic suggestion",
+			twins: []syntax.Twin{twin(3, "'a'", "'b'")},
+			want:  generic,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			file := &syntax.File{
+				Path: "a.dart", Language: language.Dart,
+				Elses: []syntax.Else{{Line: 3}}, Twins: testCase.twins,
+			}
+			ctx := stubContext(file, map[string]any{paramForbidElse: true})
+			ctx.Config.Analyzers[mirror.ID] = testCase.mirrored
+			got := NewAnalyzer().Analyze(ctx)
+			if len(got) != 1 || got[0].Message != forbidElseMessage ||
+				got[0].Suggestion != testCase.want {
+				t.Fatalf("findings = %+v, want one with suggestion %q", got, testCase.want)
+			}
+		})
+	}
+}
