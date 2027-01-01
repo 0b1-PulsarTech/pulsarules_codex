@@ -57,7 +57,7 @@ func stamp(files map[string]*syntax.File) {
 		syntax.CapScopes | syntax.CapConstants | syntax.CapShapes | syntax.CapTypeFlows |
 		syntax.CapTypeEscapes | syntax.CapUnorderedLoops | syntax.CapErrorTexts |
 		syntax.CapMarkup | syntax.CapSwallows | syntax.CapSettings | syntax.CapNilGuards |
-		syntax.CapSelfPairs | calls.Caps | signatures.Caps | fingerprint.Caps
+		syntax.CapSelfPairs | syntax.CapHolds | calls.Caps | signatures.Caps | fingerprint.Caps
 	for path, file := range files {
 		file.Front = "dart-analyzer"
 		file.Caps = caps

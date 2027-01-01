@@ -17,6 +17,7 @@ import 'package:pulsarules_dart_summary/calls/escapes.dart';
 import 'package:pulsarules_dart_summary/calls/fields.dart';
 import 'package:pulsarules_dart_summary/calls/fingerprint.dart';
 import 'package:pulsarules_dart_summary/core/functions.dart';
+import 'package:pulsarules_dart_summary/holds/holds.dart';
 import 'package:pulsarules_dart_summary/names/imports.dart';
 import 'package:pulsarules_dart_summary/core/lines.dart';
 import 'package:pulsarules_dart_summary/core/logicless.dart';
@@ -91,6 +92,7 @@ Map<String, Object> summarize(Source source) {
     'fields': fieldsOf(unit, lines),
     'comparisons': comparisonsOf(unit, lines),
     'selfPairs': selfPairsOf(unit, lines),
+    'holds': holdsOf(unit, lines),
     'errorTexts': errorTextsOf(unit, lines),
     'declarations': declarationsOf(unit, lines),
     'constants': constantsOf(unit),
