@@ -120,6 +120,9 @@ func factKind[Item any](
 
 func factCases() []factCase {
 	return []factCase{
+		factKind("twins", func(file *File) *[]Twin { return &file.Twins },
+			func(at int) Twin { return Twin{Line: at, ElseLine: at} },
+			func(item Twin) int { return item.Line }),
 		factKind("blocks", func(file *File) *[]Block { return &file.Blocks },
 			func(at int) Block { return Block{Line: at} },
 			func(item Block) int { return item.Line }),

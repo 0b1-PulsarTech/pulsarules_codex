@@ -34,6 +34,7 @@ import 'package:pulsarules_dart_summary/shapes/resolver.dart';
 import 'package:pulsarules_dart_summary/shapes/shapes.dart';
 import 'package:pulsarules_dart_summary/shapes/type_escapes.dart';
 import 'package:pulsarules_dart_summary/shapes/types.dart';
+import 'package:pulsarules_dart_summary/twins/twins.dart';
 
 enum SourceKind { library, test }
 
@@ -92,6 +93,7 @@ Map<String, Object> summarize(Source source) {
     'fields': fieldsOf(unit, lines),
     'comparisons': comparisonsOf(unit, lines),
     'selfPairs': selfPairsOf(unit, lines),
+    'twins': twinsOf(unit, lines),
     'holds': holdsOf(unit, lines),
     'errorTexts': errorTextsOf(unit, lines),
     'declarations': declarationsOf(unit, lines),

@@ -104,6 +104,7 @@ group, then their params with defaults.
 | `same-sides` | commit | `minimalism` | warning |
 | `unreachable-code` | commit | `minimalism` | warning |
 | `mixed-receivers` | changed | `effective-go` | warning |
+| `mirrored-if` | commit | `minimalism` | reminder |
 | `arch-boundary` | changed | `dependency-rule` | error |
 | `import-cycle` | changed | `module-boundaries` | error |
 
@@ -482,6 +483,21 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   `if`/`else` whose branches leave is silent, and Svelte reads only its scripts, not the markup.
   Test files are judged; generated files are skipped. One finding per block names the exit that
   cuts it; Go is left to `go vet` and Dart to `dart analyze`.
+- `mirrored-if`: an `if` and its `else` that run the same statement with one difference, in Go,
+  Python, TypeScript, JavaScript, Svelte and Dart. It is a reminder, reported on the `else` line:
+  said once to the agent that writes it, then listed only by the strict preset or
+  `governance --reminders`, and it never fails a run. It suggests only a form that costs no more
+  than the `else`: in Go one that is not slower and does not allocate more, elsewhere a
+  conditional that fits one line of 80 columns and keeps the type the condition narrows. It stays
+  silent where no such form exists, on `else if`, on two differences and in generated files; test
+  files are judged and Svelte markup is not read. Outside Go, where code may run before the choice,
+  it says to name a literal value first and stays silent for any other. It does not read Dart's
+  static types or a TypeScript guard kept in a variable, so there check that the result compiles.
+  A plain name as the condition counts as running nothing, so a `__bool__`, `__len__` or implicit
+  conversion that rebinds a name the statement already read goes unnoticed, and so does a Dart
+  getter written as a plain name.
+  Where `control-flow` forbids every `else` (the strict preset), `control-flow` speaks about that
+  line instead.
 - `named-returns`: a Go function returning more than one unnamed result of the same type.
 - `too-many-results`: a Go function returning more than `max_results` (default 3) values.
 - `variadic-index`: positional indexing of a variadic parameter, such as `opts[0]`.

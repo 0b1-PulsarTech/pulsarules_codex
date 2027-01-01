@@ -264,6 +264,10 @@ func TestGovernor_FileReminderBodyFinding(t *testing.T) {
 	const tsBefore = "export function count(): number {\n  return 42;\n}\n"
 	const tsBody = "export function count(): number {\n  return 42 + 0;\n}\n"
 	const tsSignature = "export function total(): number {\n  return 42;\n}\n"
+	const mirrored = "export function label(isOn: boolean): string {\n  let text: string;\n" +
+		"  if (isOn) {\n    text = 'a';\n  } else {\n    text = 'b';\n  }\n  return text;\n}\n"
+	elseEdited := strings.Replace(mirrored, "} else {", "} else { ", 1)
+	otherEdited := strings.Replace(mirrored, "let text: string", "let text : string", 1)
 	testCases := []struct {
 		name, file, before, after string
 		want                      int
@@ -275,6 +279,8 @@ func TestGovernor_FileReminderBodyFinding(t *testing.T) {
 			"typescript signature line stays quiet about the body number",
 			"a.ts", tsBefore, tsSignature, 0,
 		},
+		{"an edit of the else line hears the mirrored if", "a.ts", mirrored, elseEdited, 1},
+		{"an edit of another line stays quiet", "a.ts", mirrored, otherEdited, 0},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -287,7 +293,7 @@ func TestGovernor_FileReminderBodyFinding(t *testing.T) {
 			path := filepath.Join(dir, testCase.file)
 			found := governor{loader: testLoader()}.file(dir, path, testEmojiCatalog(t))
 			if len(found.Reminders) == 0 {
-				t.Fatalf("Reminders = %+v, want magic-number", found)
+				t.Fatalf("Reminders = %+v, want one", found)
 			}
 			req := steer.EditRequest{
 				CWD: dir, Path: testCase.file,

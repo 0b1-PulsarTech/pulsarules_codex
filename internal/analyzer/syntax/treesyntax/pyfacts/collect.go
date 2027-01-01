@@ -22,6 +22,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/shapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/signatures"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/swallows"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/twins"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/typeescapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/typeflows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/treesyntax/pyfacts/unorderedloops"
@@ -34,7 +35,8 @@ const Caps = syntax.CapFunctions | syntax.CapParams | syntax.CapParamFlags | syn
 	calls.Caps | signatures.Caps | fingerprint.Caps | declarations.Caps | comparisons.Caps |
 	scopes.Caps | declarations.ConstantCaps | shapes.Caps | typeflows.Caps | typeescapes.Caps |
 	unorderedloops.Caps | errortexts.Caps | swallows.Caps | settings.Caps | nilguards.Caps |
-	selfpairs.Caps | deadstatements.Caps | holds.Caps
+	selfpairs.Caps | deadstatements.Caps | holds.Caps |
+	twins.Caps
 
 type collector struct {
 	lang   *ts.Language
@@ -73,6 +75,7 @@ func (run *collector) attachFamilies(root *ts.Node) {
 	run.out.SelfPairs = selfpairs.Collect(root, run.lang, run.source)
 	run.out.Holds = holds.Collect(root, run.lang, run.source)
 	run.out.DeadStatements = deadstatements.Collect(root, run.lang)
+	run.out.Twins = twins.Collect(root, run.lang, run.source)
 	run.out.ErrorTexts = errortexts.Collect(root, run.lang, run.source)
 	run.out.Scopes = scopes.Collect(root, run.lang, run.source)
 	run.out.TypeEscapes = typeescapes.Collect(root, run.lang, run.source)

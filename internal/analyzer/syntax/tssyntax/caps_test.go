@@ -19,7 +19,7 @@ func TestSummarize_Caps(t *testing.T) {
 		syntax.CapTypeFlows | syntax.CapTypeEscapes | syntax.CapErrorTexts |
 		syntax.CapMarkup |
 		syntax.CapSwallows | syntax.CapSettings | syntax.CapNilGuards | syntax.CapSelfPairs |
-		syntax.CapDeadStatements | syntax.CapHolds
+		syntax.CapDeadStatements | syntax.CapHolds | syntax.CapTwins
 	testCases := []struct {
 		name string
 		path string

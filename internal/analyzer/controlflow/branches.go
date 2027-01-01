@@ -1,6 +1,9 @@
 package controlflow
 
 import (
+	"slices"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/controlflow/mirror"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
@@ -13,15 +16,32 @@ func forbidSyntaxElses(
 	fc pass.FileChange,
 	file *syntax.File,
 	reporter finding.Reporter,
+	isMirrored bool,
 ) []finding.Finding {
-	const forbidElseSuggestion = "invert the condition and return early, or assign a default first"
 	findings := make([]finding.Finding, 0, len(file.Elses))
 	for _, branch := range file.Elses {
 		findings = append(findings, reporter.At(
-			fc.Path, branch.Line, forbidElseMessage, forbidElseSuggestion,
+			fc.Path, branch.Line, forbidElseMessage,
+			elseSuggestion(file, branch.Line, isMirrored),
 		))
 	}
 	return findings
+}
+
+func elseSuggestion(file *syntax.File, line int, isMirrored bool) string {
+	const generic = "invert the condition and return early, or assign a default first"
+	idx := slices.IndexFunc(
+		file.Twins,
+		func(twin syntax.Twin) bool { return twin.ElseLine == line },
+	)
+	if !isMirrored || idx < 0 {
+		return generic
+	}
+	advice, ok := mirror.Advise(file.Language, file.Twins[idx])
+	if !ok {
+		return generic
+	}
+	return advice.Suggestion
 }
 
 func exitSyntaxElses(
@@ -41,4 +61,12 @@ func exitSyntaxElses(
 		))
 	}
 	return findings
+}
+
+func ForbidsElse(ctx *pass.Context, path string) bool {
+	if !ctx.Config.Enabled(ID) || !ctx.Config.Enabled(mirror.ID) {
+		return false
+	}
+	cfg, _ := schema().Decode(ctx.ParamsAt(ID, path))
+	return cfg.isElseForbidden
 }

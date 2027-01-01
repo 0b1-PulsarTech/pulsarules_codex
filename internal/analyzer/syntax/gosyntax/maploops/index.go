@@ -2,8 +2,40 @@ package maploops
 
 import (
 	"go/ast"
+	"go/token"
+	"path"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
+
+type Packages struct{ byDir map[string]*Index }
+
+func BuildPackages(corpus syntax.Corpus, parsed func(string) *ast.File) Packages {
+	byDir := make(map[string][]*ast.File)
+	for _, source := range corpus.Sources {
+		if file := parsed(source.Path); file != nil {
+			dir := path.Dir(source.Path)
+			byDir[dir] = append(byDir[dir], file)
+		}
+	}
+	indexes := make(map[string]*Index, len(byDir))
+	for dir, files := range byDir {
+		indexes[dir] = NewIndex(files)
+	}
+	return Packages{byDir: indexes}
+}
+
+func (packages Packages) Fill(
+	summary *syntax.File, fset *token.FileSet, file string, tree *ast.File,
+) {
+	index := packages.byDir[path.Dir(file)]
+	if tree == nil || index == nil {
+		return
+	}
+	summary.Caps |= Caps
+	summary.UnorderedLoops = Collect(fset, tree, index)
+}
 
 type Index struct {
 	types   map[string]ast.Expr

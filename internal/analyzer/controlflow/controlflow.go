@@ -41,19 +41,21 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 			cfg, _ := schema().Decode(ctx.ParamsAt(ID, fc.Path))
 			nested := checkNestedIfs(fc, file, cfg.minIfComplexity, analyzer.nestedReporter)
-			return append(analyzer.checkElsesAndDepth(fc, file, cfg), nested...)
+			return append(analyzer.checkElsesAndDepth(ctx, fc, file, cfg), nested...)
 		},
 	)
 }
 
 func (analyzer *Analyzer) checkElsesAndDepth(
+	ctx *pass.Context,
 	fc pass.FileChange,
 	file *syntax.File,
 	cfg settings,
 ) []finding.Finding {
 	if cfg.isElseForbidden {
 		findings := analyzer.checkBlocks(fc, file, nil, analyzer.reporter)
-		return append(findings, forbidSyntaxElses(fc, file, analyzer.elseReporter)...)
+		forbidden := forbidSyntaxElses(fc, file, analyzer.elseReporter, ForbidsElse(ctx, fc.Path))
+		return append(findings, forbidden...)
 	}
 	inline := bodyExitElses(fc, file, analyzer.elseReporter)
 	findings := analyzer.checkBlocks(fc, file, inline, analyzer.reporter)
