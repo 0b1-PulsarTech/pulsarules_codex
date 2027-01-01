@@ -13,7 +13,6 @@ analyzers:
     - error-text-match
 enforced_by:
     "no-silent-swallow": [swallowed-error]
-    "caller-checks": [error-flow]
     "match-by-kind": [error-text-match]
     "message-shape": [error-message-shape]
 ---
@@ -85,7 +84,7 @@ Fact: The error is the last field of a positional record and the `error` field o
 
 ### caller-checks
 
-Fact: The `error-flow` analyzer reports an ignored error.
+Fact: No analyzer reports an ignored error. `dart analyze` refuses a read of a nullable value, even after the error check (which does not promote the value), but it does not see `user!.name`.
 
 Forbidden: A `try`/`catch` at the call site standing in for the error check.
 

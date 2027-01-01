@@ -13,7 +13,6 @@ analyzers:
     - error-text-match
 enforced_by:
     "no-silent-swallow": [swallowed-error]
-    "caller-checks": [error-flow]
     "match-by-kind": [error-text-match]
     "message-shape": [error-message-shape]
 ---
@@ -85,7 +84,7 @@ Fact: The union type makes both-set or both-null a compile error.
 
 ### caller-checks
 
-Fact: The `error-flow` analyzer reports an ignored error.
+Fact: No analyzer reports an ignored error. Under `strict`, `tsgo` refuses a read of a value that may still be `null`, but it does not see `user!.name`.
 
 Forbidden: A `try`/`catch` at the call site standing in for the error check.
 
