@@ -34,6 +34,65 @@ func pluginScriptSource(t *testing.T) string {
 	return string(raw)
 }
 
+func templateText(t *testing.T, name string) string {
+	t.Helper()
+	raw, err := fs.ReadFile(testTemplates(t), name)
+	if err != nil {
+		t.Fatalf("read template: %v", err)
+	}
+	return string(raw)
+}
+
+func TestInstall_HostModule(t *testing.T) {
+	t.Parallel()
+
+	entry := filepath.Join(".opencode", "plugins", pluginName)
+	module := filepath.Join(".opencode", "pulsarules", "host.js")
+	single := string(ownedfile.Stamp([]byte("// one file\n// " + ownedfile.Marker + ".\n")))
+	testCases := []struct {
+		name, path, seed string
+		wantKept         int
+	}{
+		{name: "a fresh directory"},
+		{name: "over the single-file version", path: entry, seed: single},
+		{name: "over an edited module", path: module, seed: "// mine\n" + single, wantKept: 1},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			if testCase.path != "" {
+				seeded := filepath.Join(dir, testCase.path)
+				if err := os.MkdirAll(filepath.Dir(seeded), 0o700); err != nil {
+					t.Fatalf("mkdir: %v", err)
+				}
+				if err := os.WriteFile(seeded, []byte(testCase.seed), 0o600); err != nil {
+					t.Fatalf("seed: %v", err)
+				}
+			}
+			ledger, err := InstallPlugin(dir, testTemplates(t), gitignore.ModeGitignore)
+			if err != nil || len(ledger.BackedUp) != testCase.wantKept {
+				t.Fatalf("InstallPlugin() = %q, %v", ledger.BackedUp, err)
+			}
+			installed, err := os.ReadFile(filepath.Join(dir, module))
+			want := ownedfile.Stamp([]byte(templateText(t, "hooks/opencode-host.js")))
+			if err != nil || string(installed) != string(want) {
+				t.Fatalf("module = %d bytes, %v, want the embedded template", len(installed), err)
+			}
+			res, err := UninstallPlugin(dir)
+			if err != nil || !res.Removed || len(res.Orphaned) != testCase.wantKept {
+				t.Fatalf("UninstallPlugin() = %+v, %v", res, err)
+			}
+			for _, path := range []string{entry, module} {
+				if _, statErr := os.Lstat(filepath.Join(dir, path)); statErr == nil {
+					t.Errorf("%s is still there", path)
+				}
+			}
+		})
+	}
+}
+
 func TestInstall(t *testing.T) {
 	t.Parallel()
 
@@ -221,7 +280,7 @@ func TestInstall_ForeignFileBackup(t *testing.T) {
 
 func TestPluginScript_Shape(t *testing.T) {
 	t.Parallel()
-	script := pluginScriptSource(t)
+	script := pluginScriptSource(t) + templateText(t, "hooks/opencode-host.js")
 
 	testCases := []struct {
 		name, text string
@@ -239,6 +298,21 @@ func TestPluginScript_Shape(t *testing.T) {
 		{"never hooks a model call", `session.hook("context"`, false},
 		{"never writes the system text", "event.system", false},
 		{"handles the patch tool", `"patch"`, true},
+		{"imports the module", `from "../pulsarules/host.js"`, true},
+		{"grows the limit with the patch", "files * FILE_TIMEOUT_MS", true},
+		{
+			"unmarks a turn that was not continued",
+			"continued.delete(sessionID);\n      throw", true,
+		},
+		{"sends the opened directory", "cwd: directory", true},
+		{"stores no entry for a subagent", "if (parentID || type", true},
+		{"clears on a committed revert", `"session.revert.committed"`, true},
+		{"checks only a turn that wrote", "!edited.delete(sessionID)", true},
+		{"sends the last prompt", `message.type === "user"`, true},
+		{"forgets the missing binary", "missing.delete(sessionID)", true},
+		{"starts only on success", "if (await begin(", true},
+		{"compacts a session it never saw", "location.directory !== directory", true},
+		{"subscribes again after an error", "while (!signal.aborted)", true},
 		{"names the binary path", binaryRel, true},
 		{"names its dialect", `PULSARULES_HOOK_DIALECT: "opencode"`, true},
 		{"exports the project dir", "PULSARULES_PROJECT_DIR", true},

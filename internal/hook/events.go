@@ -153,7 +153,7 @@ func (disp *Dispatcher) turnRows() []hookRow {
 	// The host default is 600s and it discards output past the timeout; the Stop
 	// deadline must stay under this by the margin the host/claude test pins.
 	notHeld := func(in hookPayload) bool {
-		return !in.StopHookActive && !quietstop.Yields(in.TranscriptPath, in.LastAssistantMessage)
+		return !in.StopHookActive && !quietstop.Yields(in.quietTurn())
 	}
 	return []hookRow{
 		{

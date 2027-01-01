@@ -1,6 +1,7 @@
 package quietstop
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -13,7 +14,15 @@ func pauseWords() []string {
 	}
 }
 
-func Yields(transcriptPath, lastReply string) bool {
+type Turn struct {
+	Transcript string
+	// A host with no transcript says what the user last wrote.
+	Prompt string
+	Reply  string
+}
+
+func Yields(turn Turn) bool {
+	transcriptPath, lastReply := turn.Transcript, turn.Reply
 	const askUserQuestionTool, tailTurns = "AskUserQuestion", 8
 	var tail transcript.Tail
 	if transcriptPath != "" {
@@ -24,7 +33,7 @@ func Yields(transcriptPath, lastReply string) bool {
 		lastReply = tail.LastText(transcript.RoleAssistant)
 	}
 	return tail.LastTool == askUserQuestionTool || endsInQuestion(lastReply) ||
-		isPauseRequest(tail.LastText(transcript.RoleUser))
+		isPauseRequest(cmp.Or(turn.Prompt, tail.LastText(transcript.RoleUser)))
 }
 
 func endsInQuestion(text string) bool {

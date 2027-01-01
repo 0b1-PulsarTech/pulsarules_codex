@@ -4,12 +4,14 @@ package opencode
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -69,8 +71,13 @@ exit 3
 			prompts: []string{
 				"first\nSCRIPT\nshell {\"command\":\"ls\"}\nread {\"path\":\"a.txt\"}",
 			},
-			wantModes: "session-start user-prompt stop",
+			wantModes: "session-start user-prompt",
 			wantTexts: []string{"STUB-CONTRACT"},
+		},
+		{
+			name: "a question on a dirty tree", model: "scripted", stub: answeringStub,
+			prompts:   []string{"what is in a.txt?", "and now?"},
+			wantModes: "session-start user-prompt session-start user-prompt",
 		},
 		{
 			name:      "every hook fails",
@@ -152,9 +159,44 @@ func TestPlugin_LiveKeepsTheSystemTextAcrossACompaction(t *testing.T) {
 	if last := calls[len(calls)-1]; !strings.Contains(last, "conversation-checkpoint") {
 		t.Error("the session was not compacted")
 	}
-	const want = "session-start user-prompt post-edit stop session-start user-prompt stop"
+	const want = "session-start user-prompt post-edit stop session-start user-prompt"
 	if got := live.modes(t); got != want {
 		t.Errorf("hook modes = %q, want %q", got, want)
+	}
+}
+
+func TestPlugin_LiveSendsTheOpenedDirectory(t *testing.T) {
+	t.Parallel()
+
+	live := newLiveHost(t, pluginScriptSource(t), answeringStub, "scripted")
+	live.opened = filepath.Join(live.project, "sub")
+	if err := os.Mkdir(live.opened, 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	live.run(t, "first\nSCRIPT\nwrite {\"path\":\"c.txt\",\"content\":\"c\"}", false)
+
+	log, err := os.ReadFile(filepath.Join(live.project, "hooks.log"))
+	if want := `"cwd":"` + live.opened + `"`; err != nil || !strings.Contains(string(log), want) {
+		t.Errorf("hooks.log = %s, %v, want %s", log, err, want)
+	}
+}
+
+func TestPlugin_LiveKeepsTheContractOfACompactedSubagent(t *testing.T) {
+	t.Parallel()
+
+	live := newLiveHost(t, pluginScriptSource(t), answeringStub, "scripted")
+	server := live.serve(t)
+	attach := []string{"--server", server, "--session", "ses_live0000000000000000002"}
+	live.runWith(t, "first\nSCRIPT\n"+`subagent {"agent":"general","description":"child",`+
+		`"prompt":"look\nSCRIPT\nshell {\"command\":\"ls\"}"}`, attach)
+	child := live.childSession(t, server)
+	live.compact(t, server, child)
+	live.runWith(t, "again", []string{"--server", server, "--session", child})
+
+	calls := live.provider.callsWithTools()
+	last := calls[len(calls)-1]
+	if strings.Contains(last, "STUB-CONTRACT") || !strings.Contains(last, "STUB-subagent-start") {
+		t.Errorf("the subagent lost its own contract: %s", last)
 	}
 }
 
@@ -197,8 +239,10 @@ printf '{"hookSpecificOutput":{"additionalContext":"%s"}}' "$text"
 `
 
 type liveHost struct {
-	binary   string
-	project  string
+	binary  string
+	project string
+	// Empty means opencode is opened in the project itself.
+	opened   string
 	env      []string
 	provider *scriptedProvider
 }
@@ -212,8 +256,9 @@ func newLiveHost(t *testing.T, script, stub, model string) *liveHost {
 	home, project := t.TempDir(), t.TempDir()
 	provider := newScriptedProvider(t)
 	files := map[string]string{
-		"a.txt":                           "one\n",
-		".opencode/plugins/" + pluginName: script,
+		"a.txt":                              "one\n",
+		".opencode/plugins/" + pluginName:    script,
+		".opencode/pulsarules/" + moduleName: templateText(t, moduleTemplate),
 		"opencode.json": `{"model":"fake/` + model + `","compaction":{"auto":false},` +
 			`"permissions":[{"action":"*","resource":"*","effect":"allow"}],` +
 			`"providers":{"fake":{"name":"Fake","env":["FAKE_KEY"],` +
@@ -249,7 +294,8 @@ func newLiveHost(t *testing.T, script, stub, model string) *liveHost {
 
 func (live *liveHost) command(ctx context.Context, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, live.binary, args...)
-	cmd.Dir, cmd.Env = live.project, live.env
+	cmd.Dir = cmp.Or(live.opened, live.project)
+	cmd.Env = append(slices.Clip(live.env), "PWD="+cmd.Dir)
 	return cmd
 }
 
@@ -335,6 +381,36 @@ func (live *liveHost) compact(t *testing.T, server, session string) {
 			t.Fatal("the plugin did not hear of the compaction")
 		}
 	}
+}
+
+func (live *liveHost) childSession(t *testing.T, server string) string {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server+"/api/session", nil)
+	if err != nil {
+		t.Fatalf("list request: %v", err)
+	}
+	req.SetBasicAuth("opencode", "live")
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("list sessions: %v", err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	var listed struct {
+		Data []struct {
+			ID       string `json:"id"`
+			ParentID string `json:"parentID"`
+		} `json:"data"`
+	}
+	if err = json.NewDecoder(res.Body).Decode(&listed); err != nil {
+		t.Fatalf("decode sessions: %v", err)
+	}
+	for _, session := range listed.Data {
+		if session.ParentID != "" {
+			return session.ID
+		}
+	}
+	t.Fatalf("no child session among %+v", listed.Data)
+	return ""
 }
 
 type addressWriter struct {

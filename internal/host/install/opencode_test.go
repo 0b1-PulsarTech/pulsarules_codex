@@ -51,7 +51,7 @@ func TestOpencode_FailureWording(t *testing.T) {
 
 	_, err := Opencode(t.TempDir(), fstest.MapFS{}, gitignore.ModeGitignore)
 	want := "install opencode: install opencode hook: read plugin template: " +
-		"open hooks/opencode-plugin.js: file does not exist"
+		"open hooks/opencode-host.js: file does not exist"
 	if err == nil || err.Error() != want {
 		t.Fatalf("Opencode err = %v, want %q", err, want)
 	}

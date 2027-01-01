@@ -238,6 +238,11 @@ With `mcp.tracker_server` set, the `post-tracker` matcher is `mcp__<tracker_serv
 `skill-router-reminder.sh`, through opencode's plugin API. opencode 1.x has no stored instructions
 and refuses the file; `install` warns when the `opencode` on PATH is 1.x.
 
+The entry is installed to `.opencode/plugins/`. It imports `.opencode/pulsarules/host.js`
+(`opencode-host.js`), which locates and runs the binary and sits outside `plugins/`, where opencode
+would load it as a plugin of its own. `install` writes the module first and `uninstall` removes the
+entry first, so no entry is left without its module.
+
 The plugin decides only where a text goes, and the binary decides what to say and how often. The
 provider caches the prompt as a fixed prefix, so one changed byte in the system text makes the whole
 conversation uncached. The system text therefore gets one constant entry, and everything that varies
@@ -245,16 +250,19 @@ goes at the end of the conversation:
 
 | opencode event | Binary mode | Where the answer goes |
 | --- | --- | --- |
-| `prompt`, first of a session in this process | `session-start`, or `subagent-start` in a child session | stored instruction entry `pulsarules` |
+| `prompt`, until one succeeds for the session in this process | `session-start`, or `subagent-start` in a child session | stored instruction entry `pulsarules` |
 | `prompt`, every one of a main session | `user-prompt` | synthetic message, no turn started |
 | `execute.after` of `write`, `edit` or `patch` | `post-edit` | the tool result |
 | the same inside Code Mode (`codemode: true`) | `post-edit` | synthetic message, as a program may read the result |
-| `experimental.idle` | `stop` | synthetic message that continues the turn, once per prompt |
-| `session.compaction.ended` | `session-start` with source `compact` | the same entry; the same text changes nothing |
+| `experimental.idle`, after a turn that wrote a file | `stop`, with the last prompt | synthetic message that continues the turn, once per prompt |
+| `session.compaction.ended` of a main session | `session-start` with source `compact` | the same entry; the same text changes nothing |
+| the same of a child session, and `session.revert.committed` | `session-start` with source `compact` | nowhere: it only clears what counts as told |
 
 - opencode stores the entry and freezes it into the system text. A later change of the entry reaches
   the model as a message, and only a compaction, which rewrites the prompt anyway, folds it in.
-- Nothing runs before a model call or after a command that only reads.
+- Nothing runs before a model call or after a command that only reads, and a turn that wrote
+  nothing has no end-of-turn check.
+- The payload's `cwd` is the directory opencode was opened in, which relative tool paths start from.
 - opencode turns a rejected plugin callback into a failed turn, so every callback is `guarded`. A
   hook that fails is reported to opencode's log and the turn goes on.
 - `.opencode/bin/` is not tracked, so a fresh clone has the plugin and no binary. The plugin says so
