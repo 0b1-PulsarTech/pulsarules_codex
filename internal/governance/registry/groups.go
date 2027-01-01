@@ -17,6 +17,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddencall"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/forbiddenimport"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/housefunction"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/mixedreceiver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/unusedexport"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/delegation/formatdrift"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/document/markdownlink"
@@ -151,5 +152,6 @@ func lateStyleSpecs() []entry {
 		instrumentationSpecs(),
 		plain(samesides.Describe(), GateStatic, samesides.NewAnalyzer),
 		plain(unreachable.Describe(), GateStatic, unreachable.NewAnalyzer),
+		plain(mixedreceiver.Describe(), GateArch, mixedreceiver.NewAnalyzer),
 	)
 }

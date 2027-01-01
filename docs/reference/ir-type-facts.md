@@ -58,6 +58,9 @@ reports a call whose error nobody takes, `nilerr` a branch on `err != nil` that 
 set for an unexported Go name or receiver and for a TypeScript `private`, `protected` or `#` member.
 Python and Dart say privacy in the name.
 
+`Function.PointerReceiver` is set for a Go method declared on a pointer receiver. No other language
+sets it.
+
 `Name.Target` is the type a name stands for, as written: a Go defined type or alias, a TypeScript
 `type`, a Python `X = dict[...]` or `type X = ...`, a Dart `typedef`. It is empty for a struct, a
 class, an interface and a literal with members. In Python it also holds a subscript of a plain value.
