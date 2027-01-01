@@ -76,7 +76,7 @@ func vxcBatches(packages []string) [][]string {
 	const wholeModuleIsCheaper = 8
 	var calls [][]string
 	for _, dir := range packages {
-		// vxc v0.5.1 lints a directory with everything below it, so an ancestor covers it.
+		// vxc v0.6.1 lints a directory with everything below it, so an ancestor covers it.
 		isCovered := slices.ContainsFunc(calls, func(batch []string) bool {
 			return batch[0] == "." || strings.HasPrefix(dir, batch[0]+"/")
 		})

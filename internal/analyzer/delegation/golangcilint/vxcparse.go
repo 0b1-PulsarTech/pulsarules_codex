@@ -33,8 +33,8 @@ func parseVXCIssues(stdout []byte) ([]lintIssue, error) {
 	}
 	issues := make([]lintIssue, 0, len(rows))
 	for _, row := range rows {
-		// vxc v0.5.1 prints "error" for every row and ignores the config's severity section,
-		// so the field carries nothing golangci-lint would have reported.
+		// vxc v0.6.1 prints "error" as the JSON severity of a row that no severity rule with a
+		// path matches, even under a "warning" default, so the field is not the config's.
 		issues = append(issues, lintIssue{
 			FromLinter: golangciName(row.Rule),
 			Text:       row.Message,
@@ -132,7 +132,7 @@ func (vxcRunner) gateArgs(configFlag string) []string {
 }
 
 func (vxcRunner) exitCodes() []int {
-	// vxc v0.5.1 exits 7 on a typecheck error with an empty array, so only 1 means findings.
+	// vxc v0.6.1 exits 7 with an empty array on a typecheck error it can place on no file.
 	const issuesFound = 1
 	return []int{issuesFound}
 }
