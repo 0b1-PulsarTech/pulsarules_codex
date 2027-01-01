@@ -37,6 +37,8 @@ type retryCase struct {
 	wantErr      bool
 	cancelAfter  time.Duration
 	wantCanceled bool
+	expired      bool
+	wantDeadline bool
 }
 
 func retryCases() []retryCase {
@@ -77,6 +79,10 @@ func retryCases() []retryCase {
 			wantErr: true, wantCanceled: true,
 		},
 		{
+			name: "deadline already passed", script: okScript, expired: true,
+			wantPrepares: 1, wantErr: true, wantDeadline: true,
+		},
+		{
 			name: "request file cannot be created", script: okScript, tempSubdir: "absent",
 			wantPrepares: 1, wantErr: true,
 		},
@@ -98,6 +104,9 @@ func checkRetryError(t *testing.T, testCase retryCase, files map[string]*syntax.
 	if got := errors.Is(err, context.Canceled); got != testCase.wantCanceled {
 		t.Errorf("Is(Canceled) = %v, want %v; err %v", got, testCase.wantCanceled, err)
 	}
+	if got := errors.Is(err, context.DeadlineExceeded); got != testCase.wantDeadline {
+		t.Errorf("Is(DeadlineExceeded) = %v, want %v; err %v", got, testCase.wantDeadline, err)
+	}
 	if testCase.wantCanceled && err != nil && strings.Contains(err.Error(), "prepare") {
 		t.Errorf("error blames the retry prepare: %v", err)
 	}
@@ -118,6 +127,11 @@ func TestSummarizeRetries(t *testing.T) {
 			prepare := fakeHelperPrepare(t, testCase.script, testCase.removals, &calls)
 			requests := []request{{Path: "lib/a.dart", Content: "void main() {}"}}
 			ctx := cancelAfter(t, testCase.cancelAfter)
+			if testCase.expired {
+				var stop context.CancelFunc
+				ctx, stop = context.WithDeadline(ctx, time.Unix(0, 0))
+				defer stop()
+			}
 			files, err := summarizeWith(ctx, requests, prepare)
 			checkRetryError(t, testCase, files, err)
 			if calls != testCase.wantPrepares {

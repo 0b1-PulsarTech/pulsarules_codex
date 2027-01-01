@@ -1,6 +1,7 @@
 package helperbin
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -84,6 +85,28 @@ func TestStepError(t *testing.T) {
 			err := StepError("run", testCase.result, runErr)
 			if err.Error() != testCase.want {
 				t.Errorf("StepError = %q, want %q", err, testCase.want)
+			}
+		})
+	}
+}
+
+func TestStepError_KeepsTheCause(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		result process.Result
+	}{
+		{name: "with no output"},
+		{name: "with output from the killed step", result: process.Result{Stderr: "half a line"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			err := StepError("run", testCase.result, context.DeadlineExceeded)
+			if !errors.Is(err, context.DeadlineExceeded) {
+				t.Errorf("StepError() = %v, want it to match %v", err, context.DeadlineExceeded)
 			}
 		})
 	}
