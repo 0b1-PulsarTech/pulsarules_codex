@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
-	"path"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/astcache"
@@ -52,7 +51,7 @@ func (provider *Provider) Summarize(
 	// An unreadable go.mod empties the import data; arch-boundary reports it off commit scope.
 	modulePath := corpus.Module()
 	summaries := make(map[string]*syntax.File, len(corpus.Sources))
-	indexes := provider.packageIndexes(corpus)
+	loops := maploops.BuildPackages(corpus, provider.cache.Get)
 	packages := pkgvars.BuildPackages(corpus, provider.cache.Get)
 	values := valuedecls.NewIndex(corpus, provider.cache.Get, provider.cache.FileSet())
 	for _, source := range corpus.Sources {
@@ -63,7 +62,9 @@ func (provider *Provider) Summarize(
 			source.Content, _ = corpus.Read(source.Path)
 		}
 		summary := provider.summarizeSource(source, modulePath)
-		provider.withLoops(summary, source, indexes)
+		loops.Fill(
+			summary, provider.cache.FileSet(), source.Path, provider.cache.Get(source.Path),
+		)
 		packages.Fill(
 			summary, provider.cache.FileSet(), source.Path, provider.cache.Get(source.Path),
 		)
@@ -150,31 +151,4 @@ func summarizeFile(
 	summary.LockedCalls = lockedcalls.Collect(fset, file)
 	summary.Holds = holds.Collect(fset, file)
 	return summary
-}
-
-func (provider *Provider) packageIndexes(corpus syntax.Corpus) map[string]*maploops.Index {
-	byDir := make(map[string][]*ast.File)
-	for _, source := range corpus.Sources {
-		if file := provider.cache.Get(source.Path); file != nil {
-			dir := path.Dir(source.Path)
-			byDir[dir] = append(byDir[dir], file)
-		}
-	}
-	indexes := make(map[string]*maploops.Index, len(byDir))
-	for dir, files := range byDir {
-		indexes[dir] = maploops.NewIndex(files)
-	}
-	return indexes
-}
-
-func (provider *Provider) withLoops(
-	summary *syntax.File, source syntax.Source, indexes map[string]*maploops.Index,
-) {
-	file := provider.cache.Get(source.Path)
-	index := indexes[path.Dir(source.Path)]
-	if file == nil || index == nil {
-		return
-	}
-	summary.Caps |= maploops.Caps
-	summary.UnorderedLoops = maploops.Collect(provider.cache.FileSet(), file, index)
 }
