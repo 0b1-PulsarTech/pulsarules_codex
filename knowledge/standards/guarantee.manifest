@@ -74,6 +74,10 @@ skill/cli-plan-apply	block	e62b504ecd000b82	func run(apply bool) {
 skill/cli-plan-apply	checked	c2dc542a25ffd358	Checked by: cli-exit-code.
 skill/code-minimalism	block	4d17e646b39b49be	import { waitFor } from './harness/wait.mjs';
 skill/code-minimalism	block	859093284aa73169	const waitFor = (page, predicate, arg) =>
+skill/code-minimalism	block	acbe09476c7b4ba8	export function isSameUser(left: User, right: User): boolean {
+skill/code-minimalism	block	cc58010faa9ea4e7	export function totalOf(items: number[]): number {
+skill/code-minimalism	block	f098686234142428	export function totalOf(items: number[]): number {
+skill/code-minimalism	block	f6d55d221e5f98ef	export function isSameUser(left: User, right: User): boolean {
 skill/code-placement	block	04cc74d98cf90700	package thingrepo
 skill/code-placement	block	430462115f448560	// pkg/billing/client.go
 skill/code-placement	block	7fe53280640560f3	package thingrepo
@@ -157,7 +161,6 @@ skill/dart-errors	block	72ea70b9ed05bc46	(int?, DomainError?) readLimit(String t
 skill/dart-errors	block	a788f4c6ef9d1d19	DomainError wrapLoad(DomainError inner, String id) =>
 skill/dart-errors	block	e221eacda9d1047a	Future<(User?, DomainError?)> loadUser(String id) async {
 skill/dart-errors	checked	60215b8527864b40	Checked by: error-text-match.
-skill/dart-errors	checked	88d2dad148568172	Checked by: error-flow.
 skill/dart-errors	checked	befc3f09e05baf26	Checked by: error-message-shape.
 skill/dart-errors	checked	e34cfb3b7a4897a3	Checked by: swallowed-error.
 skill/dart-errors@errors-named	block	12b7cc18d12ce876	int readLimit(String text) {
@@ -169,7 +172,6 @@ skill/dart-errors@errors-named	block	a788f4c6ef9d1d19	DomainError wrapLoad(Domai
 skill/dart-errors@errors-named	block	d7288c1e68c30843	Future<(User?, DomainError?)> loadUser(String id) async {
 skill/dart-errors@errors-named	block	e221eacda9d1047a	Future<(User?, DomainError?)> loadUser(String id) async {
 skill/dart-errors@errors-named	checked	60215b8527864b40	Checked by: error-text-match.
-skill/dart-errors@errors-named	checked	88d2dad148568172	Checked by: error-flow.
 skill/dart-errors@errors-named	checked	befc3f09e05baf26	Checked by: error-message-shape.
 skill/dart-errors@errors-named	checked	e34cfb3b7a4897a3	Checked by: swallowed-error.
 skill/dart-placement	block	0e91c7e3ae7846eb	library;
@@ -799,7 +801,6 @@ skill/ts-errors	block	9df63aefa0c685af	type LoadUserFailed = {
 skill/ts-errors	block	c773e465f0c37882	function parsePrice(raw: string): number {
 skill/ts-errors	block	e5a8b96c444a490d	export async function removeDraft(store: DraftStore, id: string): Promise<DraftE
 skill/ts-errors	checked	60215b8527864b40	Checked by: error-text-match.
-skill/ts-errors	checked	88d2dad148568172	Checked by: error-flow.
 skill/ts-errors	checked	befc3f09e05baf26	Checked by: error-message-shape.
 skill/ts-errors	checked	e34cfb3b7a4897a3	Checked by: swallowed-error.
 skill/ts-errors@errors-named	block	3acf013c643f3e54	function wrapLoad(inner: Error, userID: string): Error {
@@ -811,7 +812,6 @@ skill/ts-errors@errors-named	block	9df63aefa0c685af	type LoadUserFailed = {
 skill/ts-errors@errors-named	block	c773e465f0c37882	function parsePrice(raw: string): number {
 skill/ts-errors@errors-named	block	e5a8b96c444a490d	export async function removeDraft(store: DraftStore, id: string): Promise<DraftE
 skill/ts-errors@errors-named	checked	60215b8527864b40	Checked by: error-text-match.
-skill/ts-errors@errors-named	checked	88d2dad148568172	Checked by: error-flow.
 skill/ts-errors@errors-named	checked	befc3f09e05baf26	Checked by: error-message-shape.
 skill/ts-errors@errors-named	checked	e34cfb3b7a4897a3	Checked by: swallowed-error.
 skill/ts-placement	block	0938c4d321e78b0a	// packages/web/src/checkout/checkout_page.ts
