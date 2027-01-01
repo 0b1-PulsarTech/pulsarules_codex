@@ -8,7 +8,9 @@ import (
 
 type words struct {
 	opens, uses, borrowers []string
-	suggestion             string
+	// Taking a lock and never giving it up is a choice to hold the file.
+	locks, unlocks []string
+	suggestion     string
 }
 
 func vocabulary(lang language.ID) (words, bool) {
@@ -17,6 +19,10 @@ func vocabulary(lang language.ID) (words, bool) {
 		return goWords(), true
 	case language.Python:
 		return pythonWords(), true
+	case language.TypeScript, language.JavaScript, language.Svelte:
+		return scriptWords(), true
+	case language.Dart:
+		return dartWords(), true
 	}
 	return words{}, false
 }
@@ -53,5 +59,55 @@ func pythonWords() words {
 			"marshal.dump plistlib.load plistlib.dump tomllib.load yaml.load yaml.safe_load " +
 			"yaml.dump yaml.safe_dump shutil.copyfileobj print#file list sorted"),
 		suggestion: "open it in a with block",
+	}
+}
+
+func scriptWords() words {
+	calls := strings.Fields("readSync writeSync fstatSync ftruncateSync fsyncSync " +
+		"fdatasyncSync futimesSync fchmodSync fchownSync readvSync writevSync readFileSync " +
+		"writeFileSync appendFileSync")
+	prefixes := []string{"", "node:"}
+	members := []string{"openSync", "createWriteStream", "promises.open"}
+	opens := make([]string, 0, 2+len(prefixes)*(len(members)+1))
+	opens = append(opens, "Deno.open", "Deno.openSync")
+	borrowers := make([]string, 0, len(prefixes)*len(calls))
+	for _, prefix := range prefixes {
+		opens = append(opens, prefix+"fs/promises.open")
+		for _, member := range members {
+			opens = append(opens, prefix+"fs."+member)
+		}
+		for _, call := range calls {
+			borrowers = append(borrowers, prefix+"fs."+call)
+		}
+	}
+	return words{
+		opens: opens,
+		uses: strings.Fields("write cork uncork read stat truncate " +
+			"sync datasync appendFile readFile writeFile chmod utimes readv writev"),
+		borrowers:  borrowers,
+		suggestion: "close it in a finally block",
+	}
+}
+
+func dartWords() words {
+	members := strings.Fields("read readInto readByte write writeln writeAll writeByte " +
+		"writeString writeFrom writeCharCode add addStream length position setPosition lock " +
+		"unlock truncate flush")
+	// Only these answer with something other than the handle itself.
+	readers := strings.Fields("read readInto readByte length position")
+	uses := make([]string, 0, 2*(len(members)+len(readers)+1))
+	uses = append(uses, "path@value", "encoding@value")
+	for _, member := range members {
+		uses = append(uses, member, member+"Sync")
+	}
+	for _, reader := range readers {
+		uses = append(uses, reader+"@result", reader+"Sync@result")
+	}
+	return words{
+		opens:      []string{"open", "openSync", "openWrite"},
+		locks:      []string{"lock", "lockSync"},
+		unlocks:    []string{"unlock", "unlockSync"},
+		uses:       uses,
+		suggestion: "close it in a finally block",
 	}
 }

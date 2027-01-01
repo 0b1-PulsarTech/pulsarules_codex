@@ -12,7 +12,7 @@ import (
 
 const (
 	ID    = "unclosed-resource"
-	needs = syntax.CapHolds | syntax.CapNames | syntax.CapImports
+	needs = syntax.CapHolds | syntax.CapNames | syntax.CapImports | syntax.CapCalls
 )
 
 type Analyzer struct {
@@ -63,15 +63,28 @@ func (vocab words) leaks(hold syntax.Hold) bool {
 	// A close is never a listed use: one unknown use or receiver is enough to stay quiet.
 	isHarmless := func(use string) bool { return slices.Contains(vocab.uses, use) }
 	isBorrower := func(path string) bool { return slices.Contains(vocab.borrowers, path) }
-	return !slices.ContainsFunc(hold.Uses, func(use string) bool { return !isHarmless(use) }) &&
+	return !vocab.keepsLock(hold) &&
+		!slices.ContainsFunc(hold.Uses, func(use string) bool { return !isHarmless(use) }) &&
 		!slices.ContainsFunc(hold.Given, func(path string) bool { return !isBorrower(path) })
+}
+
+func (vocab words) keepsLock(hold syntax.Hold) bool {
+	isUsed := func(words []string) bool {
+		return slices.ContainsFunc(hold.Uses, func(use string) bool {
+			return slices.Contains(words, use)
+		})
+	}
+	return isUsed(vocab.locks) && !isUsed(vocab.unlocks)
 }
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{
 		ID: ID, Rule: "safety", Needs: needs, Schema: schema(),
-		Summary:   "a file opened in a function and never closed",
-		Severity:  "warning",
-		Languages: []language.ID{language.Go, language.Python},
+		Summary:  "a file opened in a function and never closed",
+		Severity: "warning",
+		Languages: []language.ID{
+			language.Go, language.Python, language.TypeScript,
+			language.JavaScript, language.Svelte, language.Dart,
+		},
 	}
 }

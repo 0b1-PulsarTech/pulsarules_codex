@@ -58,6 +58,21 @@ func TestAnalyze_PythonStaysQuiet(t *testing.T) {
 
 	runSpots(t, []spotCase{
 		{
+			name:    "a chained assignment keeps it on self",
+			path:    "a.py",
+			content: "def f(self, path):\n    self.out = out = open(path, \"w\")\n    out.write(\"x\")\n",
+		},
+		{
+			name:    "a write handed over as a value",
+			path:    "a.py",
+			content: "def f(path, listen):\n    handle = open(path, \"w\")\n    listen(handle.write)\n",
+		},
+		{
+			name:    "a star import may bring another open",
+			path:    "a.py",
+			content: "from project.store import *\n\ndef f(path):\n    handle = open(path)\n    handle.read()\n",
+		},
+		{
 			name: "P5 with open", path: "a.py",
 			content: "def f(self, path):\n    with open(path) as handle:\n        handle.read()\n",
 		},

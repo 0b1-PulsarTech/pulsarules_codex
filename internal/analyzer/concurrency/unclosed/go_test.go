@@ -48,6 +48,26 @@ func TestAnalyze_GoStaysQuiet(t *testing.T) {
 
 	runSpots(t, []spotCase{
 		{
+			name:    "a write handed over as a value",
+			path:    "a.go",
+			content: "package a\n\nimport (\"os\")\n\nfunc f(path string) {\n\tfile, _ := os.Create(path)\n\tlisten(file.Write)\n}\n",
+		},
+		{
+			name:    "a write returned as a value",
+			path:    "a.go",
+			content: "package a\n\nimport (\"os\")\n\nfunc f(path string) func([]byte) (int, error) {\n\tfile, _ := os.Create(path)\n\treturn file.Write\n}\n",
+		},
+		{
+			name:    "a copy left to a goroutine",
+			path:    "a.go",
+			content: "package a\n\nimport (\"io\"; \"os\")\n\nfunc f(path string) {\n\tfile, _ := os.Create(path)\n\tgo io.Copy(file, os.Stdin)\n}\n",
+		},
+		{
+			name:    "a method run in a goroutine",
+			path:    "a.go",
+			content: "package a\n\nimport (\"os\")\n\nfunc f(path string) {\n\tfile, _ := os.Create(path)\n\tgo file.Write(nil)\n}\n",
+		},
+		{
 			name:    "G6 deferred close",
 			path:    "a.go",
 			content: "package a\n\nimport (\"io\"; \"os\")\n\nfunc f(path string) {\n\tfile, _ := os.Open(path)\n\tdefer file.Close()\n\tio.ReadAll(file)\n}\n",

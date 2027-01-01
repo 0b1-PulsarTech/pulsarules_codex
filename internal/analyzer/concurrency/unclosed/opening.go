@@ -11,12 +11,37 @@ import (
 func (vocab words) isOpening(file *syntax.File, hold syntax.Hold) bool {
 	// A receiver is any variable, so an opening matches on the module it was imported from.
 	switch {
+	case file.Language == language.Dart:
+		return slices.Contains(vocab.opens, hold.Name) && isDartFile(hold)
 	case hold.Package != "":
 		return slices.Contains(vocab.opens, hold.Package+"."+hold.Name)
 	case file.Language == language.Python:
 		return isPythonBuiltin(file, hold)
+	case hold.Receiver != "" && required(file, hold.Receiver) != "":
+		return slices.Contains(vocab.opens, required(file, hold.Receiver)+"."+hold.Name)
+	case hold.Receiver == "Deno":
+		return slices.Contains(vocab.opens, "Deno."+hold.Name) && !declares(file, "Deno")
 	}
 	return false
+}
+
+func required(file *syntax.File, local string) string {
+	for _, call := range file.Calls {
+		if call.Name == "require" && call.Receiver == "" && call.Assign == local &&
+			len(call.Args) == 1 {
+			return call.Args[0].Str
+		}
+	}
+	return ""
+}
+
+func isDartFile(hold syntax.Hold) bool {
+	name := hold.Receiver[strings.LastIndex(hold.Receiver, ".")+1:]
+	if name == "file" || strings.HasSuffix(name, "File") || strings.HasSuffix(name, "_file") {
+		return true
+	}
+	class := strings.TrimSuffix(hold.Via, "."+hold.Name)
+	return class == "File" || strings.HasSuffix(class, ".File")
 }
 
 func isPythonBuiltin(file *syntax.File, hold syntax.Hold) bool {
