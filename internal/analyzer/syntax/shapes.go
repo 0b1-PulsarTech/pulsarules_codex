@@ -139,5 +139,9 @@ func markupFilters() []factFilter {
 			func(file *File) *[]Hold { return &file.Holds },
 			func(item Hold) int { return item.Line },
 		),
+		spanFilter(
+			func(file *File) *[]Twin { return &file.Twins },
+			func(item Twin) Span { return Span{Line: item.Line, EndLine: item.ElseLine} },
+		),
 	}
 }

@@ -69,6 +69,7 @@ type File struct {
 	NilGuards        []NilGuard
 	LockedCalls      []LockedCall
 	Holds            []Hold
+	Twins            []Twin
 	Matchers         []Matcher
 	NullResults      []NullResult
 	Classes          []Class

@@ -27,6 +27,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/settings"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/shapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/signatures"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/twins"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/typeescapes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/typeflows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/valuedecls"
@@ -104,7 +105,7 @@ func summarizeFile(
 		names.Caps | sends.Caps | syntax.CapConstants | syntax.CapThrows |
 		shapes.Caps | typeflows.Caps | typeescapes.Caps | lifetimes.Caps |
 		scopes.Caps | comparisons.Caps | syntax.CapHeader | deferredcommits.Caps | errortexts.Caps |
-		settings.Caps | nilguards.Caps | lockedcalls.Caps | holds.Caps
+		settings.Caps | nilguards.Caps | lockedcalls.Caps | holds.Caps | twins.Caps
 	pkgPath := packagePath(modulePath, source.Path)
 	funcs := functions(fset, file)
 	fingerprint.Annotate(fset, file, funcs)
@@ -150,5 +151,6 @@ func summarizeFile(
 	summary.NilGuards = nilguards.Collect(fset, file)
 	summary.LockedCalls = lockedcalls.Collect(fset, file)
 	summary.Holds = holds.Collect(fset, file)
+	summary.Twins = twins.Collect(fset, file)
 	return summary
 }
