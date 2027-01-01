@@ -131,7 +131,12 @@ func (run *scan) twin(stmt *ast.IfStmt) (syntax.Twin, bool) {
 	if !ok {
 		return syntax.Twin{}, false
 	}
+	init := ""
+	if stmt.Init != nil {
+		init = run.text(stmt.Init)
+	}
 	return syntax.Twin{
+		Init:      init,
 		Line:      run.fset.Position(stmt.Pos()).Line,
 		ElseLine:  run.fset.Position(other.Pos()).Line,
 		Condition: run.expr(stmt.Cond),

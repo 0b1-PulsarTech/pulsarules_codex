@@ -111,8 +111,10 @@ type (
 
 	Twin struct {
 		Line, ElseLine int
-		Condition      Part
-		Then, Else     []Part
+		// Init is what a Go if runs before its condition.
+		Init       string
+		Condition  Part
+		Then, Else []Part
 		// Binds holds the names only the if itself can see.
 		Binds []string
 		// Types holds the written type of each local of the function, empty when unwritten.
