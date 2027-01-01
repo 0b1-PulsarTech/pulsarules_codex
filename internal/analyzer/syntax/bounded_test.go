@@ -134,6 +134,22 @@ func TestCache_Failures(t *testing.T) {
 			t.Errorf("Failures() = %+v, want %+v", got, want)
 		}
 	})
+	t.Run("files the reader gave up on are named by their first", func(t *testing.T) {
+		t.Parallel()
+
+		cache := NewCache([]Provider{unreadProvider{}}, Corpus{
+			Sources: []Source{{Path: "b.py"}, {Path: "a.py"}, {Path: "broken.py"}},
+			Read:    func(string) ([]byte, bool) { return nil, true },
+		})
+		cache.Get("a.py")
+		want := []Unavailable{{
+			Language: language.Python, Files: 2,
+			Reason: "a.py: skipped: parse exceeded the 10s time limit",
+		}}
+		if got := cache.Failures(); !slices.Equal(got, want) {
+			t.Errorf("Failures() = %+v, want %+v", got, want)
+		}
+	})
 	t.Run("no cache has no failure", func(t *testing.T) {
 		t.Parallel()
 
@@ -142,4 +158,21 @@ func TestCache_Failures(t *testing.T) {
 			t.Errorf("Failures() = %+v, want none", got)
 		}
 	})
+}
+
+type unreadProvider struct{}
+
+func (unreadProvider) Languages() []language.ID { return []language.ID{language.Python} }
+
+func (unreadProvider) Summarize(_ context.Context, corpus Corpus) (map[string]*File, error) {
+	files := map[string]*File{}
+	for _, source := range corpus.Sources {
+		file := &File{Path: source.Path, ParseError: "line 1: invalid syntax"}
+		if source.Path != "broken.py" {
+			file.ParseError = "skipped: parse exceeded the 10s time limit"
+			file.IsUnread = true
+		}
+		files[source.Path] = file
+	}
+	return files, nil
 }

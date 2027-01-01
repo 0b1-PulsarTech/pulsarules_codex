@@ -246,6 +246,9 @@ func TestProviderWallBound(t *testing.T) {
 	if reason := got[name].ParseError; !strings.Contains(reason, "time limit") {
 		t.Fatalf("reason %q", reason)
 	}
+	if !got[name].IsUnread {
+		t.Errorf("IsUnread = false, want true")
+	}
 }
 
 func TestProviderSkips(t *testing.T) {
@@ -275,6 +278,9 @@ func TestProviderSkips(t *testing.T) {
 			file := got[testCase.path]
 			if err != nil || file == nil || !strings.Contains(file.ParseError, testCase.want) {
 				t.Fatalf("summary %+v, %v", file, err)
+			}
+			if file.IsUnread {
+				t.Errorf("IsUnread = true for %q, want false", file.ParseError)
 			}
 		})
 	}

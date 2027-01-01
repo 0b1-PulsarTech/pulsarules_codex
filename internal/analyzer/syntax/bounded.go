@@ -3,7 +3,10 @@ package syntax
 import (
 	"context"
 	"maps"
+	"slices"
 	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
 func NewBoundedCache(providers []Provider, corpus Corpus, limit time.Duration) *Cache {
@@ -51,5 +54,30 @@ func (cache *Cache) Failures() []Unavailable {
 	if cache == nil || !cache.isBuilt.Load() {
 		return nil
 	}
-	return cache.Unavailable()
+	return append(cache.Unavailable(), cache.unreadFiles()...)
+}
+
+func (cache *Cache) unreadFiles() []Unavailable {
+	type cause struct {
+		language language.ID
+		reason   string
+	}
+	var found []Unavailable
+	index := map[cause]int{}
+	for _, path := range slices.Sorted(maps.Keys(cache.files)) {
+		file := cache.files[path]
+		if !file.IsUnread {
+			continue
+		}
+		key := cause{language: file.Language, reason: file.ParseError}
+		pos, isSeen := index[key]
+		if !isSeen {
+			pos, index[key] = len(found), len(found)
+			found = append(found, Unavailable{
+				Language: file.Language, Reason: path + ": " + file.ParseError,
+			})
+		}
+		found[pos].Files++
+	}
+	return found
 }

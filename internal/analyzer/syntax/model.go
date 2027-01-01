@@ -42,6 +42,7 @@ const (
 
 type File struct {
 	Path, ParseError string
+	IsUnread         bool
 	Package          string
 	Language         language.ID
 	Front            string
