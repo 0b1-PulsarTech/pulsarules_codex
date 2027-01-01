@@ -216,7 +216,7 @@ type runCase struct {
 	workDir string
 }
 
-func (testCase runCase) run(t *testing.T, requests []request) {
+func (testCase *runCase) run(t *testing.T, requests []request) {
 	t.Helper()
 	const budget = 10 * time.Second
 	ctx := context.Background()
@@ -244,7 +244,7 @@ func (testCase runCase) run(t *testing.T, requests []request) {
 	assertSentAndCleaned(t, testCase.capture, workDir)
 }
 
-func (testCase runCase) assertFailed(t *testing.T, err error, workDir string) {
+func (testCase *runCase) assertFailed(t *testing.T, err error, workDir string) {
 	t.Helper()
 	assertErrContains(t, err, testCase.wantErr)
 	if !testCase.missing && !testCase.keeps {

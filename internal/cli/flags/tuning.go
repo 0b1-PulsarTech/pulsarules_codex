@@ -31,7 +31,7 @@ func (tuning *Tuning) Bind(fs *flag.FlagSet) {
 	)
 }
 
-func (tuning Tuning) Validate() error {
+func (tuning *Tuning) Validate() error {
 	// A typo that installs cleanly would fail every commit from inside the hook.
 	if err := finding.ValidateSeverityName(tuning.TypographicSeverity); err != nil {
 		return fmt.Errorf("invalid --typographic-severity: %w", err)
@@ -43,7 +43,7 @@ func (tuning Tuning) Validate() error {
 	return nil
 }
 
-func (tuning Tuning) Apply(cfg *config.GovernanceConfig) {
+func (tuning *Tuning) Apply(cfg *config.GovernanceConfig) {
 	if tuning.TypographicSeverity != "" {
 		cfg.SetSeverity(character.TypographicID, tuning.TypographicSeverity)
 	}

@@ -15,7 +15,7 @@ type Result struct {
 	Warnings []string
 }
 
-func (result Result) OK() bool { return len(result.Errors) == 0 }
+func (result *Result) OK() bool { return len(result.Errors) == 0 }
 
 type Check func(*knowledge.Index) []string
 

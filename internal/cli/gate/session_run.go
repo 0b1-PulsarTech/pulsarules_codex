@@ -25,7 +25,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
 )
 
-func (sess session) options(deps Collaborators, rng string) run.Options {
+func (sess *session) options(deps Collaborators, rng string) run.Options {
 	meta := report.Meta{
 		Project: ".", Branch: sess.branch, Target: sess.settings.Target, Range: rng,
 		Base:        gitValue(sess.root, "merge-base", sess.settings.Target, "HEAD"),
@@ -58,7 +58,7 @@ func stageFlags(plan gateplan.Plan, pick func(gateplan.Step) []string) string {
 	return strings.Join(named, ", ")
 }
 
-func (sess session) tmpDir(scratchRoot, fallback string) string {
+func (sess *session) tmpDir(scratchRoot, fallback string) string {
 	if scratchRoot == "" {
 		return filepath.Join(fallback, "tmp")
 	}
@@ -67,7 +67,7 @@ func (sess session) tmpDir(scratchRoot, fallback string) string {
 	return filepath.Join(scratchRoot, "pulsarules-gate", hex.EncodeToString(sum[:keyBytes]))
 }
 
-func (sess session) execute(ctx context.Context, deps Collaborators) (report.Report, error) {
+func (sess *session) execute(ctx context.Context, deps Collaborators) (report.Report, error) {
 	for _, dir := range []string{sess.opts.TmpDir, sess.opts.LogDir} {
 		if err := os.MkdirAll(dir, 0o750); err != nil {
 			return report.Report{}, unjudged("create the scratch directory", err)
