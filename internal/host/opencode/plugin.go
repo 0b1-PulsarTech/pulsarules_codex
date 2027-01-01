@@ -30,7 +30,11 @@ func InstallPlugin(
 		return ledger, fmt.Errorf("read plugin template: %w", readErr)
 	}
 	pluginPath := filepath.Join(pluginsDir, pluginName)
-	note, installErr := ownedfile.InstallFile(pluginPath, script, disk.ModeFilePrivate)
+	note, installErr := ownedfile.InstallFile(
+		pluginPath,
+		ownedfile.Stamp(script),
+		disk.ModeFilePrivate,
+	)
 	if installErr != nil {
 		return ledger, fmt.Errorf("install plugin: %w", installErr)
 	}

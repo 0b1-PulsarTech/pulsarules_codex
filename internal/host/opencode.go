@@ -59,6 +59,11 @@ func (opencodeTarget) Install(ctx Context) (Report, error) {
 		if installErr != nil {
 			report.Warn("opencode plugin: %v", installErr)
 		}
+		if ctx.OpencodeVersion != nil {
+			if warning := opencode.VersionWarning(ctx.OpencodeVersion()); warning != "" {
+				report.Warn("%s", warning)
+			}
+		}
 	}
 	report.Note("wired opencode: %s", filepath.Join(ctx.Base, "opencode.json"))
 	return report, nil

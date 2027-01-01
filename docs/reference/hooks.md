@@ -42,7 +42,7 @@ no reminder. `stale-doc` keeps its own reminder and still shows in every gate. `
 | --- | --- | --- |
 | Claude Code | yes | the post-edit payload carries the edit |
 | Codex | yes | the patch carries the edit |
-| opencode | yes | the plugin sends the edited text with the path |
+| opencode | yes | the plugin sends the tool input, `patch` included |
 | Antigravity | no | post-edit output does not come back to the model |
 | Cursor | no | rules only, no hooks |
 
