@@ -72,28 +72,36 @@ func TestRunner_UncheckedPartIsNotJudged(t *testing.T) {
 		gap     = "governance: not checked: the lint of packages (.golangci.yml changed)"
 		summary = "not judged: governance did not check part of the change"
 		hinted  = summary + "; run the gate with --scope full"
+		unread  = "governance: not checked: 1 dart files could not be read: boom"
+		mend    = summary + "; fix the reason below and run again"
 	)
 	testCases := []struct {
 		name   string
 		scope  string
+		gaps   string
 		output string
 		exit   exitStatus
 		want   report.Step
 	}{
 		{
-			"a changed run suggests the full scope", "changed", sarif(), 2,
+			"a file that was not read asks for its reason to be fixed", "changed", unread, sarif(),
+			2,
+			report.Step{Status: report.Unavailable, Summary: mend, Tail: unread},
+		},
+		{
+			"a changed run suggests the full scope", "changed", gap, sarif(), 2,
 			report.Step{Status: report.Unavailable, Summary: hinted, Tail: gap},
 		},
 		{
-			"a full run has no wider scope to suggest", "full", sarif(), 2,
+			"a full run has no wider scope to suggest", "full", gap, sarif(), 2,
 			report.Step{Status: report.Unavailable, Summary: summary, Tail: gap},
 		},
 		{
-			"findings outrank the gap", "changed", sarif(result("a", "error", "e")), 1,
+			"findings outrank the gap", "changed", gap, sarif(result("a", "error", "e")), 1,
 			report.Step{Status: report.Fail, Summary: "1 findings at or above info"},
 		},
 		{
-			"a failed run stays a failure", "changed", sarif(), 1,
+			"a failed run stays a failure", "changed", gap, sarif(), 1,
 			report.Step{Status: report.Fail, Summary: "governance exited with an error"},
 		},
 	}
@@ -102,7 +110,7 @@ func TestRunner_UncheckedPartIsNotJudged(t *testing.T) {
 			t.Parallel()
 
 			fake := &fakeExec{
-				result: process.Result{Stdout: testCase.output, Stderr: gap + "\n"},
+				result: process.Result{Stdout: testCase.output, Stderr: testCase.gaps + "\n"},
 				err:    &process.Error{Name: "pulsarules", Err: testCase.exit},
 			}
 			step := builtinStep("governance", gate.KindGovernance, map[string]string{
