@@ -3,48 +3,16 @@ package vcs
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
 )
-
-func (repo *Repository) ListFiles() ([]string, error) {
-	const listTimeout = 30 * time.Second
-	// --exclude-standard also applies the user's global excludesFile and .git/info/exclude.
-	// A whole-tree listing on a large repo outlasts the 2s default.
-	out, err := repo.gitWithin(
-		listTimeout,
-		"ls-files",
-		"-z",
-		"--cached",
-		"--others",
-		"--exclude-standard",
-	)
-	if err != nil {
-		return nil, fmt.Errorf("list files: %w", err)
-	}
-	var files []string
-	for entry := range strings.SplitSeq(out, "\x00") {
-		if entry == "" {
-			continue
-		}
-		// ls-files still names a cached file deleted from disk and a
-		// submodule gitlink (a directory); neither is a readable file.
-		stat, statErr := os.Lstat(filepath.Join(repo.root, filepath.FromSlash(entry)))
-		if statErr != nil || stat.IsDir() {
-			continue
-		}
-		files = append(files, entry)
-	}
-	slices.Sort(files)
-	// An unmerged path is listed once per index stage.
-	return slices.Compact(files), nil
-}
 
 type Skipped struct {
 	Binary    []string
@@ -143,4 +111,42 @@ func parseHeader(line string) (objectHeader, bool) {
 		return objectHeader{}, false
 	}
 	return objectHeader{oid: oid, kind: kind, size: size}, true
+}
+
+func (repo *Repository) ChangesSince(base string) ([]Change, error) {
+	changes, err := repo.changesBetween(base)
+	if err != nil {
+		return nil, err
+	}
+	committed, err := repo.changesBetween(base, headRef)
+	if err != nil {
+		return nil, err
+	}
+	return repo.restoreClosed(changes, committed), nil
+}
+
+func (repo *Repository) restoreClosed(changes, committed []Change) []Change {
+	// Git calls a file it cannot reach deleted, or leaves it out, and a run must still name it.
+	isClosed := func(path string) bool {
+		_, err := os.Lstat(filepath.Join(repo.root, filepath.FromSlash(path)))
+		return errors.Is(err, fs.ErrPermission)
+	}
+	listed := make(map[string]int, len(changes))
+	for idx, change := range changes {
+		listed[change.Path] = idx
+		if change.Staging == 'D' && isClosed(change.Path) {
+			changes[idx].Staging = 'M'
+		}
+	}
+	for _, change := range committed {
+		idx, isListed := listed[change.Path]
+		switch {
+		case !isClosed(change.Path):
+		case isListed:
+			changes[idx] = change
+		default:
+			changes = append(changes, change)
+		}
+	}
+	return changes
 }

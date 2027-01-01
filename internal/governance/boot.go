@@ -1,7 +1,11 @@
 package governance
 
 import (
+	"errors"
+	"io/fs"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"slices"
 	"sync"
 
@@ -52,10 +56,35 @@ func defaultProviders() []syntax.Provider {
 func (sess *Session) attachSources(ctx *pass.Context) {
 	ctx.Sources, ctx.Skips = discovery.Listed(
 		sess.repo, sess.skips, sess.gitSkips, sess.logger)
+	root := sess.repo.Root()
+	ctx.Probe = ctx.Sources
+	ctx.Sources = source.NewReportingProvider(ctx.Probe, root, sess.unreadNoter(ctx, root))
 	if len(ctx.Staged) > 0 {
-		ctx.Sources = source.NewOverlayProvider(ctx.Sources, sess.repo.Root(), ctx.Staged)
+		ctx.Sources = source.NewOverlayProvider(ctx.Sources, root, ctx.Staged)
+		ctx.Probe = source.NewOverlayProvider(ctx.Probe, root, ctx.Staged)
 	}
 	scopeToModules(ctx, sess.repo.Root())
+}
+
+func (sess *Session) unreadNoter(ctx *pass.Context, root string) func(rel string) {
+	var warned sync.Once
+	return func(rel string) {
+		// A removed file is still named by the change list and has nothing to read.
+		if !presentIn(root)(rel) {
+			return
+		}
+		isJudged := slices.ContainsFunc(ctx.ChangedFiles, func(file pass.FileChange) bool {
+			return file.Path == rel
+		})
+		if isJudged {
+			ctx.Unread.Note(rel, "file could not be opened")
+			return
+		}
+		// A neighbour only gives context to a rule, so it must not bar a change that leaves it alone.
+		warned.Do(func() {
+			sess.logger.Warn("a file outside the change could not be opened", "path", rel)
+		})
+	}
 }
 
 func (sess *Session) changedFiles(req Request) ([]pass.FileChange, map[string][]byte) {
@@ -110,4 +139,19 @@ func (sess *Session) languageProbe(root string) func(language.ID) bool {
 		return res.Set
 	})
 	return func(id language.ID) bool { return found().Has(id) }
+}
+
+func presentIn(root string) func(string) bool {
+	return func(path string) bool {
+		if !fs.ValidPath(path) {
+			return false
+		}
+		stat, err := os.Lstat(filepath.Join(root, path))
+		if err != nil {
+			return errors.Is(err, fs.ErrPermission)
+		}
+		// The commit takes a link itself, never its target; a directory or a submodule may carry
+		// a source extension and is never a file to read.
+		return stat.Mode().IsRegular()
+	}
 }

@@ -32,6 +32,15 @@ func (ctx *Context) EachSource(
 	return findings
 }
 
+func (ctx *Context) Peek(path string) ([]byte, bool) {
+	// For a caller that only asks what is there: a miss here is not a file left unjudged.
+	provider := ctx.Probe
+	if provider == nil {
+		provider = ctx.Sources
+	}
+	return provider.Read(path)
+}
+
 func (ctx *Context) EachGoFile(
 	check func(fc FileChange, fset *token.FileSet, file *ast.File) []finding.Finding,
 ) []finding.Finding {

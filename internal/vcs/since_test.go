@@ -148,3 +148,74 @@ func TestRepository_StatusSince(t *testing.T) {
 		})
 	}
 }
+
+func TestRepository_StatusSince_KeepsAClosedDirectory(t *testing.T) {
+	t.Parallel()
+
+	if os.Geteuid() == 0 {
+		t.Skip("root enters a directory with no permission")
+	}
+	_, linked := linkedCheckout(t)
+	closed := filepath.Join(linked.Root(), "closed")
+	if err := os.MkdirAll(closed, 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	writeAndCommit(t, linked.Root(), "add more", map[string]string{"closed/a.go": "package a\n"})
+	if err := os.Chmod(closed, 0o000); err != nil {
+		t.Fatalf("chmod: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(closed, 0o700) })
+	status, err := linked.StatusSince("main~1")
+	if err != nil {
+		t.Fatalf("StatusSince: %v", err)
+	}
+	want := []Change{{
+		Path: "closed/a.go", Extension: ".go", Staging: 'A', Worktree: ' ', Staged: true,
+	}}
+	if !slices.Equal(status.Changes, want) {
+		t.Errorf("Changes = %+v, want %+v", status.Changes, want)
+	}
+}
+
+func TestRepository_StatusSince_ClosedDirectoryChanges(t *testing.T) {
+	t.Parallel()
+
+	if os.Geteuid() == 0 {
+		t.Skip("root enters a directory with no permission")
+	}
+	_, linked := linkedCheckout(t)
+	closed := filepath.Join(linked.Root(), "closed")
+	if err := os.MkdirAll(closed, 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	writeAndCommit(t, linked.Root(), "add base", map[string]string{
+		"closed/old.go": "package a\n", "closed/gone.go": "package a\n",
+		"closed/late.go": "package a\n",
+	})
+	vcstest.Git(t, linked.Root(), "branch", "-f", "start")
+	vcstest.Git(t, linked.Root(), "rm", "-q", "closed/gone.go")
+	writeAndCommit(t, linked.Root(), "change", map[string]string{
+		"closed/old.go": "package b\n", "closed/new.go": "package b\n",
+	})
+	late := filepath.Join(closed, "late.go")
+	if err := os.WriteFile(late, []byte("package c\n"), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if err := os.Chmod(closed, 0o000); err != nil {
+		t.Fatalf("chmod: %v", err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(closed, 0o700) })
+	status, err := linked.StatusSince("start")
+	if err != nil {
+		t.Fatalf("StatusSince: %v", err)
+	}
+	got := make([]string, 0, len(status.Changes))
+	for _, change := range status.Changes {
+		got = append(got, string(change.Staging)+" "+change.Path)
+	}
+	slices.Sort(got)
+	want := []string{"A closed/new.go", "D closed/gone.go", "M closed/late.go", "M closed/old.go"}
+	if !slices.Equal(got, want) {
+		t.Errorf("Changes = %q, want %q", got, want)
+	}
+}

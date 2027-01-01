@@ -61,11 +61,13 @@ type Context struct {
 	RepoSyntax            func() *syntax.Cache
 	PathSyntax            func(paths []string) *syntax.Cache
 	Sources               source.Provider
+	Probe                 source.Provider
 	Workspace             source.Provider
 	Skips                 source.SkipSet
 	Staged                map[string][]byte
 	NotRun                finding.NotRun
 	Gaps                  finding.Gaps
+	Unread                finding.Unread
 	Waived                finding.Waived
 	Now                   time.Time
 	HasLanguage           func(language.ID) bool

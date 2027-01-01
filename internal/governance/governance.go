@@ -68,7 +68,7 @@ func NewSession(
 
 func (sess *Session) Analyze(req Request) findings.Report {
 	ctx := sess.load(req)
-	detector := generated.NewDetector(ctx.Sources)
+	detector := generated.NewDetector(ctx.Probe)
 	detector.Mark(ctx.ChangedFiles)
 
 	deps := registry.Deps{
@@ -87,8 +87,15 @@ func (sess *Session) Analyze(req Request) findings.Report {
 	reported := keepReported(pipe.run(ctx, slices.Clone(sess.seed)), req)
 
 	report := findings.Report{
-		Findings: reported, NotRun: ctx.NotRun.Items(), Waived: ctx.Waived.Count(),
-		Gaps:   slices.Concat(req.Gaps, ctx.Gaps.Items(), findings.Unread(ctx.Syntax)),
+		Findings: reported,
+		NotRun:   ctx.NotRun.Items(),
+		Waived:   ctx.Waived.Count(),
+		Gaps: slices.Concat(
+			req.Gaps,
+			ctx.Gaps.Items(),
+			findings.Unread(ctx.Syntax),
+			ctx.Unread.Items(),
+		),
 		Staged: ctx.Staged,
 		Syntax: ctx.Syntax,
 	}

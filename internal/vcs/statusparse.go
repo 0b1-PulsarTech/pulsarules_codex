@@ -91,9 +91,9 @@ func (repo *Repository) ChangedLinesSince(base string) (ChangedLines, error) {
 	return parseChangedLines(out), nil
 }
 
-func (repo *Repository) ChangesSince(base string) ([]Change, error) {
-	out, err := repo.gitWithin(diffTimeout, "--no-optional-locks",
-		"diff", "--name-status", "-z", "--no-renames", base, "--")
+func (repo *Repository) changesBetween(base string, target ...string) ([]Change, error) {
+	args := []string{"--no-optional-locks", "diff", "--name-status", "-z", "--no-renames"}
+	out, err := repo.gitWithin(diffTimeout, append(append(append(args, base), target...), "--")...)
 	if err != nil {
 		return nil, fmt.Errorf("read changes since %s: %w", base, err)
 	}
