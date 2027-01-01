@@ -6,23 +6,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
-type FunctionKind string
-
-const (
-	FuncFunction    FunctionKind = "function"
-	FuncMethod      FunctionKind = "method"
-	FuncConstructor FunctionKind = "constructor"
-	FuncAccessor    FunctionKind = "accessor"
-	FuncClosure     FunctionKind = "closure"
-)
-
-const (
-	// ClosureName is the name a reader gives to an anonymous closure.
-	ClosureName = "closure"
-	// LambdaName is the name a reader gives to an anonymous lambda.
-	LambdaName = "lambda"
-)
-
 type NameKind string
 
 const (
@@ -83,6 +66,7 @@ type File struct {
 	Swallows         []Swallow
 	Settings         []Setting
 	NilGuards        []NilGuard
+	LockedCalls      []LockedCall
 	Matchers         []Matcher
 	NullResults      []NullResult
 	Classes          []Class

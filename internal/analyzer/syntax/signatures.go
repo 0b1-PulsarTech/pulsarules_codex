@@ -1,5 +1,22 @@
 package syntax
 
+type FunctionKind string
+
+const (
+	FuncFunction    FunctionKind = "function"
+	FuncMethod      FunctionKind = "method"
+	FuncConstructor FunctionKind = "constructor"
+	FuncAccessor    FunctionKind = "accessor"
+	FuncClosure     FunctionKind = "closure"
+)
+
+const (
+	// ClosureName is the name a reader gives to an anonymous closure.
+	ClosureName = "closure"
+	// LambdaName is the name a reader gives to an anonymous lambda.
+	LambdaName = "lambda"
+)
+
 type (
 	Result struct{ Name, Type string }
 
@@ -80,4 +97,11 @@ func contractFilter() factFilter {
 		func(file *File) *[]Signature { return &file.Contracts },
 		func(item Signature) Span { return Span{Line: item.Line, EndLine: item.EndLine} },
 	)
+}
+
+type LockedCall struct {
+	Line             int
+	Receiver, Method string
+	// Lock is the held lock as written.
+	Lock string
 }

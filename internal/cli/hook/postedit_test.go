@@ -2,6 +2,7 @@ package hook
 
 import (
 	"context"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -212,6 +213,11 @@ func TestGovernor_FileReminderSignatureLines(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
+			if strings.HasSuffix(testCase.file, ".dart") {
+				if _, err := exec.LookPath("dart"); err != nil {
+					t.Skip("dart is not installed")
+				}
+			}
 
 			dir := t.TempDir()
 			vcstest.Init(t, dir)

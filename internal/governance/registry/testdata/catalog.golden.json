@@ -65,6 +65,7 @@
 {"id":"tls-verify-off","group":"Style analyzers","scope":"commit","needs":["imports","comments","calls","settings"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"loose-dict","group":"Style analyzers","scope":"commit","needs":["functions","names","results","shapes"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"sdk-outside-adapter","group":"Style analyzers","scope":"commit","needs":["imports"],"languages":["go","python","typescript","javascript","svelte","dart"]}
+{"id":"port-call-under-lock","group":"Style analyzers","scope":"commit","needs":["locked-calls"],"languages":["go"]}
 {"id":"port-nil-guard","group":"Style analyzers","scope":"commit","needs":["nil-guards"],"languages":["go","python","typescript","javascript","svelte","dart"]}
 {"id":"same-sides","group":"Style analyzers","scope":"commit","needs":["self-pairs"],"languages":["python","typescript","javascript","svelte","dart"]}
 {"id":"unreachable-code","group":"Style analyzers","scope":"commit","needs":["dead-statements"],"languages":["python","typescript","javascript","svelte"]}

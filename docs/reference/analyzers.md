@@ -98,6 +98,7 @@ group, then their params with defaults.
 | `tls-verify-off` | commit | `security` | error |
 | `loose-dict` | commit | `types` | reminder |
 | `sdk-outside-adapter` | commit | `instrumentation-port` | reminder |
+| `port-call-under-lock` | commit | `instrumentation-port` | warning |
 | `port-nil-guard` | commit | `instrumentation-port` | warning |
 | `same-sides` | commit | `minimalism` | warning |
 | `unreachable-code` | commit | `minimalism` | warning |
@@ -215,6 +216,8 @@ group, then their params with defaults.
 | `sdk-outside-adapter` | `wiring` | go.opentelemetry.io/otel/attribute,go.opentelemetry.io/otel/baggage,go.opentelemetry.io/otel/codes,go.opentelemetry.io/otel/propagation,go.opentelemetry.io/otel/semconv,github.com/prometheus/client_golang/prometheus/promhttp,@sentry/vite-plugin,@sentry/webpack-plugin,@sentry/rollup-plugin,@sentry/esbuild-plugin,@opentelemetry/semantic-conventions | SDK paths that expose or wire instrumentation and emit nothing by hand (per path) |
 | `sdk-outside-adapter` | `adapters` | **/*metric*/**,**/*metric*,**/*telemetry*/**,**/*telemetry*,**/*trac*/**,**/*trac*,**/*otel*/**,**/*otel*,**/*observability*/**,**/*observability*,**/*monitoring*/**,**/*monitoring*,**/*instrument*/**,**/*instrument*,**/*prom*/**,**/*prom*,**/*sentry*/**,**/*sentry*,**/*datadog*/**,**/*datadog*,**/*analytics*/**,**/*analytics*,**/*posthog*/**,**/*posthog*,**/*crashlytics*/**,**/*crashlytics*,**/bootstrap/**,**/cmd/**,**/main.*,**/entry.*,**/*.config.* | globs, lowercase, of the adapter and of the code that builds it at startup |
 | `sdk-outside-adapter` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `port-call-under-lock` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `port-call-under-lock` | `ports` | monitor,observer,tracer,metric,metrics,telemetry,instrumentation | last word of a name in the receiver that holds an instrumentation port, lowercase |
 | `port-nil-guard` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `port-nil-guard` | `ports` | monitor,observer,reporter,tracer,metrics,telemetry,instrumentation | last word of the names that hold an instrumentation port, lowercase |
 | `same-sides` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
@@ -1306,6 +1309,27 @@ switches on all but `forbidden-call` and `house-function`, which no preset confi
   sdk-outside-adapter:
     params:
       adapters: ["internal/ocgremlin/**"]
+  ```
+- `port-call-under-lock`: a method call made while the same function still holds a `Lock` or
+  `RLock`, in a non-generated Go file. The receiver has a dot-separated part whose last word is in
+  `ports`, and the first word of the method is an event word: `record`, `observe`, `inc`, `emit`,
+  `report`, `trace`, `started`, `finished`, `succeeded` or `failed`. `reporter` is left out on
+  purpose: in Go it usually writes to the screen and holds the lock to keep output together.
+  `ports` replaces the receiver word list and `test_support` follows the other rules. A lock
+  released by `defer mu.Unlock()` stays held through the function, while a branch that releases and
+  leaves (`return`, `goto` or `panic`) does not free the rest. After a loop, switch, type switch or
+  select, a lock stays held only if it is held on every way out: each body or clause end, each
+  `break` or `continue` that belongs to it, and for a loop, a switch or type switch without
+  `default`, or a select, the state on entry. It does not
+  see a port called through a helper function, a call inside `defer func() { ... }()`, `TryLock`,
+  `sync.Once`, locks with an argument or a port named outside `ports` (add the name to `ports`).
+
+  ```yaml
+  # bad: pool.monitor.Succeeded(event) is called while pool.mu is held
+  # good: copy what the event needs, release pool.mu, then call pool.monitor.Succeeded(event)
+  port-call-under-lock:
+    params:
+      ports: [monitor, observer, stats]
   ```
 - `forbidden-call`: a call whose callee equals a listed entry, in a non-generated file of any
   language with call facts (Go, Python, TypeScript, JavaScript, Svelte, Dart). An entry is a plain
