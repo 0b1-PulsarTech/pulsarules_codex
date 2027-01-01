@@ -11,6 +11,7 @@ func measureEntries() []entry {
 				command.Opt("project"), command.Opt("since"), command.Opt("by"),
 				command.Opt("top"), command.Opt("format"), command.Opt("cost"),
 				command.Opt("compliance"), command.Opt("all-projects"),
+				command.Opt("cache"), command.Opt("host"),
 			},
 		},
 		{

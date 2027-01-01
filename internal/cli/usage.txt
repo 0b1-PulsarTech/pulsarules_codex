@@ -330,6 +330,11 @@ SubagentStart guides are judged on their own, by the first 3 calls after each on
 It prints the counts per agent type and project in two sections; --all-projects covers every
 project of the host. --compliance takes no --by, --cost, --top or --format.
 Use it to measure before trimming tools, skills or agents.
+--cache prints one line per session: the model calls, the calls that lost the cached prompt
+(they read back less than half of what the call before them sent), and the uncached and
+cached tokens per call. --host codex reads the Codex session files (~/.codex/sessions or
+CODEX_HOME) instead; each subagent is compared with its own calls. --cache takes no --by,
+--cost, --top, --format or --compliance.
 
 hook-events reads the event log the hooks keep per session (edit, finding, deny and
 skill-load events, one JSON line each, in the system temp directory: never file contents

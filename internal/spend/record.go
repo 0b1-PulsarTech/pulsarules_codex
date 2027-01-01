@@ -33,11 +33,13 @@ func (tokens Tokens) maxed(other Tokens) Tokens {
 
 type Turn struct {
 	Session string
-	Agent   string
-	Day     string
-	Tokens  Tokens
-	Tools   []string
-	Skills  []string
+	// Thread is one conversation with its own cached prompt: a transcript file.
+	Thread string
+	Agent  string
+	Day    string
+	Tokens Tokens
+	Tools  []string
+	Skills []string
 	// Commands holds the first word of every shell segment of the turn's Bash calls.
 	Commands     []string
 	Results      []ToolResult
