@@ -163,3 +163,31 @@ Good:
 ```ts
 interface InvoiceStore { save(order: string): void }
 ```
+
+{{clauses "close-what-you-open"}} - `finally` releases on every path.
+
+Bad:
+
+```ts
+import { openSync, readSync } from "node:fs";
+
+export function head(path: string, buffer: Uint8Array): number {
+  const descriptor = openSync(path, "r");
+  return readSync(descriptor, buffer);
+}
+```
+
+Good:
+
+```ts
+import { closeSync, openSync, readSync } from "node:fs";
+
+export function head(path: string, buffer: Uint8Array): number {
+  const descriptor = openSync(path, "r");
+  try {
+    return readSync(descriptor, buffer);
+  } finally {
+    closeSync(descriptor);
+  }
+}
+```

@@ -319,6 +319,10 @@ N/A: Python has no typed nil: `None` carries no static pointer type.
 
 N/A: Python has no `defer`; a `with` block in a loop body releases once per iteration.
 
+### close-what-you-open
+
+Fact: Open inside a `with` block.
+
 ### no-live-view
 
 Fact: Never use a mutable default argument (`def load(ids=[])`): it is built once and shared by every call; use `None` or a tuple.

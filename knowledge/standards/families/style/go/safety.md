@@ -48,6 +48,10 @@ enforced_by:
 
 ### loop-defer
 
+### close-what-you-open
+
+Fact: `defer file.Close()` right after the error check of the open.
+
 ### no-live-view
 
 Override: When handing a slice derived from another slice to code that appends and the original's tail must survive, clip its capacity with `slices.Clip(values)` (exactly `values[:len(values):len(values)]`, nilness preserved) so the append allocates a new backing array instead of overwriting the shared tail.

@@ -323,6 +323,10 @@ N/A: Dart has no typed nil: `null` is the one value of `Null`, not a typed point
 
 N/A: Dart has no `defer`; a `try`/`finally` in a loop body runs once per iteration.
 
+### close-what-you-open
+
+Fact: Release in a `finally` block: `try { ... } finally { await file.close(); }`.
+
 ### no-live-view
 
 ### retained-substring
