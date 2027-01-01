@@ -24,6 +24,8 @@ func Advise(lang language.ID, twin syntax.Twin) (Advice, bool) {
 	suggestion := ""
 	if lang == language.Go {
 		suggestion = pair.goForm()
+	} else {
+		suggestion = pair.choiceForm(lang)
 	}
 	if suggestion == "" {
 		return Advice{}, false
