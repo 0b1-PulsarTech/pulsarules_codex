@@ -19,10 +19,13 @@ class ErrorCollector extends RecursiveAstVisitor<void> {
 
   @override
   void visitThrowExpression(ThrowExpression node) {
+    final type = _thrownType(node.expression);
+    final grade = _gradeOf(type);
     throws.add({
       'line': lines.of(node.throwKeyword),
       'kind': 'throw',
-      'type': _thrownType(node.expression),
+      'type': type,
+      if (grade.isNotEmpty) 'grade': grade,
     });
     super.visitThrowExpression(node);
   }
@@ -110,6 +113,28 @@ String _thrownType(Expression expression) {
   return name[0] == name[0].toUpperCase() && name[0] != name[0].toLowerCase()
       ? name
       : '';
+}
+
+String _gradeOf(String name) {
+  const faults = {
+    'Error',
+    'ArgumentError',
+    'StateError',
+    'UnsupportedError',
+    'UnimplementedError',
+    'AssertionError',
+    'RangeError',
+    'IndexError',
+    'TypeError',
+    'ConcurrentModificationError',
+    'NoSuchMethodError',
+    'StackOverflowError',
+    'OutOfMemoryError',
+    'FlutterError',
+  };
+  if (name.isEmpty) return '';
+  if (faults.contains(name)) return 'fault';
+  return name == 'Exception' ? 'generic' : 'specific';
 }
 
 String _caughtType(TypeAnnotation? type) =>

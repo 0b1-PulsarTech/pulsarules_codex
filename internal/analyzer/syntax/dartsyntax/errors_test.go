@@ -31,6 +31,7 @@ void c() => expect(f, throwsA(isA<GoneError>()));
 // throw here, throwsNothing
 const hint = 'throw it } catch (e) {';
 void d(error) => throw error;
+void e() => throw Exception('x');
 `
 
 	t.Parallel()
@@ -44,11 +45,12 @@ void d(error) => throw error;
 		want any
 	}{
 		{"throws", file.Throws, []syntax.Throw{
-			{Line: 3, Kind: syntax.ThrowRaise, Type: "StateError"},
+			{Line: 3, Kind: syntax.ThrowRaise, Type: "StateError", Grade: syntax.ThrowFault},
 			{Line: 8, Kind: syntax.ThrowRethrow, Type: "rethrow"},
 			{Line: 10, Kind: syntax.ThrowRethrow, Type: "throwWithStackTrace"},
-			{Line: 15, Kind: syntax.ThrowRaise, Type: "GoneError"},
+			{Line: 15, Kind: syntax.ThrowRaise, Type: "GoneError", Grade: syntax.ThrowSpecific},
 			{Line: 23, Kind: syntax.ThrowRaise},
+			{Line: 24, Kind: syntax.ThrowRaise, Type: "Exception", Grade: syntax.ThrowGeneric},
 		}},
 		{"catches", file.Catches, []syntax.Catch{
 			{Line: 7, Type: "GoneError"},
