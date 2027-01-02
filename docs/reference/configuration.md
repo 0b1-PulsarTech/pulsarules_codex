@@ -118,7 +118,8 @@ hooks:
   override that enables the analyzer for some paths. `--config PATH` reads that one file and
   nothing else.
 - `languages` replaces detection with a whole list, `exclude_languages` then removes names from
-  whichever list won, and `language_depth` bounds the marker search. The private file wins
+  whichever list won, and `language_depth` bounds the marker search; when no marker decides, source
+  extensions and a deeper `go.mod` or `go.work` still count. The private file wins
   `languages` and `language_depth`; `exclude_languages` is joined across layers. Under
   `hooks.pre-search`, a key in a higher layer wins field by field and `languages` entries merge by
   language. `frequency` applies only to nudge; deny fires on every matching search. The three

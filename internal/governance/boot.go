@@ -146,7 +146,7 @@ type Repository interface {
 
 func (sess *Session) languageProbe(root string) func(language.ID) bool {
 	found := sync.OnceValue(func() detect.Set {
-		// The same detection facts uses, so a nested go.mod or pubspec counts.
+		// A nested go.mod or pubspec counts; a loose source with no marker does not, unlike install.
 		res, err := detect.Detect(root, detect.Options{
 			Lister:    sess.repo,
 			MaxDepth:  detect.DefaultMaxDepth,

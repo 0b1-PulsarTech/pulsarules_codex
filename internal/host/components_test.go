@@ -67,7 +67,7 @@ func TestInstallSkills_NeutralOnlyPrunesLanguageSkills(t *testing.T) {
 	requirePresent(t, goStyle)
 
 	second := newTestContext(t, base, []string{"commits"})
-	second.PruneLanguages, second.NeutralOnly = true, true
+	second.PruneLanguages = true
 	if _, err := (claudeTarget{}).Install(second); err != nil {
 		t.Fatalf("second Install: %v", err)
 	}

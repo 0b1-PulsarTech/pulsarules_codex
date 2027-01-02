@@ -125,9 +125,15 @@ func TestResolveSubagents_Default(t *testing.T) {
 		want      subagentWant
 	}{
 		{
-			name: "every agent whose preload skills are installed",
+			name:      "every agent whose preload skills are installed",
+			ids:       withPreload,
+			languages: detect.NewSet("go"),
+			want:      subagentWant{has: []string{"scout", "fixer", "implementer", "go-only"}},
+		},
+		{
+			name: "no language leaves the go-only agent out",
 			ids:  withPreload,
-			want: subagentWant{has: []string{"scout", "fixer", "implementer", "go-only"}},
+			want: subagentWant{has: []string{"scout"}, missing: []string{"go-only"}},
 		},
 		{
 			name: "a missing preload skill skips the agent with a reason",
@@ -244,7 +250,7 @@ func TestResolveLanguages_Project(t *testing.T) {
 			},
 			want: []string{"dart"},
 		},
-		{name: "nothing detected warns", wantWarn: "no project language detected"},
+		{name: "nothing detected is silent here"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

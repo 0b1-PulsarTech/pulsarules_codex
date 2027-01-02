@@ -88,7 +88,7 @@ func hookWarnings(plan Plan, have []string) []string {
 }
 
 func fitsLanguages(skill knowledge.Skill, languages []string) bool {
-	return len(skill.Languages) == 0 || len(languages) == 0 ||
+	return len(skill.Languages) == 0 ||
 		slices.ContainsFunc(skill.Languages, func(own string) bool {
 			return slices.Contains(languages, own)
 		})

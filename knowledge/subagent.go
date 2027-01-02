@@ -91,8 +91,8 @@ func (idx *Index) Preloads(
 }
 
 func fitsAny(own, languages []string) bool {
-	// A skill with no languages is neutral, and an empty project set means every language.
-	return len(own) == 0 || len(languages) == 0 ||
+	// A skill with no languages is neutral and fits every project.
+	return len(own) == 0 ||
 		slices.ContainsFunc(own, func(name string) bool { return slices.Contains(languages, name) })
 }
 

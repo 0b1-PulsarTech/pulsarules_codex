@@ -119,9 +119,7 @@ func TestChoiceResolve_LanguageAware(t *testing.T) {
 	t.Parallel()
 
 	idx := languageFixtureIndex(t)
-	every := []string{
-		"project-router", "go-style", "dart-style", "ts-style", "web-style", "code-minimalism",
-	}
+	neutral := []string{"project-router", "code-minimalism"}
 	testCases := []struct {
 		name      string
 		languages detect.Set
@@ -155,14 +153,14 @@ func TestChoiceResolve_LanguageAware(t *testing.T) {
 			wantIDs:   []string{"project-router", "code-minimalism"},
 		},
 		{
-			name:      "no detected language keeps every baseline skill",
+			name:      "no detected language keeps only the neutral skills",
 			languages: detect.NewSet(),
-			wantIDs:   every,
+			wantIDs:   neutral,
 		},
 		{
-			name:      "a zero-value set is unknown too, not no-languages",
+			name:      "a zero-value set holds no language either",
 			languages: detect.Set{},
-			wantIDs:   every,
+			wantIDs:   neutral,
 		},
 	}
 	for _, testCase := range testCases {
@@ -209,11 +207,9 @@ func TestChoiceResolve_AllFollowsLanguages(t *testing.T) {
 			},
 		},
 		{
-			name:      "unknown languages keep every skill",
+			name:      "no language keeps only the neutral skills",
 			languages: detect.Set{},
-			wantIDs: []string{
-				"project-router", "go-style", "dart-testing", "web-style", "refactoring",
-			},
+			wantIDs:   []string{"project-router", "refactoring"},
 		},
 	}
 	for _, testCase := range testCases {

@@ -52,6 +52,26 @@ func markerRules() []markerRule {
 	}
 }
 
+func unmarked(files []string) Set {
+	var found []Language
+	for _, rule := range markerRules() {
+		sources := rule.sources
+		var names []string
+		if sources == nil {
+			// Such a marker declares its language by itself, at whatever depth it sits.
+			sources, names = language.Extensions(rule.lang), rule.names
+		}
+		if slices.ContainsFunc(files, func(file string) bool {
+			return slices.Contains(names, path.Base(file)) ||
+				slices.Contains(sources, strings.ToLower(path.Ext(file))) &&
+					!isToolingConfig(rule, file)
+		}) {
+			found = append(found, rule.lang)
+		}
+	}
+	return NewSet(found...)
+}
+
 func dirDepth(dir string) int {
 	if dir == "." {
 		return 0

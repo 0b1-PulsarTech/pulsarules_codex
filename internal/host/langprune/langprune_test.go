@@ -36,7 +36,8 @@ func TestSelection_Deselected(t *testing.T) {
 			ids:       []string{"dart-style"},
 			id:        "dart-style",
 		},
-		{name: "unknown languages select all", id: "dart-style"},
+		{name: "no language prunes a language skill", id: "dart-style", want: true},
+		{name: "no language keeps a neutral skill", id: "commits"},
 		{name: "not a skill", languages: detect.NewSet(language.Go), id: "pulsarules-contract"},
 	}
 	for _, testCase := range testCases {
@@ -66,16 +67,16 @@ func TestSelection_KeptHint(t *testing.T) {
 	}
 }
 
-func TestSelection_Deselected_NeutralOnly(t *testing.T) {
+func TestSelection_Deselected_NoLanguage(t *testing.T) {
 	t.Parallel()
 
 	idx, _, err := knowledge.Load("")
 	if err != nil {
 		t.Fatalf("load knowledge: %v", err)
 	}
-	sel := Selection{Index: idx, Neutral: true}
+	sel := Selection{Index: idx}
 	if !sel.Deselected("go-style") {
-		t.Error("Deselected(go-style) = false, want a language skill pruned when neutral only")
+		t.Error("Deselected(go-style) = false, want a language skill pruned with no language")
 	}
 	if sel.Deselected("commits") {
 		t.Error("Deselected(commits) = true, want a neutral skill kept")

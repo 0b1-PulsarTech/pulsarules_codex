@@ -16,14 +16,20 @@ hooks in [hooks.md](hooks.md).
 - `--target claude|codex|antigravity|opencode|agents|cursor` is repeatable (default `claude`). The
   table below lists what each writes. `opencode`, `agents` and `cursor` are project only and refuse
   `--global`.
+- A project install writes a language's skills only when that language is recognised or named. An
+  empty directory, one with only unknown files and a language no skill targets (Rust) get the
+  language-neutral skills, and with `--all` `install` says so and names `--languages`. Markers decide
+  first, within `language_depth`; only when no marker decides does a file extension, or a `go.mod`
+  or `go.work` at any depth, count.
 - `--languages go,dart` overrides the detected languages for that run only and is never written; to
   keep a choice, set `languages:` in `.pulsarules.yaml`. A reinstall prunes the skills of a language
-  that no longer fits only when the set comes from `--languages` or `languages:`; a merely detected
-  set (bounded by `language_depth`) keeps them and prints a hint. A global install never prunes. A legacy `.pulsarules-languages.json` is
+  that no longer fits when the set comes from `--languages` or `languages:`; any detected set is a
+  guess, keeps them and prints a hint. Only a skill that carries the pulsarules marker is removed. A global install
+  never prunes. A legacy `.pulsarules-languages.json` is
   deleted by `install` and `uninstall`; when its non-empty list differs from what a plain install
   would detect, and `.pulsarules.yaml` sets no `languages:`, `install` prints
   `add to .pulsarules.yaml: languages: [...]` and edits no yaml. A global install belongs to no
-  project, so it scans nothing and assumes every language unless `--languages` says otherwise. For
+  project, so it scans nothing and installs every language unless `--languages` says otherwise. For
   each language whose command is on PATH, a project install wires its MCP server (`gopls mcp` for
   Go, `dart mcp-server` for Dart) and renders its navigation skill: `gopls-navigation` from
   `gopls mcp -instructions`, and `dart-navigation` from its template. `--no-mcp` skips both.

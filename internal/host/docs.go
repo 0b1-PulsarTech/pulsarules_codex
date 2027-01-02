@@ -69,7 +69,8 @@ func pruneVendored(ctx Context, dest string, report *Report) error {
 	result, err := docs.RemoveWhere(dest, skillKind().docName, func(id string) bool {
 		isVendored := strings.HasPrefix(id, mcp.VendoredPrefix) && !slices.Contains(keep, id)
 		isPruned := ctx.PruneLanguages && ctx.languages().Deselected(id)
-		return isVendored || slices.Contains(withheld, id) || isPruned
+		isUnserved := isVendored || slices.Contains(withheld, id)
+		return isUnserved && !ctx.KeepUnserved || isPruned
 	})
 	if err != nil {
 		return fmt.Errorf("prune agent-lsp skills in %q: %w", dest, err)
