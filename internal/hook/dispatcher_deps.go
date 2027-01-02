@@ -16,7 +16,6 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/profile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/steer"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/throwsite"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectfacts"
@@ -35,7 +34,6 @@ type Dispatcher struct {
 	logger        *slog.Logger
 	index         *knowledge.Index
 	router        *fileRouter
-	throws        *throwsite.Scanner
 	out           io.Writer
 	output        *dialect.Output
 	dialect       string
@@ -89,7 +87,6 @@ func NewDispatcher(deps Deps) *Dispatcher {
 		logger:        logger,
 		index:         deps.Index,
 		router:        newFileRouter(deps.Index),
-		throws:        throwsite.New(),
 		out:           out,
 		output:        dialect.NewOutput(deps.Dialect),
 		dialect:       deps.Dialect,

@@ -104,16 +104,6 @@ func (disp *Dispatcher) postEditRows() []hookRow {
 			},
 		},
 		{
-			// Per file, so editing another file between two edits does not re-announce this one.
-			ID: "post-edit-throw", Event: event, Mode: mode, Tools: tools,
-			Requires: trigger.Requires{ProjectDir: true}, Frequency: trigger.OncePerContent,
-			Key: func(in hookPayload) string { return in.ToolInput.FilePath },
-			Match: func(in hookPayload) bool {
-				return edited(in) && disp.throws.Handles(filepath.Ext(in.ToolInput.FilePath))
-			},
-			Produce: disp.throwEmission,
-		},
-		{
 			ID: "post-edit-generic", Event: event, Mode: mode, Tools: tools,
 			Match: routedWith(false), Frequency: trigger.OncePerContent,
 			Key: hookPayload.extensionPerAgent, Produce: disp.genericEmission,

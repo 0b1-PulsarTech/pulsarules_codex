@@ -7,17 +7,14 @@ import (
 )
 
 type literalSpec struct {
-	Comments  lexer.CommentSyntax
-	Strings   lexer.StringSyntax
-	Astral    string
-	keepAtEOF bool
+	Comments lexer.CommentSyntax
+	Strings  lexer.StringSyntax
+	Astral   string
 }
 
 func (spec literalSpec) scan(src string) Literals {
 	found := lexer.Literals(src, spec.Comments, spec.Strings)
-	// With keepAtEOF a literal that ran to EOF, or an unclosed "${", already hides the rest
-	// of the file, and the spans before it are as sure as any.
-	if found.Complete || (spec.keepAtEOF && found.ToEOF) {
+	if found.Complete {
 		return Literals{
 			spans:    found.Spans,
 			comments: found.Comments,
