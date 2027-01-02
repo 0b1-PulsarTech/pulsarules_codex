@@ -1,11 +1,12 @@
 # AGENTS.md - {{.ProjectName}}
 
-<!-- Installed by pulsarules_cli; re-run install to update; {{if .Section}}edit only the project section{{else}}do not hand-edit{{end}}. -->
+<!-- Installed by pulsarules_cli;{{if .IsProjectOnly}} profile=project;{{end}} re-run install to update; {{if .Section}}edit only the project section{{else}}do not hand-edit{{end}}. -->
 {{- if .Section}}
 
 <!-- pulsarules:project begin -->
 {{.Section}}<!-- pulsarules:project end -->
 {{- end}}
+{{- if not .IsProjectOnly}}
 
 ## Engineering standards
 
@@ -72,3 +73,4 @@ file still has them. Load the named skill for the full text and its examples.
 {{- end}}
 - Commits follow the emoji-prefixed Conventional Commits convention. No `Co-Authored-By` or
   tool-attribution trailers.
+{{- end}}

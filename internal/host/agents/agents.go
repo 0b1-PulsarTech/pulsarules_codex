@@ -23,12 +23,13 @@ type skillRef struct {
 // them from `forbidden` clauses, since that needs a renderer walking every rule's
 // forbidden section. Upgrade path: build that renderer once the two copies disagree.
 type agentsDoc struct {
-	ProjectName string
-	Section     string
-	HasGo       bool
-	Contract    string
-	Digest      string
-	Skills      []skillRef
+	IsProjectOnly bool
+	ProjectName   string
+	Section       string
+	HasGo         bool
+	Contract      string
+	Digest        string
+	Skills        []skillRef
 }
 
 const FileName = "AGENTS.md"
@@ -51,6 +52,7 @@ type Request struct {
 	Selection digest.Selection
 	Dir       string
 	Scope     Scope
+	Profile   Profile
 }
 
 func section(about, run string) string {
@@ -92,11 +94,13 @@ func Write(req Request) (ownedfile.Outcome, ownedfile.Ledger, error) {
 		Digest:      digestText,
 		Skills:      skillRefs(idx, sel.IDs),
 	}
+	path := filepath.Join(projectDir, FileName)
+	// A full page is never cut down: another agent may depend on it.
+	doc.IsProjectOnly = req.Profile == ProfileProject && !holdsFullPage(path)
 	var buf bytes.Buffer
 	if err = tmpl.Execute(&buf, doc); err != nil {
 		return ownedfile.Kept, ownedfile.Ledger{}, fmt.Errorf("render AGENTS.md: %w", err)
 	}
-	path := filepath.Join(projectDir, FileName)
 	return ownedfile.WriteKeeping(path, buf.Bytes(), keep)
 }
 

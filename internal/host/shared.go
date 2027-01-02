@@ -37,6 +37,10 @@ func writeAgents(ctx Context, report *Report) error {
 }
 
 func writeAgentsIn(ctx Context, dir string, report *Report) error {
+	return writeProfile(ctx, dir, agents.ProfileFull, report)
+}
+
+func writeProfile(ctx Context, dir string, profile agents.Profile, report *Report) error {
 	if ctx.NoRules {
 		return nil
 	}
@@ -46,7 +50,7 @@ func writeAgentsIn(ctx Context, dir string, report *Report) error {
 	}
 	return agents.Install(agents.Request{
 		Templates: ctx.Templates, Index: ctx.Index, Selection: digestSelection(ctx),
-		Dir: dir, Scope: scope,
+		Dir: dir, Scope: scope, Profile: profile,
 	}, report)
 }
 

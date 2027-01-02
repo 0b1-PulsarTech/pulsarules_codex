@@ -84,6 +84,11 @@ hooks in [hooks.md](hooks.md).
   or still the initial text, and otherwise leaves the markers and your section. An older file with
   no section has its description, commands and extra sections moved into it; if you had edited it,
   the old file is kept as a backup. A global `AGENTS.md` has no project section.
+- The `claude` target writes a project-only `AGENTS.md`: title, ownership line (marked
+  `profile=project`) and your section, since the session hook already delivers the standards. A full
+  file stays full, `codex`, `opencode` and `agents` turn a project-only one into a full one, and
+  `uninstall --target claude` removes only the project-only kind. `--global` writes none, and
+  `install` never creates or deletes a `CLAUDE.md`.
 - In a git worktree whose `AGENTS.md` is a link to the one in the main checkout, `install` and
   `uninstall` leave it alone and say where to run. The title is the main checkout's folder name.
   The same holds for a link into another worktree of a submodule or of a bare repository. While

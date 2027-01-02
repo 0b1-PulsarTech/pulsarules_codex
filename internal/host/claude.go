@@ -9,6 +9,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agentfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agents"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/antigravity"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
@@ -53,6 +54,12 @@ func (claudeTarget) Install(ctx Context) (Report, error) {
 	}
 	warnMissingMCP(ctx, dest, &report)
 	warnShadowedSkills(ctx, claudeDir, &report)
+	// The session hook already delivers the standards; Claude Code needs only the project's text.
+	if !ctx.Global {
+		if err := writeProfile(ctx, ctx.Base, agents.ProfileProject, &report); err != nil {
+			return report, err
+		}
+	}
 	if ctx.NoHooks {
 		return report, nil
 	}
@@ -94,6 +101,11 @@ func (claudeTarget) Uninstall(ctx UninstallContext) (Report, error) {
 			agentfile.Remove(ctx.Index, agentfile.Dir(claudeDir), &report),
 		); err != nil {
 			return report, err
+		}
+		if !ctx.Global && agents.IsProjectOnly(ctx.Base) {
+			if err := removeAgents(ctx.Base, &report); err != nil {
+				return report, err
+			}
 		}
 	}
 	unwireLocalMCP(ctx, &report)

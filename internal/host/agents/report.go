@@ -30,6 +30,11 @@ func Install(req Request, rpt *report.Report) error {
 	if err != nil {
 		return fmt.Errorf("write agents: %w", err)
 	}
+	// For Claude Code the owner's own file already does the job.
+	if outcome == ownedfile.Kept && req.Profile == ProfileProject {
+		rpt.Note("kept your own %s", path)
+		return nil
+	}
 	rpt.Merge(outcome.ReportWrite(path, "wrote %s"))
 	if outcome == ownedfile.Kept {
 		return nil

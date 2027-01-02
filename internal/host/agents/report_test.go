@@ -261,3 +261,33 @@ func TestInstall_MovesAnOldEditedFileIntoTheSection(t *testing.T) {
 		t.Error("the second install made another backup")
 	}
 }
+
+func TestInstall_OwnFileAlreadyServesClaude(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name         string
+		profile      Profile
+		wantNotes    int
+		wantWarnings int
+	}{
+		{name: "for claude it is a note", profile: ProfileProject, wantNotes: 1},
+		{name: "a full page could not be written", profile: ProfileFull, wantWarnings: 1},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := request(t, t.TempDir())
+			req.Profile = testCase.profile
+			overwrite(t, filepath.Join(req.Dir, FileName), "# mine\n")
+			var rpt report.Report
+			if err := Install(req, &rpt); err != nil {
+				t.Fatalf("Install: %v", err)
+			}
+			if len(rpt.Notes) != testCase.wantNotes || len(rpt.Warnings) != testCase.wantWarnings {
+				t.Errorf("notes = %q, warnings = %q", rpt.Notes, rpt.Warnings)
+			}
+		})
+	}
+}

@@ -1,5 +1,7 @@
 --target is repeatable (default claude); pass it twice (--target claude --target
-opencode) to install more than one layout in one run. The opencode target
+opencode) to install more than one layout in one run. The claude target writes a
+project-only AGENTS.md (title and project section); opencode, codex and agents
+turn it into the full one. The opencode target
 renders skills into <target>/.opencode/skills and wires <target>/opencode.json
 (skills as instructions + the gopls and dart MCP servers). Both opencode and the
 agents target write <target>/AGENTS.md at the project root (carrying the routing

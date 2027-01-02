@@ -121,7 +121,7 @@ func TestClaudeTargetInstall(t *testing.T) {
 			name:      "single skill",
 			ids:       []string{"go-style"},
 			wantFiles: []string{filepath.Join("go-style", "SKILL.md")},
-			wantNotes: 1,
+			wantNotes: 2,
 		},
 		{
 			name: "router and skill",
@@ -130,12 +130,13 @@ func TestClaudeTargetInstall(t *testing.T) {
 				filepath.Join("project-router", "SKILL.md"),
 				filepath.Join("go-style", "SKILL.md"),
 			},
-			wantNotes: 3,
+			wantNotes: 4,
 		},
 		{
 			name:         "unknown skill is skipped, not fatal",
 			ids:          []string{"nonexistent-skill"},
 			absentFiles:  []string{filepath.Join("nonexistent-skill", "SKILL.md")},
+			wantNotes:    1,
 			wantWarnings: 1,
 		},
 	}
