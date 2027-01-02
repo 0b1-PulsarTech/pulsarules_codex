@@ -94,7 +94,7 @@ func TestAdd_DropsLinesTheWholesaleEntryCovers(t *testing.T) {
 	if _, err := Add(dir, Plan{Targets: []string{"claude"}, NoMCP: true}); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"/.claude/", "/AGENTS.md"}
+	want := append([]string{"/.claude/", "/AGENTS.md"}, copyLines("AGENTS.md")...)
 	if got := blockEntries(readExclude(t, exclude)); !slices.Equal(got, want) {
 		t.Fatalf("block = %v, want %v", got, want)
 	}

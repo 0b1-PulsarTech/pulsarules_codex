@@ -3,6 +3,7 @@ package gitexclude
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -25,17 +26,24 @@ func TestExcludeAgentFilesMerges(t *testing.T) {
 		{
 			name:  "second target keeps the first",
 			steps: []mergeStep{{"", []string{"claude"}}, {"", []string{"cursor"}}},
-			want:  []string{"/.claude/", "/AGENTS.md", "/.mcp.json", "/.cursor/"},
+			want: slices.Concat(
+				[]string{"/.claude/", "/AGENTS.md"}, copyLines("AGENTS.md"),
+				[]string{"/.mcp.json"}, copyLines(".mcp.json"), []string{"/.cursor/"},
+			),
 		},
 		{
 			name:  "root install keeps a subdirectory install",
 			steps: []mergeStep{{"sub", []string{"claude"}}, {"", []string{"agents"}}},
-			want:  []string{"/sub/.claude/", "/sub/AGENTS.md", "/sub/.mcp.json", "/AGENTS.md"},
+			want: slices.Concat(
+				[]string{"/sub/.claude/", "/sub/AGENTS.md"}, copyLines("sub/AGENTS.md"),
+				[]string{"/sub/.mcp.json"}, copyLines("sub/.mcp.json"),
+				[]string{"/AGENTS.md"}, copyLines("AGENTS.md"),
+			),
 		},
 		{
 			name:  "order is kept and duplicates removed",
 			steps: []mergeStep{{"", []string{"cursor"}}, {"", []string{"agents", "cursor"}}},
-			want:  []string{"/.cursor/", "/AGENTS.md"},
+			want:  append([]string{"/.cursor/", "/AGENTS.md"}, copyLines("AGENTS.md")...),
 		},
 	}
 	for _, testCase := range testCases {

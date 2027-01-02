@@ -125,3 +125,7 @@ lines `install` once put in a `.gitignore` (marked `# Installed by pulsarules_cl
 and `uninstall` cleans both places. Generated paths inside a directory the repository allowlists
 (for example `.claude/bin/` or a skill's `SKILL.md`) are listed one by one, and when the exclude
 file cannot be written the run says so and uses `.gitignore` files instead.
+
+Inside a git work tree, in either mode, the block also lists the backup copies of each file it
+excludes (`AGENTS.md.pulsarules-backup` and the numbered `.pulsarules-backup.1`, ...). A copy of a
+file git tracks stays visible, and `uninstall` drops the copy lines with the file's line.

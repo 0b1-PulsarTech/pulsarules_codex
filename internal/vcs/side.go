@@ -150,3 +150,11 @@ func parseEntry(out, want string, idField int) (mode, id string, err error) {
 	}
 	return fields[0], fields[idField], nil
 }
+
+func (repo *Repository) IsTracked(file string) (bool, error) {
+	out, err := repo.git("--literal-pathspecs", "ls-files", "-z", "--", file)
+	if err != nil {
+		return false, fmt.Errorf("read tracked %s: %w", file, err)
+	}
+	return out != "", nil
+}

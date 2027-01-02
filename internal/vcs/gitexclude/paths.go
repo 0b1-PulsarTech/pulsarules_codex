@@ -9,6 +9,10 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"gopkg.in/yaml.v3"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/glob"
 )
 
 func locateDir(dir string) (repoPaths, string, bool) {
@@ -143,4 +147,32 @@ func AgentFiles(base string) ([]string, error) {
 		}
 	}
 	return files, nil
+}
+
+func allowGlobs(top string) []glob.Pattern {
+	raw, err := os.ReadFile(filepath.Join(top, ".pulsarules.yaml")) //nolint:gosec // fixed name
+	if err != nil {
+		return nil
+	}
+	var file struct {
+		Analyzers map[string]struct {
+			Params map[string][]string `yaml:"params"`
+		} `yaml:"analyzers"`
+	}
+	if yaml.Unmarshal(raw, &file) != nil {
+		return nil
+	}
+	var patterns []glob.Pattern
+	for _, source := range file.Analyzers["agent-tooling-files"].Params["allow"] {
+		if pattern, compileErr := glob.Compile(source); compileErr == nil {
+			patterns = append(patterns, pattern)
+		}
+	}
+	return patterns
+}
+
+func permitted(allow []glob.Pattern, rel string) bool {
+	return slices.ContainsFunc(allow, func(pattern glob.Pattern) bool {
+		return pattern.Match(rel) || pattern.Match(rel+"/x")
+	})
 }

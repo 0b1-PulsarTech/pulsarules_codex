@@ -9,11 +9,8 @@ import (
 	"slices"
 	"strings"
 
-	"gopkg.in/yaml.v3"
-
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/glob"
 )
 
 const (
@@ -48,6 +45,7 @@ func targetEntries(target string, plan Plan) []string {
 
 type repoPaths struct {
 	exclude, prefix, top string
+	git                  *vcs.Repository
 }
 
 func locateRepo(base string) (repoPaths, bool) {
@@ -71,7 +69,14 @@ func locateRepo(base string) (repoPaths, bool) {
 		prefix = filepath.ToSlash(rel) + "/"
 	}
 	return repoPaths{
-		exclude: filepath.Join(gitDir, "info", "exclude"), prefix: prefix, top: repo.Root(),
+		exclude: filepath.Join(
+			gitDir,
+			"info",
+			"exclude",
+		),
+		prefix: prefix,
+		top:    repo.Root(),
+		git:    repo,
 	}, true
 }
 
@@ -87,6 +92,9 @@ func excludeLines(repo repoPaths, plan Plan) []string {
 			}
 			seen[rel] = true
 			lines = append(lines, pattern(repo.prefix+entry))
+			if !strings.HasSuffix(entry, "/") {
+				lines = append(lines, copyLines(repo.prefix+entry)...)
+			}
 		}
 	}
 	return lines
@@ -121,7 +129,7 @@ func writeExclude(repo repoPaths, build func(current string) string) (string, er
 func Add(base string, plan Plan) (string, error) {
 	path, err := updateExclude(base, func(repo repoPaths, current string) string {
 		entries := dropCovered(mergeEntries(blockEntries(current), excludeLines(repo, plan)))
-		return rewriteBlock(current, entries)
+		return rewriteBlock(current, repo.withoutVersionedCopies(entries))
 	})
 	if err != nil || path == "" {
 		return "", err
@@ -131,7 +139,8 @@ func Add(base string, plan Plan) (string, error) {
 
 func Remove(base string) (string, error) {
 	path, err := updateExclude(base, func(repo repoPaths, current string) string {
-		return rewriteBlock(current, stillInstalled(repo, blockEntries(current)))
+		kept := stillInstalled(repo, blockEntries(current))
+		return rewriteBlock(current, withoutStrayCopies(kept))
 	})
 	if err != nil || path == "" {
 		return "", err
@@ -142,38 +151,11 @@ func Remove(base string) (string, error) {
 func stillInstalled(repo repoPaths, entries []string) []string {
 	// Only a definite not-exist drops an entry; any other stat error errs toward ignoring.
 	return slices.DeleteFunc(slices.Clone(entries), func(entry string) bool {
-		if !repo.ownsLine(entry) {
+		// A copy line follows the line of the file it copies.
+		if _, isCopy := copiedLine(entry); isCopy || !repo.ownsLine(entry) {
 			return false
 		}
 		_, err := os.Stat(filepath.Join(repo.top, strings.TrimPrefix(literal(entry), "/")))
 		return errors.Is(err, fs.ErrNotExist)
-	})
-}
-
-func allowGlobs(top string) []glob.Pattern {
-	raw, err := os.ReadFile(filepath.Join(top, ".pulsarules.yaml")) //nolint:gosec // fixed name
-	if err != nil {
-		return nil
-	}
-	var file struct {
-		Analyzers map[string]struct {
-			Params map[string][]string `yaml:"params"`
-		} `yaml:"analyzers"`
-	}
-	if yaml.Unmarshal(raw, &file) != nil {
-		return nil
-	}
-	var patterns []glob.Pattern
-	for _, source := range file.Analyzers["agent-tooling-files"].Params["allow"] {
-		if pattern, compileErr := glob.Compile(source); compileErr == nil {
-			patterns = append(patterns, pattern)
-		}
-	}
-	return patterns
-}
-
-func permitted(allow []glob.Pattern, rel string) bool {
-	return slices.ContainsFunc(allow, func(pattern glob.Pattern) bool {
-		return pattern.Match(rel) || pattern.Match(rel+"/x")
 	})
 }
