@@ -155,6 +155,7 @@ func TestApplyPreset_MinimalDisablesNewAnalyzers(t *testing.T) {
 		"package-level-var",
 		"package-file-count",
 		"unclosed-resource",
+		"unchecked-value",
 	}
 
 	for _, testCase := range testCases {

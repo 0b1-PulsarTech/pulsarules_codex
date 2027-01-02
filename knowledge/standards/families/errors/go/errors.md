@@ -19,8 +19,10 @@ analyzers:
     - error-message-shape
     - error-text-match
     - swallowed-error
+    - unchecked-value
     - golangci-lint
 enforced_by:
+    "caller-checks": [unchecked-value]
     "match-by-kind": [error-text-match]
     "wrap-adds-context": [empty-wrap]
 ---
@@ -85,7 +87,7 @@ N/A: Go's multiple return values have no named-tuple spelling, so `(T, error)` i
 
 ### caller-checks
 
-Fact: `errcheck` reports a dropped result.
+Fact: `errcheck` reports a dropped result; `unchecked-value` reports a value used before its error.
 
 ### catch-at-boundary
 

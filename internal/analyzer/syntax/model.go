@@ -3,6 +3,7 @@ package syntax
 import (
 	"context"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/failures"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 )
 
@@ -69,6 +70,7 @@ type File struct {
 	NilGuards        []NilGuard
 	LockedCalls      []LockedCall
 	Holds            []Hold
+	EarlyUses        []failures.EarlyUse
 	Twins            []Twin
 	Matchers         []Matcher
 	NullResults      []NullResult

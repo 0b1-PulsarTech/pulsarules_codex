@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/calls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/comparisons"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/deferredcommits"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/earlyuses"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/errortexts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/holds"
@@ -105,7 +106,8 @@ func summarizeFile(
 		names.Caps | sends.Caps | syntax.CapConstants | syntax.CapThrows |
 		shapes.Caps | typeflows.Caps | typeescapes.Caps | lifetimes.Caps |
 		scopes.Caps | comparisons.Caps | syntax.CapHeader | deferredcommits.Caps | errortexts.Caps |
-		settings.Caps | nilguards.Caps | lockedcalls.Caps | holds.Caps | twins.Caps
+		settings.Caps | nilguards.Caps | lockedcalls.Caps | holds.Caps | twins.Caps |
+		earlyuses.Caps
 	pkgPath := packagePath(modulePath, source.Path)
 	funcs := functions(fset, file)
 	fingerprint.Annotate(fset, file, funcs)
@@ -144,6 +146,7 @@ func summarizeFile(
 		DocSites:      docSites(fset, source, file),
 		BuildIgnored:  gomod.IsBuildIgnored(file),
 	}
+	earlyuses.Outcomes(fset, file, funcs)
 	summary.Imports, summary.ImportGroups = imports(fset, file, modulePath)
 	summary.DeferredCommits = deferredcommits.Collect(fset, file)
 	summary.ErrorTexts = errortexts.Collect(fset, file)
@@ -151,6 +154,7 @@ func summarizeFile(
 	summary.NilGuards = nilguards.Collect(fset, file)
 	summary.LockedCalls = lockedcalls.Collect(fset, file)
 	summary.Holds = holds.Collect(fset, file)
+	summary.EarlyUses = earlyuses.Collect(fset, file)
 	summary.Twins = twins.Collect(fset, file)
 	return summary
 }

@@ -101,6 +101,7 @@ group, then their params with defaults.
 | `port-call-under-lock` | commit | `instrumentation-port` | warning |
 | `port-nil-guard` | commit | `instrumentation-port` | warning |
 | `unclosed-resource` | commit | `safety` | warning |
+| `unchecked-value` | commit | `errors` | warning |
 | `same-sides` | commit | `minimalism` | warning |
 | `unreachable-code` | commit | `minimalism` | warning |
 | `mixed-receivers` | changed | `effective-go` | warning |
@@ -224,6 +225,8 @@ group, then their params with defaults.
 | `port-nil-guard` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `port-nil-guard` | `ports` | monitor,observer,reporter,tracer,metrics,telemetry,instrumentation | last word of the names that hold an instrumentation port, lowercase |
 | `unclosed-resource` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `unchecked-value` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
+| `unchecked-value` | `partial_names` | Read,ReadAt,ReadFull,ReadAtLeast,ReadAll,ReadFrom,WriteTo,Write,WriteAt,WriteString,Copy,CopyN,CopyBuffer,ReadString,ReadBytes,ReadSlice,ReadLine,Fprint,Fprintf,Fprintln,ReadDir,Readdir,Readdirnames,Peek,Discard,Seek,Output,CombinedOutput,ParseInt,ParseUint,ParseFile,ParseDir,ParseExpr | methods documented to return a usable value beside their error |
 | `same-sides` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `mixed-receivers` | `except` | Marshal*,Unmarshal*,Scan*,*Value,AppendText,AppendBinary,GobEncode,GobDecode,String,GoString,Format,Error,Unwrap,Is,As,IsZero,Len,Less,Swap,Set(string) error,Type() string,Get() any,IsBoolFlag() bool,ServeHTTP,EncodeMsgpack,DecodeMsgpack,EncodeMsg,DecodeMsg,Msgsize,CodecEncodeSelf,CodecDecodeSelf,EncodeRLP,DecodeRLP,EncodeValues,ProtoMessage(),ProtoReflect() protoreflect.Message,Push(any),Pop() any,Read([]byte) (int, error),Write([]byte) (int, error),Close() error,Seek(int64, int) (int64, error),ReadFrom(io.Reader) (int64, error),WriteTo(io.Writer) (int64, error),RoundTrip(*http.Request) (*http.Response, error),Enabled(context.Context, slog.Level) bool,Handle(context.Context, slog.Record) error,WithAttrs([]slog.Attr) slog.Handler,WithGroup(string) slog.Handler,SetDimensions([]ArrayDimension) error,SetDimensions([]pgtype.ArrayDimension) error,Dimensions() []ArrayDimension,Dimensions() []pgtype.ArrayDimension,Index(int) any,IndexType() any,SetLen(int) error,IsNull() bool,Bounds() (any, any),BoundTypes() (BoundType, BoundType),BoundTypes() (pgtype.BoundType, pgtype.BoundType),SetBoundTypes(BoundType, BoundType) error,SetBoundTypes(pgtype.BoundType, pgtype.BoundType) error | methods an interface dictates, never counted; adds to the default list |
 | `mixed-receivers` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
@@ -452,6 +455,23 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   without starting another pass. An enclosing loop that can repeat still flags a defer in a
   nested loop. Test files are judged too; one finding per deferred call, with dot-import
   duplicates reported once.
+- `unchecked-value`: a value used before the error that came with it is checked, in a non-test,
+  non-generated Go file: `user, err := find(id)` followed by `user.Name` ahead of any read of `err`.
+  It reports only when every function of the repository that the call may reach declares an error
+  last and hands back nothing (`nil`, `0`, `""`) beside every failure it returns. A call with a
+  receiver reaches every method of that name and result count; it also needs the error name to be
+  treated as an error in the body, a name outside `partial_names`, and a complete repository index.
+  It does not see a function only an interface declares, a function of an external module or the
+  standard library, a failure that passes on another call (`return load(id)`), or a value or error a
+  closure holds. Reading a field in the same `return` that hands the error on is silent. A
+  conversion is another name for the value, and a size held against a limit or a value handed to a
+  deferred call is no use.
+
+  ```go
+  // bad: user, err := find(id); log(user.Name); if err != nil { return err }
+  // good: user, err := find(id); if err != nil { return err }; log(user.Name)
+  ```
+
 - `unclosed-resource`: a file opened into a local of a function and never closed there, in a
   non-test, non-generated file of Go, Python, TypeScript, JavaScript, Svelte or Dart. It is silent
   by default: the file has to be opened by a listed call, and every later use of the name has to be

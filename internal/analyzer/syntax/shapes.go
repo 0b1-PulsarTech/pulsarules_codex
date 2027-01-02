@@ -1,6 +1,9 @@
 package syntax
 
-import "github.com/0b1-PulsarTech/pulsarules_codex/internal/language/sfc"
+import (
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/failures"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/sfc"
+)
 
 type ShapeKind string
 
@@ -138,6 +141,10 @@ func markupFilters() []factFilter {
 		lineFilter(
 			func(file *File) *[]Hold { return &file.Holds },
 			func(item Hold) int { return item.Line },
+		),
+		lineFilter(
+			func(file *File) *[]failures.EarlyUse { return &file.EarlyUses },
+			func(item failures.EarlyUse) int { return item.Line },
 		),
 		spanFilter(
 			func(file *File) *[]Twin { return &file.Twins },

@@ -32,6 +32,42 @@ func Get(id string) (Thing, error) {
 }
 ```
 
+{{clauses "caller-checks"}} - the error is checked before the value is read.
+
+Bad:
+
+```go
+func Greeting(id string) (string, error) {
+	user, err := find(id)
+	name := user.Name
+	if err != nil {
+		return "", fmt.Errorf("find user: %w", err)
+	}
+	return "hello " + name, nil
+}
+```
+
+Good:
+
+```go
+type User struct{ Name string }
+
+func find(id string) (*User, error) {
+	if id == "" {
+		return nil, errors.New("empty id")
+	}
+	return &User{Name: id}, nil
+}
+
+func Greeting(id string) (string, error) {
+	user, err := find(id)
+	if err != nil {
+		return "", fmt.Errorf("find user: %w", err)
+	}
+	return "hello " + user.Name, nil
+}
+```
+
 {{clauses "wrap-adds-context"}} - a wrap that says what failed, a constructor returned directly instead of a bare `%w`.
 
 Bad:

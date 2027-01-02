@@ -80,11 +80,14 @@ func writeMCPServers(ctx Context, plan mcpserver.Plan, report *Report) (wired []
 	}
 	var clashed []string
 	wired, clashed, err = mcp.Write(ctx.Base, plan.Servers, ctx.Ignore)
+	if err != nil {
+		return wired, err
+	}
 	for _, name := range clashed {
 		report.Warn("%s already defines %s; left that server alone",
 			filepath.Join(ctx.Base, ".mcp.json"), name)
 	}
-	return wired, err
+	return wired, nil
 }
 
 func wireLocalMCP(ctx Context, plan mcpserver.Plan, report *Report) ([]string, error) {
@@ -98,13 +101,6 @@ func wireLocalMCP(ctx Context, plan mcpserver.Plan, report *Report) ([]string, e
 		return res.Wired, fmt.Errorf("wire claude local scope: %w", err)
 	}
 	return res.Wired, nil
-}
-
-func mcpLocation(ctx Context) string {
-	if ctx.Claude != nil {
-		return "Claude local scope"
-	}
-	return filepath.Join(ctx.Base, ".mcp.json")
 }
 
 func generateSkill(ctx Context, skill knowledge.Skill, dest string, report *Report) error {

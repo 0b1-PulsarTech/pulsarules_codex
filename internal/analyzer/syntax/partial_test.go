@@ -3,6 +3,8 @@ package syntax
 import (
 	"slices"
 	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/failures"
 )
 
 func functionNames(functions []Function) []string {
@@ -193,6 +195,10 @@ func factCases() []factCase {
 		factKind("holds", func(file *File) *[]Hold { return &file.Holds },
 			func(at int) Hold { return Hold{Line: at} },
 			func(item Hold) int { return item.Line }),
+		factKind("early uses",
+			func(file *File) *[]failures.EarlyUse { return &file.EarlyUses },
+			func(at int) failures.EarlyUse { return failures.EarlyUse{Line: at} },
+			func(item failures.EarlyUse) int { return item.Line }),
 		factKind(
 			"dead statements",
 			func(file *File) *[]DeadStatement { return &file.DeadStatements },

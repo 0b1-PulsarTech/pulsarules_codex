@@ -36,6 +36,7 @@ Error {{.unset}}: the value is the result. Error {{.set}}: the value is meaningl
 ### caller-checks
 
 Check the error before using the value: {{.check}}.
+A function that documents a partial result, like a stream read, is read before its error.
 
 - Forbidden: A value used before its error is checked.
 - Check: Call sites check the error first.

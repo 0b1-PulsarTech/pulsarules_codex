@@ -39,6 +39,7 @@ func minimalAnalyzers() map[string]pass.AnalyzerConfig {
 		"port-call-under-lock":   {Enabled: false},
 		"port-nil-guard":         {Enabled: false},
 		"unclosed-resource":      {Enabled: false},
+		"unchecked-value":        {Enabled: false},
 		"tracker-reference":      {Enabled: false},
 		"mixed-receivers":        {Enabled: false},
 		// Minimal keeps upper-case single letters on funcs, methods, types, consts,

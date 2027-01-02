@@ -139,3 +139,10 @@ func noGoplsWarning() string {
 	return "gopls not on PATH; skipping gopls MCP + gopls-navigation skill " +
 		"(install: " + mcpserver.InstallFor("gopls") + ")"
 }
+
+func mcpLocation(ctx Context) string {
+	if ctx.Claude != nil {
+		return "Claude local scope"
+	}
+	return filepath.Join(ctx.Base, ".mcp.json")
+}
