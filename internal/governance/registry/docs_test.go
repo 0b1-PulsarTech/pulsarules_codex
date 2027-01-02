@@ -160,6 +160,11 @@ func TestAnalyzerDocs_ExplainLimits(t *testing.T) {
 			want: "| `File.Holds` | `CapHolds` |",
 		},
 		{
+			name: "the early use fact row",
+			path: filepath.Join(filepath.Dir(docsPath()), "ir-type-facts.md"),
+			want: "| `File.EarlyUses` | `CapEarlyUses` |",
+		},
+		{
 			name: "the mixed-receivers paragraph",
 			path: docsPath(),
 			want: "- `mixed-receivers`: a Go type whose methods",

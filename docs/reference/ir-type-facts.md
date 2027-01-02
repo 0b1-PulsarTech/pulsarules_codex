@@ -48,6 +48,8 @@ partial-parse span covering it drops the flow.
 | `File.NilGuards` | `CapNilGuards` | an absent check around a method call on the same value, or a bare return before one, `?.` included | Go, Python, TypeScript, Dart   |
 | `File.LockedCalls` | `CapLockedCalls` | a method call made while a lock is held, with receiver, method and held lock as written | Go |
 | `File.Holds` | `CapHolds` | a local of a function that keeps a call result, with the callee, the uses of the name and the calls it is handed to; an unreadable use drops it | Go, Python, TypeScript, Dart |
+| `File.EarlyUses` | `CapEarlyUses` | a value of a call result pair read before its error, with the callee, the kind of the read and whether the body treats the name as an error | Go |
+| `Function.Outcomes` | `CapEarlyUses` | for a function with two or more results, what each return hands back in each position: absent, value, error, carried or call | Go |
 
 Go has no Swallows: its errors are values, so a dropped one is an expression, not a handler. `errcheck`
 reports a call whose error nobody takes, `nilerr` a branch on `err != nil` that returns a nil error, and
