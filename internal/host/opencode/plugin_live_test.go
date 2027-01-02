@@ -158,6 +158,31 @@ func TestPlugin_LiveKeepsTheSystemTextAcrossACompaction(t *testing.T) {
 	}
 }
 
+func TestPlugin_LiveChecksATurnThatGotASecondPrompt(t *testing.T) {
+	t.Parallel()
+
+	const session = "ses_live0000000000000000003"
+	live := newLiveHost(t, pluginScriptSource(t), answeringStub, "scripted")
+	server := live.serve(t)
+	first := live.command(t.Context(), "run", "--auto", "--server", server, "--session", session,
+		"first\nSCRIPT\n"+`edit {"path":"a.txt","oldString":"one","newString":"two"}`+
+			"\n"+`shell {"command":"sleep 3"}`)
+	if err := first.Start(); err != nil {
+		t.Fatalf("opencode run: %v", err)
+	}
+	live.await(t, "post-edit", 1)
+	live.prompt(t, server, session, "what does a.txt hold?")
+	if err := first.Wait(); err != nil {
+		t.Fatalf("opencode run: %v", err)
+	}
+	live.await(t, "stop", 1)
+
+	const want = "session-start user-prompt post-edit user-prompt stop"
+	if got := live.modes(t); got != want {
+		t.Errorf("hook modes = %q, want %q", got, want)
+	}
+}
+
 func TestPlugin_LiveSendsTheOpenedDirectory(t *testing.T) {
 	t.Parallel()
 

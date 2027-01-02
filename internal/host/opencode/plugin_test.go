@@ -304,6 +304,10 @@ func TestPluginScript_Shape(t *testing.T) {
 			"unmarks a turn that was not continued",
 			"continued.delete(sessionID);\n      throw", true,
 		},
+		{
+			"a prompt keeps what the turn wrote",
+			"edited.delete(sessionID);\n    if (!findBinary())", false,
+		},
 		{"sends the opened directory", "cwd: directory", true},
 		{"stores no entry for a subagent", "if (parentID || type", true},
 		{"clears on a committed revert", `"session.revert.committed"`, true},

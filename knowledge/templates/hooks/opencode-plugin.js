@@ -86,10 +86,9 @@ async function startSession(host, sessionID, parentID) {
 }
 
 function onPrompt(host) {
-  const { ctx, ask, findBinary, continued, edited, parents } = host;
+  const { ctx, ask, findBinary, continued, parents } = host;
   return async ({ sessionID, prompt }) => {
     continued.delete(sessionID);
-    edited.delete(sessionID);
     if (!findBinary()) return markMissing(host, sessionID);
     const { parentID } = await ctx.session.get({ sessionID });
     if (parentID) parents.set(sessionID, parentID);
@@ -118,7 +117,8 @@ function onTool({ ctx, ask, edited, parents }) {
 
 function onIdle({ ctx, ask, continued, edited }) {
   return async ({ sessionID, background }) => {
-    if (background.length > 0 || continued.has(sessionID)) return;
+    if (background.length > 0) return;
+    if (continued.has(sessionID)) return void edited.delete(sessionID);
     const { parentID } = await ctx.session.get({ sessionID });
     // Only a turn that wrote something is worth another model call.
     if (parentID || !edited.delete(sessionID)) return;

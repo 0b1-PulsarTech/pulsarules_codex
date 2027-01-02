@@ -248,58 +248,47 @@ func (live *liveHost) serve(t *testing.T) string {
 	}
 }
 
-func (live *liveHost) compact(t *testing.T, server, session string) {
+func (live *liveHost) api(t *testing.T, method, url, body string) *http.Response {
 	t.Helper()
-	before := strings.Count(live.modes(t), "session-start")
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost,
-		server+"/api/session/"+session+"/compact", strings.NewReader("{}"))
+	req, err := http.NewRequestWithContext(t.Context(), method, url, strings.NewReader(body))
 	if err != nil {
-		t.Fatalf("compact request: %v", err)
+		t.Fatalf("request: %v", err)
 	}
 	req.SetBasicAuth("opencode", "live")
 	req.Header.Set("Content-Type", "application/json")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
-		t.Fatalf("compact: %v", err)
+		t.Fatalf("%s %s: %v", method, url, err)
 	}
-	defer func() { _ = res.Body.Close() }()
+	t.Cleanup(func() { _ = res.Body.Close() })
 	if res.StatusCode != http.StatusOK {
-		t.Fatalf("compact status = %d", res.StatusCode)
+		t.Fatalf("%s %s status = %d", method, url, res.StatusCode)
 	}
-	ticker := time.NewTicker(200 * time.Millisecond)
-	defer ticker.Stop()
-	deadline := time.After(30 * time.Second)
-	for {
-		select {
-		case <-ticker.C:
-			if strings.Count(live.modes(t), "session-start") > before {
-				return
-			}
-		case <-deadline:
-			t.Fatal("the plugin did not hear of the compaction")
-		}
-	}
+	return res
+}
+
+func (live *liveHost) prompt(t *testing.T, server, session, text string) {
+	t.Helper()
+	live.api(t, http.MethodPost, server+"/api/session/"+session+"/prompt", `{"text":"`+text+`"}`)
+}
+
+func (live *liveHost) compact(t *testing.T, server, session string) {
+	t.Helper()
+	before := strings.Count(live.modes(t), "session-start")
+	live.api(t, http.MethodPost, server+"/api/session/"+session+"/compact", "{}")
+	live.await(t, "session-start", before+1)
 }
 
 func (live *liveHost) childSession(t *testing.T, server string) string {
 	t.Helper()
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, server+"/api/session", nil)
-	if err != nil {
-		t.Fatalf("list request: %v", err)
-	}
-	req.SetBasicAuth("opencode", "live")
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatalf("list sessions: %v", err)
-	}
-	defer func() { _ = res.Body.Close() }()
+	res := live.api(t, http.MethodGet, server+"/api/session", "")
 	var listed struct {
 		Data []struct {
 			ID       string `json:"id"`
 			ParentID string `json:"parentID"`
 		} `json:"data"`
 	}
-	if err = json.NewDecoder(res.Body).Decode(&listed); err != nil {
+	if err := json.NewDecoder(res.Body).Decode(&listed); err != nil {
 		t.Fatalf("decode sessions: %v", err)
 	}
 	for _, session := range listed.Data {
@@ -309,6 +298,23 @@ func (live *liveHost) childSession(t *testing.T, server string) string {
 	}
 	t.Fatalf("no child session among %+v", listed.Data)
 	return ""
+}
+
+func (live *liveHost) await(t *testing.T, mode string, times int) {
+	t.Helper()
+	ticker := time.NewTicker(200 * time.Millisecond)
+	defer ticker.Stop()
+	deadline := time.After(30 * time.Second)
+	for {
+		select {
+		case <-ticker.C:
+			if strings.Count(live.modes(t), mode) >= times {
+				return
+			}
+		case <-deadline:
+			t.Fatalf("no %d %q in the hook modes %q", times, mode, live.modes(t))
+		}
+	}
 }
 
 type addressWriter struct {
