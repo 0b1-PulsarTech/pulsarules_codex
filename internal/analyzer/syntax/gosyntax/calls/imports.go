@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"path"
 	"strconv"
+	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 )
@@ -17,7 +18,7 @@ func importPaths(file *ast.File) (named map[string]string, dotted []string) {
 		}
 		switch {
 		case spec.Name == nil:
-			named[path.Base(got)] = got
+			named[path.Base(got)], named[packageName(got)] = got, got
 		case spec.Name.Name == ".":
 			dotted = append(dotted, got)
 		case spec.Name.Name != "_":
@@ -25,6 +26,18 @@ func importPaths(file *ast.File) (named map[string]string, dotted []string) {
 		}
 	}
 	return named, dotted
+}
+
+func packageName(importPath string) string {
+	base := path.Base(importPath)
+	// The major version is the last element of a path and is not in the package name.
+	if digits, isVersion := strings.CutPrefix(base, "v"); isVersion && path.Dir(importPath) != "." {
+		if _, err := strconv.Atoi(digits); err == nil {
+			base = path.Base(path.Dir(importPath))
+		}
+	}
+	base, _, _ = strings.Cut(strings.TrimPrefix(base, "go-"), ".")
+	return base
 }
 
 func NewCallee(file *ast.File) func(*ast.CallExpr) syntax.Call {
