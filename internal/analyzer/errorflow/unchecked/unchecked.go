@@ -3,6 +3,7 @@ package unchecked
 import (
 	"fmt"
 	"path"
+	"slices"
 	"sync"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -39,7 +40,8 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		}
 		var findings []finding.Finding
 		for _, use := range file.EarlyUses {
-			if hasReceiver(use) {
+			if hasReceiver(use) && (!use.ErrorTested ||
+				slices.Contains(cfg.partialNames, use.Name) || ctx.RepoUnitsPartial()) {
 				continue
 			}
 			if !index().emptyOnFailure(file, use) {

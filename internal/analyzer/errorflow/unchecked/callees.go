@@ -19,7 +19,9 @@ type (
 	}
 
 	declared struct {
-		pkg      string
+		pkg string
+		// kind stays empty on an interface method, which has no body to judge.
+		kind     syntax.FunctionKind
 		results  []syntax.Result
 		outcomes []failures.Outcome
 	}
@@ -40,11 +42,15 @@ func indexCallees(ctx *pass.Context, cfg settings) calleeIndex {
 			continue
 		}
 		for _, fn := range file.Functions {
-			if fn.Kind == syntax.FuncFunction {
+			if fn.Kind == syntax.FuncFunction || fn.Kind == syntax.FuncMethod {
 				add(file.Language, fn.Name, declared{
-					pkg: file.PackagePath, results: fn.Results, outcomes: fn.Outcomes,
+					pkg: file.PackagePath, kind: fn.Kind,
+					results: fn.Results, outcomes: fn.Outcomes,
 				})
 			}
+		}
+		for _, contract := range file.Contracts {
+			add(file.Language, contract.Name, declared{results: contract.Results})
 		}
 	}
 	return index
@@ -52,12 +58,16 @@ func indexCallees(ctx *pass.Context, cfg settings) calleeIndex {
 
 func (index calleeIndex) namesakes(file *syntax.File, use failures.EarlyUse) []declared {
 	all := index[calleeKey{file.Language, use.Name, use.Count}]
+	if hasReceiver(use) {
+		isFunction := func(found declared) bool { return found.kind == syntax.FuncFunction }
+		return slices.DeleteFunc(slices.Clone(all), isFunction)
+	}
 	pkg := use.Package
 	if pkg == "" {
 		pkg = file.PackagePath
 	}
 	isElsewhere := func(found declared) bool {
-		return found.pkg != pkg
+		return found.kind != syntax.FuncFunction || found.pkg != pkg
 	}
 	return slices.DeleteFunc(slices.Clone(all), isElsewhere)
 }

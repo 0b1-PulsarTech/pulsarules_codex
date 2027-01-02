@@ -79,6 +79,25 @@ func use(dir string) ([]string, error) {
 }
 `),
 		},
+		{name: "a method whose every namesake returns nothing on failure", files: source(
+			`type Repo struct{}
+
+func (Repo) Find(id string) (*User, error) {
+	if id == "" {
+		return nil, errBad
+	}
+	return &User{}, nil
+}
+
+func use(repo Repo, id string) error {
+	user, err := repo.Find(id)
+	user.Touch() // want
+	if err != nil {
+		return err
+	}
+	return nil
+}
+`)},
 		{
 			name: "an error of an inner block is another name",
 			files: source(`func use(id string) error {

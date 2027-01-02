@@ -1,19 +1,25 @@
 package unchecked
 
 import (
-
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/failures"
 )
 
 func (index calleeIndex) emptyOnFailure(file *syntax.File, use failures.EarlyUse) bool {
-	namesakes := index.namesakes(file, use)
-	for _, found := range namesakes {
-		if !found.endsInError() || !found.failsEmpty(use.Position) {
+	hasBody := false
+	for _, found := range index.namesakes(file, use) {
+		if !found.endsInError() {
 			return false
 		}
+		if found.kind == "" {
+			continue
+		}
+		if !found.failsEmpty(use.Position) {
+			return false
+		}
+		hasBody = true
 	}
-	return len(namesakes) > 0
+	return hasBody
 }
 
 func (found declared) failsEmpty(position int) bool {
