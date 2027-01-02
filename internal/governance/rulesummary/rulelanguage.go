@@ -15,6 +15,7 @@ func languageRules() map[string]map[language.ID]string {
 		"error-flow": {
 			language.Dart:       "dart-errors",
 			language.TypeScript: "ts-errors",
+			language.Python:     "py-errors",
 			language.Svelte:     "ts-errors",
 		},
 	}
@@ -64,7 +65,9 @@ func (resolver resolver) resolve(analyzerID, file string) string {
 		return lookupRule(resolver.defaults, analyzerID)
 	}
 	lang := language.ForExtension(filepath.Ext(file)).ID
-	candidate, ok := resolver.languages[analyzerID][lang]
+	// A sub-ID such as "error-flow/thrown" follows the language rules of its base.
+	base, _, _ := strings.Cut(analyzerID, "/")
+	candidate, ok := resolver.languages[base][lang]
 	if !ok {
 		candidate = lookupRule(resolver.defaults, analyzerID)
 	}

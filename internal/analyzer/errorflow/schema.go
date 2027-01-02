@@ -9,6 +9,8 @@ type options struct {
 	neverThrow  []string
 	extensions  []string
 	testSupport pass.Globs
+	// Which languages turn a thrown specific error into a warning is measured policy.
+	warnLanguages []string
 }
 
 func defaultExtensions() []string {
@@ -37,6 +39,12 @@ func schema() pass.Schema[options] {
 		pass.Extensions(
 			defaultExtensions(), ".dart,.ts,.js,.svelte,.py,.go",
 			func(cfg *options, value []string) { cfg.extensions = value },
+		),
+		pass.Strings(
+			paramWarnLanguages,
+			"languages where a thrown specific error is a warning; the others get a reminder",
+			[]string{"typescript", "javascript", "svelte"},
+			func(cfg *options, value []string) { cfg.warnLanguages = value },
 		),
 		pass.TestSupport(func(cfg *options, value pass.Globs) { cfg.testSupport = value }),
 	)

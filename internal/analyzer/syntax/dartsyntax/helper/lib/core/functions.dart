@@ -34,6 +34,7 @@ class FunctionCollector extends ComplexityCounter {
     FunctionBody body, {
     required FormalParameterList? params,
     bool isOverride = false,
+    bool isSetter = false,
     Placement placement = const Placement(),
     Declaration? declaration,
   }) {
@@ -70,6 +71,7 @@ class FunctionCollector extends ComplexityCounter {
       paramDefaults: paramDefaults(all),
       paramTypes: paramTypes(all),
       override: isOverride,
+      setter: isSetter,
       nested: placement.nested,
       testContainer: placement.testContainer,
       isAsync: declaration != null && isAwaitable(declaration),
@@ -88,6 +90,7 @@ class FunctionCollector extends ComplexityCounter {
       node.firstTokenAfterCommentAndMetadata,
       expression.body,
       params: expression.parameters,
+      isSetter: node.isSetter,
       placement: Placement(
         testContainer:
             isTest &&
@@ -107,6 +110,7 @@ class FunctionCollector extends ComplexityCounter {
       node.firstTokenAfterCommentAndMetadata,
       node.body,
       params: node.parameters,
+      isSetter: node.isSetter,
       isOverride: node.metadata.any(
         (annotation) => annotation.name.name == 'override',
       ),

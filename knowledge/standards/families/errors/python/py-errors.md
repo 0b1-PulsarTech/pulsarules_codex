@@ -7,7 +7,10 @@ description: A Python function that can fail returns a result, a tuple with the 
 tags:
     - python
     - errors
+analyzers:
+    - error-flow
 enforced_by:
+    "raise-only-boot": [error-flow]
     "no-silent-swallow": [swallowed-error]
     "match-by-kind": [error-text-match]
     "message-shape": [error-message-shape]
@@ -96,7 +99,7 @@ Check: Each wrapper catches the narrowest exception type.
 
 ### raise-only-boot
 
-Fact: The unreachable arm of an exhaustive `match` (`assert_never`) may also raise. Name the boundary in a comment unless it is obvious.
+Fact: The unreachable arm of an exhaustive `match` (`assert_never`) may also raise. Name the boundary in a comment unless it is obvious. `error-flow` reports a raised error class; tag the line above `# panic: <why>` or `# framework: <contract>` to keep it.
 
 ### wrap-with-cause
 

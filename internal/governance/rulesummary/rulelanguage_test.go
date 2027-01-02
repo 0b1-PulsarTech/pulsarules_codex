@@ -306,3 +306,23 @@ func TestFitsRejectsLanguageMismatch(t *testing.T) {
 		})
 	}
 }
+
+func TestResolver_ResolveErrorFlow(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct{ name, file, want string }{
+		{name: "dart", file: "a.dart", want: "dart-errors"},
+		{name: "typescript", file: "a.ts", want: "ts-errors"},
+		{name: "python", file: "a.py", want: "py-errors"},
+	}
+	resolver := newResolver(loadIndex(t), testRules())
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := resolver.resolve("error-flow/thrown", testCase.file); got != testCase.want {
+				t.Fatalf("got %s, want %s", got, testCase.want)
+			}
+		})
+	}
+}

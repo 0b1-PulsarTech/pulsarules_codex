@@ -47,3 +47,8 @@ func minimalAnalyzers() map[string]pass.AnalyzerConfig {
 		"single-letter-name": {Enabled: true, Params: map[string]any{"exported_only": true}},
 	}
 }
+
+func minimalSeverities() map[string]string {
+	// Adopting the lightest preset must not fail old code that throws.
+	return map[string]string{"error-flow/thrown": "reminder"}
+}

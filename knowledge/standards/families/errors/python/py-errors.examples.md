@@ -98,3 +98,29 @@ def read_limit(text: str) -> tuple[int, None] | tuple[None, LimitInvalid]:
     except ValueError as cause:
         return None, LimitInvalid(cause=cause)
 ```
+
+{{clauses "raise-only-boot"}} - a failure is returned; a raise a library demands is tagged.
+
+Bad:
+
+```python
+def take_call(call: Call | None) -> Call:
+    if call is None:
+        raise UnknownCallError()
+    return call
+```
+
+Good:
+
+```python
+def take_call(call: Call | None) -> tuple[Call, None] | tuple[None, UnknownCallError]:
+    if call is None:
+        return None, UnknownCallError()
+    return call, None
+
+
+def check_password(password: str) -> None:
+    if not password:
+        # framework: the database driver expects the exception
+        raise PasswordFailed()
+```

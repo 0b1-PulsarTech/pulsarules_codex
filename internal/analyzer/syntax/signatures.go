@@ -62,7 +62,7 @@ type (
 		ParamDefaults         []string
 		ParamTypes            []ParamType
 		Anonymous             bool
-		Override              bool
+		Override, Setter      bool
 		// Async is set when the caller has something to await; generators are not.
 		Async bool
 		Class string

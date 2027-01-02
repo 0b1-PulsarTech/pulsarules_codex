@@ -32,6 +32,7 @@ void c() => expect(f, throwsA(isA<GoneError>()));
 const hint = 'throw it } catch (e) {';
 void d(error) => throw error;
 void e() => throw Exception('x');
+class S { set v(int x) {} int get w => 1; }
 `
 
 	t.Parallel()
@@ -44,6 +45,7 @@ void e() => throw Exception('x');
 		got  any
 		want any
 	}{
+		{"setters", setterNames(file), []string{"v"}},
 		{"throws", file.Throws, []syntax.Throw{
 			{Line: 3, Kind: syntax.ThrowRaise, Type: "StateError", Grade: syntax.ThrowFault},
 			{Line: 8, Kind: syntax.ThrowRethrow, Type: "rethrow"},
@@ -65,6 +67,7 @@ void e() => throw Exception('x');
 			{
 				Name: "GoneError", Supers: []string{"DomainError", "Marker"}, Inherits: true,
 			},
+			{Name: "S", Supers: []string{}},
 		}},
 	}
 	for _, testCase := range testCases {
@@ -75,6 +78,16 @@ void e() => throw Exception('x');
 			}
 		})
 	}
+}
+
+func setterNames(file *syntax.File) []string {
+	var names []string
+	for _, function := range file.Functions {
+		if function.Setter {
+			names = append(names, function.Name)
+		}
+	}
+	return names
 }
 
 func TestWithoutLogic(t *testing.T) {
