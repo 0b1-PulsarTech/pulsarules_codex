@@ -6,6 +6,8 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestElseSeverityIsRaisedWithoutNesting(t *testing.T) {
@@ -61,5 +63,26 @@ func TestElseSeverityIsRaisedWithoutNesting(t *testing.T) {
 					got["control-flow deep.go"], testCase.wantNesting, got)
 			}
 		})
+	}
+}
+
+func TestSession_JudgedNamesTheOwnerOfASubID(t *testing.T) {
+	t.Parallel()
+
+	const body = "package x\n\nfunc f(ok bool) int {\nif ok {\nreturn 1\n} else {\nreturn 2\n}\n}\n"
+	dir := t.TempDir()
+	writeFileAtDir(t, dir, "else.go", body)
+	vcstest.Init(t, dir)
+	repo, err := vcs.Open(dir)
+	if err != nil {
+		t.Fatalf("vcs.Open: %v", err)
+	}
+	cfg := config.Defaults()
+	cfg.ApplyPreset()
+	report := NewSession(repo, nil, testCatalog(t), cfg).
+		Analyze(Request{Scope: ScopeFull, Files: FileSetAll})
+	assertFinding(t, report, "control-flow/else", "else.go", true)
+	if got := report.Judged.Owners["control-flow/else"]; got != "control-flow" {
+		t.Errorf("owner = %q, want %q", got, "control-flow")
 	}
 }

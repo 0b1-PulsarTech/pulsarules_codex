@@ -121,10 +121,10 @@ func (disp *Dispatcher) guardRows() []hookRow {
 }
 
 func (disp *Dispatcher) digestSpec() digestrows.Spec[hookPayload] {
-	skip := disp.dialect == dialect.Codex || disp.dialect == dialect.Antigravity
+	skip := dialect.ReadsRulesFile(disp.dialect)
 	return digestrows.Spec[hookPayload]{
 		Index: disp.index, Facts: disp.facts, Languages: baselineLanguages(), Skip: skip,
-		// Opencode reads AGENTS.md too and shares this dialect; its per-call input tells it apart.
+		// A plugin installed before the opencode dialect sends per_call and reads AGENTS.md too.
 		Match: func(in hookPayload) bool { return !in.PerCall },
 		File:  func(in hookPayload) string { return in.ToolInput.FilePath },
 	}

@@ -60,12 +60,10 @@ func (disp *Dispatcher) stopEmission(payload hookPayload) (trigger.Emission, err
 	if status.IsClean() {
 		return trigger.Emission{}, nil
 	}
-	result := disp.governanceWithin(repo.Root(), status, entered)
+	result := disp.governanceWithin(payload, repo.Root(), status, entered)
 	disp.outcome = stopOutcome{findings: result.count, timedOut: result.timedOut}
 	if result.block == "" {
-		// Nothing actionable: stay silent rather than nagging about a
-		// dirty tree the governance checks have nothing to say about.
-		disp.outcome = stopOutcome{}
+		// Nothing new to say: stay silent, and leave the outcome for the log.
 		return trigger.Emission{}, nil
 	}
 	header, err := disp.stopHeader(result)
@@ -73,9 +71,9 @@ func (disp *Dispatcher) stopEmission(payload hookPayload) (trigger.Emission, err
 		return trigger.Emission{}, err
 	}
 	context := header + disp.stopBody(status)
-	// Codex blocks on the findings alone, so the same findings plus an unrelated file change
+	// Codex and opencode pay a model call for it, so the same findings plus an unrelated file change
 	// must not block again; Claude only adds context and keeps the full text as its key.
-	if disp.dialect == dialect.Codex {
+	if disp.dialect == dialect.Codex || disp.dialect == dialect.Opencode {
 		return trigger.Emission{Text: context, Key: header}, nil
 	}
 	return trigger.Emission{Text: context}, nil
@@ -172,4 +170,8 @@ func (disp *Dispatcher) recordFollowed(in hookPayload) {
 	if newSessionTracker(in.SessionID).Spend(trigger.AgentKey(in.Agent())) {
 		disp.outcome.isFollowed = true
 	}
+}
+
+func (disp *Dispatcher) holdsTracker(in hookPayload) bool {
+	return in.StopHookActive || disp.dialect == dialect.Opencode
 }

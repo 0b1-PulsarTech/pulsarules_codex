@@ -8,6 +8,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/eventlog"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/quietstop"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/readnote"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
@@ -22,9 +23,14 @@ func (disp *Dispatcher) Dispatch(mode string, payload []byte) error {
 
 	disp.outcome = stopOutcome{}
 	disp.skillMemo = nil
+	disp.ledger = review.Ledger{}
 	err := disp.run(session, mode, payloads)
 
-	disp.flushOutput()
+	sent := ""
+	if disp.flushOutput() {
+		sent = disp.output.Delivered()
+	}
+	disp.ledger.Settle(sent)
 	disp.record(session, dispatchRecord{mode: mode, start: start, outcome: disp.outcome, err: err})
 	// A hook must never block: a handler failure surfaces only through the log.
 	return nil
@@ -165,4 +171,10 @@ func (disp *Dispatcher) goplsServer() string {
 	managed, _ := mcpserver.ServerFor(language.Go)
 	name, _ := disp.facts.MCPName(managed.Command)
 	return name
+}
+
+func (in hookPayload) quietTurn() quietstop.Turn {
+	return quietstop.Turn{
+		Transcript: in.TranscriptPath, Prompt: in.Prompt, Reply: in.LastAssistantMessage,
+	}
 }

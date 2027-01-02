@@ -66,6 +66,11 @@ func TestDispatchSessionDigest(t *testing.T) {
 		},
 		{
 			name: "opencode reads the digest from AGENTS.md", mode: "session-start",
+			dialect: "opencode", facts: goProject,
+			wantMiss: []string{"Rules digest"},
+		},
+		{
+			name: "an older opencode plugin reads the digest from AGENTS.md", mode: "session-start",
 			perCall: true, facts: goProject,
 			wantMiss: []string{"Rules digest"},
 		},

@@ -48,10 +48,11 @@ type Dispatcher struct {
 	skillMemo     map[string][]string
 	trackerServer string
 	profile       profile.Name
-	governance    func(root string, status vcs.Status) (string, int)
+	governance    func(root string, status vcs.Status) review.Findings
 	open          func(dir string) (worktree, error)
 	reviews       review.Set
 	spawnCheck    func(job asynccheck.Job) error
+	ledger        review.Ledger
 }
 
 type Deps struct {
@@ -67,7 +68,7 @@ type Deps struct {
 	TrackerServer string
 	Dialect       string
 	Profile       profile.Name
-	Governance    func(root string, status vcs.Status) (block string, count int)
+	Governance    func(root string, status vcs.Status) review.Findings
 	Reviews       review.Set
 	SpawnCheck    func(job asynccheck.Job) error
 }
@@ -76,7 +77,7 @@ func NewDispatcher(deps Deps) *Dispatcher {
 	out, errOut := cmp.Or(deps.Out, io.Writer(os.Stdout)), cmp.Or(deps.ErrOut, io.Writer(os.Stderr))
 	governance := deps.Governance
 	if governance == nil {
-		governance = func(string, vcs.Status) (string, int) { return "", 0 }
+		governance = func(string, vcs.Status) review.Findings { return review.Findings{} }
 	}
 	logger := deps.Logger
 	if logger == nil {
@@ -119,6 +120,7 @@ type governanceResult struct {
 }
 
 func (disp *Dispatcher) governanceWithin(
+	in hookPayload,
 	root string,
 	status vcs.Status,
 	entered time.Time,
@@ -130,13 +132,12 @@ func (disp *Dispatcher) governanceWithin(
 	}
 	// The host/claude test keeps the rendered Stop timeout above this deadline by a margin.
 	found, finished := review.Within(remaining, func() review.Findings {
-		block, count := disp.governance(root, status)
-		return review.Findings{Text: block, Total: count}
+		return disp.governance(root, status)
 	})
 	if !finished {
 		return governanceResult{block: governanceTimeoutNotice(), timedOut: true}
 	}
-	return governanceResult{block: found.Text, count: found.Total}
+	return governanceResult{block: disp.newsOf(in, found), count: found.Total}
 }
 
 func governanceTimeoutNotice() string {

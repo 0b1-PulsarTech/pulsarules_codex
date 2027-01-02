@@ -26,6 +26,8 @@ type Command struct {
 	cost        bool
 	compliance  bool
 	allProjects bool
+	cache       bool
+	host        string
 }
 
 type Collaborators struct {
@@ -67,6 +69,7 @@ func (cmd *Command) Bind(fs *flag.FlagSet) {
 		false,
 		"with --compliance, every project of the host",
 	)
+	cmd.bindCache(fs)
 }
 
 func (cmd *Command) Run(out io.Writer, deps Collaborators) error {
@@ -81,6 +84,9 @@ func (cmd *Command) Run(out io.Writer, deps Collaborators) error {
 	since, _ := time.ParseInLocation(time.DateOnly, cmd.since, time.Local)
 	if cmd.compliance {
 		return cmd.runCompliance(out, deps, project, since)
+	}
+	if cmd.cache {
+		return cmd.runCache(out, deps, project, since)
 	}
 	turns, skipped, err := spend.Read(
 		filepath.Join(base, "projects", transcript.Encode(project)), since,
@@ -132,6 +138,9 @@ func (cmd *Command) validate() error {
 		)
 	}
 	if err := cmd.rejectIgnoredWithCompliance(); err != nil {
+		return err
+	}
+	if err := cmd.validateCache(); err != nil {
 		return err
 	}
 	if cmd.allProjects && !cmd.compliance {

@@ -53,6 +53,14 @@ func groupByAnalyzer(hits []finding.Finding) []group {
 	return groups
 }
 
+func Listed(hits []finding.Finding, perGroup int) []finding.Finding {
+	var listed []finding.Finding
+	for _, grp := range groupByAnalyzer(hits) {
+		listed = append(listed, grp.hits[:min(len(grp.hits), perGroup)]...)
+	}
+	return listed
+}
+
 func writeGroups(out *strings.Builder, hits []finding.Finding, form Layout) {
 	for _, grp := range groupByAnalyzer(hits) {
 		label := grp.worst.String()

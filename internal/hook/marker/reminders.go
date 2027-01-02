@@ -18,6 +18,7 @@ const (
 	FollowedPrefix = "skill-followed-"
 	InputPrefix    = "skill-input-"
 	SaidPrefix     = "skill-said-"
+	ToldPrefix     = "skill-told-"
 )
 
 type Reminders struct {
@@ -89,8 +90,11 @@ func (store Reminders) Spend(agent string) bool {
 }
 
 func (store Reminders) SayOnce(agent, key string) bool {
+	return Once(store.path(SaidPrefix + agent + "-" + digest(key)))
+}
+
+func digest(key string) string {
 	const digestChars = 32
 	sum := sha256.Sum256([]byte(key))
-	digest := hex.EncodeToString(sum[:])[:digestChars]
-	return Once(store.path(SaidPrefix + agent + "-" + digest))
+	return hex.EncodeToString(sum[:])[:digestChars]
 }

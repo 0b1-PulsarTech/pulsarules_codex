@@ -45,6 +45,7 @@ type reading struct {
 	uses      map[string]useRef
 	turns     []Turn
 	skipped   int
+	thread    string
 }
 
 func AgentOf(root *os.Root, name string) string {
@@ -71,6 +72,7 @@ func (state *reading) readFile(root *os.Root, name string) (err error) {
 	}
 	defer func() { err = errors.Join(err, file.Close()) }()
 
+	state.thread = name
 	agent := AgentOf(root, name)
 	session := strings.TrimSuffix(path.Base(name), ".jsonl")
 	if agent != MainAgent {
@@ -107,6 +109,7 @@ func (state *reading) add(raw []byte, session, agent string) {
 	}
 	prior, seen := state.byMessage[id]
 	if !seen || id == "" {
+		turn.Thread = state.thread
 		prior = len(state.turns)
 		state.byMessage[id] = prior
 		state.turns = append(state.turns, turn)

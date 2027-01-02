@@ -70,7 +70,7 @@ func (tracker *sessionTracker) Compact() {
 	// The skill gate state outlives a compaction: its skills were loaded in this session.
 	tracker.removeMarkers("skill-route-", "skill-hook-", sessionMarkerPrefix, turnMarkerPrefix,
 		windowMarkerPrefix, marker.RemindPrefix, marker.CallsPrefix, marker.FollowedPrefix,
-		marker.InputPrefix, marker.DeniedPrefix)
+		marker.InputPrefix, marker.DeniedPrefix, marker.ToldPrefix)
 }
 
 func (tracker *sessionTracker) removeMarkers(prefixes ...string) {

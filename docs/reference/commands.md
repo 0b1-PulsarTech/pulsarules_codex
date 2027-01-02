@@ -18,6 +18,7 @@
 | `corrections [--project DIR] [--since DATE] [--format text\|json] [--min-count N] [--threshold F] [--no-excerpts]` | mine the project's Claude Code transcripts for repeated corrections and suggest a rule or analyzer per cluster; read-only, the output contains user text unless `--no-excerpts` |
 | `evals --artifact FILE [--scenario ID]` | grade an artifact against the skill scenarios |
 | `spend [--project DIR] [--since DATE] [--by KEY] [--format text\|json] [--cost]` | sum the tokens in the project's Claude Code transcripts, per session, agent, skill, tool or command; read-only, prints no message content |
+| `spend --cache [--host claude\|codex] [--project DIR] [--since DATE]` | per session, the calls that lost the cached prompt and the uncached and cached tokens per call; reads the Claude Code or the Codex transcripts |
 | `tools [--project DIR] [--since DATE] report` | per agent type, the MCP servers it declares against the ones it called; read-only |
 | `hook-events [--session ID] [--summary]` | print the event log the hooks keep per session: edits, findings, denies and skill loads |
 | `hook <mode>` | the entry point the installed hook scripts call |

@@ -348,3 +348,41 @@ func TestGovernor_File_Unreadable(t *testing.T) {
 		})
 	}
 }
+
+func TestGovernor_File_MarksOfAFileThatStopsParsing(t *testing.T) {
+	t.Parallel()
+
+	const broken = "package demo\n\nfunc Pick( {\n"
+	deep := "package demo\n\nfunc Deep(ok bool) int {\n" + strings.Repeat("if ok {\n", 5) +
+		"if ok {\nreturn 1\n} else {\nreturn 2\n}\n" + strings.Repeat("}\n", 5) + "return 0\n}\n"
+	testCases := []struct {
+		name     string
+		bodies   []string
+		wantText string
+	}{
+		{name: "told findings stay told", bodies: []string{deep, broken, deep}},
+		{
+			name: "a syntax error that comes back is told again", wantText: "was not analysed",
+			bodies: []string{broken, "package demo\n", broken},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir, store := t.TempDir(), newsStore(t)
+			vcstest.Init(t, dir)
+			gov := governor{loader: testLoader()}
+			var said string
+			for _, body := range testCase.bodies {
+				writeHookFile(t, dir, "a.go", body)
+				found := gov.file(dir, filepath.Join(dir, "a.go"), testEmojiCatalog(t))
+				said = deliver(store, found)
+			}
+			isSilent := testCase.wantText == ""
+			if (said == "") != isSilent || !strings.Contains(said, testCase.wantText) {
+				t.Errorf("last answer = %q, want %q", said, testCase.wantText)
+			}
+		})
+	}
+}

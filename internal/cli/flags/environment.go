@@ -77,7 +77,7 @@ func readHookDialect() string {
 	raw := os.Getenv("PULSARULES_HOOK_DIALECT")
 	name := strings.ToLower(strings.TrimSpace(raw))
 	switch name {
-	case "", dialect.Claude, dialect.Codex, dialect.Antigravity:
+	case "", dialect.Claude, dialect.Codex, dialect.Antigravity, dialect.Opencode:
 		return name
 	default:
 		_, _ = fmt.Fprintln(

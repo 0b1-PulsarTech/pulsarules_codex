@@ -18,23 +18,25 @@ const pluginName = "pulsarules-governance.js"
 
 const pluginTemplate = "hooks/opencode-plugin.js"
 
+// The module sits outside plugins/, where opencode would load it as a plugin of its own.
+const moduleName = "host.js"
+
+const moduleTemplate = "hooks/opencode-host.js"
+
 func InstallPlugin(
 	dir string, templates fs.FS, ignore gitignore.Mode,
 ) (ledger ownedfile.Ledger, err error) {
-	pluginsDir := filepath.Join(dir, ".opencode", "plugins")
-	if err = os.MkdirAll(pluginsDir, disk.ModeDirPrivate); err != nil {
-		return ledger, fmt.Errorf("mkdir plugins: %w", err)
+	// The module goes first, so a half-done install leaves no entry without it.
+	for _, owned := range []struct{ dir, name, template string }{
+		{moduleDir(dir), moduleName, moduleTemplate},
+		{pluginDir(dir), pluginName, pluginTemplate},
+	} {
+		note, writeErr := installScript(templates, owned.template, owned.dir, owned.name)
+		if writeErr != nil {
+			return ledger, writeErr
+		}
+		ledger.AddBackup(note)
 	}
-	script, readErr := fs.ReadFile(templates, pluginTemplate)
-	if readErr != nil {
-		return ledger, fmt.Errorf("read plugin template: %w", readErr)
-	}
-	pluginPath := filepath.Join(pluginsDir, pluginName)
-	note, installErr := ownedfile.InstallFile(pluginPath, script, disk.ModeFilePrivate)
-	if installErr != nil {
-		return ledger, fmt.Errorf("install plugin: %w", installErr)
-	}
-	ledger.AddBackup(note)
 	// The embedded plugin script hardcodes this path; keep them in sync.
 	if err = selfbin.Install(binDir(dir)); err != nil {
 		return ledger, fmt.Errorf("install binary: %w", err)
@@ -44,6 +46,28 @@ func InstallPlugin(
 	}
 	return ledger, nil
 }
+
+func installScript(templates fs.FS, template, dir, name string) (note string, err error) {
+	if err = os.MkdirAll(dir, disk.ModeDirPrivate); err != nil {
+		return "", fmt.Errorf("mkdir %q: %w", dir, err)
+	}
+	var script []byte
+	script, err = fs.ReadFile(templates, template)
+	if err != nil {
+		return "", fmt.Errorf("read plugin template: %w", err)
+	}
+	note, err = ownedfile.InstallFile(
+		filepath.Join(dir, name), ownedfile.Stamp(script), disk.ModeFilePrivate,
+	)
+	if err != nil {
+		return "", fmt.Errorf("install plugin: %w", err)
+	}
+	return note, nil
+}
+
+func pluginDir(dir string) string { return filepath.Join(dir, ".opencode", "plugins") }
+
+func moduleDir(dir string) string { return filepath.Join(dir, ".opencode", "pulsarules") }
 
 func binDir(dir string) string {
 	return filepath.Join(dir, filepath.Dir(filepath.FromSlash(binaryRel)))
@@ -60,16 +84,20 @@ type PluginRemoval struct {
 
 func UninstallPlugin(dir string) (PluginRemoval, error) {
 	var res PluginRemoval
-	pluginsDir := filepath.Join(dir, ".opencode", "plugins")
+	// The entry goes first, for the same reason the module is installed first.
 	removed, ledger, err := ownedfile.UninstallFiles(
-		pluginFailure, filepath.Join(pluginsDir, pluginName),
+		pluginFailure,
+		filepath.Join(pluginDir(dir), pluginName),
+		filepath.Join(moduleDir(dir), moduleName),
 	)
 	res.Removed, res.Ledger = len(removed) > 0, ledger
 	if err != nil {
 		return res, err
 	}
-	if err = disk.RemoveEmptyDir(pluginsDir); err != nil {
-		return res, fmt.Errorf("remove empty plugins dir: %w", err)
+	for _, emptied := range []string{pluginDir(dir), moduleDir(dir)} {
+		if err = disk.RemoveEmptyDir(emptied); err != nil {
+			return res, fmt.Errorf("remove empty plugin dir: %w", err)
+		}
 	}
 	binPath := binDir(dir)
 	if err = selfbin.Remove(binPath); err != nil {

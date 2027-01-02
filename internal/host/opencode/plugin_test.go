@@ -11,6 +11,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
@@ -33,6 +34,65 @@ func pluginScriptSource(t *testing.T) string {
 	return string(raw)
 }
 
+func templateText(t *testing.T, name string) string {
+	t.Helper()
+	raw, err := fs.ReadFile(testTemplates(t), name)
+	if err != nil {
+		t.Fatalf("read template: %v", err)
+	}
+	return string(raw)
+}
+
+func TestInstall_HostModule(t *testing.T) {
+	t.Parallel()
+
+	entry := filepath.Join(".opencode", "plugins", pluginName)
+	module := filepath.Join(".opencode", "pulsarules", "host.js")
+	single := string(ownedfile.Stamp([]byte("// one file\n// " + ownedfile.Marker + ".\n")))
+	testCases := []struct {
+		name, path, seed string
+		wantKept         int
+	}{
+		{name: "a fresh directory"},
+		{name: "over the single-file version", path: entry, seed: single},
+		{name: "over an edited module", path: module, seed: "// mine\n" + single, wantKept: 1},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			if testCase.path != "" {
+				seeded := filepath.Join(dir, testCase.path)
+				if err := os.MkdirAll(filepath.Dir(seeded), 0o700); err != nil {
+					t.Fatalf("mkdir: %v", err)
+				}
+				if err := os.WriteFile(seeded, []byte(testCase.seed), 0o600); err != nil {
+					t.Fatalf("seed: %v", err)
+				}
+			}
+			ledger, err := InstallPlugin(dir, testTemplates(t), gitignore.ModeGitignore)
+			if err != nil || len(ledger.BackedUp) != testCase.wantKept {
+				t.Fatalf("InstallPlugin() = %q, %v", ledger.BackedUp, err)
+			}
+			installed, err := os.ReadFile(filepath.Join(dir, module))
+			want := ownedfile.Stamp([]byte(templateText(t, "hooks/opencode-host.js")))
+			if err != nil || string(installed) != string(want) {
+				t.Fatalf("module = %d bytes, %v, want the embedded template", len(installed), err)
+			}
+			res, err := UninstallPlugin(dir)
+			if err != nil || !res.Removed || len(res.Orphaned) != testCase.wantKept {
+				t.Fatalf("UninstallPlugin() = %+v, %v", res, err)
+			}
+			for _, path := range []string{entry, module} {
+				if _, statErr := os.Lstat(filepath.Join(dir, path)); statErr == nil {
+					t.Errorf("%s is still there", path)
+				}
+			}
+		})
+	}
+}
+
 func TestInstall(t *testing.T) {
 	t.Parallel()
 
@@ -46,7 +106,7 @@ func TestInstall(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read plugin: %v", err)
 	}
-	if string(installed) != pluginScriptSource(t) {
+	if string(installed) != string(ownedfile.Stamp([]byte(pluginScriptSource(t)))) {
 		t.Error("installed plugin does not match the embedded template")
 	}
 }
@@ -213,105 +273,74 @@ func TestInstall_ForeignFileBackup(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read installed plugin: %v", err)
 	}
-	if string(installedData) != pluginScriptSource(t) {
+	if string(installedData) != string(ownedfile.Stamp([]byte(pluginScriptSource(t)))) {
 		t.Error("installed plugin does not match the embedded template")
 	}
 }
 
-func TestPluginScript_DispatchedHooksOnly(
-	t *testing.T,
-) {
+func TestPluginScript_Shape(t *testing.T) {
 	t.Parallel()
-	script := pluginScriptSource(t)
+	script := pluginScriptSource(t) + templateText(t, "hooks/opencode-host.js")
 
 	testCases := []struct {
-		name    string
-		substr  string
-		wantHas bool
+		name, text string
+		want       bool
 	}{
 		{
-			"registers experimental.chat.system.transform",
-			`"experimental.chat.system.transform"`,
+			"exports the 2.x definition",
+			`export default { id: "pulsarules-governance", setup }`,
 			true,
 		},
-		{"does not register tool.execute.before", `"tool.execute.before"`, false},
-		{"registers tool.execute.after", `"tool.execute.after"`, true},
-		{"does not register session.created", `"session.created"`, false},
-		{"does not register session.idle", `"session.idle"`, false},
-		{"does not register session.deleted", `"session.deleted"`, false},
-		{"references the binary path", binaryRel, true},
-		{"uses the tagged-template $ form", "$`${bin} hook ${mode}", true},
-		{"does not use the broken array-call form", `$([bin, "hook", mode])`, false},
-		{"reads opencode's session id", "input.sessionID", true},
-		{"pipes the payload to stdin", "Buffer.from(payload)", true},
-		{"payload carries session_id", "session_id:", true},
-		{"payload carries tool_input", "tool_input", true},
-		{"payload carries file_path", "file_path", true},
-		{"sets env on the shell command", ".env(", true},
-		{"exports PULSARULES_PROJECT_DIR", "PULSARULES_PROJECT_DIR", true},
-		{"exports PULSARULES_SKILLS_DIR", "PULSARULES_SKILLS_DIR", true},
-		{"exports PULSARULES_LOG_PATH", "PULSARULES_LOG_PATH", true},
-		{"guards a missing binary without a subprocess", "accessSync(bin", true},
-		{"says once per session that the binary is missing", "return missingBinaryHooks()", true},
-		{"logs caught errors", "console.error", true},
-		{"has no empty catch block", "catch (e) {}", false},
-		{"documents the governance-check gap", "// simplification:", true},
-		{"transform bails out with no sessionID", "if (!input.sessionID) return;", true},
-		{"transform pushes onto output.system", "output.system.push", true},
-		{"registers chat.message to capture the prompt", `"chat.message"`, true},
-		{"reads the text parts of the user message", `part.type === "text"`, true},
+		{"hooks the prompt", `ctx.session.hook("prompt"`, true},
+		{"hooks a finished tool", `ctx.tool.hook("execute.after"`, true},
+		{"hooks the end of a turn", `ctx.session.hook("experimental.idle"`, true},
+		{"listens for a compaction", `"session.compaction.ended"`, true},
+		{"never hooks a model call", `session.hook("context"`, false},
+		{"never writes the system text", "event.system", false},
+		{"handles the patch tool", `"patch"`, true},
+		{"imports the module", `from "../pulsarules/host.js"`, true},
+		{"grows the limit with the patch", "files * FILE_TIMEOUT_MS", true},
 		{
-			"transform sends the captured prompt with the per-turn mode",
-			`runHook("user-prompt", input.sessionID, "", prompts.get(input.sessionID))`,
-			true,
+			"unmarks a turn that was not continued",
+			"continued.delete(sessionID);\n      throw", true,
 		},
-		{"payload carries prompt", "prompt:", true},
-		{"payload marks the per-call host", "per_call: true", true},
 		{
-			"post-edit reads the file path from input.args, not output.args",
-			"input.args?.filePath",
-			true,
+			"a prompt keeps what the turn wrote",
+			"edited.delete(sessionID);\n    if (!findBinary())", false,
 		},
-		{"post-edit never reads output.args", "output.args", false},
-		{"post-edit appends context to output.output", "output.output", true},
-		{"post-edit does not console.log the context", "console.log(ctx)", false},
+		{"sends the opened directory", "cwd: directory", true},
+		{"stores no entry for a subagent", "if (parentID || type", true},
+		{"clears on a committed revert", `"session.revert.committed"`, true},
+		{"checks only a turn that wrote", "!edited.delete(sessionID)", true},
+		{"sends the last prompt", `message.type === "user"`, true},
+		{"forgets the missing binary", "missing.delete(sessionID)", true},
+		{"starts only on success", "if (await begin(", true},
+		{"compacts a session it never saw", "location.directory !== directory", true},
+		{"subscribes again after an error", "while (!signal.aborted)", true},
+		{"names the binary path", binaryRel, true},
+		{"names its dialect", `PULSARULES_HOOK_DIALECT: "opencode"`, true},
+		{"exports the project dir", "PULSARULES_PROJECT_DIR", true},
+		{"exports the skills dir", "PULSARULES_SKILLS_DIR", true},
+		{"exports the log path", "PULSARULES_LOG_PATH", true},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
-			has := strings.Contains(script, testCase.substr)
-			if has != testCase.wantHas {
-				t.Errorf("Contains(%q) = %v, want %v", testCase.substr, has, testCase.wantHas)
+			if got := strings.Contains(script, testCase.text); got != testCase.want {
+				t.Errorf("Contains(%q) = %v, want %v", testCase.text, got, testCase.want)
 			}
 		})
 	}
 }
 
-func TestPlugin_PostEditSendsTheEdit(t *testing.T) {
+func TestPluginScript_EveryCallbackIsGuarded(t *testing.T) {
 	t.Parallel()
 
 	script := pluginScriptSource(t)
-	testCases := []struct {
-		name, substr string
-	}{
-		{"sends the tool name", "tool_name:"},
-		{"sends the old text", "old_string:"},
-		{"sends the new text", "new_string:"},
-		{"sends replace-all", "replace_all:"},
-		{"sends written content", "content:"},
-		{"reads the edit old text", "input.args?.oldString"},
-		{"reads the edit new text", "input.args?.newString"},
-		{"reads replace-all", "input.args?.replaceAll"},
-		{"reads written content", "input.args?.content"},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			t.Parallel()
-
-			if !strings.Contains(script, testCase.substr) {
-				t.Errorf("plugin text lacks %q", testCase.substr)
-			}
-		})
+	hooks := regexp.MustCompile(`\.hook\("[^"]+", `).FindAllString(script, -1)
+	guarded := regexp.MustCompile(`\.hook\("[^"]+", guarded\(`).FindAllString(script, -1)
+	if len(hooks) == 0 || len(guarded) != len(hooks) {
+		t.Errorf("%d of %d hooks are guarded, want all", len(guarded), len(hooks))
 	}
 }
 
@@ -354,21 +383,47 @@ func TestPluginScript_CallsOnlyModesTheBinaryHandles(t *testing.T) {
 	for _, event := range hook.Events() {
 		handled[event.Mode] = true
 	}
-	source := pluginScriptSource(t)
-	calls := regexp.MustCompile("runHook\\(\\s*[\"'`]([^\"'`]+)[\"'`]").
-		FindAllStringSubmatch(source, -1)
-	if len(calls) < 3 {
-		t.Fatalf("found %d runHook calls in the plugin, want at least 3", len(calls))
-	}
-	total := len(regexp.MustCompile(`\brunHook\(`).FindAllString(source, -1)) -
-		strings.Count(source, "function runHook(")
-	if total != len(calls) {
-		t.Errorf("plugin has %d runHook calls but %d use a literal mode", total, len(calls))
-	}
-	for _, call := range calls {
-		if !handled[call[1]] {
-			t.Errorf("plugin runs mode %q, which hook.Events() does not handle", call[1])
+	script := pluginScriptSource(t)
+	for _, mode := range []string{
+		"session-start", "subagent-start", "user-prompt", "post-edit", "stop",
+	} {
+		if !strings.Contains(script, `"`+mode+`"`) {
+			t.Errorf("plugin never runs mode %q", mode)
 		}
+		if !handled[mode] {
+			t.Errorf("plugin runs mode %q, which hook.Events() does not handle", mode)
+		}
+	}
+}
+
+func TestInstall_KeepsAnEditedPlugin(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	if _, err := InstallPlugin(dir, testTemplates(t), gitignore.ModeGitignore); err != nil {
+		t.Fatalf("first install: %v", err)
+	}
+	path := filepath.Join(dir, ".opencode", "plugins", pluginName)
+	body, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read plugin: %v", err)
+	}
+	edited := "// mine\n" + string(body)
+	if err = os.WriteFile(path, []byte(edited), 0o600); err != nil {
+		t.Fatalf("edit plugin: %v", err)
+	}
+
+	ledger, err := InstallPlugin(dir, testTemplates(t), gitignore.ModeGitignore)
+	if err != nil {
+		t.Fatalf("second install: %v", err)
+	}
+	kept, err := os.ReadFile(path + ".pulsarules-backup")
+	if err != nil || string(kept) != edited {
+		t.Fatalf("backup = %q, %v, want the edited plugin", kept, err)
+	}
+	if want := "kept your edits of " + path; len(ledger.BackedUp) != 1 ||
+		!strings.HasPrefix(ledger.BackedUp[0], want) {
+		t.Errorf("notes = %q, want one starting with %q", ledger.BackedUp, want)
 	}
 }
 

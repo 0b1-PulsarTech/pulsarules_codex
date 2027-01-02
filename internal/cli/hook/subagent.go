@@ -7,6 +7,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/emoji"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/governance/findings"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/marker"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 )
@@ -53,7 +54,7 @@ func (gov governor) subagent(dir, projectDir string, catalog *emoji.Catalog) rev
 	if err != nil || status.IsClean() {
 		return review.Findings{}
 	}
-	return summarize(gov.analyze(repo, governance.Request{
+	return summarize(repo.Root(), gov.analyze(repo, governance.Request{
 		Scope: governance.ScopeChanged, Status: &status, Files: governance.FileSetChanged,
 		Lines: &lines,
 	}, catalog))
@@ -82,7 +83,7 @@ func sinceBase(repo *vcs.Repository, base string) (vcs.Status, vcs.ChangedLines,
 	return status, lines, err
 }
 
-func summarize(report findings.Report) review.Findings {
+func summarize(root string, report findings.Report) review.Findings {
 	text, total := governanceBlock(report)
 	fatal := 0
 	for _, hit := range report.Findings {
@@ -90,5 +91,10 @@ func summarize(report findings.Report) review.Findings {
 			fatal++
 		}
 	}
-	return review.Findings{Text: text, Errors: fatal, Total: total}
+	return review.Findings{
+		Text: text, Errors: fatal, Total: total,
+		News: func(isTold func(marker.Mark) bool) review.News {
+			return newsOf(root, report, isTold)
+		},
+	}
 }

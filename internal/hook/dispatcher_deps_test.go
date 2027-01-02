@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/dartsyntax/helperbin"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
@@ -149,21 +150,22 @@ func runGovernanceWithin(
 		release := make(chan struct{})
 		defer close(release)
 		disp := NewDispatcher(Deps{
-			Governance: func(string, vcs.Status) (string, int) {
+			Governance: func(string, vcs.Status) review.Findings {
 				started.Store(true)
 				if !testCase.neverReturns {
 					select {
 					case <-time.After(testCase.delay):
-						return "\nfindings", 2
+						return review.Findings{Text: "\nfindings", Total: 2}
 					case <-release:
 					}
 				}
 				<-release
-				return "\nfindings", 2
+				return review.Findings{Text: "\nfindings", Total: 2}
 			},
 		})
 		begin := time.Now()
-		result = disp.governanceWithin("", vcs.Status{}, begin.Add(-testCase.consumed))
+		entered := begin.Add(-testCase.consumed)
+		result = disp.governanceWithin(hookPayload{}, "", vcs.Status{}, entered)
 		elapsed = time.Since(begin)
 	})
 	return result, elapsed, started.Load()
@@ -280,12 +282,12 @@ func dispatchStopWithDirtyFile(t *testing.T, delay time.Duration) stopRun {
 		disp, out := dispatchCapture(Deps{
 			ProjectDir: dir,
 			Logger:     slog.New(slog.NewTextHandler(&logged, nil)),
-			Governance: func(string, vcs.Status) (string, int) {
+			Governance: func(string, vcs.Status) review.Findings {
 				select {
 				case <-time.After(delay):
 				case <-release:
 				}
-				return "\nfinding\n", 1
+				return review.Findings{Text: "\nfinding\n", Total: 1}
 			},
 		})
 		if err := disp.Dispatch("stop", payload); err != nil {
@@ -369,12 +371,12 @@ func dispatchStopWithSlowStatus(
 		defer close(release)
 		disp, out := dispatchCapture(Deps{
 			ProjectDir: t.TempDir(),
-			Governance: func(string, vcs.Status) (string, int) {
+			Governance: func(string, vcs.Status) review.Findings {
 				select {
 				case <-time.After(governanceDelay):
 				case <-release:
 				}
-				return "\nfinding\n", 1
+				return review.Findings{Text: "\nfinding\n", Total: 1}
 			},
 		})
 		disp.open = func(string) (worktree, error) {

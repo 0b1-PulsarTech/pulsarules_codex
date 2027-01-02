@@ -14,7 +14,7 @@ func TestTurnReset_PerCallHosts(t *testing.T) {
 		payload func(session, input string) []byte
 	}{
 		{"antigravity", "antigravity", antigravityPayload},
-		{"opencode", "", func(session, input string) []byte {
+		{"opencode before its dialect", "", func(session, input string) []byte {
 			return fmt.Appendf(nil, `{"session_id":%q,"prompt":%q,"per_call":true}`, session, input)
 		}},
 	}

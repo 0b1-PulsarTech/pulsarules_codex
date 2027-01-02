@@ -57,6 +57,8 @@ type Context struct {
 	ClaudeJSON string
 	// FactInputs rebuild the MCP facts after this install has wired its own servers.
 	FactInputs projectfacts.Inputs
+	// OpencodeVersion is nil when the caller does not look at the opencode command.
+	OpencodeVersion func() string
 }
 
 func (ctx Context) languages() langprune.Selection {

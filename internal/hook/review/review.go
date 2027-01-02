@@ -1,6 +1,10 @@
 package review
 
-import "time"
+import (
+	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/marker"
+)
 
 type Findings struct {
 	Text   string
@@ -10,6 +14,8 @@ type Findings struct {
 	TimedOut bool
 	// Reminders are kept apart from Text: they are said once and count for no threshold.
 	Reminders []Reminder
+	// News is Text without what isNew says was told before; nil means Text has no parts to drop.
+	News func(isTold func(marker.Mark) bool) News
 }
 
 type Reminder struct {

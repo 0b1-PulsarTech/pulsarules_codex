@@ -48,7 +48,7 @@ hooks in [hooks.md](hooks.md).
 | `claude` | `.claude/skills` | hooks in `.claude/settings.json`; MCP in Claude local scope (`.mcp.json` without `claude`) |
 | `codex` | `.agents/skills` | `AGENTS.md`; `.codex/hooks.json`; MCP in `.codex/config.toml` |
 | `antigravity` | `.agents/skills` (`~/.gemini/config/skills` global) | always-on rule `rules/pulsarules.md`; hooks in `hooks.json`; MCP in `mcp_config.json` |
-| `opencode` | `.opencode/skills` | `AGENTS.md`; `opencode.json` (skills, MCP); a plugin |
+| `opencode` | `.opencode/skills` | `AGENTS.md`; `opencode.json` (skills, MCP); a plugin for opencode 2.x |
 | `agents` | none | `AGENTS.md` with the routing contract |
 | `cursor` | `.cursor/rules/<id>.mdc`, one per skill | one small always-applied pointer rule |
 
@@ -59,6 +59,10 @@ hooks in [hooks.md](hooks.md).
   `hooks.json` that is a symlink is left alone with a warning. The MCP servers go into one marked
   block of `config.toml`, which `uninstall` removes; a `[mcp_servers.<name>]` entry of your own,
   or a `config.toml` that is a symlink or has an unterminated block, is never replaced.
+- The `opencode` plugin needs opencode 2.x, and `install` warns when the `opencode` on PATH is 1.x.
+  A plugin of the same name that `install` did not write, or that was edited by hand, is kept as
+  `.pulsarules-backup` and replaced. `opencode plugin list`, run while opencode is open, shows
+  `pulsarules-governance` when the plugin loaded and `-` when it was refused.
 - A global `codex` install writes skills to `$HOME/.agents/skills` and the rest under
   `~/.codex` (or `$CODEX_HOME`), with `AGENTS.md` there too.
 - The `antigravity` target writes under `.agents/` in a project and under `~/.gemini/config` with

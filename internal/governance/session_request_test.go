@@ -145,6 +145,17 @@ func Fetch(id int) map[string]any { return nil }
 			report := sess.Analyze(req)
 			assertFinding(t, report, "loose-dict", "pkg/a.go", true)
 			assertFinding(t, report, "field-shape", "pkg/a.go", testCase.wantFieldShape)
+			judged := report.Judged
+			if got := slices.Contains(
+				judged.Analyzers,
+				"field-shape",
+			); got != testCase.wantFieldShape {
+				t.Errorf("field-shape judged = %v, want %v", got, testCase.wantFieldShape)
+			}
+			if !slices.Contains(judged.Analyzers, "loose-dict") ||
+				!slices.Contains(judged.Files, "pkg/a.go") {
+				t.Errorf("judged = %+v, want loose-dict over pkg/a.go", judged)
+			}
 			if (ctx.RepoSyntax != nil) != testCase.wantRepoSyntax {
 				t.Fatalf(
 					"RepoSyntax built = %v, want %v",

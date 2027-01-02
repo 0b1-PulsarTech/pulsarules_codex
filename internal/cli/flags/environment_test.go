@@ -101,6 +101,7 @@ func TestReadEnvironment_HookDialect(t *testing.T) {
 		{"upper case and padded", "  CoDeX\n", "codex", 0},
 		{"claude", "claude", "claude", 0},
 		{"antigravity", "antigravity", "antigravity", 0},
+		{"opencode", "opencode", "opencode", 0},
 		{"unknown falls back to claude with one notice", "gemini", "claude", 1},
 	}
 	for _, testCase := range testCases {

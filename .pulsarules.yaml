@@ -19,6 +19,13 @@ analyzers:
         - "internal/analyzer/commit/lintconfig/langconfig/**"
         - "internal/analyzer/delegation/golangcilint/analyzer.go"
 overrides:
+  - files: ["knowledge/templates/hooks/opencode-plugin.js"]
+    analyzers:
+      import-groups/path:
+        enabled: false
+        reason: >-
+          opencode loads every folder under plugins/ as a plugin, so the module is installed beside
+          it, and an installed plugin has no import alias to use.
   # The list is Go's module set; the Dart and TypeScript helpers have their own manifests.
   - files: ["**/*.go"]
     analyzers:

@@ -1,6 +1,7 @@
 package install
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"slices"
@@ -8,6 +9,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/command"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/components"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/opencode"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/deps"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/selection"
@@ -62,6 +64,9 @@ func newTargetContext(
 		return host.Context{}, err
 	}
 	shared.NoHooks = cmd.noHooks
+	shared.OpencodeVersion = func() string {
+		return opencode.InstalledVersion(context.Background())
+	}
 	shared.Languages = languages
 	shared.PruneLanguages = isChosen
 	return shared, nil

@@ -234,41 +234,46 @@ With `mcp.tracker_server` set, the `post-tracker` matcher is `mcp__<tracker_serv
 
 ## opencode
 
-`opencode-plugin.js` gives opencode the same governance context Claude Code gets from
-`skill-router-reminder.sh`, adapted to opencode's plugin API instead of its hooks JSON. opencode
-dispatches plugin hooks generically by name; only `experimental.chat.system.transform`,
-`tool.execute.before`, and `tool.execute.after` are hook names opencode's `trigger()` actually
-dispatches. `session.created`, `session.idle`, and `session.deleted` are bus-event names, not hook
-names; a plugin can register handlers for them, but they will never fire.
+`opencode-plugin.js` gives opencode 2.x the same governance context Claude Code gets from
+`skill-router-reminder.sh`, through opencode's plugin API. opencode 1.x has no stored instructions
+and refuses the file; `install` warns when the `opencode` on PATH is 1.x.
 
-Before shelling out, the plugin exports `PULSARULES_SKILLS_DIR=<root>/.opencode/skills` and
-`PULSARULES_LOG_PATH=<root>/.opencode/hook-execution.log` via its `.env({...})` call, then guards on
-the binary's existence via a plain `accessSync` syscall (mirroring `skill-router-reminder.sh`'s
-`[ ! -x "$bin" ]` without spawning a subprocess to do it), since `.opencode/bin/` is
-gitignored and a fresh clone has the plugin installed with no binary yet. Like the script, it then
-says so once per session and does nothing else.
+The entry is installed to `.opencode/plugins/`. It imports `.opencode/pulsarules/host.js`
+(`opencode-host.js`), which locates and runs the binary and sits outside `plugins/`, where opencode
+would load it as a plugin of its own. `install` writes the module first and `uninstall` removes the
+entry first, so no entry is left without its module. The two files go together: if
+the module is missing or older than the entry, no hook runs, and `install` repairs both.
 
-opencode's own hooks map onto the shared modes like this:
+The plugin decides only where a text goes, and the binary decides what to say and how often. The
+provider caches the prompt as a fixed prefix, so one changed byte in the system text makes the whole
+conversation uncached. The system text therefore gets one constant entry, and everything that varies
+goes at the end of the conversation:
 
-- `experimental.chat.system.transform` fires at the start of every turn. It appends the
-  `session-start` contract text to `output.system` (a mutable array), but the contract text is not
-  re-injected every turn: the `session-start` mode itself is still gated once-per-session by the
-  binary (`internal/hook/session.go`'s `emitSessionStart`, behind `OncePerSession("session-start")`), so
-  the contract is actually injected only on a session's first request, matching Claude Code's
-  once-per-session `SessionStart` hook, just reached from a trigger that happens to fire every turn.
-  The same handler also calls the binary's `user-prompt` mode on every invocation; that mode only
-  starts a new turn (it clears the per-turn markers) and emits nothing, so nothing is appended.
-- `tool.execute.after` forwards to the binary's `post-edit` mode exactly like Claude Code's
-  `PostToolUse`, with the tool name and the edit's old/new text, appending the result to
-  `output.output` (the field the model reads back, never `console.log`, which only reaches
-  opencode's server log).
-- `tool.execute.before` is deliberately not registered: its output object is only `{args}`, with
-  no field the model reads back, so there is no channel to deliver a `pre-edit` nudge through; see the
-  `// simplification:` block above the export in the script for the ceiling.
-- The governance/`stop` check (the dirty-worktree nag) has no opencode hook to attach to either and is
-  not wired; the same `// simplification:` block names the ceiling.
-- `pre-search` and `session-end` are likewise not wired in opencode today; only the three hooks
-  opencode's `trigger()` actually dispatches are used.
+| opencode event | Binary mode | Where the answer goes |
+| --- | --- | --- |
+| `prompt`, until one succeeds for the session in this process | `session-start`, or `subagent-start` in a child session | stored instruction entry `pulsarules` |
+| `prompt`, every one of a main session | `user-prompt` | synthetic message, no turn started |
+| `execute.after` of `write`, `edit` or `patch` | `post-edit` | the tool result |
+| the same inside Code Mode (`codemode: true`) | `post-edit` | synthetic message, as a program may read the result |
+| `experimental.idle`, after a turn that wrote a file | `stop`, with the last prompt | synthetic message that continues the turn, once per prompt |
+| `session.compaction.ended` of a main session | `session-start` with source `compact` | the same entry; the same text changes nothing |
+| the same of a child session, and `session.revert.committed` | `session-start` with source `compact` | nowhere: it only clears what counts as told |
+
+- opencode stores the entry and freezes it into the system text. A later change of the entry reaches
+  the model as a message, and only a compaction, which rewrites the prompt anyway, folds it in.
+- Nothing runs before a model call or after a command that only reads, and a turn that wrote
+  nothing has no end-of-turn check.
+- The payload's `cwd` is the directory opencode was opened in, which relative tool paths start from.
+- opencode turns a rejected plugin callback into a failed turn, so every callback is `guarded`. A
+  hook that fails is reported to opencode's log and the turn goes on.
+- `.opencode/bin/` is not tracked, so a fresh clone has the plugin and no binary. The plugin says so
+  once, in the entry `pulsarules-missing`. A second checkout borrows the binary of the main one.
+- `pre-edit`, `pre-search` and `session-end` are not wired: `execute.before` has no text the model
+  reads back, and there is no session-end event.
+
+A plugin that opencode refuses leaves only a warning in its log. To check, run
+`opencode plugin list` while opencode is open: `pulsarules-governance` is listed when it loaded, and
+a refused plugin shows `-` as its id.
 
 ### opencode-specific design constraints
 
@@ -365,10 +370,9 @@ to the prompt alone.
 
 Antigravity has no UserPromptSubmit; the row runs on PreInvocation, which carries `lastUserInput`,
 and injects the names as a system message; the agent is told to read each SKILL.md under
-`.agents/skills`. opencode runs it through the plugin: `chat.message` captures the user text and
-`experimental.chat.system.transform` sends it and pushes the names onto the system prompt. opencode
-and Antigravity fire these hooks on every model call, so the once-per-session markers keep repeats
-silent, and the per-call turn reset also clears the turn markers each call.
+`.agents/skills`. It fires that hook on every model call, so the once-per-session markers keep
+repeats silent, and the per-call turn reset also clears the turn markers each call. opencode runs the
+row from the plugin's `prompt` hook, once per prompt, and the names arrive as a message.
 
 ## Whole-file read guard
 
