@@ -244,6 +244,17 @@ func TestAnalyzer_Uncovered_Scope(t *testing.T) {
 	}
 }
 
+func TestAnalyzer_Uncovered_DecidesNoVerdict(t *testing.T) {
+	t.Parallel()
+
+	needs := []Need{{ID: "doc-comment", Caps: syntax.CapDocs}}
+	ctx := coverageContext(fixtureFront{}, []string{"a.ts"})
+	hits := NewAnalyzer(language.TypeScript, needs).Analyze(ctx)
+	if len(hits) != 1 || hits[0].IsJudged() {
+		t.Fatalf("Analyze() = %+v, want one finding that is not judged", hits)
+	}
+}
+
 func TestLanguages_IncludesPython(t *testing.T) {
 	t.Parallel()
 

@@ -52,10 +52,13 @@ func (analyzer *Analyzer) uncovered(ctx *pass.Context) []finding.Finding {
 		message := fmt.Sprintf("%s is not covered for %d %s files: %s lacks %s",
 			need.ID, gap.files, analyzer.language, gap.front,
 			strings.Join(gap.missing.Names(), ", "))
-		findings = append(findings, reporter.NewWithSuggestion(
+		gapNote := reporter.NewWithSuggestion(
 			message,
 			"the analyzer did not run on these files; give the front end the fact or accept the gap",
-		))
+		)
+		// The gap is in the reader, so the project it is listed for has nothing to fix.
+		gapNote.IsReminder = true
+		findings = append(findings, gapNote)
 	}
 	return findings
 }

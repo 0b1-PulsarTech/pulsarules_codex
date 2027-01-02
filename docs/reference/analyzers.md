@@ -847,6 +847,8 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 parse or exceeds a parser limit, and `<lang>-syntax/unavailable` (info) once when the tool the
 language's parser needs is not installed. The SQL front end reads statements only (kind, target table, sqlc query name,
 line), so `sql-syntax/uncovered` judges only the analyzers that name SQL among their languages.
+`<lang>-syntax/uncovered` (info) lists an analyzer that cannot read the language yet. It is a
+reminder: every preset shows it and it fails no run, whatever `fail_on` says.
 
 A file that should have been read and was not is not a finding, so no setting, baseline or
 `--new-findings` removes it. The report says `governance: not checked: ...` and the run exits 2, or
