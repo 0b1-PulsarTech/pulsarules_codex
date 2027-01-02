@@ -459,6 +459,9 @@ is dry by default and prints candidates=N applied=M and one line per file; --app
 exits 2, as does a stray argument). It links each AGENTS.md listed in the pulsarules block of
 .git/info/exclude to the file in the main checkout, and never touches a real file or a link
 of your own that reaches something.
+install writes a post-checkout hook into the repository's git config that runs it in a new
+worktree (--no-git-hooks skips it); uninstall removes it. A git without hooks from config only
+warns.
 
 gate judges what a branch changed, and writes no git state. It builds a plan of steps
 from the layered config (gate: in .pulsarules.yaml, the private <git-common-dir>/pulsarules.yaml,

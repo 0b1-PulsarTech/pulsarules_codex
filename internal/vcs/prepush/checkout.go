@@ -11,6 +11,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/process/cleanup"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/githook"
 )
 
 const (
@@ -107,9 +108,9 @@ func inCheckout(home *vcs.Repository, span Span, judge func(Pushed) error) error
 }
 
 func visitCheckout(root, dir string, span Span, judge func(Pushed) error) error {
-	// A post-checkout hook belongs to the user's own checkouts, not to this scratch one.
+	// Post-checkout hooks are for the user's own checkouts; ours from config is switched off by name.
 	if _, err := vcs.RunGit(context.Background(), checkoutTimeout, root,
-		"-c", "core.hooksPath="+os.DevNull,
+		"-c", "core.hooksPath="+os.DevNull, "-c", githook.DisableConfigHook,
 		"worktree", "add", "--quiet", "--detach", dir, span.Tip,
 	); err != nil {
 		return fmt.Errorf("check out the commit: %w", err)

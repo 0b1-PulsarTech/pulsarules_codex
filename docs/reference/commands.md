@@ -110,3 +110,15 @@ A bare repository, a worktree of a submodule or of a separate git dir, a missing
 worktree, a folder that is missing or is itself a link, a file that is not in the exclude block,
 and one a `.gitignore` brings back with `!AGENTS.md` are all `skipped`.
 
+`install` also writes `hook.pulsarules-agents-file` to the repository's `.git/config`, a
+`post-checkout` hook from config: a new worktree, or a branch switch in one that lacks the link,
+runs `link-agents --here --apply`. It starts the binary only in a linked worktree whose root
+`AGENTS.md` is missing, prints nothing, not even an error (run the command to see one), and never
+fails the checkout. It runs beside a `post-checkout` hook of the project and under
+`core.hooksPath`. A new worktree links a project in a subfolder too; once the root file is there, a
+subfolder link missing later needs the command. `git worktree add --orphan`, or `--no-checkout`
+alone, runs no hook. `--no-git-hooks` skips it, and `uninstall` removes it along with any link it
+left dangling. After moving the repository, run `link-agents --apply` before `uninstall`, or the
+old links stay. A git that runs no hook from config gets a warning at install. To switch it off in
+one repository, set `hook.pulsarules-agents-file.enabled` to `false`. The push check's scratch
+checkouts run with it off.
