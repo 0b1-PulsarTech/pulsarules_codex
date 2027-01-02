@@ -82,6 +82,18 @@ func TestEach(t *testing.T) {
 			},
 			want: seen{branch: "feat/acme", files: "base.txt one.txt"},
 		},
+		{
+			name: "the checkout runs no config hook",
+			prepare: func(t *testing.T, repo fixture) string {
+				t.Helper()
+				home := repo.repo.Root()
+				vcstest.Git(t, home, "config", "hook.pulsarules-agents-file.event", "post-checkout")
+				vcstest.Git(t, home,
+					"config", "hook.pulsarules-agents-file.command", "touch hook-ran.txt; :")
+				return repo.middle
+			},
+			want: seen{branch: "feat/acme", files: "base.txt one.txt"},
+		},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

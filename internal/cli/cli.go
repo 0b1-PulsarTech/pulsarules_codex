@@ -55,3 +55,9 @@ func (call Invocation) RunFast(stdin io.Reader) bool {
 	}
 	return false
 }
+
+func (call Invocation) IsStandalone() bool {
+	// A command a git hook starts must not pay for loading the knowledge base.
+	_, isStandalone := call.runner.command.(interface{ Standalone() })
+	return isStandalone
+}

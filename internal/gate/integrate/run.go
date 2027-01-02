@@ -53,7 +53,7 @@ func Prepare(ctx context.Context, req Request) (Prepared, error) {
 	}
 	prep := Prepared{found: found, out: Outcome{Count: found.count}}
 	for _, branch := range []string{req.Branch, req.Target} {
-		ref, backupErr := backup(ctx, found.targetTree.path, branch)
+		ref, backupErr := backup(ctx, found.targetTree.Path, branch)
 		if backupErr != nil {
 			return prep, backupErr
 		}

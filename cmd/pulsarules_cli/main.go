@@ -47,9 +47,11 @@ func main() {
 		return
 	}
 
-	svc, bootErr := bootstrap.New(call.BootstrapOptions())
-	if bootErr != nil {
-		os.Exit(call.HandleBootstrapErr(bootErr))
+	var svc bootstrap.Services
+	if !call.IsStandalone() {
+		if svc, err = bootstrap.New(call.BootstrapOptions()); err != nil {
+			os.Exit(call.HandleBootstrapErr(err))
+		}
 	}
 
 	if err = call.Run(svc); err != nil {

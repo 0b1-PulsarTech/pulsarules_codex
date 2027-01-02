@@ -284,3 +284,29 @@ func TestPruneUserMCPRunner_StrayArgIsUsageError(t *testing.T) {
 		t.Fatalf("run() error = %v, want a usage error", err)
 	}
 }
+
+func TestInvocation_IsStandalone(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		args []string
+		want bool
+	}{
+		{name: "link-agents runs from a git hook", args: []string{"link-agents"}, want: true},
+		{name: "a command that reads the knowledge base", args: []string{"validate"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			call, err := Parse(testCase.args, flags.Environment{}, io.Discard)
+			if err != nil {
+				t.Fatalf("Parse: %v", err)
+			}
+			if got := call.IsStandalone(); got != testCase.want {
+				t.Fatalf("IsStandalone = %v, want %v", got, testCase.want)
+			}
+		})
+	}
+}

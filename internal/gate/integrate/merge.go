@@ -17,7 +17,7 @@ func renderMessage(template string, req Request, count int) string {
 }
 
 func merge(ctx context.Context, req Request, found plan, message string) error {
-	dir := found.targetTree.path
+	dir := found.targetTree.Path
 	// The merge commit runs the repository's own hooks; --no-verify is never passed.
 	_, err := git(ctx, dir, "merge", "--no-ff", "-m", message, "refs/heads/"+req.Branch)
 	if err == nil {

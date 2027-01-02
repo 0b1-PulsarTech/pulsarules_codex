@@ -163,3 +163,48 @@ func TestDropPaths(t *testing.T) {
 		t.Fatalf("block = %v, want %v", got, want)
 	}
 }
+
+func TestAgentFiles(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		exclude string
+		want    []string
+	}{
+		{name: "no exclude file"},
+		{name: "a line of the user's own is not ours", exclude: "/AGENTS.md\n"},
+		{
+			name: "the root and a subfolder, other entries skipped",
+			exclude: "# pulsarules_cli\n/.claude/\n/AGENTS.md\n/apps/web/AGENTS.md\n" +
+				"/MY-AGENTS.md\n# end pulsarules_cli\n",
+			want: []string{"AGENTS.md", "apps/web/AGENTS.md"},
+		},
+		{
+			name:    "an escaped folder name comes back literal",
+			exclude: "# pulsarules_cli\r\n/a\\[1]/AGENTS.md\r\n# end pulsarules_cli\r\n",
+			want:    []string{"a[1]/AGENTS.md"},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			vcstest.Init(t, dir)
+			if testCase.exclude != "" {
+				path := filepath.Join(dir, ".git", "info", "exclude")
+				if err := os.WriteFile(path, []byte(testCase.exclude), 0o600); err != nil {
+					t.Fatalf("write: %v", err)
+				}
+			}
+			got, err := AgentFiles(dir)
+			if err != nil {
+				t.Fatalf("AgentFiles: %v", err)
+			}
+			if !slices.Equal(got, testCase.want) {
+				t.Fatalf("AgentFiles = %q, want %q", got, testCase.want)
+			}
+		})
+	}
+}

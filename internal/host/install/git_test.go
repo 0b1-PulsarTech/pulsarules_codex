@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -11,7 +12,9 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitexclude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/githook"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestUninstallGit_GitRemovedHooks(t *testing.T) {
@@ -242,4 +245,101 @@ func TestUninstallGit_FailureWording(t *testing.T) {
 	if err == nil || err.Error() != want {
 		t.Fatalf("UninstallGit err = %v, want %q", err, want)
 	}
+}
+
+const ownEvent = "hook.pulsarules-agents-file.event"
+
+func TestInstall_Git_ConfigHook(t *testing.T) {
+	const oldGit = "this git ignores hooks from config; " +
+		"run link-agents after each worktree add"
+	testCases := []struct {
+		name     string
+		hooks    []string
+		isOldGit bool
+		wantKey  bool
+	}{
+		{
+			name:    "the hooks bring the worktree trigger",
+			hooks:   []string{"pre-commit"},
+			wantKey: true,
+		},
+		{name: "no hooks, no trigger"},
+		{
+			name: "an older git is warned about and install goes on", hooks: []string{"pre-commit"},
+			isOldGit: true, wantKey: true,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			dir := t.TempDir()
+			vcstest.Init(t, dir)
+			if testCase.isOldGit {
+				gitPath, lookErr := exec.LookPath("git")
+				if lookErr != nil {
+					t.Fatalf("find git: %v", lookErr)
+				}
+				shim := t.TempDir()
+				script := "#!/bin/sh\nfor arg; do [ \"$arg\" = hook ] && exit 1; done\nexec '" +
+					gitPath + "' \"$@\"\n"
+				seedFile(t, filepath.Join(shim, "git"), script, 0o700)
+				t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
+			}
+
+			rpt, err := Git(dir, testCase.hooks, githook.Options{})
+			if err != nil {
+				t.Fatalf("Git: %v", err)
+			}
+			if gotWarn := slices.Contains(rpt.Warnings, oldGit); gotWarn != testCase.isOldGit {
+				t.Fatalf("Warnings = %v, want the old git one: %v", rpt.Warnings, testCase.isOldGit)
+			}
+			_, keyErr := vcstest.Try(t, dir, "config", "--local", ownEvent)
+			if hasKey := keyErr == nil; hasKey != testCase.wantKey {
+				t.Fatalf("trigger written = %v, want %v", hasKey, testCase.wantKey)
+			}
+		})
+	}
+}
+
+func TestUninstallGit_RemovesTheWorktreeTrigger(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	main, tree := filepath.Join(root, "main"), filepath.Join(root, "tree")
+	seedFile(t, filepath.Join(main, "AGENTS.md"), "text\n", 0o600)
+	vcstest.Init(t, main)
+	vcstest.Git(t, main, "commit", "-q", "--allow-empty", "-m", "base")
+	if _, err := gitexclude.Add(main, gitexclude.Plan{Targets: []string{"agents"}}); err != nil {
+		t.Fatalf("exclude: %v", err)
+	}
+	if _, err := Git(main, []string{"pre-commit"}, githook.Options{}); err != nil {
+		t.Fatalf("Git: %v", err)
+	}
+	vcstest.Git(t, main, "worktree", "add", "-q", "-b", "feat", tree)
+	link := filepath.Join(tree, "AGENTS.md")
+	if err := os.Symlink(filepath.Join(resolvedDir(t, main), "AGENTS.md"), link); err != nil &&
+		!errors.Is(err, fs.ErrExist) {
+		t.Fatalf("symlink: %v", err)
+	}
+	if err := os.Remove(filepath.Join(main, "AGENTS.md")); err != nil {
+		t.Fatalf("remove: %v", err)
+	}
+
+	if _, err := UninstallGit(main); err != nil {
+		t.Fatalf("UninstallGit: %v", err)
+	}
+	if _, err := vcstest.Try(t, main, "config", "--local", ownEvent); err == nil {
+		t.Fatalf("%s survived uninstall", ownEvent)
+	}
+	if _, err := os.Lstat(link); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("dangling link survived: %v", err)
+	}
+}
+
+func resolvedDir(tb testing.TB, dir string) string {
+	tb.Helper()
+	actual, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		tb.Fatalf("resolve: %v", err)
+	}
+	return actual
 }

@@ -20,6 +20,7 @@
 | `spend [--project DIR] [--since DATE] [--by KEY] [--format text\|json] [--cost]` | sum the tokens in the project's Claude Code transcripts, per session, agent, skill, tool or command; read-only, prints no message content |
 | `spend --cache [--host claude\|codex] [--project DIR] [--since DATE]` | per session, the calls that lost the cached prompt and the uncached and cached tokens per call; reads the Claude Code or the Codex transcripts |
 | `posture [--target NAMES] [--apply] [--remove]` | show, then with `--apply` write or take out, the posture text in each agent's global files; see [Posture](#posture) |
+| `link-agents [--project DIR] [--here] [--apply] [--dry-run]` | show, then with `--apply` link the project's `AGENTS.md` into its worktrees; see [Worktree links](#worktree-links) |
 | `tools [--project DIR] [--since DATE] report` | per agent type, the MCP servers it declares against the ones it called; read-only |
 | `hook-events [--session ID] [--summary]` | print the event log the hooks keep per session: edits, findings, denies and skill loads |
 | `hook <mode>` | the entry point the installed hook scripts call |
@@ -82,3 +83,42 @@ replaced or removed.
 
 The exit code is 0, 1 when a write fails or `--apply` leaves a step blocked, and 2 for a usage
 error.
+
+## Worktree links
+
+`AGENTS.md` is not tracked by git, so a new worktree starts without it. `link-agents` links each
+`AGENTS.md` listed in the pulsarules block of `.git/info/exclude`, a project in a subfolder
+included, to the file in the main checkout. The link target is absolute. An edit made through a
+link changes the main file, so every worktree sees it. Moving the repository breaks the links;
+running the command again, without `--here`, makes them anew. It writes nothing without `--apply`,
+and `--here` looks only at the current worktree and leaves a broken link as it is.
+
+An editor that saves by replacing the file turns a link into a real file of your own, and
+`git worktree remove` deletes that edit with the worktree. A worktree reads the main checkout's
+file whatever branch that checkout is on, one that tracks its own `AGENTS.md` included.
+
+| State | Meaning |
+|---|---|
+| `link` | `--apply` creates the link |
+| `linked` | the link is already there |
+| `relink` | `--apply` replaces a broken link; the detail says where it pointed |
+| `hidden` | linked, or about to be, but a `CLAUDE.md` keeps Claude Code from reading it |
+| `own-file` | a file or a link of your own, or one the branch tracks: left alone; the detail says when a file differs from the main one |
+| `skipped` | nothing to do here; the detail says why |
+
+A bare repository, a worktree of a submodule or of a separate git dir, a missing or prunable
+worktree, a folder that is missing or is itself a link, a file that is not in the exclude block,
+and one a `.gitignore` brings back with `!AGENTS.md` are all `skipped`.
+
+`install` also writes `hook.pulsarules-agents-file` to the repository's `.git/config`, a
+`post-checkout` hook from config: a new worktree, or a branch switch in one that lacks the link,
+runs `link-agents --here --apply`. It starts the binary only in a linked worktree whose root
+`AGENTS.md` is missing, prints nothing, not even an error (run the command to see one), and never
+fails the checkout. It runs beside a `post-checkout` hook of the project and under
+`core.hooksPath`. A new worktree links a project in a subfolder too; once the root file is there, a
+subfolder link missing later needs the command. `git worktree add --orphan`, or `--no-checkout`
+alone, runs no hook. `--no-git-hooks` skips it, and `uninstall` removes it along with any link it
+left dangling. After moving the repository, run `link-agents --apply` before `uninstall`, or the
+old links stay. A git that runs no hook from config gets a warning at install. To switch it off in
+one repository, set `hook.pulsarules-agents-file.enabled` to `false`. The push check's scratch
+checkouts run with it off.

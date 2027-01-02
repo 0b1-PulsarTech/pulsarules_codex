@@ -1,7 +1,11 @@
 package gitexclude
 
 import (
+	"errors"
+	"fmt"
+	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -117,4 +121,26 @@ func DropPaths(dir string, entries ...string) error {
 		return rewriteBlock(current, kept)
 	})
 	return err
+}
+
+func AgentFiles(base string) ([]string, error) {
+	repo, _, ok := locateDir(base)
+	if !ok {
+		return nil, nil
+	}
+	current, err := os.ReadFile(repo.exclude)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read exclude: %w", err)
+	}
+	var files []string
+	for _, line := range blockEntries(string(current)) {
+		rel := strings.TrimPrefix(literal(line), "/")
+		if path.Base(rel) == "AGENTS.md" && !strings.HasSuffix(rel, "/") {
+			files = append(files, rel)
+		}
+	}
+	return files, nil
 }

@@ -23,6 +23,14 @@ func measureEntries() []entry {
 			},
 		},
 		{
+			name:  "link-agents",
+			build: linkAgentsRunner,
+			terms: []command.Term{
+				command.Opt("project"), command.Opt("here"), command.Opt("apply"),
+				command.Opt("dry-run"),
+			},
+		},
+		{
 			name:  "tools",
 			build: toolsRunner,
 			terms: []command.Term{

@@ -6,11 +6,13 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/worktrees"
 )
 
 type plan struct {
-	branchTree worktree
-	targetTree worktree
+	branchTree worktrees.Tree
+	targetTree worktrees.Tree
 	count      int
 }
 
@@ -43,8 +45,8 @@ func preflight(ctx context.Context, req Request) (plan, error) {
 		return plan{}, fmt.Errorf("%w: %s", ErrNotCheckedOut, req.Target)
 	}
 	found.targetTree = targets[0]
-	for _, tree := range []worktree{found.branchTree, found.targetTree} {
-		if err = requireIdle(ctx, tree.path); err != nil {
+	for _, tree := range []worktrees.Tree{found.branchTree, found.targetTree} {
+		if err = requireIdle(ctx, tree.Path); err != nil {
 			return plan{}, err
 		}
 	}
@@ -52,10 +54,10 @@ func preflight(ctx context.Context, req Request) (plan, error) {
 	return found, err
 }
 
-func ownWorktree(ctx context.Context, req Request, trees []worktree) (worktree, error) {
+func ownWorktree(ctx context.Context, req Request, trees []worktrees.Tree) (worktrees.Tree, error) {
 	owners := findBranch(trees, req.Branch)
 	if len(owners) != 1 {
-		return worktree{}, fmt.Errorf(
+		return worktrees.Tree{}, fmt.Errorf(
 			"%w: %s is in %d",
 			ErrBranchWorktrees,
 			req.Branch,
@@ -64,14 +66,14 @@ func ownWorktree(ctx context.Context, req Request, trees []worktree) (worktree, 
 	}
 	top, err := git(ctx, req.Dir, "rev-parse", "--show-toplevel")
 	if err != nil {
-		return worktree{}, fmt.Errorf("read worktree root: %w", err)
+		return worktrees.Tree{}, fmt.Errorf("read worktree root: %w", err)
 	}
-	if !samePath(top, owners[0].path) {
-		return worktree{}, fmt.Errorf(
+	if !samePath(top, owners[0].Path) {
+		return worktrees.Tree{}, fmt.Errorf(
 			"%w: %s is in %s",
 			ErrBranchWorktrees,
 			req.Branch,
-			owners[0].path,
+			owners[0].Path,
 		)
 	}
 	return owners[0], nil
