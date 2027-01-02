@@ -15,7 +15,11 @@ import (
 )
 
 func request(path string) Request {
-	return Request{Source: syntax.Source{Path: path, Content: []byte("x")}}
+	content := "x"
+	if path == "bigrequest" {
+		content = strings.Repeat("a", maxFrame)
+	}
+	return Request{Source: syntax.Source{Path: path, Content: []byte(content)}}
 }
 
 func checkOutcome(t *testing.T, path string, outcome Outcome, wantSkip string) {
@@ -56,6 +60,29 @@ func outcomeCases() []outcomeCase {
 		{
 			name: "crash then recover", wall: time.Minute, memory: generous,
 			paths: []string{"crash", "b"}, wantSkips: []string{"exit 1", ""}, wantStarted: 2,
+		},
+		{
+			name: "reply cut after a good one then recover", wall: time.Minute, memory: generous,
+			paths: []string{"a", "truncate", "b"}, wantSkips: []string{"", "unexpected EOF", ""},
+			wantStarted: 2,
+		},
+		{
+			name:        "garbled reply after a good one then recover",
+			wall:        time.Minute,
+			memory:      generous,
+			paths:       []string{"a", "garble", "b"},
+			wantSkips:   []string{"", "decode frame", ""},
+			wantStarted: 2,
+		},
+		{
+			name: "reply over the size limit then recover", wall: time.Minute, memory: generous,
+			paths: []string{"a", "bigreply", "b"}, wantSkips: []string{"", "exit 76", ""},
+			wantStarted: 2,
+		},
+		{
+			name: "request over the size limit then recover", wall: time.Minute, memory: generous,
+			paths: []string{"a", "bigrequest", "b"}, wantSkips: []string{"", "size limit", ""},
+			wantStarted: 2,
 		},
 		{
 			name: "memory then recover", wall: time.Minute, memory: 64 << 20,
@@ -125,7 +152,8 @@ func TestSessionLaunchFailureIsSticky(t *testing.T) {
 		started int
 	}{
 		{name: "no greeting", mode: "silent", wall: 300 * time.Millisecond, started: 1},
-		{name: "other protocol", mode: "badproto", started: 1},
+		{name: "newer protocol", mode: "badproto", started: 1},
+		{name: "older protocol", mode: "oldproto", started: 1},
 		{name: "not a parser", mode: "plain", started: 1},
 	}
 	for _, testCase := range testCases {

@@ -13,6 +13,6 @@ type reply struct {
 	File syntax.File
 }
 
-const protocol = 2
+const protocol = 3
 
 type hello struct{ Protocol int }

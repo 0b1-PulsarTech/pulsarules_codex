@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -39,8 +40,9 @@ func seedFrames(t *testing.T, paths ...string) []byte {
 	t.Helper()
 
 	var input bytes.Buffer
+	frames := newFrameWriter(&input)
 	for _, path := range paths {
-		if err := writeFrame(&input, Request{Source: syntax.Source{Path: path}}); err != nil {
+		if err := frames.write(Request{Source: syntax.Source{Path: path}}); err != nil {
 			t.Fatalf("seed: %v", err)
 		}
 	}
@@ -51,12 +53,13 @@ func readServed(t *testing.T, reader io.Reader, replies int) {
 	t.Helper()
 
 	var greeting hello
-	if err := readFrame(reader, &greeting); err != nil || greeting.Protocol != protocol {
+	frames := newFrameReader(reader)
+	if err := frames.read(&greeting); err != nil || greeting.Protocol != protocol {
 		t.Fatalf("greeting %+v: %v", greeting, err)
 	}
 	for range replies {
 		var got reply
-		if err := readFrame(reader, &got); err != nil {
+		if err := frames.read(&got); err != nil {
 			t.Fatalf("reply: %v", err)
 		}
 	}
@@ -77,6 +80,10 @@ func TestServe(t *testing.T) {
 		{name: "end before any request", want: 0},
 		{name: "truncated", input: whole[:len(whole)-3], want: exitProtocol, reply: 1},
 		{name: "garbage", input: []byte("zzzzzzzz"), want: exitProtocol},
+		{
+			name: "garbage after two requests", want: exitProtocol, reply: 2,
+			input: append(slices.Clip(whole), "zzzzzzzz"...),
+		},
 		{name: "dead output", input: whole, out: failWriter{}, want: exitProtocol},
 		{name: "dead output at the greeting", out: failWriter{}, want: exitProtocol},
 		{name: "dead after hello", input: whole, out: &failAfter{ok: 1}, want: exitProtocol},

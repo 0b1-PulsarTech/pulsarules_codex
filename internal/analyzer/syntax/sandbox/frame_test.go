@@ -2,6 +2,7 @@ package sandbox
 
 import (
 	"bytes"
+	"encoding/gob"
 	"errors"
 	"io"
 	"reflect"
@@ -19,19 +20,20 @@ func TestFrameRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	var buf bytes.Buffer
+	frames, reader := newFrameWriter(&buf), newFrameReader(&buf)
 	want := Request{
 		Seq:    3,
 		Source: syntax.Source{Path: "a.ts", Content: []byte("let a;"), IsTest: true},
 		Local:  []string{"#lib/*"},
 	}
-	if err := writeFrame(&buf, want); err != nil {
+	if err := frames.write(want); err != nil {
 		t.Fatalf("write: %v", err)
 	}
 	var got Request
-	if err := readFrame(&buf, &got); err != nil || !reflect.DeepEqual(got, want) {
+	if err := reader.read(&got); err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("read %+v, %v", got, err)
 	}
-	if err := readFrame(&buf, &got); !errors.Is(err, io.EOF) {
+	if err := reader.read(&got); !errors.Is(err, io.EOF) {
 		t.Fatalf("drained read: %v", err)
 	}
 }
@@ -57,11 +59,11 @@ func TestFrameKeepsBytes(t *testing.T) {
 				Seq:    1,
 				Source: syntax.Source{Path: testCase.path, Content: []byte(testCase.text)},
 			}
-			if err := writeFrame(&buf, want); err != nil {
+			if err := newFrameWriter(&buf).write(want); err != nil {
 				t.Fatalf("write: %v", err)
 			}
 			var got Request
-			if err := readFrame(&buf, &got); err != nil || !reflect.DeepEqual(got, want) {
+			if err := newFrameReader(&buf).read(&got); err != nil || !reflect.DeepEqual(got, want) {
 				t.Fatalf("read %+v, %v", got, err)
 			}
 		})
@@ -89,7 +91,7 @@ func TestReadFrameFailures(t *testing.T) {
 			t.Parallel()
 
 			var got Request
-			err := readFrame(bytes.NewReader(testCase.input), &got)
+			err := newFrameReader(bytes.NewReader(testCase.input)).read(&got)
 			if err == nil {
 				t.Fatal("no error")
 			}
@@ -106,14 +108,136 @@ func TestReadFrameFailures(t *testing.T) {
 func TestWriteFrameFailures(t *testing.T) {
 	t.Parallel()
 
-	if err := writeFrame(failWriter{}, Request{}); !errors.Is(err, io.ErrClosedPipe) {
-		t.Fatalf("closed writer: %v", err)
+	huge := Request{Source: syntax.Source{Content: []byte(strings.Repeat("a", maxFrame))}}
+	testCases := []struct {
+		name    string
+		out     io.Writer
+		payload any
+		wantErr error
+	}{
+		{name: "closed writer", out: failWriter{}, payload: Request{}, wantErr: io.ErrClosedPipe},
+		{name: "unencodable payload", out: io.Discard, payload: make(chan int)},
+		{name: "oversize payload", out: io.Discard, payload: huge, wantErr: errFrameSize},
 	}
-	if err := writeFrame(io.Discard, make(chan int)); err == nil {
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			frames := newFrameWriter(testCase.out)
+			err := frames.write(testCase.payload)
+			if err == nil || (testCase.wantErr != nil && !errors.Is(err, testCase.wantErr)) {
+				t.Fatalf("error %v, want %v", err, testCase.wantErr)
+			}
+			if again := frames.write(Request{}); !errors.Is(again, err) {
+				t.Fatalf("a broken writer was reused: %v, want %v", again, err)
+			}
+		})
+	}
+}
+
+func TestFrameWriter_BrokenSendsNothing(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	frames := newFrameWriter(&buf)
+	if err := frames.write(make(chan int)); err == nil {
 		t.Fatal("unencodable payload accepted")
 	}
-	huge := Request{Source: syntax.Source{Content: []byte(strings.Repeat("a", maxFrame))}}
-	if err := writeFrame(io.Discard, huge); !errors.Is(err, errFrameSize) {
-		t.Fatalf("oversize payload: %v", err)
+	if err := frames.write(Request{}); err == nil || buf.Len() != 0 {
+		t.Fatalf("a broken writer sent %d bytes, error %v", buf.Len(), err)
+	}
+}
+
+func TestFrameReader_StaysBrokenAfterError(t *testing.T) {
+	t.Parallel()
+
+	var good bytes.Buffer
+	if err := newFrameWriter(&good).write(hello{Protocol: protocol}); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	bad := bytes.NewReader([]byte{0, 0, 0, 2, '{', '{'})
+	frames := newFrameReader(io.MultiReader(bad, &good))
+	var got hello
+	first := frames.read(&got)
+	if first == nil {
+		t.Fatal("no error")
+	}
+	if again := frames.read(&got); !errors.Is(again, first) {
+		t.Fatalf("a broken reader was reused: %+v, %v", got, again)
+	}
+}
+
+func TestFrameWriter_SecondFrameIsSmaller(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	frames := newFrameWriter(&buf)
+	sizes := make([]int, 0, 2)
+	for range 2 {
+		before := buf.Len()
+		if err := frames.write(reply{Seq: 1, File: syntax.File{Path: "a.ts"}}); err != nil {
+			t.Fatalf("write: %v", err)
+		}
+		sizes = append(sizes, buf.Len()-before)
+	}
+	if sizes[1] >= sizes[0]/2 {
+		t.Fatalf("frame sizes %v: the second repeats the type description", sizes)
+	}
+}
+
+func TestFrameReader_Sequence(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	frames, reader := newFrameWriter(&buf), newFrameReader(&buf)
+	sent := []any{
+		&hello{Protocol: protocol},
+		&reply{Seq: 1, File: syntax.File{Path: "a.ts"}},
+		&reply{Seq: 2, File: syntax.File{Path: "b.ts"}},
+		&Request{Seq: 3, Local: []string{"#lib/*"}},
+	}
+	for _, payload := range sent {
+		if err := frames.write(payload); err != nil {
+			t.Fatalf("write: %v", err)
+		}
+	}
+	for _, want := range sent {
+		got := reflect.New(reflect.TypeOf(want).Elem()).Interface()
+		if err := reader.read(got); err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("read %+v, %v, want %+v", got, err, want)
+		}
+	}
+}
+
+func TestFrame_LeavesNoBufferBehind(t *testing.T) {
+	t.Parallel()
+
+	var buf bytes.Buffer
+	frames, reader := newFrameWriter(&buf), newFrameReader(&buf)
+	large := Request{Source: syntax.Source{Content: []byte(strings.Repeat("a", 1<<20))}}
+	if err := frames.write(large); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	var got Request
+	if err := reader.read(&got); err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if frames.body.Cap() != 0 || reader.body.Size() != 0 {
+		t.Fatalf("kept %d written and %d read bytes", frames.body.Cap(), reader.body.Size())
+	}
+}
+
+func TestGreeting_IsRefusedByTheOlderProtocol(t *testing.T) {
+	t.Parallel()
+
+	const older = 2
+	var buf bytes.Buffer
+	if err := newFrameWriter(&buf).write(hello{Protocol: protocol}); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	var got hello
+	body := bytes.NewReader(buf.Bytes()[headerBytes:])
+	if err := gob.NewDecoder(body).Decode(&got); err != nil || got.Protocol == older {
+		t.Fatalf("greeting %+v, %v", got, err)
 	}
 }
