@@ -241,7 +241,8 @@ and refuses the file; `install` warns when the `opencode` on PATH is 1.x.
 The entry is installed to `.opencode/plugins/`. It imports `.opencode/pulsarules/host.js`
 (`opencode-host.js`), which locates and runs the binary and sits outside `plugins/`, where opencode
 would load it as a plugin of its own. `install` writes the module first and `uninstall` removes the
-entry first, so no entry is left without its module.
+entry first, so no entry is left without its module. The two files go together: if
+the module is missing or older than the entry, no hook runs, and `install` repairs both.
 
 The plugin decides only where a text goes, and the binary decides what to say and how often. The
 provider caches the prompt as a fixed prefix, so one changed byte in the system text makes the whole
