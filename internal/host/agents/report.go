@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
@@ -43,14 +44,29 @@ func Install(req Request, rpt *report.Report) error {
 	if outcome == ownedfile.Kept {
 		return nil
 	}
+	return checkPage(path, req.Scope, rpt)
+}
+
+func checkPage(path string, scope Scope, rpt *report.Report) error {
 	// Some hosts silently drop what follows this many bytes.
 	const readLimit = 24000
-	stat, err := os.Stat(path)
+	page, err := os.ReadFile(path) //nolint:gosec // the project's file.
 	if err != nil {
-		return fmt.Errorf("measure agents: %w", err)
+		return fmt.Errorf("check agents: %w", err)
 	}
-	if stat.Size() > readLimit {
-		rpt.Warn("%s is %d bytes; some hosts cut it after %d", path, stat.Size(), readLimit)
+	if len(page) > readLimit {
+		rpt.Warn("%s is %d bytes; some hosts cut it after %d", path, len(page), readLimit)
+	}
+	if scope != ScopeProject {
+		return nil
+	}
+	inside, isFound, err := keeping(scope).Region.Inside(page)
+	if err != nil {
+		return fmt.Errorf("check agents: %w", err)
+	}
+	if isFound && len(bytes.TrimSpace(inside)) == 0 {
+		rpt.Note("the project section of %s is empty; "+
+			"describe the project and its commands between its markers", path)
 	}
 	return nil
 }

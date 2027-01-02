@@ -1,10 +1,10 @@
 # AGENTS.md - {{.ProjectName}}
 
-<!-- Installed by pulsarules_cli;{{if .IsProjectOnly}} profile=project;{{end}} re-run install to update; {{if .Section}}edit only the project section{{else}}do not hand-edit{{end}}. -->
-{{- if .Section}}
+<!-- Installed by pulsarules_cli;{{if .IsProjectOnly}} profile=project;{{end}} re-run install to update; {{if .HasSection}}edit only the project section{{else}}do not hand-edit{{end}}. -->
+{{- if .HasSection}}
 
 <!-- pulsarules:project begin -->
-{{.Section}}<!-- pulsarules:project end -->
+<!-- pulsarules:project end -->
 {{- end}}
 {{- if not .IsProjectOnly}}
 

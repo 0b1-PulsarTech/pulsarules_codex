@@ -30,39 +30,39 @@ func TestAdopt(t *testing.T) {
 	}{
 		{name: "nothing of the user", old: oldFile(oldAbout, oldRun, "")},
 		{name: "crlf defaults", old: "## What this repo is\r\n\r\n" + oldAbout + "\r\n"},
-		{name: "seed text", old: "## How to run things\n\n" + seedRun + "\n"},
+		{name: "seed text", old: "## How to run things\n\n" + retiredRun + "\n"},
 		{
 			name: "an edited description", old: oldFile("A Rust app.", oldRun, ""),
-			want: section("A Rust app.", seedRun),
+			want: section("A Rust app.", ""),
 		},
 		{
 			name: "edited commands", old: oldFile(oldAbout, "cargo test", ""),
-			want: section(seedAbout, "cargo test"),
+			want: section("", "cargo test"),
 		},
 		{
 			name: "extra sections keep their order",
 			old:  oldFile(oldAbout, oldRun, "\n## Deploy\n\nby hand\n\n## Notes\n\nmine\n"),
-			want: section(seedAbout, seedRun) + "\n## Deploy\n\nby hand\n\n## Notes\n\nmine\n",
+			want: "## Deploy\n\nby hand\n\n## Notes\n\nmine\n",
 		},
 		{
 			name: "a heading inside a code block does not count",
 			old:  oldFile(fenced, oldRun, ""),
-			want: section(fenced, seedRun),
+			want: section(fenced, ""),
 		},
 		{
 			name: "an indented fence does not open a block",
 			old:  "    ```\n## Notes\n\nmine\n",
-			want: section(seedAbout, seedRun) + "\n## Notes\n\nmine\n",
+			want: "## Notes\n\nmine\n",
 		},
 		{
 			name: "backticks after the fence do not open a block",
 			old:  "## Engineering standards\n```x``` and code\n## Notes\n\nmine\n",
-			want: section(seedAbout, seedRun) + "\n## Notes\n\nmine\n",
+			want: "## Notes\n\nmine\n",
 		},
 		{
 			name: "a repeated section keeps both bodies",
 			old:  "## What this repo is\n\none\n\n## What this repo is\n\ntwo\n",
-			want: section("one\n\ntwo", seedRun),
+			want: section("one\n\ntwo", ""),
 		},
 	}
 	for _, testCase := range testCases {

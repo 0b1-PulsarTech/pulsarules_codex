@@ -89,11 +89,13 @@ hooks in [hooks.md](hooks.md).
 - In a project, `AGENTS.md` has one section that is yours, between the lines
   `<!-- pulsarules:project begin -->` and `<!-- pulsarules:project end -->`. Describe the project
   and its commands there: `install` gives it back byte for byte, and editing it makes no backup. A
-  file holding only that section is treated as ours. Broken markers (a missing or repeated line)
-  leave the file untouched with a warning. `uninstall` deletes the file when the section is empty
-  or still the initial text, and otherwise leaves the markers and your section. An older file with
-  no section has its description, commands and extra sections moved into it; if you had edited it,
-  the old file is kept as a backup. A global `AGENTS.md` has no project section.
+  file holding only that section is treated as ours. A new section is empty and `install` says
+  which file to fill. The placeholder text an earlier version put there is removed when it is
+  unchanged apart from CRLF line ends; any other change to it makes it yours. Broken markers (a missing or repeated
+  line) leave the file untouched with a warning. `uninstall` deletes the file when the section is
+  empty or holds that placeholder, and otherwise leaves the markers and your section. An older file
+  with no section has its description, commands and extra sections moved into it; if you had edited
+  it, the old file is kept as a backup. A global `AGENTS.md` has no project section.
 - The `claude` target writes a project-only `AGENTS.md`: title, ownership line (marked
   `profile=project`) and your section, since the session hook already delivers the standards. A full
   file stays full, `codex`, `opencode` and `agents` turn a project-only one into a full one, and

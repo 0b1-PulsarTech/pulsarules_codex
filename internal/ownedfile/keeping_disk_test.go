@@ -61,7 +61,7 @@ func TestWriteKeeping_Links(t *testing.T) {
 			want:       stamped("mine\n"),
 			wantBackup: stamped("mine\n") + "x\n",
 		},
-		{name: "fills a dangling link", want: stamped(testSeed)},
+		{name: "fills a dangling link", want: stamped("")},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {

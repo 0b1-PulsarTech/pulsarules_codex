@@ -15,7 +15,7 @@ func fakeTemplates() fstest.MapFS {
 <!-- Installed by pulsarules_cli -->
 
 <!-- pulsarules:project begin -->
-{{.Section}}<!-- pulsarules:project end -->
+<!-- pulsarules:project end -->
 
 ## Mandatory routing contract
 
