@@ -25,10 +25,13 @@ func (spec Spec[Input]) PreEditRows(row trigger.Row[Input]) []trigger.Row[Input]
 			return emission, err
 		}
 		file, err := spec.ForFile(in)
+		if err != nil {
+			return emission, err
+		}
 		if file.Line != "" {
 			emission.Text = file.Line + " " + emission.Text
 		}
-		return emission, err
+		return emission, nil
 	}
 	digestRow := trigger.Row[Input]{
 		ID:        row.ID + "-digest",
