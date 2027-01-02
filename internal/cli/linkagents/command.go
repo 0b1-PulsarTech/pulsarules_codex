@@ -26,6 +26,8 @@ func (cmd *Command) Bind(set *flag.FlagSet) {
 	cmd.BindApply(set)
 }
 
+func (*Command) Standalone() {}
+
 func (cmd *Command) Run(out io.Writer, userClaudeDir string) error {
 	isApply, err := cmd.Enabled()
 	if err != nil {
