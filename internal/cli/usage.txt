@@ -453,6 +453,13 @@ not change safely is reported blocked, and --apply then exits 1.
 install never writes the posture; it warns "posture missing for <agent>" for each installed
 agent that does not read it yet.
 
+link-agents links the project's AGENTS.md, which git does not track, into its worktrees. It
+is dry by default and prints candidates=N applied=M and one line per file; --apply writes,
+--here looks only at the current worktree, and --dry-run is the default (passing both flags
+exits 2, as does a stray argument). It links each AGENTS.md listed in the pulsarules block of
+.git/info/exclude to the file in the main checkout, and never touches a real file or a link
+of your own that reaches something.
+
 gate judges what a branch changed, and writes no git state. It builds a plan of steps
 from the layered config (gate: in .pulsarules.yaml, the private <git-common-dir>/pulsarules.yaml,
 the user file) and runs them one at a time: per language build and test defaults, any steps you
