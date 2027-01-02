@@ -1,6 +1,7 @@
 package posture
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -168,13 +169,15 @@ func TestPosture_ReachesEachAgentByteForByte(t *testing.T) {
 	root := t.TempDir()
 	steps := apply(t, homesIn(root), IntentWrite)
 	want := []string{
-		"claude write", "antigravity write",
+		"claude write", "opencode write", "opencode write", "codex write", "antigravity write",
 	}
 	if got := actionsOf(steps); !slices.Equal(got, want) {
 		t.Errorf("steps = %q, want %q", got, want)
 	}
 	ownFiles := []string{
 		".claude/rules/pulsarules-posture.md",
+		".config/opencode/pulsarules-posture.md",
+		".codex/AGENTS.md",
 		".gemini/config/rules/pulsarules-posture.md",
 	}
 	tree := treeOf(t, root)
@@ -183,8 +186,12 @@ func TestPosture_ReachesEachAgentByteForByte(t *testing.T) {
 			t.Errorf("%s = %q, want the text byte for byte", name, tree[name])
 		}
 	}
-	if !strings.HasPrefix(tree[ownFiles[1]], "---\ntrigger: always_on\n") {
-		t.Errorf("antigravity rule = %q, want the trigger first", tree[ownFiles[1]])
+	if !strings.HasPrefix(tree[ownFiles[3]], "---\ntrigger: always_on\n") {
+		t.Errorf("antigravity rule = %q, want the trigger first", tree[ownFiles[3]])
+	}
+	wired := `"` + filepath.Join(root, ownFiles[1]) + `"`
+	if config := tree[".config/opencode/opencode.json"]; !strings.Contains(config, wired) {
+		t.Errorf("opencode.json = %q, want %s listed", config, wired)
 	}
 }
 
@@ -194,8 +201,8 @@ func TestPlan_WritesNothing(t *testing.T) {
 	root := t.TempDir()
 	seed(t, root, map[string]string{".codex/AGENTS.md": "mine"})
 	before := treeOf(t, root)
-	if steps := Plan(homesIn(root), text, IntentWrite); len(steps) != 2 {
-		t.Errorf("steps = %q, want two", actionsOf(steps))
+	if steps := Plan(homesIn(root), text, IntentWrite); len(steps) != 5 {
+		t.Errorf("steps = %q, want five", actionsOf(steps))
 	}
 	if after := treeOf(t, root); !sameTree(before, after) {
 		t.Errorf("tree = %q, want %q", after, before)
@@ -242,7 +249,25 @@ func TestPlan_WarnsOfTextReadTwice(t *testing.T) {
 			repeated++
 		}
 	}
-	if repeated != 2 {
+	if repeated != 4 {
 		t.Errorf("repeated = %d, want every agent told to remove our copy", repeated)
+	}
+}
+
+func TestApply_GoesOnPastAFailedAgent(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	seed(t, root, map[string]string{".claude/rules": "-> ../gone", ".codex/AGENTS.md": "a\n"})
+	homes := homesIn(root)
+	applied, _, err := Apply(Plan(homes, text, IntentWrite), text)
+	if !errors.Is(err, fs.ErrExist) || applied != 4 {
+		t.Errorf("Apply = %d, %v, want the other four steps and the claude error", applied, err)
+	}
+	want := []string{
+		"claude write", "opencode none", "opencode none", "codex none", "antigravity none",
+	}
+	if got := actionsOf(Plan(homes, text, IntentWrite)); !slices.Equal(got, want) {
+		t.Errorf("steps left = %q, want %q", got, want)
 	}
 }

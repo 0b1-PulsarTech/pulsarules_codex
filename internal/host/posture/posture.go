@@ -1,7 +1,10 @@
 package posture
 
 import (
+	"errors"
 	"fmt"
+	"path/filepath"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
 )
@@ -37,30 +40,57 @@ const ownName = "pulsarules-posture.md"
 type Step struct {
 	Host, Path, Detail string
 	Action             Action
+	// entry is the instructions line as the config spells it.
+	entry string
 }
 
 func Plan(homes Homes, text string, intent Intent) []Step {
 	read := reader{text: text, home: homes.User, pending: map[string]bool{}}
-	var steps []Step
+	var codex []Step
+	// Planned first: it writes into a file of the user's, which another agent may read too.
+	if homes.Codex != "" {
+		step := read.codex(homes.Codex, intent)
+		if step.Action == ActionWrite {
+			read.pending[ownedfile.FollowLinks(step.Path)] = true
+		}
+		codex = []Step{step}
+	}
+	var claude, opencode, antigravity []Step
 	if homes.Claude != "" {
-		steps = append(steps, read.claude(homes.Claude, intent))
+		claude = []Step{read.claude(homes.Claude, intent)}
+	}
+	if homes.Opencode != "" {
+		opencode = read.opencode(homes, intent)
 	}
 	if homes.Gemini != "" {
-		steps = append(steps, read.antigravity(homes.Gemini, intent))
+		antigravity = []Step{read.antigravity(homes.Gemini, intent)}
 	}
-	return steps
+	return slices.Concat(claude, opencode, codex, antigravity)
 }
 
 func Apply(steps []Step, text string) (applied int, ledger ownedfile.Ledger, err error) {
+	failed := map[string]bool{}
 	for _, step := range steps {
-		if step.Action != ActionWrite && step.Action != ActionRemove {
+		// A later step of the same agent builds on the one that failed.
+		if step.Action != ActionWrite && step.Action != ActionRemove || failed[step.Host] {
 			continue
 		}
-		err = applyOwn(step, text, &ledger)
-		if err != nil {
-			return applied, ledger, fmt.Errorf("%s posture for %s: %w", step.Action, step.Host, err)
+		var stepErr error
+		switch {
+		case step.Host == HostCodex:
+			stepErr = applyCodex(step, text, &ledger)
+		case filepath.Base(step.Path) == ownName:
+			stepErr = applyOwn(step, text, &ledger)
+		default:
+			stepErr = applyConfig(step)
+		}
+		if stepErr != nil {
+			failed[step.Host] = true
+			err = errors.Join(err,
+				fmt.Errorf("%s posture for %s: %w", step.Action, step.Host, stepErr))
+			continue
 		}
 		applied++
 	}
-	return applied, ledger, nil
+	return applied, ledger, err
 }
