@@ -10,6 +10,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestAgentsTargetName(t *testing.T) {
@@ -294,6 +295,51 @@ func TestAGENTSMD_NeutralProjectHasNoGoText(t *testing.T) {
 			t.Errorf("neutral AGENTS.md carries %q", word)
 		}
 	}
+}
+
+func TestAGENTSMD_WorktreeLinkLeavesTheMainFileAlone(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	main, linked := filepath.Join(root, "crab"), filepath.Join(root, "feature_x")
+	if err := os.Mkdir(main, 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	vcstest.Init(t, main)
+	vcstest.Git(t, main, "commit", "--quiet", "--allow-empty", "-m", "x")
+	vcstest.Git(t, main, "worktree", "add", "--quiet", linked)
+	if _, err := (agentsTarget{}).Install(
+		newTestContext(t, main, []string{"go-style"}),
+	); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	mainFile, link := filepath.Join(main, "AGENTS.md"), filepath.Join(linked, "AGENTS.md")
+	appendToFile(t, mainFile, "\nmine\n")
+	want := readText(t, mainFile)
+	if err := os.Symlink(mainFile, link); err != nil {
+		t.Fatalf("symlink: %v", err)
+	}
+	ctx := newTestContext(t, linked, []string{"go-style", "commits"})
+	installed, err := (agentsTarget{}).Install(ctx)
+	if err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	removed, err := (agentsTarget{}).Uninstall(UninstallContext{Base: linked})
+	if err != nil {
+		t.Fatalf("Uninstall: %v", err)
+	}
+	for _, notes := range [][]string{installed.Notes, removed.Notes} {
+		if !strings.Contains(strings.Join(notes, "\n"), "AGENTS.md links to ") {
+			t.Errorf("notes = %q, want the link named", notes)
+		}
+	}
+	if got := readText(t, mainFile); got != want {
+		t.Errorf("main AGENTS.md changed:\n%s", got)
+	}
+	if got, linkErr := os.Readlink(link); linkErr != nil || got != mainFile {
+		t.Errorf("Readlink = %q, %v, want %q", got, linkErr, mainFile)
+	}
+	disktest.AssertMissing(t, mainFile+ownedfile.BackupSuffix)
 }
 
 func readText(tb testing.TB, path string) string {

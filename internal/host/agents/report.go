@@ -11,6 +11,15 @@ import (
 )
 
 func Install(req Request, rpt *report.Report) error {
+	mainPath, isLinked, err := linkedToMain(req.Dir)
+	if err != nil {
+		rpt.Warn("%v; left it alone", err)
+		return nil
+	}
+	if isLinked {
+		rpt.Note("%s links to %s; run install there", FileName, mainPath)
+		return nil
+	}
 	path := filepath.Join(req.Dir, FileName)
 	outcome, ledger, err := Write(req)
 	rpt.Merge(ledger.Report())
@@ -38,6 +47,15 @@ func Install(req Request, rpt *report.Report) error {
 }
 
 func Remove(dir string, rpt *report.Report) error {
+	mainPath, isLinked, err := linkedToMain(dir)
+	if err != nil {
+		rpt.Warn("%v; left it alone", err)
+		return nil
+	}
+	if isLinked {
+		rpt.Note("%s links to %s; run uninstall there", FileName, mainPath)
+		return nil
+	}
 	path := filepath.Join(dir, FileName)
 	outcome, ledger, err := ownedfile.RemoveKeeping(path, keeping(ScopeProject))
 	rpt.Merge(ledger.Report())

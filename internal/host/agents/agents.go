@@ -85,7 +85,7 @@ func Write(req Request) (ownedfile.Outcome, ownedfile.Ledger, error) {
 	}
 	keep := keeping(req.Scope)
 	doc := agentsDoc{
-		ProjectName: filepath.Base(projectDir),
+		ProjectName: projectName(projectDir),
 		Section:     string(keep.Seed),
 		HasGo:       slices.Contains(sel.First, "go"),
 		Contract:    contractText,
