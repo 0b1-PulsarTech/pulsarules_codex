@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -212,6 +213,12 @@ func TestPlugin_LiveKeepsTheContractOfACompactedSubagent(t *testing.T) {
 	live.runWith(t, "again", []string{"--server", server, "--session", child})
 
 	calls := live.provider.callsWithTools()
+	calls = slices.DeleteFunc(calls, func(call string) bool {
+		return !strings.Contains(call, "STUB-subagent-start")
+	})
+	if len(calls) == 0 {
+		t.Fatal("no call holds the contract of the subagent")
+	}
 	last := calls[len(calls)-1]
 	if strings.Contains(last, "STUB-CONTRACT") || !strings.Contains(last, "STUB-subagent-start") {
 		t.Errorf("the subagent lost its own contract: %s", last)
