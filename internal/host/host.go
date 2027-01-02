@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agents"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claude"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/claudelocal"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/hookset"
@@ -57,8 +58,8 @@ type Context struct {
 	ClaudeJSON string
 	// FactInputs rebuild the MCP facts after this install has wired its own servers.
 	FactInputs projectfacts.Inputs
-	// OpencodeVersion is nil when the caller does not look at the opencode command.
-	OpencodeVersion func() string
+	// InstalledVersion is nil when the caller does not look at the host commands.
+	InstalledVersion func(command string) string
 }
 
 func (ctx Context) languages() langprune.Selection {
@@ -72,6 +73,15 @@ func (ctx Context) noteKept(kept []string, report *Report) {
 	if hint := ctx.languages().KeptHint(kept); hint != "" && !ctx.Global {
 		report.Warn("%s", hint)
 	}
+}
+
+func (ctx Context) warnClaudeReading(report *Report) {
+	if ctx.InstalledVersion != nil {
+		if warning := claude.VersionWarning(ctx.InstalledVersion("claude")); warning != "" {
+			report.Warn("%s", warning)
+		}
+	}
+	agents.WarnShadows(ctx.Base, ctx.UserClaudeDir, report)
 }
 
 func (ctx Context) MCPRequest() mcp.Request {

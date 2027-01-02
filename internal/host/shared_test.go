@@ -330,3 +330,88 @@ func testIndex(tb testing.TB) *knowledge.Index {
 	tb.Helper()
 	return newTestContext(tb, tb.TempDir(), nil).Index
 }
+
+func TestClaudeTarget_WritesTheProjectProfile(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		targets  []string
+		isGlobal bool
+		wantFile bool
+		wantFull bool
+	}{
+		{name: "claude alone", targets: []string{"claude"}, wantFile: true},
+		{
+			name:     "claude then opencode",
+			targets:  []string{"claude", "opencode"},
+			wantFile: true,
+			wantFull: true,
+		},
+		{
+			name:     "opencode then claude",
+			targets:  []string{"opencode", "claude"},
+			wantFile: true,
+			wantFull: true,
+		},
+		{name: "global", targets: []string{"claude"}, isGlobal: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			base := t.TempDir()
+			ctx := newTestContext(t, base, []string{"go-style"})
+			ctx.Global = testCase.isGlobal
+			for _, target := range testCase.targets {
+				if _, err := NewRegistry().Install(target, ctx); err != nil {
+					t.Fatalf("install %s: %v", target, err)
+				}
+			}
+			body, err := os.ReadFile(filepath.Join(base, "AGENTS.md")) //nolint:gosec // temp dir.
+			isFull := strings.Contains(string(body), "## Engineering standards")
+			if (err == nil) != testCase.wantFile || isFull != testCase.wantFull {
+				t.Errorf("file = %t, full = %t, want %t and %t",
+					err == nil, isFull, testCase.wantFile, testCase.wantFull)
+			}
+		})
+	}
+}
+
+func TestClaudeUninstall_RemovesOnlyItsProfile(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name        string
+		target      string
+		keepSkills  bool
+		wantPresent bool
+		wantFile    bool
+	}{
+		{name: "its project section goes", target: "claude"},
+		{name: "a full file stays", target: "agents", wantPresent: true, wantFile: true},
+		{name: "kept skills keep it", target: "claude", keepSkills: true, wantFile: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			base := t.TempDir()
+			if _, err := NewRegistry().Install(testCase.target, newTestContext(t, base, nil)); err != nil {
+				t.Fatalf("install: %v", err)
+			}
+			if got := (agentsTarget{}).Present(base); got != testCase.wantPresent {
+				t.Errorf("agents Present = %t, want %t", got, testCase.wantPresent)
+			}
+			uninstall := UninstallContext{Base: base, KeepSkills: testCase.keepSkills}
+			uninstall.Index = newTestContext(t, base, nil).Index
+			if _, err := (claudeTarget{}).Uninstall(uninstall); err != nil {
+				t.Fatalf("uninstall: %v", err)
+			}
+			_, err := os.Stat(filepath.Join(base, "AGENTS.md"))
+			if (err == nil) != testCase.wantFile {
+				t.Errorf("file = %t, want %t", err == nil, testCase.wantFile)
+			}
+		})
+	}
+}

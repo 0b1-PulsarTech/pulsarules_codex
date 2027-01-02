@@ -32,3 +32,5 @@ target: rules/process/agent-tooling-files.md
 ### allowlist-narrowly
 
 ### no-committed-gitignore-entry
+
+### agents-file-only

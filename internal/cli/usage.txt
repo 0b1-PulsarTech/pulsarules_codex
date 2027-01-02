@@ -1,10 +1,13 @@
 --target is repeatable (default claude); pass it twice (--target claude --target
-opencode) to install more than one layout in one run. The opencode target
+opencode) to install more than one layout in one run. The claude target writes a
+project-only AGENTS.md (title and project section); opencode, codex and agents
+turn it into the full one. The opencode target
 renders skills into <target>/.opencode/skills and wires <target>/opencode.json
 (skills as instructions + the gopls and dart MCP servers). Both opencode and the
 agents target write <target>/AGENTS.md at the project root (carrying the routing
-contract) from the same builder, so the file never diverges between them; agents
-writes nothing else, for the AI coding agents (Codex, Gemini CLI, Zed, Amp,
+contract, plus a project section between two markers that every install gives
+back unchanged) from the same builder, so the file never diverges between them;
+agents writes nothing else, for the AI coding agents (Codex, Gemini CLI, Zed, Amp,
 JetBrains Junie, Jules, and others) that read a repo-root AGENTS.md and nothing
 else. The cursor target renders skills into <target>/.cursor/rules as one .mdc
 file per skill, each alwaysApply:false so Cursor pulls it in on demand by
@@ -200,7 +203,8 @@ the codex hooks from .codex/hooks.json, the
 opencode plugin plus its opencode.json wiring, and the git hooks install wrote
 into .git/hooks/. The root AGENTS.md is removed only when its content still
 carries the marker install wrote it with, so a hand-authored one is never
-touched even when the agents or opencode target is detected. Unless
+touched even when the agents or opencode target is detected; a project section
+you wrote between its two markers is left behind. Unless
 --keep-skills is given, it also removes every subagent file install wrote
 (only files carrying the install marker) and every rendered skill and workflow doc
 install wrote (recognized by the install marker in SKILL.md/WORKFLOW.md, so a

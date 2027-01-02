@@ -7,6 +7,7 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agentfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/agents"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/install"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/mcpserver"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/opencode"
@@ -59,8 +60,8 @@ func (opencodeTarget) Install(ctx Context) (Report, error) {
 		if installErr != nil {
 			report.Warn("opencode plugin: %v", installErr)
 		}
-		if ctx.OpencodeVersion != nil {
-			if warning := opencode.VersionWarning(ctx.OpencodeVersion()); warning != "" {
+		if ctx.InstalledVersion != nil {
+			if warning := opencode.VersionWarning(ctx.InstalledVersion("opencode")); warning != "" {
 				report.Warn("%s", warning)
 			}
 		}
@@ -148,7 +149,10 @@ func (agentsTarget) Name() string { return "agents" }
 func (agentsTarget) ProjectOnly() {}
 
 func (agentsTarget) Present(base string) bool {
-	if _, err := os.Stat(filepath.Join(base, "AGENTS.md")); err != nil {
+	if _, err := os.Stat(
+		filepath.Join(base, "AGENTS.md"),
+	); err != nil ||
+		agents.IsProjectOnly(base) {
 		return false
 	}
 	// Defer to opencode and codex, which also write and reverse the root AGENTS.md.

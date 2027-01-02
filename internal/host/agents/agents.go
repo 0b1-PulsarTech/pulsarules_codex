@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"text/template"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
@@ -22,18 +23,56 @@ type skillRef struct {
 // them from `forbidden` clauses, since that needs a renderer walking every rule's
 // forbidden section. Upgrade path: build that renderer once the two copies disagree.
 type agentsDoc struct {
-	ProjectName        string
-	ProjectDescription string
-	Contract           string
-	Digest             string
-	Skills             []skillRef
+	IsProjectOnly bool
+	ProjectName   string
+	Section       string
+	HasGo         bool
+	Contract      string
+	Digest        string
+	Skills        []skillRef
 }
 
 const FileName = "AGENTS.md"
 
-func Write(
-	templates fs.FS, projectDir string, idx *knowledge.Index, sel digest.Selection,
-) (ownedfile.Outcome, ownedfile.Ledger, error) {
+const (
+	seedAbout = "Describe the project here: what it is, who uses it and where each part lives."
+	seedRun   = "List the real build, test and lint commands here."
+)
+
+type Scope string
+
+const (
+	ScopeProject Scope = "project"
+	ScopeGlobal  Scope = "global"
+)
+
+type Request struct {
+	Templates fs.FS
+	Index     *knowledge.Index
+	Selection digest.Selection
+	Dir       string
+	Scope     Scope
+	Profile   Profile
+}
+
+func section(about, run string) string {
+	return "## What this repo is\n\n" + about + "\n\n## How to run things\n\n" + run + "\n"
+}
+
+func keeping(scope Scope) ownedfile.Keeping {
+	keep := ownedfile.Keeping{Mode: disk.ModeFilePrivate}
+	if scope == ScopeProject {
+		keep.Region = ownedfile.Region{
+			Begin: "<!-- pulsarules:project begin -->", End: "<!-- pulsarules:project end -->",
+		}
+		keep.Seed = []byte(section(seedAbout, seedRun))
+		keep.Adopt = adopt
+	}
+	return keep
+}
+
+func Write(req Request) (ownedfile.Outcome, ownedfile.Ledger, error) {
+	templates, projectDir, idx, sel := req.Templates, req.Dir, req.Index, req.Selection
 	tmpl, err := template.ParseFS(templates, "docs/AGENTS.md.tmpl")
 	if err != nil {
 		return ownedfile.Kept, ownedfile.Ledger{}, fmt.Errorf("parse AGENTS.md.tmpl: %w", err)
@@ -46,21 +85,23 @@ func Write(
 	if err != nil {
 		return ownedfile.Kept, ownedfile.Ledger{}, fmt.Errorf("rules digest: %w", err)
 	}
-	const defaultProjectDescription = "A Go service following the pulsarules_codex " +
-		"engineering standards."
+	keep := keeping(req.Scope)
 	doc := agentsDoc{
-		ProjectName:        filepath.Base(projectDir),
-		ProjectDescription: defaultProjectDescription,
-		Contract:           contractText,
-		Digest:             digestText,
-		Skills:             skillRefs(idx, sel.IDs),
+		ProjectName: projectName(projectDir),
+		Section:     string(keep.Seed),
+		HasGo:       slices.Contains(sel.First, "go"),
+		Contract:    contractText,
+		Digest:      digestText,
+		Skills:      skillRefs(idx, sel.IDs),
 	}
+	path := filepath.Join(projectDir, FileName)
+	// A full page is never cut down: another agent may depend on it.
+	doc.IsProjectOnly = req.Profile == ProfileProject && !holdsFullPage(path)
 	var buf bytes.Buffer
 	if err = tmpl.Execute(&buf, doc); err != nil {
 		return ownedfile.Kept, ownedfile.Ledger{}, fmt.Errorf("render AGENTS.md: %w", err)
 	}
-	path := filepath.Join(projectDir, FileName)
-	return ownedfile.WriteOwned(path, buf.Bytes(), disk.ModeFilePrivate, disk.MakePrivateDir)
+	return ownedfile.WriteKeeping(path, buf.Bytes(), keep)
 }
 
 func skillRefs(idx *knowledge.Index, ids []string) []skillRef {

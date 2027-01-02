@@ -17,6 +17,7 @@ const (
 	Kept Outcome = iota
 	written
 	Removed
+	Trimmed
 )
 
 type ownership struct {

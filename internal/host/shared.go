@@ -37,29 +37,25 @@ func writeAgents(ctx Context, report *Report) error {
 }
 
 func writeAgentsIn(ctx Context, dir string, report *Report) error {
+	return writeProfile(ctx, dir, agents.ProfileFull, report)
+}
+
+func writeProfile(ctx Context, dir string, profile agents.Profile, report *Report) error {
 	if ctx.NoRules {
 		return nil
 	}
-	outcome, ledger, err := agents.Write(ctx.Templates, dir, ctx.Index, digestSelection(ctx))
-	report.Merge(ledger.Report())
-	if err != nil {
-		return fmt.Errorf("write agents: %w", err)
+	scope := agents.ScopeProject
+	if ctx.Global {
+		scope = agents.ScopeGlobal
 	}
-	report.Merge(outcome.ReportWrite(filepath.Join(dir, agents.FileName), "wrote %s"))
-	return nil
+	return agents.Install(agents.Request{
+		Templates: ctx.Templates, Index: ctx.Index, Selection: digestSelection(ctx),
+		Dir: dir, Scope: scope, Profile: profile,
+	}, report)
 }
 
 func removeAgents(base string, report *Report) error {
-	path := filepath.Join(base, agents.FileName)
-	outcome, ledger, err := ownedfile.RemoveOwned(path)
-	report.Merge(ledger.Report())
-	if err != nil {
-		return fmt.Errorf("remove agents: %w", err)
-	}
-	if outcome == ownedfile.Removed {
-		report.Note("removed %s", path)
-	}
-	return nil
+	return agents.Remove(base, report)
 }
 
 func warnBlock(report *Report, heading, block string) {

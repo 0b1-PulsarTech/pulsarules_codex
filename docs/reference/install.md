@@ -76,6 +76,26 @@ hooks in [hooks.md](hooks.md).
 - `AGENTS.md`, the Cursor rules and the Antigravity rule are owned files: each carries a hash of
   what `install` wrote. A file you edited is moved to `<name>.pulsarules-backup` before it is
   rewritten or removed, never lost, and a file `install` did not write is left alone.
+- In a project, `AGENTS.md` has one section that is yours, between the lines
+  `<!-- pulsarules:project begin -->` and `<!-- pulsarules:project end -->`. Describe the project
+  and its commands there: `install` gives it back byte for byte, and editing it makes no backup. A
+  file holding only that section is treated as ours. Broken markers (a missing or repeated line)
+  leave the file untouched with a warning. `uninstall` deletes the file when the section is empty
+  or still the initial text, and otherwise leaves the markers and your section. An older file with
+  no section has its description, commands and extra sections moved into it; if you had edited it,
+  the old file is kept as a backup. A global `AGENTS.md` has no project section.
+- The `claude` target writes a project-only `AGENTS.md`: title, ownership line (marked
+  `profile=project`) and your section, since the session hook already delivers the standards. A full
+  file stays full, `codex`, `opencode` and `agents` turn a project-only one into a full one, and
+  `uninstall --target claude` removes only the project-only kind. `--global` writes none, and
+  `install` never creates, changes or deletes a `CLAUDE.md`, and an `AGENTS.md` that links to one is
+  left alone: move that file over the link. It warns about each non-empty `CLAUDE.md`,
+  `.claude/CLAUDE.md` or `CLAUDE.local.md` in the project or above it, your own `~/.claude` aside,
+  and about a Claude Code older than 2.1.277, which does not read `AGENTS.md`.
+- In a git worktree whose `AGENTS.md` is a link to the one in the main checkout, `install` and
+  `uninstall` leave it alone and say where to run. The title is the main checkout's folder name.
+  The same holds for a link into another worktree of a submodule or of a bare repository. While
+  git cannot answer, a linked `AGENTS.md` is left alone with the reason.
 
 ## Running it again, and uninstall
 

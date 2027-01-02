@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk/disktest"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 func TestAgentsTargetName(t *testing.T) {
@@ -232,6 +234,121 @@ func TestAGENTSMD_EditsSurviveReinstallAndUninstall(t *testing.T) {
 			assertFileEnds(t, path+".pulsarules-backup", notes)
 		})
 	}
+}
+
+func TestAGENTSMD_ProjectTextSurvivesReinstalls(t *testing.T) {
+	t.Parallel()
+
+	const mine = "A desktop app in Rust.\r\n"
+	testCases := []struct {
+		name    string
+		targets []Target
+	}{
+		{name: "agents", targets: []Target{agentsTarget{}, agentsTarget{}, agentsTarget{}}},
+		{name: "opencode", targets: []Target{opencodeTarget{}, opencodeTarget{}}},
+		{name: "codex", targets: []Target{codexTarget{}, codexTarget{}}},
+		{name: "in turns", targets: []Target{opencodeTarget{}, codexTarget{}, agentsTarget{}}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			base := t.TempDir()
+			path := filepath.Join(base, "AGENTS.md")
+			ctx := newTestContext(t, base, []string{"go-style"})
+			if _, err := (agentsTarget{}).Install(ctx); err != nil {
+				t.Fatalf("Install: %v", err)
+			}
+			const marker = "<!-- pulsarules:project end -->"
+			body := strings.Replace(readText(t, path), marker, mine+marker, 1)
+			if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+				t.Fatalf("edit section: %v", err)
+			}
+			for _, target := range testCase.targets {
+				if _, err := target.Install(ctx); err != nil {
+					t.Fatalf("Install: %v", err)
+				}
+			}
+			if got := readText(t, path); !strings.Contains(got, mine+marker) {
+				t.Errorf("project section lost %q:\n%s", mine, got)
+			}
+			disktest.AssertMissing(t, path+ownedfile.BackupSuffix)
+		})
+	}
+}
+
+func TestAGENTSMD_NeutralProjectHasNoGoText(t *testing.T) {
+	t.Parallel()
+
+	base := t.TempDir()
+	ctx := newTestContext(t, base, []string{"commits"})
+	ctx.NeutralOnly = true
+	if _, err := (agentsTarget{}).Install(ctx); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	got := readText(t, filepath.Join(base, "AGENTS.md"))
+	for _, word := range []string{
+		"Go service", "go test", "golangci", "gofumpt", "Effective Go", "init()", "fmt.Errorf",
+		"panic", "Taskfile",
+	} {
+		if strings.Contains(got, word) {
+			t.Errorf("neutral AGENTS.md carries %q", word)
+		}
+	}
+}
+
+func TestAGENTSMD_WorktreeLinkLeavesTheMainFileAlone(t *testing.T) {
+	t.Parallel()
+
+	root := t.TempDir()
+	main, linked := filepath.Join(root, "crab"), filepath.Join(root, "feature_x")
+	if err := os.Mkdir(main, 0o700); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	vcstest.Init(t, main)
+	vcstest.Git(t, main, "commit", "--quiet", "--allow-empty", "-m", "x")
+	vcstest.Git(t, main, "worktree", "add", "--quiet", linked)
+	if _, err := (agentsTarget{}).Install(
+		newTestContext(t, main, []string{"go-style"}),
+	); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	mainFile, link := filepath.Join(main, "AGENTS.md"), filepath.Join(linked, "AGENTS.md")
+	appendToFile(t, mainFile, "\nmine\n")
+	want := readText(t, mainFile)
+	if err := os.Symlink(mainFile, link); err != nil {
+		t.Fatalf("symlink: %v", err)
+	}
+	ctx := newTestContext(t, linked, []string{"go-style", "commits"})
+	installed, err := (agentsTarget{}).Install(ctx)
+	if err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	removed, err := (agentsTarget{}).Uninstall(UninstallContext{Base: linked})
+	if err != nil {
+		t.Fatalf("Uninstall: %v", err)
+	}
+	for _, notes := range [][]string{installed.Notes, removed.Notes} {
+		if !strings.Contains(strings.Join(notes, "\n"), "AGENTS.md links to ") {
+			t.Errorf("notes = %q, want the link named", notes)
+		}
+	}
+	if got := readText(t, mainFile); got != want {
+		t.Errorf("main AGENTS.md changed:\n%s", got)
+	}
+	if got, linkErr := os.Readlink(link); linkErr != nil || got != mainFile {
+		t.Errorf("Readlink = %q, %v, want %q", got, linkErr, mainFile)
+	}
+	disktest.AssertMissing(t, mainFile+ownedfile.BackupSuffix)
+}
+
+func readText(tb testing.TB, path string) string {
+	tb.Helper()
+	body, err := os.ReadFile(path) //nolint:gosec // test fixture.
+	if err != nil {
+		tb.Fatal(err)
+	}
+	return string(body)
 }
 
 func appendToFile(tb testing.TB, path, text string) {

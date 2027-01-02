@@ -1,12 +1,9 @@
 package opencode
 
 import (
-	"context"
-	"os/exec"
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 )
 
 func VersionWarning(output string) string {
@@ -22,15 +19,4 @@ func VersionWarning(output string) string {
 	}
 	return "opencode plugin: " + strings.TrimSpace(output) +
 		" refuses this plugin, which needs opencode 2.x; no agent hook runs there"
-}
-
-func InstalledVersion(ctx context.Context) string {
-	const versionTimeout = 5 * time.Second
-	bounded, cancel := context.WithTimeout(ctx, versionTimeout)
-	defer cancel()
-	out, err := exec.CommandContext(bounded, "opencode", "--version").Output()
-	if err != nil {
-		return ""
-	}
-	return string(out)
 }
