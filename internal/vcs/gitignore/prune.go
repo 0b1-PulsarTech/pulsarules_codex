@@ -32,10 +32,12 @@ func readMarked(dir string) (path string, lines []string, err error) {
 
 func Entries(dir string) ([]string, error) {
 	_, raw, err := readMarked(dir)
-	lines := trimLines(raw)
-	return slices.DeleteFunc(lines, func(line string) bool {
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(trimLines(raw), func(line string) bool {
 		return strings.TrimSpace(line) == "" || strings.HasPrefix(line, "#")
-	}), err
+	}), nil
 }
 
 func Prune(dir string, entries ...string) error {

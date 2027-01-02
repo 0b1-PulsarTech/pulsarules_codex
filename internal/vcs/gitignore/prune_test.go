@@ -126,7 +126,11 @@ func TestEntries_ReadFailure(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(dir, ".gitignore"), 0o750); err != nil {
 		t.Fatalf("mkdir: %v", err)
 	}
-	if _, err := Entries(dir); err == nil {
+	got, err := Entries(dir)
+	if err == nil {
 		t.Error("Entries must report an unreadable .gitignore")
+	}
+	if got != nil {
+		t.Errorf("Entries = %#v beside an error, want nil", got)
 	}
 }
