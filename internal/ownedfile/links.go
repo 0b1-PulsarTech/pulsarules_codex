@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-func followLinks(path string) string {
+func FollowLinks(path string) string {
 	resolved, err := filepath.EvalSymlinks(path)
 	if err == nil {
 		return resolved
@@ -28,5 +28,5 @@ func followLinks(path string) string {
 	if dir, err = filepath.EvalSymlinks(dir); err != nil {
 		return path
 	}
-	return followLinks(filepath.Join(dir, name))
+	return FollowLinks(filepath.Join(dir, name))
 }

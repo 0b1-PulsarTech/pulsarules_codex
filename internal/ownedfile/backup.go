@@ -41,13 +41,9 @@ func nextBackupSlot(path string) (string, error) {
 }
 
 func (keep Keeping) copyAside(path string, held heldFile, ledger *Ledger, next string) error {
-	// A copy, so the file itself stays in place until its replacement is complete.
-	backupPath, err := nextBackupSlot(path)
+	backupPath, err := CopyAside(path, held.content, held.mode)
 	if err != nil {
 		return err
-	}
-	if err = disk.WriteFileAtomic(backupPath, held.content, held.mode); err != nil {
-		return fmt.Errorf("backup %q: %w", path, err)
 	}
 	if keep.Region == (Region{}) {
 		ledger.AddBackup(EditedMessage(path, backupPath))
@@ -56,6 +52,17 @@ func (keep Keeping) copyAside(path string, held heldFile, ledger *Ledger, next s
 	ledger.AddBackup("your text outside the project section left " + path +
 		"; a copy is in " + backupPath + "; " + next)
 	return nil
+}
+
+func CopyAside(path string, content []byte, mode fs.FileMode) (backupPath string, err error) {
+	// A copy, so the file itself stays in place until its replacement is complete.
+	if backupPath, err = nextBackupSlot(path); err != nil {
+		return "", err
+	}
+	if err = disk.WriteFileAtomic(backupPath, content, mode); err != nil {
+		return "", fmt.Errorf("backup %q: %w", path, err)
+	}
+	return backupPath, nil
 }
 
 func Restore(path string) (restored bool, err error) {

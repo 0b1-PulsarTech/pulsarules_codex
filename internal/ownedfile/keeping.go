@@ -34,7 +34,7 @@ func (keep Keeping) read(path string) (held heldFile, err error) {
 	if err != nil {
 		return held, fmt.Errorf("check %q: %w", path, err)
 	}
-	held.target = followLinks(path)
+	held.target = FollowLinks(path)
 	if !held.exists {
 		return held, nil
 	}
