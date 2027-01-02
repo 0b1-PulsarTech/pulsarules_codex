@@ -240,7 +240,11 @@ edit {"path":"long.go","oldString":"// two","newString":"// three"}`
 		t.Fatalf("build: %v\n%s", err, out)
 	}
 	body := "package long\n" + strings.Repeat("\n", 200) + "// one\n"
-	if err := os.WriteFile(filepath.Join(live.project, "long.go"), []byte(body), 0o600); err != nil {
+	if err := os.WriteFile(
+		filepath.Join(live.project, "long.go"),
+		[]byte(body),
+		0o600,
+	); err != nil {
 		t.Fatalf("write: %v", err)
 	}
 	live.run(t, long, false)
