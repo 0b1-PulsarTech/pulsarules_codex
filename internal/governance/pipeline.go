@@ -21,6 +21,7 @@ type pipeline struct {
 	cfg        *pass.AnalysisConfig
 	transforms []transform
 	ran        []string
+	owners     map[string]string
 }
 
 func newPipeline(
@@ -31,12 +32,16 @@ func newPipeline(
 
 func (pipe *pipeline) run(ctx *pass.Context, seed []finding.Finding) []finding.Finding {
 	reported := slices.Clone(seed)
+	pipe.owners = map[string]string{}
 	for _, entry := range pipe.analyzers {
 		if !pipe.cfg.Enabled(entry.ID) {
 			continue
 		}
 		found := entry.Analyzer.Analyze(ctx)
 		pipe.ran = append(pipe.ran, entry.ID)
+		for _, hit := range found {
+			pipe.owners[hit.AnalyzerID] = entry.ID
+		}
 		reported = append(reported, pipe.overridden(entry.ID, found)...)
 	}
 	for _, apply := range pipe.transforms {
@@ -47,7 +52,7 @@ func (pipe *pipeline) run(ctx *pass.Context, seed []finding.Finding) []finding.F
 
 func (pipe *pipeline) judged(ctx *pass.Context, all []finding.Finding) findings.Judged {
 	unrun := ctx.NotRun.Items()
-	judged := findings.Judged{All: all, Analyzers: slices.DeleteFunc(
+	judged := findings.Judged{All: all, Owners: pipe.owners, Analyzers: slices.DeleteFunc(
 		slices.Clone(pipe.ran),
 		func(id string) bool {
 			return slices.ContainsFunc(unrun, func(item finding.Unavailable) bool {

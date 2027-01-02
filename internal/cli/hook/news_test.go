@@ -57,6 +57,17 @@ func judged(hits ...finding.Finding) findings.Report {
 	}}
 }
 
+func subID(isThere bool) findings.Report {
+	if !isThere {
+		return judged()
+	}
+	hit := sizeHit(4)
+	hit.AnalyzerID = "size/long"
+	report := judged(hit)
+	report.Judged.Owners = map[string]string{"size/long": "size"}
+	return report
+}
+
 func listed(lines ...int) string {
 	text := fmt.Sprintf("\nGovernance checks:\n  [warning] size: %d finding(s)\n", len(lines))
 	for _, line := range lines[:min(len(lines), 5)] {
@@ -112,7 +123,21 @@ func TestNewsOf(t *testing.T) {
 		{
 			name: "M2 a twin on an identical line", before: []findings.Report{judged(sizeHit(1))},
 			source: numbered, last: judged(sizeHit(1), sizeHit(2)),
-			want: listed(2) + fmt.Sprintf(stillOpen, 1),
+			want: listed(2, 1),
+		},
+		{
+			name: "a group that grew is silent on the next equal run", source: numbered,
+			before: []findings.Report{judged(sizeHit(1)), judged(sizeHit(1), sizeHit(2))},
+			last:   judged(sizeHit(1), sizeHit(2)),
+		},
+		{
+			name: "a group that shrinks says nothing", source: numbered,
+			before: []findings.Report{judged(sizeHit(1), sizeHit(2))}, last: judged(sizeHit(1)),
+		},
+		{
+			name:   "a finding of a sub-id that comes back",
+			before: []findings.Report{subID(true), subID(false)}, last: subID(true),
+			want: "\nGovernance checks:\n  [warning] size/long: 1 finding(s)\n    a.go:4 too big\n",
 		},
 		{
 			name:   "M2 a finding that comes back",

@@ -28,7 +28,9 @@ type Judged struct {
 	// All is every finding before the changed-line filter.
 	All       []finding.Finding
 	Analyzers []string
-	Files     []string
+	// Owners maps a finding id that no analyzer is registered under to the one that reported it.
+	Owners map[string]string
+	Files  []string
 }
 
 func (report Report) WithoutReminders() (Report, []finding.Finding) {

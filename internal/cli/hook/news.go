@@ -13,13 +13,8 @@ func newsOf(root string, report findings.Report, isTold func(marker.Mark) bool) 
 	news := review.News{Judged: judgedScopes(root, report)}
 	fresh := report
 	fresh.Findings, fresh.Gaps = nil, nil
-	untold := map[hitID][]marker.Mark{}
-	for _, hit := range report.Findings {
-		if mark := marks.take(hit); !isTold(mark) {
-			fresh.Findings = append(fresh.Findings, hit)
-			untold[idOf(hit)] = append(untold[idOf(hit)], mark)
-		}
-	}
+	var untold map[hitID][]marker.Mark
+	fresh.Findings, untold = unsaid(report.Findings, marks, isTold)
 	news.Kept = marks.every
 	// Only what is listed is told; the rest stays for the next answer.
 	for _, hit := range findings.Listed(fresh.Findings, hookLocations) {
