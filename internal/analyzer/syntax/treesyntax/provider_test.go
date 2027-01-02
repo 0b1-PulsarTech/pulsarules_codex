@@ -62,7 +62,7 @@ func TestProviderSummarize(t *testing.T) {
 			if file.IsUnread {
 				t.Fatalf("IsUnread = true for %q, want false", file.ParseError)
 			}
-			if file.Front != frontName || file.Language != language.Python {
+			if file.Front != pythonFrontName || file.Language != language.Python {
 				t.Fatalf("front %q language %q", file.Front, file.Language)
 			}
 		})

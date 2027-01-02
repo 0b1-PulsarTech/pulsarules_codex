@@ -24,7 +24,7 @@ func TestProviderFacts(t *testing.T) {
 	t.Parallel()
 
 	file := summarizeOne(t, "def run(a, b):\n    if a:\n        return 42\n    return b\n")
-	if file.ParseError != "" || file.Caps != pyfacts.Caps || file.Front != frontName {
+	if file.ParseError != "" || file.Caps != pyfacts.Caps || file.Front != pythonFrontName {
 		t.Fatalf("error %q caps %v front %q", file.ParseError, file.Caps, file.Front)
 	}
 	names := make([]string, 0, len(file.Functions))
