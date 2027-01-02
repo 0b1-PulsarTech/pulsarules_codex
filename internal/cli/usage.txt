@@ -442,6 +442,15 @@ output lists what was removed and what failed, and the exit code is 1. --dry-run
 is the default; passing both flags exits 2, as does a stray argument. Exit 0 on
 success or when nothing matches.
 
+posture puts the posture text where each agent reads it at every session: our own rules
+file for claude, opencode (plus one instructions entry in its global config) and
+antigravity, and a marked block at the end of Codex's AGENTS.md. It is dry by default and
+prints candidates=N applied=M and one line per step; --apply writes, --remove takes our copy
+out, and --dry-run is the default (passing both flags exits 2, as does a stray argument or
+an unknown --target). Without --target it plans the agents whose global folder exists. An
+agent that already reads the text from a file of yours is reported present; a file we may
+not change safely is reported blocked, and --apply then exits 1.
+
 gate judges what a branch changed, and writes no git state. It builds a plan of steps
 from the layered config (gate: in .pulsarules.yaml, the private <git-common-dir>/pulsarules.yaml,
 the user file) and runs them one at a time: per language build and test defaults, any steps you

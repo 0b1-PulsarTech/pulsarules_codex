@@ -59,6 +59,7 @@ func TestReadEnvironment(t *testing.T) {
 			Runner: golangcilint.RunnerGolangci, VXCPath: "/opt/vxc",
 		},
 		UserConfigDir: wantUserDir,
+		XDGConfigHome: "/xdg",
 	}
 	if got := ReadEnvironment(); got != want {
 		t.Errorf("ReadEnvironment() = %+v, want %+v", got, want)
