@@ -82,3 +82,29 @@ func TestSubagentStart_NamesTheSteeredTools(t *testing.T) {
 		})
 	}
 }
+
+func TestSubagentStart_GivesExploreThePosture(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		agent string
+		want  bool
+	}{{agent: "Explore", want: true}, {agent: "general-purpose"}}
+	for _, testCase := range testCases {
+		t.Run(testCase.agent, func(t *testing.T) {
+			t.Parallel()
+
+			disp, out, id := trackerFixture{}.dispatcher(t)
+			_ = disp.Dispatch("subagent-start",
+				fmt.Appendf(nil, `{"session_id":%q,"agent_type":%q}`, id, testCase.agent))
+
+			got := strings.Contains(
+				extractContext(t, out.String()),
+				"Push to the limits of physics",
+			)
+			if got != testCase.want {
+				t.Errorf("posture present = %t, want %t:\n%s", got, testCase.want, out.String())
+			}
+		})
+	}
+}

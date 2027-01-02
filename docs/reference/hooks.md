@@ -27,6 +27,10 @@ plain text, log and doc files, pipe filters and paths outside the project are ne
 `knowledge/templates/hooks/README.md` explains the design. `--no-hooks` skips the Claude and Codex
 hooks and `--print-hooks` prints the block without writing it.
 
+In Claude Code, the `Explore` and `Plan` subagents start without the global rules, so
+`SubagentStart` also gives those two the [posture text](commands.md#posture), the same bytes on
+every call. No other agent type or host gets it from the hook.
+
 ### Post-edit reminders
 
 The post-edit hook runs two rows over the edited file: `post-edit-analysis` adds the ordinary
