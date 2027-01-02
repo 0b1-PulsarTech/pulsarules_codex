@@ -55,13 +55,21 @@ func realRanker(tb testing.TB) *Ranker {
 	return New(index)
 }
 
+func (ranker *Ranker) everyLanguage() []string {
+	var found []string
+	for _, skill := range ranker.catalog.index.Skills {
+		found = append(found, skill.Languages...)
+	}
+	return found
+}
+
 func evaluate(ranker *Ranker, cases []corpusCase, limit int) metrics {
 	var result metrics
 	for _, testCase := range cases {
 		picks := ranker.Rank(Signals{
 			Prompt: testCase.Prompt, Turns: testCase.Turns, Tools: testCase.Tools,
 			Files: testCase.Files, Thinking: testCase.Thinking,
-		}, Options{Limit: limit})
+		}, Options{Limit: limit, Languages: ranker.everyLanguage()})
 		if len(testCase.Expect) == 0 {
 			result.silent++
 			if len(picks) > 0 {
@@ -146,7 +154,9 @@ func TestRealIndexTopPick(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.want, func(t *testing.T) {
 			t.Parallel()
-			picks := ranker.Rank(Signals{Prompt: testCase.prompt}, Options{})
+			picks := ranker.Rank(
+				Signals{Prompt: testCase.prompt}, Options{Languages: ranker.everyLanguage()},
+			)
 			t.Logf("%q => %v", testCase.prompt, skillIDs(picks))
 			if len(picks) == 0 || picks[0].Skill != testCase.want {
 				t.Fatalf(

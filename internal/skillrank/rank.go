@@ -52,7 +52,7 @@ func (ranker *Ranker) eligible(ent entry, options Options) bool {
 	if options.Installed != nil && !options.Installed(ent.id) {
 		return false
 	}
-	return len(options.Languages) == 0 || ranker.catalog.index.Fits(ent.id, options.Languages...)
+	return ranker.catalog.index.Fits(ent.id, options.Languages...)
 }
 
 func (ranker *Ranker) score(ent entry, sources []textSource, files fileSet) Pick {
