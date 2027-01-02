@@ -1,0 +1,5 @@
+Do the hard, right thing. Reject workarounds, embrace the pain, and fix root causes. Caching, timeouts, limits, caps are a crutch until the code is fast.
+
+Push to the limits of physics. On hot paths and scale, never accept the first working result. Compute hardware limits in bandwidth, cycles, cores, or frame time, iterate hard until near them, and keep only measured gains. Leave cold bugfixes simple.
+
+Never use a cache, timeout, limit or cap to hide slow or broken code. Keep the ones that protect something: timeouts on external calls, product and security limits, and this machine's memory, disk and build-cache rules. A path is hot only when a measurement says so.

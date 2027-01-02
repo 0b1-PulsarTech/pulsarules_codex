@@ -11,8 +11,10 @@ import (
 	"time"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/config/hookcfg"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/dialect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/eventlog"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/loopguard"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/posturerows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trackerrows"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
@@ -87,6 +89,14 @@ func (disp *Dispatcher) subagentSteer(hookPayload) (trigger.Emission, error) {
 func (disp *Dispatcher) sessionSteer(hookPayload) (trigger.Emission, error) {
 	text, err := disp.steer.SessionGuide()
 	return trigger.Emission{Text: text}, err
+}
+
+func (disp *Dispatcher) postureRows() []hookRow {
+	return posturerows.Rows(posturerows.Spec[hookPayload]{
+		Templates: disp.templates,
+		IsClaude:  disp.dialect == "" || disp.dialect == dialect.Claude,
+		AgentType: func(in hookPayload) string { return in.AgentType },
+	})
 }
 
 func (disp *Dispatcher) loopRows() []hookRow {

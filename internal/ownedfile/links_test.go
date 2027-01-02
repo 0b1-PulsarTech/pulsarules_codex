@@ -34,10 +34,10 @@ func TestFollowLinks(t *testing.T) {
 	if err = os.Symlink("../shared/AGENTS.md", filepath.Join(physical, "AGENTS.md")); err != nil {
 		t.Fatalf("symlink file: %v", err)
 	}
-	got, want := followLinks(filepath.Join(linked, "AGENTS.md")), filepath.Join(shared, "AGENTS.md")
+	got, want := FollowLinks(filepath.Join(linked, "AGENTS.md")), filepath.Join(shared, "AGENTS.md")
 	if got != want {
 		t.Errorf(
-			"followLinks = %q, want %q: a dangling link counts from where it really is",
+			"FollowLinks = %q, want %q: a dangling link counts from where it really is",
 			got,
 			want,
 		)

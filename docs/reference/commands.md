@@ -19,6 +19,7 @@
 | `evals --artifact FILE [--scenario ID]` | grade an artifact against the skill scenarios |
 | `spend [--project DIR] [--since DATE] [--by KEY] [--format text\|json] [--cost]` | sum the tokens in the project's Claude Code transcripts, per session, agent, skill, tool or command; read-only, prints no message content |
 | `spend --cache [--host claude\|codex] [--project DIR] [--since DATE]` | per session, the calls that lost the cached prompt and the uncached and cached tokens per call; reads the Claude Code or the Codex transcripts |
+| `posture [--target NAMES] [--apply] [--remove]` | show, then with `--apply` write or take out, the posture text in each agent's global files; see [Posture](#posture) |
 | `tools [--project DIR] [--since DATE] report` | per agent type, the MCP servers it declares against the ones it called; read-only |
 | `hook-events [--session ID] [--summary]` | print the event log the hooks keep per session: edits, findings, denies and skill loads |
 | `hook <mode>` | the entry point the installed hook scripts call |
@@ -48,3 +49,36 @@ replaces a hand-written merge script: declared build, test and lint steps, `fail
 
 `clean` handles `.go` and `.md` files. It never rewrites inside a string literal or a fenced
 block, where a character may be data; those are reported for a person to judge.
+
+## Posture
+
+`posture` puts the three paragraphs of `knowledge/templates/hooks/posture.txt` where each agent
+reads them at every session. It writes nothing without `--apply`.
+
+| Agent | What it writes |
+|---|---|
+| `claude` | `rules/pulsarules-posture.md` under `CLAUDE_CONFIG_DIR` or `~/.claude`; `CLAUDE.md` is never edited |
+| `opencode` | `pulsarules-posture.md` under `$XDG_CONFIG_HOME/opencode` or `~/.config/opencode`, and one `instructions` entry in the global config |
+| `codex` | a `pulsarules:posture` block at the end of `AGENTS.md` under `CODEX_HOME` or `~/.codex` |
+| `antigravity` | `~/.gemini/config/rules/pulsarules-posture.md`, always on |
+
+`install` never writes the posture: it warns `posture missing for <agent>` for each installed
+agent that does not read it yet.
+
+Without `--target`, the agents whose global folder exists are planned. Each step is one line:
+
+| Action | Meaning |
+|---|---|
+| `write` | `--apply` writes the file |
+| `remove` | `--apply` takes our copy out |
+| `present` | the agent already reads the text from a file of yours, so nothing is written |
+| `blocked` | nothing is written; the detail says why and what to do |
+| `none` | already as wanted |
+
+A step is `blocked` when a file is read-only, is not ours, cannot be read or cannot be edited
+without changing other text, when the posture markers are broken, or when a non-empty
+`AGENTS.override.md` hides the Codex file. An edited posture block is copied aside before it is
+replaced or removed.
+
+The exit code is 0, 1 when a write fails or `--apply` leaves a step blocked, and 2 for a usage
+error.

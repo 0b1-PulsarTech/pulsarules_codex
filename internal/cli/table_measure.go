@@ -15,6 +15,14 @@ func measureEntries() []entry {
 			},
 		},
 		{
+			name:  "posture",
+			build: postureRunner,
+			terms: []command.Term{
+				command.Opt("target"), command.Opt("apply"), command.Opt("dry-run"),
+				command.Opt("remove"),
+			},
+		},
+		{
 			name:  "tools",
 			build: toolsRunner,
 			terms: []command.Term{

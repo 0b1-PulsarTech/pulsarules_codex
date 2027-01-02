@@ -12,14 +12,16 @@ import (
 )
 
 type Keeping struct {
-	Region Region
-	Seed   []byte
-	Adopt  func(old []byte) []byte
-	Mode   fs.FileMode
+	Region  Region
+	Trailer Region
+	Seed    []byte
+	Adopt   func(old []byte) []byte
+	Mode    fs.FileMode
 }
 
 type heldFile struct {
 	content, inside   []byte
+	body, trailer     []byte
 	target            string
 	mode              fs.FileMode
 	exists, hasRegion bool
@@ -32,9 +34,12 @@ func (keep Keeping) read(path string) (held heldFile, err error) {
 	if err != nil {
 		return held, fmt.Errorf("check %q: %w", path, err)
 	}
-	held.target = followLinks(path)
+	held.target = FollowLinks(path)
 	if !held.exists {
 		return held, nil
+	}
+	if err = keep.cutTrailer(&held); err != nil {
+		return held, fmt.Errorf("check %q: %w", path, err)
 	}
 	var stat fs.FileInfo
 	if stat, err = os.Stat(held.target); err != nil {
@@ -56,25 +61,25 @@ func (keep Keeping) read(path string) (held heldFile, err error) {
 
 func (keep Keeping) empty(held *heldFile) (bare []byte, err error) {
 	if keep.Region == (Region{}) {
-		return held.content, nil
+		return held.body, nil
 	}
-	held.inside, held.hasRegion, err = keep.Region.Inside(held.content)
+	held.inside, held.hasRegion, err = keep.Region.Inside(held.body)
 	if err != nil || !held.hasRegion {
-		return held.content, err
+		return held.body, err
 	}
-	return keep.Region.Replace(held.content, nil)
+	return keep.Region.Replace(held.body, nil)
 }
 
 func (keep Keeping) render(body []byte, held heldFile) ([]byte, error) {
 	if keep.Region == (Region{}) {
-		return Stamp(body), nil
+		return keep.withTrailer(Stamp(body), held), nil
 	}
 	inside := keep.Seed
 	switch {
 	case held.hasRegion:
 		inside = held.inside
 	case held.isEdited && keep.Adopt != nil:
-		if adopted := keep.Adopt(held.content); len(adopted) > 0 {
+		if adopted := keep.Adopt(held.body); len(adopted) > 0 {
 			inside = adopted
 		}
 	}
@@ -82,7 +87,11 @@ func (keep Keeping) render(body []byte, held heldFile) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return keep.Region.Replace(Stamp(bare), inside)
+	page, err := keep.Region.Replace(Stamp(bare), inside)
+	if err != nil {
+		return nil, err
+	}
+	return keep.withTrailer(page, held), nil
 }
 
 func WriteKeeping(path string, body []byte, keep Keeping) (Outcome, Ledger, error) {
@@ -92,7 +101,8 @@ func WriteKeeping(path string, body []byte, keep Keeping) (Outcome, Ledger, erro
 		return Kept, ledger, err
 	}
 	isSectionAlone := held.hasRegion && keep.Region.Only(held.content)
-	if held.exists && !held.isOurs && !isSectionAlone {
+	isTrailerAlone := held.trailer != nil && len(bytes.TrimSpace(held.body)) == 0
+	if held.exists && !held.isOurs && !isSectionAlone && !isTrailerAlone {
 		return Kept, ledger, nil
 	}
 	page, err := keep.render(body, held)
@@ -114,24 +124,6 @@ func WriteKeeping(path string, body []byte, keep Keeping) (Outcome, Ledger, erro
 	return written, ledger, nil
 }
 
-func (keep Keeping) copyAside(path string, held heldFile, ledger *Ledger, next string) error {
-	// A copy, so the file itself stays in place until its replacement is complete.
-	backupPath, err := nextBackupSlot(path)
-	if err != nil {
-		return err
-	}
-	if err = disk.WriteFileAtomic(backupPath, held.content, held.mode); err != nil {
-		return fmt.Errorf("backup %q: %w", path, err)
-	}
-	if keep.Region == (Region{}) {
-		ledger.AddBackup(EditedMessage(path, backupPath))
-		return nil
-	}
-	ledger.AddBackup("your text outside the project section left " + path +
-		"; a copy is in " + backupPath + "; " + next)
-	return nil
-}
-
 func RemoveKeeping(path string, keep Keeping) (Outcome, Ledger, error) {
 	var ledger Ledger
 	held, err := keep.read(path)
@@ -148,6 +140,13 @@ func RemoveKeeping(path string, keep Keeping) (Outcome, Ledger, error) {
 		}
 	}
 	hasOwnText := len(bytes.TrimSpace(held.inside)) > 0 && !bytes.Equal(held.inside, keep.Seed)
+	if !hasOwnText && held.trailer != nil {
+		if err = disk.WriteFileAtomic(held.target, held.trailer, held.mode); err != nil {
+			return Kept, ledger, err
+		}
+		ledger.addRestore("kept the posture block in " + path)
+		return Kept, ledger, nil
+	}
 	if !hasOwnText {
 		if err = os.Remove(path); err != nil {
 			return Kept, ledger, fmt.Errorf("remove %q: %w", path, err)

@@ -14,9 +14,10 @@ import (
 )
 
 type Environment struct {
-	Home      string
-	ConfigDir string
-	CodexHome string
+	Home          string
+	ConfigDir     string
+	CodexHome     string
+	XDGConfigHome string
 	// ClaudePath is empty when the claude command is not on PATH, so no local scope is written.
 	ClaudePath    string
 	ProjectDir    string
@@ -49,6 +50,7 @@ func ReadEnvironment() Environment {
 		Home:          home,
 		ConfigDir:     os.Getenv("CLAUDE_CONFIG_DIR"),
 		CodexHome:     os.Getenv("CODEX_HOME"),
+		XDGConfigHome: os.Getenv("XDG_CONFIG_HOME"),
 		ProjectDir:    os.Getenv("PULSARULES_PROJECT_DIR"),
 		SkillsDir:     os.Getenv("PULSARULES_SKILLS_DIR"),
 		MCPConfig:     os.Getenv("PULSARULES_MCP_CONFIG"),
