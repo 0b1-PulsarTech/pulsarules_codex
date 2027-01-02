@@ -10,6 +10,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
 )
 
@@ -64,7 +65,10 @@ func Shadows(dir, userClaudeDir string) ([]Shadow, error) {
 			path := filepath.Join(folder, name)
 			parent, _ := os.Stat(filepath.Dir(path))
 			// The file AGENTS.md links to holds the text itself: deleting it would lose the only copy.
-			isSource := filepath.Join(resolved(filepath.Dir(path)), filepath.Base(path)) == linked
+			isSource := filepath.Join(
+				disk.Resolved(filepath.Dir(path)),
+				filepath.Base(path),
+			) == linked
 			if isSource || os.SameFile(parent, userDir) || os.SameFile(parent, homeClaude) {
 				continue
 			}
