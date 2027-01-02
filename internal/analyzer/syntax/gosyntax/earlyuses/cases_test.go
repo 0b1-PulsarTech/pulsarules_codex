@@ -6,11 +6,13 @@ func earlyCases() []collectCase {
 	renamed := given(10, "user", "save")
 	renamed.Error = "problem"
 	unchecked := given(10, "user", "log")
+	unchecked.ErrorTested = false
 	method := found(10, "user", failures.UseMember)
 	method.Name, method.Receiver = "Find", "repo"
 	unnamed := found(10, "user", failures.UseGiven)
 	unnamed.Name, unnamed.Via, unnamed.Given = "Find", "Find", "log"
 	shadowed := given(14, "user", "log")
+	shadowed.ErrorTested = true
 	second := given(10, "user", "log")
 	second.Position, second.Count = 1, 3
 	return []collectCase{
@@ -77,7 +79,7 @@ func earlyCases() []collectCase {
 				"\t\treturn err\n\t})",
 			want: []failures.EarlyUse{{
 				Line: 11, Opened: 10, Value: "user", Error: "err", Name: "find", Count: 2,
-				Kind: failures.UseMember,
+				Kind: failures.UseMember, ErrorTested: true,
 			}},
 		},
 		{

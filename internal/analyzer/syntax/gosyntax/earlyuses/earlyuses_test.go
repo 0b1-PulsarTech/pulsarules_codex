@@ -23,6 +23,7 @@ const (
 func found(line int, value string, kind failures.UseKind) failures.EarlyUse {
 	return failures.EarlyUse{
 		Line: line, Opened: 9, Value: value, Error: "err", Name: "find", Count: 2, Kind: kind,
+		ErrorTested: true,
 	}
 }
 

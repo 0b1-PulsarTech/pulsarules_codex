@@ -18,15 +18,17 @@ const Caps = syntax.CapEarlyUses
 const keyMark = "#"
 
 type reader struct {
-	fset   *token.FileSet
-	callee func(*ast.CallExpr) syntax.Call
-	track  *failures.Tracker
-	held   map[string]bool
-	stack  []ast.Node
-	queued []*ast.FuncLit
-	bare   *ast.Ident
-	outer  ast.Node
-	found  []failures.EarlyUse
+	fset    *token.FileSet
+	callee  func(*ast.CallExpr) syntax.Call
+	track   *failures.Tracker
+	scanned *ast.BlockStmt
+	tested  map[string]bool
+	held    map[string]bool
+	stack   []ast.Node
+	queued  []*ast.FuncLit
+	bare    *ast.Ident
+	outer   ast.Node
+	found   []failures.EarlyUse
 }
 
 func Collect(fset *token.FileSet, file *ast.File) []failures.EarlyUse {
@@ -59,6 +61,7 @@ func Collect(fset *token.FileSet, file *ast.File) []failures.EarlyUse {
 func (run *reader) body(outer ast.Node, block *ast.BlockStmt) {
 	run.outer = outer
 	run.track = &failures.Tracker{}
+	run.scanned, run.tested = block, nil
 	run.held = map[string]bool{}
 	run.block(block.List)
 	for _, use := range run.track.Facts() {

@@ -65,6 +65,6 @@ func (run *reader) bind(names, values []ast.Expr) {
 	run.track.Bind(failures.EarlyUse{
 		Opened: run.fset.Position(last.Pos()).Line, Error: key(last),
 		Package: named.Package, Name: named.Name, Receiver: named.Receiver, Via: named.Via,
-		Count: len(names),
+		Count: len(names), ErrorTested: run.isTested(key(last)),
 	}, keys)
 }
