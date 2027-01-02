@@ -11,6 +11,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/calls"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/comparisons"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/deferredcommits"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/earlyuses"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/errortexts"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/fingerprint"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/gosyntax/holds"
@@ -144,6 +145,7 @@ func summarizeFile(
 		DocSites:      docSites(fset, source, file),
 		BuildIgnored:  gomod.IsBuildIgnored(file),
 	}
+	earlyuses.Outcomes(fset, file, funcs)
 	summary.Imports, summary.ImportGroups = imports(fset, file, modulePath)
 	summary.DeferredCommits = deferredcommits.Collect(fset, file)
 	summary.ErrorTexts = errortexts.Collect(fset, file)

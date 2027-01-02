@@ -1,11 +1,13 @@
 package gosyntax
 
 import (
+	"fmt"
 	"go/ast"
 	"slices"
 	"testing"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/failures"
 )
 
 type functionKey struct {
@@ -156,4 +158,27 @@ func firstFunc(t *testing.T, source string) *ast.FuncDecl {
 		t.Fatalf("Decls[0] = %T, want *ast.FuncDecl", file.Decls[0])
 	}
 	return fn
+}
+
+func TestSummarizeFile_Outcomes(t *testing.T) {
+	t.Parallel()
+
+	got := summarizeSource(
+		t,
+		"package x\n\nfunc run() (int, error) {\n\treturn 0, nil\n}\n",
+		plainSource(),
+		"example.com/app",
+	)
+	want := []failures.Outcome{
+		{Line: 4, Values: []failures.ReturnKind{failures.ReturnAbsent, failures.ReturnAbsent}},
+	}
+	if outcomes := got.Functions[0].Outcomes; fmt.Sprintf(
+		"%+v",
+		outcomes,
+	) != fmt.Sprintf(
+		"%+v",
+		want,
+	) {
+		t.Errorf("Outcomes = %+v, want %+v", outcomes, want)
+	}
 }

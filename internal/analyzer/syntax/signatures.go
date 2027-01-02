@@ -3,6 +3,8 @@ package syntax
 import (
 	"slices"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/syntax/failures"
 )
 
 type FunctionKind string
@@ -73,6 +75,8 @@ type (
 		Private bool
 		// Returns is the declared return type as written; Go keeps its own in Results.
 		Returns string
+		// Outcomes is filled for a function with two or more results.
+		Outcomes []failures.Outcome
 	}
 
 	ParamType struct {
