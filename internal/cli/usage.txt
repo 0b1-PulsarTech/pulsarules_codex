@@ -450,6 +450,8 @@ out, and --dry-run is the default (passing both flags exits 2, as does a stray a
 an unknown --target). Without --target it plans the agents whose global folder exists. An
 agent that already reads the text from a file of yours is reported present; a file we may
 not change safely is reported blocked, and --apply then exits 1.
+install never writes the posture; it warns "posture missing for <agent>" for each installed
+agent that does not read it yet.
 
 gate judges what a branch changed, and writes no git state. It builds a plan of steps
 from the layered config (gate: in .pulsarules.yaml, the private <git-common-dir>/pulsarules.yaml,

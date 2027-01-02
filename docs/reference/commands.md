@@ -62,6 +62,9 @@ reads them at every session. It writes nothing without `--apply`.
 | `codex` | a `pulsarules:posture` block at the end of `AGENTS.md` under `CODEX_HOME` or `~/.codex` |
 | `antigravity` | `~/.gemini/config/rules/pulsarules-posture.md`, always on |
 
+`install` never writes the posture: it warns `posture missing for <agent>` for each installed
+agent that does not read it yet.
+
 Without `--target`, the agents whose global folder exists are planned. Each step is one line:
 
 | Action | Meaning |

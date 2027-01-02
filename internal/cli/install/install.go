@@ -4,11 +4,16 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"slices"
 
 	"golang.org/x/term"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/flags"
+	posturecli "github.com/0b1-PulsarTech/pulsarules_codex/internal/cli/posture"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/host/posture"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/contract"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/skill/render"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/gitignore"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
@@ -75,7 +80,44 @@ func (cmd *Command) install(shared host.Context, registry *host.Registry) error 
 		}
 	}
 
+	cmd.warnMissingPosture(shared.Templates, targets)
 	return installPostTargets(cmd, cfg)
+}
+
+func (cmd *Command) warnMissingPosture(templates fs.FS, targets []string) {
+	var rpt report.Report
+	missing, err := missingPosture(cmd.env, templates, targets)
+	if err != nil {
+		// The install is done by now, so a check that cannot run only says so.
+		rpt.Warn("posture check skipped: %v", err)
+	}
+	for _, agent := range missing {
+		rpt.Warn("posture missing for %s: run pulsarules_cli posture --apply", agent)
+	}
+	rpt.Print(os.Stdout, os.Stderr)
+}
+
+func missingPosture(env flags.Environment, templates fs.FS, targets []string) ([]string, error) {
+	if env.Home == "" {
+		return nil, nil
+	}
+	homes, err := posturecli.HomesFor(flags.Scope{}.WithEnv(env), env.XDGConfigHome)
+	if err != nil {
+		return nil, fmt.Errorf("locate agents: %w", err)
+	}
+	var text string
+	if text, err = contract.Posture(templates); err != nil {
+		return nil, fmt.Errorf("load posture: %w", err)
+	}
+	var missing []string
+	for _, step := range posture.Plan(homes, text, posture.IntentWrite) {
+		isPending := step.Action == posture.ActionWrite || step.Action == posture.ActionBlocked
+		if isPending && slices.Contains(targets, step.Host) &&
+			!slices.Contains(missing, step.Host) {
+			missing = append(missing, step.Host)
+		}
+	}
+	return missing, nil
 }
 
 type installConfig struct {
