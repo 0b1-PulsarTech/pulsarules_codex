@@ -10,6 +10,8 @@ import (
 func TestErrorFacts(t *testing.T) {
 	t.Parallel()
 
+	const generic = syntax.ThrowGeneric
+
 	testCases := []struct {
 		name        string
 		text        string
@@ -19,9 +21,43 @@ func TestErrorFacts(t *testing.T) {
 	}{
 		{name: "clean file", text: "export const a = 1;\n"},
 		{
-			name:       "throw of a new error names its class",
-			text:       "export function f() {\n\tthrow new Error('x');\n}\n",
-			wantThrows: []syntax.Throw{{Line: 2, Kind: syntax.ThrowRaise, Type: "Error"}},
+			name: "throw of a new error names its class",
+			text: "export function f() {\n\tthrow new Error('x');\n}\n",
+			wantThrows: []syntax.Throw{
+				{Line: 2, Kind: syntax.ThrowRaise, Type: "Error", Grade: syntax.ThrowGeneric},
+			},
+		},
+		{
+			name: "throw of a named error class is specific",
+			text: "function f() {\n\tthrow new ChatNotFoundError();\n}\n",
+			wantThrows: []syntax.Throw{
+				{
+					Line:  2,
+					Kind:  syntax.ThrowRaise,
+					Type:  "ChatNotFoundError",
+					Grade: syntax.ThrowSpecific,
+				},
+			},
+		},
+		{
+			name: "throw of a built-in error subclass is generic",
+			text: "function f() {\n\tthrow new RangeError('x');\n}\n",
+			wantThrows: []syntax.Throw{
+				{Line: 2, Kind: syntax.ThrowRaise, Type: "RangeError", Grade: syntax.ThrowGeneric},
+			},
+		},
+		{
+			name: "throws of the other built-in classes are generic",
+			text: "function f() {\n\tthrow new AggregateError([]);\n\tthrow new DOMException();\n}\n",
+			wantThrows: []syntax.Throw{
+				{Line: 2, Kind: syntax.ThrowRaise, Type: "AggregateError", Grade: generic},
+				{Line: 3, Kind: syntax.ThrowRaise, Type: "DOMException", Grade: generic},
+			},
+		},
+		{
+			name:       "throw of a dotted constructor has no class",
+			text:       "function f() {\n\tthrow new ns.Gone();\n}\n",
+			wantThrows: []syntax.Throw{{Line: 2, Kind: syntax.ThrowRaise}},
 		},
 		{
 			name:       "throw of a plain value has no class",

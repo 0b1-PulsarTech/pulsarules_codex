@@ -5,6 +5,14 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/sfc"
 )
 
+type ThrowGrade string
+
+const (
+	ThrowSpecific ThrowGrade = "specific"
+	ThrowGeneric  ThrowGrade = "generic"
+	ThrowFault    ThrowGrade = "fault"
+)
+
 type ShapeKind string
 
 const (

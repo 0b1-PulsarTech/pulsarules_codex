@@ -135,6 +135,7 @@ type (
 		Line       int
 		Kind       ThrowKind
 		Type       string
+		Grade      ThrowGrade
 		Sanctioned bool
 		Chained    bool
 	}
