@@ -159,13 +159,13 @@ func (codexTarget) Uninstall(ctx UninstallContext) (Report, error) {
 		return report, err
 	}
 	sub, err := install.UninstallCodex(codexDir)
-	report.Merge(sub)
 	if err != nil {
 		if warnUnparseable(&report, err) {
 			return report, nil
 		}
 		return report, fmt.Errorf("uninstall hooks: %w", err)
 	}
+	report.Merge(sub)
 	for _, dir := range []string{codexDir, filepath.Join(ctx.Base, ".agents")} {
 		if err = disk.RemoveEmptyDir(dir); err != nil {
 			return report, fmt.Errorf("remove empty codex dir: %w", err)
