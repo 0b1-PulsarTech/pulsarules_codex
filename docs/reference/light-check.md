@@ -72,10 +72,13 @@ in the full run.
   root, so is a nested module, unless the `go.work` above the project (in a parent directory, or
   named by `GOWORK`) lists it.
 
-vxc 0.5.1 always loads a directory with everything below it. A change in the root package of a
+vxc 0.6.1 always loads a directory with everything below it. A change in the root package of a
 module therefore costs the time of that module.
 
 ## Where vxc is found
+
+The minimum version is vxc 0.6.0, because an older one calls a used `//nolint:ireturn` unused and
+that row becomes a false `nolintlint` finding.
 
 `PULSARULES_VXC` when set, else `vxc` on `PATH`. With `--scope changed` only, the search goes on to
 `$GOBIN`, `$GOPATH/bin` and `~/go/bin`, so a shell without `~/go/bin` on its `PATH` still lints; the

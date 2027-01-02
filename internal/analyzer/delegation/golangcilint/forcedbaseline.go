@@ -45,7 +45,7 @@ func (analyzer *Analyzer) forcedBaselineFindings(configPath string) []finding.Fi
 		if !slices.Contains(forcedLinters, linter) {
 			continue
 		}
-		// An explicit disable beats -E (golangci-lint v2.12.2) and the enable list (vxc v0.5.1),
+		// An explicit disable beats -E (golangci-lint v2.12.2) and the enable list (vxc v0.6.1),
 		// and silently: the run reports nothing for that linter.
 		findings = append(findings, analyzer.warning.At(configPath, 0, fmt.Sprintf(
 			"linters.disable turns off %q, which this baseline forces; "+
