@@ -52,10 +52,13 @@ func (analyzer *Analyzer) uncovered(ctx *pass.Context) []finding.Finding {
 		message := fmt.Sprintf("%s is not covered for %d %s files: %s lacks %s",
 			need.ID, gap.files, analyzer.language, gap.front,
 			strings.Join(gap.missing.Names(), ", "))
-		findings = append(findings, reporter.NewWithSuggestion(
+		gapNote := reporter.NewWithSuggestion(
 			message,
 			"the analyzer did not run on these files; give the front end the fact or accept the gap",
-		))
+		)
+		// The gap is in the reader, so the project it is listed for has nothing to fix.
+		gapNote.IsReminder = true
+		findings = append(findings, gapNote)
 	}
 	return findings
 }
@@ -102,7 +105,8 @@ func (analyzer *Analyzer) partial(ctx *pass.Context) []finding.Finding {
 			file.Partial[0].Line,
 			fmt.Sprintf("%s was parsed partially: %d functions skipped in %d regions",
 				fc.Path, skipped, len(file.Partial)),
-			"fix the syntax in the named regions; functions touching them were not checked",
+			"fix the file if it does not compile; "+
+				"if it does, this is a reader limit the config may accept",
 		))
 	}
 	return findings

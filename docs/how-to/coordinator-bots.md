@@ -66,7 +66,7 @@ sync line names. A bot with several such servers, or only `lific`, syncs with no
 ## Install or update
 
 ```sh
-go install -tags grammar_subset,grammar_subset_python,gotreesitter_no_copyleft \
+go install -tags grammar_subset,grammar_subset_python,grammar_subset_rust,gotreesitter_no_copyleft \
   github.com/0b1-PulsarTech/pulsarules_codex/cmd/pulsarules_cli@<version>
 pulsarules_cli install --global --target claude --all \
   --coordinator-dir "$HOME/.orca/bots" --coordinator-tracker lific

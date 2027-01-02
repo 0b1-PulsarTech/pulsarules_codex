@@ -53,6 +53,7 @@ group, then their params with defaults.
 | `javascript-syntax` | commit | - | warning, info |
 | `svelte-syntax` | commit | - | warning, info |
 | `python-syntax` | commit | - | warning, info |
+| `rust-syntax` | commit | - | warning, info |
 | `sql-syntax` | commit | - | warning, info |
 | `control-flow` | commit | `code-smells` | warning |
 | `shadowing` | commit | `effective-go` | warning |
@@ -843,10 +844,12 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
 ## Syntax
 
 `go-syntax`, `dart-syntax`, `typescript-syntax`, `javascript-syntax`, `svelte-syntax`,
-`python-syntax` and `sql-syntax` report `<lang>-syntax/unparsed` (warning) for a file that does not
+`python-syntax`, `rust-syntax` and `sql-syntax` report `<lang>-syntax/unparsed` (warning) for a file that does not
 parse or exceeds a parser limit, and `<lang>-syntax/unavailable` (info) once when the tool the
 language's parser needs is not installed. The SQL front end reads statements only (kind, target table, sqlc query name,
 line), so `sql-syntax/uncovered` judges only the analyzers that name SQL among their languages.
+`<lang>-syntax/uncovered` (info) lists an analyzer that cannot read the language yet. It is a
+reminder: every preset shows it and it fails no run, whatever `fail_on` says.
 
 A file that should have been read and was not is not a finding, so no setting, baseline or
 `--new-findings` removes it. The report says `governance: not checked: ...` and the run exits 2, or

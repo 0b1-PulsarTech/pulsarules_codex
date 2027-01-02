@@ -244,6 +244,29 @@ func TestAnalyzer_Uncovered_Scope(t *testing.T) {
 	}
 }
 
+func TestAnalyzer_Uncovered_DecidesNoVerdict(t *testing.T) {
+	t.Parallel()
+
+	needs := []Need{{ID: "doc-comment", Caps: syntax.CapDocs}}
+	ctx := coverageContext(fixtureFront{}, []string{"a.ts"})
+	hits := NewAnalyzer(language.TypeScript, needs).Analyze(ctx)
+	if len(hits) != 1 || hits[0].IsJudged() {
+		t.Fatalf("Analyze() = %+v, want one finding that is not judged", hits)
+	}
+}
+
+func TestAnalyzer_Partial_HintHoldsForValidSource(t *testing.T) {
+	t.Parallel()
+
+	front := fixtureFront{caps: syntax.CapFunctions, partial: []syntax.Span{{Line: 3, EndLine: 3}}}
+	hits := NewAnalyzer(language.Go, nil).Analyze(coverageContext(front, []string{"a.go"}))
+	want := "fix the file if it does not compile; " +
+		"if it does, this is a reader limit the config may accept"
+	if len(hits) != 1 || hits[0].Suggestion != want {
+		t.Fatalf("Analyze() = %+v, want one finding suggesting %q", hits, want)
+	}
+}
+
 func TestLanguages_IncludesPython(t *testing.T) {
 	t.Parallel()
 

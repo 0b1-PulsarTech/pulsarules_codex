@@ -236,6 +236,66 @@ func TestSession_PythonChildParser(t *testing.T) {
 	}
 }
 
+func TestSession_RustChildParser(t *testing.T) {
+	t.Parallel()
+
+	branches := strings.Repeat("    if flag {}\n", 16)
+	long := strings.Repeat("    step();\n", 81)
+	testCases := []struct {
+		name    string
+		source  string
+		wantID  string
+		wantMsg []string
+	}{
+		{
+			name: "branchy function is analysed", wantID: "complexity",
+			source:  "fn run(flag: bool) {\n" + branches + "}\n",
+			wantMsg: []string{"run has cyclomatic complexity 17, max 15"},
+		},
+		{
+			name: "a long function and a long list", wantID: "complexity",
+			source: "fn run(a: u8, b: u8, c: u8, d: u8, e: u8, f: u8) {\n" + long + "}\n",
+			wantMsg: []string{
+				"run is 83 lines, max 80", "run has 6 parameters, max 5",
+			},
+		},
+		{
+			name: "test code is quiet", wantID: "complexity",
+			source: "#[cfg(test)]\nmod tests {\n    fn run() {\n" + long + "    }\n}\n",
+		},
+		{
+			name: "syntax error stays partial", wantID: "rust-syntax/partial",
+			source:  "fn a() {}\nfn b(: {}\nfn c() {}\n",
+			wantMsg: []string{"src/lib.rs was parsed partially: 1 functions skipped in 1 regions"},
+		},
+		{
+			name: "oversize file is said", wantID: "rust-syntax/unparsed",
+			source: "// " + strings.Repeat("x", 1<<20) + "\n",
+			wantMsg: []string{
+				"src/lib.rs was not analysed: skipped: 1048580 bytes is over the 1048576 byte limit",
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dir := t.TempDir()
+			writeFileAtDir(t, dir, "src/lib.rs", testCase.source)
+			findings, _ := analyzeTestClassifierRepo(t, dir, classifierRun{fileSet: FileSetAll})
+			var got []string
+			for _, hit := range findings {
+				if hit.File == "src/lib.rs" && hit.AnalyzerID == testCase.wantID {
+					got = append(got, hit.Message)
+				}
+			}
+			if !slices.Equal(got, testCase.wantMsg) {
+				t.Fatalf("%s findings = %q, want %q", testCase.wantID, got, testCase.wantMsg)
+			}
+		})
+	}
+}
+
 func TestSession_BatchBudgetKeepsFindings(t *testing.T) {
 	t.Parallel()
 

@@ -21,7 +21,7 @@ func TestSession_WithSummaries(t *testing.T) {
 		{"off caches nothing", summarycache.LimitOff, nil},
 		{"every parser but go and sql", summarycache.LimitDefault, []language.ID{
 			language.Dart, language.TypeScript, language.JavaScript, language.Svelte,
-			language.Python,
+			language.Python, language.Rust,
 		}},
 	}
 	for _, testCase := range testCases {
