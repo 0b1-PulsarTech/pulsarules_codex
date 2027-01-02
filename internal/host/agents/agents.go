@@ -60,7 +60,8 @@ func section(about, run string) string {
 }
 
 func keeping(scope Scope) ownedfile.Keeping {
-	keep := ownedfile.Keeping{Mode: disk.ModeFilePrivate}
+	// The posture command appends its block to Codex's global page, which must outlive a reinstall.
+	keep := ownedfile.Keeping{Mode: disk.ModeFilePrivate, Trailer: ownedfile.PostureRegion()}
 	if scope == ScopeProject {
 		keep.Region = ownedfile.Region{
 			Begin: "<!-- pulsarules:project begin -->", End: "<!-- pulsarules:project end -->",

@@ -291,3 +291,71 @@ func TestInstall_OwnFileAlreadyServesClaude(t *testing.T) {
 		})
 	}
 }
+
+func TestInstall_KeepsThePostureBlock(t *testing.T) {
+	t.Parallel()
+
+	region := ownedfile.PostureRegion()
+	block := region.Block([]byte("posture\n"))
+	testCases := []struct {
+		name        string
+		isPageFirst bool
+	}{
+		{name: "the posture comes after the page", isPageFirst: true},
+		{name: "the posture comes before the page"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := request(t, t.TempDir())
+			req.Scope = ScopeGlobal
+			path := filepath.Join(req.Dir, FileName)
+			var rpt report.Report
+			if testCase.isPageFirst {
+				if err := Install(req, &rpt); err != nil {
+					t.Fatalf("Install: %v", err)
+				}
+				overwrite(t, path, string(region.Append([]byte(fileOf(t, path)), block)))
+			} else {
+				overwrite(t, path, string(block))
+			}
+			for range 2 {
+				rpt = report.Report{}
+				if err := Install(req, &rpt); err != nil {
+					t.Fatalf("Install: %v", err)
+				}
+				rest, kept, err := region.Cut([]byte(fileOf(t, path)))
+				if err != nil || string(kept) != string(block) || !holds(rpt.Notes, "wrote ") {
+					t.Fatalf("block = %q (%v), notes = %q, want %q", kept, err, rpt.Notes, block)
+				}
+				if ownedfile.Edited(rest) || len(rpt.Warnings) > 0 {
+					t.Errorf("page edited or warned: %q", rpt.Warnings)
+				}
+			}
+			if err := Remove(req.Dir, &rpt); err != nil {
+				t.Fatalf("Remove: %v", err)
+			}
+			if got := fileOf(t, path); got != string(block) {
+				t.Errorf("after uninstall = %q, want only the block", got)
+			}
+		})
+	}
+}
+
+func TestInstall_BrokenPostureMarkersWarn(t *testing.T) {
+	t.Parallel()
+
+	req := request(t, t.TempDir())
+	req.Scope = ScopeGlobal
+	path := filepath.Join(req.Dir, FileName)
+	broken := "<!-- " + ownedfile.Marker + " -->\n" + ownedfile.PostureRegion().Begin + "\n"
+	overwrite(t, path, broken)
+	var rpt report.Report
+	if err := Install(req, &rpt); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	if !holds(rpt.Warnings, ownedfile.PostureRegion().End) || fileOf(t, path) != broken {
+		t.Errorf("warnings = %q, want the posture markers and an untouched file", rpt.Warnings)
+	}
+}

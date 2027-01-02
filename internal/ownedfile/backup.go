@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
 )
 
 const BackupSuffix = ".pulsarules-backup"
@@ -36,6 +38,24 @@ func nextBackupSlot(path string) (string, error) {
 		}
 		candidate = fmt.Sprintf("%s.%d", path+BackupSuffix, attempt)
 	}
+}
+
+func (keep Keeping) copyAside(path string, held heldFile, ledger *Ledger, next string) error {
+	// A copy, so the file itself stays in place until its replacement is complete.
+	backupPath, err := nextBackupSlot(path)
+	if err != nil {
+		return err
+	}
+	if err = disk.WriteFileAtomic(backupPath, held.content, held.mode); err != nil {
+		return fmt.Errorf("backup %q: %w", path, err)
+	}
+	if keep.Region == (Region{}) {
+		ledger.AddBackup(EditedMessage(path, backupPath))
+		return nil
+	}
+	ledger.AddBackup("your text outside the project section left " + path +
+		"; a copy is in " + backupPath + "; " + next)
+	return nil
 }
 
 func Restore(path string) (restored bool, err error) {

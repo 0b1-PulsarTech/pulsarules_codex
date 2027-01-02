@@ -90,6 +90,9 @@ func Remove(dir string, rpt *report.Report) error {
 
 func warnBroken(rpt *report.Report, cause error, command string) {
 	region := keeping(ScopeProject).Region
+	if errors.Is(cause, ownedfile.ErrBrokenTrailer) {
+		region = keeping(ScopeProject).Trailer
+	}
 	rpt.Warn("%v; left it alone: keep one %s line and one %s line after it, then run %s again",
 		cause, region.Begin, region.End, command)
 }
