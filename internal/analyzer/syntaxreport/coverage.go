@@ -105,7 +105,8 @@ func (analyzer *Analyzer) partial(ctx *pass.Context) []finding.Finding {
 			file.Partial[0].Line,
 			fmt.Sprintf("%s was parsed partially: %d functions skipped in %d regions",
 				fc.Path, skipped, len(file.Partial)),
-			"fix the syntax in the named regions; functions touching them were not checked",
+			"fix the file if it does not compile; "+
+				"if it does, this is a reader limit the config may accept",
 		))
 	}
 	return findings
