@@ -19,11 +19,11 @@ gate:
     - id: go-vet
       kind: build
       run: [go, vet, ./...]
-      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,gotreesitter_no_copyleft"]
+      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,grammar_subset_rust,gotreesitter_no_copyleft"]
     - id: go-test
       kind: test
       run: [go, test, -race, -count=1, -p, "4", -json, ./...]
-      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,gotreesitter_no_copyleft"]
+      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,grammar_subset_rust,gotreesitter_no_copyleft"]
       decoder: go-test-json
     - id: golangci-lint
       kind: lint
@@ -31,7 +31,7 @@ gate:
     - id: validate
       kind: validate
       run: [go, run, ./cmd/pulsarules_cli, validate]
-      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,gotreesitter_no_copyleft"]
+      env: ["GOFLAGS=-tags=grammar_subset,grammar_subset_python,grammar_subset_rust,gotreesitter_no_copyleft"]
   merge:
     message: ":volcano: Merge branch '{branch}'"
 analyzers:

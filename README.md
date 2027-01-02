@@ -20,7 +20,7 @@ commands read `DIR/knowledge` from disk instead, so an edited rule shows up with
 Go 1.27 or newer is the only requirement. The binary needs no cgo and never runs Node.
 
 ```sh
-go install -tags grammar_subset,grammar_subset_python,gotreesitter_no_copyleft \
+go install -tags grammar_subset,grammar_subset_python,grammar_subset_rust,gotreesitter_no_copyleft \
   github.com/0b1-PulsarTech/pulsarules_codex/cmd/pulsarules_cli@latest
 ```
 
