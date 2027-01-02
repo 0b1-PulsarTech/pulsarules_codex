@@ -16,6 +16,7 @@ func literalGatedAssets() []string {
 		"hooks/README.md",
 		"docs/AGENTS.md.tmpl",
 		"hooks/opencode-plugin.js",
+		"hooks/opencode-host.js",
 		"skills/gopls-navigation.header.md",
 		"skills/dart-navigation.header.md",
 		"skills/agent-lsp-navigation.header.md",

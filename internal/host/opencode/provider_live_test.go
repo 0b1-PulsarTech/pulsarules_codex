@@ -19,6 +19,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/vcs/vcstest"
 )
 
 type providerMessage struct {
@@ -137,7 +139,6 @@ printf '{"hookSpecificOutput":{"additionalContext":"%s"}}' "$text"
 `
 
 type liveHost struct {
-	binary  string
 	project string
 	// Empty means opencode is opened in the project itself.
 	opened   string
@@ -147,8 +148,7 @@ type liveHost struct {
 
 func newLiveHost(t *testing.T, script, stub, model string) *liveHost {
 	t.Helper()
-	binary, err := exec.LookPath("opencode")
-	if err != nil {
+	if _, err := exec.LookPath("opencode"); err != nil {
 		t.Skip("opencode is not on PATH")
 	}
 	home, project := t.TempDir(), t.TempDir()
@@ -169,19 +169,15 @@ func newLiveHost(t *testing.T, script, stub, model string) *liveHost {
 	}
 	for name, body := range files {
 		path := filepath.Join(project, name)
-		if err = os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 			t.Fatalf("mkdir: %v", err)
 		}
-		if err = os.WriteFile(path, []byte(body), 0o700); err != nil {
+		if err := os.WriteFile(path, []byte(body), 0o700); err != nil {
 			t.Fatalf("write %s: %v", name, err)
 		}
 	}
-	if out, initErr := exec.CommandContext(
-		t.Context(), "git", "-C", project, "init", "-q",
-	).CombinedOutput(); initErr != nil {
-		t.Fatalf("git init: %v\n%s", initErr, out)
-	}
-	return &liveHost{binary: binary, project: project, provider: provider, env: []string{
+	vcstest.Init(t, project)
+	return &liveHost{project: project, provider: provider, env: []string{
 		"PATH=" + os.Getenv("PATH"), "HOME=" + home, "TMPDIR=" + t.TempDir(), "PWD=" + project,
 		"XDG_CONFIG_HOME=" + home + "/config", "XDG_DATA_HOME=" + home + "/data",
 		"XDG_STATE_HOME=" + home + "/state", "XDG_CACHE_HOME=" + home + "/cache",
@@ -191,7 +187,7 @@ func newLiveHost(t *testing.T, script, stub, model string) *liveHost {
 }
 
 func (live *liveHost) command(ctx context.Context, args ...string) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, live.binary, args...)
+	cmd := exec.CommandContext(ctx, "opencode", args...)
 	cmd.Dir = cmp.Or(live.opened, live.project)
 	cmd.Env = append(slices.Clip(live.env), "PWD="+cmd.Dir)
 	return cmd
