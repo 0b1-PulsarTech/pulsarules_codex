@@ -18,7 +18,7 @@ func TestListWorktreesKeepsNewlinesInPaths(t *testing.T) {
 		t.Fatalf("listWorktrees: %v", err)
 	}
 	found := findBranch(trees, "odd")
-	if len(found) != 1 || found[0].path != odd {
+	if len(found) != 1 || found[0].Path != odd {
 		t.Fatalf("odd worktrees = %+v, want one at %q", found, odd)
 	}
 }
