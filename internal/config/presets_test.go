@@ -5,6 +5,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/pass"
 )
 
@@ -56,6 +57,13 @@ func TestApplyPreset_Minimal(t *testing.T) {
 	}
 	if isEnabled(cfg, "single-use-declaration") {
 		t.Error("single-use-declaration should be disabled in minimal preset")
+	}
+	if got := effectiveSeverity(
+		cfg,
+		"error-flow/thrown",
+		finding.SeverityWarning,
+	); got != "reminder" {
+		t.Errorf("error-flow/thrown severity = %s, want reminder", got)
 	}
 	if isEnabled(cfg, "mixed-receivers") {
 		t.Error("mixed-receivers should be disabled in minimal preset")
@@ -326,7 +334,7 @@ func TestApplyPreset_StrictMagicNumberWarning(t *testing.T) {
 	}{
 		{"strict raises to warning", PresetStrict, 1},
 		{"recommended keeps the default", PresetRecommended, 0},
-		{"minimal keeps the default", PresetMinimal, 0},
+		{"minimal lowers the thrown warning", PresetMinimal, 1},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -339,7 +347,7 @@ func TestApplyPreset_StrictMagicNumberWarning(t *testing.T) {
 			if len(cfg.SeverityRules) != testCase.want {
 				t.Fatalf("got %d severity rules, want %d", len(cfg.SeverityRules), testCase.want)
 			}
-			if testCase.want == 0 {
+			if testCase.preset != PresetStrict {
 				return
 			}
 			rule := cfg.SeverityRules[0].Analyzers["magic-number"]

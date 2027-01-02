@@ -31,7 +31,11 @@ func presetTable() []preset {
 			analyzers:  strictAnalyzers,
 			severities: strictSeverities,
 		},
-		{name: PresetMinimal, analyzers: minimalAnalyzers},
+		{
+			name:       PresetMinimal,
+			analyzers:  minimalAnalyzers,
+			severities: minimalSeverities,
+		},
 	}
 }
 

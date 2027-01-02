@@ -14,6 +14,20 @@ func single(name string, kind syntax.FunctionKind, line, params int) syntax.Func
 	}
 }
 
+func TestFunctionSetter(t *testing.T) {
+	t.Parallel()
+
+	file := collectOf(t, "class A {\n  get v() { return 1 }\n  set v(x) {}\n  m(x) {}\n}\n",
+		Options{})
+	got := make([]bool, 0, len(file.Functions))
+	for _, function := range file.Functions {
+		got = append(got, function.Setter)
+	}
+	if want := []bool{false, true, false}; !slices.Equal(got, want) {
+		t.Errorf("setters = %v, want %v", got, want)
+	}
+}
+
 type functionKey struct {
 	name                                         string
 	kind                                         syntax.FunctionKind

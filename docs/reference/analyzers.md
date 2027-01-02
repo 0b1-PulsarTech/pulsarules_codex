@@ -195,6 +195,7 @@ group, then their params with defaults.
 | `error-flow` | `allow_tags` | // panic:,// framework:,# panic:,# framework: | comment prefixes that excuse a throw |
 | `error-flow` | `never_throw` | - | function names that may never throw |
 | `error-flow` | `extensions` | .dart,.ts,.js,.svelte,.py,.go | file extensions the analyzer reads |
+| `error-flow` | `warn_languages` | typescript,javascript,svelte | languages where a thrown specific error is a warning; the others get a reminder |
 | `error-flow` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `empty-wrap` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
 | `deferred-commit` | `test_support` | **/testutil/**,**/*test/**,**/tests/**,**/fixtures/**,**/genfixtures/**,**/dbtest/** | globs of test-support code judged like test files |
@@ -563,8 +564,17 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   `test_support` globs (default: `**/testutil/**`, `**/*test/**`, `**/tests/**`, `**/fixtures/**`,
   `**/genfixtures/**`, `**/dbtest/**`; a configured list replaces them) are judged like test
   files; the mechanism is shared in `pass`, and a `*test` directory that holds production code is
-  covered too, so narrow the list there. The panic check needs no `edges` param, while every
-  other check stays idle until `edges` is set. Sub-ids, each
+  covered too, so narrow the list there. The panic check and the thrown-error check need no
+  `edges` param, while every other check stays idle until `edges` is set. Without `edges`, a
+  thrown error is judged by the class it names: a specific error is an `error-flow/thrown`
+  warning in the `warn_languages`, and a generic one, or a specific one in another language, is an
+  `error-flow/thrown-hint` reminder. A bug class (Dart `StateError`, Python
+  `NotImplementedError`), a rethrow, a framework call, a throw in a constructor, a TypeScript, JavaScript,
+  Svelte or Dart setter, an override or loose module code, and an allow tag are silent. The tag
+  counts on the line of the `throw` or on the line above it, with the reason on that same line. A `severity` set on `error-flow` without
+  `edges` covers both sub-ids, so it turns the reminder into a warning. Without `edges` and with no
+  `extensions` of its own, a project also has `.tsx`, `.jsx`, `.mts`, `.cts`, `.mjs` and `.cjs`
+  read. Sub-ids, each
   configurable in `overrides`: `error-flow/throw` (a `throw`, or a SvelteKit `error()`, `redirect()` or `this.error()` call, with no allow tag on its line or the line above;
   a throw of a `domain_root` subtype or a `never_throw` type, tagged or not), `error-flow/rethrow`
   (`rethrow`, `throwWithStackTrace`), `error-flow/catch` (a `catch`, `on` clause, `.catchError(`
@@ -577,8 +587,8 @@ It covers a file named `Dockerfile` or `Containerfile`, `Dockerfile.<suffix>` or
   `extends` and `implements` clauses of the files analyzed in the run, so a run over a few
   changed files knows only the hierarchy those files declare. `allow_tags` are matched as
   substrings of the throw line and the line above. Scope a project to its own paths with
-  `overrides`; `extensions`: `.dart .ts .svelte`. The analyzer is idle until `edges` is set; an
-  empty list `[]` turns it on with no catch allowed anywhere.
+  `overrides`; `extensions`: `.dart .ts .svelte`. The catch checks are idle until `edges` is set;
+  an empty list `[]` turns them on with no catch allowed anywhere.
 - `deferred-commit` (Go only, outside test and generated files): a commit inside a `defer` closure
   that the named error alone selects, which a panic also reaches because the error is still nil. It
   reads a `.Commit(...)` call on the `err == nil` path, and a finisher (or `.Finish` on it) that

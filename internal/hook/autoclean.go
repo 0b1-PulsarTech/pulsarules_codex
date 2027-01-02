@@ -10,48 +10,11 @@ import (
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/remindonce"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/review"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/throwsite"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/hook/trigger"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/invisible"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/invisible/cleaner"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/printable"
-	"github.com/0b1-PulsarTech/pulsarules_codex/internal/projectroot"
 )
-
-func (disp *Dispatcher) throwEmission(in hookPayload) (trigger.Emission, error) {
-	filePath := in.ToolInput.FilePath
-	ext := filepath.Ext(filePath)
-	resolved, err := projectroot.ResolveInside(disp.projectDir, filePath)
-	if err != nil {
-		disp.debugThrowSkip(filePath, err.Error())
-		return trigger.Emission{}, nil
-	}
-	if reason := projectroot.StatGate(resolved); reason != "" {
-		disp.debugThrowSkip(filePath, reason)
-		return trigger.Emission{}, nil
-	}
-	src, err := os.ReadFile(resolved) //nolint:gosec // resolved by ResolveInside.
-	if err != nil {
-		disp.debugThrowSkip(filePath, err.Error())
-		return trigger.Emission{}, nil
-	}
-	hits := disp.throws.Scan(ext, string(src))
-	if len(hits) == 0 {
-		return trigger.Emission{}, nil
-	}
-	// A skill that is not installed here must not be named, as in the checklist.
-	skill := disp.throws.SkillFor(ext)
-	if !disp.facts.SkillInstalled(skill) {
-		skill = ""
-	}
-	return trigger.Emission{
-		Text: throwsite.Notice(printable.Path(filepath.Base(filePath)), hits, skill),
-	}, nil
-}
-
-func (disp *Dispatcher) debugThrowSkip(filePath, reason string) {
-	disp.logger.Debug("throw scan skipped", "path", filePath, "reason", reason)
-}
 
 func (disp *Dispatcher) fileAnalysisEmission(in hookPayload) (trigger.Emission, error) {
 	const budget = time.Second

@@ -94,3 +94,39 @@ export async function removeDraft(store: DraftStore, id: string): Promise<DraftE
   }
 }
 ```
+
+{{clauses "raise-only-boot"}} - a failure is returned; a throw only a bug can reach is tagged.
+
+Bad:
+
+```ts
+export function takeCall(call: Call | undefined): Call {
+  if (call === undefined) {
+    throw new UnknownCallError();
+  }
+  return call;
+}
+```
+
+Good:
+
+```ts
+export function takeCall(call: Call | undefined): readonly [Call, null] | readonly [null, UnknownCallError] {
+  if (call === undefined) {
+    return [null, new UnknownCallError()];
+  }
+  return [call, null];
+}
+
+export function labelOf(presence: Presence): string {
+  switch (presence) {
+    case "online":
+      return "online";
+    case "away":
+      return "away";
+    default:
+      // panic: presence is a closed union
+      throw new UnknownPresenceError(presence);
+  }
+}
+```

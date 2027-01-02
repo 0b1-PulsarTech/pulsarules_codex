@@ -17,10 +17,12 @@ type errorFacts struct {
 func (errs *errorFacts) visit(node *ast.Node) {
 	switch node.Kind {
 	case ast.KindThrowStatement:
+		name := thrownType(node.Expression())
 		errs.throws = append(errs.throws, syntax.Throw{
-			Line: errs.source.lineAt(node.Pos()),
-			Kind: syntax.ThrowRaise,
-			Type: thrownType(node.Expression()),
+			Line:  errs.source.lineAt(node.Pos()),
+			Kind:  syntax.ThrowRaise,
+			Type:  name,
+			Grade: gradeOf(name),
 		})
 	case ast.KindCatchClause:
 		errs.catches = append(errs.catches, syntax.Catch{Line: errs.source.lineAt(node.Pos())})
@@ -40,6 +42,17 @@ func thrownType(expression *ast.Node) string {
 		return ""
 	}
 	return callee.Text()
+}
+
+func gradeOf(name string) syntax.ThrowGrade {
+	switch name {
+	case "":
+		return ""
+	case "Error", "TypeError", "RangeError", "ReferenceError", "SyntaxError", "EvalError",
+		"URIError", "AggregateError", "DOMException":
+		return syntax.ThrowGeneric
+	}
+	return syntax.ThrowSpecific
 }
 
 func (errs *errorFacts) call(node *ast.Node) {

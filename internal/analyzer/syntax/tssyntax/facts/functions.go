@@ -62,6 +62,7 @@ func (functions *functionFacts) record(node, body *ast.Node) int {
 		Nested:         nested,
 		Anonymous:      who.kind == syntax.FuncClosure && !who.bound,
 		Override:       ast.HasSyntacticModifier(node, ast.ModifierFlagsOverride),
+		Setter:         node.Kind == ast.KindSetAccessor,
 		FirstStatement: functions.firstStatement(body),
 		Async:          awaits.Awaitable(node),
 		Class:          awaits.MemberClass(node),

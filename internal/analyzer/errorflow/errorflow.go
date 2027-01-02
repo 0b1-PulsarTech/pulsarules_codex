@@ -2,6 +2,7 @@ package errorflow
 
 import (
 	"path/filepath"
+	"slices"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow/errortypes"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/finding"
@@ -16,10 +17,11 @@ const (
 )
 
 const (
-	paramEdges      = "edges"
-	paramDomainRoot = "domain_root"
-	paramAllowTags  = "allow_tags"
-	paramNeverThrow = "never_throw"
+	paramEdges         = "edges"
+	paramDomainRoot    = "domain_root"
+	paramAllowTags     = "allow_tags"
+	paramNeverThrow    = "never_throw"
+	paramWarnLanguages = "warn_languages"
 )
 
 type Analyzer struct {
@@ -27,7 +29,7 @@ type Analyzer struct {
 }
 
 type reporters struct {
-	throw, rethrow, catch, matcher, result, edge finding.Reporter
+	throw, rethrow, catch, matcher, result, edge, thrown, thrownHint finding.Reporter
 }
 
 func NewAnalyzer() *Analyzer {
@@ -38,18 +40,22 @@ func NewAnalyzer() *Analyzer {
 		matcherID = ID + "/matcher"
 		resultID  = ID + "/result"
 		edgeID    = ID + "/edge"
+		thrownID  = ID + "/thrown"
+		hintID    = ID + "/thrown-hint"
 	)
 
 	newReporter := func(id string) finding.Reporter {
 		return finding.NewReporter(id, finding.SeverityWarning, finding.CatAST)
 	}
 	return &Analyzer{reporters: reporters{
-		throw:   newReporter(throwID),
-		rethrow: newReporter(rethrowID),
-		catch:   newReporter(catchID),
-		matcher: newReporter(matcherID),
-		result:  newReporter(resultID),
-		edge:    newReporter(edgeID),
+		throw:      newReporter(throwID),
+		rethrow:    newReporter(rethrowID),
+		catch:      newReporter(catchID),
+		matcher:    newReporter(matcherID),
+		result:     newReporter(resultID),
+		edge:       newReporter(edgeID),
+		thrown:     newReporter(thrownID),
+		thrownHint: finding.NewReporter(hintID, finding.SeverityReminder, finding.CatAST),
 	}}
 }
 
@@ -68,7 +74,12 @@ type settings struct {
 func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 	_, throwModel := ctx.Params(ID)[paramEdges]
 	opts, _ := schema().Decode(ctx.Params(ID))
-	eligible := pass.ExtensionFilter(ctx, ID, opts.extensions)
+	extensions := opts.extensions
+	if !throwModel {
+		scripts := language.Extensions(language.TypeScript, language.JavaScript)
+		extensions = slices.Concat(extensions, scripts)
+	}
+	eligible := pass.ExtensionFilter(ctx, ID, extensions)
 	var files []scoped
 	ctx.EachUnit(needs, func(fc pass.FileChange, file *syntax.File) []finding.Finding {
 		if eligible(fc) && !fc.Generated {
@@ -77,7 +88,7 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		return nil
 	})
 	if !throwModel {
-		return analyzer.goPanics(ctx, files, opts.allowTags)
+		return analyzer.withoutEdges(ctx, files, opts)
 	}
 	edges, problems := parseEdges(opts.edges)
 	syntaxFiles := make([]*syntax.File, 0, len(files))
@@ -95,26 +106,6 @@ func (analyzer *Analyzer) Analyze(ctx *pass.Context) []finding.Finding {
 		findings = append(findings, analyzer.checkFile(ctx, item, cfg)...)
 	}
 	return append(findings, analyzer.staleEdges(ctx, files, cfg)...)
-}
-
-func (analyzer *Analyzer) goPanics(
-	ctx *pass.Context, files []scoped, allowTags []string,
-) []finding.Finding {
-	var findings []finding.Finding
-	for _, item := range files {
-		if item.fc.IsTest || item.file.Entry {
-			continue
-		}
-		path := slashPath(item.fc)
-		lines := sourceLines(ctx, path)
-		for _, thrown := range item.file.Throws {
-			if thrown.Kind == syntax.ThrowPanic && !thrown.Sanctioned &&
-				!isTagged(lines, thrown.Line, allowTags) {
-				findings = append(findings, analyzer.checkThrow(path, lines, thrown, settings{})...)
-			}
-		}
-	}
-	return findings
 }
 
 func (analyzer *Analyzer) edgeProblems(problems []string) []finding.Finding {
@@ -137,7 +128,7 @@ func set(values []string) map[string]bool {
 
 func slashPath(fc pass.FileChange) string { return filepath.ToSlash(fc.Path) }
 
-const needs = syntax.CapThrows
+const needs = syntax.CapThrows | syntax.CapFunctions
 
 func Describe() pass.Descriptor {
 	return pass.Descriptor{

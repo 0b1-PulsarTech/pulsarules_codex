@@ -21,6 +21,7 @@ class Frame {
     required this.nested,
     required this.testContainer,
     this.override = false,
+    this.setter = false,
     this.isAsync = false,
     this.owner = '',
     this.returns = '',
@@ -32,7 +33,7 @@ class Frame {
   final List<Map<String, Object>> flags;
   final List<String> paramDefaults;
   final List<Map<String, Object>> paramTypes;
-  final bool nested, testContainer, override, isAsync, topLevel;
+  final bool nested, testContainer, override, setter, isAsync, topLevel;
   final String owner, returns;
   int complexity = 1;
 
@@ -53,6 +54,7 @@ class Frame {
     'testContainer': testContainer,
     'nested': nested,
     'override': override,
+    if (setter) 'setter': true,
     'async': isAsync,
     'class': owner,
     'returns': returns,

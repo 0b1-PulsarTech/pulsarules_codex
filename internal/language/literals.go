@@ -15,25 +15,12 @@ type Literals struct {
 	unreadFrom int
 }
 
-type ScanOption func(*literalSpec)
-
-func StringsEndAtNewline() ScanOption {
-	return func(spec *literalSpec) { spec.Strings.EndAtNewline = true }
-}
-
-func KeepSpansAtEOF() ScanOption {
-	return func(spec *literalSpec) { spec.keepAtEOF = true }
-}
-
-func ScanLiterals(ext, src string, options ...ScanOption) Literals {
+func ScanLiterals(ext, src string) Literals {
 	lang := ForExtension(ext)
 	if len(lang.strings.Delims) == 0 {
 		return Literals{}
 	}
 	spec := literalSpec{Comments: lang.Comments, Strings: lang.strings, Astral: lang.astral}
-	for _, option := range options {
-		option(&spec)
-	}
 	return spec.scan(src)
 }
 

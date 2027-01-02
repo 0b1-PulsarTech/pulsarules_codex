@@ -76,3 +76,35 @@ Good:
   }
 }
 ```
+
+{{clauses "raise-only-boot"}} - a failure is returned; a throw only a bug can reach is tagged.
+
+Bad:
+
+```dart
+Call takeCall(Call? call) {
+  if (call == null) {
+    throw UnknownCallException();
+  }
+  return call;
+}
+```
+
+Good:
+
+```dart
+(Call?, DomainError?) takeCall(Call? call) {
+  if (call == null) {
+    return (null, NotFound('call', ''));
+  }
+  return (call, null);
+}
+
+Call mustHaveCall(Call? call) {
+  if (call == null) {
+    // panic: the caller checked the call before
+    throw UnknownCallException();
+  }
+  return call;
+}
+```

@@ -319,69 +319,26 @@ func TestLiterals_InComment(t *testing.T) {
 	}
 }
 
-func TestScanLiterals_BothOptions(t *testing.T) {
+func TestScanLiterals_OpenString(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name       string
-		ext        string
-		src        string
-		marker     string
-		withOption bool
-		inside     bool
+		name string
+		src  string
 	}{
-		{"default: an open string hides later lines", ".ts", "a = 'x\n/*\nm\n", "m", false, false},
-		{"option: the next line is read again", ".ts", "a = 'x\n/*\nm\n", "m", true, true},
-		{"option: the comment is read", ".ts", "a = 'x\n/* m */\n", "m", true, true},
-		{"default: an open string is trimmed", ".ts", "a = 'x\nb = 'm'\n", "m", false, false},
-		{"option: a later string is kept", ".ts", "a = 'x\nb = 'm'\n", "m", true, true},
-		{"option: dart apostrophe line", ".dart", "a = 'x\nb = \"m\"\n", "m", true, true},
-		{"option: after an unclosed ${", ".ts", "a = `x ${b\nm\n", "m", true, true},
-		{"option: dart after an unclosed ${", ".dart", "a = '${b\nm\n", "m", true, true},
-		{"default: after an unclosed ${", ".ts", "a = `x ${b\nm\n", "m", false, false},
+		{"an open string hides later lines", "a = 'x\n/*\nm\n"},
+		{"an open string is trimmed", "a = 'x\nb = 'm'\n"},
+		{"an unclosed ${ is trimmed", "a = `x ${b\nm\n"},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 
-			var options []ScanOption
-			if testCase.withOption {
-				options = append(options, StringsEndAtNewline(), KeepSpansAtEOF())
-			}
-			found := ScanLiterals(testCase.ext, testCase.src, options...)
-			offset := strings.Index(testCase.src, testCase.marker)
-			if got := found.Contains(offset) || found.InComment(offset); got != testCase.inside {
-				t.Errorf("hidden = %v, want %v for %q", got, testCase.inside, testCase.src)
+			found := ScanLiterals(".ts", testCase.src)
+			offset := strings.Index(testCase.src, "m")
+			if found.Contains(offset) || found.InComment(offset) {
+				t.Errorf("m is hidden, want it read as unknown in %q", testCase.src)
 			}
 		})
-	}
-}
-
-func TestScanLiterals_KeepSpansAtEOF(t *testing.T) {
-	t.Parallel()
-
-	const src = "/* a */ x = 'y'\n/* open\nm"
-	found := ScanLiterals(".ts", src, StringsEndAtNewline(), KeepSpansAtEOF())
-	for _, marker := range []string{"a */", "'y'", "open", "m"} {
-		offset := strings.Index(src, marker)
-		if !found.Contains(offset) && !found.InComment(offset) {
-			t.Errorf("%q is not hidden, want hidden", marker)
-		}
-	}
-	if found.Incomplete() {
-		t.Errorf("Incomplete = true, want false: the EOF run is read as one comment")
-	}
-}
-
-func TestScanLiterals_StringsEndAtNewlineAloneTrimsAtEOF(t *testing.T) {
-	t.Parallel()
-
-	const src = "/* a */ x = 'y'\n/* open\nm"
-	found := ScanLiterals(".ts", src, StringsEndAtNewline())
-	if !found.Incomplete() {
-		t.Errorf("Incomplete = false, want true: an EOF run is not kept without KeepSpansAtEOF")
-	}
-	if offset := strings.Index(src, "m"); found.Contains(offset) || found.InComment(offset) {
-		t.Errorf("the open comment is hidden, want it trimmed")
 	}
 }

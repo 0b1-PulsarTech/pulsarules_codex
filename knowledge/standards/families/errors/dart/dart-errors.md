@@ -12,6 +12,7 @@ analyzers:
     - error-message-shape
     - error-text-match
 enforced_by:
+    "raise-only-boot": [error-flow]
     "no-silent-swallow": [swallowed-error]
     "match-by-kind": [error-text-match]
     "message-shape": [error-message-shape]
@@ -94,7 +95,7 @@ Forbidden: A `try`/`catch` at the call site standing in for the error check.
 
 ### raise-only-boot
 
-Fact: The compiler checks a `switch` over a `sealed` hierarchy, so it needs no throwing arm. Name the boundary in a comment unless it is obvious.
+Fact: The compiler checks a `switch` over a `sealed` hierarchy, so it needs no throwing arm. Name the boundary in a comment unless it is obvious. `error-flow` reports a thrown error class; tag the line above `// panic: <why>` or `// framework: <contract>` to keep it.
 
 ### wrap-with-cause
 
