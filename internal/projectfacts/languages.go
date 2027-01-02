@@ -62,16 +62,7 @@ func (res *Resolver) HasLanguage(id language.ID) bool {
 }
 
 func (res *Resolver) buildLanguages() (Languages, error) {
-	opts := detect.Options{
-		Lister:    res.in.Lister,
-		MaxDepth:  detect.DefaultMaxDepth,
-		ListSkips: res.GitSkips(),
-		WalkSkips: res.WalkSkips(),
-	}
-	if cfg := res.in.Config; cfg != nil && cfg.LanguageDepth != nil {
-		opts.MaxDepth = *cfg.LanguageDepth
-	}
-	found, err := detect.Detect(res.in.Root, opts)
+	found, err := detect.Detect(res.in.Root, res.detectOptions())
 	if err != nil {
 		return Languages{}, fmt.Errorf("detect languages: %w", err)
 	}

@@ -36,11 +36,15 @@ func resolveLanguages(
 	return languages.Set, languages.Origin != projectfacts.OriginDetected, nil
 }
 
+func bringsSkills(idx *knowledge.Index, set detect.Set) bool {
+	return slices.ContainsFunc(idx.Skills, func(skill knowledge.Skill) bool {
+		return len(skill.Languages) > 0 && idx.Fits(skill.ID, set.Strings()...)
+	})
+}
+
 func noteBare(cfg installConfig, idx *knowledge.Index, set detect.Set, warn io.Writer) bool {
 	// A global install names its languages, so an empty set there is the caller's own words.
-	if cfg.global || slices.ContainsFunc(idx.Skills, func(skill knowledge.Skill) bool {
-		return len(skill.Languages) > 0 && idx.Fits(skill.ID, set.Strings()...)
-	}) {
+	if cfg.global || bringsSkills(idx, set) {
 		return false
 	}
 	if cfg.isAll {
@@ -49,6 +53,17 @@ func noteBare(cfg installConfig, idx *knowledge.Index, set detect.Set, warn io.W
 				"skills only. Pass --languages to add language skills.\n", cfg.absBase)
 	}
 	return true
+}
+
+func prunesBare(cfg installConfig, idx *knowledge.Index, facts installFacts, warn io.Writer) bool {
+	unseen, err := facts.res.Unseen()
+	if err == nil && !unseen.IsPartial && !bringsSkills(idx, unseen.Set) {
+		return true
+	}
+	// A module git ignores, a locked directory or a missing checkout may still need its skills.
+	_, _ = fmt.Fprintf(warn, "warning: part of %q was not read, so no installed language skill is "+
+		"removed. Pass --languages to choose, or none to remove them.\n", cfg.absBase)
+	return false
 }
 
 func globalLanguages(override []string) (detect.Set, error) {

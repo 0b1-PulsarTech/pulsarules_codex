@@ -92,6 +92,8 @@ func TestNoteBare(t *testing.T) {
 	}
 }
 
+const rustManifest = "Cargo.toml"
+
 func writeFiles(tb testing.TB, dir string, names []string) {
 	tb.Helper()
 
@@ -139,7 +141,6 @@ func projectInstall(dir string) Command {
 
 //nolint:paralleltest // captureStreams swaps os.Stdout and os.Stderr.
 func TestRun_OnlyKnownLanguagesBringTheirSkills(t *testing.T) {
-	const rustManifest = "Cargo.toml"
 	testCases := []struct {
 		name      string
 		files     []string
@@ -187,6 +188,91 @@ func TestRun_OnlyKnownLanguagesBringTheirSkills(t *testing.T) {
 }
 
 //nolint:paralleltest // captureStreams swaps os.Stdout and os.Stderr.
+func TestRun_ReinstallOnRustPrunesTheLanguageSkillsWeOwn(t *testing.T) {
+	testCases := []struct {
+		name  string
+		files []string
+	}{
+		{name: "manifest alone", files: []string{rustManifest}},
+		{name: "manifest and source", files: []string{rustManifest, "src/main.rs"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeFiles(t, dir, testCase.files)
+			first := projectInstall(dir)
+			first.languages = []string{"go", "dart", "python", "typescript"}
+			if _, _, err := runCommand(t, &first); err != nil {
+				t.Fatalf("first install: %v", err)
+			}
+			own := filepath.Join(dir, ".claude", "skills", "dart-style", "SKILL.md")
+			if err := os.WriteFile(own, []byte("mine\n"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			second := projectInstall(dir)
+			if _, _, err := runCommand(t, &second); err != nil {
+				t.Fatalf("second install: %v", err)
+			}
+			for _, id := range []string{"go-style", "py-style", "ts-style"} {
+				if exists(t, dir, ".claude", "skills", id, "SKILL.md") {
+					t.Errorf("%s survived the reinstall", id)
+				}
+			}
+			if kept, readErr := os.ReadFile(own); readErr != nil || string(kept) != "mine\n" {
+				t.Errorf("the dart-style written by the user = %q, %v", kept, readErr)
+			}
+		})
+	}
+}
+
+//nolint:paralleltest // captureStreams swaps os.Stdout and os.Stderr.
+func TestRun_OnlyACompleteDetectionPrunes(t *testing.T) {
+	testCases := []struct {
+		name     string
+		isLocked bool
+		isKept   bool
+		wantWarn string
+	}{
+		{name: "the module is gone", wantWarn: "--languages"},
+		{name: "the module cannot be read", isLocked: true, isKept: true, wantWarn: "not read"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			dir := t.TempDir()
+			writeFiles(t, dir, []string{"svc/go.mod"})
+			first := projectInstall(dir)
+			if _, _, err := runCommand(t, &first); err != nil {
+				t.Fatalf("first install: %v", err)
+			}
+			module := filepath.Join(dir, "svc")
+			if testCase.isLocked {
+				if err := os.Chmod(module, 0); err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = os.Chmod(module, 0o700) })
+			} else if err := os.RemoveAll(module); err != nil {
+				t.Fatal(err)
+			}
+			second := projectInstall(dir)
+			_, stderr, err := runCommand(t, &second)
+			if err != nil {
+				t.Fatalf("second install: %v", err)
+			}
+			if got := exists(
+				t,
+				dir,
+				".claude",
+				"skills",
+				"go-style",
+				"SKILL.md",
+			); got != testCase.isKept {
+				t.Errorf("go-style installed = %v, want %v", got, testCase.isKept)
+			}
+			assertFragment(t, "stderr", stderr, testCase.wantWarn)
+		})
+	}
+}
+
 func TestResolveLanguages_GlobalBringsEveryLanguageSkill(t *testing.T) {
 	t.Parallel()
 

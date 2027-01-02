@@ -23,8 +23,12 @@ hooks in [hooks.md](hooks.md).
   or `go.work` at any depth, count.
 - `--languages go,dart` overrides the detected languages for that run only and is never written; to
   keep a choice, set `languages:` in `.pulsarules.yaml`. A reinstall prunes the skills of a language
-  that no longer fits when the set comes from `--languages` or `languages:`; any detected set is a
-  guess, keeps them and prints a hint. Only a skill that carries the pulsarules marker is removed. A global install
+  that no longer fits when the set comes from `--languages` or `languages:`, or when it holds no
+  language a skill targets; any other detected set is a guess, keeps them and prints a hint. Nothing
+  is pruned for a missing language when part of the tree could not be read (a failed git listing, a
+  locked or linked directory, a file or submodule not checked out), or when the disk holds a module
+  detection skips, such as one git ignores or a nested repository; `install` warns, and
+  `--languages none` prunes anyway. Only a skill that carries the pulsarules marker is removed. A global install
   never prunes. A legacy `.pulsarules-languages.json` is
   deleted by `install` and `uninstall`; when its non-empty list differs from what a plain install
   would detect, and `.pulsarules.yaml` sets no `languages:`, `install` prints

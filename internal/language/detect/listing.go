@@ -18,7 +18,8 @@ type Lister interface {
 type listing struct {
 	files []string
 	// reach bounds how far below a marker a walk looks for sources; a git listing has no bound.
-	reach int
+	reach        int
+	isIncomplete bool
 }
 
 func listFiles(root string, opts Options) (listing, error) {
@@ -31,11 +32,11 @@ func listFiles(root string, opts Options) (listing, error) {
 	}
 	// A walk has no complete listing to lean on, so sources are sought only a few levels below a marker.
 	const sourceReach = 4
-	files, err := walkFiles(root, opts.MaxDepth+sourceReach, opts.WalkSkips)
+	files, isPartial, err := walkFiles(root, opts.MaxDepth+sourceReach, opts.WalkSkips)
 	if err != nil && listErr != nil {
 		err = errors.Join(listErr, err)
 	}
-	return listing{files: files, reach: sourceReach}, err
+	return listing{files: files, reach: sourceReach, isIncomplete: isPartial || listErr != nil}, err
 }
 
 func withoutSkipped(files []string, skips source.SkipSet) []string {
@@ -49,9 +50,10 @@ func withoutSkipped(files []string, skips source.SkipSet) []string {
 	return kept
 }
 
-func walkFiles(root string, deepest int, skips source.SkipSet) ([]string, error) {
-	var files []string
-	err := fs.WalkDir(
+func walkFiles(
+	root string, deepest int, skips source.SkipSet,
+) (files []string, isPartial bool, err error) {
+	err = fs.WalkDir(
 		os.DirFS(root),
 		".",
 		func(path string, entry fs.DirEntry, walkErr error) error {
@@ -60,6 +62,7 @@ func walkFiles(root string, deepest int, skips source.SkipSet) ([]string, error)
 				if path == "." {
 					return walkErr
 				}
+				isPartial = true
 				return nil //nolint:nilerr // skip the bad entry, keep walking.
 			}
 			if !entry.IsDir() {
@@ -73,7 +76,7 @@ func walkFiles(root string, deepest int, skips source.SkipSet) ([]string, error)
 		},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("walk %q: %w", root, err)
+		return nil, false, fmt.Errorf("walk %q: %w", root, err)
 	}
-	return files, nil
+	return files, isPartial, nil
 }

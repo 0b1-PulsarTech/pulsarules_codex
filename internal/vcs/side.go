@@ -61,6 +61,30 @@ func (repo *Repository) ListFiles() ([]string, error) {
 	return slices.Compact(files), nil
 }
 
+func (repo *Repository) AbsentFiles() ([]string, error) {
+	const listTimeout = 30 * time.Second
+	const gitlink = "160000 "
+	out, err := repo.gitWithin(listTimeout, "ls-files", "-z", "--stage")
+	if err != nil {
+		return nil, fmt.Errorf("list absent files: %w", err)
+	}
+	var absent []string
+	for entry := range strings.SplitSeq(out, "\x00") {
+		fields, file, found := strings.Cut(entry, "\t")
+		if !found {
+			continue
+		}
+		disk := filepath.Join(repo.root, filepath.FromSlash(file))
+		if strings.HasPrefix(fields, gitlink) {
+			disk, file = filepath.Join(disk, ".git"), file+"/"
+		}
+		if _, statErr := os.Lstat(disk); errors.Is(statErr, fs.ErrNotExist) {
+			absent = append(absent, file)
+		}
+	}
+	return absent, nil
+}
+
 func (repo *Repository) Entry(side Side, file string) (mode, id string, err error) {
 	args := []string{"--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", file}
 	idField := 2

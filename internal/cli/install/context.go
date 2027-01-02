@@ -68,8 +68,8 @@ func newTargetContext(
 		return hostversion.Read(context.Background(), command)
 	}
 	shared.Languages = languages
-	shared.PruneLanguages = isChosen
-	shared.KeepUnserved = isBare && !isChosen
+	shared.PruneLanguages = isChosen || (isBare && prunesBare(cfg, shared.Index, facts, os.Stderr))
+	shared.KeepUnserved = isBare && !shared.PruneLanguages
 	return shared, nil
 }
 

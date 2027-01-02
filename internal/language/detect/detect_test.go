@@ -251,6 +251,12 @@ func TestDetect_Unmarked(t *testing.T) {
 			want:  []string{"rust"},
 		},
 		{name: "tooling config is not javascript", files: []string{"eslint.config.js"}},
+		{
+			name: "examples and generated code decide nothing",
+			files: []string{
+				"examples/a.py", "docs/example/b.ts", "generated/c.go", "dist/d.js",
+			},
+		},
 		{name: "tooling manifest alone is nothing", files: []string{"package.json"}},
 		{name: "a recognized marker leaves it empty", files: []string{"go.mod", "tools/x.py"}},
 	}
