@@ -71,7 +71,8 @@ func (runner Runner) spawn(ctx context.Context) (*worker, error) {
 		return nil, fmt.Errorf("start parser: %w", err)
 	}
 	return &worker{
-		cmd: cmd, stdin: stdin, pipe: stdout, stdout: bufio.NewReader(stdout),
+		cmd: cmd, stdin: stdin, pipe: stdout,
+		sender: newFrameWriter(stdin), replies: newFrameReader(bufio.NewReader(stdout)),
 		stderr: stderr, cancel: cancel,
 	}, nil
 }

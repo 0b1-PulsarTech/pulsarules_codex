@@ -1,7 +1,6 @@
 package sandbox
 
 import (
-	"bufio"
 	"context"
 	"fmt"
 	"io"
@@ -14,9 +13,10 @@ import (
 
 type worker struct {
 	cmd     *exec.Cmd
-	stdin   io.WriteCloser
+	stdin   io.Closer
 	pipe    io.Closer
-	stdout  *bufio.Reader
+	sender  *frameWriter
+	replies *frameReader
 	stderr  *tail
 	cancel  context.CancelFunc
 	expired atomic.Bool
@@ -37,7 +37,7 @@ func (status exitStatus) String() string {
 func (live *worker) greet(wall time.Duration) error {
 	fired, err := live.within(wall, func() error {
 		var greeting hello
-		if err := readFrame(live.stdout, &greeting); err != nil {
+		if err := live.replies.read(&greeting); err != nil {
 			return fmt.Errorf("%w: %w", errGreeting, err)
 		}
 		if greeting.Protocol != protocol {
@@ -71,11 +71,11 @@ func (live *worker) exchange(request Request, wall time.Duration) (*syntax.File,
 }
 
 func (live *worker) roundTrip(request Request) (*syntax.File, error) {
-	if err := writeFrame(live.stdin, request); err != nil {
+	if err := live.sender.write(request); err != nil {
 		return nil, err
 	}
 	var answer reply
-	if err := readFrame(live.stdout, &answer); err != nil {
+	if err := live.replies.read(&answer); err != nil {
 		return nil, err
 	}
 	if answer.Seq != request.Seq {

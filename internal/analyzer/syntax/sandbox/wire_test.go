@@ -12,7 +12,7 @@ func TestProtocolIsPinned(t *testing.T) {
 	if err != nil {
 		t.Fatalf("marshal: %v", err)
 	}
-	if string(body) != `{"Protocol":2}` {
+	if string(body) != `{"Protocol":3}` {
 		t.Fatalf("greeting %s", body)
 	}
 }

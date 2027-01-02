@@ -57,7 +57,8 @@ func helperModes() map[string]func([]string) {
 		"garbage":  func([]string) { greeting(); emit([]byte("not a frame at all")) },
 		"partial":  func([]string) { greeting(); emit([]byte{0, 0, 0, 100, '{'}) },
 		"plain":    func([]string) { emit([]byte("plain output\n")) },
-		"badproto": func([]string) { _ = writeFrame(os.Stdout, hello{Protocol: protocol + 1}) },
+		"badproto": func([]string) { _ = newFrameWriter(os.Stdout).write(hello{Protocol: protocol + 1}) },
+		"oldproto": func([]string) { _ = newFrameWriter(os.Stdout).write(hello{Protocol: 2}) },
 		"silent":   func([]string) { _, _ = io.Copy(io.Discard, os.Stdin) },
 		"wrongseq": func([]string) { wrongSeq() },
 		"middle":   func([]string) { middle() },
@@ -106,7 +107,7 @@ func sleeperCommand() *exec.Cmd {
 
 func holdStdout() {
 	var request Request
-	if err := readFrame(os.Stdin, &request); err != nil {
+	if err := newFrameReader(os.Stdin).read(&request); err != nil {
 		os.Exit(2)
 	}
 	sleeper := sleeperCommand()
@@ -118,7 +119,7 @@ func holdStdout() {
 
 func spawnSleeper(pidFile string) {
 	var request Request
-	if err := readFrame(os.Stdin, &request); err != nil {
+	if err := newFrameReader(os.Stdin).read(&request); err != nil {
 		os.Exit(2)
 	}
 	sleeper := sleeperCommand()
@@ -132,10 +133,12 @@ func spawnSleeper(pidFile string) {
 	<-time.After(time.Minute)
 }
 
-func greeting() {
-	if err := writeFrame(os.Stdout, hello{Protocol: protocol}); err != nil {
+func greeting() *frameWriter {
+	frames := newFrameWriter(os.Stdout)
+	if err := frames.write(hello{Protocol: protocol}); err != nil {
 		os.Exit(2)
 	}
+	return frames
 }
 
 func recurse(report string) {
@@ -158,8 +161,15 @@ func helperHandle(request Request) *syntax.File {
 	case "limit":
 		limit := strconv.FormatInt(debug.SetMemoryLimit(-1), 10)
 		return &syntax.File{Path: request.Source.Path, ParseError: limit}
+	case "bigreply":
+		return &syntax.File{ParseError: strings.Repeat("a", maxFrame)}
 	case "crash":
 		os.Exit(1)
+	case "truncate":
+		emit([]byte{0, 0, 0, 100, '{'})
+		os.Exit(0)
+	case "garble":
+		emit([]byte{0, 0, 0, 2, '{', '{'})
 	case "alloc":
 		blob := make([]byte, 256<<20)
 		for idx := 0; idx < len(blob); idx += 4096 {
@@ -174,15 +184,12 @@ func helperHandle(request Request) *syntax.File {
 }
 
 func wrongSeq() {
-	greeting()
+	frames := greeting()
 	var request Request
-	if err := readFrame(os.Stdin, &request); err != nil {
+	if err := newFrameReader(os.Stdin).read(&request); err != nil {
 		os.Exit(2)
 	}
-	_ = writeFrame(
-		os.Stdout,
-		reply{Seq: request.Seq + 1, File: syntax.File{Path: request.Source.Path}},
-	)
+	_ = frames.write(reply{Seq: request.Seq + 1, File: syntax.File{Path: request.Source.Path}})
 	os.Exit(0)
 }
 
@@ -193,10 +200,8 @@ func middle() {
 	if err != nil || child.Start() != nil {
 		os.Exit(3)
 	}
-	if err = writeFrame(
-		stdin,
-		Request{Seq: 1, Source: syntax.Source{Path: "hangsignal"}},
-	); err != nil {
+	hang := Request{Seq: 1, Source: syntax.Source{Path: "hangsignal"}}
+	if err = newFrameWriter(stdin).write(hang); err != nil {
 		os.Exit(3)
 	}
 	reader, _, err := os.Pipe()

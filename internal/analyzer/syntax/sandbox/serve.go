@@ -30,7 +30,8 @@ func serve(in io.Reader, out io.Writer, handle func(Request) *syntax.File, limit
 		cancel()
 		workers.Wait()
 	}()
-	if err := writeFrame(out, hello{Protocol: protocol}); err != nil {
+	replies := newFrameWriter(out)
+	if err := replies.write(hello{Protocol: protocol}); err != nil {
 		return exitProtocol
 	}
 	input := &feed{requests: make(chan Request), ended: make(chan int, 1)}
@@ -40,7 +41,7 @@ func serve(in io.Reader, out io.Writer, handle func(Request) *syntax.File, limit
 		case request := <-input.requests:
 			file := handle(request)
 			input.pending.Add(-1)
-			if err := writeFrame(out, reply{Seq: request.Seq, File: *file}); err != nil {
+			if err := replies.write(reply{Seq: request.Seq, File: *file}); err != nil {
 				return exitProtocol
 			}
 		case code := <-input.ended:
@@ -50,10 +51,10 @@ func serve(in io.Reader, out io.Writer, handle func(Request) *syntax.File, limit
 }
 
 func (input *feed) read(ctx context.Context, in io.Reader, exit func(int)) {
-	reader := bufio.NewReader(in)
+	requests := newFrameReader(bufio.NewReader(in))
 	for {
 		var request Request
-		if err := readFrame(reader, &request); err != nil {
+		if err := requests.read(&request); err != nil {
 			input.finish(err, exit)
 			return
 		}
