@@ -17,7 +17,7 @@ import (
 func TestProviderLanguages(t *testing.T) {
 	t.Parallel()
 
-	want := []language.ID{language.Python}
+	want := []language.ID{language.Python, language.Rust}
 	if got := New().Languages(); !slices.Equal(got, want) {
 		t.Fatalf("Languages() = %v, want %v", got, want)
 	}
@@ -64,6 +64,42 @@ func TestProviderSummarize(t *testing.T) {
 			}
 			if file.Front != pythonFrontName || file.Language != language.Python {
 				t.Fatalf("front %q language %q", file.Front, file.Language)
+			}
+		})
+	}
+}
+
+func TestProviderSummarizeRust(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name    string
+		path    string
+		isEntry bool
+	}{
+		{name: "a library file", path: "src/lib.rs"},
+		{name: "a binary root", path: "src/main.rs", isEntry: true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			corpus := withContent(map[string]string{testCase.path: "fn run() {}\n"})
+			got, err := New().Summarize(context.Background(), corpus)
+			file := got[testCase.path]
+			if err != nil || file == nil {
+				t.Fatalf("summarize %+v, %v", file, err)
+			}
+			type header struct {
+				front     string
+				language  language.ID
+				isEntry   bool
+				functions int
+			}
+			seen := header{file.Front, file.Language, file.Entry, len(file.Functions)}
+			want := header{"tree-sitter:rust", language.Rust, testCase.isEntry, 1}
+			if seen != want {
+				t.Fatalf("summary %+v, want %+v", seen, want)
 			}
 		})
 	}

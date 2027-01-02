@@ -32,7 +32,7 @@ func RunChild(args []string, exit func(int)) bool {
 }
 
 func (provider *Provider) Languages() []language.ID {
-	return []language.ID{language.Python}
+	return []language.ID{language.Python, language.Rust}
 }
 
 func (provider *Provider) SummaryInputs(syntax.Corpus) func(path string) string {
@@ -61,7 +61,7 @@ func summarize(
 	if err := ctx.Err(); err != nil {
 		return nil, fmt.Errorf("check context: %w", err)
 	}
-	summary := newSummary(source.Path, pythonFront())
+	summary := newSummary(source.Path, frontFor(source.Path))
 	if reason := budget.CheckSize(string(source.Content)); reason != "" {
 		summary.ParseError = reason
 		return summary, nil

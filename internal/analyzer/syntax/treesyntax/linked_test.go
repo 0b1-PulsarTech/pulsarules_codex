@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -25,6 +26,7 @@ func taskfileTags(t *testing.T) string {
 }
 
 func foreignScanners(nm string) []string {
+	registered := []string{"Python", "Rust", "Register"}
 	var found []string
 	for line := range strings.Lines(nm) {
 		_, after, ok := strings.Cut(line, "grammars/runtime.")
@@ -36,14 +38,14 @@ func foreignScanners(nm string) []string {
 		if end <= 0 || strings.ToUpper(name[:1]) != name[:1] {
 			continue
 		}
-		if language := name[:end]; language != "Python" && language != "Register" {
+		if language := name[:end]; !slices.Contains(registered, language) {
 			found = append(found, language)
 		}
 	}
 	return found
 }
 
-func TestTaggedBinaryLinksOnlyPythonScanner(t *testing.T) {
+func TestTaggedBinaryLinksOnlyRegisteredScanners(t *testing.T) {
 	t.Parallel()
 
 	if testing.Short() {

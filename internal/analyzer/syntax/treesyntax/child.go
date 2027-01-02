@@ -14,7 +14,7 @@ func newSummary(path string, chosen front) *syntax.File {
 }
 
 func handleRequest(request sandbox.Request) (result *syntax.File) {
-	chosen := pythonFront()
+	chosen := frontFor(request.Source.Path)
 	summary := newSummary(request.Source.Path, chosen)
 	defer func() {
 		if recovered := recover(); recovered != nil {

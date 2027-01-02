@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/odvcencio/gotreesitter/grammars/python"
+	"github.com/odvcencio/gotreesitter/grammars/rust"
 )
 
 func TestGrammarPins(t *testing.T) {
@@ -12,11 +13,13 @@ func TestGrammarPins(t *testing.T) {
 
 	const (
 		wantModule = "github.com/odvcencio/gotreesitter"
-		wantSHA    = "cde4a67dc6af6e1232dbbd1eab8618478d1d73727020e8a8002542390a452d37"
+		pythonSHA  = "cde4a67dc6af6e1232dbbd1eab8618478d1d73727020e8a8002542390a452d37"
+		rustSHA    = "1f00617f5a6cb9106bb3739d6ab8c592772b87b20d232adff9faf1552fa396fd"
 		wantTag    = "v0.59.0"
 	)
-	if python.BlobSHA256 != wantSHA {
-		t.Fatalf("python grammar blob sha256 = %s, want %s", python.BlobSHA256, wantSHA)
+	got := [2]string{python.BlobSHA256, rust.BlobSHA256}
+	if want := [2]string{pythonSHA, rustSHA}; got != want {
+		t.Fatalf("grammar blob sha256 (python, rust) = %v, want %v", got, want)
 	}
 	build, ok := debug.ReadBuildInfo()
 	if !ok {
