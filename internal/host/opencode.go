@@ -60,8 +60,8 @@ func (opencodeTarget) Install(ctx Context) (Report, error) {
 		if installErr != nil {
 			report.Warn("opencode plugin: %v", installErr)
 		}
-		if ctx.OpencodeVersion != nil {
-			if warning := opencode.VersionWarning(ctx.OpencodeVersion()); warning != "" {
+		if ctx.InstalledVersion != nil {
+			if warning := opencode.VersionWarning(ctx.InstalledVersion("opencode")); warning != "" {
 				report.Warn("%s", warning)
 			}
 		}

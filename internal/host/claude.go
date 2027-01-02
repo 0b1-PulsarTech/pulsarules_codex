@@ -55,10 +55,11 @@ func (claudeTarget) Install(ctx Context) (Report, error) {
 	warnMissingMCP(ctx, dest, &report)
 	warnShadowedSkills(ctx, claudeDir, &report)
 	// The session hook already delivers the standards; Claude Code needs only the project's text.
-	if !ctx.Global {
+	if !ctx.Global && !ctx.NoRules {
 		if err := writeProfile(ctx, ctx.Base, agents.ProfileProject, &report); err != nil {
 			return report, err
 		}
+		ctx.warnClaudeReading(&report)
 	}
 	if ctx.NoHooks {
 		return report, nil

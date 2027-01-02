@@ -88,7 +88,10 @@ hooks in [hooks.md](hooks.md).
   `profile=project`) and your section, since the session hook already delivers the standards. A full
   file stays full, `codex`, `opencode` and `agents` turn a project-only one into a full one, and
   `uninstall --target claude` removes only the project-only kind. `--global` writes none, and
-  `install` never creates or deletes a `CLAUDE.md`.
+  `install` never creates, changes or deletes a `CLAUDE.md`, and an `AGENTS.md` that links to one is
+  left alone: move that file over the link. It warns about each non-empty `CLAUDE.md`,
+  `.claude/CLAUDE.md` or `CLAUDE.local.md` in the project or above it, your own `~/.claude` aside,
+  and about a Claude Code older than 2.1.277, which does not read `AGENTS.md`.
 - In a git worktree whose `AGENTS.md` is a link to the one in the main checkout, `install` and
   `uninstall` leave it alone and say where to run. The title is the main checkout's folder name.
   The same holds for a link into another worktree of a submodule or of a bare repository. While

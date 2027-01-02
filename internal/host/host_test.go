@@ -84,3 +84,61 @@ func subagentContext(tb testing.TB, base string, ids ...string) Context {
 	ctx.Subagents = ids
 	return ctx
 }
+
+func TestClaudeInstall_WarnsWhatKeepsClaudeFromReading(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		version  func(string) string
+		isGlobal bool
+		noRules  bool
+		want     []string
+	}{
+		{
+			name: "an old Claude Code", version: oldClaude,
+			want: []string{"does not read AGENTS.md", "hides AGENTS.md"},
+		},
+		{name: "nobody looked", want: []string{"hides AGENTS.md"}},
+		{name: "no AGENTS.md asked", version: oldClaude, noRules: true},
+		{
+			name:     "a global install",
+			version:  oldClaude,
+			isGlobal: true,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			base := t.TempDir()
+			memory := filepath.Join(base, "CLAUDE.md")
+			if err := os.WriteFile(memory, []byte("mine\n"), 0o600); err != nil {
+				t.Fatalf("seed: %v", err)
+			}
+			ctx := newTestContext(t, base, nil)
+			ctx.Global, ctx.InstalledVersion = testCase.isGlobal, testCase.version
+			ctx.NoRules = testCase.noRules
+			report, err := (claudeTarget{}).Install(ctx)
+			if err != nil {
+				t.Fatalf("Install: %v", err)
+			}
+			got := strings.Join(report.Warnings, "\n")
+			if len(report.Warnings) != len(testCase.want) {
+				t.Errorf("warnings = %q, want %d", got, len(testCase.want))
+			}
+			for _, want := range testCase.want {
+				if !strings.Contains(got, want) {
+					t.Errorf("warnings = %q, want %q", got, want)
+				}
+			}
+		})
+	}
+}
+
+func oldClaude(command string) string {
+	if command != "claude" {
+		return ""
+	}
+	return "2.1.276"
+}

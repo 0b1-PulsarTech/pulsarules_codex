@@ -47,3 +47,12 @@ case-insensitively, and the same `allow` globs (matched on the `.gitignore` path
 - Forbidden: Naming an agent tooling path in a committed `.gitignore` instead of `.git/info/exclude`.
 
 - Check: No tracked `.gitignore` names an agent tooling path.
+
+### agents-file-only
+
+Put a project's instructions in `AGENTS.md` only, never in `CLAUDE.md`, `.claude/CLAUDE.md` or
+`CLAUDE.local.md`: Claude Code reads one of those in place of `AGENTS.md`.
+
+- Forbidden: Project instructions in any `CLAUDE.md` file, or one that only imports `AGENTS.md`.
+
+- Check: No project holds a `CLAUDE.md`.

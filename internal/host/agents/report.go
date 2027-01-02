@@ -20,6 +20,10 @@ func Install(req Request, rpt *report.Report) error {
 		rpt.Note("%s links to %s; run install there", FileName, mainPath)
 		return nil
 	}
+	if target, isClaudeFile := linkedClaudeFile(req.Dir); isClaudeFile {
+		warnClaudeLink(rpt, target, "install")
+		return nil
+	}
 	path := filepath.Join(req.Dir, FileName)
 	outcome, ledger, err := Write(req)
 	rpt.Merge(ledger.Report())
@@ -59,6 +63,10 @@ func Remove(dir string, rpt *report.Report) error {
 	}
 	if isLinked {
 		rpt.Note("%s links to %s; run uninstall there", FileName, mainPath)
+		return nil
+	}
+	if target, isClaudeFile := linkedClaudeFile(dir); isClaudeFile {
+		warnClaudeLink(rpt, target, "uninstall")
 		return nil
 	}
 	path := filepath.Join(dir, FileName)
