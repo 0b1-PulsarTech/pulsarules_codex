@@ -21,7 +21,15 @@ func TestWrite_RendersOnlySelectedSkills(t *testing.T) {
 		t.Fatalf("load embedded knowledge: %v", err)
 	}
 	projectDir := t.TempDir()
-	wrote, _, err := Write(fakeTemplates(), projectDir, idx, goStyle())
+	wrote, _, err := Write(
+		Request{
+			Templates: fakeTemplates(),
+			Index:     idx,
+			Selection: goStyle(),
+			Dir:       projectDir,
+			Scope:     ScopeProject,
+		},
+	)
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -92,7 +100,15 @@ func TestWrite_OwnershipDiscipline(t *testing.T) {
 				}
 			}
 
-			wrote, _, writeErr := Write(fakeTemplates(), projectDir, idx, goStyle())
+			wrote, _, writeErr := Write(
+				Request{
+					Templates: fakeTemplates(),
+					Index:     idx,
+					Selection: goStyle(),
+					Dir:       projectDir,
+					Scope:     ScopeProject,
+				},
+			)
 			if writeErr != nil {
 				t.Fatalf("Write: %v", writeErr)
 			}
@@ -173,10 +189,13 @@ func TestWrite_Errors(t *testing.T) {
 				}
 			}
 			if _, _, writeErr := Write(
-				testCase.templates,
-				projectDir,
-				idx,
-				goStyle(),
+				Request{
+					Templates: testCase.templates,
+					Index:     idx,
+					Selection: goStyle(),
+					Dir:       projectDir,
+					Scope:     ScopeProject,
+				},
 			); writeErr == nil {
 				t.Error("expected an error, got nil")
 			}
@@ -201,7 +220,15 @@ func TestWrite_MkdirErrorWording(t *testing.T) {
 	t.Cleanup(func() { _ = os.Chmod(parent, 0o700) })
 
 	projectDir := filepath.Join(parent, "project")
-	_, _, err = Write(fakeTemplates(), projectDir, idx, goStyle())
+	_, _, err = Write(
+		Request{
+			Templates: fakeTemplates(),
+			Index:     idx,
+			Selection: goStyle(),
+			Dir:       projectDir,
+			Scope:     ScopeProject,
+		},
+	)
 	want := "mkdir " + `"` + projectDir + `": mkdir ` + projectDir + ": permission denied"
 	if err == nil || err.Error() != want {
 		t.Fatalf("Write err = %v, want %q", err, want)
@@ -221,7 +248,15 @@ func TestWrite_MatchesSessionStart(t *testing.T) {
 	}
 
 	projectDir := t.TempDir()
-	wrote, _, err := Write(templates, projectDir, idx, goStyle())
+	wrote, _, err := Write(
+		Request{
+			Templates: templates,
+			Index:     idx,
+			Selection: goStyle(),
+			Dir:       projectDir,
+			Scope:     ScopeProject,
+		},
+	)
 	if err != nil {
 		t.Fatalf("Write: %v", err)
 	}
@@ -279,9 +314,15 @@ func TestWrite_RendersTheDigestOfInstalledSkills(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			projectDir := t.TempDir()
-			if _, _, writeErr := Write(fakeTemplates(), projectDir, idx, digest.Selection{
-				IDs: testCase.ids, First: testCase.first,
-			}); writeErr != nil {
+			if _, _, writeErr := Write(
+				Request{
+					Templates: fakeTemplates(),
+					Index:     idx,
+					Selection: digest.Selection{IDs: testCase.ids, First: testCase.first},
+					Dir:       projectDir,
+					Scope:     ScopeProject,
+				},
+			); writeErr != nil {
 				t.Fatalf("Write: %v", writeErr)
 			}
 			path := filepath.Join(projectDir, FileName)

@@ -1,14 +1,11 @@
 # AGENTS.md - {{.ProjectName}}
 
-<!-- Installed by pulsarules_cli; re-run install to update, do not hand-edit. -->
+<!-- Installed by pulsarules_cli; re-run install to update; {{if .Section}}edit only the project section{{else}}do not hand-edit{{end}}. -->
+{{- if .Section}}
 
-Entry point for human contributors and AI agents working on this repository.
-
-> **Rules tell you what. Patterns show you how.**
-
-## What this repo is
-
-{{.ProjectDescription}}
+<!-- pulsarules:project begin -->
+{{.Section}}<!-- pulsarules:project end -->
+{{- end}}
 
 ## Engineering standards
 
@@ -16,8 +13,8 @@ This project follows the cross-project engineering standards from `pulsarules_co
 patterns, workflows), summarized as the skill list below. When this project also installs a
 tool-specific layout (`pulsarules_cli install --target claude` renders `.claude/skills/`,
 `--target opencode` renders `.opencode/skills/`), each skill's full instructions live there as
-`<id>/SKILL.md`. When a rule or pattern is ambiguous, fall back to the Effective Go / Code Review
-Comments baseline, minus its doc-comment requirement: these standards ban doc comments.
+`<id>/SKILL.md`. When a rule {{if .HasGo}}or pattern is ambiguous, fall back to the Effective Go / Code Review
+Comments baseline, minus its doc-comment requirement: these standards ban doc comments.{{else}}is ambiguous, follow the skill text and the language's own conventions.{{end}}
 
 ## Mandatory routing contract (read before any source, SQL or config change)
 
@@ -44,39 +41,34 @@ file still has them. Load the named skill for the full text and its examples.
 
 ## Stop signs (not negotiable)
 
-- No package-level var outside the code-smells exempt set (sentinels, embeds, enum groups).
+{{if .HasGo}}- No package-level var outside the code-smells exempt set (sentinels, embeds, enum groups).
 - No side effects in `init()` or at package load. Connections, goroutines, env reads happen inside
   `main()` -> the bootstrap composition root.
-- No cross-app/cross-binary imports. Share via libs/pkg.
+{{end}}- No cross-app/cross-binary imports. Share via libs/pkg.
 - No libs/pkg importing apps/cmd.
+{{- if .HasGo}}
 - No `panic` outside `main()`. Libraries return errors.
+{{- end}}
 - No raw SQL strings in handlers/use cases. Persistence goes through generated queries inside
   repositories.
 - No generated row types returned from repositories. Convert to domain DTOs before returning.
 - No direct cross-module calls. Use a facade interface declared in the consuming package.
 - No transport imports in domain code. Use cases are transport-agnostic.
+{{- if .HasGo}}
 - No silent error swallowing. Wrap with `fmt.Errorf("%w", err)` or convert to a domain error.
-
-## How to run things
-
-All workflows are wired through Taskfile:
-
-```sh
-task               # vet + tests
-task tools:fmt     # gofumpt + goimports + golines
-task tools:lint    # golangci-lint
-task main:test     # go test ./...
-```
-
-CI must pass `task tools:lint` and `task main:test` before merge.
+{{- else}}
+- No silent error swallowing. Add context and pass the error on.
+{{- end}}
 
 ## For AI agents
 
 - Start every change by routing through the `project-router` skill (see the contract above).
 - Prefer surgical edits. Don't reformat unrelated files. The formatter does that already.
+{{- if .HasGo}}
 - When wiring a new service, every collaborator arrives through the constructor; nothing is read
   from process globals.
 - The per-request principal is provided by a DI factory, parsed from JWT context. Use cases that
   need the caller declare it as a constructor argument.
+{{- end}}
 - Commits follow the emoji-prefixed Conventional Commits convention. No `Co-Authored-By` or
   tool-attribution trailers.

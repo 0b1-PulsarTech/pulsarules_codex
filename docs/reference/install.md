@@ -76,6 +76,14 @@ hooks in [hooks.md](hooks.md).
 - `AGENTS.md`, the Cursor rules and the Antigravity rule are owned files: each carries a hash of
   what `install` wrote. A file you edited is moved to `<name>.pulsarules-backup` before it is
   rewritten or removed, never lost, and a file `install` did not write is left alone.
+- In a project, `AGENTS.md` has one section that is yours, between the lines
+  `<!-- pulsarules:project begin -->` and `<!-- pulsarules:project end -->`. Describe the project
+  and its commands there: `install` gives it back byte for byte, and editing it makes no backup. A
+  file holding only that section is treated as ours. Broken markers (a missing or repeated line)
+  leave the file untouched with a warning. `uninstall` deletes the file when the section is empty
+  or still the initial text, and otherwise leaves the markers and your section. An older file with
+  no section has its description, commands and extra sections moved into it; if you had edited it,
+  the old file is kept as a backup. A global `AGENTS.md` has no project section.
 
 ## Running it again, and uninstall
 

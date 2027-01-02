@@ -1,0 +1,263 @@
+package agents
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/report"
+	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
+)
+
+func request(t *testing.T, dir string) Request {
+	t.Helper()
+	idx, templates, err := knowledge.Load("")
+	if err != nil {
+		t.Fatalf("load embedded knowledge: %v", err)
+	}
+	return Request{
+		Templates: templates,
+		Index:     idx,
+		Selection: goStyle(),
+		Dir:       dir,
+		Scope:     ScopeProject,
+	}
+}
+
+func fileOf(t *testing.T, path string) string {
+	t.Helper()
+	raw, err := os.ReadFile(path) //nolint:gosec // temp dir.
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	return string(raw)
+}
+
+func overwrite(t *testing.T, path, body string) {
+	t.Helper()
+	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+}
+
+func holds(lines []string, want string) bool {
+	return slices.ContainsFunc(
+		lines,
+		func(line string) bool { return strings.Contains(line, want) },
+	)
+}
+
+func TestInstall(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		seed     string
+		wantNote string
+		wantWarn string
+	}{
+		{name: "a fresh project", wantNote: "wrote "},
+		{name: "a user file", seed: "# mine\n", wantWarn: "kept existing user-authored"},
+		{
+			name: "broken markers",
+			seed: "<!-- pulsarules:project begin -->\n",
+			wantWarn: "keep one <!-- pulsarules:project begin --> line and one " +
+				"<!-- pulsarules:project end --> line after it, then run install again",
+		},
+		{
+			name: "a file hosts would cut",
+			seed: "<!-- pulsarules:project begin -->\n" + strings.Repeat(
+				"x\n",
+				12000,
+			) + "<!-- pulsarules:project end -->\n",
+			wantNote: "wrote ",
+			wantWarn: "bytes",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := request(t, t.TempDir())
+			path := filepath.Join(req.Dir, FileName)
+			if testCase.seed != "" {
+				overwrite(t, path, testCase.seed)
+			}
+			var rpt report.Report
+			if err := Install(req, &rpt); err != nil {
+				t.Fatalf("Install: %v", err)
+			}
+			if testCase.wantNote != "" && !holds(rpt.Notes, testCase.wantNote) {
+				t.Errorf("notes = %q, want %q", rpt.Notes, testCase.wantNote)
+			}
+			if testCase.wantWarn == "" && len(rpt.Warnings) > 0 ||
+				testCase.wantWarn != "" && !holds(rpt.Warnings, testCase.wantWarn) {
+				t.Errorf("warnings = %q, want %q", rpt.Warnings, testCase.wantWarn)
+			}
+		})
+	}
+}
+
+func TestRemove(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		section  string
+		wantFile bool
+		wantNote string
+	}{
+		{name: "the seed goes with the file", wantNote: "removed "},
+		{
+			name:     "own text stays",
+			section:  "mine\n",
+			wantFile: true,
+			wantNote: "kept your project section in ",
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := request(t, t.TempDir())
+			path := filepath.Join(req.Dir, FileName)
+			var rpt report.Report
+			if err := Install(req, &rpt); err != nil {
+				t.Fatalf("Install: %v", err)
+			}
+			const end = "<!-- pulsarules:project end -->"
+			overwrite(t, path, strings.Replace(fileOf(t, path), end, testCase.section+end, 1))
+			rpt = report.Report{}
+			if err := Remove(req.Dir, &rpt); err != nil {
+				t.Fatalf("Remove: %v", err)
+			}
+			if !holds(rpt.Notes, testCase.wantNote) || !holds(rpt.Notes, path) {
+				t.Errorf("notes = %q, want %q and the path", rpt.Notes, testCase.wantNote)
+			}
+			if _, err := os.Stat(path); (err == nil) != testCase.wantFile {
+				t.Errorf("file present = %t, want %t", err == nil, testCase.wantFile)
+			}
+			if _, err := os.Stat(path + ownedfile.BackupSuffix); err == nil {
+				t.Error("an edit inside the section needs no backup")
+			}
+		})
+	}
+}
+
+func TestRemove_BrokenMarkersWarn(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	path := filepath.Join(dir, FileName)
+	const broken = "<!-- " + ownedfile.Marker + " -->\n<!-- pulsarules:project end -->\n"
+	overwrite(t, path, broken)
+	var rpt report.Report
+	if err := Remove(dir, &rpt); err != nil {
+		t.Fatalf("Remove: %v", err)
+	}
+	if !holds(rpt.Warnings, "line after it, then run uninstall again") {
+		t.Errorf("warnings = %q, want the broken markers", rpt.Warnings)
+	}
+	if got := fileOf(t, path); got != broken {
+		t.Errorf("file = %q, want it untouched", got)
+	}
+}
+
+func TestWrite_SectionsFollowScopeAndLanguage(t *testing.T) {
+	t.Parallel()
+
+	goOnly := []string{
+		"Effective Go",
+		"init()",
+		"No `panic`",
+		"fmt.Errorf",
+		"per-request principal",
+	}
+	neutral := []string{"No silent error swallowing. Add context and pass the error on."}
+	testCases := []struct {
+		name     string
+		first    []string
+		scope    Scope
+		want     []string
+		wantMiss []string
+	}{
+		{
+			name: "a go project", first: []string{"go"}, scope: ScopeProject,
+			want: append(
+				[]string{"pulsarules:project begin", "edit only the project section", seedRun},
+				goOnly...),
+		},
+		{name: "no go", scope: ScopeProject, want: neutral, wantMiss: goOnly},
+		{
+			name:  "the global file",
+			first: []string{"go"},
+			scope: ScopeGlobal,
+			want:  append([]string{"do not hand-edit"}, goOnly...),
+			wantMiss: []string{
+				"pulsarules:project",
+				"project section",
+				seedAbout,
+				"What this repo is",
+			},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := request(t, t.TempDir())
+			req.Scope, req.Selection.First = testCase.scope, testCase.first
+			if _, _, err := Write(req); err != nil {
+				t.Fatalf("Write: %v", err)
+			}
+			got := fileOf(t, filepath.Join(req.Dir, FileName))
+			for _, want := range testCase.want {
+				if !strings.Contains(got, want) {
+					t.Errorf("AGENTS.md missing %q", want)
+				}
+			}
+			for _, miss := range testCase.wantMiss {
+				if strings.Contains(got, miss) {
+					t.Errorf("AGENTS.md holds %q", miss)
+				}
+			}
+		})
+	}
+}
+
+func TestInstall_MovesAnOldEditedFileIntoTheSection(t *testing.T) {
+	t.Parallel()
+
+	req := request(t, t.TempDir())
+	path := filepath.Join(req.Dir, FileName)
+	old := string(ownedfile.Stamp([]byte("# AGENTS.md - x\n\n<!-- "+ownedfile.Marker+" -->\n\n"+
+		oldFile(oldAbout, oldRun, "")))) + "\n## Deploy\n\nby hand\n"
+	overwrite(t, path, old)
+	var first, second report.Report
+	for _, rpt := range []*report.Report{&first, &second} {
+		if err := Install(req, rpt); err != nil {
+			t.Fatalf("Install: %v", err)
+		}
+	}
+	if !holds(first.Warnings, path+ownedfile.BackupSuffix) ||
+		holds(second.Warnings, "outside the project section") {
+		t.Errorf("warnings = %q then %q, want one backup note", first.Warnings, second.Warnings)
+	}
+	got := fileOf(t, path)
+	kept := section(seedAbout, seedRun) + "\n## Deploy\n\nby hand\n<!-- pulsarules:project end -->"
+	if !strings.Contains(got, kept) {
+		t.Errorf("AGENTS.md missing %q:\n%s", kept, got)
+	}
+	if strings.Contains(got, "Go service") {
+		t.Error("the old default text survived")
+	}
+	if backup := fileOf(t, path+ownedfile.BackupSuffix); backup != old {
+		t.Errorf("backup = %q, want the old file", backup)
+	}
+	if _, err := os.Stat(path + ownedfile.BackupSuffix + ".1"); err == nil {
+		t.Error("the second install made another backup")
+	}
+}
