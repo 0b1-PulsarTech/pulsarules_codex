@@ -61,7 +61,10 @@ func (pipe *pipeline) judged(ctx *pass.Context, all []finding.Finding) findings.
 		},
 	)}
 	for _, file := range ctx.ChangedFiles {
-		if !ctx.Skips.SkipsPath(file.Path) {
+		// A file that stopped parsing reports none of its findings, and none of them is fixed.
+		parsed, isSource := ctx.Syntax.Get(file.Path)
+		isUnparsed := isSource && parsed.ParseError != ""
+		if !isUnparsed && !ctx.Skips.SkipsPath(file.Path) {
 			judged.Files = append(judged.Files, file.Path)
 		}
 	}
