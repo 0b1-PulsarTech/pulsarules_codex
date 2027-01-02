@@ -155,6 +155,11 @@ func TestAnalyzerDocs_ExplainLimits(t *testing.T) {
 			want: "- `unclosed-resource`: a file opened into a local",
 		},
 		{
+			name: "the unchecked-value paragraph",
+			path: docsPath(),
+			want: "- `unchecked-value`: a value used before the error",
+		},
+		{
 			name: "the hold fact row",
 			path: filepath.Join(filepath.Dir(docsPath()), "ir-type-facts.md"),
 			want: "| `File.Holds` | `CapHolds` |",

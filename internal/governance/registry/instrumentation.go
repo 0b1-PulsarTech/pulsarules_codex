@@ -7,6 +7,7 @@ import (
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/loosedict"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/declaration/sdkimport"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow/swallowed"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/errorflow/unchecked"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/security/interpolatedlog"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/analyzer/security/tlsverify"
 )
@@ -21,5 +22,6 @@ func instrumentationSpecs() []entry {
 		plain(portlock.Describe(), GateStatic, portlock.NewAnalyzer),
 		plain(portguard.Describe(), GateStatic, portguard.NewAnalyzer),
 		plain(unclosed.Describe(), GateStatic, unclosed.NewAnalyzer),
+		plain(unchecked.Describe(), GateStatic, unchecked.NewAnalyzer),
 	}
 }
