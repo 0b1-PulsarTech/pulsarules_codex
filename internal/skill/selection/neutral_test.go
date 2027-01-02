@@ -4,10 +4,11 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
-func TestChoiceResolve_NeutralOnly(t *testing.T) {
+func TestChoiceResolve_NoLanguage(t *testing.T) {
 	t.Parallel()
 
 	idx := &knowledge.Index{Skills: []knowledge.Skill{
@@ -22,14 +23,14 @@ func TestChoiceResolve_NeutralOnly(t *testing.T) {
 		want []string
 	}{
 		{
-			name: "neutral only keeps language-free skills",
-			sel:  Choice{All: true, NeutralOnly: true},
+			name: "no language keeps language-free skills",
+			sel:  Choice{All: true},
 			want: []string{"project-router", "commits"},
 		},
 		{
-			name: "unknown languages keep every skill",
-			sel:  Choice{All: true},
-			want: []string{"project-router", "go-style", "commits", "dart-style"},
+			name: "a language adds its own skills",
+			sel:  Choice{All: true, Languages: detect.NewSet("go")},
+			want: []string{"project-router", "go-style", "commits"},
 		},
 	}
 	for _, testCase := range testCases {

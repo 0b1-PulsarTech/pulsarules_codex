@@ -15,18 +15,19 @@ type Options struct {
 }
 
 type Result struct {
-	Set     Set
-	Modules Modules
-	// OnlyUntargeted: tracked files exist and none is in a language a skill targets.
-	OnlyUntargeted bool
+	Set      Set
+	Modules  Modules
+	Unmarked Set
 }
 
 func Detect(root string, opts Options) (Result, error) {
-	files, reach, err := listFiles(root, opts)
+	listed, err := listFiles(root, opts)
 	if err != nil {
 		return Result{}, err
 	}
-	res := classify(files, opts.MaxDepth, reach)
-	res.OnlyUntargeted = res.Set.Empty() && onlyUntargeted(files)
+	res := classify(listed.files, opts.MaxDepth, listed.reach)
+	if res.Set.Empty() {
+		res.Unmarked = unmarked(listed.files)
+	}
 	return res, nil
 }

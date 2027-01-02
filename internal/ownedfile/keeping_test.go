@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -18,7 +19,7 @@ func testPage() string { return testHead + testBegin + "\n" + testEnd + "\n\n## 
 
 func testKeeping() Keeping {
 	return Keeping{
-		Region: testRegion(), Seed: []byte(testSeed), Mode: 0o600,
+		Region: testRegion(), Retired: []byte(testSeed), Mode: 0o600,
 		Adopt: func(old []byte) []byte {
 			_, after, found := bytes.Cut(old, []byte("## Mine\n"))
 			if !found {
@@ -100,7 +101,19 @@ func TestWriteKeeping(t *testing.T) {
 	noEnd := testHead + testBegin + "\nmine\n"
 	twice := stamped("mine\n") + testBegin + "\n"
 	testCases := []keptCase{
-		{name: "a fresh file takes the seed", want: stamped(testSeed), wantOutcome: written},
+		{name: "a fresh file has an empty section", want: stamped(""), wantOutcome: written},
+		{
+			name:        "the retired text in crlf is emptied",
+			seed:        stamped(strings.ReplaceAll(testSeed, "\n", "\r\n")),
+			want:        stamped(""),
+			wantOutcome: written,
+		},
+		{
+			name:        "the retired text is emptied",
+			seed:        stamped(testSeed),
+			want:        stamped(""),
+			wantOutcome: written,
+		},
 		{
 			name:        "an edited section stays without a backup",
 			seed:        stamped("mine\n"),
@@ -127,9 +140,9 @@ func TestWriteKeeping(t *testing.T) {
 			wantOutcome: written,
 		},
 		{
-			name:        "an untouched old file takes the seed",
+			name:        "an untouched old file gets an empty section",
 			seed:        string(Stamp([]byte(testHead + "old\n"))),
-			want:        stamped(testSeed),
+			want:        stamped(""),
 			wantOutcome: written,
 		},
 		{

@@ -26,7 +26,13 @@ func (rep *Report) Merge(sub Report) {
 }
 
 func (rep *Report) WithoutSeen(seen map[string]bool) Report {
-	fresh := Report{Notes: rep.Notes}
+	var fresh Report
+	for _, note := range rep.Notes {
+		if !seen[note] {
+			seen[note] = true
+			fresh.Notes = append(fresh.Notes, note)
+		}
+	}
 	for _, warning := range rep.Warnings {
 		if !seen[warning] {
 			seen[warning] = true

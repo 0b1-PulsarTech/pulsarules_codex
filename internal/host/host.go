@@ -39,9 +39,7 @@ type Context struct {
 	NoMCP         bool
 	NoRules       bool
 	// KeepSkills leaves the skill tree and its workflows exactly as found.
-	KeepSkills bool
-	// NeutralOnly marks a language set that is empty on purpose, so only neutral skills stay.
-	NeutralOnly  bool
+	KeepSkills   bool
 	Ignore       gitignore.Mode
 	TrackerMCP   bool
 	Tracker      trackername.Names
@@ -49,10 +47,13 @@ type Context struct {
 	NoHooks      bool
 	SettingsFile string
 	Languages    detect.Set
-	// PruneLanguages is set when the language set was chosen (config or flag), not merely detected.
+	// PruneLanguages is set when the language set was chosen (config or flag), or holds no language
+	// a skill targets; a merely detected set is a guess.
 	PruneLanguages bool
-	MCPSettings    mcpserver.Settings
-	GoModules      []string
+	// KeepUnserved is set when no language is known for sure, so no skill is removed for lacking one.
+	KeepUnserved bool
+	MCPSettings  mcpserver.Settings
+	GoModules    []string
 	// Claude is nil when the claude command is missing; the project .mcp.json is used then.
 	Claude     claudelocal.Claude
 	ClaudeJSON string
@@ -65,7 +66,6 @@ type Context struct {
 func (ctx Context) languages() langprune.Selection {
 	return langprune.Selection{
 		Index: ctx.Index, Languages: ctx.Languages, IDs: ctx.IDs,
-		Neutral: ctx.NeutralOnly,
 	}
 }
 

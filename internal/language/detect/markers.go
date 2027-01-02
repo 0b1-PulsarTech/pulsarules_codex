@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/workspace/source"
 )
 
 type markerRule struct {
@@ -50,6 +51,32 @@ func markerRules() []markerRule {
 			sources: language.Extensions(language.Python),
 		},
 	}
+}
+
+func unmarked(files []string) Set {
+	var found []Language
+	for _, rule := range markerRules() {
+		sources := rule.sources
+		var names []string
+		if sources == nil {
+			// Such a marker declares its language by itself, at whatever depth it sits.
+			sources, names = language.Extensions(rule.lang), rule.names
+		}
+		if slices.ContainsFunc(files, func(file string) bool {
+			return slices.Contains(names, path.Base(file)) ||
+				slices.Contains(sources, strings.ToLower(path.Ext(file))) &&
+					!isToolingConfig(rule, file) && !isAside(file)
+		}) {
+			found = append(found, rule.lang)
+		}
+	}
+	return NewSet(found...)
+}
+
+func isAside(file string) bool {
+	// A sample or generated output says nothing about what the project is written in.
+	names := append(source.DefaultSkipDirs(), "example", "examples")
+	return source.NewSkipSet(names).SkipsPath(file)
 }
 
 func dirDepth(dir string) int {

@@ -1,6 +1,7 @@
 package ownedfile
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -17,6 +18,11 @@ func TestRemoveKeeping(t *testing.T) {
 		{
 			name:        "the seed section goes with the file",
 			seed:        stamped(testSeed),
+			wantOutcome: Removed,
+		},
+		{
+			name:        "the seed section in crlf goes with the file",
+			seed:        stamped(strings.ReplaceAll(testSeed, "\n", "\r\n")),
 			wantOutcome: Removed,
 		},
 		{name: "a blank section goes with the file", seed: stamped("\n"), wantOutcome: Removed},

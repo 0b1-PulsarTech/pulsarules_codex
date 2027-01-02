@@ -61,6 +61,30 @@ func (repo *Repository) ListFiles() ([]string, error) {
 	return slices.Compact(files), nil
 }
 
+func (repo *Repository) AbsentFiles() ([]string, error) {
+	const listTimeout = 30 * time.Second
+	const gitlink = "160000 "
+	out, err := repo.gitWithin(listTimeout, "ls-files", "-z", "--stage")
+	if err != nil {
+		return nil, fmt.Errorf("list absent files: %w", err)
+	}
+	var absent []string
+	for entry := range strings.SplitSeq(out, "\x00") {
+		fields, file, found := strings.Cut(entry, "\t")
+		if !found {
+			continue
+		}
+		disk := filepath.Join(repo.root, filepath.FromSlash(file))
+		if strings.HasPrefix(fields, gitlink) {
+			disk, file = filepath.Join(disk, ".git"), file+"/"
+		}
+		if _, statErr := os.Lstat(disk); errors.Is(statErr, fs.ErrNotExist) {
+			absent = append(absent, file)
+		}
+	}
+	return absent, nil
+}
+
 func (repo *Repository) Entry(side Side, file string) (mode, id string, err error) {
 	args := []string{"--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", file}
 	idField := 2
@@ -125,4 +149,12 @@ func parseEntry(out, want string, idField int) (mode, id string, err error) {
 		return "", "", fmt.Errorf("unexpected entry %q", entries[0])
 	}
 	return fields[0], fields[idField], nil
+}
+
+func (repo *Repository) IsTracked(file string) (bool, error) {
+	out, err := repo.git("--literal-pathspecs", "ls-files", "-z", "--", file)
+	if err != nil {
+		return false, fmt.Errorf("read tracked %s: %w", file, err)
+	}
+	return out != "", nil
 }

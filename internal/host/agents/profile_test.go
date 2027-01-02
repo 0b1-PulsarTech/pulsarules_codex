@@ -85,7 +85,8 @@ func TestWrite_Profiles(t *testing.T) {
 					testCase.want,
 				)
 			}
-			if !strings.Contains(got, seedAbout) || !strings.Contains(got, "sha256=") {
+			if !strings.Contains(got, keeping(ScopeProject).Region.Begin) ||
+				!strings.Contains(got, "sha256=") {
 				t.Errorf("no section or hash:\n%s", got)
 			}
 			if _, err := os.Stat(path + ownedfile.BackupSuffix); err == nil {

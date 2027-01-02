@@ -83,7 +83,12 @@ func TestRank(t *testing.T) {
 		},
 		{
 			name: "extension alone", signals: Signals{Files: []string{"/work/acme/lib/view.dart"}},
-			options: Options{}, want: []string{"dart-style"},
+			options: Options{Languages: []string{"dart"}}, want: []string{"dart-style"},
+		},
+		{
+			name:    "no language suggests no language skill",
+			signals: Signals{Files: []string{"/work/acme/view.dart"}},
+			options: Options{}, want: []string{},
 		},
 		{
 			name:    "language filter drops other languages",

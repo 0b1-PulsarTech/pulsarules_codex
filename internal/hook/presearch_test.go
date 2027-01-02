@@ -207,6 +207,13 @@ func TestPreSearch_Steers(t *testing.T) {
 			}},
 		},
 		{
+			name: "a go source with no module counts as Go", tool: "Grep", want: "deny",
+			input: `{"pattern":"NewServer","type":"go"}`,
+			fixture: steerFixture{files: map[string]string{
+				"main.go": "package main\n", ".mcp.json": renamedClaudeMCP,
+			}},
+		},
+		{
 			name: "a nested module counts as Go", tool: "Grep", want: "deny",
 			input: `{"pattern":"NewServer","type":"go"}`,
 			fixture: steerFixture{files: map[string]string{

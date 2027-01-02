@@ -105,3 +105,15 @@ func TestReport_Print(t *testing.T) {
 		})
 	}
 }
+
+func TestReport_WithoutSeenDropsARepeatedNote(t *testing.T) {
+	t.Parallel()
+
+	seen := map[string]bool{}
+	first := Report{Notes: []string{"fill AGENTS.md"}}
+	second := Report{Notes: []string{"fill AGENTS.md", "wrote x"}}
+	first.WithoutSeen(seen)
+	if got := second.WithoutSeen(seen); !slices.Equal(got.Notes, []string{"wrote x"}) {
+		t.Errorf("notes = %q, want the repeated one gone", got.Notes)
+	}
+}

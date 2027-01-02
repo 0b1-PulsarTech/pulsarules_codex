@@ -23,8 +23,6 @@ type Languages struct {
 	Detected detect.Set
 	// Plain is what a run with no language flag finds in the tree, after exclude_languages.
 	Plain detect.Set
-	// NeutralOnly: detection found tracked files but none in a language a skill targets.
-	NeutralOnly bool
 }
 
 func (langs Languages) Has(id language.ID) bool { return langs.Set.Has(id) }
@@ -64,36 +62,28 @@ func (res *Resolver) HasLanguage(id language.ID) bool {
 }
 
 func (res *Resolver) buildLanguages() (Languages, error) {
-	opts := detect.Options{
-		Lister:    res.in.Lister,
-		MaxDepth:  detect.DefaultMaxDepth,
-		ListSkips: res.GitSkips(),
-		WalkSkips: res.WalkSkips(),
-	}
-	if cfg := res.in.Config; cfg != nil && cfg.LanguageDepth != nil {
-		opts.MaxDepth = *cfg.LanguageDepth
-	}
-	found, err := detect.Detect(res.in.Root, opts)
+	found, err := detect.Detect(res.in.Root, res.detectOptions())
 	if err != nil {
 		return Languages{}, fmt.Errorf("detect languages: %w", err)
 	}
-	set, origin, err := res.chosen(found.Set)
+	detected := found.Set
+	if detected.Empty() {
+		detected = found.Unmarked
+	}
+	set, origin, err := res.chosen(detected)
 	if err != nil {
 		return Languages{}, err
 	}
-	chosen := set
 	set, err = res.withoutExcluded(set)
 	if err != nil {
 		return Languages{}, err
 	}
-	plain, err := res.withoutExcluded(found.Set)
+	plain, err := res.withoutExcluded(detected)
 	if err != nil {
 		return Languages{}, err
 	}
 	return Languages{
-		Set: set, Modules: found.Modules, Origin: origin, Detected: found.Set, Plain: plain,
-		NeutralOnly: isNone(res.in.Override) || (!chosen.Empty() && set.Empty()) ||
-			(origin == OriginDetected && found.OnlyUntargeted),
+		Set: set, Modules: found.Modules, Origin: origin, Detected: detected, Plain: plain,
 	}, nil
 }
 

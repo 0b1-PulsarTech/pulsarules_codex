@@ -228,3 +228,51 @@ func TestDetect_FallbackWalkUsesTheWalkSkips(t *testing.T) {
 		})
 	}
 }
+
+func TestDetect_Unmarked(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name  string
+		files []string
+		want  []string
+	}{
+		{name: "empty tree"},
+		{name: "only unknown files", files: []string{"LICENSE", ".gitignore", "main.tf"}},
+		{name: "go source without a module", files: []string{"a/b/main.go"}, want: []string{"go"}},
+		{
+			name:  "go module deeper than the limit",
+			files: []string{"a/b/c/d/e/go.mod"},
+			want:  []string{"go"},
+		},
+		{
+			name:  "rust source without a manifest",
+			files: []string{"src/main.rs"},
+			want:  []string{"rust"},
+		},
+		{name: "tooling config is not javascript", files: []string{"eslint.config.js"}},
+		{
+			name: "examples and generated code decide nothing",
+			files: []string{
+				"examples/a.py", "docs/example/b.ts", "generated/c.go", "dist/d.js",
+			},
+		},
+		{name: "tooling manifest alone is nothing", files: []string{"package.json"}},
+		{name: "a recognized marker leaves it empty", files: []string{"go.mod", "tools/x.py"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := Detect(t.TempDir(), Options{
+				Lister: fakeLister{files: testCase.files}, MaxDepth: DefaultMaxDepth,
+			})
+			if err != nil {
+				t.Fatalf("Detect: %v", err)
+			}
+			if !slices.Equal(got.Unmarked.Strings(), testCase.want) {
+				t.Errorf("Unmarked = %v, want %v", got.Unmarked.Strings(), testCase.want)
+			}
+		})
+	}
+}

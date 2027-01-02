@@ -8,6 +8,7 @@ import (
 type Repository interface {
 	Root() string
 	ListFiles() ([]string, error)
+	AbsentFiles() ([]string, error)
 }
 
 type Env struct {
@@ -85,6 +86,6 @@ func (in *Inputs) attachRepo(root string, env Env) {
 	top, topErr := filepath.EvalSymlinks(repo.Root())
 	here, hereErr := filepath.EvalSymlinks(root)
 	if topErr == nil && hereErr == nil && top == here {
-		in.Lister = repo
+		in.Lister, in.Absent = repo, repo.AbsentFiles
 	}
 }

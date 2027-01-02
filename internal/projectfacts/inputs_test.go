@@ -14,6 +14,8 @@ func (repo fakeRepo) Root() string { return repo.top }
 
 func (repo fakeRepo) ListFiles() ([]string, error) { return []string{"go.mod"}, nil }
 
+func (repo fakeRepo) AbsentFiles() ([]string, error) { return nil, nil }
+
 func opens(top string) func(string) (Repository, error) {
 	return func(string) (Repository, error) { return fakeRepo{top: top}, nil }
 }

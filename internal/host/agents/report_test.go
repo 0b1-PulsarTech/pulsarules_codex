@@ -187,8 +187,9 @@ func TestWrite_SectionsFollowScopeAndLanguage(t *testing.T) {
 		{
 			name: "a go project", first: []string{"go"}, scope: ScopeProject,
 			want: append(
-				[]string{"pulsarules:project begin", "edit only the project section", seedRun},
+				[]string{"pulsarules:project begin", "edit only the project section"},
 				goOnly...),
+			wantMiss: []string{retiredAbout, retiredRun},
 		},
 		{name: "no go", scope: ScopeProject, want: neutral, wantMiss: goOnly},
 		{
@@ -199,7 +200,7 @@ func TestWrite_SectionsFollowScopeAndLanguage(t *testing.T) {
 			wantMiss: []string{
 				"pulsarules:project",
 				"project section",
-				seedAbout,
+				retiredAbout,
 				"What this repo is",
 			},
 		},
@@ -247,7 +248,7 @@ func TestInstall_MovesAnOldEditedFileIntoTheSection(t *testing.T) {
 		t.Errorf("warnings = %q then %q, want one backup note", first.Warnings, second.Warnings)
 	}
 	got := fileOf(t, path)
-	kept := section(seedAbout, seedRun) + "\n## Deploy\n\nby hand\n<!-- pulsarules:project end -->"
+	kept := "<!-- pulsarules:project begin -->\n## Deploy\n\nby hand\n<!-- pulsarules:project end -->"
 	if !strings.Contains(got, kept) {
 		t.Errorf("AGENTS.md missing %q:\n%s", kept, got)
 	}
@@ -357,5 +358,71 @@ func TestInstall_BrokenPostureMarkersWarn(t *testing.T) {
 	}
 	if !holds(rpt.Warnings, ownedfile.PostureRegion().End) || fileOf(t, path) != broken {
 		t.Errorf("warnings = %q, want the posture markers and an untouched file", rpt.Warnings)
+	}
+}
+
+func TestInstall_ProjectSectionCarriesNoFiller(t *testing.T) {
+	t.Parallel()
+
+	const oldSeed = "## What this repo is\n\n" +
+		"Describe the project here: what it is, who uses it and where each part lives.\n\n" +
+		"## How to run things\n\nList the real build, test and lint commands here.\n"
+	changed := strings.Replace(oldSeed, "uses", "Uses", 1)
+	testCases := []struct {
+		name     string
+		section  string
+		want     string
+		wantNote bool
+	}{
+		{name: "a new project gets the markers alone", wantNote: true},
+		{name: "the intact old text is emptied", section: oldSeed, wantNote: true},
+		{name: "one changed letter keeps it all", section: changed, want: changed},
+		{name: "the owner's text stays", section: "mine\n", want: "mine\n"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			req := request(t, t.TempDir())
+			path := filepath.Join(req.Dir, FileName)
+			region := keeping(ScopeProject).Region
+			var first report.Report
+			if err := Install(req, &first); err != nil {
+				t.Fatalf("Install: %v", err)
+			}
+			fresh, _, err := region.Inside([]byte(fileOf(t, path)))
+			if err != nil || len(fresh) != 0 || !holds(first.Notes, path+" is empty") {
+				t.Fatalf("first install: section = %q, %v, notes = %q", fresh, err, first.Notes)
+			}
+			page, err := region.Replace([]byte(fileOf(t, path)), []byte(testCase.section))
+			if err != nil {
+				t.Fatalf("Replace: %v", err)
+			}
+			overwrite(t, path, string(page))
+			var rpt report.Report
+			if err = Install(req, &rpt); err != nil {
+				t.Fatalf("Install again: %v", err)
+			}
+			inside, isFound, err := region.Inside([]byte(fileOf(t, path)))
+			if err != nil || !isFound || string(inside) != testCase.want {
+				t.Errorf("section = %q, %t, %v, want %q", inside, isFound, err, testCase.want)
+			}
+			if got := holds(
+				rpt.Notes,
+				"project section of "+path+" is empty",
+			); got != testCase.wantNote {
+				t.Errorf("notes = %q, want the empty section one: %t", rpt.Notes, testCase.wantNote)
+			}
+			if _, err = os.Stat(path + ownedfile.BackupSuffix); err == nil {
+				t.Error("reinstalling made a backup")
+			}
+			if err = Remove(req.Dir, &report.Report{}); err != nil {
+				t.Fatalf("Remove: %v", err)
+			}
+			_, err = os.Stat(path)
+			if isGone := err != nil; isGone != (testCase.want == "") {
+				t.Errorf("removed = %t with section %q", isGone, testCase.want)
+			}
+		})
 	}
 }

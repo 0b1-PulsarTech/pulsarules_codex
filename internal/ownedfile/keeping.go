@@ -14,7 +14,7 @@ import (
 type Keeping struct {
 	Region  Region
 	Trailer Region
-	Seed    []byte
+	Retired []byte
 	Adopt   func(old []byte) []byte
 	Mode    fs.FileMode
 }
@@ -70,14 +70,22 @@ func (keep Keeping) empty(held *heldFile) (bare []byte, err error) {
 	return keep.Region.Replace(held.body, nil)
 }
 
+func (keep Keeping) isRetired(inside []byte) bool {
+	// An editor or a checkout may rewrite the line endings of text nobody touched.
+	return bytes.Equal(bytes.ReplaceAll(inside, []byte("\r\n"), []byte("\n")), keep.Retired)
+}
+
 func (keep Keeping) render(body []byte, held heldFile) ([]byte, error) {
 	if keep.Region == (Region{}) {
 		return keep.withTrailer(Stamp(body), held), nil
 	}
-	inside := keep.Seed
+	var inside []byte
 	switch {
 	case held.hasRegion:
-		inside = held.inside
+		// Text we once wrote there ourselves is not the user's, so it goes.
+		if !keep.isRetired(held.inside) {
+			inside = held.inside
+		}
 	case held.isEdited && keep.Adopt != nil:
 		if adopted := keep.Adopt(held.body); len(adopted) > 0 {
 			inside = adopted
@@ -139,7 +147,7 @@ func RemoveKeeping(path string, keep Keeping) (Outcome, Ledger, error) {
 			return Kept, ledger, err
 		}
 	}
-	hasOwnText := len(bytes.TrimSpace(held.inside)) > 0 && !bytes.Equal(held.inside, keep.Seed)
+	hasOwnText := len(bytes.TrimSpace(held.inside)) > 0 && !keep.isRetired(held.inside)
 	if !hasOwnText && held.trailer != nil {
 		if err = disk.WriteFileAtomic(held.target, held.trailer, held.mode); err != nil {
 			return Kept, ledger, err

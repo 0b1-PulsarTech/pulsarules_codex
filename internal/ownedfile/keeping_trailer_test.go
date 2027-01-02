@@ -4,7 +4,7 @@ import "testing"
 
 func trailerKeeping() Keeping {
 	keep := testKeeping()
-	keep.Region, keep.Seed, keep.Adopt = Region{}, nil, nil
+	keep.Region, keep.Retired, keep.Adopt = Region{}, nil, nil
 	keep.Trailer = PostureRegion()
 	return keep
 }

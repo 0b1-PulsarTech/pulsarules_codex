@@ -38,7 +38,8 @@ func newTargetContext(
 	if err != nil {
 		return host.Context{}, err
 	}
-	choice.Languages, choice.NeutralOnly = languages, isNeutralOnly(cfg, facts)
+	choice.Languages = languages
+	isBare := noteBare(cfg, shared.Index, languages, os.Stderr)
 	ids, pulled := cmd.resolveIDs(shared.Index, choice, cfg)
 	printDependencyPulls(os.Stdout, pulled)
 	shared.MCPSettings, shared.GoModules = mcpConfig(cfg, facts)
@@ -56,7 +57,6 @@ func newTargetContext(
 	shared.Models = subagentModels(cfg, facts, cmd.env.UserConfigDir, os.Stderr)
 	shared.RouterFilter = routerFilter
 	shared.NoMCP, shared.NoRules, shared.KeepSkills = cmd.noMCP, cmd.noRules, cmd.keepSkills
-	shared.NeutralOnly = choice.NeutralOnly
 	shared.Ignore = excludeInstalled(cmd, cfg).ignore
 	shared.TrackerMCP, shared.Tracker = trackerConfig(cfg, facts)
 	shared.FactInputs = facts.in
@@ -68,7 +68,8 @@ func newTargetContext(
 		return hostversion.Read(context.Background(), command)
 	}
 	shared.Languages = languages
-	shared.PruneLanguages = isChosen
+	shared.PruneLanguages = isChosen || (isBare && prunesBare(cfg, shared.Index, facts, os.Stderr))
+	shared.KeepUnserved = isBare && !shared.PruneLanguages
 	return shared, nil
 }
 

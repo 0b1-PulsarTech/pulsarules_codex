@@ -26,11 +26,11 @@ func adopt(old []byte) []byte {
 		plain := strings.TrimSpace(strings.ReplaceAll(body, "\r\n", "\n"))
 		switch {
 		case part.title == "What this repo is":
-			if plain != "" && plain != oldDefaultAbout && plain != seedAbout {
+			if plain != "" && plain != oldDefaultAbout && plain != retiredAbout {
 				about = append(about, body)
 			}
 		case part.title == "How to run things":
-			if plain != "" && plain != oldDefaultRun && plain != seedRun {
+			if plain != "" && plain != oldDefaultRun && plain != retiredRun {
 				run = append(run, body)
 			}
 		case !isOurs(part.title):
@@ -40,21 +40,14 @@ func adopt(old []byte) []byte {
 			)
 		}
 	}
-	if len(about)+len(run)+len(extra) == 0 {
-		return nil
+	var blocks []string
+	if own := section(strings.Join(about, "\n\n"), strings.Join(run, "\n\n")); own != "" {
+		blocks = append(blocks, own)
 	}
-	adopted := []string{section(orSeed(about, seedAbout), orSeed(run, seedRun))}
 	for _, text := range extra {
-		adopted = append(adopted, "\n"+text+"\n")
+		blocks = append(blocks, text+"\n")
 	}
-	return []byte(strings.Join(adopted, ""))
-}
-
-func orSeed(bodies []string, seed string) string {
-	if len(bodies) == 0 {
-		return seed
-	}
-	return strings.Join(bodies, "\n\n")
+	return []byte(strings.Join(blocks, "\n"))
 }
 
 func isOurs(title string) bool {

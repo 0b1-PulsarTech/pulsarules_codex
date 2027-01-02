@@ -16,6 +16,8 @@ type Inputs struct {
 	MCPFiles   []string
 	CodexDirs  []string
 	Lister     detect.Lister
+	// Absent names the files the index holds and the disk does not.
+	Absent func() ([]string, error)
 }
 
 type Resolver struct {

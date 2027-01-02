@@ -1,16 +1,17 @@
 package selection
 
 import (
+	"slices"
+
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 	"github.com/0b1-PulsarTech/pulsarules_codex/knowledge"
 )
 
 type Choice struct {
-	All         bool
-	RouterOnly  bool
-	IDs         []string
-	Languages   detect.Set
-	NeutralOnly bool
+	All        bool
+	RouterOnly bool
+	IDs        []string
+	Languages  detect.Set
 }
 
 type DependencyPull struct {
@@ -27,7 +28,7 @@ func (sel Choice) Resolve(idx *knowledge.Index) (ids []string, pulled []Dependen
 	want := make(map[string]bool, len(idx.Skills))
 	for _, skill := range idx.Skills {
 		byID[skill.ID] = skill
-		if skill.AlwaysLoad && sel.languageEligible(idx, skill) {
+		if skill.AlwaysLoad && sel.languageEligible(skill) {
 			want[skill.ID] = true
 		}
 	}
@@ -41,17 +42,17 @@ func (sel Choice) Resolve(idx *knowledge.Index) (ids []string, pulled []Dependen
 	return wantedInOrder(idx, want), pulled
 }
 
-func (sel Choice) languageEligible(idx *knowledge.Index, skill knowledge.Skill) bool {
-	if sel.NeutralOnly {
-		return len(skill.Languages) == 0
-	}
-	// Empty means unknown: a repo without markers never drops its tagged baseline.
-	return sel.Languages.Empty() || idx.Fits(skill.ID, sel.Languages.Strings()...)
+func (sel Choice) languageEligible(skill knowledge.Skill) bool {
+	// A skill with no languages is neutral and fits every project.
+	return len(skill.Languages) == 0 ||
+		slices.ContainsFunc(skill.Languages, func(name string) bool {
+			return sel.Languages.Has(detect.Language(name))
+		})
 }
 
 func (sel Choice) markAll(idx *knowledge.Index, want map[string]bool) {
 	for _, skill := range idx.Skills {
-		if sel.languageEligible(idx, skill) {
+		if sel.languageEligible(skill) {
 			want[skill.ID] = true
 		}
 	}

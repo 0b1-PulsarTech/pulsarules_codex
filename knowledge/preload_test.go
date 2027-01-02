@@ -60,8 +60,11 @@ func TestIndex_Preloads(t *testing.T) {
 			},
 		},
 		{"go reader", reader, []string{"go"}, nil, []string{"gopls-navigation"}},
+		{"no language means no language skill", reader, nil, nil, nil},
 		{
-			"no language means every language", reader, nil, nil,
+			"every language, as a global install passes", reader,
+			[]string{"go", "dart"},
+			nil,
 			[]string{"gopls-navigation", "dart-navigation"},
 		},
 		{"no roles", bare, []string{"go"}, nil, []string{"commits"}},

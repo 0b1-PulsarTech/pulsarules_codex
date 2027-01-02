@@ -14,6 +14,7 @@ func TestPreSearch_Allows(t *testing.T) {
 	delete(noMCP, ".mcp.json")
 	noGo := goProject()
 	delete(noGo, "go.mod")
+	delete(noGo, "main.go")
 	off := steerFixture{files: goProject(), hooks: hookcfg.Entry{PreSearch: hookcfg.PreSearch{
 		Mode: hookcfg.ModeOff,
 	}}}

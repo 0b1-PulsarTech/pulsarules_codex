@@ -3,6 +3,7 @@ package gitexclude
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -107,8 +108,12 @@ func (testCase excludeCase) seed(t *testing.T, dir string) {
 func (testCase excludeCase) check(t *testing.T, got string) {
 	t.Helper()
 
+	lines := strings.Split(got, "\n")
 	for _, want := range testCase.want {
-		if count := strings.Count(got, want); count != 1 {
+		count := len(slices.DeleteFunc(slices.Clone(lines), func(line string) bool {
+			return line != want
+		}))
+		if count != 1 {
 			t.Errorf("exclude has %q %d times, want once:\n%s", want, count, got)
 		}
 	}

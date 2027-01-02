@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/0b1-PulsarTech/pulsarules_codex/internal/ownedfile"
+
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language"
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/language/detect"
 )
@@ -133,6 +135,41 @@ func TestCursorRules_PruneLanguageDeselected(t *testing.T) {
 			}
 			if got := hasLine(report.Warnings, "dart-style"); got != testCase.wantHint {
 				t.Errorf("hint = %v, want %v; warnings %v", got, testCase.wantHint, report.Warnings)
+			}
+		})
+	}
+}
+
+func TestPruneVendored_UnsureKeepsUnservedSkills(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name   string
+		isKept bool
+	}{
+		{name: "an unsure run keeps the language server skill", isKept: true},
+		{name: "a sure run removes it"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			dest := t.TempDir()
+			doc := filepath.Join(dest, "gopls-navigation", skillKind().docName)
+			if err := os.MkdirAll(filepath.Dir(doc), 0o750); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(doc, []byte(ownedfile.Marker), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			ctx := newTestContext(t, t.TempDir(), nil)
+			ctx.KeepUnserved = testCase.isKept
+			if err := pruneVendored(ctx, dest, &Report{}); err != nil {
+				t.Fatalf("pruneVendored: %v", err)
+			}
+			_, err := os.Stat(doc)
+			if got := err == nil; got != testCase.isKept {
+				t.Errorf("kept = %t, want %t", got, testCase.isKept)
 			}
 		})
 	}

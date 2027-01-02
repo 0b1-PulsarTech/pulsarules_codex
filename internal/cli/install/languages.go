@@ -33,27 +33,37 @@ func resolveLanguages(
 	if err = migrateLegacyLanguages(cfg.absBase, languages, os.Stdout, os.Stderr); err != nil {
 		return detect.Set{}, false, err
 	}
-	switch {
-	case languages.NeutralOnly && cfg.isAll:
-		_, _ = fmt.Fprintf(os.Stderr,
-			"note: %q finds no language a skill targets; installing the language-neutral "+
-				"skills only. Pass --languages to add language skills.\n", cfg.absBase)
-	case languages.NeutralOnly:
-	case languages.Set.Empty():
-		// An empty set installs every skill, not none.
-		_, _ = fmt.Fprintf(os.Stderr,
-			"warning: no project language detected in %q; installing every skill "+
-				"regardless of language. Pass --languages to say which apply.\n", cfg.absBase)
-	}
 	return languages.Set, languages.Origin != projectfacts.OriginDetected, nil
 }
 
-func isNeutralOnly(cfg installConfig, facts installFacts) bool {
-	if cfg.global {
+func bringsSkills(idx *knowledge.Index, set detect.Set) bool {
+	return slices.ContainsFunc(idx.Skills, func(skill knowledge.Skill) bool {
+		return len(skill.Languages) > 0 && idx.Fits(skill.ID, set.Strings()...)
+	})
+}
+
+func noteBare(cfg installConfig, idx *knowledge.Index, set detect.Set, warn io.Writer) bool {
+	// A global install names its languages, so an empty set there is the caller's own words.
+	if cfg.global || bringsSkills(idx, set) {
 		return false
 	}
-	languages, err := facts.res.Languages()
-	return err == nil && languages.NeutralOnly
+	if cfg.isAll {
+		_, _ = fmt.Fprintf(warn,
+			"note: %q finds no language a skill targets; installing the language-neutral "+
+				"skills only. Pass --languages to add language skills.\n", cfg.absBase)
+	}
+	return true
+}
+
+func prunesBare(cfg installConfig, idx *knowledge.Index, facts installFacts, warn io.Writer) bool {
+	unseen, err := facts.res.Unseen()
+	if err == nil && !unseen.IsPartial && !bringsSkills(idx, unseen.Set) {
+		return true
+	}
+	// A module git ignores, a locked directory or a missing checkout may still need its skills.
+	_, _ = fmt.Fprintf(warn, "warning: part of %q was not read, so no installed language skill is "+
+		"removed. Pass --languages to choose, or none to remove them.\n", cfg.absBase)
+	return false
 }
 
 func globalLanguages(override []string) (detect.Set, error) {
@@ -122,7 +132,7 @@ func explicitSubagents(idx *knowledge.Index, ids []string) (picked, skipped []st
 
 func fitsLanguages(agent knowledge.Subagent, languages detect.Set) bool {
 	// Like a skill, an agent with no languages is neutral and fits every project.
-	return len(agent.Languages) == 0 || languages.Empty() ||
+	return len(agent.Languages) == 0 ||
 		slices.ContainsFunc(agent.Languages, func(own string) bool {
 			return slices.Contains(languages.Strings(), own)
 		})

@@ -282,7 +282,6 @@ func TestAGENTSMD_NeutralProjectHasNoGoText(t *testing.T) {
 
 	base := t.TempDir()
 	ctx := newTestContext(t, base, []string{"commits"})
-	ctx.NeutralOnly = true
 	if _, err := (agentsTarget{}).Install(ctx); err != nil {
 		t.Fatalf("Install: %v", err)
 	}

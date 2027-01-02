@@ -16,14 +16,24 @@ hooks in [hooks.md](hooks.md).
 - `--target claude|codex|antigravity|opencode|agents|cursor` is repeatable (default `claude`). The
   table below lists what each writes. `opencode`, `agents` and `cursor` are project only and refuse
   `--global`.
+- A project install writes a language's skills only when that language is recognised or named. An
+  empty directory, one with only unknown files and a language no skill targets (Rust) get the
+  language-neutral skills, and with `--all` `install` says so and names `--languages`. Markers decide
+  first, within `language_depth`; only when no marker decides does a file extension, or a `go.mod`
+  or `go.work` at any depth, count.
 - `--languages go,dart` overrides the detected languages for that run only and is never written; to
   keep a choice, set `languages:` in `.pulsarules.yaml`. A reinstall prunes the skills of a language
-  that no longer fits only when the set comes from `--languages` or `languages:`; a merely detected
-  set (bounded by `language_depth`) keeps them and prints a hint. A global install never prunes. A legacy `.pulsarules-languages.json` is
+  that no longer fits when the set comes from `--languages` or `languages:`, or when it holds no
+  language a skill targets; any other detected set is a guess, keeps them and prints a hint. Nothing
+  is pruned for a missing language when part of the tree could not be read (a failed git listing, a
+  locked or linked directory, a file or submodule not checked out), or when the disk holds a module
+  detection skips, such as one git ignores or a nested repository; `install` warns, and
+  `--languages none` prunes anyway. Only a skill that carries the pulsarules marker is removed. A global install
+  never prunes. A legacy `.pulsarules-languages.json` is
   deleted by `install` and `uninstall`; when its non-empty list differs from what a plain install
   would detect, and `.pulsarules.yaml` sets no `languages:`, `install` prints
   `add to .pulsarules.yaml: languages: [...]` and edits no yaml. A global install belongs to no
-  project, so it scans nothing and assumes every language unless `--languages` says otherwise. For
+  project, so it scans nothing and installs every language unless `--languages` says otherwise. For
   each language whose command is on PATH, a project install wires its MCP server (`gopls mcp` for
   Go, `dart mcp-server` for Dart) and renders its navigation skill: `gopls-navigation` from
   `gopls mcp -instructions`, and `dart-navigation` from its template. `--no-mcp` skips both.
@@ -79,11 +89,13 @@ hooks in [hooks.md](hooks.md).
 - In a project, `AGENTS.md` has one section that is yours, between the lines
   `<!-- pulsarules:project begin -->` and `<!-- pulsarules:project end -->`. Describe the project
   and its commands there: `install` gives it back byte for byte, and editing it makes no backup. A
-  file holding only that section is treated as ours. Broken markers (a missing or repeated line)
-  leave the file untouched with a warning. `uninstall` deletes the file when the section is empty
-  or still the initial text, and otherwise leaves the markers and your section. An older file with
-  no section has its description, commands and extra sections moved into it; if you had edited it,
-  the old file is kept as a backup. A global `AGENTS.md` has no project section.
+  file holding only that section is treated as ours. A new section is empty and `install` says
+  which file to fill. The placeholder text an earlier version put there is removed when it is
+  unchanged apart from CRLF line ends; any other change to it makes it yours. Broken markers (a missing or repeated
+  line) leave the file untouched with a warning. `uninstall` deletes the file when the section is
+  empty or holds that placeholder, and otherwise leaves the markers and your section. An older file
+  with no section has its description, commands and extra sections moved into it; if you had edited
+  it, the old file is kept as a backup. A global `AGENTS.md` has no project section.
 - The `claude` target writes a project-only `AGENTS.md`: title, ownership line (marked
   `profile=project`) and your section, since the session hook already delivers the standards. A full
   file stays full, `codex`, `opencode` and `agents` turn a project-only one into a full one, and
@@ -115,3 +127,7 @@ lines `install` once put in a `.gitignore` (marked `# Installed by pulsarules_cl
 and `uninstall` cleans both places. Generated paths inside a directory the repository allowlists
 (for example `.claude/bin/` or a skill's `SKILL.md`) are listed one by one, and when the exclude
 file cannot be written the run says so and uses `.gitignore` files instead.
+
+Inside a git work tree, in either mode, the block also lists the backup copies of each file it
+excludes (`AGENTS.md.pulsarules-backup` and the numbered `.pulsarules-backup.1`, ...). A copy of a
+file git tracks stays visible, and `uninstall` drops the copy lines with the file's line.

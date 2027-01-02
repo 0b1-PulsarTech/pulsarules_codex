@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"slices"
+	"strings"
 	"text/template"
 
 	"github.com/0b1-PulsarTech/pulsarules_codex/internal/disk"
@@ -25,7 +26,7 @@ type skillRef struct {
 type agentsDoc struct {
 	IsProjectOnly bool
 	ProjectName   string
-	Section       string
+	HasSection    bool
 	HasGo         bool
 	Contract      string
 	Digest        string
@@ -35,8 +36,8 @@ type agentsDoc struct {
 const FileName = "AGENTS.md"
 
 const (
-	seedAbout = "Describe the project here: what it is, who uses it and where each part lives."
-	seedRun   = "List the real build, test and lint commands here."
+	retiredAbout = "Describe the project here: what it is, who uses it and where each part lives."
+	retiredRun   = "List the real build, test and lint commands here."
 )
 
 type Scope string
@@ -56,7 +57,14 @@ type Request struct {
 }
 
 func section(about, run string) string {
-	return "## What this repo is\n\n" + about + "\n\n## How to run things\n\n" + run + "\n"
+	var blocks []string
+	if about != "" {
+		blocks = append(blocks, "## What this repo is\n\n"+about+"\n")
+	}
+	if run != "" {
+		blocks = append(blocks, "## How to run things\n\n"+run+"\n")
+	}
+	return strings.Join(blocks, "\n")
 }
 
 func keeping(scope Scope) ownedfile.Keeping {
@@ -66,7 +74,7 @@ func keeping(scope Scope) ownedfile.Keeping {
 		keep.Region = ownedfile.Region{
 			Begin: "<!-- pulsarules:project begin -->", End: "<!-- pulsarules:project end -->",
 		}
-		keep.Seed = []byte(section(seedAbout, seedRun))
+		keep.Retired = []byte(section(retiredAbout, retiredRun))
 		keep.Adopt = adopt
 	}
 	return keep
@@ -89,7 +97,7 @@ func Write(req Request) (ownedfile.Outcome, ownedfile.Ledger, error) {
 	keep := keeping(req.Scope)
 	doc := agentsDoc{
 		ProjectName: projectName(projectDir),
-		Section:     string(keep.Seed),
+		HasSection:  req.Scope == ScopeProject,
 		HasGo:       slices.Contains(sel.First, "go"),
 		Contract:    contractText,
 		Digest:      digestText,
